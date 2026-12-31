@@ -217,7 +217,7 @@ public sealed class CombatDamagePriorityTests
     {
         using var game = Table();
         Attack(game, Creature(game, game.Alice, "Striker", 2, 2, "Double strike"));
-        game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+        game.Services.Replacements.Register(new TurnDamageShield());
         var starts = game.Record<StepStartedEvent>();
         var hits = game.Record<CombatDamageDealtEvent>();
         await game.RunTurnAsync(game.Alice);

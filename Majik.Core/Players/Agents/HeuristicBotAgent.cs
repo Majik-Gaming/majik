@@ -113,16 +113,19 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
             && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx));
 
+        var attachmentCombatWindow = !sorceryWindow && !instantWindow && AttachedHostActionWorth.MayActInCombat(ctx);
+        var ownCombat = ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
+            or Majik.Core.StateMachine.StepStateType.DeclareBlockers;
+
+        var banWindow = !sorceryWindow && !instantWindow && !groupTapWindow && PermanentBanWorth.HasCombatWindow(ctx);
+
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
-        if (!sorceryWindow && !instantWindow && !groupTapWindow)
+        if (!sorceryWindow && !instantWindow && !groupTapWindow && !attachmentCombatWindow)
         {
-            if (PermanentBanWorth.HasCombatWindow(ctx)
-                && ProposeActivation(ctx, PickActivatedAbility(ctx, banOnly: true)) is { } use)
+            if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
-                ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
-                    or Majik.Core.StateMachine.StepStateType.DeclareBlockers
-                && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
+                ownCombat && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
                 && !BotLifePolicy.Refuses(trick, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer) ? trick : PriorityAction.Pass);
         }
 
@@ -149,7 +152,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 603.7: this activation has to resolve before the cast it is meant to copy.
-        if (!groupTapWindow && PickNextCastCopy(ctx) is { } setup)
+        if (!groupTapWindow && !attachmentCombatWindow && PickNextCastCopy(ctx) is { } setup)
         {
             var action = new PriorityAction.ActivateAbility(setup, []);
             if (!BotLifePolicy.Refuses(action, ctx.Self))
@@ -160,7 +163,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 2. Highest-priority affordable spell across hand+graveyard.
-        if (PickHighestPriorityCast(ctx, sorceryWindow, groupTapOnly: groupTapWindow) is { } castAction
+        if ((!attachmentCombatWindow || ownCombat || groupTapWindow)
+            && PickHighestPriorityCast(ctx, sorceryWindow, ownCombat: attachmentCombatWindow && ownCombat,
+                groupTapOnly: groupTapWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
             _aim = TargetChoice.CommittedAim(ctx, castAction, activation: false);
@@ -169,7 +174,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // 3. CR 602 activated-ability hook.
         return Task.FromResult<PriorityAction>(
-            ProposeActivation(ctx, PickActivatedAbility(ctx, groupTapWindow)) ?? PriorityAction.Pass);
+            ProposeActivation(ctx, PickActivatedAbility(ctx, groupTapWindow, attachmentCombatWindow, banWindow)) ?? PriorityAction.Pass);
     }
 
     private PriorityAction.ActivateAbility? ProposeActivation(GameContext ctx, IActivatedAbility? fired)
@@ -602,7 +607,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
+        bool banWindow = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -610,13 +616,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (!groupTapOnly && !banOnly
+        if (!groupTapWindow && !attachmentCombatWindow && !banWindow
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
-        if (banOnly) abilities = abilities.Where(PermanentBanWorth.BansThisTurn);
-        if (groupTapOnly)
-            abilities = abilities.Where(static a => PermanentBanWorth.BansThisTurn(a)
-                || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame } && GroupTapPolicy.IsGroup(frame.Effect));
+        // Between the main phases only the actions that this moment is for.
+        if (groupTapWindow || attachmentCombatWindow || banWindow)
+            abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
+                || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                    && (groupTapWindow && GroupTapPolicy.IsGroup(frame.Effect)
+                        || attachmentCombatWindow && AttachedHostActionWorth.IsCombatActivation(frame.Effect)));
         var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id) || _station.Allows(a, self)
@@ -1029,6 +1037,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackersAll, CancellationToken ct = default)
     {
+        using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         // Combat reads current types: a crewed Vehicle or an animated artifact
         // is weighed like any creature (CR 301.7, 613.1d). An animated land is
         // kept apart (it has no mana value the trade math keys off) and goes
@@ -1052,6 +1061,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
+        // CR 615.1. A seat no attacker's damage reaches is attacked only when that is so of every seat.
+        var standing = StandingDamageForecast.Active(ctx.Self);
+        if (standing && targets.Exists(Reached)) targets.RemoveAll(rating => !Reached(rating));
+        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Arrives(attacker, rating.Opponent) > 0);
+        static int Arrives(Permanent attacker, object side) =>
+            StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
@@ -1084,7 +1099,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var aimedAtDefender = eligibleAttackers.Concat(animatedLandAttackers).Where(attacker => AimOf(attacker) == defender
             && watched?.ForAttack(attacker, defender).Removes(attacker) != true);
         var unblockedDamage = pump?.UnblockedDamage([.. aimedAtDefender])
-            ?? aimedAtDefender.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+            ?? aimedAtDefender.Where(attacker => !standing || Arrives(attacker, defender) > 0)
+                .Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         if (watched is not null)
             unblockedDamage += aimedAtDefender.Sum(attacker => watched.ForAttack(attacker, defender).DefenderPressure);
         var reach = unblockedDamage >= defender.LifeTotal;
@@ -1150,6 +1166,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
+            // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
+            if (standing && atk.CombatDamagePower() > 0
+                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
+                && (Arrives(atk, AimOf(atk)) == 0 || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1164,6 +1184,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
             sent.Add(atk);
         }
+
+        // CR 509.1b, 615.1. A single legal block can absorb a lone attack for free. With another attacker
+        // available the same block may let damage through, and trample can reach the defender anyway.
+        bool StoppedAlone(Permanent attacker) =>
+            eligibleAttackersAll.Count == 1 && pump is null && AimOf(attacker) == defender
+            && !CombatAbilities.HasTrample(attacker) && CombatDeclarationRules.MinBlockers(attacker) == 1
+            && defenderCreatures.Any(blocker =>
+                !CombatDeclarationRules.HasMarker(blocker, CombatDeclarationRules.CantBlockAloneKeyword)
+                && BlockLegality.CanBlock(blocker, attacker, request.Effects)
+                && StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower()) == 0);
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
         // them when we have lethal reach OR we're not defensively holding back
@@ -1246,7 +1276,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, atk);
+        var blockDamage = BlockHit(blocker, atk);
+        attackDamage = StandingDamageForecast.Combat(atk, blocker, blocker, attackDamage);
         var blockerToughness = BlockKeywordForecast.BlockerToughness(blocker, atk);
         var atkKillsBlocker = blockerToughness <= 0
             || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
@@ -1257,6 +1288,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
     {
+        using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
@@ -1311,10 +1343,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    attacker, except when first-strike would kill the blocker
             //    before its damage applies.
             var dtBlocker = able
-                .Where(b => BlockKeywordForecast.BlockerDamage(b, atk) > 0 && CombatAbilities.HasDeathtouch(b))
+                .Where(b => BlockHit(b, atk) > 0 && CombatAbilities.HasDeathtouch(b))
                 .Where(b => wantsItDead && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || (projected is null ? BlockKeywordForecast.BlockerToughness(b, atk) > atk.CombatDamagePower() : Survives(b))))
+                    || (projected is null ? BlockKeywordForecast.BlockerToughness(b, atk)
+                        > StandingDamageForecast.Combat(atk, b, b, atk.CombatDamagePower()) : Survives(b))))
                 .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
@@ -1452,7 +1485,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
         if (toughness <= 0) return false;
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return true;
-        var attackDamage = attacker.CombatDamagePower();
+        var attackDamage = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
         var deathtouch = attackDamage > 0 && CombatAbilities.HasDeathtouch(attacker);
         var atkLethal = deathtouch || attackDamage >= toughness;
         if (attackerFirstStrike
@@ -1481,14 +1514,18 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (atkFirstStrike && !blockerFirstStrike)
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
-            var atkDealsLethal = attackerDeathtouch || attacker.CombatDamagePower() >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
+            var hit = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
+            var atkDealsLethal = attackerDeathtouch && hit > 0 || hit >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
             if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
         }
 
-        var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, attacker);
+        var blockDamage = BlockHit(blocker, attacker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= attacker.GetEffectiveToughness());
     }
+
+    private static int BlockHit(Permanent blocker, Permanent attacker) =>
+        StandingDamageForecast.Combat(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker));
 
     /// <summary>Picks the smallest set of blockers whose combined damage kills
     /// the attacker. Returns null when no legal gang exists.</summary>
@@ -1512,7 +1549,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var b in pool)
         {
             picked.Add(b);
-            combinedDamage += BlockKeywordForecast.BlockerDamage(b, atk);
+            combinedDamage += BlockHit(b, atk);
             if (picked.Count >= minSize && combinedDamage >= (long)atk.GetEffectiveToughness()
                     + BlockKeywordForecast.RampageBonus(atk, picked.Count))
                 return picked;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild Growth	hash	2f7d2224872f0c77	
+Wild Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Wild Growth	1	family:enchant-creature(land)	Enchant land
+Wild Growth	2	family:tapped-for-mana(attached;land;{G})	Whenever enchanted land is tapped for mana, its controller adds an additional {G}.

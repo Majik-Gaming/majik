@@ -1,0 +1,4 @@
+card	line	proved by	text
+Avengers Disassembled	hash	4bb98cdc4c7797be	
+Avengers Disassembled	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Avengers Disassembled	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;group-damage~Avengers Disassembled deals 3 damage to each creature|target-controller-spell~Destroy target land. Its controller may search their library for a basic land card%2C put it onto the battlefield tapped%2C then shuffle)	Choose one or both — • Avengers Disassembled deals 3 damage to each creature. • Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.

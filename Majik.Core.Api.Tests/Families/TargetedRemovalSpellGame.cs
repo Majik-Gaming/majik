@@ -42,7 +42,7 @@ internal static class TargetedRemovalSpellGame
         (TargetedRemovalSpellFamily)FamilyRegistry.LineFamily(TargetedRemovalSpellFamily.FamilyName);
 
     /// <summary>The permanents, the same on every seat, and the combat an instant is cast in.</summary>
-    internal static async Task Board(TestGame game, Player you, bool combat, bool recent = false)
+    internal static async Task Board(TestGame game, Player you, bool combat, bool recent = false, bool casterAttacks = false)
     {
         foreach (var player in game.Players)
         {
@@ -60,14 +60,15 @@ internal static class TargetedRemovalSpellGame
         await game.ResolveAsync();
         if (!combat) return;
         var foe = game.Players.First(p => !ReferenceEquals(p, you));
-        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        var (attacker, defender) = casterAttacks ? (you, foe) : (foe, you);
+        game.SetTurn(attacker, StepStateType.DeclareBlockers);
         using var scope = game.Game.EnterScope();
-        var (flier, walker) = (Find(game, foe, "Serra Angel"), Find(game, foe, "Grizzly Bears"));
+        var (flier, walker) = (Find(game, attacker, "Serra Angel"), Find(game, attacker, "Grizzly Bears"));
         // A second small attacker, so that a copy has another creature to take among those with little power.
-        var scout = Find(game, foe, "Llanowar Elves");
-        LiveAttack.Declare(foe, you, flier, walker, scout);
-        LiveAttack.Block(Find(game, you, "Air Elemental"), flier);
-        LiveAttack.Block(Find(game, you, "Llanowar Elves"), walker);
+        var scout = Find(game, attacker, "Llanowar Elves");
+        LiveAttack.Declare(attacker, defender, flier, walker, scout);
+        LiveAttack.Block(Find(game, defender, "Air Elemental"), flier);
+        LiveAttack.Block(Find(game, defender, "Llanowar Elves"), walker);
     }
 
     private static Permanent Find(TestGame game, Player player, string name) =>
@@ -188,6 +189,7 @@ internal static class TargetedRemovalSpellGame
             case "tapped": return p.IsTapped;
             case "untapped": return !p.IsTapped;
             case "attacking": return p.IsAttacking();
+            case "blocked": return p.IsBlocked();
             case "blocking": return p.IsBlocking();
             case "enchanted": return p.Attachments.Any(a => a.HasSubtype(CardSubtype.Aura));
             case "nontoken": return !p.IsToken;

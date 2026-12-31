@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "Snag", "name": "Snag",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Discard a Forest card", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Discard", "count": 1,
+        "filter": {"subtypes": ["Forest"]},
+        "words": "discard a Forest card"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "IsUnblockedNow"
+          ]}
+        },
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      },
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

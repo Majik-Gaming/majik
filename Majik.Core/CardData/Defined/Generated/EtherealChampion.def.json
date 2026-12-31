@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EtherealChampion", "name": "Ethereal Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Life", "amount": 1}],
+      "effect": {"$type": "PreventDamage",
+        "recipient": {"$type": "ThisObject", "printedReference": "This creature"},
+        "amount": 1
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HeartOfLight", "name": "Heart of Light",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Attached"},
+        "to": {"kind": "Attached"},
+        "eitherEnd": true
+      }}
+    ]
+  }]}
+}

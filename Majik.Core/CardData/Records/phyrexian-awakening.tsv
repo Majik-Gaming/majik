@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Awakening	hash	8f30c793c7a02654	
+Phyrexian Awakening	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Phyrexian Awakening	1	family:incubator(you;incubate 4;this enters)	When this enchantment enters, incubate 4.
+Phyrexian Awakening	2	family:static-bonus(of Phyrexians_you_control vigilance)	Phyrexians you control have vigilance.

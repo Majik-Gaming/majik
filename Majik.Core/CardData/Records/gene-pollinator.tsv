@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gene Pollinator	hash	6b19ada8f4a75f01	
+Gene Pollinator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact Creature — Robot Insect 1/2
+Gene Pollinator	1	family:material-for-mana({T}%2C Tap an untapped permanent you control: Add one mana of any color.)	{T}, Tap an untapped permanent you control: Add one mana of any color.

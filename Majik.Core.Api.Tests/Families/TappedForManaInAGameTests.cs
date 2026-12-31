@@ -48,7 +48,8 @@ public sealed class TappedForManaInAGameTests
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         "Badgermole Cub", "Roxanne, Starfall Savant", "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
         "Heartbeat of Spring", "Keeper of Progenitus", "Lavaleaper", "Leyline of Abundance", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
-        "Zendikar Resurgent", "Zhur-Taa Ancient", "Caged Sun", "Market Festival", "Overabundance", "Utopia Sprawl");
+        "Zendikar Resurgent", "Zhur-Taa Ancient", "Caged Sun", "Dawn's Reflection", "Market Festival", "Overabundance", "Utopia Sprawl",
+        "Wild Growth");
 
     /// <summary>One wording of the family, the permanent it names and one it does not.</summary>
     private static readonly (string Line, string Named, string Other)[] Wordings =
@@ -149,8 +150,8 @@ public sealed class TappedForManaInAGameTests
     {
         using var game = Table.New(Variant.Plain);
         var you = Table.Of(game).You;
-        var land = (Permanent)game.Place(you, "Forest");
-        var other = (Permanent)game.Place(you, "Swamp");
+        var land = (Permanent)game.Place(game.Bob, "Forest");
+        var other = (Permanent)game.Place(game.Bob, "Swamp");
         game.SetTurn(you);
         var aura = game.Place(you, name, ZoneType.Hand);
         game.AddMana(you, "GGGG");
@@ -166,18 +167,19 @@ public sealed class TappedForManaInAGameTests
         {
             // The pairs are offered in the order G, W, U, B, R; the third is {U}{G} (CR 106.1b).
             added = [ManaColor.Blue, ManaColor.Green];
-            game.Script(you).QueueMode(2);
+            game.Script(game.Bob).QueueMode(2);
         }
         else added = [.. Regex.Matches(line[line.LastIndexOf("adds", StringComparison.Ordinal)..], @"\{.\}")
             .SelectMany(m => ManaUnit.Of(ManaCost.Parse(m.Value), default, ManaDuration.Step)).Select(u => u.Color)];
 
-        var produced = await Tap(game, you, land);
-        you.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(produced.Concat(added), line);
+        var produced = await Tap(game, game.Bob, land);
+        game.Bob.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(produced.Concat(added), line);
+        you.ManaPool.Total.Should().Be(0, "the mana goes to the land's controller");
         game.Services.Stack.Count.Should().Be(0, "a triggered mana ability never uses the stack (CR 605.4a)");
-        you.EmptyManaPool();
+        game.Bob.EmptyManaPool();
 
-        var made = await Tap(game, you, other);
-        you.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(made, "{0} is not the enchanted land", other.Name);
+        var made = await Tap(game, game.Bob, other);
+        game.Bob.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(made, "{0} is not the enchanted land", other.Name);
     }
 
     // CR 605.1b: mana of the chosen color a land's ability adds brings one more; another color or a creature's does not.

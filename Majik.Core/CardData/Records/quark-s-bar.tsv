@@ -1,0 +1,6 @@
+card	line	proved by	text
+Quark's Bar	hash	1c1d75047dd015fc	
+Quark's Bar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Quark's Bar	1	family:enters-tapped-unless-more-other-lands(2)	This land enters tapped unless you control two or more other lands.
+Quark's Bar	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20land;When this land enters untapped%2C choose one — • This land deals 1 damage to each opponent. • Surveil 1.)	When this land enters untapped, choose one — • This land deals 1 damage to each opponent. • Surveil 1.
+Quark's Bar	3	family:tap-for-mana(R)	{T}: Add {R}.

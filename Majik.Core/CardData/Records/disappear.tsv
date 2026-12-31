@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disappear	hash	cc12b34eae6ec6ae	
+Disappear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment — Aura
+Disappear	1	family:enchant-creature(creature)	Enchant creature
+Disappear	2	family:simple-activation(return-host;{U}: Return enchanted creature and this Aura to their owners' hands.)	{U}: Return enchanted creature and this Aura to their owners' hands.

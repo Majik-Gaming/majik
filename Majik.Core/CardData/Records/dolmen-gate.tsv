@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dolmen Gate	hash	c94ac7cd172d1a8c	
+Dolmen Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Dolmen Gate	1	family:static-damage-prevention(Prevent all combat damage that would be dealt to attacking creatures you control.)	Prevent all combat damage that would be dealt to attacking creatures you control.

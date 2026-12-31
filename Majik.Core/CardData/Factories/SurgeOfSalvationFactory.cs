@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -11,43 +14,8 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Surge of Salvation (March of the Machine, {W}).
-///
-/// Instant. Oracle text (verified against Scryfall 2026-06-02):
-///   "You and permanents you control gain hexproof until end of turn. Prevent
-///    all damage that black and/or red sources would deal to creatures you
-///    control this turn."
-///
-/// ## Implemented (v1)
-/// - <b>Card shape</b> — Instant {W} built directly (no embedded JSON
-///   resource; same posture as <see cref="VeilOfSummerFactory"/>).
-/// - <b>Player hexproof until end of turn (CR 702.11 / CR 514.2)</b> — the
-///   caster is registered into <see cref="Majik.Core.Rules.PlayerStaticAbilities"/>
-///   via a <c>RuleEffects.PlayersHaveHexproofThisTurn</c> on the caster's
-///   <see cref="ContinuousEffectsService"/>, so opponents can't target the
-///   caster; the grant is torn down at cleanup.
-///   <see cref="Majik.Core.Targeting.TargetLegality"/> /
-///   <see cref="Majik.Core.Rules.ActionValidator"/> read it.
-/// - <b>"Permanents you control" hexproof until end of turn (CR 702.11)</b> —
-///   each creature the caster currently controls receives a
-///   <see cref="AbilityEffects.GrantUntilEndOfTurn"/> granting "Hexproof".
-///   (Only creatures can be spell/ability targets in practice; the keyword set
-///   is creature-scoped — non-creature permanents carry no targetable surface
-///   the engine models today.)
-/// - <b>Prevent black/red damage to creatures you control this turn
-///   (CR 615)</b> — registers a
-///   <see cref="PreventAllDamageFromColoredSourcesToControlledCreaturesShield"/>
-///   for {Black, Red} on the supplied <see cref="ReplacementBus"/>; it cancels
-///   every damage intent from a black-or-red source against a creature the
-///   caster controls and auto-drops at cleanup.
-///
-/// ## v1 gaps (consistent with the rest of the engine)
-/// - <b>Non-creature permanent hexproof</b>: "permanents you control" includes
-///   artifacts/enchantments/lands/planeswalkers; the engine's target-legality
-///   surface only reads hexproof off creatures, so the grant is applied to the
-///   controlled creatures. Planeswalker/other-permanent target legality from
-///   hexproof is not yet modelled (no card in the pool can target those under
-///   hexproof differently today).
+/// CR 702.11, 611.2c. The hexproof grant applies to the controller and their permanents at resolution.
+/// CR 615.1. Prevention uses the current recipients' types and controllers and the sources' colors.
 /// </summary>
 [CardName("Surge of Salvation")]
 public static class SurgeOfSalvationFactory
@@ -55,8 +23,9 @@ public static class SurgeOfSalvationFactory
     public const string CardName = "Surge of Salvation";
     public const string PrintedManaCost = "{W}";
 
-    /// <summary>The colours whose sources are prevented (CR 615).</summary>
-    public static readonly ManaColor[] PreventedColors = { ManaColor.Black, ManaColor.Red };
+    private static readonly DamageMatch Prevented = new(
+        new(DamageEndpointKind.Filtered, ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Red)),
+        new(DamageEndpointKind.Filtered, ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
 
     /// <summary>Card shape. Instant {W}.</summary>
     public static Instant Create(Player owner)
@@ -123,8 +92,7 @@ public static class SurgeOfSalvationFactory
         if (replacements != null)
         {
             replacements.Register(
-                new PreventAllDamageFromColoredSourcesToControlledCreaturesShield(
-                    caster, PreventedColors));
+                new TurnDamageShield(Prevented, new(caster)));
         }
     }
 }

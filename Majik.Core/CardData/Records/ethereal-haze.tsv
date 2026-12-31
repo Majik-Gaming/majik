@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ethereal Haze	hash	399e50a1a2e8a375	
+Ethereal Haze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant — Arcane
+Ethereal Haze	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt by creatures this turn)	Prevent all damage that would be dealt by creatures this turn.

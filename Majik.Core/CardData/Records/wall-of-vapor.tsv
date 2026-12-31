@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Vapor	hash	e3389807393cb62c	
+Wall of Vapor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Wall 0/1
+Wall of Vapor	1	family:combat-keyword(defender)	Defender
+Wall of Vapor	2	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by creatures it's blocking.)	Prevent all damage that would be dealt to this creature by creatures it's blocking.

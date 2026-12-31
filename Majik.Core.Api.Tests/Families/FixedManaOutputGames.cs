@@ -562,7 +562,9 @@ public sealed class FixedManaOutputGames
         string[] options = output switch
         {
             "one mana of any color" => ["{W}", "{U}", "{B}", "{R}", "{G}"],
-            "two mana of any one color" => ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"],
+            "two mana of any one color" or "three mana of any one color" =>
+                [.. "WUBRG".Select(color => string.Concat(Enumerable.Repeat(
+                    $"{{{color}}}", output.StartsWith("two ", StringComparison.Ordinal) ? 2 : 3)))],
             _ => Regex.Split(output, ", or | or |, "),
         };
         var seed = Regex.Replace(paid, @"\{(\d+)\}", match => new string('C', int.Parse(match.Groups[1].Value)));

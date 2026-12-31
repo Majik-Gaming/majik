@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Safeguard", "name": "Safeguard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

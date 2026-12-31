@@ -174,6 +174,7 @@ internal static partial class OrderedSteps
     private static EffectDef.StepSubject? Pronoun(string piece)
     {
         if (IsPermanentBan(piece)) return EffectDef.StepSubject.It;
+        if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
         if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
             if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
@@ -191,6 +192,14 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
+        if (DamageMatchPhrase.SharedReference(words) == pronoun)
+        {
+            var shield = Grammar.Engine.Start(phrase.Card);
+            if (who is Affected.Target) shield.UseTargets([TargetSpec.Creature()]);
+            return DamageMatchPhrase.Read(phrase with { AsStep = true, Referent = who is Affected.ThisObject
+                    ? Referent.Source : Referent.None }, shield) is { } read
+                ? new EffectDef.PreventAllDamageThisTurn(read.Match, read.Wording) : null;
+        }
         if (TapOrUntapVerb(words) is { } verb && words.AsSpan(verb.Length).SequenceEqual(name))
             return TapOrUntap(verb, who);
         if (words.StartsWith(PutVerb, StringComparison.Ordinal)
@@ -208,6 +217,8 @@ internal static partial class OrderedSteps
 
     private static string? RenderPermanentStep(EffectDef step, IRenderer renderer, EffectDef.StepSubject subject)
     {
+        if (IsPermanentRider(subject) && step is EffectDef.PreventAllDamageThisTurn shield)
+            return DamageMatchPhrase.Print(shield.Damage, shield.Wording, renderer);
         if (ChangedPermanent(step) is not { } who) return null;
         var rider = IsPermanentRider(subject);
         if (!rider && step is not (EffectDef.Tap or EffectDef.Untap)) return null;

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CementShoes", "name": "Cement Shoes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 3}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "YourStep", "step": "End"},
+            "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

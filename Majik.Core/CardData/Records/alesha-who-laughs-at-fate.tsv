@@ -1,0 +1,6 @@
+card	line	proved by	text
+Alesha, Who Laughs at Fate	hash	c4daf98c63aaf8ab	
+Alesha, Who Laughs at Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Human Warrior 2/2
+Alesha, Who Laughs at Fate	1	family:combat-keyword(first strike)	First strike
+Alesha, Who Laughs at Fate	2	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on it.)	Whenever Alesha attacks, put a +1/+1 counter on it.
+Alesha, Who Laughs at Fate	3	family:triggered(watched-event;Raid — At the beginning of your end step^ if you attacked this turn^ return target creature card with mana value less than or equal to ~'s power from your graveyard to the battlefield.)	Raid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.

@@ -42,12 +42,13 @@ public sealed record SpellDefinition(
     internal (SpellDefinition Left, SpellDefinition Right)? FusedHalves { get; init; }
 
     /// <summary>Whether <paramref name="idle"/> says of a half of this fused spell that it is not worth casting alone. Such a
-    /// half is not worth its mana in the fused spell either, and the other can be cast alone (Rule 702.102a). Only a half
-    /// with targets is asked: they are chosen now (Rule 702.102c), while what one without targets does may follow from the
-    /// other half.</summary>
+    /// half is not worth its mana in the fused spell either, and the other can be cast alone (Rule 702.102a). A half without
+    /// targets counts only when both are idle: what it does may follow from the other half (Rule 702.102d), while targets
+    /// are chosen now (Rule 702.102c).</summary>
     internal bool HasIdleHalf(Func<SpellDefinition, bool> idle) =>
         FusedHalves is var (left, right)
-        && (left.TargetRequests.Count > 0 && idle(left) || right.TargetRequests.Count > 0 && idle(right));
+        && (left.TargetRequests.Count > 0 && idle(left) || right.TargetRequests.Count > 0 && idle(right)
+            || idle(left) && idle(right));
 
     /// <summary>CR 702.33g: the spell as it reads when it was kicked, or null. See <see cref="AsAnnounced(IReadOnlyList{IAdditionalCost})"/>.</summary>
     public SpellDefinition? Kicked { get; internal init; }

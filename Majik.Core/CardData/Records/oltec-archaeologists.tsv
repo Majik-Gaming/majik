@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oltec Archaeologists	hash	de1305dcdb710f23	
+Oltec Archaeologists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Artificer Scout 4/4
+Oltec Archaeologists	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Return target artifact card from your graveyard to your hand. • Scry 3.)	When this creature enters, choose one — • Return target artifact card from your graveyard to your hand. • Scry 3.

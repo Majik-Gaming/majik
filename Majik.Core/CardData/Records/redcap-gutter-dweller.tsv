@@ -1,0 +1,6 @@
+card	line	proved by	text
+Redcap Gutter-Dweller	hash	569f79457e114bb8	
+Redcap Gutter-Dweller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin Warrior 3/3
+Redcap Gutter-Dweller	1	family:combat-keyword(menace)	Menace
+Redcap Gutter-Dweller	2	family:triggered(watched-event;When ~ enters^ create two 1/1 black Rat creature tokens with "This token can't block.")	When this creature enters, create two 1/1 black Rat creature tokens with "This token can't block."
+Redcap Gutter-Dweller	3	family:triggered(watched-event;At the beginning of your upkeep^ you may sacrifice another creature. If you do^ put a +1/+1 counter on ~ and exile the top card of your library. You may play that card this turn.)	At the beginning of your upkeep, you may sacrifice another creature. If you do, put a +1/+1 counter on this creature and exile the top card of your library. You may play that card this turn.

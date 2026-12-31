@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FestivalOfTheGuildpact", "name": "Festival of the Guildpact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PreventDamage", "recipient": null, "amount": "X", "players": "You"}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

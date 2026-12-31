@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BloodbraidChallenger", "name": "Bloodbraid Challenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Berserker"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "EscapeDef", "cost": "{3}{R}{G}", "others": 3}
+    ]
+  }]}
+}

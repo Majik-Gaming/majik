@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tanglesap	hash	04f7f76bd1019305	
+Tanglesap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tanglesap	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn by creatures without trample)	Prevent all combat damage that would be dealt this turn by creatures without trample.

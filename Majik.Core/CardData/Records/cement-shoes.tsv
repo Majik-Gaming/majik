@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cement Shoes	hash	bba3f6057f314f1c	
+Cement Shoes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Cement Shoes	1	family:static-grant(Equipped creature;+3/+3;;At the beginning of your end step%2C tap this creature.)	Equipped creature gets +3/+3 and has "At the beginning of your end step, tap this creature."
+Cement Shoes	2	family:static-does-not-untap(Equipped creature)	Equipped creature doesn't untap during its controller's untap step.
+Cement Shoes	3	family:equip({2})	Equip {2}

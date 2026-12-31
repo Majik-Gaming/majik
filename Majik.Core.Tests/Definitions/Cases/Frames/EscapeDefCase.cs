@@ -5,6 +5,10 @@ namespace Majik.Core.Tests.Definitions.Cases;
 
 internal sealed class EscapeDefCase : FrameCase<EscapeDef>
 {
+    // CR 702.138a, 707.2: the copy has the keyword; the physical card supplies its graveyard cast cost.
+    private static readonly CopyReading Marker = new("its Escape keyword",
+        (copy, _) => copy.HasEffectiveKeyword(EscapeDef.KeywordName) ? [EscapeDef.KeywordName] : [], eachOnce: true);
+
     protected override EscapeDef Make() => new("{3}{B}", 5);
 
     internal override IEnumerable<object> Different() => [new EscapeDef("{B}", 5), new EscapeDef("{3}{B}", 4)];
@@ -16,5 +20,5 @@ internal sealed class EscapeDefCase : FrameCase<EscapeDef>
             (EscapeDef.KeywordName, frame.Cost)));
 
     protected override Shown<CopySighting> OnACopy(EscapeDef frame) =>
-        Shown<CopySighting>.NoGeneratedCardYet("only an instant has an escape definition, and no card of it is copied as an object");
+        Shown<CopySighting>.Of(new CopySighting(Marker, EscapeDef.KeywordName));
 }

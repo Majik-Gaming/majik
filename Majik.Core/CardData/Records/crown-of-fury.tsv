@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Fury	hash	096722e676f63b2b	
+Crown of Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Crown of Fury	1	family:enchant-creature(creature)	Enchant creature
+Crown of Fury	2	family:static-bonus(enchanted +1/+0 first strike)	Enchanted creature gets +1/+0 and has first strike.
+Crown of Fury	3	family:simple-activation(turn-change;Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +1/+0 and gain first strike until end of turn.)	Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +1/+0 and gain first strike until end of turn.

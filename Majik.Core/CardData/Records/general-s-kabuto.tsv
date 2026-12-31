@@ -1,0 +1,6 @@
+card	line	proved by	text
+General's Kabuto	hash	ed1b5a2172a03d2c	
+General's Kabuto	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+General's Kabuto	1	family:static-bonus(equipped shroud)	Equipped creature has shroud.
+General's Kabuto	2	family:static-damage-prevention(Prevent all combat damage that would be dealt to equipped creature.)	Prevent all combat damage that would be dealt to equipped creature.
+General's Kabuto	3	family:equip({2})	Equip {2}

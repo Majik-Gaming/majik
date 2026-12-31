@@ -1,0 +1,64 @@
+# Permanents that prevent damage while they are on the battlefield.
+Argothian Pixies
+Argothian Treefolk
+Armored Transport
+Blessed Sanctuary
+Bronze Horse
+Bubble Matrix
+Callous Giant
+Champion Lancer
+Cho-Manno, Revolutionary
+Crystal Barricade
+Daunting Defender
+Dawn Elemental
+Defang
+Demonic Torment
+Desert Nomads
+Diamond Weapon
+Djeru, With Eyes Open
+Dolmen Gate
+Emmara Tandris
+Enchanted Being
+Everdawn Champion
+Fog Bank
+Gaseous Form
+General's Kabuto
+Ghostly Possession
+Goblin Furrier
+Guard Gomazoa
+Guardian Seraph
+Heart of Light
+Hyperion, Supreme Hero
+Indentured Oaf
+Inviolability
+Light of Sanction
+Mark of Asylum
+Muzzle
+Orbs of Warding
+Personal Sanctuary
+Plated Pegasus
+Protection of the Hekma
+Rescue Retriever
+Sandskin
+Seraph of the Sword
+Shield of the Realm
+Sphere of Duty
+Sphere of Grace
+Sphere of Law
+Sphere of Purity
+Sphere of Reason
+Sphere of Truth
+Spirit of Resistance
+Statecraft
+Tajic, Legion's Edge
+Temple Altisaur
+Temporal Isolation
+Thunderstaff
+Tresserhorn Skyknight
+Uncle Istvan
+Urza's Armor
+Wall of Putrid Flesh
+Wall of Vapor
+Well-Laid Plans
+Iroas, God of Victory
+Magebane Armor

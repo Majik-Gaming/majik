@@ -1,0 +1,4 @@
+card	line	proved by	text
+Galadriel, Gift-Giver	hash	39c48f924c18281f	
+Galadriel, Gift-Giver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Elf Noble 4/4
+Galadriel, Gift-Giver	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Galadriel;Whenever Galadriel enters or attacks%2C choose one — • Put a +1/+1 counter on another target creature. • Create a Food token. • Create a Treasure token.)	Whenever Galadriel enters or attacks, choose one — • Put a +1/+1 counter on another target creature. • Create a Food token. • Create a Treasure token.

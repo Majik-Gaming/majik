@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -380,9 +381,10 @@ public sealed class ResolutionPaymentReachGuardTests
     {
         var cast = false;
         var answered = false;
+        var modal = NamedCardFactory.DeclaredDefinitionOf(counter)?.Faces[0].Spell?.Effect as EffectDef.Modal;
         return Play(
             new Seat(Hand: [spell], Battlefield: AliceLands),
-            new Seat(Hand: [counter], Battlefield: BobLands),
+            new Seat(Hand: [counter], Battlefield: [.. BobLands, "Forest", "Swamp"]),
             t => _ =>
             {
                 if (cast || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
@@ -397,7 +399,13 @@ public sealed class ResolutionPaymentReachGuardTests
                 if (t.Facade.LiveStack.TopEntryId is { } top) t.PreferTargets.Add(top);
                 return LiveTable.Cast(t.In(t.Bob, ZoneType.Hand, counter));
             },
-            setup: t => t.XAnswer = 2);
+            setup: t =>
+            {
+                t.XAnswer = 2;
+                if (modal is not null)
+                    t.ModeAnswer = Enumerable.Range(0, modal.Modes.Count)
+                        .Single(index => CounterSpellGame.OffersCounterPayment(modal.Modes[index].Effect));
+            });
     }
 
     /// <summary>Alice casts Shock; Bob activates <paramref name="permanent"/>'s

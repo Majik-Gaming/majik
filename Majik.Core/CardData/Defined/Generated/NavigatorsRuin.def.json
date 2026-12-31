@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NavigatorsRuin", "name": "Navigator's Ruin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+      "targets": [{"description": "target opponent"}],
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "word": "Raid"
+    }]
+  }]}
+}

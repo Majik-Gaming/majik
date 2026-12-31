@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seraph of the Sword	hash	e9ac726e051e15d3	
+Seraph of the Sword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 3/3
+Seraph of the Sword	1	family:combat-keyword(flying)	Flying
+Seraph of the Sword	2	family:static-damage-prevention(Prevent all combat damage that would be dealt to ~.)	Prevent all combat damage that would be dealt to this creature.

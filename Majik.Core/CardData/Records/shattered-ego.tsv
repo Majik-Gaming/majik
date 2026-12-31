@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shattered Ego	hash	835696a6e9a8ec9f	
+Shattered Ego	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Shattered Ego	1	family:enchant-creature(creature)	Enchant creature
+Shattered Ego	2	family:static-bonus(enchanted -3/-0)	Enchanted creature gets -3/-0.
+Shattered Ego	3	family:simple-activation(put-into-library;{3}{U}{U}: Put enchanted creature into its owner's library third from the top.)	{3}{U}{U}: Put enchanted creature into its owner's library third from the top.

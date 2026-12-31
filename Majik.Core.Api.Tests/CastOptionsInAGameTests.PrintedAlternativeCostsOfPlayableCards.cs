@@ -14,8 +14,7 @@ namespace Majik.Core.Api.Tests;
 /// offer it now: each line is proved in a real game through the facade
 /// (owner decision #4884: a printed line is proved in a real game or the card
 /// is refused). The Borderposts, the Flares, Demon of Death's Gate, Hand of
-/// Emrakul and Snapback. Force of Virtue is refused instead: its static line
-/// does nothing (#4905), and a refused card is offered no cast.
+/// Emrakul and Snapback. Force of Virtue is played by the whole-card games.
 /// </summary>
 public partial class CastOptionsInAGameTests
 {

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShieldedPassage", "name": "Shielded Passage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target"}},
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

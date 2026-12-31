@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rescue Retriever	hash	f6a649931c3e6bf0	
+Rescue Retriever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Dog Soldier 3/3
+Rescue Retriever	1	family:flash(this)	Flash
+Rescue Retriever	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other Soldier you control.)	When this creature enters, put a +1/+1 counter on each other Soldier you control.
+Rescue Retriever	3	family:static-damage-prevention(Prevent all damage that would be dealt to other attacking Soldiers you control.)	Prevent all damage that would be dealt to other attacking Soldiers you control.

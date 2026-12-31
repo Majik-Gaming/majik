@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "AvengersDisassembled", "name": "Avengers Disassembled",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Avengers Disassembled deals 3 damage to each creature.", "targets": [],
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            }
+          }
+        },
+        {
+          "text": "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+          "targets": [{
+            "description": "target land",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+          }],
+          "effect": {"$type": "ThenForTargetController", "slot": 0,
+            "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+            "rider": {"$type": "SearchForLands",
+              "finds": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardSupertype", "supertype": "Basic"}
+              ]},
+              "to": "OntoTheBattlefieldTapped", "may": true
+            }
+          }
+        }
+      ]
+    }}
+  }]}
+}

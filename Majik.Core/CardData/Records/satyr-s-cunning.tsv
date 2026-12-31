@@ -1,0 +1,5 @@
+card	line	proved by	text
+Satyr's Cunning	hash	e55cd37afd50e926	
+Satyr's Cunning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Satyr's Cunning	1	family:fixed-creature-token-spell(Create a 1/1 red Satyr creature token with "This token can't block.".)	Create a 1/1 red Satyr creature token with "This token can't block."
+Satyr's Cunning	2	family:escape-keyword({2}{R};2)	Escape—{2}{R}, Exile two other cards from your graveyard.

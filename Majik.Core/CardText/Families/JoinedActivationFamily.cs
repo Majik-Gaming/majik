@@ -68,7 +68,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
     {
         if (frame.Effect is not EffectDef.Instructions joined) return false;
         // A token can fire other abilities, but creating it cannot activate this one again (CR 602.2, 603.2).
-        var offers = TriggerOffer.Source | TriggerOffer.NewToken;
+        var offers = TriggerOffer.Source | TriggerOffer.NewToken | TriggerOffer.Host;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         return JoinedInstructionSteps.Activation.Fits(joined, frame.Targets, offers);

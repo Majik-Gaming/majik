@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -81,15 +82,16 @@ public sealed class PutCountersActivationInAGameTests
         using var game = NewGame(seats);
         var source = Table.Of(game).Put(name);
 
-        // Every creature type, so a Changeling answers to each noun a card asks for; keyword and +1/+1 counters give it
-        // what a group or a target phrase asks of it.
         var words = Family.LinesOf(name).Single(found => found.Line == line).Text;
         var needsEntry = words.Contains(EntryHistoryPhrase.ShortRelativeClause, StringComparison.Ordinal)
             || words.Contains(EntryHistoryPhrase.LongRelativeClause, StringComparison.Ordinal);
-        var recipientName = words.Contains("colorless creature", StringComparison.Ordinal) ? "Memnite" : "Grizzly Bears";
-        var mine = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
-        var other = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
-        var theirs = needsEntry ? (Permanent)await game.EnterAsync(game.Bob, recipientName) : Changeling(game, game.Bob);
+        // Changeling fulfills any required creature type and fails any excluded type (CR 702.73a).
+        var excludesSubtype = Regex.IsMatch(words, @"\btarget non-[A-Z][a-z]+ creature\b");
+        var recipientName = words.Contains("colorless creature", StringComparison.Ordinal) ? "Memnite"
+            : excludesSubtype ? "Grizzly Bears" : "Woodland Changeling";
+        var mine = await Recipient(game, game.Alice, recipientName, needsEntry);
+        var other = await Recipient(game, game.Alice, recipientName, needsEntry);
+        var theirs = await Recipient(game, game.Bob, recipientName, needsEntry);
         using (game.Game.EnterScope())
             foreach (var creature in new[] { mine, other, theirs })
                 Qualify(creature, words);
@@ -128,6 +130,17 @@ public sealed class PutCountersActivationInAGameTests
         {
             var earlier = (Permanent)game.Place(game.Alice, recipientName);
             before.Add(earlier, earlier.Counters.Count(put.Counter));
+            if (put.Who is Affected.Target)
+                TargetEvaluator.Candidates(frame.Targets[0], game.Context(game.Alice), new TargetChooser(game.Alice, source))
+                    .Should().NotContain(earlier, "the target must have entered this turn");
+        }
+        if (excludesSubtype)
+        {
+            var changeling = await Recipient(game, game.Alice, "Woodland Changeling", needsEntry);
+            using (game.Game.EnterScope())
+                Qualify(changeling, words);
+            TargetEvaluator.Candidates(frame.Targets[0], game.Context(game.Alice), new TargetChooser(game.Alice, source))
+                .Should().NotContain(changeling, "changeling has the excluded creature type (CR 702.73a)");
         }
         var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
 
@@ -135,7 +148,6 @@ public sealed class PutCountersActivationInAGameTests
         (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
         CostsArePaid(game, source, frame, sacrificed);
         placements.Should().BeEmpty("the counters wait for the ability to resolve");
-        await game.ResolveAsync();
 
         Permanent[] recipients = put.Who switch
         {
@@ -147,7 +159,9 @@ public sealed class PutCountersActivationInAGameTests
             // The permanents tapped for the cost are of the group as well ("each Merfolk you control").
             _ => [.. Group(words, source, mine, other), .. named],
         };
+        // Lethal counters can remove a valid recipient during the next state-based check (CR 704.5f).
         recipients = [.. recipients.Where(p => p.Zone == ZoneType.Battlefield && !ReferenceEquals(p, sacrificed))];
+        await game.ResolveAsync();
         var each = rule switch
         {
             Rule.Prohibited => 0,
@@ -165,7 +179,8 @@ public sealed class PutCountersActivationInAGameTests
             (permanent.Counters.Count(put.Counter) - had + spent).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
 
-        placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
+        placements.Select(placement => placement.Target).Should().BeEquivalentTo(rule == Rule.Prohibited ? [] : recipients,
+            "each recipient gets one placement even if its new toughness is zero");
     }
 
     private static int Removed(ActivatedAbilityDef frame, CounterType kind) => frame.Costs.OfType<CostDef.RemoveCounters>()
@@ -198,7 +213,7 @@ public sealed class PutCountersActivationInAGameTests
 
     private static bool ExcludesSourceBySubtype(string words, Permanent source)
     {
-        var match = System.Text.RegularExpressions.Regex.Match(words, @"each ([A-Z][a-z]+) you control");
+        var match = Regex.Match(words, @"each ([A-Z][a-z]+) you control");
         return match.Success && Enum.TryParse<Majik.Core.Cards.Types.CardSubtype>(match.Groups[1].Value, out var subtype)
             && !CurrentCharacteristics.HasSubtype(source, subtype);
     }
@@ -262,6 +277,6 @@ public sealed class PutCountersActivationInAGameTests
     private static TestGame NewGame(int seats) =>
         Table.New(deck: ["Plains", "Plains", "Plains", "Plains"], atLeast: seats);
 
-    private static Permanent Changeling(TestGame game, Majik.Core.Players.Player player) =>
-        (Permanent)game.Place(player, "Woodland Changeling");
+    private static async Task<Permanent> Recipient(TestGame game, Majik.Core.Players.Player player, string name, bool needsEntry) =>
+        needsEntry ? (Permanent)await game.EnterAsync(player, name) : (Permanent)game.Place(player, name);
 }

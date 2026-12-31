@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThwartTheEnemy", "name": "Thwart the Enemy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}
+      },
+      "to": {"kind": "Any"}
+    }}}
+  }]}
+}

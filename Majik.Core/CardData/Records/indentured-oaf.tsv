@@ -1,0 +1,4 @@
+card	line	proved by	text
+Indentured Oaf	hash	ff618d26cbf7ee36	
+Indentured Oaf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre Warrior 4/3
+Indentured Oaf	1	family:static-damage-prevention(Prevent all damage that ~ would deal to red creatures.)	Prevent all damage that this creature would deal to red creatures.

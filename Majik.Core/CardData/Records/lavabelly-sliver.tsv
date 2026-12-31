@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lavabelly Sliver	hash	58d575c6f74f3a7b	
+Lavabelly Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Sliver 2/2
+Lavabelly Sliver	1	family:static-grant(Sliver creatures you control;;;When this creature enters%2C it deals 1 damage to target player or planeswalker and you gain 1 life.)	Sliver creatures you control have "When this creature enters, it deals 1 damage to target player or planeswalker and you gain 1 life."

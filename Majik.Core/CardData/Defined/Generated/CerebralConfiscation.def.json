@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CerebralConfiscation", "name": "Cerebral Confiscation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target opponent discards two cards.",
+          "targets": [{"description": "target opponent"}],
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}
+        },
+        {
+          "text": "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.",
+          "targets": [{"description": "target opponent"}],
+          "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+            "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "to": "Discard"
+          }
+        }
+      ]
+    }}
+  }]}
+}

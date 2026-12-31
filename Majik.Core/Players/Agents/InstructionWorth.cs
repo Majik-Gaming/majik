@@ -83,7 +83,9 @@ public static class InstructionWorth
                     ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
                     : frame.Effect is EffectDef.PreventDamage shield
                         ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
-                        : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                        : frame.Effect is EffectDef.PreventAllDamageThisTurn turnShield
+                            ? TurnDamageWorth.For(game, turnShield, source, candidate, givesUp)
+                            : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
                 if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
                     best = (value, candidate);
             }
@@ -103,8 +105,9 @@ public static class InstructionWorth
             return GroupDamageWorth.ForActivation(concrete, game, group);
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
-        // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.
-        if (effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+        // Mana spent on a bound or attached change before the bot's own main phase is missing for the spells of the turn.
+        if ((effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+                || AttachedHostActionWorth.WaitsForMainPhase(effect, game))
             && game.ActivePlayer == game.Self && game.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw
             && ability.Costs.Any(cost => cost is ManaCostCost)) return 0;
         // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
@@ -119,7 +122,7 @@ public static class InstructionWorth
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
-        if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn or EffectDef.PreventDamage)
+        if (effect is EffectDef.CounterSpell or EffectDef.PreventAllDamageThisTurn or EffectDef.PreventDamage)
             price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
         if (effect is EffectDef.PreventDamage && judged.Aim is not null)
             price += BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(ability, []));
@@ -132,7 +135,10 @@ public static class InstructionWorth
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand))
             && !ProliferateActivationPolicy.IsWorthACard(ability, game.Self, game.AllPlayers))
-            price += CreatureSacrificeActivationPolicy.PointsPerCard;
+            price += effect is EffectDef.PreventAllDamageThisTurn
+                ? Math.Max(CreatureSacrificeActivationPolicy.PointsPerCard,
+                    SacrificeTradePolicy.CardValue(DiscardCostPolicy.Choose(game.Self, hand)))
+                : CreatureSacrificeActivationPolicy.PointsPerCard;
         // CR 107.4f: a point for each life that a Phyrexian symbol takes when no mana pays for it.
         if (judged.Value > price) price += BotLifePolicy.PhyrexianLifeNeeded(new PriorityAction.ActivateAbility(ability, []), game.Self);
         return judged.Value == int.MinValue ? int.MinValue : judged.Value - price;

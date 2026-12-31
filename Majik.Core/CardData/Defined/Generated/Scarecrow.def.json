@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Scarecrow", "name": "Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {
+          "from": {
+            "kind": "Filtered",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "Flying"}
+            ]}
+          },
+          "to": {"kind": "You"}
+        },
+        "wording": {"order": "PassiveTurnBeforeSource"}
+      }
+    }]
+  }]}
+}

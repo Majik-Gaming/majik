@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brainbite	hash	1ec8c71017b8a9e6	
+Brainbite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Sorcery
+Brainbite	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a card from it. That player discards that card)	Target opponent reveals their hand. You choose a card from it. That player discards that card.
+Brainbite	2	family:draw-cards(1)	Draw a card.

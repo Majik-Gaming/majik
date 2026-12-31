@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Ascension	hash	a5239f7ce0ee01d6	
+Crown of Ascension	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Crown of Ascension	1	family:enchant-creature(creature)	Enchant creature
+Crown of Ascension	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Crown of Ascension	3	family:simple-activation(turn-change;Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it gain flying until end of turn.)	Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it gain flying until end of turn.

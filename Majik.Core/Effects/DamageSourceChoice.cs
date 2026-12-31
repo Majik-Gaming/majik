@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -21,7 +22,8 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
 {
     /// <summary>CR 609.7a. A source need not be able to deal damage and the choice does not target it.</summary>
     internal static async Task<DamageSourceChoice?> ChooseAsync(
-        ResolutionContext resolution, Player you, ReplacementBus bus, ObjectFilter? quality)
+        ResolutionContext resolution, Player you, ReplacementBus bus, ObjectFilter? quality,
+        DamageMatch? allDamage = null)
     {
         if (resolution.Game is not { } game) return null;
         var stack = ResolvingGame.Stack(resolution, null)?.TargetableOnStack() ?? [];
@@ -32,7 +34,8 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Select(entry => (Card: DamageSourceScope.SourceOf(Stack.StackEntry.Unwrap(entry)) as Card, Entry: entry))
             .Where(pair => pair.Card is not null)
             .Select(pair => Of(pair.Card!, pair.Entry));
-        var coming = ChosenSourceShieldWorth.Coming(game, you);
+        var coming = allDamage is null ? ChosenSourceShieldWorth.Coming(game, you) : [];
+        var scores = allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage);
         var current = EveryBattlefield.Permanents(you, chosen: null)
             .Concat(game.AllPlayers.Where(player => !player.HasLost)
                 .SelectMany(player => player.Zones.Command.CardsView)
@@ -48,9 +51,12 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
                 .Where(card => card.Zone is not (ZoneType.Hand or ZoneType.Library))
                 .Select(card => Of(card, null)))
             .Concat(shields.SelectMany(NamedBy))
+            .Concat(bus.Registered<DamageIntent>().OfType<TurnDamageShield>()
+                .Select(shield => shield.ChosenSource).OfType<DamageSourceChoice>())
             .Where(candidate => !candidate.Card.HasLeftTheGame && !candidate.Card.IsExiledFaceDown
                 && candidate.Matches(quality))
-            .OrderByDescending(candidate => coming.FirstOrDefault(hit => hit.Source.Object == candidate.Object).Amount)
+            .OrderByDescending(candidate => scores?.GetValueOrDefault(candidate.Object)
+                ?? coming.FirstOrDefault(hit => hit.Source.Object == candidate.Object).Amount)
             .ThenBy(candidate => candidate.Object == resolving ? 3
                 : ReferenceEquals(candidate.Card.Controller, you) ? 2 : candidate.Card.IsPresentOnBattlefield ? 1 : 0)
             .ThenBy(candidate => candidate.AsSpell ? 0 : CurrentCharacteristics.IsCreature(candidate.Card) ? 1 : 2)

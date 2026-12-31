@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MoonlightGeist", "name": "Moonlight Geist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Self"}, "to": {"kind": "Self"}, "kind": "Combat", "eitherEnd": true},
+          "wording": {"order": "PassiveTurnLast", "from": "ThisCreature", "to": "ThisCreature"}
+        }
+      }
+    ]
+  }]}
+}

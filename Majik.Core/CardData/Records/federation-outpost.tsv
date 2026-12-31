@@ -1,0 +1,6 @@
+card	line	proved by	text
+Federation Outpost	hash	c2d809f785530f22	
+Federation Outpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Federation Outpost	1	family:enters-tapped-unless-more-other-lands(2)	This land enters tapped unless you control two or more other lands.
+Federation Outpost	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20land;When this land enters untapped%2C choose one — • You gain 2 life. • Surveil 1.)	When this land enters untapped, choose one — • You gain 2 life. • Surveil 1.
+Federation Outpost	3	family:tap-for-mana(W)	{T}: Add {W}.

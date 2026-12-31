@@ -1,0 +1,4 @@
+card	line	proved by	text
+Smite	hash	50fbfeecdef24ac8	
+Smite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Smite	1	family:targeted-removal-spell(destroy;target blocked creature)	Destroy target blocked creature.

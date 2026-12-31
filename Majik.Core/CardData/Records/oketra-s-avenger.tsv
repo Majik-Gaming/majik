@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oketra's Avenger	hash	a89ff4ee82668c0b	
+Oketra's Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 3/1
+Oketra's Avenger	1	family:exert-as-it-attacks(prevent all combat damage that would be dealt to it this turn)	You may exert this creature as it attacks. When you do, prevent all combat damage that would be dealt to it this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vile Entomber	hash	e42ab4d86ad49711	
+Vile Entomber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie Warlock 2/2
+Vile Entomber	1	family:combat-keyword(deathtouch)	Deathtouch
+Vile Entomber	2	family:triggered(watched-event;When ~ enters^ search your library for a card^ put that card into your graveyard^ then shuffle.)	When this creature enters, search your library for a card, put that card into your graveyard, then shuffle.

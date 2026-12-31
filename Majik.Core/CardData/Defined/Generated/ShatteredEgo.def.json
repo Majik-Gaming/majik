@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ShatteredEgo", "name": "Shattered Ego",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -3, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}{U}"}],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "where": {"position": "Ordinal", "depth": 3}
+        }
+      }
+    ]
+  }]}
+}

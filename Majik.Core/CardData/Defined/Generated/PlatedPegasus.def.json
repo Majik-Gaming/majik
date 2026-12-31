@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PlatedPegasus", "name": "Plated Pegasus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Pegasus"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "StaticDamagePreventionDef",
+        "which": {"from": {"kind": "Spell"}, "to": {"kind": "Any"}},
+        "prevent": "UpTo", "amount": 1
+      }
+    ]
+  }]}
+}

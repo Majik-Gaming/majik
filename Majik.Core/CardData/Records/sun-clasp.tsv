@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sun Clasp	hash	519b4d48b1bd50c9	
+Sun Clasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Sun Clasp	1	family:enchant-creature(creature)	Enchant creature
+Sun Clasp	2	family:static-bonus(enchanted +1/+3)	Enchanted creature gets +1/+3.
+Sun Clasp	3	family:simple-activation(return-host;{W}: Return enchanted creature to its owner's hand.)	{W}: Return enchanted creature to its owner's hand.

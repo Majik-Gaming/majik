@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guildless Commons	hash	c748e4c68257a918	
+Guildless Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Guildless Commons	1	family:enters-tapped(this)	This land enters tapped.
+Guildless Commons	2	family:land-enters-return-a-land(you control)	When this land enters, return a land you control to its owner's hand.
+Guildless Commons	3	family:tap-for-mana(CC)	{T}: Add {C}{C}.

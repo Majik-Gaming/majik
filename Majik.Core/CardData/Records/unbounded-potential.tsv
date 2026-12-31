@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unbounded Potential	hash	acc38bad585705ff	
+Unbounded Potential	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Unbounded Potential	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;put-counters-spell~Put a +1/+1 counter on each of up to two target creatures|proliferate~Proliferate)	Choose one — • Put a +1/+1 counter on each of up to two target creatures. • Proliferate.
+Unbounded Potential	2	family:optional-cast-price(Entwine {3}{W})	Entwine {3}{W}

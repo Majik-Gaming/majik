@@ -40,6 +40,27 @@ public class ThreeSeatAnOpponentTests
     private Player[] Everyone => [Alice, Bob, Carol];
     private Player[] Opponents => [Bob, Carol];
 
+    [Theory]
+    [InlineData("Guardian Seraph")]
+    [InlineData("Protection of the Hekma")]
+    [ThreeSeatProof("Guardian Seraph", 2, An)]
+    [ThreeSeatProof("Protection of the Hekma", 1, An)]
+    public async Task StandingPreventionReadsBothOpponentsAsDamageSources(string name)
+    {
+        _game.Place(Alice, name);
+        foreach (var opponent in Opponents)
+        {
+            var before = Alice.LifeTotal;
+            (await BoltAsync(opponent, Alice)).Should().BeTrue();
+            Alice.LifeTotal.Should().Be(before - 2);
+        }
+        var remaining = Alice.LifeTotal;
+        (await BoltAsync(Alice, Alice)).Should().BeTrue();
+        Alice.LifeTotal.Should().Be(remaining - 3);
+        Bob.LifeTotal.Should().Be(20);
+        Carol.LifeTotal.Should().Be(20);
+    }
+
     [Fact]
     [ThreeSeatProof("Straw Golem", 1, An)]
     public async Task StrawGolemSeesCreatureSpellsFromEitherOpponent()

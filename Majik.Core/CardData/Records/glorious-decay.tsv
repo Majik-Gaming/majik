@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glorious Decay	hash	18bf2dd74ee7dd7b	
+Glorious Decay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Glorious Decay	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|targeted-damage~Glorious Decay deals 4 damage to target creature with flying|ordered-steps-spell~Exile target card from a graveyard. Draw a card)	Choose one — • Destroy target artifact. • Glorious Decay deals 4 damage to target creature with flying. • Exile target card from a graveyard. Draw a card.

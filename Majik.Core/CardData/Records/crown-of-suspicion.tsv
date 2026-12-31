@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Suspicion	hash	4d40fecf1f3fcb1b	
+Crown of Suspicion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Crown of Suspicion	1	family:enchant-creature(creature)	Enchant creature
+Crown of Suspicion	2	family:static-bonus(enchanted +2/-1)	Enchanted creature gets +2/-1.
+Crown of Suspicion	3	family:simple-activation(turn-change;Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +2/-1 until end of turn.)	Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +2/-1 until end of turn.

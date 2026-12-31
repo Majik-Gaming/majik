@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "HraesvelgrOfTheFirstBrood", "name": "Hraesvelgr of the First Brood",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrWatched",
+          "watched": {"$type": "SpellCast", "who": "You",
+            "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+            "nth": null, "targetsAtCast": "None"
+          },
+          "printedReference": "Hraesvelgr"
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "RestrictCombat",
+            "who": {"$type": "Target", "slot": 0},
+            "restrictions": ["CannotBeBlocked"]
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "word": "Shiva's Aid"
+      }
+    ]
+  }]}
+}

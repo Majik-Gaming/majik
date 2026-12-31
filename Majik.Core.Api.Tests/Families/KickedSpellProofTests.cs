@@ -28,6 +28,7 @@ public sealed class KickedSpellProofTests(ITestOutputHelper output)
     [InlineData("target creature gets +2/+1 until end of turn. If this spell was kicked, that creature gets +6/+3 until end of turn instead", null)]
     [InlineData("create a token that's a copy of target creature. If this spell was kicked, create three of those tokens instead", null)]
     [InlineData("create two 2/2 white Knight creature tokens with vigilance. If this spell was kicked, create three of those tokens instead", null)]
+    [InlineData("prevent all combat damage target creature would deal this turn. If this spell was kicked, prevent all combat damage another target creature would deal this turn", null)]
     public async Task AShortenedInstructionNeedsItsLine(string words, string? self)
     {
         var reading = new LineReading(InstructionSpellFamily.FamilyName, $"{Kicked};{words}", Self: self);

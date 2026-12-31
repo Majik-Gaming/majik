@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serene Sunset	hash	3850868e462b1b4b	
+Serene Sunset	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Instant
+Serene Sunset	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage X target creatures would deal this turn)	Prevent all combat damage X target creatures would deal this turn.

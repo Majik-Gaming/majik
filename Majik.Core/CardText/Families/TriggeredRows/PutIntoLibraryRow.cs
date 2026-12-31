@@ -29,6 +29,9 @@ internal sealed class PutIntoLibraryRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutIntoLibrary;
     internal override bool Matches(EffectDef effect) => Records(effect);
     internal override bool Joins(EffectDef effect) => false;
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["shuffle enchanted ", "put enchanted "];
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.PutIntoLibrary { Who: Affected.AttachedHost };
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.PutIntoLibrary;
     internal override int? TargetSlot(EffectDef effect) =>
         effect is EffectDef.PutIntoLibrary { Who: Affected.Target target } ? target.Slot : null;
@@ -40,6 +43,7 @@ internal sealed class PutIntoLibraryRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
+        if (effect is EffectDef.PutIntoLibrary { Who: Affected.AttachedHost }) return TriggerOffer.Host;
         if (effect is not EffectDef.PutIntoLibrary { Who: Affected.ThisObject self } move) return TriggerOffer.None;
         return move.DepartedSource ? Named(self.PrintedReference, TriggerOffer.Source) : Changes(self);
     }
@@ -71,6 +75,9 @@ internal sealed class PutIntoLibraryRow : TriggerInstructionRow
             {
                 SaysYourLibrary = yours,
             };
+
+        if (!yours && AffectedAttachedFamily.ReadForSource(session, phrase, subject) is { } host)
+            return new EffectDef.PutIntoLibrary(host, where);
 
         if (yours || subject == "it" && phrase.Referent is not (Referent.Source or Referent.DepartedSource)
             || subject != "it" && !SelfReference.IsWholeReference(subject, phrase.Card)) return null;
@@ -146,7 +153,8 @@ internal sealed class PutIntoLibraryRow : TriggerInstructionRow
         var spec = target is null ? null : renderer.Target(target.Slot);
         var subject = spec is { Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
             ? GraveyardTargetPhrase.PrintForLibrary(spec)
-            : spec?.Description ?? (move.Who as Affected.ThisObject)?.PrintedReference;
+            : spec?.Description ?? (move.Who as Affected.ThisObject)?.PrintedReference
+                ?? (move.Who is Affected.AttachedHost attached ? renderer.Render(NodeKind.Filter, attached) : null);
         if (subject is null) return null;
         var library = move.SaysYourLibrary ? Yours : Owners;
         var position = move.Where.Position switch
