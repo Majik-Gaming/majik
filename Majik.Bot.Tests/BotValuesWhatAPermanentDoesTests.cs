@@ -7,10 +7,12 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Rules;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -215,8 +217,24 @@ public class BotCastsEveryCreatureThatDoesSomethingGuardTests
             atOrBelowPassing[profile].Should().BeEmpty($"under the {profile} weights each does something");
     }
 
+    /// <summary>Rule 702.62a: a suspended card is cast with no mana, so what suspending it cost adds no counters to it.</summary>
+    [Fact]
+    public void ASuspendedCreatureThatCountsTheManaSpent_EntersWithNone()
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest");
+        var card = game.Place(game.Alice, "Kurbis, Harvest Celebrant", ZoneType.Hand);
+        var projection = new Projection(ArchetypeWeights.Default);
+        double For(string cost) => projection.Suspended(card, new SuspendAlternativeCost(3, ManaCost.Parse(cost)));
+
+        For("{4}{G}").Should().Be(For("{G}"));
+        For("{G}").Should().BeLessThan(projection.Of(card, x: 4), "a paid cast has its counters");
+    }
+
     private sealed class Projection(ArchetypeWeights weights) : PriorityPolicy(weights)
     {
+        public double Of(ICard card, int x) => ProjectCastDelta(card, card.Owner!, x);
+        public double Suspended(ICard card, SuspendAlternativeCost suspend) => ProjectSuspendDelta(card, suspend, card.Owner!);
         public double Of(ICard card) => ProjectCastDelta(card, card.Owner!);
     }
 }

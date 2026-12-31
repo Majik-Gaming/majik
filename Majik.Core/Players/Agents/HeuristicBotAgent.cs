@@ -248,7 +248,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         bool Accepts(ICard card, bool backFace) => !_failedThisTurn.Contains(card.InstanceId)
             && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null
-            && (backFace || LandPlayPreference.Survives(card, ctx)) && LandPlayPreference.SparesCreatures(card, ctx.Self);
+            && (backFace || LandPlayPreference.PlaysNow(card, ctx)) && LandPlayPreference.SparesCreatures(card, ctx.Self);
     }
 
     /// <summary>Score every castable spell across hand + graveyard, pick

@@ -1,10 +1,12 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -90,14 +92,16 @@ public sealed class ModalTriggersAndDamageBotGames
             .AtMost(0, "a card without Raid skips the combat scan");
     }
 
-    private static async Task Play(string name, bool desktopFirst, int seats)
+    internal static async Task Play(string name, bool desktopFirst, int seats, bool includeColorless = false)
     {
         const int seed = 7550;
-        var deck = new TestSeat(Deck: [.. Basics, .. Basics]);
+        var deck = new TestSeat(Deck: [.. Basics, .. Basics], Life: includeColorless ? 30 : 20);
         var extra = seats == 4 ? deck : null;
         using var game = new TestGame(deck, deck, extra, seed, dave: extra, playersGame: true);
         using var faults = EngineDiagnostics.Collect();
         var moves = game.Record<CardMovedEvent>();
+        var casts = game.Record<SpellCastEvent>();
+        var activations = game.Record<AbilityActivatedEvent>();
         var refused = new List<string>();
         game.Services.Decisions.Refused += answer => refused.Add(answer.Describe());
         for (var i = 0; i < seats; i++)
@@ -107,7 +111,12 @@ public sealed class ModalTriggersAndDamageBotGames
                 ? new BotPlayerAgent(player, new BotConfig("Release", RandomSeed: seed + i, Strategy: "heuristic"))
                 : new HeuristicBotAgent());
             foreach (var land in Basics.Concat(Basics).Append("Plains")) game.Place(player, land);
-            for (var copy = 0; copy < 3; copy++) game.Place(player, name, ZoneType.Hand);
+            if (includeColorless) game.Place(player, "Wastes");
+            for (var copy = 0; copy < 3; copy++)
+            {
+                var card = game.Place(player, name, ZoneType.Hand);
+                Assert.True(CardImplementation.IsPlayable(card, out var refusal), $"{name} at {seats} seats: {refusal}");
+            }
             game.Place(player, "Grizzly Bears");
             if (i != 0) game.Place(player, "Hill Giant");
         }
@@ -115,11 +124,14 @@ public sealed class ModalTriggersAndDamageBotGames
         var result = await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 48).WaitAsync(HangGuard.Bound);
         Assert.True(result.Winner is not null, $"The game with {name} did not finish.");
         Assert.Equal(seats, result.Standing.Rows.Count);
-        Assert.True(moves.Any(move => move.Card.Name == name
-            && move.FromZone == ZoneType.Hand && move.ToZone is ZoneType.Battlefield or ZoneType.Stack),
-            $"Neither agent played {name}.");
+        var played = casts.Any(cast => cast.Spell.Card.Name == name)
+            || moves.Any(move => move.Card.Name == name
+                && move.FromZone == ZoneType.Hand && move.ToZone is ZoneType.Battlefield or ZoneType.Stack)
+            || activations.Any(activation => activation.Ability is ActivatedAbility
+                { Definition: CyclingDef, Source: ICard source } && source.Name == name);
         Assert.True(refused.Count == 0, $"{name}: {string.Join(", ", refused)}");
         Assert.True(faults.Faults.Count == 0, $"{name}: {string.Join(", ", faults.Faults)}");
+        Assert.True(played, $"Neither agent played {name}.");
     }
 
     [Theory]

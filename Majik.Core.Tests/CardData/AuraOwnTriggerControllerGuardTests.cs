@@ -92,6 +92,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Fungal Fortitude"] = "the enchanted creature's owner",
         ["Impending Doom"] = "the enchanted creature's last controller",
         ["Minion's Return"] = "the Aura's controller",
+        ["Shade's Form"] = "the Aura's controller",
         ["Unhallowed Pact"] = "the Aura's controller",
         ["Viridian Harvest"] = "the Aura's controller",
         // When the creature becomes a target, the ability belongs to the Aura's controller (CR 603.3a).
@@ -105,6 +106,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Overgrowth"] = "the enchanted land's controller",
         ["Utopia Sprawl"] = "the enchanted land's controller",
         ["Wild Growth"] = "the enchanted land's controller",
+        ["Wolfwillow Haven"] = "the enchanted land's controller",
     };
 
     private static readonly Regex OwnEnchantedTrigger = new(@"\bWhen(ever)? enchanted\b", RegexOptions.Compiled);

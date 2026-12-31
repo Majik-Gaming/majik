@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shade's Form	hash	ddaca8eec724e6fe	
+Shade's Form	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Shade's Form	1	family:enchant-creature(creature)	Enchant creature
+Shade's Form	2	family:static-grant(Enchanted creature;;;{B}: This creature gets +1/+1 until end of turn.)	Enchanted creature has "{B}: This creature gets +1/+1 until end of turn."
+Shade's Form	3	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield under your control.)	When enchanted creature dies, return that card to the battlefield under your control.

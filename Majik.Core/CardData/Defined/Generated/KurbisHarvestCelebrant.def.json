@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "KurbisHarvestCelebrant", "name": "Kurbis, Harvest Celebrant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "supertypes": ["Legendary"],
+      "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "CastManaSpent.Total"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "+1/+1"},
+          "count": 1, "printedReference": "Kurbis"
+        }],
+        "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+          "from": {"kind": "Any"},
+          "to": {"kind": "Target"}
+        }},
+        "targets": [{
+          "description": "another target creature with a +1/+1 counter on it",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}
