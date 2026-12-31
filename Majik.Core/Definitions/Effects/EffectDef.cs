@@ -86,7 +86,7 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
     /// <summary>A size change whose amount a bot can project from a block declaration.</summary>
-    internal virtual (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection => null;
+    internal virtual (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() => null;
 
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 

@@ -41,7 +41,7 @@ internal static partial class BlockKeywordForecast
     internal static (EffectDef.ModifyPt Pump, QuantityDef.Scaled? Count)? SizeChange(TriggeredAbilityDef? frame)
     {
         if (frame is not { When: TriggerDef.BlockChange { Kind: not Kind.Unblocked }, Optional: false, If: null, Targets.Count: 0 }
-            || frame.Effect.BlockSizeProjection is not { } change)
+            || frame.Effect.BlockSizeProjection() is not { } change)
             return null;
         return change.Pump.Duration == DurationDef.UntilEndOfTurn
             && change.Pump.Who is Affected.ThisObject or Affected.TriggeringPermanent

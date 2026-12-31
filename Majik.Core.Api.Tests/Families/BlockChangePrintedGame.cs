@@ -148,6 +148,11 @@ internal static class BlockChangePrintedGame
         BlockDeclaring.Commit([new BlockProposal(request) { Declared = block, Checked = true }], game.Game.Combat!, game.Services.EventBus);
         await DefendingPlayerDamageInAGameTests.Announce(game, attacks);
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
+        // CR 608.2h: resolve against the current combatants, including those this damage will kill.
+        var combatantIds = instruction.Contains("each attacking creature and each blocking creature", StringComparison.Ordinal)
+            ? attackPlan.Select(pair => pair.Item1).Concat(pairs.Select(pair => pair.Blocker))
+                .Where(creature => creature.IsPresentOnBattlefield).Select(creature => creature.InstanceId).Distinct().Order().ToArray()
+            : null;
         await game.ResolveAsync();
 
         var pairCounts = opposite.Length > 0 && !opposite.StartsWith("one or more ", StringComparison.Ordinal);
@@ -200,12 +205,10 @@ internal static class BlockChangePrintedGame
             Assert.Equal(100, DamageShieldWords.Prevented(game, defends, combat: true));
             Assert.Equal(0, DamageShieldWords.Prevented(game, defends, combat: false));
         }
-        else if (instruction.Contains("each attacking creature and each blocking creature", StringComparison.Ordinal))
+        else if (combatantIds is not null)
         {
-            var inCombat = attackPlan.Select(pair => pair.Item1).Concat(pairs.Select(pair => pair.Blocker))
-                .Where(creature => creature.IsPresentOnBattlefield).Distinct();
             var hits = damage.Where(hit => hit.SourceCard == source).ToArray();
-            Assert.Equal(inCombat.Select(creature => creature.InstanceId).Order(), hits.Select(hit => hit.TargetInstanceId).Order());
+            Assert.Equal(combatantIds, hits.Select(hit => hit.TargetInstanceId).Order());
             Assert.All(hits, hit => Assert.Equal(2, hit.Amount));
         }
         else if (instruction.Contains("return it ", StringComparison.Ordinal))

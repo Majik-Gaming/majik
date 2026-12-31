@@ -55,7 +55,7 @@ public abstract partial record EffectDef
 
         internal override ModifyPt? AnnouncedPump() => this;
 
-        internal override (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection => (this, null);
+        internal override (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() => (this, null);
 
         public Affected Who { get; }
 
