@@ -1,0 +1,4 @@
+card	line	proved by	text
+Azorius Arrester	hash	7c3cbf6e6ec0ef3f	
+Azorius Arrester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Azorius Arrester	1	family:triggered(watched-event;When ~ enters^ detain target creature an opponent controls.)	When this creature enters, detain target creature an opponent controls.

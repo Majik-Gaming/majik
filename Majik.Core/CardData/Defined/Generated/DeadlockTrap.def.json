@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DeadlockTrap", "name": "Deadlock Trap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "GainEnergy", "amount": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Energy", "amount": 1}],
+        "effect": {"$type": "TapAndForbidActivation", "who": {"slot": 0}},
+        "targets": [{
+          "description": "target creature or planeswalker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

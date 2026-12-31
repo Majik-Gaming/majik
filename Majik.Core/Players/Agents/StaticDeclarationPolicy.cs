@@ -17,7 +17,8 @@ internal static class StaticDeclarationPolicy
     internal static bool ScoresAttachmentChange(RuleChange change) => change is
         RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked
         or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker }
-        or RuleChange.AttacksAsThoughNoDefender or RuleChange.MustAttack;
+        or RuleChange.AttacksAsThoughNoDefender or RuleChange.MustAttack
+        or RuleChange.CantActivate or RuleChange.CantUntapDuringStep { When: null } or RuleChange.CantCrew;
 
     internal static int AttachmentValue(Permanent bearer, in LiveScope scope,
         IReadOnlyList<RuleEffects.StaticCombatRule> rules, int powerBonus, int toughnessBonus, bool alreadyAttached)
@@ -37,8 +38,14 @@ internal static class StaticDeclarationPolicy
                 {
                     RuleChange.CantAttack when canAttack || alreadyAttached && bearer.IsEffectivelyCreature()
                         && !CombatAbilities.HasDefender(bearer) => -(3 * power + toughness),
-                    RuleChange.CantBlock when alreadyAttached || !effects.HasRestriction(bearer, CombatRestriction.CannotBlock) =>
+                    RuleChange.CantBlock when bearer.IsEffectivelyCreature()
+                        && (alreadyAttached || !effects.HasRestriction(bearer, CombatRestriction.CannotBlock)) =>
                         -(2 + 2 * power + toughness),
+                    RuleChange.CantActivate ban => -PermanentBanWorth.Activations(bearer, effects, ban.ExcludesManaAbilities, alreadyAttached),
+                    RuleChange.CantUntapDuringStep when bearer.IsTapped => -(2 + power),
+                    RuleChange.CantCrew when bearer.IsEffectivelyCreature()
+                        && (alreadyAttached || !effects.CantCrew(bearer))
+                        && controller.Zones.Battlefield.CardsView.OfType<Permanent>().Any(PermanentBanWorth.HasCrew) => -power,
                     RuleChange.CantBeBlocked or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker } when canAttack => 2 + power,
                     RuleChange.AttacksAsThoughNoDefender when (alreadyAttached ? CombatAbilities.HasDefender(bearer)
                         : BlockLegality.DefenderStopsAttack(bearer, effects)) => 2 + 2 * power,

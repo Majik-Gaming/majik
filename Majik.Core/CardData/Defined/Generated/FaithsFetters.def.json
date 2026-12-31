@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "FaithsFetters", "name": "Faith's Fetters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Permanent"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 4}},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack", "CantBlock", {"$type": "CantActivate", "excludesManaAbilities": true}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Stuck in Summoner's Sanctum	hash	c33502de65b1175a	
+Stuck in Summoner's Sanctum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Stuck in Summoner's Sanctum	1	family:flash(this)	Flash
+Stuck in Summoner's Sanctum	2	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Stuck in Summoner's Sanctum	3	family:triggered(watched-event;When ~ enters^ tap enchanted permanent.)	When this Aura enters, tap enchanted permanent.
+Stuck in Summoner's Sanctum	4	family:static-combat-restriction(declaration Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.)	Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.

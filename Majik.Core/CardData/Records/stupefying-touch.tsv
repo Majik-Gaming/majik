@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stupefying Touch	hash	ab9c5827c64217fe	
+Stupefying Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Stupefying Touch	1	family:enchant-creature(creature)	Enchant creature
+Stupefying Touch	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Stupefying Touch	3	family:static-combat-restriction(declaration Enchanted creature's activated abilities can't be activated.)	Enchanted creature's activated abilities can't be activated.

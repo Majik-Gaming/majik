@@ -56,7 +56,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         EnchantCreatureFamily.EnchantCreatureDef or EquipDef or AbilityDef.Keyword { Name: "Flash" } => true,
         StaticAttachedBonuses arms => arms.Bonuses.All(Scored),
-        RuleEffects.StaticCombatRule rule => ScoresRules(rule) && rule.ActivationAlsoMana is null && rule.EntryStatics.All(Scored),
+        RuleEffects.StaticCombatRule rule => ScoresRules(rule) && rule.EntryStatics.All(Scored),
         AbilityDef.Static bonus => Scored(bonus),
         _ => false,
     });

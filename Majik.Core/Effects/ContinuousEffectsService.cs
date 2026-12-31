@@ -910,6 +910,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteActivationBan(effect);
         NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
         NoteTriggerCountRule(effect);
@@ -978,6 +979,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(effect);
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
+            ForgetActivationBan(effect);
             _sacrificeRestrictions?.Remove(effect);
             _untapRules?.Remove(effect);
             ForgetTriggerCountRule(effect);
@@ -1872,6 +1874,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteActivationBan(effect);
         NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
         NoteTriggerCountRule(effect);
@@ -1911,6 +1914,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(e);
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
+            ForgetActivationBan(e);
             _sacrificeRestrictions?.Remove(e);
             _untapRules?.Remove(e);
             ForgetTriggerCountRule(e);
@@ -2586,30 +2590,6 @@ public sealed partial class ContinuousEffectsService
         foreach (var e in _effects)
             if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.CantCrew && IsInForce(e) && e.AppliesTo(permanent))
                 return true;
-        return false;
-    }
-
-    /// <summary>
-    /// CR 602.5 / 605.1a — true iff any registered
-    /// <see cref="RuleEffects.CantActivate"/> effect reaches
-    /// <paramref name="permanent"/>. Consulted by the activation path
-    /// before pushing an ability to the stack.
-    ///
-    /// When <paramref name="isManaAbility"/> is true, restrictions whose
-    /// <c>ExcludesManaAbilities</c> is
-    /// true do not match — mana abilities (CR 605) bypass the "can't
-    /// activate non-mana abilities" lockout.
-    /// </summary>
-    public bool HasActivationRestriction(Permanent permanent, bool isManaAbility = false)
-    {
-        if (permanent == null) throw new ArgumentNullException(nameof(permanent));
-        foreach (var e in _effects)
-        {
-            if (DefinedEffects.RuleOf(e) is not Majik.Core.Layers.RuleChange.CantActivate rule) continue;
-            if (!IsInForce(e)) continue;
-            if (isManaAbility && rule.ExcludesManaAbilities) continue;
-            if (e.AppliesTo(permanent)) return true;
-        }
         return false;
     }
 

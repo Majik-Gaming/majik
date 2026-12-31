@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lyev Skyknight	hash	9e3a9a2e404ba34b	
+Lyev Skyknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Human Knight 3/1
+Lyev Skyknight	1	family:combat-keyword(flying)	Flying
+Lyev Skyknight	2	family:triggered(watched-event;When ~ enters^ detain target nonland permanent an opponent controls.)	When this creature enters, detain target nonland permanent an opponent controls.

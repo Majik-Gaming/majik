@@ -420,10 +420,6 @@ public static class RuleEffects
         return new StaticCombatRule(affects, Seq.Of(changes));
     }
 
-    internal static StaticCombatRule AttachedCannotCrewOrActivate(Selector host, bool alsoMana) =>
-        SelectedCombatRules(host, new RuleChange.CantAttack(), new RuleChange.CantBlock(), new RuleChange.CantCrew())
-            with { ActivationAlsoMana = alsoMana };
-
     internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes,
         Seq<LayerPart> Characteristics = default) : FrameDef
     {
@@ -432,11 +428,8 @@ public static class RuleEffects
 
         internal override IEnumerable<AbilityDef.Static> EntryStatics => Stats is { } stats ? [new(stats)] : [];
 
-        public bool? ActivationAlsoMana { get; init; }
-
         internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, Effects, requireAbility: true,
-                register: ActivationAlsoMana is { } mana ? new ActivationRestrictionDef(null, mana).RegisterOn : null);
+            context.WhileOnBattlefield(this, Effects, requireAbility: true);
 
         private IReadOnlyList<ContinuousEffect> Effects(Permanent source)
         {

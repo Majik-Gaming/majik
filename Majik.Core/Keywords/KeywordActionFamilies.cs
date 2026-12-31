@@ -96,6 +96,7 @@ public static class KeywordActionFamilies
     public const string Populate = "populate";
     public const string Exert = "exert";
     public const string Discover = "discover";
+    public const string Detain = "detain";
 
     /// <summary>"Incubate N" (CR 701.53). Its whole lines are the predefined-token family's, which proves the Incubator, so it
     /// is no family of <see cref="All"/>; the name is the one its <see cref="Majik.Core.Events.KeywordActionEvent"/> carries.</summary>

@@ -660,6 +660,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 
     private static async Task PlayCardLine(string name, Variant variant, string line, bool checkOffer = false)
     {
+        if (PermanentBanGame.IsDetain(line))
+        {
+            await PermanentBanGame.PlayDetain(name, line, variant);
+            return;
+        }
         var (game, table, source) = Open(name, variant);
         using var opened = game;
         // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is

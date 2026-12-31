@@ -1,0 +1,5 @@
+card	line	proved by	text
+New Prahv Guildmage	hash	dfa4f501ed513841	
+New Prahv Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Human Wizard 2/2
+New Prahv Guildmage	1	family:pump-activation(target;{W}{U}: Target creature gains flying until end of turn.)	{W}{U}: Target creature gains flying until end of turn.
+New Prahv Guildmage	2	family:simple-activation(keyword-action;{3}{W}{U}: Detain target nonland permanent an opponent controls.)	{3}{W}{U}: Detain target nonland permanent an opponent controls.
