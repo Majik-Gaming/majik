@@ -13,12 +13,17 @@ public class ExceptionListTests
     [Fact]
     public void EveryRegisteredList_IsSorted_WithOneEntryForEachKey()
     {
-        var lists = ExceptionList.Registered(Ratchet.Working.Read(GeneratedTables.List)!);
-        lists.Should().NotBeEmpty();
+        var tree = Ratchet.Working;
+        var lists = ExceptionList.Registered(tree.Read(GeneratedTables.List) ?? "");
+        lists.Should().NotBeEmpty($"{GeneratedTables.List} registers the exception lists");
 
-        var problems = lists.SelectMany(list =>
-            ExceptionList.Problems(Ratchet.Working.Read(list.Path) ?? "", list.KeyColumns)
-                .Select(p => $"{list.Path}: {p}")).ToList();
+        var problems = new List<string>();
+        foreach (var list in lists)
+        {
+            var text = tree.Read(list.Path);
+            if (text is null) problems.Add($"{list.Path}: registered exception list is missing");
+            else problems.AddRange(ExceptionList.Problems(text, list.KeyColumns).Select(p => $"{list.Path}: {p}"));
+        }
 
         problems.Should().BeEmpty("an exception list is one entry per line, sorted by its key, with no key twice");
     }
