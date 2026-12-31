@@ -29,26 +29,44 @@ public sealed class TargetlessTriggerModesTests
         (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), ChooseOne())).Build(), game.Alice));
 
-    [Fact]
-    public async Task TwoRequiredAndTwoLegalModesAnnounceWithoutAQuestion()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSoleLegalModeIsOfferedAndCanBeDeclinedWhenOptional(bool optional)
     {
-        using var game = new TestGame(alice: new(Deck: ["Forest"]));
-        var both = new EffectDef.Modal(2, 2, ChooseOne().Modes);
+        using var game = new TestGame();
+        var destroy = new ModeDef("Destroy target artifact.", Seq.Of(TargetSpec.Artifact()),
+            new EffectDef.Destroy(new Affected.Target(0)));
+        var gain = ChooseOne().Modes[0];
+        var modal = new EffectDef.Modal(optional ? 0 : 1, 1, Seq.Of(destroy, gain));
         var source = game.Place(game.Alice,
             (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
-                .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), both)).Build(), game.Alice));
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), modal)).Build(), game.Alice));
         var log = new DecisionLog();
         log.Attach(game.Game);
+        var script = game.Script(game.Alice);
+        if (optional) script.QueueModes();
+        else script.QueueMode(1);
 
         game.Leave(source, ZoneType.Graveyard);
         await Announce(game);
 
-        var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
-        var trigger = Assert.IsType<TriggeredAbility>(entry.Object);
-        trigger.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(0, 1);
-        log.Entries.Select(record => record.Decision).OfType<ChooseOption>().Should().BeEmpty();
+        var offer = Assert.Single(log.Entries.Select(record => record.Decision).OfType<ChooseOption>());
+        offer.Options.Should().Equal(destroy.Text, gain.Text);
+        offer.Unavailable![0].Should().StartWith("No legal target");
+        offer.Unavailable[1].Should().BeNull();
+        offer.Check([0]).Should().NotBe(DecisionCheck.Legal);
+        offer.Check([1]).Should().Be(DecisionCheck.Legal);
+        if (optional)
+            game.Services.Stack.IsEmpty.Should().BeTrue("CR 700.2b removes the ability when no mode is chosen");
+        else
+        {
+            var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+            var trigger = Assert.IsType<TriggeredAbility>(entry.Object);
+            trigger.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(1);
+        }
         await game.ResolveAsync();
-        Outcome(game.Alice).Should().Be((23, 1));
+        Outcome(game.Alice).Should().Be((optional ? 20 : 23, 0));
     }
 
     [Theory]

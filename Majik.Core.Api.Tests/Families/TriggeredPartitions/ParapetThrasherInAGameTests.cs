@@ -208,6 +208,7 @@ public sealed class ParapetThrasherInAGameTests
         script.QueueMode(0);
         script.QueueTargets([ring]);
         script.QueueMode(1);
+        if (seats == 4) script.QueueMode(2);
         await game.ResolveAsync();
 
         ring.Zone.Should().Be(ZoneType.Graveyard);

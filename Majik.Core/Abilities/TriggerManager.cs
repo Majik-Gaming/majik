@@ -1748,7 +1748,6 @@ public class TriggerManager
         GameContext ctx, bool canRetry, CancellationToken ct)
     {
         var offered = Enumerable.Range(0, req.Modes.Count).Where(i => unavailable[i] is null).ToArray();
-        if (offered.Length == req.MinModes) return offered;
         try
         {
             return await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(

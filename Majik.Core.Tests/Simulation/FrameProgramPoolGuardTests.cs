@@ -142,7 +142,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             ability.SetTriggeringPlayer(game.Bob);
             // CR 700.2e: a mode whose required target is absent cannot be announced.
             var unavailable = capturedTarget.ModeIndex!.Value;
-            if (modes.Length - 1 > ability.ModeRequest.MinModes) agent.QueueMode(unavailable);
+            agent.QueueMode(unavailable);
             var declined = await Announce();
             declined.Trigger.ModeOfEntry(declined.Entry.EntryId)!.Value.Choice.Should().NotContain(unavailable, because);
             stack.Remove(declined.Entry).Should().BeTrue(because);
