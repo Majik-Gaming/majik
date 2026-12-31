@@ -1041,17 +1041,19 @@ public class TriggerManager
     internal double WatchedDeparturePoints(Permanent leaving, Player controller)
     {
         if (_lookBack.Count == 0 || leaving.IsPhasedOut) return 0;
-        var destination = Players.Agents.ReturningCreaturePolicy.IsExiledInstead(leaving) ? ZoneType.Exile : ZoneType.Graveyard;
+        ZoneType? destination = null;
         var points = 0.0;
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
             if (ability is not TriggeredAbility { Source: Permanent source, Definition:
                 { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: false } } trigger
-                || !departure.LeavesFor(destination) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
                 || !trigger.IsActiveFace() || source.Controller is not { } watcher
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)
                 || !departure.NamesLeaving(leaving, source, leaving.Owner, controller, watcher,
                     departure.Host is null || source.AttachedTo == leaving)) continue;
+            destination ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(leaving) ? ZoneType.Exile : ZoneType.Graveyard;
+            if (!departure.LeavesFor(destination.Value)) continue;
             points += Players.Agents.DepartureWatchValue.Of(departure, effect, leaving, controller, watcher);
         }
         return points;
