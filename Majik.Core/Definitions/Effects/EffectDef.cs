@@ -85,6 +85,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>A size change whose amount a bot can project from a block declaration.</summary>
+    internal virtual (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection => null;
+
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 
     /// <summary>The public value of this instruction's nondraw results, measured against one card for

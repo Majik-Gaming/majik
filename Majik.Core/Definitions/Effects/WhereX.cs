@@ -20,6 +20,10 @@ public abstract partial record EffectDef
 
         internal override EffectDef ChangeAbout(Affected who) => this with { Then = Then.ChangeAbout(who) };
 
+        internal override (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection =>
+            Amount is QuantityDef.Scaled { Inner: QuantityDef.CreaturesBlockingIt } counted && Then is ModifyPt pump
+                ? (pump, counted) : null;
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
 
         internal override bool ReadsAnnouncedX => false;

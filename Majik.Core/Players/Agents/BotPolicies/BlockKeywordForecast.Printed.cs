@@ -38,20 +38,14 @@ internal static partial class BlockKeywordForecast
     internal static bool HasPrintedChanges(Permanent creature) =>
         creature.Controller?.Game?.Services.Triggers is { HasBlockChangeListeners: true, HasBlockSizeListeners: true };
 
-    internal static EffectDef.ModifyPt? SizeChange(TriggeredAbilityDef? frame)
+    internal static (EffectDef.ModifyPt Pump, QuantityDef.Scaled? Count)? SizeChange(TriggeredAbilityDef? frame)
     {
-        if (frame is not { When: TriggerDef.BlockChange { Kind: not Kind.Unblocked }, Optional: false, If: null, Targets.Count: 0 })
+        if (frame is not { When: TriggerDef.BlockChange { Kind: not Kind.Unblocked }, Optional: false, If: null, Targets.Count: 0 }
+            || frame.Effect.BlockSizeProjection is not { } change)
             return null;
-        var pump = frame.Effect switch
-        {
-            EffectDef.ModifyPt fixedPump => fixedPump,
-            EffectDef.WhereX { Amount: QuantityDef.Scaled { Inner: QuantityDef.CreaturesBlockingIt }, Then: EffectDef.ModifyPt countedPump }
-                => countedPump,
-            _ => null,
-        };
-        return pump is not null && pump.Duration == DurationDef.UntilEndOfTurn
-            && pump.Who is Affected.ThisObject or Affected.TriggeringPermanent
-            ? pump : null;
+        return change.Pump.Duration == DurationDef.UntilEndOfTurn
+            && change.Pump.Who is Affected.ThisObject or Affected.TriggeringPermanent
+            ? change : null;
     }
 
     internal static Duel ForPair(Permanent attacker, Permanent blocker)
@@ -125,11 +119,11 @@ internal static partial class BlockKeywordForecast
         {
             var trigger = triggers[i];
             var frame = trigger.Definition;
-            if (SizeChange(frame) is not { } pump || frame?.When is not TriggerDef.BlockChange when
+            if (SizeChange(frame) is not { } change || frame?.When is not TriggerDef.BlockChange when
                 || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;
 
-            var amount = (frame.Effect as EffectDef.WhereX)?.Amount as QuantityDef.Scaled;
+            var (pump, amount) = change;
             var owner = trigger.Controller;
             var matches = new WatchedSubjectMatches();
             if (when.Includes(Kind.Blocks)) Project(Kind.Blocks);
