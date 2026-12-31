@@ -146,7 +146,9 @@ internal static class EngineTargetRanking
         // toughness for power is neither a help nor a harm and is left to the ranking.
         var turn = CardText.Families.TurnChangeRows.Of(effect);
         if (turn is { Power: > 0, Toughness: < 0 }) return null;
-        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex);
+        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex)
+            ?? (effect is Definitions.EffectDef.RestrictCombat { Who: Definitions.Affected.Target named } combat
+                && named.Slot == request.RequirementIndex ? combat.DescribePaymentBenefit() : null);
         if ((turn is null ? change?.Helps : turn.Toughness >= 0 && turn.Power >= 0) is not { } helps) return null;
         var ranked = ordered.ToList();
         var wanted = ranked.Where(c => c is Permanent p && (helps
@@ -212,6 +214,7 @@ internal static class EngineTargetRanking
             if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         })
+        .ThenBy(c => TargetPriceChoice.ManaFor(request, c))
         // Lands and tokens have mana value 0 (CR 202.3a), so both sides' score alike: a removal takes an opponent's.
         .ThenByDescending(c => !preferSelf && intent.HasAny(BotIntent.Removal) && !ReferenceEquals(self, c switch
         {

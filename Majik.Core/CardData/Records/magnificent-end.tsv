@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magnificent End	hash	7b712747a09a102d	
+Magnificent End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Magnificent End	1	family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped creature.)	This spell costs {3} less to cast if it targets a tapped creature.
+Magnificent End	2	family:targeted-damage(spell;5;creature)	Magnificent End deals 5 damage to target creature.

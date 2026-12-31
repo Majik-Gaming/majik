@@ -1,0 +1,5 @@
+card	line	proved by	text
+Revoke Demise	hash	cd4b338f350702f8	
+Revoke Demise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Revoke Demise	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a creature card with mana value 3 or less.)	This spell costs {2} less to cast if it targets a creature card with mana value 3 or less.
+Revoke Demise	2	family:ordered-steps-spell(return target creature card from your graveyard to the battlefield. You gain 2 life)	Return target creature card from your graveyard to the battlefield. You gain 2 life.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Esior, Wardwing Familiar	hash	03ec595c749c6a5e	
+Esior, Wardwing Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Creature — Bird 1/3
+Esior, Wardwing Familiar	1	family:combat-keyword(flying)	Flying
+Esior, Wardwing Familiar	2	family:battlefield-spell-price(Spells your opponents cast that target one or more commanders you control cost {3} more to cast.)	Spells your opponents cast that target one or more commanders you control cost {3} more to cast.
+Esior, Wardwing Familiar	3	family:partner(this)	Partner

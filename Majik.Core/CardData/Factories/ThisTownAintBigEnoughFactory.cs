@@ -3,6 +3,7 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -25,17 +26,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>this-town-aint-big-enough.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/>.
-/// - <b>Cost reduction (CR 117.7)</b>: a printed
-///   <see cref="CostReductionAbility"/> using the whole-reducer shape, mirror
-///   of <see cref="MysticalDisputeFactory"/> ("costs {2} less if it targets a
-///   blue spell"). At cost-calc time <see cref="CostReduction.GetEffectiveCost"/>
-///   consults the reducer; the closure reads <see cref="Card.PendingCastTargets"/>
-///   (stamped by <see cref="SpellCastFlow"/> immediately after target
-///   collection and before cost calculation — CR 601.2c then 601.2f). If any
-///   picked target is a <see cref="Permanent"/> controlled by the caster, the
-///   reducer returns 3 ({4}{U} → {1}{U}). Otherwise zero. Floor-at-zero and
-///   the coloured-pip protection (CR 118.7a) are enforced by
-///   <see cref="CostReduction"/>.
+/// - <b>Cost reduction (CR 601.2f)</b>: a <see cref="CostModifierDef"/> with a
+///   <see cref="CostTargetPrice"/>, as the generated cards have it.
 /// - <b>Bounce (CR 701.10)</b>: <see cref="BuildDefinition"/> declares one
 ///   0..2 "up to two target nonland permanents" <see cref="TargetRequest"/>
 ///   (MinTargets=0 — "up to" per CR 115.1b — mirrors
@@ -45,15 +37,6 @@ namespace Majik.Core.CardData.Factories;
 ///   battlefield is returned to its owner's hand; lands and targets that have
 ///   left the battlefield are no-ops (CR 608.2b — illegal-at-resolution picks
 ///   are skipped independently).
-///
-/// ## Deferred (v1 gaps — shared with the Mystical Dispute family)
-/// - <b>Bot affordability sees worst-case cost</b>: HeuristicBotAgent's "can I
-///   cast this?" picker calls <see cref="CostReduction.GetEffectiveCost"/>
-///   BEFORE targets are stamped, so it sees the printed {4}{U} and may skip
-///   casts that would resolve at {1}{U}. The reduction still applies for real
-///   (cast-time payment uses the same call AFTER targets are stamped), so the
-///   bot simply plays slightly conservatively. Same posture as Mystical
-///   Dispute.
 /// </summary>
 [CardName("This Town Ain't Big Enough")]
 public static class ThisTownAintBigEnoughFactory
@@ -82,47 +65,14 @@ public static class ThisTownAintBigEnoughFactory
         var def = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Instant)CardDefinitionFactory.Build(def, owner);
 
-        // CR 117.7 — "This spell costs {3} less to cast if it targets a
-        // permanent you control." Whole-reducer shape: the closure inspects
-        // the card's pending cast targets (stamped by SpellCastFlow right
-        // after target collection — see Card.PendingCastTargets). The reducer
-        // receives the caster, so "you control" reads against the caster, not
-        // necessarily the printed owner (relevant if cast via a steal effect).
-        // Returns 3 when any chosen target is a permanent the caster controls,
-        // else 0. Floor-at-zero is enforced by CostReduction.GetEffectiveCost
-        // so {4}{U} → {1}{U} (not below; the {U} pip is untouched, CR 118.7a).
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: caster => TargetsPermanentCasterControls(card, caster)
-                ? OwnPermanentTargetGenericReduction
-                : 0,
-            description: "Costs {3} less to cast if it targets a permanent you control") { ReadsTargets = true });
+        // CR 601.2f: "This spell costs {3} less to cast if it targets a permanent you control." You are the caster.
+        card.AddAbility(new CostModifierAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller,
+            CostCondition.Always, CostOperation.Reduce, OwnPermanentTargetGenericReduction)
+        {
+            Targets = new CostTargetPrice(new TargetSpec(Selector.Permanents(ObjectFilter.YouControl), 1, 1, TargetRules.None)),
+        }));
 
         return card;
-    }
-
-    /// <summary>
-    /// Predicate consulted at cost-calc time: does the card's pending cast
-    /// target set include at least one permanent the caster controls?
-    /// Tolerates the no-target case (null / empty) — bot affordability and
-    /// shape-only tests both call <see cref="CostReduction.GetEffectiveCost"/>
-    /// before targets are picked.
-    /// </summary>
-    private static bool TargetsPermanentCasterControls(ICard card, Player caster)
-    {
-        var pending = (card as Card)?.PendingCastTargets;
-        if (pending == null) return false;
-
-        foreach (var bucket in pending)
-        {
-            foreach (var raw in bucket)
-            {
-                if (raw is Permanent perm && ReferenceEquals(perm.Controller, caster))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /// <summary>
