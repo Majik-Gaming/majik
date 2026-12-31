@@ -104,11 +104,13 @@ public sealed class TimedTopPlayGame
         Assert.True(await game.ActAsync(you, cast));
         var x = Assert.IsType<int>(Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top).ChosenX);
         Assert.InRange(x, 1, 2);
+        var moves = game.Record<CardMovedEvent>();
         await game.ResolveAsync();
-        Assert.Equal(x, you.Zones.Exile.CardsView.Count);
-        var play = Assert.IsType<PriorityAction.PlayLand>(await bot.ChoosePriorityActionAsync(game.Context(you)));
-        Assert.Contains(play.Land, you.Zones.Exile.CardsView);
-        Assert.True(await game.ActAsync(you, play));
+
+        var exiled = moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile).ToArray();
+        Assert.Equal(x, exiled.Length);
+        var played = Assert.Single(moves, move => move.FromZone == ZoneType.Exile && move.ToZone == ZoneType.Battlefield);
+        Assert.Contains(exiled, move => move.ArrivedCard == played.Card);
     }
 
     [Theory]
