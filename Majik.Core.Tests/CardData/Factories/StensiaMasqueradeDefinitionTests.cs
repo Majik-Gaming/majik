@@ -38,21 +38,8 @@ public class StensiaMasqueradeDefinitionTests
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
 
-    private Creature NewVampire(string name, Player controller, int power = 2, int toughness = 2)
-    {
-        var c = new Creature(name, "{1}{B}", power, toughness, subtypes: new[] { CardSubtype.Vampire });
-        c.SetOwner(controller);
-        c.SetController(controller);
-        controller.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        return c;
-    }
-
-    private static void PlaceOnBattlefield(Permanent card, Player controller)
-    {
-        controller.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-    }
+    private Creature NewVampire(string name, Player controller) =>
+        _game.Place(controller, new Creature(name, "{1}{B}", 2, 2, subtypes: [CardSubtype.Vampire]));
 
     [Fact]
     public void StensiaMasquerade_IsEnchantment_AtCost2R()
@@ -69,8 +56,7 @@ public class StensiaMasqueradeDefinitionTests
     [Fact]
     public async Task Trigger_ControlledVampire_HitsPlayer_PutsCounterOnTheVampire()
     {
-        var card = (Enchantment)NamedCardFactory.Create("Stensia Masquerade", _alice);
-        PlaceOnBattlefield(card, _alice);
+        var card = (Permanent)_game.Place(_alice, "Stensia Masquerade");
 
         var vamp = NewVampire("Vampire Nighthawk", _alice);
 
@@ -90,13 +76,9 @@ public class StensiaMasqueradeDefinitionTests
     [Fact]
     public void Trigger_NonVampire_DoesNotFire()
     {
-        var card = (Enchantment)NamedCardFactory.Create("Stensia Masquerade", _alice);
-        PlaceOnBattlefield(card, _alice);
+        var card = (Permanent)_game.Place(_alice, "Stensia Masquerade");
 
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        PlaceOnBattlefield(bear, _alice);
+        var bear = (Permanent)_game.Place(_alice, "Grizzly Bears");
 
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
         trigger.IsTriggered(new CombatDamageDealtEvent(bear, _bob, amount: 2)).Should().BeFalse(
@@ -106,8 +88,7 @@ public class StensiaMasqueradeDefinitionTests
     [Fact]
     public void Trigger_OpponentControlledVampire_DoesNotFire()
     {
-        var card = (Enchantment)NamedCardFactory.Create("Stensia Masquerade", _alice);
-        PlaceOnBattlefield(card, _alice);
+        var card = (Permanent)_game.Place(_alice, "Stensia Masquerade");
 
         var enemyVamp = NewVampire("Bob's Vampire", _bob);
 
@@ -119,14 +100,10 @@ public class StensiaMasqueradeDefinitionTests
     [Fact]
     public void Trigger_DamageToCreature_DoesNotFire()
     {
-        var card = (Enchantment)NamedCardFactory.Create("Stensia Masquerade", _alice);
-        PlaceOnBattlefield(card, _alice);
+        var card = (Permanent)_game.Place(_alice, "Stensia Masquerade");
 
         var vamp = NewVampire("Vampire Nighthawk", _alice);
-        var blocker = new Creature("Wall", "{2}", 0, 4);
-        blocker.SetOwner(_bob);
-        blocker.SetController(_bob);
-        PlaceOnBattlefield(blocker, _bob);
+        var blocker = _game.Place(_bob, new Creature("Wall", "{2}", 0, 4));
 
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
         trigger.IsTriggered(new CombatDamageDealtEvent(vamp, (ICard)blocker, amount: 2)).Should().BeFalse(
