@@ -19,5 +19,5 @@ public static partial class GloryToTheEmpire
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Opponents(), 2, 1, ManaColor.Red,
                 Seq.Of(CardSubtype.Klingon, CardSubtype.Warrior), Seq.Of("Haste"))))
-        .WithAbility(StaticBonusFamily.GroupKeyword("melee"));
+        .WithAbility(StaticBonusFamily.GroupKeyword("Melee"));
 }
