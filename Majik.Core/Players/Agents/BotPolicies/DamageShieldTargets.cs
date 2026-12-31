@@ -3,12 +3,12 @@ using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
-internal sealed class DamageShieldTargets() : TargetChoice(86, 66, 66)
+internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
-        var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
+        var (effect, _) = TargetEffect.PlayerInstruction(game, request);
         if (effect is not EffectDef.PreventDamage shield || request.MaxTargets != 1) return null;
 
         object? best = null;

@@ -34,8 +34,8 @@ public sealed class FiniteDamageShieldBotTests
         Assert.True(await game.CastAsync(game.Bob, bolt, (object?)creature ?? game.Alice));
         var response = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
         Assert.NotEqual(PriorityAction.Pass, response);
-        Assert.True(await game.ActAsync(game.Alice, response));
         game.SetAgent(game.Alice, bot);
+        Assert.True(await game.ActAsync(game.Alice, response));
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Graveyard, shield.Zone);
