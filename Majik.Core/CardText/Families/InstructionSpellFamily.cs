@@ -104,6 +104,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     // Only a row that takes the dependent clause together with its instruction may read it.
     private protected override bool ReadsLeaning(string paragraph)
     {
+        if (ParleyRow.IsSpell(paragraph) || LookAndTakePhrase.HasFallback(paragraph)) return true;
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
         // These references name cards, a choice or the two ends of a redirected hit within this same printed paragraph
@@ -142,7 +143,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     private protected override string? SelfIn(SpellDef spell, string words) =>
         spell.Effect is EffectDef.DivideDamage
-            ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words) : base.SelfIn(spell, words);
+            ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words)
+        : RowOf(spell, out _) is UnpreventableHitSpellRow ? SourceDamagePhrase.Read(words)?.Source
+        : base.SelfIn(spell, words);
 
     private protected override string? Render(SpellDef spell, string self) =>
         RowOf(spell, out var ambiguous) is { } row ? row.Render(spell, self) ?? base.Render(spell, self)

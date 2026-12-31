@@ -38,7 +38,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
     internal static void Weigh(EffectDef frame, in AttackInstructionWorth instructionWorth, Permanent source,
         Permanent attacker, object attacked, ref CombatForecastTally tally)
     {
-        var (actor, controller, _, defends, namedPlayer, _) = instructionWorth;
+        var (actor, controller, _, defends, namedPlayer, _, _) = instructionWorth;
         var worth = instructionWorth;
         Add(frame, ref tally);
 
@@ -71,21 +71,30 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                     DamagedPlayers.You => controller,
                     _ => null,
                 };
-            if (dealer is null || damageRecipient is null || DamageFunnel.IntentFor(damageRecipient, amount.Value, dealer, combat: false) is not { } hit)
-                return;
-            var bus = actor.Game?.Services.Replacements;
-            var dealt = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: damageRecipient == actor)(hit) : hit;
-            if (dealt is not { Amount: > 0 }) return;
-            if (dealt.TargetCreature == attacker)
+            if (damage.Players == DamagedPlayers.Opponents)
             {
-                value.SubjectDamage += dealt.Amount;
-                value.Deathtouch |= CombatAbilities.HasDeathtouch(dealer);
+                if (ContextOpponents.AreOpposed(controller, actor)) Hit(actor, ref value);
+                if (defends is not null && defends != actor && ContextOpponents.AreOpposed(controller, defends)) Hit(defends, ref value);
             }
-            else if (dealt.TargetPlayer is { } seat
-                && seat.Replacements?.Prohibits(new LifeLossIntent(seat, dealt.Amount)) != true)
+            else if (damageRecipient is not null) Hit(damageRecipient, ref value);
+
+            void Hit(object recipient, ref CombatForecastTally value)
             {
-                if (seat == actor) value.LifeCost += dealt.Amount;
-                else if (seat == defends) value.DefenderPressure += dealt.Amount;
+                if (dealer is null || DamageFunnel.IntentFor(recipient, amount.Value, dealer, combat: false) is not { } hit) return;
+                var bus = actor.Game?.Services.Replacements;
+                var dealt = bus?.MayReplaceDamageTo(hit.Target) == true ? bus.PreviewDamageSequence(greatest: recipient == actor)(hit) : hit;
+                if (dealt is not { Amount: > 0 }) return;
+                if (dealt.TargetCreature == attacker)
+                {
+                    value.SubjectDamage += dealt.Amount;
+                    value.Deathtouch |= CombatAbilities.HasDeathtouch(dealer);
+                }
+                else if (dealt.TargetPlayer is { } seat
+                    && seat.Replacements?.Prohibits(new LifeLossIntent(seat, dealt.Amount)) != true)
+                {
+                    if (seat == actor) value.LifeCost += dealt.Amount;
+                    else if (seat == defends) value.DefenderPressure += dealt.Amount;
+                }
             }
         }
 

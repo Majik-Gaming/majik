@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "HammerOfRuin", "name": "Hammer of Ruin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Equipment that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Artifact", "subtype": "Equipment"}
+        }],
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

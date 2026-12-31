@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Stalked Prey	hash	66e87c4d1cffd5c6	
+Curse of Stalked Prey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura Curse
+Curse of Stalked Prey	1	family:enchant-creature(player)	Enchant player
+Curse of Stalked Prey	2	family:triggered(watched-event;Whenever a creature deals combat damage to enchanted player^ put a +1/+1 counter on that creature.)	Whenever a creature deals combat damage to enchanted player, put a +1/+1 counter on that creature.

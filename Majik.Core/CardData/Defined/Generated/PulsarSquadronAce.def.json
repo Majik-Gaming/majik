@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PulsarSquadronAce", "name": "Pulsar Squadron Ace",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Pilot"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 5,
+        "what": {"$type": "Subtype", "value": "Spacecraft"},
+        "onMiss": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    }]
+  }]}
+}

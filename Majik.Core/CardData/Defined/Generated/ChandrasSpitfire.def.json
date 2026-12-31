@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ChandrasSpitfire", "name": "Chandra's Spitfire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Recipient", "kind": "Noncombat", "receiving": true
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

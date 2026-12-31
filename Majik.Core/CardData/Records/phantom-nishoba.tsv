@@ -1,0 +1,7 @@
+card	line	proved by	text
+Phantom Nishoba	hash	fc722adb917716e9	
+Phantom Nishoba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Creature — Cat Beast Spirit 0/0
+Phantom Nishoba	1	family:combat-keyword(trample)	Trample
+Phantom Nishoba	2	family:own-entry-counters(;;;;seven;+1/+1;it;)	This creature enters with seven +1/+1 counters on it.
+Phantom Nishoba	3	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.
+Phantom Nishoba	4	family:counter-damage-prevention(If damage would be dealt to this creature%2C prevent that damage. Remove a +1/+1 counter from this creature.)	If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.

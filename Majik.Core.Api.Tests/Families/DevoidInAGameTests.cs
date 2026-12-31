@@ -81,7 +81,10 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
 
         if (card is Permanent)
         {
-            var body = table.Put(name);
+            var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var body = AuraEnchant.Clause(printed.OracleText) is not null
+                ? WatchedDamagePrintedGames.StageAura(game, table, printed)
+                : table.Put(name);
             Assert.Same(table.You, body.Controller);
             AssertColorlessWithDevoid(body);
             return;

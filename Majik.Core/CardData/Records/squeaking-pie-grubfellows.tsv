@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squeaking Pie Grubfellows	hash	640f8497494f95cd	
+Squeaking Pie Grubfellows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Goblin Shaman 3/2
+Squeaking Pie Grubfellows	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ each opponent discards a card.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent discards a card.

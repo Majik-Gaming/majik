@@ -1,6 +1,4 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -12,12 +10,18 @@ internal sealed class WatchedCombatDamageRow : TriggerEventRow
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Once
-        | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer : TriggerOffer.Player)
+        | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer
+            : trigger is TriggerDef.ObjectHitsAPlayer { Recipient: CombatHitRecipient.PlayerOrBattle } ? TriggerOffer.None
+            : TriggerOffer.Player)
         | TriggerOffer.BattlefieldCreature
-        | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature }
-                or ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature } } }
-            or TriggerDef.YourCreatureSubtypeHitsAPlayer
-            ? TriggerOffer.CombatDamageAmount : TriggerOffer.None);
+        | TriggerOffer.CombatDamageAmount;
+
+    internal static bool NeedsProduct(TriggerDef trigger) => trigger is TriggerDef.ObjectHitsAPlayer
+        { Whose: not null } or TriggerDef.ObjectHitsAPlayer { Another: true }
+        or TriggerDef.ObjectHitsAPlayer { Recipient: not CombatHitRecipient.Player };
+
+    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
+        effect is not EffectDef.Draw || !NeedsProduct(trigger);
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer;

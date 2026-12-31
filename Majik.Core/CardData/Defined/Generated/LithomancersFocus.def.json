@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "LithomancersFocus", "name": "Lithomancer's Focus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {
+              "from": {
+                "kind": "Filtered",
+                "filter": {"$type": "Not", "a": {"$type": "Or", "operands": [
+                  {"$type": "HasColor", "color": "White"},
+                  {"$type": "HasColor", "color": "Blue"},
+                  {"$type": "HasColor", "color": "Black"},
+                  {"$type": "HasColor", "color": "Red"},
+                  {"$type": "HasColor", "color": "Green"}
+                ]}}
+              },
+              "to": {"kind": "Target"}
+            },
+            "wording": {"order": "PassiveTurnBeforeSource", "from": "Sources", "to": "ThatCreature"}
+          },
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

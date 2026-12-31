@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caustic Wasps	hash	9da451f086db1eeb	
+Caustic Wasps	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 1/1
+Caustic Wasps	1	family:combat-keyword(flying)	Flying
+Caustic Wasps	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may destroy target artifact that player controls.)	Whenever this creature deals combat damage to a player, you may destroy target artifact that player controls.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DarkConfidant", "name": "Dark Confidant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopAndPlace", "who": "You", "what": "Any", "matched": "Hand",
+        "then": {"$type": "LoseLife", "who": "You", "amount": "RevealedTopMaxManaValue"}
+      }
+    }]
+  }]}
+}

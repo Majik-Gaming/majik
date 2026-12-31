@@ -4,6 +4,8 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Effects;
+using Majik.Core.Services;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
@@ -385,10 +387,8 @@ public static class OracleSpellBinder
         }
         if (GameZones(cards, ctx) is { } zones)
         {
-            await zones.MoveCardsToAsync(
-                cards.Where(card => card.IsPresentOnBattlefield && !SurvivesDestruction(card, reason))
-                    .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard))
-                    .ToArray(), ctx).ConfigureAwait(false);
+            var moves = await GraveyardMovesAsync(cards, reason, ctx).ConfigureAwait(false);
+            await zones.MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
             return;
         }
         foreach (var card in cards) MoveToGraveyard(card, reason);
@@ -414,27 +414,63 @@ public static class OracleSpellBinder
         MoveToGraveyardAsync([card], ZoneMoveReason.Destroy, ctx);
 
     /// <summary>CR 701.8a, 614.6. Retain the committed departures caused by this destruction, even when the destination changes.</summary>
-    internal static ValueTask<IReadOnlyList<Services.CommittedZoneMove>> DestroyAndReportAsync(
+    internal static async ValueTask<IReadOnlyList<Services.CommittedZoneMove>> DestroyAndReportAsync(
         IReadOnlyList<ICard> cards, ResolutionContext ctx)
     {
-        if (cards.Count == 0) return ValueTask.FromResult<IReadOnlyList<Services.CommittedZoneMove>>([]);
+        if (cards.Count == 0) return [];
         var zones = GameZones(cards, ctx) ?? ctx.Controller?.Game?.Services.Zones ?? GameBuilder.BuildDetached().Services.Zones;
         if (zones.IsMovingSimultaneously)
             throw new InvalidOperationException("A replacement contribution cannot count destruction while its event is preparing.");
-        return zones.MoveCardsReportingAsync(NamedDestructionMoves(cards), ctx);
+        var moves = await GraveyardMovesAsync(cards, ZoneMoveReason.Destroy, ctx).ConfigureAwait(false);
+        return await zones.MoveCardsReportingAsync(moves, ctx).ConfigureAwait(false);
     }
 
-    private static IReadOnlyList<Services.ZoneMove> NamedDestructionMoves(IReadOnlyList<ICard> cards)
+    private static async ValueTask<IReadOnlyList<Services.ZoneMove>> GraveyardMovesAsync(
+        IReadOnlyList<ICard> cards, ZoneMoveReason reason, ResolutionContext ctx)
     {
         var named = cards.Where(card => card.IsPresentOnBattlefield)
             .Distinct<ICard>(ReferenceEqualityComparer.Instance)
             .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = (card as Card)?.Ref })
             .ToArray();
         var moves = new List<Services.ZoneMove>(named.Length);
-        foreach (var move in named)
-            if (move.Card.IsPresentOnBattlefield && (move.Card as Card)?.Ref == move.ExpectedObject
-                && !SurvivesDestruction(move.Card, ZoneMoveReason.Destroy)) moves.Add(move);
+        List<DestructionConsequence>? consequences = null;
+        var destroys = IsDestruction(reason);
+        var seats = destroys
+            ? ctx.Game?.AllPlayers ?? ctx.Controller?.Game?.Players
+                ?? named.Select(move => (move.Card.Controller ?? move.Card.Owner)?.Game?.Players)
+                    .FirstOrDefault(players => players is not null)
+            : null;
+        foreach (var move in ApnapOrdering.By(named, static move => move.Card.Controller ?? move.Card.Owner,
+            seats ?? [], ctx.Game?.ActivePlayer ?? (seats is null ? null : ApnapOrdering.ActiveAmong(seats))))
+        {
+            if (!StillPresent(move)) continue;
+            if (destroys && move.Card is Permanent target)
+            {
+                if (HasIndestructible(target)) continue;
+                var bus = DestructionBus(target);
+                if (bus?.MayReplaceDestruction(target) == true)
+                {
+                    var intent = Destruction(target, reason);
+                    if (bus.AppliesTo(intent))
+                    {
+                        var consequence = new DestructionConsequence(target, move.ExpectedObject);
+                        var replaced = await bus.ApplyAsync(intent with { Consequence = consequence }, ctx)
+                            .ConfigureAwait(false) is null;
+                        (consequences ??= []).Add(consequence);
+                        if (replaced) continue;
+                    }
+                }
+                else if (bus is null && reason == ZoneMoveReason.Destroy && target.ConsumeRegenerationShield()) continue;
+            }
+            moves.Add(move);
+        }
+
+        if (consequences is not null)
+            foreach (var consequence in consequences) consequence.Commit();
         return moves;
+
+        static bool StillPresent(Services.ZoneMove move) =>
+            move.Card.IsPresentOnBattlefield && (move.Card as Card)?.Ref == move.ExpectedObject;
     }
 
     internal static void DealDamage(object target, int n)
@@ -531,8 +567,7 @@ public static class OracleSpellBinder
 
     private static bool SurvivesDestruction(ICard card, ZoneMoveReason reason)
     {
-        if (reason is not (ZoneMoveReason.Destroy or ZoneMoveReason.DestroyNoRegeneration) || card is not Permanent permanent)
-            return false;
+        if (!IsDestruction(reason) || card is not Permanent permanent) return false;
         // CR 702.12b — indestructible permanents can't be destroyed.
         // Applies even to "can't be regenerated" wording — the
         // no-regen rider only suppresses CR 701.15, not indestructible.
@@ -542,8 +577,23 @@ public static class OracleSpellBinder
         // damage) in place of the destroy. Skipped when the destroy
         // effect explicitly says "can't be regenerated"
         // (e.g. Wrath of God, Damnation, Terminate).
-        return reason == ZoneMoveReason.Destroy && permanent.ConsumeRegenerationShield();
+        if (DestructionBus(permanent) is not { } bus)
+            return reason == ZoneMoveReason.Destroy && permanent.ConsumeRegenerationShield();
+        return bus.MayReplaceDestruction(permanent) && bus.Apply(Destruction(permanent, reason)) is null;
     }
+
+    private static bool IsDestruction(ZoneMoveReason reason) =>
+        reason is ZoneMoveReason.Destroy or ZoneMoveReason.DestroyNoRegeneration;
+
+    private static ReplacementBus? DestructionBus(Permanent permanent) => (permanent.Controller ?? permanent.Owner)?.Replacements;
+
+    private static DestroyIntent Destruction(Permanent target, ZoneMoveReason reason) => new(target)
+    {
+        ByEffect = true,
+        NoRegeneration = reason == ZoneMoveReason.DestroyNoRegeneration,
+        StoredShield = reason == ZoneMoveReason.Destroy && target.HasRegenerationShield
+            ? new RegenerationShieldEffect(target, stored: true) : null,
+    };
 
     // CR 613.1f, 702.12b — layer grants protect every permanent. The registry also
     // supplies existing static grants such as Darksteel Forge.

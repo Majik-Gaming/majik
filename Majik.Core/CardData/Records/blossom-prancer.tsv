@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blossom Prancer	hash	84f3308849c81c8b	
+Blossom Prancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Spirit 4/4
+Blossom Prancer	1	family:combat-keyword(reach)	Reach
+Blossom Prancer	2	family:triggered(watched-event;When ~ enters^ look at the top five cards of your library. You may reveal a creature or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way^ you gain 4 life.)	When this creature enters, look at the top five cards of your library. You may reveal a creature or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, you gain 4 life.

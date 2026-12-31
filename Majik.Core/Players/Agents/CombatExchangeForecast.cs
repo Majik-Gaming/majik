@@ -16,8 +16,12 @@ internal static class CombatExchangeForecast
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
         var dead = new HashSet<Permanent>();
+        var watchesDamage = defender.Game?.Services.Triggers.HasWatchedDamage == true;
+        var watchesHits = CombatHitValue.CanMatter(defender);
         var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent),
-            includeBlockTriggers: priceBlocks || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker));
+            includeBlockTriggers: watchesDamage || watchesHits || priceBlocks
+                || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker),
+            includeSpendable: watchesDamage || watchesHits);
         Dictionary<Permanent, int>? lostLoyalty = null;
         var redirecting = defender.Replacements?.HasDamageRedirection() == true;
         var price = priceBlocks && !redirecting ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;
@@ -113,7 +117,7 @@ internal static class CombatExchangeForecast
 
         void Receive(Permanent source, object recipient, int amount, Permanent attacker, Permanent? blocker, bool first, bool? wasBlocked = null)
         {
-            var hit = arrival?.Invoke(source, recipient, amount, attacker, blocker, wasBlocked)
+            var hit = arrival?.Invoke(source, recipient, amount, attacker, blocker, wasBlocked, first ? 1 : 2)
                 ?? (recipient, StandingDamageForecast.Combat(attacker, blocker, recipient, amount));
             if (hit is { Target: { } target, Amount: > 0 }) hits.Add(new(source, target, hit.Amount, first));
         }

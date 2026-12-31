@@ -1,0 +1,6 @@
+card	line	proved by	text
+Heavy Arbalest	hash	e5db5405b667b2ea	
+Heavy Arbalest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Heavy Arbalest	1	family:static-does-not-untap(Equipped creature)	Equipped creature doesn't untap during its controller's untap step.
+Heavy Arbalest	2	family:static-grant(Equipped creature;;;{T}: This creature deals 2 damage to any target.)	Equipped creature has "{T}: This creature deals 2 damage to any target."
+Heavy Arbalest	3	family:equip({4})	Equip {4}

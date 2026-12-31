@@ -1,0 +1,5 @@
+card	line	proved by	text
+Massacre Girl, Most Wanted	hash	9c49e39d76873857	
+Massacre Girl, Most Wanted	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Human Assassin 4/4
+Massacre Girl, Most Wanted	1	family:triggered(watched-event;Whenever another creature or planeswalker you control dies^ ~ deals 1 damage to target opponent and you gain 1 life.)	Whenever another creature or planeswalker you control dies, Massacre Girl deals 1 damage to target opponent and you gain 1 life.
+Massacre Girl, Most Wanted	2	family:triggered(watched-event;Whenever an opponent is dealt noncombat damage^ put a +1/+1 counter on ~.)	Whenever an opponent is dealt noncombat damage, put a +1/+1 counter on Massacre Girl.

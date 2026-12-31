@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ragged Veins	hash	5754f8e6d988a1d8	
+Ragged Veins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Ragged Veins	1	family:flash(this)	Flash
+Ragged Veins	2	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Ragged Veins	3	family:triggered(watched-event;Whenever enchanted creature is dealt damage^ its controller loses that much life.)	Whenever enchanted creature is dealt damage, its controller loses that much life.

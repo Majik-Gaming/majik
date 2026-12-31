@@ -123,7 +123,7 @@ public sealed partial class ManaPaymentResolver
             key.Append('|').Append(ability.TapsAsCost ? 't' : '-').Append(ability.CostSacrificesOnlyItsSource ? 's' : '-')
                 .Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
                 .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0)
-                .Append(',').Append(ManaAbilityCosts.TapDamage(ability)).Append(':');
+                .Append(',').Append(ManaAbilityCosts.TapDamage(ability)).Append(ManaAbilityCosts.TapDestroys(ability) ? "x:" : ":");
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
             {
                 key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append((int)unit.Lasts)

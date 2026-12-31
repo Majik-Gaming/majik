@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
@@ -105,6 +106,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string CounterThenLife = Counter + " and you gain ";
+    private const string HitCounter = "put a +1/+1 counter on that creature";
+    private const string Blood = "create a Blood token";
     internal const string CounterThenDraw = Counter + " and draw a card";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
@@ -131,6 +134,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
+        {
+            using var scope = game.Game.EnterScope();
+            source.Counters.Add(CounterType.Quest, 2);
+        }
         if (words is LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad)
         {
             var foe = Opponents(game, you)[^1];
@@ -218,6 +226,22 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             _group.Arrange(game, you, source, head, GroupPump);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
+    }
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined
+            && !Wordings.ContainsKey(words) && !Steps.ContainsKey(words) && words != CounterThenDraw)
+            return ObserveJoined(game, you, source, joined);
+        if (words != HitCounter + " and " + Blood) return Watch(game, you, source, words);
+        var counter = new SourceCountersInstructionGame().WatchFor(at, game, you, source, head, HitCounter);
+        var blood = new PredefinedTokensInstructionGame().Watch(game, you, source, Blood);
+        return times =>
+        {
+            counter(times);
+            blood(times);
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
@@ -424,6 +448,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             var observed = JoinedInstructionObservation.Read(words)
                 ?? throw new InvalidOperationException($"No joined instruction game for '{words}'.");
+            if (observed.WatchesOrderedHitSteps) return ObserveJoined(game, you, source, observed);
             _graveyardTargets.Remove(game, out var target);
             return observed.WatchFirings(game, you, source, target, tokenMultiplier: TokenAndCounterMultiplier(you));
         }
@@ -436,6 +461,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             lives(times);
             DestroyTargetInstructionGame.Destroyed(_victims[game], _victims[game].Length == 0 ? 0 : times);
         };
+    }
+
+    private static Action<int> ObserveJoined(TestGame game, Player you, Permanent source, JoinedInstructionObservation joined)
+    {
+        var dealers = joined.DestroysDealer
+            ? game.Services.Stack.GetAll().OfType<TriggeredAbility>().Reverse()
+                .Where(firing => firing.Source == source).Select(firing => firing.TriggeringObject?.Card)
+                .OfType<Permanent>().ToArray()
+            : null;
+        var multiplier = TokenAndCounterMultiplier(you);
+        return joined.WatchFirings(game, you, source, target: null, multiplier, multiplier, dealers);
     }
 
     private static Action<int> WatchSteps(TestGame game, Player you, Change change, int capturedDraws = 0)

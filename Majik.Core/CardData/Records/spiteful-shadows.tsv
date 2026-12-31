@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spiteful Shadows	hash	b5f18830e53ad3e9	
+Spiteful Shadows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Spiteful Shadows	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Spiteful Shadows	2	family:triggered(watched-event;Whenever enchanted creature is dealt damage^ it deals that much damage to its controller.)	Whenever enchanted creature is dealt damage, it deals that much damage to its controller.

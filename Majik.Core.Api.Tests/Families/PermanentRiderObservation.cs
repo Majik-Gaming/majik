@@ -25,12 +25,14 @@ internal sealed partial record PermanentRiderObservation(string Subject, bool? T
     [GeneratedRegex(@"^(?:(?:another|up to one) )?target [a-z ,'-]+$")]
     private static partial Regex Target();
 
-    internal static PermanentRiderObservation? Read(string text)
+    internal static PermanentRiderObservation? Read(string text) => ReadChanges(text, requireReference: true);
+
+    internal static PermanentRiderObservation? ReadChanges(string text, bool requireReference = false)
     {
-        if (!text.Contains(" it", StringComparison.OrdinalIgnoreCase)
+        if (requireReference && !text.Contains(" it", StringComparison.OrdinalIgnoreCase)
             && !text.Contains(" that creature", StringComparison.OrdinalIgnoreCase)) return null;
         var pieces = Joins().Split(text.TrimEnd('.').ToLowerInvariant());
-        if (pieces.Length < 2) return null;
+        if (requireReference && pieces.Length < 2) return null;
         var first = Part().Match(pieces[0]);
         var subject = first.Groups["who"].Value;
         if (!first.Success || !Target().IsMatch(subject) && subject is not ("~" or "this creature" or "this permanent"))

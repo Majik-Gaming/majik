@@ -1,0 +1,5 @@
+card	line	proved by	text
+Backfire	hash	7adb4fc8e38a3cf5	
+Backfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Backfire	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Backfire	2	family:triggered(watched-event;Whenever enchanted creature deals damage to you^ ~ deals that much damage to that creature's controller.)	Whenever enchanted creature deals damage to you, this Aura deals that much damage to that creature's controller.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciplined Duelist	hash	4179d4e99ba83443	
+Disciplined Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Creature — Human Citizen 2/1
+Disciplined Duelist	1	family:combat-keyword(double strike)	Double strike
+Disciplined Duelist	2	family:own-entry-counters(;;;;a;shield;it;)	This creature enters with a shield counter on it.

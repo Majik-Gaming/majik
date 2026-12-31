@@ -1,6 +1,10 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
+using DamageResource = (int Registration, System.Guid Card, int Incarnation);
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
+using Majik.Core.Services;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -16,7 +20,8 @@ internal interface IScopedDamageReplacement
 internal readonly record struct DamageReplacementScope(
     bool RequiresCreatureSource = false,
     bool RequiresCreatureRecipient = false,
-    Permanent? RequiresControllerOf = null);
+    Permanent? RequiresControllerOf = null,
+    bool RequiresPermanentRecipient = false);
 
 /// <summary>
 /// "Would deal damage" intent passed through <see cref="ReplacementBus"/>
@@ -92,7 +97,7 @@ public sealed record DamageIntent(
 
     /// <summary>CR 615.12 — "this damage can't be prevented", carried by the
     /// damage itself (as opposed to a turn-wide or static effect registered on
-    /// the bus). Prevention effects are skipped for it.</summary>
+    /// the bus). Prevention effects cannot reduce it (CR 615.12).</summary>
     public bool CantBePrevented { get; init; }
 
     /// <summary>#3991 — what the rules read from the source (lifelink,
@@ -104,6 +109,9 @@ public sealed record DamageIntent(
     /// <summary>The event of simultaneous damage this one is judged as part of (CR 120.4b); null for damage judged
     /// and dealt on its own.</summary>
     internal DamageGroup? Group { get; init; }
+
+    // Synchronous damage scopes batch the counter riders without reserving other replacements.
+    internal DamageGroup? CounterRiders { get; init; }
 
     /// <summary>CR 615.5 — for damage judged on its own while the game prepares a group: that group, whose reserved
     /// shields this damage cannot use.</summary>
@@ -127,6 +135,13 @@ public sealed record DamageIntent(
 
     internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
         shield.RemainingPool - ((Group ?? Enclosing)?.ReservedPrevention(shield) ?? 0);
+
+    internal void AfterDamageRemoveCounters(object rule, Permanent target, CounterType counter, int count, bool oncePerEvent)
+    {
+        if ((Group ?? CounterRiders) is { } group)
+            group.RemoveCountersAfter(rule, target, counter, count, oncePerEvent);
+        else CountersService.Remove(target, counter, count);
+    }
 
     // A next-event redirection covers every hit of its group (CR 614.9, 120.4b).
     internal bool IsReserved(object effect) =>
@@ -160,10 +175,16 @@ public sealed record DamageIntent(
 internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null,
     bool? WasBlocked = null);
 
-internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal proposal) : DamageGroup(validity)
+internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal? proposal) : DamageGroup(validity)
 {
-    internal DamageProposal Proposal { get; } = proposal;
+    internal DamageProposal? Proposal { get; } = proposal;
     internal Func<ICard, bool>? Departed { get; init; }
+    internal ImmutableSortedDictionary<DamageResource, int> UsedAtStart { get; init; } =
+        ImmutableSortedDictionary<DamageResource, int>.Empty;
+
+    internal bool HasSpentAllShieldsOn(Permanent target) =>
+        Departed?.Invoke(target) == true
+        || UsedAtStart.GetValueOrDefault(ReplacementBus.ShieldResource(target)) >= ShieldCounter.CountOn(target);
 }
 
 /// <summary>
@@ -322,6 +343,9 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         else (Current().Afterwards ??= []).Add(rest);
     }
 
+    internal void RemoveCountersAfter(object rule, Permanent target, CounterType counter, int count, bool oncePerEvent) =>
+        (Current().CounterRemovals ??= []).Add((rule, target, target.Ref, counter, count, oncePerEvent));
+
     private Preparation Current()
     {
         if (_current is not null) return _current;
@@ -371,9 +395,25 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     public void DealWhatFollows()
     {
         Run(_afterwards);
-        if (_preparations is { } preparations)
-            foreach (var entry in preparations)
-                if (Includes(entry.Hit)) Run(entry.Afterwards);
+        if (_preparations is not { } preparations) return;
+        Dictionary<(object Rule, Permanent Target, ObjectRef Exact, CounterType Counter), int>? removals = null;
+        foreach (var entry in preparations)
+            if (IsLive(entry) && entry.CounterRemovals is { } counters)
+                foreach (var (rule, target, exact, counter, count, oncePerEvent) in counters)
+                {
+                    removals ??= [];
+                    var key = (rule, target, exact, counter);
+                    removals[key] = oncePerEvent ? count : removals.GetValueOrDefault(key) + count;
+                }
+
+        if (removals is { Count: > 0 })
+        {
+            using var change = Primitives.Fx.ChangeTogether(removals.Keys.First().Target);
+            foreach (var ((_, target, exact, counter), count) in removals)
+                if (target.IsPresentOnBattlefield && target.Ref == exact) CountersService.Remove(target, counter, count);
+        }
+        foreach (var entry in preparations)
+            if (Includes(entry.Hit)) Run(entry.Afterwards);
     }
 
     private sealed class Preparation(int hit, int order, int readyCount, Destination original)
@@ -388,6 +428,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         public (Player Player, int Amount)? Life { get; set; }
         public List<Action>? Instead { get; set; }
         public List<Action>? Afterwards { get; set; }
+        public List<(object Rule, Permanent Target, ObjectRef Exact, CounterType Counter, int Count, bool OncePerEvent)>? CounterRemovals { get; set; }
         public List<(Player Chooser, DamageRedirection Effect)>? Redirections { get; set; }
         public bool Redirected { get; set; }
         public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null || Redirected;

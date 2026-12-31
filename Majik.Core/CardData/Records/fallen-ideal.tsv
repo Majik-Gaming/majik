@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fallen Ideal	hash	fe6f167c8d8ed221	
+Fallen Ideal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Fallen Ideal	1	family:enchant-creature(creature)	Enchant creature
+Fallen Ideal	2	family:static-grant(Enchanted creature;;flying;Sacrifice a creature: This creature gets +2/+1 until end of turn.)	Enchanted creature has flying and "Sacrifice a creature: This creature gets +2/+1 until end of turn."
+Fallen Ideal	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

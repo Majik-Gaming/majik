@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DeathPitsOfRath", "name": "Death Pits of Rath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Any"},
+        "to": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "frequency": "Recipient", "receiving": true
+      },
+      "effect": {"$type": "Destroy",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "it"},
+        "cantBeRegenerated": true
+      }
+    }]
+  }]}
+}

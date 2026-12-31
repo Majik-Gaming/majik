@@ -14,7 +14,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
+    /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
@@ -24,6 +24,24 @@ public abstract partial record EffectDef
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            if (Who is Affected.TriggeringPlayer && Counter == CounterType.Poison && worth.NamedPlayer is { } player)
+            {
+                if (player.Replacements?.Prohibits(new PlayerCounterAddIntent(player, CounterType.Poison, Count)
+                    { PutBy = worth.Controller, ByEffect = true }) == true) return 0;
+                var value = player.PoisonCounters + Count >= Players.Player.LethalPoisonCounters ? SacrificeGain.Win : Count * 2;
+                return CardData.ContextOpponents.AreOpposed(worth.Actor, player) ? value : -value;
+            }
+            if (Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne)
+                return worth.ForController(Count * CreatureSacrificeActivationPolicy.CounterBonus);
+            return Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
+                && worth.AttackerController is { } recipient
+                ? Count * CreatureSacrificeActivationPolicy.CounterBonus
+                    * (CardData.ContextOpponents.AreOpposed(worth.Actor, recipient) ? -1 : 1)
+                : 0;
+        }
 
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
@@ -84,14 +102,22 @@ public abstract partial record EffectDef
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {
-            if (!ControlledCreatureGroupCountersRow.IsPlacement(this)) return null;
+            if (!ControlledCreatureGroupCountersRow.IsPlacement(this) && !SourceCountersRow.IsMarkerPlacement(this)) return null;
             var session = Grammar.Engine.Start();
             session.UseTargets(targets);
             return new PutCountersEffectFamily().Render(this, session);
         }
 
-        internal long Apply(EffectContext context, bool countOnCreatures = false) =>
-            CountersService.AddTogether(Who.Resolve(context), Counter, Count, context.Controller, countOnCreatures);
+        internal long Apply(EffectContext context, bool countOnCreatures = false)
+        {
+            var recipients = Who.Resolve(context);
+            if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
+            {
+                var added = recipients is [Players.Player player] ? player.AddCounters(Counter, Count, context.Controller) : 0;
+                return countOnCreatures ? 0 : added;
+            }
+            return CountersService.AddTogether(recipients, Counter, Count, context.Controller, countOnCreatures);
+        }
 
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -109,6 +135,10 @@ public abstract partial record EffectDef
             ? new SourceCountersRow().Render(this, Grammar.Engine.Start()) : null;
 
         internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.ThisObject && QuantityDef.TriggeringEventAmount.IsDamage(Count)
+                ? new SourceCountersRow().Render(this, Grammar.Engine.Start()) : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
@@ -135,6 +165,7 @@ public abstract partial record EffectDef
     // CR 122.1a, 122.1b: a +1/+1 or -1/-1 counter, or a keyword counter for a keyword worth having.
     private static RecipientChange? CounterChange(Affected who, CounterType counter)
     {
+        if (counter == CounterType.Shield) return new(who, true, false, AddsShield: true);
         if (counter == CounterType.MinusOneMinusOne) return new(who, false, false);
         // CR 122.1d: a stun counter keeps the chosen permanent tapped.
         if (counter == CounterType.Stun && who is Affected.Target) return new(who, false, false);

@@ -85,6 +85,8 @@ internal sealed partial record TriggeredWords
     /// <summary>The effect's words, where <see cref="Own"/> reads them again as it arranges.</summary>
     public string? OwnWords { get; init; }
 
+    public bool DeclinesTopTake { get; init; }
+
     /// <summary>Whether the own words untap, and how many lands they may untap.</summary>
     public bool Untaps { get; init; }
     public int Lands { get; init; }

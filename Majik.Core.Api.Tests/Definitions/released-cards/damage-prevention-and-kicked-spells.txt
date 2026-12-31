@@ -1,0 +1,46 @@
+# Cards now prevent damage, change when kicked, and act when creatures die.
+Abstergo Entertainment
+Altar of the Goyf
+Blinding Fog
+Bog Down
+Capashen Standard
+Constable Odo
+Crackling Club
+Djeru's Resolve
+Dramatic Finale
+Druid's Deliverance
+Dwarven Landslide
+Ebony Horse
+Elvish Scout
+Fallen Ideal
+Falling Timber
+Final Flourish
+Fire Whip
+Fleeting Flight
+Friendly Neighborhood
+Gimli, Counter of Kills
+Gluttonous Guest
+Healer's Headdress
+Heavy Arbalest
+Homicide Investigator
+Ignoble Soldier
+Illuminated Wings
+Inferno Fist
+Ith, High Arcanist
+Kor Haven
+Kurbis, Harvest Celebrant
+Leap of Faith
+Lithomancer's Focus
+Mask of Immolation
+Maze of Ith
+Mortarpod
+Rushing River
+Shade's Form
+Shadewing Laureate
+Shieldmage Elder
+Spiral into Solitude
+Stomped by the Foot
+Unbridled Growth
+Vraan, Executioner Thane
+Wardens of the Cycle
+Wolfwillow Haven

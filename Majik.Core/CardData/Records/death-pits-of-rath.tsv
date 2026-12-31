@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death Pits of Rath	hash	beccd009c5b9e61c	
+Death Pits of Rath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Death Pits of Rath	1	family:triggered(watched-event;Whenever a creature is dealt damage^ destroy it. It can't be regenerated.)	Whenever a creature is dealt damage, destroy it. It can't be regenerated.

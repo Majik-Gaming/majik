@@ -32,8 +32,17 @@ internal static class CombatDamageHits
         return raider;
     }
 
+    internal static async Task<Permanent> Battle(TestGame game, Player you)
+    {
+        var protector = game.Players.Last(seat => seat != you);
+        game.Script(you).QueueChoice(_ => [protector]);
+        var battle = (Permanent)await game.EnterAsync(you, new Battle("Fixture Siege", "", 20, subtypes: [CardSubtype.Siege]));
+        Assert.Equal(protector.Id, battle.BattleProtectorId);
+        return battle;
+    }
+
     internal static async Task Attack(TestGame game, Player you, Permanent[] attackers, int happens, Func<Action<int>> watch,
-        Player? defender = null)
+        object? defender = null)
     {
         var foe = defender ?? game.Players.Last(seat => seat != you);
         game.SetTurn(you);
@@ -56,6 +65,17 @@ internal static class CombatDamageHits
         {
             happened = watch();
             game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, CheckAfterResolution);
+            return PriorityAction.Pass;
+        });
+
+        game.Script(you).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
+        {
+            // An empty damage-step stack need not return priority to the same seat a second time.
+            if (!looked && happened is not null)
+            {
+                happened(happens);
+                looked = true;
+            }
             return PriorityAction.Pass;
         });
 

@@ -14,7 +14,7 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
     private const string EventCount = "that player mills that many cards";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words == EventCount ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head)
+        words == EventCount ? at.NoDamageAmount(head) ?? at.NoNamedPlayer(head)
         : words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
         : words.StartsWith("defending player ", StringComparison.Ordinal)
             && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)

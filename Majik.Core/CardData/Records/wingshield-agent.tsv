@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wingshield Agent	hash	b5f306e290505bc8	
+Wingshield Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Soldier 2/3
+Wingshield Agent	1	family:own-entry-counters(;;;;a;shield;it;)	This creature enters with a shield counter on it.
+Wingshield Agent	2	family:triggered(attacks;Whenever ~ attacks^ up to one other target creature gains flying until end of turn.)	Whenever this creature attacks, up to one other target creature gains flying until end of turn.

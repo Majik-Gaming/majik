@@ -77,7 +77,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
         "Dueling Coach", "Duskshell Crawler", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
-        "Tenured Inkcaster", "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
+        "SP//dr, Piloted by Peni", "Tenured Inkcaster", "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -86,7 +86,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     internal static readonly string[] Refused =
     [
         "Caldaia Strongarm", "Drix Fatemaker",
-        "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
+        "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang",
         "Urdnan, Dromoka Warrior",
     ];
 
@@ -109,7 +109,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
-        "Rayblade Trooper",
+        "Perrie, the Pulverizer", "Rayblade Trooper",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",
     ];
@@ -118,25 +118,31 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] ExpectedTriggers =
     [
         "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante", "Hunting Moa",
-        "Jet, Freedom Fighter", "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
+        "Haliya, Ascendant Cadet", "Jet, Freedom Fighter", "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
         "Spinal Centipede", "Spitting Dilophosaurus", "Steadfast Sentry", "Venerable Knight",
     ];
 
     // Each card has another printed line no family reads yet.
     private static readonly string[] RefusedTriggers =
     [
-        "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
+        "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();
 
-    private static IEnumerable<string> FilteredReleases() => ExpectedFiltered.Union(
+    private static IEnumerable<string> FilteredReleases() => ExpectedFiltered.Union(ReleasesOf(IsFiltered));
+    private static IEnumerable<string> TriggerReleases() => ExpectedTriggers.Union(ReleasesOf(IsLaterTrigger));
+
+    private static bool IsFiltered(string partition) => partition == Filtered;
+    private static bool IsLaterTrigger(string partition) => partition is Dies or Attacks or EntersOrDies or EntersOrAttacks;
+
+    private static IEnumerable<string> ReleasesOf(Func<string, bool> includes) =>
         from name in ReleasedCardsAtFourSeatsInAGameTests.Names
         let card = EmbeddedCardRepository.Shared.GetByName(name)!
         where PrintedLines.Of(card).Any(line => Reader.Read(card, line.RecordText) is { } reading
-            && PutCountersOnTargetProof.Partition(reading) == Filtered)
-        select name);
+            && includes(PutCountersOnTargetProof.Partition(reading)))
+        select name;
 
     [Fact]
     public void PoolInventoryAndClaims()
@@ -154,15 +160,15 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         Assert.IsType<PutCountersOnTargetFamily>(Assert.Single(DefinitionGenerator.Readers,
             reader => reader.Read(byrke, entry) is not null));
         filtered.Should().BeEquivalentTo(FilteredReleases().Concat(RefusedFiltered));
-        var triggers = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) is Dies or Attacks or EntersOrDies or EntersOrAttacks)
+        var triggers = readings.Where(c => IsLaterTrigger(PutCountersOnTargetProof.Partition(c.Reading!)))
             .Select(c => c.Card.Name).ToArray();
-        triggers.Should().BeEquivalentTo(ExpectedTriggers.Concat(RefusedTriggers));
+        triggers.Should().BeEquivalentTo(TriggerReleases().Concat(RefusedTriggers));
         foreach (var (card, line, reading) in readings)
         {
             Reader.TryRender(reading!).Should().Be(line.RecordText);
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
-        var expected = Expected.Concat(FilteredReleases()).Concat(ExpectedTriggers);
+        var expected = Expected.Concat(FilteredReleases()).Concat(TriggerReleases());
         Reader.PlayedCards().Should().BeEquivalentTo(expected);
         Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(expected);
         plain.Select(c => c.Reading!.Parameters).Distinct().Should().BeEquivalentTo(
@@ -183,7 +189,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         foreach (var seats in new[] { 2, 3 })
         {
             var refused = CardPlayability.RefusedIn(
-                Expected.Concat(FilteredReleases()).Concat(ExpectedTriggers).Concat(Refused).Concat(RefusedFiltered).Concat(RefusedTriggers),
+                Expected.Concat(FilteredReleases()).Concat(TriggerReleases()).Concat(Refused).Concat(RefusedFiltered).Concat(RefusedTriggers),
                 EmbeddedCardRepository.Shared, seats);
             refused.Select(c => c.Name).Should().BeEquivalentTo(Refused.Concat(RefusedFiltered).Concat(RefusedTriggers));
             foreach (var card in refused)
@@ -202,7 +208,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [InlineData("When this creature enters, put zero +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put two +1/+1 counter on target creature.")]
-    [InlineData("When this creature enters, put a shield counter on target creature.")]
+    [InlineData("When this creature enters, put a scream counter on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counter on target creature. You gain 1 life.")]
     [InlineData("When this creature enters, put a +1/+1 counter on target creature and you gain 1 life.")]
     [InlineData("When this creature enters the battlefield, put a +1/+1 counter on target creature.")]

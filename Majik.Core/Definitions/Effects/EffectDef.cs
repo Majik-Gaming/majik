@@ -93,12 +93,17 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>The life this takes from the controller of a permanent when its Aura sees it become tapped (CR 603.2e).</summary>
+    internal virtual int LifeTakenFromTappedHostsController => 0;
+
     /// <summary>A size change whose amount a bot can project from a block declaration.</summary>
     internal virtual (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() => null;
 
     /// <summary>The public value of this instruction when it watches a permanent leave (CR 603.6c, 603.10a).</summary>
     internal virtual void ProjectDepartureWorth(ref Players.Agents.DepartureWatchValue worth,
         in Players.Agents.DepartureForecast departure) { }
+
+    internal virtual int? CombatHitTargetValue(object target, Players.Player controller) => null;
 
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 
@@ -188,7 +193,7 @@ public abstract partial record EffectDef : IDefinitionData
     /// an untap step (CR 502.3), so one that is tapped and stays so anyway is not changed.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0, int Shrink = 0,
         bool? LeavesTapped = null, bool Destroys = false, bool Returns = false, bool Holds = false,
-        bool OffersControllerAFreeSpell = false);
+        bool OffersControllerAFreeSpell = false, bool CantBePrevented = false, bool AddsShield = false);
 
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;

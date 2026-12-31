@@ -1,9 +1,7 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -25,10 +23,24 @@ public abstract partial record TriggerDef
         internal override Referent Referent => PrintedReference is not null ? Referent.Source : Referent.TriggeringPermanent;
         internal override string Words => BecomesTappedTriggerFamily.Subject(this) + BecomesTappedTriggerFamily.Verb;
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new TapWatch(this);
+        internal override Players.Agents.CombatForecastRule? CombatForecast =>
+            Attached is null ? null : Players.Agents.TappedHostValue.Instance;
+
+        internal bool NamesControllerAs(string words) => Attached switch
+        {
+            "enchanted land" => words == "that land's controller",
+            "enchanted creature" or "equipped creature" => words == "that creature's controller",
+            "enchanted artifact" => words == "that artifact's controller",
+            _ => false,
+        };
     }
 
     private sealed class TapWatch(BecomesTapped words) : ICopiableRulesTrigger
     {
+        private readonly WatchedSubject _subject = new(words.What ?? ObjectFilter.Any, words.Whose, words.Another,
+            words.Attached is null ? null : new Affected.AttachedHost(
+                words.Attached == "equipped creature" ? Attachment.Equipped : Attachment.Enchanted));
+
         public Type EventType => typeof(PermanentTappedEvent);
 
         public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
@@ -40,17 +52,8 @@ public abstract partial record TriggerDef
             {
                 if (!ReferenceEquals(source, tapped)) return false;
             }
-            else
-            {
-                if (words.Attached is not null && !ReferenceEquals(source?.AttachedTo, tapped)) return false;
-                if (words.Another && ReferenceEquals(source, tapped)) return false;
-                var you = Triggers.You(ability, ability.Controller);
-                var controller = tapped.Controller;
-                if (words.Whose == TriggerPlayer.You && !ReferenceEquals(controller, you)
-                    || words.Whose == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, controller)) return false;
-                if (words.What is { } filter
-                    && !LiveDefinition.Matches(filter, new LiveScope(source, you, tapped.ActiveEffects) { AtDeclaration = true }, tapped)) return false;
-            }
+            else if (!_subject.Matches(tapped, source, Triggers.You(ability, ability.Controller), atDeclaration: true))
+                return false;
 
             if (ability is TriggeredAbility firing) firing.SetTriggeringObject(tapped);
             return true;

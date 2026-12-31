@@ -34,6 +34,7 @@ internal static class CounterWords
     [
         new("+1/+1", CounterType.PlusOnePlusOne, CounterWordKind.Size),
         new("-1/-1", CounterType.MinusOneMinusOne, CounterWordKind.Size, -1),
+        new("-0/-2", CounterType.MinusZeroMinusTwo, CounterWordKind.Size, -2),
 
         new("flying", CounterType.Flying, CounterWordKind.Keyword),
         new("first strike", CounterType.FirstStrike, CounterWordKind.Keyword),
@@ -49,6 +50,7 @@ internal static class CounterWords
         new("trample", CounterType.Trample, CounterWordKind.Keyword),
         new("vigilance", CounterType.Vigilance, CounterWordKind.Keyword),
 
+        new("shield", CounterType.Shield, CounterWordKind.Rule),
         new("stun", CounterType.Stun, CounterWordKind.Rule, -1),
 
         Marker(CounterType.Acorn), Marker(CounterType.Blaze), Marker(CounterType.Blessing), Marker(CounterType.Blood),

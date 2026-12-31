@@ -1,6 +1,6 @@
 card	line	proved by	text
 Stensia Masquerade	hash	b7f6e8c5a11ebec8	
-Stensia Masquerade	0	-	{2}{R} Enchantment
+Stensia Masquerade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
 Stensia Masquerade	1	family:static-bonus(attacking-creatures-you-control first strike)	Attacking creatures you control have first strike.
-Stensia Masquerade	2	-	Whenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.
-Stensia Masquerade	3	-	Madness {2}{R}
+Stensia Masquerade	2	family:triggered(watched-event;Whenever a Vampire you control deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.
+Stensia Masquerade	3	family:discard-cast(Madness {2}{R})	Madness {2}{R}

@@ -20,6 +20,7 @@ public sealed record CounterType(string Name)
     /// that pair-off rule is named to those two types only).
     /// </summary>
     public static readonly CounterType MinusZeroMinusOne = new("-0/-1");
+    public static readonly CounterType MinusZeroMinusTwo = new("-0/-2");
     public static readonly CounterType Loyalty = new("Loyalty");
     public static readonly CounterType Lore = new("Lore");
     public static readonly CounterType Charge = new("Charge");
@@ -169,6 +170,9 @@ public sealed record CounterType(string Name)
     /// one stun counter is removed instead (one untap step per counter).
     /// </summary>
     public static readonly CounterType Stun = new("Stun");
+
+    /// <summary>CR 122.1c. One or more shield counters protect a permanent from damage and destruction by effects.</summary>
+    public static readonly CounterType Shield = new("Shield");
 
     /// <summary>
     /// CR 122 / CR 603.8 — Page counters. Card-specific marker used by

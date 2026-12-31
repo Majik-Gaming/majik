@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chandra's Pyreling	hash	9973ed0856b7e623	
+Chandra's Pyreling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Lizard 1/3
+Chandra's Pyreling	1	family:triggered(watched-event;Whenever a source you control deals noncombat damage to an opponent^ ~ gets +1/+0 and gains double strike until end of turn.)	Whenever a source you control deals noncombat damage to an opponent, this creature gets +1/+0 and gains double strike until end of turn.

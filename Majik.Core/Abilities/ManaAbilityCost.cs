@@ -211,7 +211,7 @@ public static class ManaAbilityCosts
     /// <summary>
     /// CR 120.3, 603.2 — the damage the source's own "becomes tapped" trigger
     /// deals its controller when <paramref name="ability"/> taps it (City of
-    /// Brass); 0 when none. Whichever ability taps it, a granted one included.
+    /// Brass), and the life an Aura on it costs them then (<see cref="HostTap"/>); 0 when none. Whichever ability taps it, a granted one included.
     /// It is no part of the cost: the trigger waits until the spell or ability
     /// has been announced (CR 603.3b), so it never limits what can be paid.
     /// Only a choice made for the player reads it: auto-pay's order and the
@@ -225,8 +225,34 @@ public static class ManaAbilityCosts
             if (other is TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { PrintedReference: not null },
                     Effect: EffectDef.DealDamage { Players: DamagedPlayers.You, Amount: QuantityDef.Fixed { Value: var amount } } } })
                 damage += amount;
-        return damage;
+        return source.AttachmentSlots == 0 ? damage : damage + HostTap(source).Life;
     }
+
+    /// <summary>
+    /// CR 603.2e, 608.2h — what the Auras on <paramref name="source"/> do to it and its controller when it becomes
+    /// tapped (Psychic Venom, Contaminated Ground, Blight). No part of a cost either; auto-pay takes another source first.
+    /// </summary>
+    internal static (int Life, bool Destroys) HostTap(Permanent source)
+    {
+        var life = 0;
+        var destroys = false;
+        if (source.Controller?.Game?.Services.Triggers.HasHostTapListeners != true) return default;
+        for (var slot = 0; slot < source.AttachmentSlots; slot++)
+        {
+            if (source.AttachmentIn(slot)?.Abilities is not { } abilities) continue;
+            for (var at = 0; at < abilities.Count; at++)
+            {
+                if (abilities[at] is not TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { Attached: not null }, If: null, Effect: var effect } }) continue;
+                life += effect.LifeTakenFromTappedHostsController;
+                destroys |= effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };
+            }
+        }
+        return (life, destroys);
+    }
+
+    /// <summary>Whether tapping the source of <paramref name="ability"/> destroys it (Blight).</summary>
+    internal static bool TapDestroys(IManaAbility ability) => ability.TapsAsCost
+        && ability.Source is Permanent { AttachmentSlots: > 0 } source && HostTap(source).Destroys;
 
     /// <summary>The life a player loses for <paramref name="ability"/>: what it
     /// costs (<see cref="LifeCost"/>) and what its tap deals them

@@ -10,6 +10,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -63,6 +65,12 @@ public sealed class PutCountersSpellInAGameTests
 
     internal static async Task PutsCounters(string name, int seats)
     {
+        if (PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!) is [_, var first, var second]
+            && ShieldsBeforeScry(first.Text, second.Text))
+        {
+            await PutShieldBeforeScry(name, seats);
+            return;
+        }
         if (SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(EmbeddedCardRepository.Shared.GetByName(name)!))
         {
             await SpellParagraphsInAGameTests.RevealsBeforeCounters(name, seats);
@@ -71,6 +79,7 @@ public sealed class PutCountersSpellInAGameTests
         var shape = ShapeOf(name);
         await Play(shape.Targets);
         if (shape.OneOrTwo) await Play(1);
+        if (shape.Counter == CounterType.Shield && shape.UpTo) await Play(0);
 
         async Task Play(int targets)
         {
@@ -85,18 +94,54 @@ public sealed class PutCountersSpellInAGameTests
             Offered(game, card).Should().Be(!shape.YouControl || shape.Group || shape.UpTo);
             var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
             Offered(game, card).Should().BeTrue();
-            var chosen = mine.Take(targets * shape.Paragraphs).ToArray();
+            var chosen = shape.Counter == CounterType.Shield && !shape.YouControl
+                ? mine.Take(2).Append(theirs).TakeLast(targets).ToArray()
+                : mine.Take(targets * shape.Paragraphs).ToArray();
             (await Cast(game, card, shape)(chosen)).Should().BeTrue();
             await game.ResolveAsync();
 
             var given = shape.Group ? mine : chosen;
-            foreach (var creature in mine)
-                creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(given.Contains(creature) ? shape.Count : 0);
-            theirs.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
-            land.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+            foreach (var creature in mine.Append(theirs))
+                creature.Counters.Count(shape.Counter).Should().Be(given.Contains(creature) ? shape.Count : 0);
+            land.Counters.Count(shape.Counter).Should().Be(0);
             placements.Should().HaveCount(given.Length, "each permanent gets one placement");
             placements.Should().OnlyContain(placed => placed.Amount == shape.Count);
             card.Zone.Should().Be(ResolvedZone(card));
+        }
+    }
+
+    internal static bool ShieldsBeforeScry(string first, string second) =>
+        first == "Put a shield counter on target creature." && second == "Scry 1.";
+
+    internal static async Task PutShieldBeforeScry(string name, int seats)
+    {
+        foreach (var targetLeaves in new[] { false, true })
+        {
+            using var game = NewGame(seats);
+            var target = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+            var spell = Held(game, name);
+            game.AddMana(game.Alice, "W");
+            var order = new List<string>();
+            game.Services.EventBus.Subscribe<CounterAddedEvent>(e =>
+            {
+                if (e.Target == target && e.CounterType == CounterType.Shield) order.Add("shield");
+            });
+            game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
+            {
+                if (e.Player == game.Alice && e.Action == KeywordActionFamilies.Scry && e.Amount == 1) order.Add("scry");
+            });
+            game.Script(game.Alice).QueueTargets([target]);
+
+            Assert.True(await game.CastAsync(game.Alice, spell));
+            if (targetLeaves) ScenarioKit.Leave(game, target);
+            await game.ResolveAsync();
+
+            // CR 608.2b–c. The spell loses both effects if its only target leaves.
+            Assert.Equal(targetLeaves ? [] : new[] { "shield", "scry" }, order);
+            if (targetLeaves) continue;
+            var dealer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            Assert.Equal(0, DamageFunnel.Deal(target, 2, dealer));
+            Assert.Equal(2, DamageFunnel.Deal(target, 2, dealer));
         }
     }
 
@@ -123,7 +168,7 @@ public sealed class PutCountersSpellInAGameTests
         await game.ResolveAsync();
 
         foreach (var creature in shape.Group ? mine : chosen)
-            creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(shape.Count + 1);
+            creature.Counters.Count(shape.Counter).Should().Be(shape.Count + (shape.Counter == CounterType.PlusOnePlusOne ? 1 : 0));
     }
 
     // CR 614.17: a prohibition stops every placement, and the spell still resolves.
@@ -147,7 +192,7 @@ public sealed class PutCountersSpellInAGameTests
         (await Cast(game, card, shape)(shape.Chosen(mine))).Should().BeTrue();
         await game.ResolveAsync();
 
-        mine.Should().OnlyContain(creature => creature.Counters.Count(CounterType.PlusOnePlusOne) == 0);
+        mine.Should().OnlyContain(creature => creature.Counters.Count(shape.Counter) == 0);
         card.Zone.Should().Be(ResolvedZone(card));
     }
 
@@ -163,6 +208,7 @@ public sealed class PutCountersSpellInAGameTests
     /// <summary>What the card's citation says it puts counters on.</summary>
     private sealed record Shape(int Count, string Recipient, int Paragraphs, bool UsesX = false)
     {
+        public CounterType Counter { get; init; } = CounterType.PlusOnePlusOne;
         public bool Group => Recipient.StartsWith("each creature", StringComparison.Ordinal);
         public bool YouControl => Recipient.EndsWith("you control", StringComparison.Ordinal);
         public bool UpTo => Recipient.Contains("up to ", StringComparison.Ordinal);
@@ -181,8 +227,12 @@ public sealed class PutCountersSpellInAGameTests
             return new(1, "each of up to two target creatures", lines.Count, UsesX: true);
         if (words.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal))
             return new(1, $"each of up to {TargetPhraseFamily.NumberWord(int.Parse(words[SupportCounters.Prefix.Length..]))} target creatures", lines.Count);
-        var line = words.Split(';');
-        return new(int.Parse(line[0]), line[1], lines.Count);
+        var shield = words.StartsWith("shield;", StringComparison.Ordinal);
+        var line = (shield ? words[7..] : words).Split(';');
+        return new(int.Parse(line[0]), line[1], lines.Count)
+        {
+            Counter = shield ? CounterType.Shield : CounterType.PlusOnePlusOne,
+        };
     }
 
     // CR 608.2b: "you control" is checked again as the spell resolves.
@@ -222,7 +272,10 @@ public sealed class PutCountersSpellInAGameTests
         {
             if (shape.UsesX) game.Script(game.Alice).QueueX(shape.Targets);
             if (!shape.Group)
+            {
+                if (targets.Length == 0) game.Script(game.Alice).QueueTargets([]);
                 foreach (var slot in targets.Chunk(Math.Max(1, shape.Targets))) game.Script(game.Alice).QueueTargets(slot);
+            }
             return await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: inset));
         };
     }
