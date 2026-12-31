@@ -120,10 +120,12 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     private Action<int> WatchArtifact(TestGame game, Player you)
     {
         var original = _artifact[game];
+        // The source itself can be a token in a copy scenario (CR 707.2).
+        var before = you.Zones.Battlefield.CardsView.ToHashSet();
         return times =>
         {
-            var copies = you.Zones.Battlefield.GetCards().OfType<Permanent>()
-                .Where(token => token.IsToken && token != original).ToArray();
+            var copies = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(token => token.IsToken && !before.Contains(token)).ToArray();
             Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
             foreach (var copy in copies)
             {

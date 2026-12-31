@@ -2,7 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
-using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Targeting;
 
@@ -61,7 +61,7 @@ internal static class CombatHitValue
         {
             using var clock = LogicalClockScope.Push(new LogicalClock());
             if (actor.Game?.Services.Triggers.PreviewCombatTrigger(trigger,
-                new CombatDamageDealtEvent(attacker, defender, attacker.CombatDamagePower())) is null) return null;
+                DamageFunnel.PlayerHit(attacker, defender, attacker.CombatDamagePower())) is null) return null;
         }
         return frame;
     }

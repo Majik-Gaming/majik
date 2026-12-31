@@ -154,7 +154,7 @@ internal sealed partial class JoinedInstructionObservation
         int tokenMultiplier = 1, int counterMultiplier = 1, IReadOnlyList<Permanent>? dealers = null)
     {
         var trace = new List<Trace>();
-        var tokens = new List<Permanent>();
+        var tokens = new List<(Permanent Token, bool EntersTapped)>();
         var populate = Populates ? TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(2, 2, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var populated = new List<(KeywordActionEvent Event, bool ExiledFirst)>();
@@ -191,7 +191,10 @@ internal sealed partial class JoinedInstructionObservation
         {
             if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } token)
             {
-                tokens.Add(token);
+                // CR 614.12: an opposing Thalia makes creature tokens enter tapped.
+                var entersTapped = token.IsEffectivelyCreature() && game.Players.Any(seat => seat != you
+                    && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
+                tokens.Add((token, entersTapped));
                 if (!Populates || token.Name != populate?.Name) trace.Add(new("token", token.Controller, 1));
             }
             if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Library)
@@ -280,9 +283,9 @@ internal sealed partial class JoinedInstructionObservation
             foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
                 for (var i = 0; i < part.Count * tokenMultiplier; i++)
                 {
-                    var token = tokens[next++];
+                    var (token, entersTapped) = tokens[next++];
                     Assert.Same(you, token.Owner);
-                    if (part.Token is { } creature) creature.Check(token, "joined token instruction");
+                    if (part.Token is { } creature) creature.Check(token, "joined token instruction", entersTapped);
                     else Assert.Equal(part.Detail, token.Name);
                 }
         };

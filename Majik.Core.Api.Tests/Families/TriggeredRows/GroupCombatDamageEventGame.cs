@@ -52,6 +52,8 @@ internal sealed class GroupCombatDamageEventGame : TriggerEventGame
                 {
                     game.Services.Zones.MoveCard(attacker, ZoneType.Hand, ZoneType.Battlefield, you);
                     attacker.ClearSummoningSickness();
+                    // CR 508.1a: Thalia can make this same-turn entrant start tapped.
+                    if (attacker.IsTapped) attacker.Untap();
                 }
                 return Majik.Core.Players.Agents.PriorityAction.Pass;
             });

@@ -603,6 +603,10 @@ public static class DamageFunnel
         });
     }
 
+    /// <summary>Builds a player hit without dealing damage or publishing the event.</summary>
+    internal static CombatDamageDealtEvent PlayerHit(Permanent attacker, Player target, int dealt, bool firstStrike = false) =>
+        new CombatDamageDealtEvent(attacker, target, dealt, firstStrike);
+
     /// <summary>The <see cref="DamageDealtEvent"/> for damage the funnel dealt
     /// (a <see cref="CombatDamageDealtEvent"/> for combat damage).</summary>
     private static void Publish(
@@ -624,7 +628,7 @@ public static class DamageFunnel
         if (combat && source is Permanent attacker)
         {
             events.Publish(targetPlayer is not null
-                ? new CombatDamageDealtEvent(attacker, targetPlayer, dealt, firstStrike)
+                ? PlayerHit(attacker, targetPlayer, dealt, firstStrike)
                 : new CombatDamageDealtEvent(attacker, targetCard, dealt, firstStrike));
             if (targetPlayer is not null && attacker.IsEffectivelyCreature() && attacker.Controller is { } controller)
             {
