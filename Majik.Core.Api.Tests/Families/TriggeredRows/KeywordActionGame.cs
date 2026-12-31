@@ -53,8 +53,8 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
             return base.WatchFor(at, game, you, source, head, words);
         var subject = at is SelfMeetsCreatureInCombatEventGame ? SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)
             : at is WatchedEntryEventGame ? null : source;
-        var controller = subject?.Controller ?? (at is WatchedEntryEventGame && head.Contains("an opponent controls", StringComparison.Ordinal)
-            ? game.Players.Last(seat => seat != you) : you);
+        var controller = at is WatchedEntryEventGame ? TriggerEventGame.Actor(game, you, head)
+            : subject == source ? you : subject!.Controller!;
         var counters = at is WatchedEntryEventGame
             || source.Owner == you && subject is { IsPresentOnBattlefield: true };
         EndureKeywordGame.Answer(game, controller, counters);
