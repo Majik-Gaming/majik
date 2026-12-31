@@ -1044,6 +1044,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
+        // CR 615.1. A seat no attacker's damage reaches is attacked only when that is so of every seat.
+        var standing = StandingDamageForecast.Active(ctx.Self);
+        if (standing && targets.Exists(Reached)) targets.RemoveAll(rating => !Reached(rating));
+        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Arrives(attacker, rating.Opponent) > 0);
+        static int Arrives(Permanent attacker, object side) =>
+            StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
@@ -1076,7 +1082,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var aimedAtDefender = eligibleAttackers.Concat(animatedLandAttackers).Where(attacker => AimOf(attacker) == defender
             && watched?.ForAttack(attacker, defender).Removes(attacker) != true);
         var unblockedDamage = pump?.UnblockedDamage([.. aimedAtDefender])
-            ?? aimedAtDefender.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+            ?? aimedAtDefender.Where(attacker => !standing || Arrives(attacker, defender) > 0)
+                .Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         if (watched is not null)
             unblockedDamage += aimedAtDefender.Sum(attacker => watched.ForAttack(attacker, defender).DefenderPressure);
         var reach = unblockedDamage >= defender.LifeTotal;
@@ -1142,6 +1149,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
+            // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
+            if (standing && atk.CombatDamagePower() > 0 && Arrives(atk, AimOf(atk)) == 0
+                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can

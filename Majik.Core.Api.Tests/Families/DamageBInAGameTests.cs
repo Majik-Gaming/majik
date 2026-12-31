@@ -345,30 +345,6 @@ public sealed class DamageBInAGameTests(ITestOutputHelper output)
         output.WriteLine($"{shields} shields, red hit {expected}, {Measure(red)} bytes per red hit, {Measure(blue)} per blue hit.");
     }
 
-    [Fact]
-    public void AStandingShieldUsesTheHistoricQualitiesOfTheNamedSource()
-    {
-        using var game = new TestGame();
-        using var scope = game.Game.EnterScope();
-        var frame = new StaticDamagePreventionDef(new DamageMatch(
-            new(DamageEndpointKind.Filtered, ObjectFilter.Historic), new(DamageEndpointKind.You)));
-        game.Place(game.Alice, DefinitionBuild.Build(
-            CardDefinition.Enchantment("Historic damage witness", "{0}").WithAbility(frame).Build(), game.Alice));
-        var source = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-        Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, source));
-
-        game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Artifact));
-        Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, source));
-        var oldObject = source.Ref;
-        game.Leave(source, ZoneType.Graveyard);
-        game.Place(game.Bob, source, ZoneType.Battlefield);
-        Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, source));
-
-        var departed = Assert.IsType<DamageSourceInfo>(DamageSourceInfo.Of(source, oldObject));
-        var oldHit = DamageFunnel.IntentFor(game.Alice, 1, source, combat: false, info: departed)!;
-        Assert.Null(game.Services.Replacements.Apply(oldHit));
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -139,12 +139,6 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             ObjectFilter.HasCardType { Type: CardType.Instant or CardType.Sorcery } when !intent.SourceIsSpell => false,
             ObjectFilter.HasCardType type => ProtectionQuality.Characteristics.Types(qualities).Contains(type.Type),
             ObjectFilter.HasCardSubtype subtype => ProtectionQuality.Characteristics.Subtypes(qualities).Contains(subtype.Subtype),
-            ObjectFilter.HasCardSupertype supertype => last?.DamageCharacteristics is { } saved
-                ? saved.Supertypes.Contains(supertype.Supertype)
-                : sourceObject is Card card
-                && CurrentCharacteristics.HasSupertype(card, supertype.Supertype),
-            ObjectFilter.IsHistoricObject => last?.DamageCharacteristics is { } historic
-                ? HistoricCharacteristics.Matches(historic) : sourceObject is Card current && HistoricCharacteristics.Matches(current),
             ObjectFilter.HasColor color => ProtectionQuality.Characteristics.Colors(qualities).Contains(color.Color),
             ObjectFilter.And(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) && MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Or(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) || MatchesSourceFilter(b, intent, source, bindings),
@@ -175,8 +169,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
 
     internal static bool SupportsSourceFilter(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasColor
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource
             or ObjectFilter.PowerCompared or ObjectFilter.WithCounters or ObjectFilter.IsAttackingNow
             or ObjectFilter.IsBlockedNow or ObjectFilter.IsUnblockedNow
