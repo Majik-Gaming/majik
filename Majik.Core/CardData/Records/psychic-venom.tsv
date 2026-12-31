@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psychic Venom	hash	40320c12579fe072	
+Psychic Venom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Psychic Venom	1	family:enchant-creature(land)	Enchant land
+Psychic Venom	2	family:triggered(watched-event;Whenever enchanted land becomes tapped^ ~ deals 2 damage to that land's controller.)	Whenever enchanted land becomes tapped, this Aura deals 2 damage to that land's controller.

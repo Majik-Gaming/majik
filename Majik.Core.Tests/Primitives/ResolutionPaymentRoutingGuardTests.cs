@@ -48,9 +48,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
     /// the shared path, with the reason. Shrink-only.</summary>
     private static readonly Dictionary<string, string> NotRouted = new(StringComparer.Ordinal)
     {
-        ["Combat Research"] = "#4271: the ward it grants is a keyword marker only",
         ["Hall of Storm Giants"] = "#4271: the animated land's ward is a keyword marker only",
-        ["Lavaspur Boots"] = "#4271: the ward it grants is a keyword marker only",
         ["Static Prison"] = "pays {E}: nothing to choose; asked yes/no on the controller's own seat",
     };
 

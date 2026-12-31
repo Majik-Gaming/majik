@@ -8,9 +8,16 @@ internal record struct CombatForecastTally(int LifeCost, int DefenderPressure, i
 {
     internal int InstructionValue { get; set; }
 
+    /// <summary>What counters take from the attacker's toughness; indestructible doesn't help against it (CR 702.12b, 704.5f).</summary>
+    internal int ToughnessLost { get; set; }
+
+    /// <summary>The attack itself destroys the attacker (CR 701.8a), before combat damage.</summary>
+    internal bool Destroyed { get; set; }
+
     internal readonly bool RewardsAttack => DefenderPressure + InstructionValue > 0;
 
-    internal readonly bool Removes(Permanent subject) => SubjectDamage > 0
-        && (Deathtouch || SubjectDamage + subject.MarkedDamage >= subject.GetEffectiveToughness())
+    internal readonly bool Removes(Permanent subject) => ToughnessLost > 0 && ToughnessLost >= subject.GetEffectiveToughness()
+        || (Destroyed || SubjectDamage > 0 || ToughnessLost > 0)
+        && (Destroyed || Deathtouch || SubjectDamage + ToughnessLost + subject.MarkedDamage >= subject.GetEffectiveToughness())
         && !CombatAbilities.HasIndestructible(subject) && !IndestructibleGrantRegistry.HasGrantedIndestructible(subject);
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wingrattle Scarecrow	hash	1873e88cbb4a10de	
+Wingrattle Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 2/2
+Wingrattle Scarecrow	1	family:conditional-self-static(last;;flying;you control a blue creature;)	This creature has flying as long as you control a blue creature.
+Wingrattle Scarecrow	2	family:conditional-self-static(last;;persist;you control a black creature;)	This creature has persist as long as you control a black creature.

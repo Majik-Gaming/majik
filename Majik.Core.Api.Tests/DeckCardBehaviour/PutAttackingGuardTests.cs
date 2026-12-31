@@ -49,6 +49,7 @@ public sealed class PutAttackingGuardTests
         "Adeline, Resplendent Cathar",
         "Anim Pakal, Thousandth Moon",
         "Blade-Blizzard Kitsune",
+        "Blade of Selves",
         "Brimaz, King of Oreskos",
         "Dalkovan Encampment",
         "Dalkovan Packbeasts",
@@ -107,15 +108,28 @@ public sealed class PutAttackingGuardTests
             + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs")
-            + Source("Majik.Core.Api.Tests", "Families", "TopBattlefieldInAGameTests.cs");
+            + Source("Majik.Core.Api.Tests", "Families", "TopBattlefieldInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "StaticKeywordGrantInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
 
     // The keyword's named-card games observe its copies in combat before blockers (CR 702.116a).
-    private static bool HasProvedMyriad(string card) =>
-        NamedCardFactory.DefinitionOf(card)?.Faces.Any(face => face.Abilities.Contains(new AbilityDef.Keyword(Myriad.Keyword))) == true
-        && FamilyRegistry.Reader<TriggeredKeywordFamily>().LinesOf(card).Any(line => line.Parameters == Myriad.Keyword);
+    private static bool HasProvedMyriad(string card)
+    {
+        if (NamedCardFactory.DefinitionOf(card) is not { } definition) return false;
+        var myriad = new AbilityDef.Keyword(Myriad.Keyword);
+        if (definition.Faces.Any(face => face.Abilities.Contains(myriad))
+            && FamilyRegistry.Reader<TriggeredKeywordFamily>().LinesOf(card).Any(line => line.Parameters == Myriad.Keyword))
+            return true;
+        var family = StaticBonusLinesInAGameTests.Family;
+        return family.LinesOf(card).Any(line =>
+            family.Define(line.Reading) is [AbilityDef.Static grant]
+            && grant.Effect.Affects is ZoneSelector
+            && grant.Effect.Parts.OfType<LayerPart.Abilities>().Any(part =>
+                part.Change is AbilityChange.AddAbilities added && added.Added.Contains(myriad))
+            && definition.Faces.Any(face => face.Abilities.Contains(grant)));
+    }
 
     private static bool HasProvedSneak(string name) => Repo.GetByName(name) is { } card
         && PrintedLines.Of(card).Where(line => SaysIt.IsMatch(line.RecordText)).ToArray() is [var sneak]

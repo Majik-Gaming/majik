@@ -150,13 +150,14 @@ internal static class StaticBearerGame
         {
             var active = arms.Where(arm => Holds(arm.AttachmentFilter)).ToArray();
             var stats = StaticBonusProof.Stats(bearer);
-            var skills = StaticBonusProof.Keywords(bearer).ToHashSet(StringComparer.Ordinal);
+            var skills = StaticBonusProof.GrantFacts(bearer).ToArray();
             foreach (var effect in tested) service.Unregister(effect);
             var baseline = StaticBonusProof.Stats(bearer);
-            var baselineSkills = StaticBonusProof.Keywords(bearer);
+            var baselineSkills = StaticBonusProof.GrantFacts(bearer);
             (stats.Power - baseline.Power, stats.Toughness - baseline.Toughness).Should()
                 .Be((active.Sum(arm => arm.Change?.Power ?? 0), active.Sum(arm => arm.Change?.Toughness ?? 0)));
-            skills.Should().BeEquivalentTo(baselineSkills.Concat(active.SelectMany(arm => arm.Keywords)).Distinct());
+            skills.Should().BeEquivalentTo(baselineSkills.Concat(StaticBonusProof.GrantFacts(active.SelectMany(arm => arm.Keywords
+                .Concat(arm.Protections.IsDefaultOrEmpty ? [] : arm.Protections.Select(protection => "protection from " + protection.Text))))).Distinct());
             foreach (var effect in tested) service.Register(effect);
         }
     }

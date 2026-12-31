@@ -417,7 +417,11 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         var readings = ProofRunner.For(Proof()).Cases.Cast<LineReading>().ToList();
         readings.Should().NotBeEmpty();
         foreach (var reading in readings)
-            await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => runner.Baseline(reading));
+        {
+            var failure = await Record.ExceptionAsync(() => runner.Baseline(reading));
+            failure.Should().BeAssignableTo<Xunit.Sdk.XunitException>(
+                "the game for {0} must reject {1} with an assertion", reading.Parameters, extra);
+        }
         output.WriteLine($"{extra}: rejected for each of {readings.Count} readings");
     }
 }

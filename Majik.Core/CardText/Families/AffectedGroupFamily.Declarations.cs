@@ -161,6 +161,9 @@ public sealed partial class AffectedGroupFamily
         if (tail == OfTheChosenType) return ObjectFilter.OfChosenCreatureType;
         if (tail == OfTheChosenColor) return ObjectFilter.OfChosenColor;
 
+        if (tail == (each ? "with a counter on it" : "with counters on them"))
+            return ObjectFilter.HasCounters();
+
         const string with = "with ";
         var counterTail = each ? " counter on it" : " counters on them";
         if (tail.StartsWith(with, StringComparison.Ordinal) && tail.EndsWith(counterTail, StringComparison.Ordinal))

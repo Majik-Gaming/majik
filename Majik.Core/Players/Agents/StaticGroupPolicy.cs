@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -28,7 +29,8 @@ internal static class StaticGroupPolicy
             if (part is LayerPart.PtModify) return true;
             if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } }) continue;
             foreach (var ability in added)
-                if (ability is AbilityDef.Keyword keyword && DamageKeywords.Contains(keyword.Name)) return true;
+                if (ability is ProtectionGrantDef || ability is AbilityDef.Keyword keyword && DamageKeywords.Contains(keyword.Name))
+                    return true;
         }
         return false;
     }

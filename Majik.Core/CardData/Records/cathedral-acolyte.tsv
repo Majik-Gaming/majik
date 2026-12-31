@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cathedral Acolyte	hash	4c9b9f8ba9a9e11a	
+Cathedral Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Cleric 1/2
+Cathedral Acolyte	1	family:static-bonus(group-clause Each creature you control with a counter on it has ward {1}.)	Each creature you control with a counter on it has ward {1}.
+Cathedral Acolyte	2	family:put-counters-activation({T};1;target creature that entered this turn)	{T}: Put a +1/+1 counter on target creature that entered this turn.

@@ -7,8 +7,15 @@ namespace Majik.Core.Tests.Definitions.Cases;
 internal sealed class PrintedManaWardDefCase : FrameCase<PrintedManaWardDef>
 {
     private static readonly CopyReading InstalledWard = new("its printed ward trigger",
-        (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
-            .Where(trigger => ReferenceEquals(trigger.Source, copy)).Select(Price).OfType<string>(),
+        (copy, _) =>
+        {
+            var abilities = copy.Abilities;
+            // CR 707.2, 611.3a: a live grant on the copy is independent of the ward it copied.
+            var grants = copy.ActiveEffects?.GrantedAbilityObjects(copy, includeCopied: false);
+            return abilities.OfType<TriggeredAbility>()
+                .Where(trigger => ReferenceEquals(trigger.Source, copy) && grants?.Contains(trigger) != true)
+                .Select(Price).OfType<string>();
+        },
         eachOnce: true);
 
     protected override PrintedManaWardDef Make() => new(new CostDef.Mana("{1}{U/P}"));
