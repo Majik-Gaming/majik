@@ -36,6 +36,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/LandPlayPreference.cs", "CanPayWithAnySource")] = (3, AnySource), // compare the entry price and the spells payable before and after a proposed land play
         [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // Can the bot pay for a card in hand, alone and together with the offer?
         [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // What can the bot still cast after the chosen Treasure is gone?
+        [("Majik.Core/Players/Agents/BotPolicies/PriceBranchValue.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // a bot needs a payable branch and a proved budget
         [("Majik.Core/Players/Agents/WardPricePolicy.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay a ward beside the spell it aims?
         [("Majik.Core/Players/Agents/GroupDamageWorth.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay for all the activations of group damage that gain something together?
         [("Majik.Core/Players/Agents/BotPolicies/HoldPayableCounter.cs", "CanPayWithAnySource")] = (1, AnySource), // Could the target's controller pay using visible sources?

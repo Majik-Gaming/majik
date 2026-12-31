@@ -151,6 +151,21 @@ public static class SacrificeSituation
         var lost = given.Count(p => Blocks(p) && !IsDoomed(p));
         if (lost == 0) return false;
         var blockers = self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(Blocks);
+        return AttacksOn(self, players).Any(kills => !kills(blockers, 0) && kills(blockers - lost, 0));
+    }
+
+    /// <summary>Whether paying <paramref name="life"/> brings <paramref name="self"/> within reach of an opponent's next
+    /// attack that the life kept would have survived (CR 119.4), counted as <see cref="OpensALethalAttack"/> counts it.
+    /// <paramref name="answered"/> attackers are dealt with by what the life pays for.</summary>
+    internal static bool LifeOpensALethalAttack(Player self, IReadOnlyList<Player> players, int life, int answered)
+    {
+        var stopped = answered + self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsEffectivelyCreature() && !p.IsTapped);
+        return AttacksOn(self, players).Any(kills => !kills(stopped, 0) && kills(stopped, life));
+    }
+
+    // For each opponent: does its attack kill once the biggest attackers are stopped and that much life is gone already?
+    private static IEnumerable<Func<int, int, bool>> AttacksOn(Player self, IReadOnlyList<Player> players)
+    {
         foreach (var opponent in players)
         {
             if (ReferenceEquals(opponent, self) || opponent.HasLost) continue;
@@ -159,11 +174,9 @@ public static class SacrificeSituation
                 .Select(c => OpponentThreat.HarmOf(c, OpponentThreat.AttackDamage(c)))
                 .OrderByDescending(h => h.Life + h.Poison)
                 .ToList();
-            bool Kills(int stopped) => attackers.Skip(stopped)
-                .Aggregate(new OpponentThreat.Harm(), (sum, harm) => sum + harm).Kills(self);
-            if (!Kills(blockers) && Kills(blockers - lost)) return true;
+            yield return (stopped, life) => attackers.Skip(stopped)
+                .Aggregate(new OpponentThreat.Harm(life, 0), (sum, harm) => sum + harm).Kills(self);
         }
-        return false;
     }
 
     /// <summary>What <paramref name="permanent"/> would still do in this combat, in

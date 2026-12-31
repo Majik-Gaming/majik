@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goldmeadow Stalwart	hash	5c9fb27f33bbf571	
+Goldmeadow Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kithkin Soldier 2/2
+Goldmeadow Stalwart	1	family:printed-sacrifice-cost(reveal a Kithkin card from your hand or pay {3})	As an additional cost to cast this spell, reveal a Kithkin card from your hand or pay {3}.

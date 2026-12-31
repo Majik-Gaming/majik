@@ -21,8 +21,44 @@ internal static class CastCostRows
             ? Seq.Of(first, second) : default;
     }
 
-    internal static CostDef? ReadPart(string part)
+    internal static CostDef? ReadPart(string part) => ReadSingle(part) ?? ReadChoice(part);
+
+    private static CostDef? ReadChoice(string text)
     {
+        const string separator = " or ";
+        for (var at = text.IndexOf(separator, StringComparison.Ordinal); at > 0;
+             at = text.IndexOf(separator, at + separator.Length, StringComparison.Ordinal))
+        {
+            var first = ChoiceArm(text[..at]);
+            if (first is null || ChoiceArm(text[(at + separator.Length)..]) is not { } second
+                || first is CostDef.Mana && second is CostDef.Mana)
+                continue;
+            return new CostDef.CastChoice(Seq.Of(first, second));
+        }
+        return null;
+    }
+
+    private static CostDef? ChoiceArm(string text)
+    {
+        if (!text.StartsWith("pay {", StringComparison.Ordinal)) return ReadSingle(text);
+        var symbols = text["pay ".Length..].ToUpperInvariant();
+        if (!ManaCostFamily.IsFixedCost(symbols)) return null;
+        return new CostDef.Mana(symbols);
+    }
+
+    internal static CostDef? ReadSingle(string part)
+    {
+        if (part.StartsWith("reveal ", StringComparison.Ordinal) && part.EndsWith(" card from your hand", StringComparison.Ordinal))
+            return WithoutArticle(part["reveal ".Length..^" card from your hand".Length]) switch
+            {
+                "creature" => new CostDef.RevealCastCard(),
+                "colorless creature" => new CostDef.RevealCastCard(Colorless: true),
+                { } kind when SubtypeNames.TryParse(kind, out var subtype) => new CostDef.RevealCastCard(subtype),
+                _ => null,
+            };
+        if (part.StartsWith("behold ", StringComparison.Ordinal)
+            && WithoutArticle(part["behold ".Length..]) is { } quality && SubtypeNames.TryParse(quality, out var beheld))
+            return new CostDef.BeholdCastCard(beheld);
         if (part.StartsWith("sacrifice ", StringComparison.Ordinal))
             return ReadSacrifice(part["sacrifice ".Length..]);
         if (part.StartsWith("discard ", StringComparison.Ordinal))
@@ -45,6 +81,9 @@ internal static class CastCostRows
                 (> 1, "cards") => new CostDef.ExileGraveyardCards(count),
                 _ => null,
             };
+        if (part == "forage") return new CostDef.Forage();
+        if (part.StartsWith("blight ", StringComparison.Ordinal) && CountQuantityFamily.Printing(part.AsSpan("blight ".Length)) is { } blight)
+            return CostDef.PutCounters.Blight(blight.Value);
         if (part == "put a -1/-1 counter on a creature you control")
             return CostDef.PutCounters.OnControlledCreature(CounterType.MinusOneMinusOne, 1);
         if (part == "pay X life") return new CostDef.LifeX();
@@ -56,6 +95,9 @@ internal static class CastCostRows
                 is { ExcludeSource: false } tap ? tap : null;
         return null;
     }
+
+    private static string? WithoutArticle(string text) => text.StartsWith("a ", StringComparison.Ordinal) ? text[2..]
+        : text.StartsWith("an ", StringComparison.Ordinal) ? text[3..] : null;
 
     internal static CostDef.Sacrifice? ReadSacrifice(string noun)
     {

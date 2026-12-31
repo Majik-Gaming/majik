@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildSpellDefinition"/>. <see cref="SpellDefinition.HasVariableX"/>
 ///   = true so the cast flow prompts for X. One 1..1 "target creature or
 ///   planeswalker" request (same target shape as
-///   <see cref="BitterTriumphFactory"/>). Resolution reads
+///   Bitter Triumph). Resolution reads
 ///   <c>ChosenSpellParams.X</c> as the damage amount and uses
 ///   <see cref="Fx.DealDamageAny"/> so a Planeswalker target loses X
 ///   loyalty (CR 306.7) and a Creature target takes X damage (CR 119.2).
@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - X-spell damage shape: <see cref="BonfireOfTheDamnedFactory"/> /
 ///   <see cref="ChordOfCallingFactory"/> for the
 ///   <see cref="SpellDefinition.HasVariableX"/> idiom.
-/// - Damage to "creature or planeswalker" target: <see cref="BitterTriumphFactory"/>
+/// - Damage to "creature or planeswalker" target: Bitter Triumph
 ///   for the candidate-gatherer shape.
 /// - Additional-cost-with-reduction: <see cref="ConvokeAdditionalCost"/>
 ///   / <see cref="ImproviseAdditionalCost"/> wiring through the
