@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "EsiorWardwingFamiliar", "name": "Esior, Wardwing Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 3,
+        "targets": {"predicate": {
+          "description": "target commander you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsCommander", "ControlledByYou"
+          ]}}
+        }}
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Run Over	hash	f94a3c93c2779e28	
+Run Over	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Run Over	1	family:own-spell-cost(This spell costs {1} less to cast if it targets a Mount or Vehicle you control.)	This spell costs {1} less to cast if it targets a Mount or Vehicle you control.
+Run Over	2	family:creature-power-damage(recipient;target creature an opponent controls)	Target creature you control deals damage equal to its power to target creature an opponent controls.

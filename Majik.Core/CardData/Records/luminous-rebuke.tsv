@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luminous Rebuke	hash	78aabec7b87770ec	
+Luminous Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Luminous Rebuke	1	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped creature.)	This spell costs {3} less to cast if it targets a tapped creature.
+Luminous Rebuke	2	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:destroy-target(creature)	Destroy target creature.

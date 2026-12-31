@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlindingFlare", "name": "Blinding Flare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Increase", "generic": 0,
+      "pips": {"red": 1},
+      "targets": {"beyond": 1, "strive": true}
+    }],
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "any number of target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647
+      }]
+    }
+  }]}
+}

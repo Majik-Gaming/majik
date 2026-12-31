@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knockout Blow	hash	4ab22dde024341f5	
+Knockout Blow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Knockout Blow	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a red creature.)	This spell costs {2} less to cast if it targets a red creature.
+Knockout Blow	2	family:ordered-steps-spell(Knockout Blow deals 4 damage to target attacking or blocking creature and you gain 2 life)	Knockout Blow deals 4 damage to target attacking or blocking creature and you gain 2 life.
