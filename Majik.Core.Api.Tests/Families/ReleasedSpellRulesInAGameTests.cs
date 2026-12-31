@@ -381,7 +381,7 @@ public sealed class ReleasedSpellRulesInAGameTests
         var caster = game.Alice;
         var payer = (Permanent)game.Place(caster, "Grizzly Bears");
         var eligible = game.Place(caster, "Wind Drake", ZoneType.Library);
-        var tooLarge = game.Place(caster, "Craw Wurm", ZoneType.Library);
+        var tooLarge = game.Place(caster, "Hill Giant", ZoneType.Library); // Mana value X + 1.
         var spell = game.Place(caster, "Nature's Rhythm", ZoneType.Graveyard);
         game.AddMana(caster, "1GGGG");
         game.Script(caster).QueueX(3);

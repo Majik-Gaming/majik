@@ -161,4 +161,61 @@ public sealed class ReleasedSpellBotGames
             Assert.Empty(faults.Faults);
         }
     }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsKeepADiscardSpellWhileEveryOpponentsHandIsEmpty(int seats, bool shipped)
+    {
+        foreach (var name in new[] { "Splitting Headache", "Cerebral Confiscation", "Auntie's Sentence", "Poison the Waters" })
+        foreach (var holdsACard in new[] { false, true })
+        {
+            var casts = await CastInTheMainPhase(name, seats, shipped, foeHand: holdsACard ? ["Shivan Dragon"] : []);
+            Assert.True(holdsACard == casts > 0, $"{name}: {casts} cast(s), the opponent {(holdsACard ? "holds a card" : "holds none")}");
+        }
+    }
+
+    // CR 700.2d: a "choose two" spell still has its other mode when nobody can discard.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ADiscardModeOnAnEmptyHandDoesNotKeepTheOtherModesBack(int seats, bool shipped) =>
+        Assert.Equal(1, await CastInTheMainPhase("Kolaghan's Command", seats, shipped, foeBoard: ["Sol Ring", "Grizzly Bears"]));
+
+    // CR 702.102d: the fused spell does what both halves do, and without a creature neither does anything.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsKeepAFusedSpellWhoseHalvesBothDoNothing(int seats, bool shipped) =>
+        Assert.Equal(0, await CastInTheMainPhase("Ready // Willing", seats, shipped));
+
+    private static async Task<int> CastInTheMainPhase(string name, int seats, bool shipped, string[]? foeHand = null, string[]? foeBoard = null)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        var extra = seats == 4 ? seat : null;
+        using var game = new TestGame(seat, seat, extra, dave: extra, seed: 617, playersGame: true);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        game.SetTurn(you);
+        var card = game.Place(you, name, ZoneType.Hand);
+        foreach (var land in new[] { "Plains", "Savannah", "Swamp", "Swamp", "Forest", "Mountain" }) game.Place(you, land);
+        foreach (var held in foeHand ?? []) game.Place(foe, held, ZoneType.Hand);
+        foreach (var permanent in foeBoard ?? []) game.Place(foe, permanent);
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped
+                ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 617))
+                : new HeuristicBotAgent());
+        var casts = game.Record<SpellCastEvent>();
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        return casts.Count(cast => ReferenceEquals(cast.Spell.Card, card));
+    }
 }
