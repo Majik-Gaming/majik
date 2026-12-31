@@ -1,0 +1,5 @@
+card	line	proved by	text
+Popular Egotist	hash	f6b22b0e4d15cb6d	
+Popular Egotist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue 3/2
+Popular Egotist	1	family:joined-activation(;{1}{B}%2C Sacrifice another creature or enchantment: This creature gains indestructible until end of turn. Tap it.)	{1}{B}, Sacrifice another creature or enchantment: This creature gains indestructible until end of turn. Tap it.
+Popular Egotist	2	family:triggered(watched-event;Whenever you sacrifice a permanent^ target opponent loses 1 life and you gain 1 life.)	Whenever you sacrifice a permanent, target opponent loses 1 life and you gain 1 life.

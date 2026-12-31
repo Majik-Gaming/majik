@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "CloakAndDagger", "name": "Cloak and Dagger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact", "Kindred"], "subtypes": ["Rogue", "Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Shroud"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Rogue"}
+          ]}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "it"}
+        },
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

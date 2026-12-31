@@ -19,11 +19,11 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// <summary>One of a card's own activated or triggered abilities, by face and place among those of its kind: the
 /// same site on every build of the card.</summary>
 internal readonly record struct ActivationSite(int Face, int Ordinal, ZoneType Zone = ZoneType.Battlefield,
-    bool Triggered = false, bool Typed = false);
+    bool Triggered = false, bool Typed = false, (int Min, int Max)? LevelBand = null);
 
 /// <summary>An activated or triggered line with no typed operation to compare, on the card as a deck builds it.</summary>
 internal sealed record ReplayLine(int Number, string Text, int Face, FaceParagraph Paragraph, IReadOnlyList<string> Proofs,
-    bool Triggered = false, bool UntypedOnly = false, LineEvents? Events = null);
+    bool Triggered = false, bool UntypedOnly = false, LineEvents? Events = null, (int Min, int Max)? LevelBand = null);
 
 /// <summary>What one game did with one site.</summary>
 internal sealed class SiteUse
@@ -145,8 +145,8 @@ internal sealed class ActivationWatch(
         firing.Source is Card card && _built.TryGetValue(card, out var sites)
         && sites.TryGetValue(firing.RegisteredOriginal.Id, out var site) ? (SplitCards.PrintedName(card), site) : null;
 
-    // The object on the stack names the ability that was activated (CR 602.2a). A granted or copied
-    // ability is not one of the card's own and is at no site.
+    // The object on the stack names the ability that was activated (CR 602.2a), including a child of its own
+    // printed level symbol (CR 711.2b). An ability acquired from another object or by copying is at no site.
     private readonly ConditionalWeakTable<Card, Dictionary<Guid, ActivationSite>> _built = new();
 
     internal void BuiltForGame(ICard source)
@@ -189,11 +189,13 @@ internal sealed class ActivationReplay(
     internal static IEnumerable<(ActivationSite Site, Guid Id, IAbility Ability, FaceParagraph? Paragraph)> Sites(Card card)
     {
         var next = new int[2];
-        foreach (var (registration, ability, _) in ConstructedLines.Own(card, card.AbilitiesOfEveryFace))
+        foreach (var (registration, ability, grant) in ConstructedLines.Own(card, card.AbilitiesOfEveryFace,
+                     includeLevelBands: true))
         {
             var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
             if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
-            yield return (new ActivationSite(face, next[face]++, ActivationZone.Of(ability)), ability.Id, ability, paragraph);
+            var site = new ActivationSite(face, next[face]++, ActivationZone.Of(ability), LevelBand: ConstructedLines.LevelBandOf(grant));
+            yield return (site, ability.Id, ability, paragraph);
         }
         next = new int[2];
         foreach (var ability in ConstructedTriggers.Own(card))
@@ -218,7 +220,7 @@ internal sealed class ActivationReplay(
             // CR 113.6: a hand ability (e.g. cycling) cannot prove a battlefield activation.
             var zone = PrintedZoneAbilities.LinesOf(line.Paragraph.Text).SingleOrDefault()?.Zone ?? ZoneType.Battlefield;
             var open = sites.Where(site => site.Key.Triggered == line.Triggered
-                && site.Key.Face == line.Face && site.Key.Zone == zone && !taken.Contains(site.Key)
+                && site.Key.Face == line.Face && site.Key.Zone == zone && site.Key.LevelBand == line.LevelBand && !taken.Contains(site.Key)
                 // A line with a typed operation is not proved by another one's (#6318).
                 && !(line.UntypedOnly && site.Key.Typed)
                 && (site.Value is { } paragraph ? paragraph == line.Paragraph

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Apostle of Purifying Light	hash	9d4c72a85d4a83e7	
+Apostle of Purifying Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/1
+Apostle of Purifying Light	1	family:intrinsic-color-protection(black)	Protection from black
+Apostle of Purifying Light	2	family:simple-activation(exile-graveyard;{2}: Exile target card from a graveyard.)	{2}: Exile target card from a graveyard.

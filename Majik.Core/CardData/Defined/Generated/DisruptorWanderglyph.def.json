@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DisruptorWanderglyph", "name": "Disruptor Wanderglyph",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target card from an opponent's graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+          "graveyard": "Opponent"
+        }
+      }]
+    }]
+  }]}
+}

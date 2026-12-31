@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RoninWarclub", "name": "Ronin Warclub",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "that creature"}
+        }
+      },
+      {"$type": "EquipDef", "cost": "{5}"}
+    ]
+  }]}
+}

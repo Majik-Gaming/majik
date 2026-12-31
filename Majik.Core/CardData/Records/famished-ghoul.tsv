@@ -1,0 +1,4 @@
+card	line	proved by	text
+Famished Ghoul	hash	83e0dd239fe5456d	
+Famished Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 3/2
+Famished Ghoul	1	family:simple-activation(exile-graveyard;{1}{B}%2C Sacrifice this creature: Exile up to two target cards from a single graveyard.)	{1}{B}, Sacrifice this creature: Exile up to two target cards from a single graveyard.

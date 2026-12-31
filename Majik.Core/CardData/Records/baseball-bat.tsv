@@ -1,0 +1,7 @@
+card	line	proved by	text
+Baseball Bat	hash	13b5a289d62f1cc1	
+Baseball Bat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Artifact — Equipment
+Baseball Bat	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Baseball Bat	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Baseball Bat	3	family:triggered(watched-event;Whenever equipped creature attacks^ tap up to one target creature.)	Whenever equipped creature attacks, tap up to one target creature.
+Baseball Bat	4	family:equip({3})	Equip {3}

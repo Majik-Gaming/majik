@@ -166,7 +166,7 @@ public static class ChannelLandCycleFactory
     /// stitched together with a forward declaration of <c>channel</c> so
     /// the resolve closure can read <see cref="ActivatedAbility.ChosenTargets"/>
     /// for target-bearing effects (same pattern as
-    /// <see cref="NihilSpellbombFactory"/>).
+    /// <c>Nihil Spellbomb</c>).
     /// </summary>
     private static void AttachChannelAbility(Land land, Player controller, string channelCost, string effectTag)
     {

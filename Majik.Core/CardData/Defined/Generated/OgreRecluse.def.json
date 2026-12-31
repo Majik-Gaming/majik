@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "OgreRecluse", "name": "Ogre Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+    }]
+  }]}
+}

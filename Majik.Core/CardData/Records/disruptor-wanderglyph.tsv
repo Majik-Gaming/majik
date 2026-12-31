@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disruptor Wanderglyph	hash	b1d4b6b94fe7b217	
+Disruptor Wanderglyph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/4
+Disruptor Wanderglyph	1	family:triggered(watched-event;Whenever ~ attacks^ exile target card from an opponent's graveyard.)	Whenever this creature attacks, exile target card from an opponent's graveyard.

@@ -23,7 +23,8 @@ internal static class ConditionPhrases
         bool withEventObject = false, bool intervening = false, bool asStep = false, bool asStaticBonus = false,
         bool asActivationRestriction = false)
     {
-        if (words.Length == 0 || !char.IsLower(words[0]) && !words.Contains(" entered ", StringComparison.Ordinal)) return null;
+        if (words.Length == 0 || !char.IsLower(words[0]) && !words.Contains(" entered ", StringComparison.Ordinal)
+            && !words.Contains(" didn't enter ", StringComparison.Ordinal)) return null;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition

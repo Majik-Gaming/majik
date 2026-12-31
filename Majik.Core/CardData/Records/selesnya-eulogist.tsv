@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selesnya Eulogist	hash	36b38d98e0d8bf8b	
+Selesnya Eulogist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Centaur Druid 3/3
+Selesnya Eulogist	1	family:joined-activation(;{2}{G}: Exile target creature card from a graveyard%2C then populate.)	{2}{G}: Exile target creature card from a graveyard, then populate.

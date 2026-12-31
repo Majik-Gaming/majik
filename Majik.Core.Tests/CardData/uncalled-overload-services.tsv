@@ -322,8 +322,6 @@ Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Maul of the Skyclaves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
-Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
@@ -367,7 +365,6 @@ Necropede	ReplacementBus	Factory:owner/name/args	-	-
 Necropede	TriggerManager	Factory:owner/name/args	-	-
 Nekrataal	TriggerManager	Factory:owner/name/args	-	-
 Nightshade Assassin	TriggerManager	Factory:owner/name/args	-	-
-Nihil Spellbomb	TriggerManager	Factory:effects	-	-
 Niko, Light of Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Niko, Light of Hope	TriggerManager	Factory:owner/name/args	-	-
 Niko, Light of Hope	ZoneService	Factory:owner/name/args	-	-
@@ -457,7 +454,6 @@ Saffi Eriksdotter	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
-Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
 Sanctifier en-Vec	ReplacementBus	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	ZoneService	Factory:owner/name/args	BorosEnergy	-

@@ -242,8 +242,7 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal virtual bool MatchesJoined(EffectDef effect) => Matches(effect) && Joins(effect);
     internal virtual bool MatchesJoined(EffectDef effect, InstructionHost host) => MatchesJoined(effect);
     internal virtual bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Takes(effect, targets);
-    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => null;
-    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => ReadJoined(phrase, grammar);
+    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => null;
 
     /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
@@ -399,10 +398,10 @@ internal static class TriggerProduct
         return found;
     }
 
-    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger)
+    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger, ConditionDef? condition = null)
     {
         var offers = OffersOf(trigger);
-        return new(words, card, trigger.Referent)
+        return new(words, card, EffectReferent(trigger, condition))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much damage to " + DamageRow.OtherOpponents, StringComparison.Ordinal)
@@ -412,6 +411,18 @@ internal static class TriggerProduct
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount },
         };
+    }
+
+    private static Referent EffectReferent(TriggerDef trigger, ConditionDef? condition)
+    {
+        // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
+        // An event whose source is already gone supplies only its own departed-source reference.
+        if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
+                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" })
+            && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
+            && Asks(on, trigger, condition))
+            return Referent.Source;
+        return trigger.Referent;
     }
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
@@ -471,7 +482,7 @@ internal static class TriggerProduct
             if (!row.AcceptsInstruction(effect)) return false;
             offers |= row.Offers;
         }
-        if (trigger.Referent is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
+        if (EffectReferent(trigger, condition) is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
@@ -496,8 +507,10 @@ internal static class TriggerProduct
             if (target.Filter is AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } })
                 needs |= TriggerOffer.AnnouncedX;
             var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
-            if (selector is DefendingPlayerPermanentSelector)
+            if (selector is DefendingPlayerPermanentSelector or ZoneSelector { Graveyard: GraveyardTargetScope.DefendingPlayer })
                 needs |= TriggerOffer.DefendingPlayer;
+            if (selector is ZoneSelector { Graveyard: GraveyardTargetScope.TriggeringPlayer })
+                needs |= TriggerOffer.Player;
             if (target.Rules.NotItsSource || selector is GraveyardManaValueSelector { Maximum: QuantityDef.SourcePower }
                 || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
                 needs |= TriggerOffer.Source;

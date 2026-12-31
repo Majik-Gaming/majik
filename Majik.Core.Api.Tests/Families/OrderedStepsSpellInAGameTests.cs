@@ -249,10 +249,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await ShrinksTheTableBeforeScrying(name, seats, sweep);
             return;
         }
-        if (printed.Split(". ", 2) is ["Exile target card from a graveyard", var make]
-            && make.StartsWith("Create ", StringComparison.Ordinal))
+        if (printed.Split(". ", 2) is [var exile, var remainder] && exile.StartsWith("Exile target ", StringComparison.Ordinal)
+            && exile.EndsWith("card from a graveyard", StringComparison.Ordinal)
+            && (remainder.StartsWith("Create ", StringComparison.Ordinal) || remainder == "Draw a card."))
         {
-            foreach (var seats in new[] { 2, 4 }) await ExileBeforeCreatingCreatures(name, seats, make);
+            foreach (var seats in new[] { 2, 4 }) await ExileBeforeIndependentSteps(name, seats, remainder);
             return;
         }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))

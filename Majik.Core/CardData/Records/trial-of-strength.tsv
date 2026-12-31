@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trial of Strength	hash	73b2cfab682966fc	
+Trial of Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Trial of Strength	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 4/2 green Beast creature token.)	When this enchantment enters, create a 4/2 green Beast creature token.
+Trial of Strength	2	family:triggered(watched-event;When a Cartouche you control enters^ return ~ to its owner's hand.)	When a Cartouche you control enters, return this enchantment to its owner's hand.

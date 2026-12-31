@@ -119,7 +119,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static int PrintedNumber(Match words, string group) => int.Parse(words.Groups[group].Value, CultureInfo.InvariantCulture);
 
     // CR 608.2b–c. The chosen graveyard card is exiled before the tokens enter. If it is gone, neither step happens.
-    private static async Task ExileBeforeCreatingCreatures(string name, int seats, string make)
+    private static async Task ExileBeforeIndependentSteps(string name, int seats, string remainder)
     {
         foreach (var leaves in new[] { false, true })
         {
@@ -129,6 +129,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var target = game.Place(owner, "Grizzly Bears", ZoneType.Graveyard);
             var decoy = game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
             var created = new List<Permanent>();
+            var hand = caster.Zones.Hand.Count;
+            var life = caster.LifeTotal;
             game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
             {
                 if (move is { ToZone: ZoneType.Battlefield, ArrivedCard: Permanent { IsToken: true } token })
@@ -143,8 +145,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             await game.ResolveAsync();
             Assert.Equal(leaves ? ZoneType.Hand : ZoneType.Exile, target.Zone);
             Assert.Equal(ZoneType.Graveyard, decoy.Zone);
-            var printed = FixedCreatureTokenSpellInAGameTests.PrintedCohort.Read(make);
-            printed.Compare(caster, created, leaves ? 0 : printed.Count);
+            if (remainder == "Draw a card.")
+                Assert.Equal(hand + (leaves ? 0 : 1), caster.Zones.Hand.Count);
+            else
+            {
+                var clauses = remainder.Split(". ", 2);
+                var printed = FixedCreatureTokenSpellInAGameTests.PrintedCohort.Read(clauses[0].TrimEnd('.') + ".");
+                printed.Compare(caster, created, leaves ? 0 : printed.Count);
+                if (clauses.Length == 2)
+                    Assert.Equal(life + (leaves ? 0 : int.Parse(clauses[1].Split(' ')[2], CultureInfo.InvariantCulture)),
+                        caster.LifeTotal);
+            }
         }
     }
 }

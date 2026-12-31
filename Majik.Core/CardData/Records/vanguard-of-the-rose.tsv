@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vanguard of the Rose	hash	d12041e682f00ac9	
+Vanguard of the Rose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Vampire Knight 3/1
+Vanguard of the Rose	1	family:joined-activation(;{1}%2C Sacrifice another creature or artifact: This creature gains indestructible until end of turn. Tap it.)	{1}, Sacrifice another creature or artifact: This creature gains indestructible until end of turn. Tap it.

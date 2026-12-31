@@ -1,0 +1,6 @@
+card	line	proved by	text
+Utility Knife	hash	fe76949eac6d880c	
+Utility Knife	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Utility Knife	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Utility Knife	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Utility Knife	3	family:equip({3})	Equip {3}

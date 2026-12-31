@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "ZulaportEnforcer", "name": "Zulaport Enforcer",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 1, "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{4}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 2, "power": 3, "toughness": 3},
+          "abilities": []
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 3, "maxLevel": 2147483647, "power": 5, "toughness": 5},
+          "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+            "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+            "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+              "other": {"$type": "Not", "a": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasColor", "color": "Black"}
+              ]}}
+            }}],
+            "duration": "WhileAbilityExistsDuration"
+          }}]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

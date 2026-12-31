@@ -61,8 +61,10 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 && steps.Steps is
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },
                  EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 1 }, Count: QuantityDef.X, CountedByDrawer: false }]);
-        // CR 608.2b–c. The games cover an optional graveyard return before venturing, including zero targets.
-        if (steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard))
+        // CR 608.2b–c. The games cover an optional graveyard return before venturing, including zero targets. Other spells
+        // with a graveyard return keep the rules below.
+        if (steps.Steps.Any(step => step is EffectDef.KeywordAction { Action: KeywordActionKind.Venture })
+            && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard))
             return spell.Targets is [{ Min: 0, Max: 1 }] && steps.Joins is [EffectDef.StepJoin.Sentence]
                 && steps.Steps is
                 [EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.Hand },

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RapidDecay", "name": "Rapid Decay",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to three target cards from a single graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard", "graveyard": "Single"
+        },
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

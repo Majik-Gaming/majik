@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inventor's Goggles	hash	610b4e0253e26b4f	
+Inventor's Goggles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Inventor's Goggles	1	family:equipped-creature-gets(+1/+2)	Equipped creature gets +1/+2.
+Inventor's Goggles	2	family:triggered(watched-event;Whenever an Artificer you control enters^ you may attach ~ to it.)	Whenever an Artificer you control enters, you may attach this Equipment to it.
+Inventor's Goggles	3	family:equip({2})	Equip {2}

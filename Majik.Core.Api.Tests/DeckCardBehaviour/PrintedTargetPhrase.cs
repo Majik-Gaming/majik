@@ -87,6 +87,7 @@ public sealed class PrintedTargetPhrase
     public bool TriggeringOpponentControls;
     /// <summary>+1 "your graveyard", -1 "an opponent's graveyard", 0 any.</summary>
     public int GraveyardOwner;
+    public bool EventPlayersGraveyard;
     /// <summary>The phrase restricts its target by more than types and controller.</summary>
     public bool HasRider;
 
@@ -133,7 +134,7 @@ public sealed class PrintedTargetPhrase
         @"\G\s*(you control|you don't control|you do not control|an opponent controls|that opponent controls|your opponents control|opponents control)\b",
         RegexOptions.IgnoreCase);
     private static readonly Regex GraveyardAfter = new(
-        @"\G\s*(?:in|from)\s+(your|a|an opponent's|any|a single|target player's|that player's|each)\s+graveyard\b",
+        @"\G\s*(?:in|from)\s+(your|a|an opponent's|any|a single|target player's|that player's|defending player's|each)\s+graveyard\b",
         RegexOptions.IgnoreCase);
     private static readonly Regex RiderAfter = new(
         @"\G\s*(?:with|without|that(?:'s| is| are| was| were| has| have| targets| shares| didn't| doesn't| isn't| each| entered| dealt| attacked| blocked| you)|named|not named|other than|of the chosen|of that|of your choice|if (?:it|its)|blocking|blocked by|attacking|in exile|in your hand|from exile|from among|exiled|you own|you both|whose|who|controlled by|defending player controls|that player controls|they control|the active player controls|its controller|equal to|(?:,\s*)?where)\b",
@@ -192,6 +193,7 @@ public sealed class PrintedTargetPhrase
             var w = raw.ToLowerInvariant().Replace('’', '\'');
             // "target player's graveyard": the player is the target.
             if (w.EndsWith("'s", StringComparison.Ordinal)) w = w[..^2];
+            else if (w == "players'") w = "players";
             if (w == "," || w == "or" || w == "and/or")
             {
                 // ", or" is one separator; "or" wins.
@@ -268,7 +270,8 @@ public sealed class PrintedTargetPhrase
             {
                 var whose = g.Groups[1].Value.ToLowerInvariant();
                 phrase.GraveyardOwner = whose == "your" ? +1 : whose == "an opponent's" ? -1 : 0;
-                if (whose is "target player's" or "that player's" or "a single") phrase.HasRider = true;
+                phrase.EventPlayersGraveyard = whose is "defending player's" or "that player's";
+                if (whose is "target player's" or "a single") phrase.HasRider = true;
                 end = g.Index + g.Length;
             }
             else if (RiderAfter.Match(text, end) is { Success: true } r)

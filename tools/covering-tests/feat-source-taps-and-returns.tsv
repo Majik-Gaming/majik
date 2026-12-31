@@ -1,0 +1,2 @@
+Majik.Core/Players/Agents/BotPolicies/SourceActionActivation.cs	Majik.Core.Api.Tests	class	Families.OwnSourceCornersInAGameTests	-	each bot pays for a return, a tap or an untap of its own permanent only against a real threat
+Majik.Core/Players/Agents/ReturnToHandActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.OwnSourceCornersInAGameTests	-	no life is paid in answer to an effect that returns the card to the same hand

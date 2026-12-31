@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SkyclavePickAxe", "name": "Skyclave Pick-Axe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "AttachSource", "printedSource": "it", "bearer": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "AttachedHost", "attachment": "Equipped"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Landfall"
+      },
+      {"$type": "EquipDef", "cost": "{2}{G}"}
+    ]
+  }]}
+}

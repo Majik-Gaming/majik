@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rag Dealer	hash	2ba5b6180d977a82	
+Rag Dealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Rogue 1/1
+Rag Dealer	1	family:simple-activation(exile-graveyard;{2}{B}%2C {T}: Exile up to three target cards from a single graveyard.)	{2}{B}, {T}: Exile up to three target cards from a single graveyard.

@@ -43,6 +43,52 @@ internal static class GraveyardTargetPhrase
         _ => null,
     };
 
+    private static readonly (string Suffix, GraveyardTargetScope Scope)[] GraveyardPhrases =
+    [
+        (" from a single graveyard", GraveyardTargetScope.Single),
+        (" from graveyards", GraveyardTargetScope.Across),
+        (" from an opponent's graveyard", GraveyardTargetScope.Opponent),
+        (" from defending player's graveyard", GraveyardTargetScope.DefendingPlayer),
+        (" from that player's graveyard", GraveyardTargetScope.TriggeringPlayer),
+        (" from a graveyard", GraveyardTargetScope.Any),
+    ];
+
+    internal static TargetSpec? ReadForExile(string text, Phrase context)
+    {
+        if (ReadOfAnyGraveyard(text) is { } single) return single;
+        if (text.EndsWith(FromYourGraveyard, StringComparison.Ordinal))
+            return Read(text, context);
+        foreach (var (suffix, scope) in GraveyardPhrases)
+        {
+            if (!text.EndsWith(suffix, StringComparison.Ordinal)) continue;
+            var words = text[..^suffix.Length];
+            var at = words.IndexOf(Target, StringComparison.Ordinal);
+            if (at < 0) return null;
+            var count = words[..at];
+            var exactX = count == "X ";
+            if (exactX && context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true) return null;
+            var terms = exactX ? (Min: 0, Max: int.MaxValue, Other: false) : CountOf(count);
+            if (terms is not { } bounds || bounds.Other) return null;
+            var body = words[(at + Target.Length)..];
+            var head = bounds.Max > 1 ? "cards" : "card";
+            var noun = body == head ? "" : body.EndsWith(" " + head, StringComparison.Ordinal) ? body[..^(head.Length + 1)] : null;
+            if (noun is null || ReadHandNoun(noun) is not { } filter) return null;
+            var selector = new ZoneSelector(ZoneType.Graveyard, filter) { Graveyard = scope };
+            var spec = new TargetSpec(selector, bounds.Min, bounds.Max, NoRules) { Description = text };
+            if (exactX) spec = spec.ExactlyX();
+            return PrintForExile(spec) == text ? spec : null;
+        }
+        return null;
+    }
+
+    internal static string? PrintForExile(TargetSpec spec) =>
+        PrintCards(spec, anyGraveyard: true, forExile: true);
+
+    internal static TargetSpec DescribeForExile(TargetSpec spec) => spec with
+    {
+        Description = PrintForExile(spec) ?? throw new InvalidOperationException("Expected a graveyard-exile target."),
+    };
+
     private static ObjectFilter PermanentTypes()
     {
         var types = CurrentCharacteristics.PermanentCardTypes;
@@ -253,22 +299,32 @@ internal static class GraveyardTargetPhrase
         }
     }
 
-    private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false, bool forLibrary = false)
+    private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false, bool forLibrary = false, bool forExile = false)
     {
         if (spec.Rules != NoRules && spec.Rules != Another
-            || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described }) return null;
+            || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described } zone) return null;
         var from = " from a graveyard";
         if (described is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var owned })
         {
             described = owned;
             from = FromYourGraveyard;
         }
-        else if (!anyGraveyard) return null;
+        else if (!anyGraveyard || !forExile && zone.Graveyard != GraveyardTargetScope.Any) return null;
+        else if (forExile && zone.Graveyard != GraveyardTargetScope.Any)
+        {
+            foreach (var (suffix, scope) in GraveyardPhrases)
+                if (scope == zone.Graveyard)
+                {
+                    from = suffix;
+                    break;
+                }
+        }
         var count = spec switch
         {
             { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
             { Min: 0, Max: 1 } when forLibrary && spec.Rules == Another => "up to one other ",
             _ when spec.Rules == Another => null,
+            { CountIsX: true } when forExile => "X ",
             { Min: 0, Max: int.MaxValue } => "any number of ",
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
             _ => null,
@@ -281,7 +337,7 @@ internal static class GraveyardTargetPhrase
             bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
-        var noun = PrintNoun(described) ?? (forLibrary ? PrintLibraryNoun(described) : null);
+        var noun = forExile ? PrintHandNoun(described) : PrintNoun(described) ?? (forLibrary ? PrintLibraryNoun(described) : null);
         if (count is null || noun is null) return null;
         return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + from;
     }

@@ -16,7 +16,8 @@
         }
       },
       {"$type": "ChapterDef", "chapters": [3],
-        "effect": {"$type": "ExileGraveyard", "targetSlot": 0,
+        "effect": {"$type": "ExileFromGraveyards",
+          "what": {"$type": "TargetPlayers", "slot": 0},
           "then": {"$type": "LoseLife", "who": "EachOpponent",
             "amount": {"$type": "ExiledGraveyardCount", "filter": "Creature"}
           }

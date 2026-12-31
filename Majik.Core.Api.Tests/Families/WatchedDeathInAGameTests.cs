@@ -116,6 +116,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
+                && AttachSourceInstructionGame.MoveOf(attachment) is not null)
+            {
+                await AttachSourceInstructionGame.PlayReading(game, reading, attachment, attachment, sourceLeaves: true);
+                continue;
+            }
             if (!IsDeparture(reading) || ProductLine(reading) is { Event: WatchedDepartureEventGame })
             {
                 try
@@ -186,6 +192,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
+                && AttachSourceInstructionGame.MoveOf(attachment) is not null)
+            {
+                await AttachSourceInstructionGame.PlayReading(game, reading, attachment, attachment,
+                    sourceLeaves: false, deathReplaced: true);
+                continue;
+            }
             if (!IsDeparture(reading))
             {
                 await PlayEntryOrAttackWithReplacements(game, reading);
@@ -299,6 +312,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
+        if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
+            return AttachSourceInstructionGame.PlayReading(game, printed, attachment, frame, sourceLeaves);
         if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(printed)) is { } joined)
         {
             var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
@@ -430,6 +445,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
+    private const string CreatureDied = "a creature died this turn";
+
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
@@ -444,7 +461,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma
             && (words[3..comma] is YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature
                 || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
-                || frame.When is TriggerDef.EachPlayerStep && words[3..comma] == "you gained life this turn"))
+                || frame.When is TriggerDef.EachPlayerStep && words[3..comma] is "you gained life this turn" or CreatureDied))
         {
             controlCondition = words[3..comma];
             words = words[(comma + 2)..];
@@ -512,6 +529,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             {
                 using (game.Game.EnterScope()) you.GainLife(1);
             }
+            // CR 603.4, 700.4: a death in the turn whose end step is about to begin, whoever controlled the creature.
+            else if (on is EachPlayerStepEventGame && controlCondition == CreatureDied)
+                game.Leave(game.Place(you, "Memnite"), ZoneType.Graveyard);
             else if (on is SelfAttackEventGame)
                 game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
                 {
@@ -651,7 +671,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
         internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
-            if (ProductLine(printed) is not null || !IsDeparture(printed)) return PlayEvent(game, printed, frame);
+            if (printed.Parameters.Contains(" attach ", StringComparison.Ordinal)
+                && AttachSourceInstructionGame.MoveOf(TriggeredLineFamily.Frame(printed)) is not null
+                || ProductLine(printed) is not null || !IsDeparture(printed))
+                return PlayEvent(game, printed, frame);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
             var source = Source(game, game.Alice, words, frame);
             return TriggeredLineGames.PlayDeaths(game, game.Alice, words, source);
@@ -685,6 +708,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await new CounterThenCastInstructionGame().Play(game, at.You, at.Foe,
                         (Card)game.Place(at.You, card, ZoneType.Hand),
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
+                    continue;
+                }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } attachment
+                    && AttachSourceInstructionGame.MoveOf(attachment) is not null)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await AttachSourceInstructionGame.PlayCard(game, at, card, lines[i].Reading, attachment);
                     continue;
                 }
                 if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(lines[i].Reading)) is { } joined)

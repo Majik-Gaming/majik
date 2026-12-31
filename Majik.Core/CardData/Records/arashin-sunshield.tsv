@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arashin Sunshield	hash	0e18cdb348d36622	
+Arashin Sunshield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior 3/4
+Arashin Sunshield	1	family:triggered(watched-event;When ~ enters^ exile up to two target cards from a single graveyard.)	When this creature enters, exile up to two target cards from a single graveyard.
+Arashin Sunshield	2	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

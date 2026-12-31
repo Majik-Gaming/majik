@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThrabenHeretic", "name": "Thraben Heretic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature card from a graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

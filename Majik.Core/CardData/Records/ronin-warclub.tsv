@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ronin Warclub	hash	e519ec2d37c41a84	
+Ronin Warclub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Ronin Warclub	1	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Ronin Warclub	2	family:triggered(watched-event;Whenever a creature you control enters^ attach ~ to that creature.)	Whenever a creature you control enters, attach this Equipment to that creature.
+Ronin Warclub	3	family:equip({5})	Equip {5}
