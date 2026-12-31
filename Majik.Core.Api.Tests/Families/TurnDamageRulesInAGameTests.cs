@@ -39,6 +39,9 @@ public sealed class TurnDamageRulesInAGameTests
     private static ActivatedAbility Shield(Permanent permanent) => Assert.Single(permanent.Abilities.OfType<ActivatedAbility>(),
         ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.PreventAllDamageThisTurn });
 
+    private static IEnumerable<object> Legal(TestGame game, IReadOnlyList<TargetSpec> targets, Card source) =>
+        TargetEvaluator.Candidates(Assert.Single(targets), game.Context(game.Alice), new TargetChooser(game.Alice, source));
+
     private static void Color(TestGame game, Permanent card, ManaColor color) =>
         game.Services.Effects.Register(ColorEffects.SetColors(card, Selector.Source, [color]));
 
@@ -449,8 +452,7 @@ public sealed class TurnDamageRulesInAGameTests
         game.Leave(wall, ZoneType.Graveyard);
         var spell = game.Place(game.Alice, "Smite", ZoneType.Hand);
         game.AddMana(game.Alice, "W");
-        foreach (var illegal in new[] { unblocked, home })
-            Assert.False(await game.CastAsync(game.Alice, spell, illegal));
+        Assert.Equal<object>([blocked], Legal(game, ((Card)spell).Definition!.Faces[0].Spell!.Targets, (Card)spell));
         Assert.True(await game.CastAsync(game.Alice, spell, blocked));
         await game.ResolveAsync();
         Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Battlefield), (blocked.Zone, unblocked.Zone, home.Zone));
@@ -463,7 +465,7 @@ public sealed class TurnDamageRulesInAGameTests
         var foe = game.Players[^1];
         var healer = Put(game, game.Alice, "Kitsune Healer");
         var (legend, bears, giant) = (Put(game, game.Bob, "Isamaru, Hound of Konda"), Put(game, game.Bob, "Grizzly Bears"), Put(game, foe, "Hill Giant"));
-        Assert.False(await game.ActivateAsync(game.Alice, Shield(healer), bears));
+        Assert.Equal<object>([legend], Legal(game, ((ActivatedAbilityDef)Shield(healer).Definition!).Targets, healer));
         Assert.True(await game.ActivateAsync(game.Alice, Shield(healer), legend));
         await game.ResolveAsync();
         using (game.Game.EnterScope())
