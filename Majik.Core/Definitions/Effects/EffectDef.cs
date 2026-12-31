@@ -71,11 +71,19 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool HasInstructionValue => false;
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
     internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
+    internal virtual int UntargetedInstructionValue(Game.GameContext game, ICard source) =>
+        HasInstructionValue ? InstructionValue(game, source, null)
+            : Players.Agents.SequenceWorth.Untargeted(this, game, source);
+
     internal virtual int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
         Func<Permanent, bool>? givesUp) => InstructionValue(game, source, givesUp);
 
     /// <summary>Value of this instruction from one hit that its source survives (CR 603.2c).</summary>
     internal virtual double SurvivingSourceDamageReward(Players.Player controller) => 0;
+
+    /// <summary>What a watcher's instruction is worth to the attacking player, from public knowledge. Zero counts as nothing:
+    /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
+    internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 

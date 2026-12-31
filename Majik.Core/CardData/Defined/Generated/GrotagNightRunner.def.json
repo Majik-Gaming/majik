@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GrotagNightRunner", "name": "Grotag Night-Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "ExileTopForPlay", "count": 1}
+    }]
+  }]}
+}

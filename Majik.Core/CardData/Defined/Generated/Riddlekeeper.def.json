@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Riddlekeeper", "name": "Riddlekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Homunculus"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer", "against": "YouOrYourPlaneswalker"
+      },
+      "effect": {"$type": "Mill", "who": {"$type": "ObjectController", "saysThatCreature": true}, "count": 2}
+    }]
+  }]}
+}

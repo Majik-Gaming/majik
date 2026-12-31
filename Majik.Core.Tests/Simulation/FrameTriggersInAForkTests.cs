@@ -124,6 +124,10 @@ public sealed partial class FrameTriggersInAForkTests
         // CR 603.2, 508.3a: the attacking half; the entering half is in OtherHalves.
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 113.6k, 508.3a: this half fires on the declared attack of the permanent.
+        [nameof(TriggerDef.CastOrAttacksSelf)] = new(new TriggerDef.CastOrAttacksSelf(),
+            new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
@@ -134,10 +138,6 @@ public sealed partial class FrameTriggersInAForkTests
                 LiveAttack.Declare(game.Alice, game.Bob, bearer);
                 return Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob));
             }),
-        // CR 508.3a, 400.7: the firing keeps the exact attacker, distinct from the source.
-        ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
-            new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
-            (game, _) => Evaluate(game, new CreatureAttacksEvent((Permanent)game.Place(game.Alice, "Universal Automaton"), game.Bob))),
         // CR 508.3, 603.2: one firing for the declaration, carried after it was read.
         [nameof(TriggerDef.PlayerAttacks)] = new(new TriggerDef.PlayerAttacks(ObjectFilter.Is(CardType.Creature), 2),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), (game, bearer) => Evaluate(game, new AttackersDeclaredEvent(

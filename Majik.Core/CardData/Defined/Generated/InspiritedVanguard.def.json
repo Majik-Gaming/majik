@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "InspiritedVanguard", "name": "Inspirited Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Endure",
+        "subject": {"$type": "ThisObject", "printedReference": "it"},
+        "amount": 2
+      }
+    }]
+  }]}
+}

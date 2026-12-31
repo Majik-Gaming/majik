@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TestamentBearer", "name": "Testament Bearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Warrior"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard"}
+    }]
+  }]}
+}

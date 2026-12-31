@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sizzling Changeling	hash	df84b55b6e2748c9	
+Sizzling Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Shapeshifter 3/2
+Sizzling Changeling	1	family:changeling(changeling)	Changeling
+Sizzling Changeling	2	family:triggered(watched-event;When ~ dies^ exile the top card of your library. Until the end of your next turn^ you may play that card.)	When this creature dies, exile the top card of your library. Until the end of your next turn, you may play that card.

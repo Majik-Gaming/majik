@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armory Paladin	hash	a75c595a3d217a4b	
+Armory Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Human Knight 3/3
+Armory Paladin	1	family:combat-keyword(trample)	Trample
+Armory Paladin	2	family:triggered(watched-event;Whenever you cast an Aura or Equipment spell^ exile the top card of your library. You may play that card until the end of your next turn.)	Whenever you cast an Aura or Equipment spell, exile the top card of your library. You may play that card until the end of your next turn.

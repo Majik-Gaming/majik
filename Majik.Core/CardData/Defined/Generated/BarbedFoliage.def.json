@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BarbedFoliage", "name": "Barbed Foliage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "You"
+        },
+        "effect": {"$type": "LoseKeyword", "keyword": "Flanking"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]},
+          "whose": "APlayer", "against": "You"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "TriggeringPermanent", "printedReference": "it"},
+          "printedSource": "this enchantment"
+        }
+      }
+    ]
+  }]}
+}

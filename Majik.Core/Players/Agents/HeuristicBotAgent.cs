@@ -1043,6 +1043,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
+        var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
@@ -1050,7 +1051,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         object AimOf(Permanent attacker)
         {
             var legal = request.DefendersFor(attacker, attackable);
-            return legal.Count == 0 || legal.Contains(defender) ? defender : legal[0];
+            var aim = legal.Count == 0 || legal.Contains(defender) ? defender : legal[0];
+            if (watched is null || Safe(aim)) return aim;
+            foreach (var other in legal)
+                if (Safe(other)) return other;
+            return aim;
+
+            bool Safe(object side)
+            {
+                var value = watched.ForAttack(attacker, side);
+                return !value.Removes(attacker) && (value.LifeCost == 0 || value.LifeCost < ctx.Self.LifeTotal);
+            }
         }
         var defenderCreatures = defender.Zones.Battlefield.GetCards()
             .Creatures().Where(c => !c.IsTapped).ToList();
@@ -1061,9 +1072,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
         var pump = AttackerPumpForecast.For(ctx.Self);
-        var aimedAtDefender = eligibleAttackers.Concat(animatedLandAttackers).Where(attacker => AimOf(attacker) == defender);
+        var aimedAtDefender = eligibleAttackers.Concat(animatedLandAttackers).Where(attacker => AimOf(attacker) == defender
+            && watched?.ForAttack(attacker, defender).Removes(attacker) != true);
         var unblockedDamage = pump?.UnblockedDamage([.. aimedAtDefender])
             ?? aimedAtDefender.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        if (watched is not null)
+            unblockedDamage += aimedAtDefender.Sum(attacker => watched.ForAttack(attacker, defender).DefenderPressure);
         var reach = unblockedDamage >= defender.LifeTotal;
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
@@ -1124,6 +1138,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
+                && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
+                continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1158,8 +1175,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
-        return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
-            UntappedLossPolicy.Improve(declaring, TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward))))));
+        var safe = GroupRemovalPolicy.KeepHome(declaring, paidReward);
+        // CR 508.1c–d: settle restrictions and requirements after the forecast prunes the plan.
+        safe = watched?.KeepSafe(safe) ?? safe;
+        var plan = AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
+            UntappedLossPolicy.Improve(declaring, TollJudge.Attacks(declaring, safe))));
+        return Task.FromResult(plan);
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
@@ -1535,6 +1556,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+            : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
             : ctx?.LibraryDistribution?.ToHandFromTop == true
             ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
@@ -1560,6 +1582,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         string label,
         CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution is { ToTimedExile: true } timed)
+            return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
         if (eligible == null || eligible.Count == 0)
@@ -1598,9 +1622,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ChoiceRequest req, CancellationToken ct = default)
     {
         var candidates = req.Candidates ?? Array.Empty<object>();
+        if (BotPolicies.TopSelection.Choose(ctx, req) is { } top) return Task.FromResult(top);
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
+        if (TopSelection.OrderTop(ctx?.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
@@ -1614,7 +1640,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
         // CR 508.7 — where an attack is moved to: the policy shared by both bots.
-        if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
+        if (ctx is not null && AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
             return Task.FromResult(entryDefender);
         if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
             return Task.FromResult(reselected);
@@ -1647,6 +1673,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(playerAnswer);
         if (req.Kind == ChoiceKind.YesNo)
         {
+            if (req.Intent == BotIntent.LibraryReorder && ctx is not null)
+                return Task.FromResult<IReadOnlyList<object>>(TopSelection.ShouldShuffle(ctx.Self, candidates.FirstOrDefault() as ICard)
+                    ? [candidates[0]] : []);
             return YesNoAsync();
 
             async Task<IReadOnlyList<object>> YesNoAsync() =>
@@ -1696,7 +1725,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(true);
         }
         // Hard decline on pure-downside intents.
-        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent))
+        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent | BotIntent.NoBenefit))
         {
             return Task.FromResult(false);
         }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Briar Patch	hash	31e6bd2851718983	
+Briar Patch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Briar Patch	1	family:triggered(watched-event;Whenever a creature attacks you^ it gets -1/-0 until end of turn.)	Whenever a creature attacks you, it gets -1/-0 until end of turn.

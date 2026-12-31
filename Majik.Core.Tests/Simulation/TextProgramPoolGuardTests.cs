@@ -89,7 +89,7 @@ public sealed class TextProgramPoolGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EveryTextLineOfAnImplementedCard_IsBuiltAgainAsTheSameAbility()
+    public void ImplementedCardsUseStructuredTriggerPrograms()
     {
         using var game = new TestGame();
         var census = new Census();
@@ -105,7 +105,7 @@ public sealed class TextProgramPoolGuardTests(ITestOutputHelper output)
 
         foreach (var (shape, count) in census.Shapes) output.WriteLine($"[TEXT] implemented {shape}: {count}");
         output.WriteLine($"[TEXT] {seen} implemented cards, {census.Shapes.Values.Sum()} text programs on {census.Names.Count} cards, {census.Optional} optional, {census.Targeted} targeted");
-        census.Names.Should().NotBeEmpty();
+        census.Names.Should().BeEmpty("implemented cards build their triggers from structured definitions");
     }
 
     [Fact]

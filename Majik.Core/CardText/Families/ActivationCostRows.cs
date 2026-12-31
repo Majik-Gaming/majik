@@ -56,6 +56,10 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    // CR 701.68b, 602.2b. The activating player chooses a creature that can receive the counters.
+    internal static readonly ActivationCostRow Blight = new("blight", static cost =>
+        cost is CostDef.PutCounters { Blights: true });
+
     // CR 119.4. A fixed life payment is admitted where both the cost and the instruction have a game.
     internal static readonly ActivationCostRow Life = new("life", static cost => cost is CostDef.Life { Amount: > 0 });
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heart-Piercer Bow	hash	fc4761c1e6e331d6	
+Heart-Piercer Bow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Heart-Piercer Bow	1	WatchedAttachmentAttackInAGameTests.OnlyCreaturesOfTheHostDefenderAreLegalTargets, family:triggered(watched-event;Whenever equipped creature attacks^ ~ deals 1 damage to target creature defending player controls.)	Whenever equipped creature attacks, this Equipment deals 1 damage to target creature defending player controls.
+Heart-Piercer Bow	2	family:equip({1})	Equip {1}

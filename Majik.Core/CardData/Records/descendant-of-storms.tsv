@@ -1,0 +1,4 @@
+card	line	proved by	text
+Descendant of Storms	hash	0d096da544b3d5c5	
+Descendant of Storms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 2/1
+Descendant of Storms	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {1}{W}. If you do^ it endures 1.)	Whenever this creature attacks, you may pay {1}{W}. If you do, it endures 1.

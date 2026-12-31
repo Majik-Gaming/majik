@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boggart Mischief	hash	96fbe7e9ebcc1e82	
+Boggart Mischief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Kindred Enchantment — Goblin
+Boggart Mischief	1	family:triggered(watched-event;When ~ enters^ you may blight 1. If you do^ create two 1/1 black and red Goblin creature tokens.)	When this enchantment enters, you may blight 1. If you do, create two 1/1 black and red Goblin creature tokens.
+Boggart Mischief	2	family:triggered(watched-event;Whenever a Goblin creature you control dies^ each opponent loses 1 life and you gain 1 life.)	Whenever a Goblin creature you control dies, each opponent loses 1 life and you gain 1 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ojutai, Soul of Winter	hash	d925e6cb91f86a62	
+Ojutai, Soul of Winter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{U} Legendary Creature — Dragon 5/6
+Ojutai, Soul of Winter	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Ojutai, Soul of Winter	2	family:triggered(watched-event;Whenever a Dragon you control attacks^ tap target nonland permanent an opponent controls. That permanent doesn't untap during its controller's next untap step.)	Whenever a Dragon you control attacks, tap target nonland permanent an opponent controls. That permanent doesn't untap during its controller's next untap step.

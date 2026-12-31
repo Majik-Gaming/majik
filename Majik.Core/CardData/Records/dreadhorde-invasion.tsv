@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dreadhorde Invasion	hash	37711990f3c1426a	
+Dreadhorde Invasion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Dreadhorde Invasion	1	family:triggered(watched-event;At the beginning of your upkeep^ you lose 1 life and amass Zombies 1.)	At the beginning of your upkeep, you lose 1 life and amass Zombies 1.
+Dreadhorde Invasion	2	family:triggered(watched-event;Whenever a Zombie token you control with power 6 or greater attacks^ it gains lifelink until end of turn.)	Whenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Calculating Lich	hash	1ceda81b6c337b8e	
+Calculating Lich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Zombie Wizard 5/5
+Calculating Lich	1	family:combat-keyword(menace)	Menace
+Calculating Lich	2	family:triggered(watched-event;Whenever a creature attacks one of your opponents^ that player loses 1 life.)	Whenever a creature attacks one of your opponents, that player loses 1 life.

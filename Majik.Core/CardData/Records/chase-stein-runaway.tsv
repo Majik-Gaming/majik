@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chase Stein, Runaway	hash	97a33a6d475dc91e	
+Chase Stein, Runaway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Human Hero 2/2
+Chase Stein, Runaway	1	family:simple-activation(exile-top-choose-play;{T}%2C Discard a card: Exile the top card of your library. Until the end of your next turn%2C you may play that card.)	{T}, Discard a card: Exile the top card of your library. Until the end of your next turn, you may play that card.

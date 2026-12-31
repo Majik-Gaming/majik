@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ExtraArms", "name": "Extra Arms",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

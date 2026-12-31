@@ -32,7 +32,6 @@ public static class LandsBuiltByDefinition
         "Blinkmoth Well",
         "Castle Embereth",
         "Cephalid Coliseum",
-        "Cori Mountain Monastery",
         "Desert",
         "Geier Reach Sanitarium",
         "Grasping Dunes",

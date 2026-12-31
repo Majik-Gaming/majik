@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stirring Honormancer	hash	02ab239acbf4c081	
+Stirring Honormancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W/B}{B} Creature — Rhino Bard 4/5
+Stirring Honormancer	1	family:triggered(watched-event;When ~ enters^ look at the top X cards of your library^ where X is the number of creatures you control. Put one of those cards into your hand and the rest into your graveyard.)	When this creature enters, look at the top X cards of your library, where X is the number of creatures you control. Put one of those cards into your hand and the rest into your graveyard.

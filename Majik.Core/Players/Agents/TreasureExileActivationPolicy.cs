@@ -6,6 +6,7 @@ using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
@@ -24,25 +25,34 @@ public static class TreasureExileActivationPolicy
         if (!Judges(ability)) return null;
 
         var self = game.Self;
-        if (!game.IsOwnMainPhase(self) || !game.Stack.IsEmpty || self.Zones.Library.Count == 0
-            || CreatureSacrificeActivationPolicy.Fodder(ability, self) is not { } fodder
-            || SacrificeSituation.OpensALethalAttack(self, game.AllPlayers, [fodder])) return false;
+        return CreatureSacrificeActivationPolicy.Fodder(ability, self) is { } fodder
+            && !SacrificeSituation.OpensALethalAttack(self, game.AllPlayers, [fodder])
+            && CanUseThisTurn(ability, game);
+    }
 
+    /// <summary>Whether a card exiled unseen by <paramref name="ability"/> could still be played this turn after its price is
+    /// paid, with nothing the bot would rather cast made too dear.</summary>
+    internal static bool CanUseThisTurn(IActivatedAbility ability, GameContext game)
+    {
+        var self = game.Self;
+        if (!game.IsOwnMainPhase(self) || !game.Stack.IsEmpty || self.Zones.Library.Count == 0) return false;
+        var price = ActivationLegality.PreviewManaCost(ability, self);
+        var paid = CreatureSacrificeActivationPolicy.Fodders(ability, self);
+        var fodder = paid.FirstOrDefault();
         var dry = new OfferDryRun(game, self.Game?.Services.Effects);
         var mana = new ManaAvailability(PaymentContext.For(self), BotManaPolicy.MayTapOrSpend);
-        IReadOnlyCollection<Cards.ICard> paid = [fodder];
         foreach (var way in CastOptions.Candidates(self, game))
         {
             if (way.Kind == CastOptions.SuspendKind
                 || dry.Inspect(way) is not { Total: { } total }
                 || !CastJudge.WorthMaking(game, way.Card, way.Alternative, free: false)) continue;
 
-            if (mana.CanPayWithAnySource(total.Match, total.Spend.Taking(paid), way.Card, excludedSource: fodder) != ManaAffordability.Payable)
+            if (mana.CanPayWithAnySource(total.Match.Combine(price), total.Spend.Taking(paid), way.Card, excludedSource: fodder) != ManaAffordability.Payable)
                 return false;
         }
 
         // The top card is unknown. An available land play or two mana remaining gives a reasonable chance to use it.
         return game.LandPlayAvailable && !ExilePlayPermission.PlayableLandsFromExile(self, game.AllPlayers).Any()
-            || mana.CanPayWithAnySource(TwoMana, ManaSpendContext.None.Taking(paid), excludedSource: fodder) == ManaAffordability.Payable;
+            || mana.CanPayWithAnySource(TwoMana.Combine(price), ManaSpendContext.None.Taking(paid), excludedSource: fodder) == ManaAffordability.Payable;
     }
 }

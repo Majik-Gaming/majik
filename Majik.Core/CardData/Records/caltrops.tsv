@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caltrops	hash	75e9ea71e1a192ee	
+Caltrops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Caltrops	1	ObjectAttackInAGameTests.CaltropsHitsEachDeclaredAttackerButNoCreaturePutAttacking, family:triggered(watched-event;Whenever a creature attacks^ ~ deals 1 damage to it.)	Whenever a creature attacks, this artifact deals 1 damage to it.

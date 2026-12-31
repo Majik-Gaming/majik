@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wu Spy	hash	c0f088105b54ec36	
+Wu Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Soldier Rogue 1/1
+Wu Spy	1	family:triggered(watched-event;When ~ enters^ look at the top two cards of target player's library. Put one of them into their graveyard.)	When this creature enters, look at the top two cards of target player's library. Put one of them into their graveyard.

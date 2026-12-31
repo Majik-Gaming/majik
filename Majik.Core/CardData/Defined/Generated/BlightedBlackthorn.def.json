@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlightedBlackthorn", "name": "Blighted Blackthorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Treefolk", "Warlock"], "power": 3,
+      "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "PutCounters",
+          "counter": {"name": "-1/-1"},
+          "count": 2, "recipient": "ControlledCreature", "printedReference": ""
+        },
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    }]
+  }]}
+}

@@ -47,6 +47,8 @@ internal sealed partial class JoinedInstructionObservation
     internal bool ReducesLife => _parts.Any(part => part.Kind is "lose" or "damage");
     internal bool ControllerOnly => _parts.All(part => part.Who is "" or "you"
         && part.Kind is "draw" or "discard" or "lose" or "scry" or "surveil");
+    internal bool AddsTargetCreatureCountersThenCreatesTokens => _parts is
+        [{ Kind: "counter", Who: "target creature" }, { Kind: "token" }];
     internal bool AddsSourceCountersThenDamagesOpponents => _parts is
         [{ Kind: "counter", Who: "~" or "this creature" }, { Kind: "damage", Who: "each opponent" }];
     internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage" or "scry" or "surveil");

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alania's Pathmaker	hash	5f11f0057cbeba4a	
+Alania's Pathmaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Otter Wizard 4/2
+Alania's Pathmaker	1	family:triggered(watched-event;When ~ enters^ exile the top card of your library. Until the end of your next turn^ you may play that card.)	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.

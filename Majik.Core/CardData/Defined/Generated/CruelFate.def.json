@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CruelFate", "name": "Cruel Fate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReorderLibraryTop", "count": 5,
+        "owner": {"$type": "Target", "slot": 0},
+        "pick": {"to": "Graveyard", "rest": "ChosenTop"}
+      },
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

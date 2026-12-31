@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TrackersInstincts", "name": "Tracker's Instincts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{U}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ToGraveyard",
+      "kind": {"$type": "Type", "value": "Creature"},
+      "reveal": true
+    }}
+  }]}
+}

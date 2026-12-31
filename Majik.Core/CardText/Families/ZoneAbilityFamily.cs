@@ -27,11 +27,13 @@ public static class ZoneAbilityEffects
     public const string DestroyFlyer = @"^Destroy target creature with flying\.$";
     public const string BasicLand = @"^Search your library for a basic land card, put it onto the battlefield tapped, then shuffle\.$";
 
+    public const string KeepOneOfTwo = @"^Look at the top two cards of your library\. Put one of them into your hand and the other into your graveyard\.$";
+
     /// <summary>Every effect the family reads.</summary>
     public static readonly IReadOnlyList<string> Shapes =
     [
         Returns, Library, TokenShape, Treasure, Draw, DrawDiscard, Gain, GainSurveil, Scry,
-        CountersOnTarget, CountersOnEach, Pump, DestroyFlyer, BasicLand, KeywordCounters, BecomesType,
+        CountersOnTarget, CountersOnEach, Pump, DestroyFlyer, BasicLand, KeywordCounters, BecomesType, KeepOneOfTwo,
     ];
 
     /// <summary>Whether <paramref name="effect"/> is one the family reads.</summary>

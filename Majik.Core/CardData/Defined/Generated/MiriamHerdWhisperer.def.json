@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "MiriamHerdWhisperer", "name": "Miriam, Herd Whisperer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Druid"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "InYourTurn",
+          {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Mount"},
+              {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+            ]},
+            "ControlledByYou"
+          ]}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Mount"},
+          {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+        ]}},
+        "effect": {"$type": "PutCounters", "who": "TriggeringPermanent",
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

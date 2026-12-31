@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KelethSunmaneFamiliar", "name": "Keleth, Sunmane Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Horse"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": "IsCommander"},
+        "effect": {"$type": "PutCounters", "who": "TriggeringPermanent",
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

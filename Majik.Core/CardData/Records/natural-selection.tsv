@@ -1,0 +1,4 @@
+card	line	proved by	text
+Natural Selection	hash	eedb0ed519c24880	
+Natural Selection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Natural Selection	1	family:spell-instruction(reorder-library-top;look at the top three cards of target player's library%2C then put them back in any order. You may have that player shuffle)	Look at the top three cards of target player's library, then put them back in any order. You may have that player shuffle.

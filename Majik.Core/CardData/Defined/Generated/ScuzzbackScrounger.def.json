@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScuzzbackScrounger", "name": "Scuzzback Scrounger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PreCombatMain"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "PutCounters",
+          "counter": {"name": "-1/-1"},
+          "count": 1, "recipient": "ControlledCreature", "printedReference": ""
+        },
+        "then": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    }]
+  }]}
+}

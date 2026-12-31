@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Browse", "name": "Browse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}{U}"}],
+      "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "Exile", "wording": "Inline"}
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MishrasResearchDesk", "name": "Mishra's Research Desk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "ExileTopForPlay", "count": 2, "chooseOne": true, "expiry": "EndOfYourNextTurn",
+          "words": {"pronoun": false, "durationElsewhere": false, "separateChoice": true}
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{1}{R}"}
+    ]
+  }]}
+}

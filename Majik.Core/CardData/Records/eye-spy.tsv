@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eye Spy	hash	b930595e612e3444	
+Eye Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Eye Spy	1	family:spell-instruction(reorder-library-top;look at the top card of target player's library. You may put that card into their graveyard)	Look at the top card of target player's library. You may put that card into their graveyard.

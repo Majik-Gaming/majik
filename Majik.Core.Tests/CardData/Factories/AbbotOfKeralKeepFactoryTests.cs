@@ -2,7 +2,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -79,25 +78,12 @@ public class AbbotOfKeralKeepFactoryTests
         card.Controller.Should().BeSameAs(_alice);
     }
     [Fact]
-    public void Abbot_BuildsProwessOnlyOnALiveService()
-    {
-        // #3871 — without a live layers service the factory builds no prowess
-        // (a throwaway one would pump nothing); the keyword binder builds it
-        // on the game's service.
-        var card = AbbotOfKeralKeepFactory.Create(_alice);
-        card.Abilities.OfType<TriggeredAbility>().Should().ContainSingle("only the ETB trigger");
-        var live = AbbotOfKeralKeepFactory.Create(_alice, null, _game.Services.Effects);
-        live.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2, "prowess and the ETB trigger");
-    }
-
-    [Fact]
     public void Abbot_EtbTrigger_IsBattlefieldActive()
     {
         var card = (Creature)_game.Game.CreateCard(_alice, "Abbot of Keral Keep");
 
-        var etb = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Abbot of Keral Keep")));
-        etb.ActiveZones.Should().Contain(ZoneType.Battlefield,
+        card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2).And
+            .OnlyContain(ability => ability.ActiveZones.Contains(ZoneType.Battlefield),
             "ETB triggers are battlefield-active (CR 603.6a)");
     }
 
@@ -151,46 +137,23 @@ public class AbbotOfKeralKeepFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Etb_ExilesTopOfLibrary_AndGrantsPlay()
+    public async Task Etb_ExilesTopOfLibrary_AndGrantsPlay()
     {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-        var effects = _game.Services.Effects;
-
-        var card = (Creature)_game.Game.CreateCard(_alice, "Abbot of Keral Keep");
-        _game.Place(_alice, card);
-
         var top = NewCardInLibrary(_alice, "Shock");
+        _game.Enter(_alice, _game.Game.CreateCard(_alice, "Abbot of Keral Keep"));
+        await _game.ResolveAsync();
 
-        var etb = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Abbot of Keral Keep")));
-        foreach (var e in etb.Effects) e.Execute();
-
-        top.Zone.Should().Be(ZoneType.Exile, "the top card is exiled (CR 701.20)");
-        _alice.Zones.Exile.GetCards().Should().Contain(top);
-        top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice,
-            "the controller may play the exiled card until end of turn (CR 118.9)");
+        top.Zone.Should().Be(ZoneType.Exile);
+        top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
     }
 
     [Fact]
-    public void Etb_EmptyLibrary_IsNoOp()
+    public async Task Etb_EmptyLibrary_IsNoOp()
     {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-        var effects = _game.Services.Effects;
+        _game.Enter(_alice, _game.Game.CreateCard(_alice, "Abbot of Keral Keep"));
+        await _game.ResolveAsync();
 
-        var card = (Creature)_game.Game.CreateCard(_alice, "Abbot of Keral Keep");
-        _game.Place(_alice, card);
-
-        // No cards in Alice's library.
-        var etb = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Abbot of Keral Keep")));
-
-        // Exiling from an empty library finds nothing — no throw, no grant.
-        var act = () => { foreach (var e in etb.Effects) e.Execute(); };
-        act.Should().NotThrow("an exile that finds nothing is a no-op (CR 701.20)");
         _alice.Zones.Exile.GetCards().Should().BeEmpty();
+        _alice.IsInGame.Should().BeTrue("exile is not a draw (CR 704.5b)");
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Miriam, Herd Whisperer	hash	af50cc6201b603ec	
+Miriam, Herd Whisperer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Human Druid 3/2
+Miriam, Herd Whisperer	1	WatchedAttackCohortInAGameTests.HasteAndHexproofUseThePrintedCreatureTypesAndTurn, family:static-bonus(turn-hexproof Mounts_and_Vehicles_you_control)	During your turn, Mounts and Vehicles you control have hexproof.
+Miriam, Herd Whisperer	2	family:triggered(watched-event;Whenever a Mount or Vehicle you control attacks^ put a +1/+1 counter on it.)	Whenever a Mount or Vehicle you control attacks, put a +1/+1 counter on it.

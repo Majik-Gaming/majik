@@ -24,8 +24,8 @@ public static partial class DevourerOfDestiny
         .WithSubtypes(CardSubtype.Eldrazi)
         // CR 103.6b, 603.7b.
         .WithAbility(new OpeningHandActionDef(OpeningHandMoment.YourFirstUpkeep,
-            new EffectDef.LookAndDistribute(4, Seq.Of(EffectDef.LookDestination.Top))
-            { Remainder = EffectDef.LookRemainder.Exile, MayDecline = true }))
+            new EffectDef.ReorderLibraryTop(4)
+            { Pick = new EffectDef.TopPick(EffectDef.LookDestination.Top, EffectDef.LookRemainder.Exile, May: true) }))
         // CR 113.6k, 601.2i: the cast trigger functions on the stack.
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SelfCast(),
             new EffectDef.Exile(new Affected.Target(0)),

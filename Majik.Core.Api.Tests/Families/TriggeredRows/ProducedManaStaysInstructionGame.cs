@@ -17,7 +17,7 @@ internal sealed class ProducedManaStaysInstructionGame : TriggerInstructionGame
     internal override string Id => "produced-mana-stays";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is SelfAttackEventGame ? null : "CR 106.4, 508.3a: this product proves the retained mana on the source creature's own attack.";
+        at is SelfAttackEventGame or ObjectAttackEventGame or AttachedAttackEventGame ? null : "CR 106.4, 508.3a: this product proves the retained mana on the source creature's own attack.";
     internal override IReadOnlyList<string> Words => [Chosen, Red, RedAndGreen];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>

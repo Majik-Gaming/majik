@@ -19,6 +19,9 @@ public enum LifeLosers
     /// <summary>"That player", "they": the player the event of the trigger names (CR 603.2).</summary>
     ThatPlayer,
     EachPlayer,
+    DefendingPlayer,
+    ItsController,
+    ThatCreaturesController,
 }
 
 public abstract partial record EffectDef
@@ -27,7 +30,7 @@ public abstract partial record EffectDef
     /// (CR 119.3): each named player
     /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
-    public sealed record LoseLife : EffectDef
+    public sealed record LoseLife : EffectDef, IUnpaidArm
     {
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
@@ -55,11 +58,18 @@ public abstract partial record EffectDef
                 _ => 0,
             } : 0;
 
+        bool IUnpaidArm.DescribesUnpaidCost => Who == LifeLosers.You && !They;
+
+        Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
+            IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
+            Who == LifeLosers.You && !They ? Players.Agents.PaymentOffer.LoseLifeUnless(payer, mana,
+                Amount.Evaluate(context), context.SourceCard, other) : null;
+
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer or LifeLosers.EachPlayer
-                ? Who
-                : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            if (!Enum.IsDefined(Who))
+                throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            this.Who = Who;
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
             this.Slot = Slot == 0 || Slot > 0 && Who == LifeLosers.Target
                 ? Slot
@@ -132,6 +142,12 @@ public abstract partial record EffectDef
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
+            else if (Who is LifeLosers.DefendingPlayer or LifeLosers.ItsController or LifeLosers.ThatCreaturesController)
+            {
+                var player = Who == LifeLosers.DefendingPlayer ? context.Resolution.DefendingPlayer
+                    : context.Resolution.TriggeringObjectController;
+                if (player is { HasLost: false }) Fx.LoseLife(player, amount);
+            }
             else if (Who == LifeLosers.ThatPlayer)
             {
                 // CR 800.4a: one who has left loses nothing.

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EchoesOfTheKinTree", "name": "Echoes of the Kin Tree",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+      "effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 1}
+    }]
+  }]}
+}

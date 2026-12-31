@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Crowd Goes Wild	hash	ab2663504f84a76a	
+The Crowd Goes Wild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Sorcery
+The Crowd Goes Wild	1	family:convoke(assist)	Assist
+The Crowd Goes Wild	2	family:put-counters-spell(support X)	Support X.
+The Crowd Goes Wild	3	family:spell-instruction(turn-change;each creature with a +1/+1 counter on it gains trample until end of turn)	Each creature with a +1/+1 counter on it gains trample until end of turn.

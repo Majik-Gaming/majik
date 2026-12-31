@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PropheticFlamespeaker", "name": "Prophetic Flamespeaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": true, "durationElsewhere": false}
+        }
+      }
+    ]
+  }]}
+}
