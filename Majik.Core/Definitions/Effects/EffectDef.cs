@@ -28,6 +28,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// instruction walks these; an instruction that holds another overrides it.</summary>
     internal virtual IEnumerable<EffectDef> InnerEffects => [];
 
+    /// <summary>Whether this instruction, untargeted, only uses what is already there and finds nothing worth choosing.
+    /// The bots hold a spell that would do only that (CR 701.34a, 701.36a).</summary>
+    internal virtual bool ActsOnNothing(Cards.ICard source, Game.GameContext game) => false;
+
     private static IEnumerable<EffectDef> Present(params EffectDef?[] inner) => inner.OfType<EffectDef>();
 
     private protected EffectDef() { }

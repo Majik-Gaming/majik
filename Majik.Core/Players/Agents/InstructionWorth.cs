@@ -31,17 +31,6 @@ public static class InstructionWorth
         && SequenceWorth.Supports(joined)
         && SequenceWorth.Of(joined, game, source, null) <= 0;
 
-    /// <summary>Whether an untargeted spell would only proliferate or populate with nothing worth choosing (CR 701.34a,
-    /// 701.36b), or beside that help a group without a member.</summary>
-    internal static bool ActsOnNothing(EffectDef? effect, ICard source, GameContext game) => effect switch
-    {
-        EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate or KeywordActionKind.Populate } action =>
-            action.InstructionValue(game, source, null) <= 0,
-        EffectDef.GrantKeywords { Who: Affected.Each group } => !group.PicksAny(game.Self, 0),
-        EffectDef.Instructions joined => joined.Steps.All(step => ActsOnNothing(step, source, game)),
-        _ => false,
-    };
-
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {

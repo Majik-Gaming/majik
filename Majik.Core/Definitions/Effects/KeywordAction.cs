@@ -26,6 +26,8 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
         internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>
             KeywordActionCase.Of(Action).ActivationValue(this, game, source, givesUp);
+        internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
+            KeywordActionCase.Of(Action).UsesOnlyWhatIsThere && InstructionValue(game, source, null) <= 0;
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             Action is KeywordActionKind.Proliferate ? view.Proliferation : base.ModeWorth(view);

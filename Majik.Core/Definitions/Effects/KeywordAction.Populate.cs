@@ -26,6 +26,8 @@ internal sealed class PopulateKeywordCase : KeywordActionCase<KeywordActionKind.
     internal override TriggerOffer Needs(EffectDef.KeywordAction effect) => TriggerOffer.Once;
     internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) => Prefix;
 
+    internal override bool UsesOnlyWhatIsThere => true;
+
     internal override int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp)
     {

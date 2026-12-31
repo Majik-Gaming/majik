@@ -36,6 +36,8 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
     internal virtual int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) => 0;
+    /// <summary>Whether the action only adds to counters or tokens that are already there.</summary>
+    internal virtual bool UsesOnlyWhatIsThere => false;
     internal virtual int? TargetValue(EffectDef.KeywordAction effect, Game.GameContext game, object candidate) => null;
     internal virtual string Source(KeywordActionKind action, DefinitionSourceWriter writer) => $"new KeywordActionKind.{Kind.Name}()";
     internal virtual TriggerOffer Needs(EffectDef.KeywordAction effect) => effect.Subject?.AsAntecedent switch

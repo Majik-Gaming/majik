@@ -44,6 +44,8 @@ internal sealed class ProliferateKeywordCase : KeywordActionCase<KeywordActionKi
         action is KeywordActionKind.Proliferate { ThenAgain: true }
             ? "new KeywordActionKind.Proliferate(ThenAgain: true)" : base.Source(action, writer);
 
+    internal override bool UsesOnlyWhatIsThere => true;
+
     internal override int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>
         ProliferatePolicy.Worth(game, givesUp);

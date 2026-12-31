@@ -16,6 +16,9 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
+            Steps.All(step => step.ActsOnNothing(source, game));
+
         internal override IEnumerable<EffectDef> InnerEffects => Steps;
 
         internal override bool ExilesGraveyardTarget(int slot) => Steps.Any(step => step.ExilesGraveyardTarget(slot));
