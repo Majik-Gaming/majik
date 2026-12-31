@@ -1,0 +1,3 @@
+# Exile a card from its owner's graveyard to draw.
+Cobbled Lancer
+Maestros Initiate

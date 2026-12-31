@@ -825,7 +825,6 @@ public static partial class PartialTemplateBinds
         @"Joust",
         @"Judge Unworthy",
         @"Judgment Bolt",
-        @"Jund Charm",
         @"Justiciar's Portal",
         @"Kaito's Pursuit",
         @"Kami's Flare",

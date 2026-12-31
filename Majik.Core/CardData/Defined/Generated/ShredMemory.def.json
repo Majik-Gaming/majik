@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShredMemory", "name": "Shred Memory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{B}{B}"}],
+    "spell": {
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to four target cards from a single graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard", "graveyard": "Single"
+        },
+        "min": 0, "max": 4
+      }]
+    }
+  }]}
+}

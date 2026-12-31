@@ -1,0 +1,4 @@
+Majik.Core.Api.Tests/Definitions/releasable-held.tsv	Majik.Core.Api.Tests	class	Catalog.CatalogReleasableReport	-	The release report classifies the generated cards and feeds the held-card check
+Majik.Core.Api.Tests/Families/PrintedModeOutcome.cs	Majik.Core.Api.Tests	class	Families.ModalSpellInAGameTests	-	Graveyard exile follows the mode's printed targets and recipients
+Majik.Core.Api.Tests/WholeCards/CountedSizeGame.cs	Majik.Core.Api.Tests	class	Families.StaticCountBonusInAGameTests	-	Party roles come from distinct creatures controlled by the source's controller
+Majik.Core.Tests/Definitions/Cases/DiesDiscoverDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	A copied death trigger fires only when it goes to a graveyard, even if discover requires payment

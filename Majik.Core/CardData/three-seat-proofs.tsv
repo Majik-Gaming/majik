@@ -377,6 +377,7 @@ Garrulous Sycophant	1	each opponent	ReleasedBatch3ThreeSeatTests.TheMonarchsSyco
 Gastal Raider	2	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand	When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.
 Gastal Thrillseeker	2	target opponent	ThreeSeatSpeedTests.GastalThrillseekerDamagesTheChosenThirdSeat	When this creature enters, it deals 1 damage to target opponent and you gain 1 life.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
+General Kudro of Drannith	2	an opponent	ThreeSeatGraveyardReleaseRulesTests.KudrosEntryCanExileFromTheThirdSeatAndCannotChooseItsOwnGraveyard	Whenever General Kudro or another Human you control enters, exile target card from an opponent's graveyard.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
 Ghitu Amplifier	2	an opponent	ThreeSeatKickedEntryTests.TheKickedTriggerCanReturnTheThirdSeatsCreature	When this creature enters, if it was kicked, return target creature an opponent controls to its owner's hand.
 Ghitu Journeymage	1	each opponent	ThreeSeatTriggerConditionTests.GhituJourneymage_DealsDamageToEachOpponent	When this creature enters, if you control another Wizard, this creature deals 2 damage to each opponent.
@@ -848,6 +849,7 @@ Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsT
 Sins of the Father	1	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	I — Each opponent sacrifices a nontoken creature of their choice.
 Sins of the Father	2	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	II — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.
 Sins of the Father	3	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	III — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way.
+Sire of Insanity	1	each player	ThreeSeatGraveyardReleaseRulesTests.AtTheThirdSeatsEndStepTheSireEmptiesAllThreeHands	At the beginning of each end step, each player discards their hand.
 Sizzle	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Sizzle deals 3 damage to each opponent.
 Skirmish Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Skirsdag Supplicant	1	each player	ThreeSeatLifeRecipientTests.AnActivationChangesEachPlayersLife	{B}, {T}, Discard a card: Each player loses 2 life.
