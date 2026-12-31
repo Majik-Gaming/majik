@@ -77,6 +77,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
         if (damage.Recipient is Affected.TriggeringPlayer or Affected.Each { Filter: TriggeringPlayerPermanentSelector }
             || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer) needs |= TriggerOffer.Player;
+        if (damage.Recipient is Affected.TriggeringPermanentController { SaysThatCreature: true })
+            needs |= TriggerOffer.ObjectController | TriggerOffer.BattlefieldCreature;
         if (damage.Recipient is Affected.TriggeringPermanent)
             needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject;
         if (damage is { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed })
@@ -118,6 +120,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         && damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
+            or { Recipient: Affected.TriggeringPermanentController { SaysThatCreature: true },
+                Players: DamagedPlayers.None, Amount: QuantityDef.TriggeringEventAmount }
             or { Recipient: Affected.Each { Filter: TriggeringPlayerPermanentSelector }, Amount: QuantityDef.TriggeringCombatDamage }
             or { Recipient: null, Players: DamagedPlayers.Each,
                 Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } }
@@ -141,6 +145,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { SaysThatCreature: true } }
+            || trigger is TriggerDef.WatchedDamage)
         && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent } damage
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.CombatDamageAmount)
                 == (damage.Amount is QuantityDef.TriggeringCombatDamage))
@@ -246,6 +252,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             return !have && amount is QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage
                 ? new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, amount) { PrintedSource = source }
                 : null;
+        if (recipient == "that creature's controller" && !have && phrase.Referent == Referent.TriggeringPermanent
+            && amount is QuantityDef.TriggeringEventAmount)
+            return new EffectDef.DealDamage(new Affected.TriggeringPermanentController(SaysThatCreature: true), amount)
+                { PrintedSource = source };
         if (recipient is ThatPlayer or "them")
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(SaysThem: recipient == "them"), amount) { PrintedSource = source };
         return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
@@ -273,6 +283,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
             : damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer ? OtherOpponents
             : damage.Recipient is Affected.TriggeringPlayer named ? named.SaysThem ? "them" : ThatPlayer
+            : damage.Recipient is Affected.TriggeringPermanentController { SaysThatCreature: true } ? "that creature's controller"
             : damage.Recipient is Affected.TriggeringPermanent namedObject ? namedObject.PrintedReference
             : damage.Recipient is Affected.AttackedByIt attacked ? attacked.SaysThatCreature ? ThatCreatureAttacks : Attacked
             : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description

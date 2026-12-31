@@ -21,13 +21,15 @@ public abstract partial record Affected
     }
 
     /// <summary>The recipient is the named permanent's current or last known controller (CR 400.7, 608.2h).</summary>
-    internal sealed record TriggeringPermanentController : Affected
+    internal sealed record TriggeringPermanentController(bool SaysThatCreature = false) : Affected
     {
         internal override bool OnlyWhileACreature => false;
 
         internal override object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => subject.Controller;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanentController()";
+        internal override string SourceIn(DefinitionSourceWriter writer) => SaysThatCreature
+            ? "new Affected.TriggeringPermanentController(SaysThatCreature: true)"
+            : "new Affected.TriggeringPermanentController()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Resolution.TriggeringObjectController is { HasLost: false } player ? [player] : [];
