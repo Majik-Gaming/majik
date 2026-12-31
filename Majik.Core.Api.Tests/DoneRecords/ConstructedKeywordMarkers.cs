@@ -48,7 +48,7 @@ internal static class ConstructedKeywordMarkers
     {
         var gate = ObjectFilter.SourceHasCounters(CounterType.Level, minimum, maximum);
         foreach (var grant in abilities.OfType<ConditionalSelfGrant>())
-            if (grant.IsUnderOwnSymbol && grant.CounterFilter == gate && ConstructedTriggers.FaceOfAbility(card, grant) == side
+            if (grant.IsUnderOwnSymbol && grant.ConditionFilter == gate && ConstructedTriggers.FaceOfAbility(card, grant) == side
                 && grant.Ability is KeywordAbility marker && !consumed.Contains(marker) && IsOwn(marker, card, keyword)
                 && marker.Arg == value && (parameter is null || marker.Parameter == parameter))
                 return marker;

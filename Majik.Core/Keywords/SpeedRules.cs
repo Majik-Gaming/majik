@@ -5,6 +5,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Keywords;
 
@@ -44,10 +45,13 @@ public static class SpeedRules
             && card.HasEffectiveKeyword(Start);
     }
 
-    /// <summary>CR 702.178: "Max speed" as a condition on abilities.</summary>
+    /// <summary>CR 702.179e: "Max speed" as a condition on abilities.</summary>
     internal static Effects.AbilityCondition Condition { get; } = new(
         HasMaxSpeed, Effects.GrantMutation.All, MaxSpeed, MaxSpeed, MaxSpeedPrefix, Effects.Layer.Abilities,
-        static frame => new Definitions.MaxSpeedDef(frame));
+        static frame => new Definitions.MaxSpeedDef(frame))
+    {
+        ConditionFilter = ObjectFilter.YouHaveMaxSpeed,
+    };
 
     internal static Effects.ConditionalSelfGrant Grant(IAbility ability, string? printed = null) =>
         Condition.Grant(ability, printed);

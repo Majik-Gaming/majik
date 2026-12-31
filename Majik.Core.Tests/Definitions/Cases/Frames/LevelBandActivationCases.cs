@@ -11,12 +11,12 @@ internal static class LevelBandActivationCases
     internal sealed class LevelBandActivationCase : FrameCase<LevelBandActivation>
     {
         private static readonly CopyReading Gated = new("counter conditions of the copied level symbols",
-            (copy, _) => copy.Abilities.OfType<ConditionalSelfGrant>().Where(grant => grant.CounterFilter is not null)
-                .Select(grant => (object?)grant.CounterFilter));
+            (copy, _) => copy.Abilities.OfType<ConditionalSelfGrant>().Where(grant => grant.ConditionFilter is not null)
+                .Select(grant => (object?)grant.ConditionFilter));
 
         protected override Shown<BuiltAbility> Built(LevelBandActivation frame) =>
             Shown<BuiltAbility>.Of([BuiltAbility.Of<FrameBuildContext.StaticAbility>(),
-                .. frame.Abilities.Select(_ => BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.CounterFilter, frame.InBand))]);
+                .. frame.Abilities.Select(_ => BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.ConditionFilter, frame.InBand))]);
 
         protected override Shown<CopySighting> OnACopy(LevelBandActivation frame) => frame.Abilities.Count == 0
             ? Shown<CopySighting>.Nothing("the symbol has only its power/toughness box")

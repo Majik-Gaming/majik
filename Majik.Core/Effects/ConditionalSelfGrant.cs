@@ -20,7 +20,7 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     /// <summary>The N of a station symbol (CR 722.2a); null for every other condition.</summary>
     internal int? ChargeThreshold { get; init; }
-    internal ObjectFilter? CounterFilter { get; init; }
+    internal ObjectFilter? ConditionFilter { get; init; }
 
     /// <summary>The condition is a symbol the card prints (<see cref="AbilityGrant.IsUnderOwnSymbol"/>); false for a
     /// printed "as long as" sentence.</summary>
@@ -50,12 +50,12 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     internal DefinedStaticEffect EffectOn(Permanent source)
     {
-        // CR 722.2a, 605.3a. The layer selector can read the projected charge
-        // count, including when a preceding mana activation changed it.
-        var selector = CounterFilter ?? ObjectFilter.Any;
+        // CR 611.3a, 605.3a. The filter lets the layer pass read the projected
+        // board, including counters changed by an earlier mana activation.
+        var selector = ConditionFilter ?? ObjectFilter.Any;
         var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability"))
         {
-            While = CounterFilter is null ? condition : null,
+            While = ConditionFilter is null ? condition : null,
             WhileReads = Reads,
             IsUnderOwnSymbol = IsUnderOwnSymbol,
         };

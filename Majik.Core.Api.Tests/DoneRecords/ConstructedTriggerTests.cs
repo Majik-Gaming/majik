@@ -46,7 +46,7 @@ public sealed class ConstructedTriggerTests
         Check(row, card, record).Problems.Should().BeEmpty();
         var gate = ObjectFilter.SourceHasCounters(CounterType.Level, 4);
         var upperFlying = Assert.Single(card.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>(),
-            grant => grant.CounterFilter == gate && grant.Ability is KeywordAbility { Keyword: "Flying" });
+            grant => grant.ConditionFilter == gate && grant.Ability is KeywordAbility { Keyword: "Flying" });
         var withoutUpperFlying = card.AbilitiesOfEveryFace.Where(ability => ability != upperFlying).ToArray();
         Check(row, card, record, abilities: withoutUpperFlying).Problems.Should().ContainSingle()
             .Which.Should().Contain("LevelBand 4+").And.Contain("no installed Flying occurrence");
