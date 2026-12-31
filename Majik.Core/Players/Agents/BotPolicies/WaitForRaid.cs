@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
@@ -20,16 +21,23 @@ internal sealed class WaitForRaid() : CastHold(21, 11)
 
         // CR 603.4, 508.6: a creature can use its conditional entry trigger after an attack this turn.
         var face = definition.AnnouncedFace(permanent) ?? definition.Faces[0];
-        if (!face.Abilities.Any(ability => ability is TriggeredAbilityDef
+        for (var index = 0; index < face.Abilities.Count; index++)
+        {
+            if (face.Abilities[index] is TriggeredAbilityDef
             {
                 When: TriggerDef.EntersSelf,
                 If: ConditionDef.YouAttackedWithAtLeast { Creatures: 1 } or ConditionDef.CountAtLeast
                 {
                     Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourAttackers }, Minimum: 1,
                 },
-            }))
-            return false;
+            })
+                return CanAttackAnOpponent(game, self);
+        }
+        return false;
+    }
 
+    private static bool CanAttackAnOpponent(GameContext game, Player self)
+    {
         var state = self.Game;
         var opponents = game.AllPlayers.Where(player => player != self && player.IsInGame
             && state?.AreOpponents(self.Id, player.Id) != false).ToArray();

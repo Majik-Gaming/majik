@@ -29,14 +29,15 @@ internal static class DamageShieldWorth
         ActivatedAbility activation) => For(game, shield, recipient, activation);
 
     // Each resolution adds another pool (CR 615.7). Count the whole cost of enough activations to save the creature.
-    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses, int lifeBudget)
+    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses, Permanent? saving)
     {
         const int mostForecastUses = 8;
         if (uses > mostForecastUses || activation.OnceEachTurn) return false;
         if (activation.Costs is [PayLifeCost life])
         {
+            if (saving is null) return false;
             var price = (long)uses * life.Amount;
-            return price < lifeBudget && LifePayment.CanPay(game.Self, (int)price)
+            return price <= SacrificeTradePolicy.Value(saving) && LifePayment.CanPay(game.Self, (int)price)
                 && !LifePayment.IsLethal(game.Self, (int)price);
         }
         if (activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets) return false;
@@ -121,11 +122,10 @@ internal static class DamageShieldWorth
         var damage = life + poison;
         var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
         var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1) - covered;
-        var worthSaved = SacrificeTradePolicy.Value(target) + 1;
-        return neededToSave > 0 && CanPrevent(neededToSave, worthSaved) ? worthSaved : 0;
+        return neededToSave > 0 && CanPrevent(neededToSave, target) ? SacrificeTradePolicy.Value(target) + 1 : 0;
 
-        bool CanPrevent(int needed, int lifeBudget = 0) => needed <= pool
-            || activation is not null && CanAffordRepeats(game, activation, 1 + (needed - 1) / pool, lifeBudget);
+        bool CanPrevent(int needed, Permanent? saving = null) => needed <= pool
+            || activation is not null && CanAffordRepeats(game, activation, 1 + (needed - 1) / pool, saving);
 
         void Add(Card source, int amount, bool combat)
         {

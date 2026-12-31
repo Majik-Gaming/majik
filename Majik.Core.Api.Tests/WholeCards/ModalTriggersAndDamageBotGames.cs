@@ -8,6 +8,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -67,6 +68,25 @@ public sealed class ModalTriggersAndDamageBotGames
 
         Assert.Equal(StepStateType.PostCombatMain, Assert.Single(castSteps));
         Assert.Equal(2, draws.Count(draw => draw.Player == you));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void RaidTimingDoesNotAllocateWhenConsideringOtherCards(int otherCreatures)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = game.Place(you, "Drossclaw", ZoneType.Hand);
+        for (var index = 0; index < otherCreatures; index++) game.Place(you, "Grizzly Bears");
+        var policy = new WaitForRaid();
+        var question = new CastHoldQuestion(game.Context(you), you, card, alternative: null);
+
+        Assert.False(policy.Holds(ref question));
+        AllocationMeasurement.MeasureBytes(() => { _ = policy.Holds(ref question); })
+            .AtMost(0, "a card without Raid skips the combat scan");
     }
 
     private static async Task Play(string name, bool desktopFirst, int seats)

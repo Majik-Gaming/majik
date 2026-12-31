@@ -485,6 +485,7 @@ tap.activated	Larder Zombie	[["Memnite","Memnite"],["Memnite"],"Battlefield",fal
 tap.activated	Llanowar Behemoth	[[],null,"Battlefield",false,410]
 tap.activated	Lodestone Myr	[[],null,"Battlefield",false,420]
 tap.activated	Master Apothecary	[[],null,"Battlefield",false,425]
+tap.activated	Meria, Scholar of Antiquity	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,427]
 tap.activated	Mothdust Changeling	[[],null,"Battlefield",false,430]
 tap.activated	Myr Turbine	[["Alpha Myr","Alpha Myr","Alpha Myr","Alpha Myr","Alpha Myr"],["Alpha Myr","Alpha Myr","Alpha Myr","Alpha Myr"],"Battlefield",false,190]
 tap.activated	Network Terminal	[["Memnite","Wastes"],["Wastes"],"Battlefield",false,200]
