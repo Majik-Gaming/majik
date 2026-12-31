@@ -18,14 +18,16 @@ public sealed class ReadCachesGuardTests
             .Where(IsGenerationCache).OrderBy(field => field.Name, StringComparer.Ordinal).ToArray();
         Assert.NotEmpty(fields);
 
-        foreach (var field in fields)
-        {
-            var marker = Mark(field);
+        var marked = fields.Select(field => (Field: field, Marker: Mark(field))).ToArray();
+        foreach (var (field, marker) in marked)
             field.SetValue(service, marker);
-            using (service.IsolateReadCaches())
+
+        using (service.IsolateReadCaches())
+            foreach (var (field, marker) in marked)
                 Assert.False(Equals(marker, field.GetValue(service)), $"The projection can see {field.Name}.");
+
+        foreach (var (field, marker) in marked)
             Assert.True(Equals(marker, field.GetValue(service)), $"The projection did not restore {field.Name}.");
-        }
     }
 
     private static bool IsGenerationCache(FieldInfo field)
@@ -35,9 +37,13 @@ public sealed class ReadCachesGuardTests
 
         if (TupleNames(field).Any(IsGenerationName)) return true;
         if (GenerationField(field.FieldType) is not null) return true;
-        return typeof(System.Collections.IDictionary).IsAssignableFrom(field.FieldType)
-            && field.FieldType.GenericTypeArguments is [_, var value] && GenerationField(value) is not null;
+        return DictionaryContract(field.FieldType)?.GenericTypeArguments is [_, var value] && GenerationField(value) is not null;
     }
+
+    private static Type? DictionaryContract(Type type) =>
+        type.GetInterfaces().Prepend(type).FirstOrDefault(candidate => candidate.IsGenericType
+            && (candidate.GetGenericTypeDefinition() == typeof(IDictionary<,>)
+                || candidate.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)));
 
     private static bool IsGenerationName(string? name) => name is "Generation" or "gen";
 
@@ -51,7 +57,10 @@ public sealed class ReadCachesGuardTests
     private static object Mark(FieldInfo field)
     {
         if (field.FieldType == typeof(long)) return MarkerGeneration;
-        var marker = Activator.CreateInstance(field.FieldType, nonPublic: true)!;
+        var markerType = field.FieldType;
+        if (markerType.IsInterface && DictionaryContract(markerType) is { } contract)
+            markerType = typeof(Dictionary<,>).MakeGenericType(contract.GenericTypeArguments);
+        var marker = Activator.CreateInstance(markerType, nonPublic: true)!;
         var tupleIndex = TupleNames(field).ToList().FindIndex(IsGenerationName);
         var generationSlot = field.FieldType.GetField($"Item{tupleIndex + 1}") ?? GenerationField(field.FieldType);
         // Dictionaries are marked by their own reference, so replacing contents in place cannot pass.
