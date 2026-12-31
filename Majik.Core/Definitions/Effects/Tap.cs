@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Definitions;
 
@@ -15,6 +16,14 @@ public abstract partial record EffectDef
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
         internal override BotIntent Intent => BotIntent.Removal;
+
+        internal override bool HasInstructionValue => Who is Affected.AttachedHost;
+
+        internal override AttachedHostActionWorth.Action? HostAction =>
+            HasInstructionValue ? AttachedHostActionWorth.Action.Tap : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Tap, givesUp) : 0;
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: true, LeavesTapped: true);
 

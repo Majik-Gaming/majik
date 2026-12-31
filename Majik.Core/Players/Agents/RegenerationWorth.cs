@@ -10,6 +10,12 @@ namespace Majik.Core.Players.Agents;
 
 internal static class RegenerationWorth
 {
+    internal static int ForSource(GameContext game, Affected who, ICard source, Func<Permanent, bool>? givesUp)
+    {
+        var permanent = who.FromSource(source);
+        return permanent is not null && givesUp?.Invoke(permanent) != true ? For(game, permanent) : 0;
+    }
+
     internal static int For(GameContext game, Permanent permanent)
     {
         if (permanent.Controller != game.Self || !permanent.IsPresentOnBattlefield || permanent.HasRegenerationShield
@@ -31,6 +37,7 @@ internal static class RegenerationWorth
 
             bool Hits(Affected who) =>
                 who is Affected.ThisObject && entry is ActivatedAbility ability && ability.Source == permanent
+                || who is Affected.AttachedHost && entry is ActivatedAbility attached && Affected.AttachedHost.Of(attached) == permanent
                 || who is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(permanent)
                 || who is Affected.Each each && each.IncludesFor(entry, permanent);
         }

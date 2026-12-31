@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cooped Up	hash	ca2206185f662e88	
+Cooped Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Cooped Up	1	family:enchant-creature(creature)	Enchant creature
+Cooped Up	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Cooped Up	3	family:simple-activation(exile-host;{2}{W}: Exile enchanted creature.)	{2}{W}: Exile enchanted creature.

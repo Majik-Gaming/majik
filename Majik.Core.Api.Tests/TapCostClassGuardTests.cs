@@ -304,6 +304,9 @@ public sealed class TapCostClassGuardTests
             {
                 var t = Table(card.Name, board, card.Zone, card.ArtifactTarget);
                 var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
+                if (source.HasSubtype(CardSubtype.Aura))
+                    using (t.Facade.Game.EnterScope())
+                        source.AttachTo((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears"));
                 var ids = TapAbilitiesFor(source.Abilities.OfType<ActivatedAbility>(), card.Name, card.PrintedLine)
                     .Select(a => a.Id).ToHashSet();
                 if (card.CreatureDied)

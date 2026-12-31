@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThrullRetainer", "name": "Thrull Retainer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this Aura"}],
+        "effect": {"$type": "Regenerate", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

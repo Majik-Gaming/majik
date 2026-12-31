@@ -11,6 +11,8 @@ public abstract partial record Affected
     /// affected.</summary>
     public sealed record ThisObject(string? PrintedReference = null) : Affected
     {
+        internal override Cards.Permanent? FromSource(Cards.ICard source) => source as Cards.Permanent;
+
         internal override Referent AsAntecedent => Referent.Source;
 
         /// <summary>The same source object with the standard creature reference for rendered labels (CR 201.5).</summary>

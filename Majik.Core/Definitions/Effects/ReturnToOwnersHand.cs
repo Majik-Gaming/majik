@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -32,6 +34,13 @@ public abstract partial record EffectDef
         internal override Affected.Each? Removes => Who as Affected.Each;
 
         internal override BotIntent Intent => BotIntent.Bounce;
+        internal override bool HasInstructionValue => Who is Affected.AttachedHost || ReturnHostRow.IncludesAura(Who);
+
+        internal override AttachedHostActionWorth.Action? HostAction =>
+            HasInstructionValue ? AttachedHostActionWorth.Action.Return : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Return, givesUp) : 0;
 
         internal override (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [{ Min: > 0, Filter: Targeting.ZoneSelector aimed } spec]

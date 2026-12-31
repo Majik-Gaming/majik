@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Disappear", "name": "Disappear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "Or", "operands": ["IsTheAttachedHost", {"$type": "Not", "a": "NotTheSource"}]}
+        }}}
+      }
+    ]
+  }]}
+}

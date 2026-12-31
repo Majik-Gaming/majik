@@ -23,7 +23,7 @@ internal sealed class RegenerationRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => false;
 
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.Regenerate { Who: var who }
-        && (who is Affected.Target { Distributive: false, JoinedSource: null } or Affected.ThisObject
+        && (who is Affected.Target { Distributive: false, JoinedSource: null } or Affected.ThisObject or Affected.AttachedHost
             || who is Affected.Each { Distributive: true, SourceReference: null, ManaValue: null } each
                 && each.Filter == ControlledCreatures);
 
@@ -36,12 +36,20 @@ internal sealed class RegenerationRow : TriggerInstructionRow
     internal override bool AcceptsHost(InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         host != InstructionHost.Spell || targets.Count == 0 || targets[0].Description is "target creature" or "target permanent";
 
+    internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
+        effect is EffectDef.Regenerate { Who: Affected.AttachedHost } ? host == InstructionHost.Activation : AcceptsHost(host, targets);
+
     internal override int? TargetSlot(EffectDef effect) =>
         effect is EffectDef.Regenerate { Who: Affected.Target target } ? target.Slot : null;
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.Regenerate { Who: Affected.ThisObject self } ? Changes(self) : TriggerOffer.None;
+        effect is EffectDef.Regenerate { Who: Affected.AttachedHost } ? TriggerOffer.Host
+        : effect is EffectDef.Regenerate { Who: Affected.ThisObject self } ? Changes(self) : TriggerOffer.None;
 
-    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
-        session.Read<EffectDef.Regenerate>(NodeKind.Effect, phrase with { Text = SliceInfo.Sentence(phrase.Text) });
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
+    {
+        var effect = session.Read<EffectDef.Regenerate>(NodeKind.Effect, phrase with { Text = SliceInfo.Sentence(phrase.Text) });
+        return effect is { Who: Affected.AttachedHost attached } && !AffectedAttachedFamily.Offers(phrase.Card, attached.Attachment)
+            ? null : effect;
+    }
 }

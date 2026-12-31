@@ -113,16 +113,19 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
             && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx));
 
+        var attachmentCombatWindow = !sorceryWindow && !instantWindow && AttachedHostActionWorth.MayActInCombat(ctx);
+        var ownCombat = ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
+            or Majik.Core.StateMachine.StepStateType.DeclareBlockers;
+
+        var banWindow = !sorceryWindow && !instantWindow && !groupTapWindow && PermanentBanWorth.HasCombatWindow(ctx);
+
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
-        if (!sorceryWindow && !instantWindow && !groupTapWindow)
+        if (!sorceryWindow && !instantWindow && !groupTapWindow && !attachmentCombatWindow)
         {
-            if (PermanentBanWorth.HasCombatWindow(ctx)
-                && ProposeActivation(ctx, PickActivatedAbility(ctx, banOnly: true)) is { } use)
+            if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
-                ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
-                    or Majik.Core.StateMachine.StepStateType.DeclareBlockers
-                && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
+                ownCombat && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
                 && !BotLifePolicy.Refuses(trick, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer) ? trick : PriorityAction.Pass);
         }
 
@@ -149,7 +152,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 603.7: this activation has to resolve before the cast it is meant to copy.
-        if (!groupTapWindow && PickNextCastCopy(ctx) is { } setup)
+        if (!groupTapWindow && !attachmentCombatWindow && PickNextCastCopy(ctx) is { } setup)
         {
             var action = new PriorityAction.ActivateAbility(setup, []);
             if (!BotLifePolicy.Refuses(action, ctx.Self))
@@ -160,7 +163,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 2. Highest-priority affordable spell across hand+graveyard.
-        if (PickHighestPriorityCast(ctx, sorceryWindow, groupTapOnly: groupTapWindow) is { } castAction
+        if ((!attachmentCombatWindow || ownCombat || groupTapWindow)
+            && PickHighestPriorityCast(ctx, sorceryWindow, ownCombat: attachmentCombatWindow && ownCombat,
+                groupTapOnly: groupTapWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
             _aim = TargetChoice.CommittedAim(ctx, castAction, activation: false);
@@ -169,7 +174,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // 3. CR 602 activated-ability hook.
         return Task.FromResult<PriorityAction>(
-            ProposeActivation(ctx, PickActivatedAbility(ctx, groupTapWindow)) ?? PriorityAction.Pass);
+            ProposeActivation(ctx, PickActivatedAbility(ctx, groupTapWindow, attachmentCombatWindow, banWindow)) ?? PriorityAction.Pass);
     }
 
     private PriorityAction.ActivateAbility? ProposeActivation(GameContext ctx, IActivatedAbility? fired)
@@ -602,7 +607,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
+        bool banWindow = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -610,13 +616,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (!groupTapOnly && !banOnly
+        if (!groupTapWindow && !attachmentCombatWindow && !banWindow
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
-        if (banOnly) abilities = abilities.Where(PermanentBanWorth.BansThisTurn);
-        if (groupTapOnly)
-            abilities = abilities.Where(static a => PermanentBanWorth.BansThisTurn(a)
-                || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame } && GroupTapPolicy.IsGroup(frame.Effect));
+        // Between the main phases only the actions that this moment is for.
+        if (groupTapWindow || attachmentCombatWindow || banWindow)
+            abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
+                || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                    && (groupTapWindow && GroupTapPolicy.IsGroup(frame.Effect)
+                        || attachmentCombatWindow && AttachedHostActionWorth.IsCombatActivation(frame.Effect)));
         var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id) || _station.Allows(a, self)

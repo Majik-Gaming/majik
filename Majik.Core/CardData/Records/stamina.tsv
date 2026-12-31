@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stamina	hash	ae00a5131a242d25	
+Stamina	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Stamina	1	family:enchant-creature(creature)	Enchant creature
+Stamina	2	family:static-bonus(enchanted vigilance)	Enchanted creature has vigilance.
+Stamina	3	family:simple-activation(regenerate;Sacrifice this Aura: Regenerate enchanted creature.)	Sacrifice this Aura: Regenerate enchanted creature.

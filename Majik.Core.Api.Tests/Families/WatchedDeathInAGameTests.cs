@@ -58,6 +58,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public Task CaughtInTheBrightsReadsItsVehicleAttack() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";When a Vehicle you control attacks^ exile enchanted creature."));
+
+    [Fact]
     public Task AnExploreFiringDistinguishesYourCreatureFromAnOpponents() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
             Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));

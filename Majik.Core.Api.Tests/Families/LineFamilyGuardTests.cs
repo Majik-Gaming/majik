@@ -371,6 +371,18 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
         DestroyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
+    [InlineData("Grizzly Bears", "{G}: Regenerate enchanted creature.")]
+    [InlineData("Cooped Up", "{2}{W}: Exile equipped creature.")]
+    [InlineData("Carapace", "Sacrifice this Aura: Regenerate enchanted creature with flying.")]
+    [InlineData("Cooped Up", "{2}{W}: Exile enchanted creature with flying.")]
+    [InlineData("Second Wind", "{T}: Tap enchanted creature with flying.")]
+    [InlineData("Second Wind", "{T}: Untap enchanted creature with flying.")]
+    [InlineData("Phantom Wings", "Sacrifice this Aura: Return enchanted creature to its owner's hand tapped.")]
+    [InlineData("Shattered Ego", "{3}{U}{U}: Put enchanted creature into its owner's library third or fourth from the top.")]
+    public void TheHostRowsRequireAnAttachmentAndTheWholeInstruction(string card, string line) =>
+        new SimpleActivationFamily().ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
+
+    [Theory]
     [InlineData("Counterspell", "Counter target spell.")]
     [InlineData("Negate", "Counter target noncreature spell.")]
     [InlineData("Essence Scatter", "Counter target creature spell.")]

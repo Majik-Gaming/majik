@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gaea's Embrace	hash	4e43b47f8a589f74	
+Gaea's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment — Aura
+Gaea's Embrace	1	family:enchant-creature(creature)	Enchant creature
+Gaea's Embrace	2	family:static-bonus(enchanted +3/+3 trample)	Enchanted creature gets +3/+3 and has trample.
+Gaea's Embrace	3	family:simple-activation(regenerate;{G}: Regenerate enchanted creature.)	{G}: Regenerate enchanted creature.
