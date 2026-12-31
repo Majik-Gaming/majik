@@ -24,6 +24,8 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             DamageShieldWorth.For(game, this, candidate);
 
+        internal override double ModeWorth(ModeJudge.View view) => view.DamageShield(this);
+
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players == DamagedPlayers.You ? DamageShieldWorth.For(game, this, game.Self)
             : Players == DamagedPlayers.Each ? DamageShieldWorth.For(game, this, game.Self)

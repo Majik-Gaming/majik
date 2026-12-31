@@ -62,15 +62,31 @@ internal static class DamageShieldWorth
         var life = 0;
         var poison = 0;
         var deathtouchDamage = 0;
-        if (!shield.CombatOnly)
-            foreach (var entry in game.Stack.TargetableOnStack())
+        var covered = 0;
+        var spare = 0;
+        var spareCombat = 0;
+        // Bottom to top. A waiting shield resolves before the damage below it and before combat damage,
+        // and after the damage above it.
+        foreach (var entry in game.Stack.TargetableOnStack().Select(StackEntry.Unwrap).OfType<IStackObject>())
+        {
+            if (DamageSourceScope.SourceOf(entry) is not Card source
+                || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
+            if (!shield.CombatOnly)
+                Add(source, ComingFrom(effect, entry, source, recipient), combat: false);
+            foreach (var waiting in ShieldsIn(effect).Where(waiting => WaitsForRecipient(entry, recipient, waiting)))
             {
-                if (DamageSourceScope.SourceOf(StackEntry.Unwrap(entry)) is not Card source
-                    || ChosenSourceShieldWorth.EffectOf(StackEntry.Unwrap(entry), game) is not { } effect) continue;
-                if (effect == shield && WaitsForRecipient(entry, recipient, shield)) return 0;
-                var value = ComingFrom(effect, StackEntry.Unwrap(entry), source, recipient);
-                Add(source, value, combat: false);
+                var points = Points(waiting.Amount, entry, source);
+                if (waiting.CombatOnly)
+                {
+                    spareCombat += points;
+                    continue;
+                }
+                var used = Math.Min(points, life + poison - covered);
+                covered += used;
+                spare += points - used;
             }
+        }
+        var beforeCombat = life + poison;
 
         if (game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
         {
@@ -82,22 +98,24 @@ internal static class DamageShieldWorth
                 if (combat.IsUnblocked(attacker) && ReferenceEquals(combat.DefenderOf(attacker), recipient))
                     Add(attacker, attacker.CombatDamagePower(), combat: true);
         }
+        covered += Math.Min(spare + spareCombat, life + poison - beforeCombat);
 
         if (recipient is Player you)
         {
             var poisonNeeded = poison > 0 ? poison + you.PoisonCounters - Player.LethalPoisonCounters + 1 : 0;
             var lifeNeeded = life > 0 ? life - you.LifeTotal + 1 : 0;
-            var needed = Math.Max(0, poisonNeeded) + Math.Max(0, lifeNeeded);
-            return !CanPrevent(needed) ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison);
+            var lethal = Math.Max(0, poisonNeeded) + Math.Max(0, lifeNeeded);
+            var needed = Math.Max(0, lethal - covered);
+            return !CanPrevent(needed) ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison - covered);
         }
         if (recipient is not Permanent target) return 0;
 
         // For a creature, value the shield when it changes survival. If one point of a deathtouch hit gets
         // through, there is still lethal damage. Other permanents lose loyalty or defense for every point.
-        if (!target.IsEffectivelyCreature()) return Math.Min(pool, life + poison);
+        if (!target.IsEffectivelyCreature()) return Math.Min(pool, life + poison - covered);
         var damage = life + poison;
         var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
-        var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1);
+        var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1) - covered;
         return neededToSave > 0 && CanPrevent(neededToSave) ? SacrificeTradePolicy.Value(target) + 1 : 0;
 
         bool CanPrevent(int needed) => needed <= pool
@@ -115,10 +133,19 @@ internal static class DamageShieldWorth
         }
     }
 
+    private static IEnumerable<EffectDef.PreventDamage> ShieldsIn(EffectDef effect) =>
+        (effect is EffectDef.Sequence sequence ? sequence.Steps : (IEnumerable<EffectDef>)[effect]).OfType<EffectDef.PreventDamage>();
+
     private static bool WaitsForRecipient(IStackObject entry, object recipient, EffectDef.PreventDamage shield) =>
         shield.Recipient is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(recipient)
+        || shield.Recipient is Affected.Each each && recipient is Permanent permanent && each.IncludesFor(entry, permanent)
         || shield.Players == DamagedPlayers.You && entry.Controller == recipient
-        || shield.Recipient is Affected.ThisObject && DamageSourceScope.SourceOf(StackEntry.Unwrap(entry)) == recipient;
+        || shield.Players == DamagedPlayers.Each && recipient is Player
+        || shield.Recipient is Affected.ThisObject && DamageSourceScope.SourceOf(entry) == recipient;
+
+    private static int Points(QuantityDef amount, IStackObject entry, Card source) =>
+        amount is QuantityDef.X && entry is Spell spell ? spell.ChosenX ?? 0
+            : AmountForecast.For(amount, entry.Controller, entry is Spell ? source : null, source as Permanent) ?? 0;
 
     private static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
     {
@@ -131,8 +158,7 @@ internal static class DamageShieldWorth
                 || damage.Players == DamagedPlayers.You && entry.Controller == player
                 || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(entry.Controller, player);
         if (!names) return 0;
-        return damage.Amount is QuantityDef.X && item is Spell spell ? spell.ChosenX ?? 0
-            : AmountForecast.For(damage.Amount, entry.Controller, item is Spell ? source : null, source as Permanent) ?? 0;
+        return Points(damage.Amount, entry, source);
     }
 
     private static int Loss(DamageIntent hit) => hit.Target switch

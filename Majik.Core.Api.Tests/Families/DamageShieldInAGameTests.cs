@@ -166,6 +166,44 @@ public sealed class DamageShieldInAGameTests
         Assert.Equal(0, shield.RemainingPool);
     }
 
+    /// <summary>CR 615.7: the controller of the damaged creature divides the points, whoever made the shield.</summary>
+    [Fact]
+    public async Task TheDamagedCreaturesControllerIsAskedAndNotTheShieldsMaker()
+    {
+        var seat = new TestSeat();
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var damaged = game.Place(game.Carol!, new Creature("Wall", "", 0, 9));
+        var healer = (Permanent)game.Place(game.Alice, "Loxodon Anchorite");
+        healer.ClearSummoningSickness();
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(healer.Abilities.OfType<ActivatedAbility>()), damaged));
+        await game.ResolveAsync();
+        foreach (var player in game.Players.Where(player => player != game.Carol)) game.Script(player).QueueX(1);
+        game.Script(game.Carol!).QueueX(0);
+        var first = game.Place(game.Alice, "Grizzly Bears");
+        var second = game.Place(game.Bob, "Grizzly Bears");
+        using var scope = game.Game.EnterScope();
+
+        var amounts = await DamageFunnel.DealTogetherAsync([new(damaged, 2, first), new(damaged, 2, second)],
+            ResolutionContext.For(game.Alice, null, game.Context(), null));
+
+        Assert.Equal([2, 0], amounts.Select(hit => hit.Amount));
+    }
+
+    [Fact]
+    public void AShieldAgainstCombatDamageIgnoresOtherDamage()
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Hill Giant");
+        var shield = new FiniteDamageShield(game.Bob, 2, combatOnly: true);
+        game.Services.Replacements.Register(shield);
+        using var scope = game.Game.EnterScope();
+
+        Assert.Equal(3, DamageFunnel.Deal(game.Bob, 3, source));
+        Assert.Equal(2, shield.RemainingPool);
+        Assert.Equal(1, DamageFunnel.Deal(game.Bob, 3, source, combat: true));
+        Assert.Equal(0, shield.RemainingPool);
+    }
+
     [Fact]
     public async Task PreviewAndUnpreventableDamageLeaveTheShieldAvailable()
     {

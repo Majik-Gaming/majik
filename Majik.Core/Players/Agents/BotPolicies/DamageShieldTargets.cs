@@ -8,7 +8,10 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
-        var (effect, _) = TargetEffect.PlayerInstruction(game, request);
+        var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
+        // The shield may be one step of several ("Prevent ... Draw a card").
+        if (effect is EffectDef.Instructions joined)
+            effect = joined.Steps.FirstOrDefault(step => step is EffectDef.PreventDamage && step.JoinedTargetSlot == slot);
         if (effect is not EffectDef.PreventDamage shield || request.MaxTargets != 1) return null;
 
         object? best = null;

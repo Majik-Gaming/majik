@@ -167,4 +167,81 @@ public sealed class FiniteDamageShieldBotTests
         Assert.Equal(3, game.Alice.LifeTotal);
         if (creature is not null) Assert.Equal(ZoneType.Battlefield, creature.Zone);
     }
+
+    /// <summary>A shield that waits on the stack protects already (CR 615.7), so no second price is paid for it.
+    /// Damage put on the stack above it comes first and needs another.</summary>
+    [Theory]
+    [InlineData("Troubled Healer", true, false)]
+    [InlineData("Troubled Healer", true, true)]
+    [InlineData("Troubled Healer", false, false)]
+    [InlineData("Troubled Healer", false, true)]
+    [InlineData("Combat Medic", true, false)]
+    [InlineData("Combat Medic", true, true)]
+    [InlineData("Combat Medic", false, false)]
+    [InlineData("Combat Medic", false, true)]
+    public async Task TheBotCountsAShieldThatWaitsOnTheStack(string name, bool atCreature, bool client)
+    {
+        var seat = new TestSeat(Deck: ["Plains", "Mountain"]);
+        using var game = new TestGame(seat with { Life = 1 }, seat, seat, dave: seat, seed: 1);
+        var bot = client
+            ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        game.Place(game.Alice, name);
+        var lands = Enumerable.Range(0, 5).Select(_ => (Permanent)game.Place(game.Alice, "Plains")).ToList();
+        lands.ForEach(land => land.Tap());
+        var creature = (Creature)game.Place(game.Alice, "Hill Giant");
+        creature.MarkDamage(creature.Toughness - 1);
+        object recipient = atCreature ? creature : game.Alice;
+        game.SetTurn(game.Bob, turn: 8);
+        if (name == "Combat Medic") game.AddMana(game.Alice, "WWWWWWWW");
+        game.SetAgent(game.Alice, bot);
+
+        for (var pings = 1; pings <= 2; pings++)
+        {
+            var pinger = (Permanent)game.Place(game.Bob, "Prodigal Sorcerer");
+            pinger.ClearSummoningSickness();
+            Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(pinger.Abilities.OfType<ActivatedAbility>()), recipient));
+            var response = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+            Assert.IsType<PriorityAction.ActivateAbility>(response);
+            Assert.True(await game.ActAsync(game.Alice, response));
+            Assert.Equal(PriorityAction.Pass, await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(1, game.Alice.LifeTotal);
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(name == "Troubled Healer" ? 3 : 5, lands.Count(land => land.IsPresentOnBattlefield));
+    }
+
+    /// <summary>The shield is one step of a draw spell, or one mode beside a life gain.</summary>
+    [Theory]
+    [InlineData("Bandage", "W")]
+    [InlineData("Withstand", "2W")]
+    [InlineData("Healing Salve", "W")]
+    [InlineData("Healing Leaves", "G")]
+    [InlineData("Abuna's Chant", "3W")]
+    [InlineData("Recuperate", "3W")]
+    public async Task TheBotSavesItsCreatureWithAJoinedOrModalShield(string name, string mana)
+    {
+        foreach (var client in new[] { false, true })
+        {
+            var seat = new TestSeat(Deck: ["Plains", "Mountain", "Plains"]);
+            using var game = new TestGame(seat, seat, seat, dave: seat, seed: 1);
+            var bot = client
+                ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+                : new HeuristicBotAgent();
+            game.Place(game.Alice, name, ZoneType.Hand);
+            var creature = (Creature)game.Place(game.Alice, "Hill Giant");
+            game.SetTurn(game.Bob, turn: 8);
+            game.AddMana(game.Alice, mana);
+            var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+            game.AddMana(game.Bob, "R");
+            Assert.True(await game.CastAsync(game.Bob, bolt, creature));
+            game.SetAgent(game.Alice, bot);
+            Assert.True(await game.ActAsync(game.Alice, await bot.ChoosePriorityActionAsync(game.Context(game.Alice))));
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Battlefield, creature.Zone);
+            Assert.Equal(game.Bob.LifeTotal, game.Alice.LifeTotal);
+        }
+    }
 }

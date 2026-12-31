@@ -338,6 +338,23 @@ public static class ModeJudge
                     : CardData.ContextOpponents.AreOpposed(self, owner) ? 1 : -1;
         }
 
+        /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
+        /// removal, the game above both. Nothing while no damage is on its way.</summary>
+        internal double DamageShield(EffectDef.PreventDamage shield)
+        {
+            if (shield.Recipient is Affected.Target target)
+                return (uint)target.Slot < (uint)pools.Count ? pools[target.Slot].Select(Saved).DefaultIfEmpty(0).Max() : 0;
+            return shield.Players is DamagedPlayers.You or DamagedPlayers.Each ? Saved(self) : 0;
+
+            double Saved(object recipient) => DamageShieldWorth.For(ctx, shield, recipient) switch
+            {
+                <= 0 => 0,
+                >= SacrificeGain.Win => SacrificeGain.Win,
+                _ when recipient is Permanent creature && CurrentCharacteristics.IsCreature(creature) => BoardWorth(creature),
+                var points => points * (self.LifeTotal <= 8 ? 0.25 : 0.075),
+            };
+        }
+
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 

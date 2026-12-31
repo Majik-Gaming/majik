@@ -61,7 +61,9 @@ public sealed class FiniteDamageShield : IFiniteDamagePrevention, IEndOfTurnExpi
         var sourceName = (intent.Source as ICard)?.Name ?? "this source";
         var recipientName = (_recipient as ICard)?.Name ?? chooser.Name;
         var question = new ChooseNumber(chooser, new DecisionContext(DecisionReason.ReplacementOrder,
-            $"How much of the damage from {sourceName} to {recipientName} should the shield prevent?")
+            $"{sourceName} would deal {intent.Amount} damage to {recipientName}. How much of it should "
+            + $"{(Source is null ? "the shield" : $"the shield from {Source.Name}")} prevent? "
+            + $"It can still prevent {intent.AvailablePrevention(this)}.")
         {
             Source = Source,
             View = context.Game?.AsSeenBy(chooser),
