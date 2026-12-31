@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AvengingHunter", "name": "Avenging Hunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Dragon", "Ranger"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      }
+    ]
+  }]}
+}

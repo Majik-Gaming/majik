@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GoliathPaladin", "name": "Goliath Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Giant", "Knight"], "power": 3, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      }
+    ]
+  }]}
+}

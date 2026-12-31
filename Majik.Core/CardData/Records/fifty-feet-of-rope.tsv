@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fifty Feet of Rope	hash	ca259982c4f1ab2b	
+Fifty Feet of Rope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Fifty Feet of Rope	1	family:combat-restriction-this-turn(activated;Climb Over — {T};target Wall;can't block)	Climb Over — {T}: Target Wall can't block this turn.
+Fifty Feet of Rope	2	family:simple-activation(hold-untap-target;Tie Up — {3}%2C {T}: Target creature doesn't untap during its controller's next untap step.)	Tie Up — {3}, {T}: Target creature doesn't untap during its controller's next untap step.
+Fifty Feet of Rope	3	family:simple-activation(keyword-action;Rappel Down — {4}%2C {T}: Venture into the dungeon. Activate only as a sorcery.)	Rappel Down — {4}, {T}: Venture into the dungeon. Activate only as a sorcery.

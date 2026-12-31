@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FindThePath", "name": "Find the Path",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      },
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Land"}
+        ]},
+        "granted": {"outputs": ["{G}{G}"]}
+      }
+    ]
+  }]}
+}

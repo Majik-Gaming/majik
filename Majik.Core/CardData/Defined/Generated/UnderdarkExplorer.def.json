@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "UnderdarkExplorer", "name": "Underdark Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      }
+    ]
+  }]}
+}
