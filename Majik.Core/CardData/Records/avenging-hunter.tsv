@@ -1,0 +1,5 @@
+card	line	proved by	text
+Avenging Hunter	hash	3bb3b474edaf855e	
+Avenging Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dragon Ranger 5/4
+Avenging Hunter	1	family:combat-keyword(trample)	Trample
+Avenging Hunter	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.

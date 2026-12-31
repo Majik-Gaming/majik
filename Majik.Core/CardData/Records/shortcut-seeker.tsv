@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shortcut Seeker	hash	d510ec73e2e82cee	
+Shortcut Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Rogue 2/5
+Shortcut Seeker	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ venture into the dungeon.)	Whenever this creature deals combat damage to a player, venture into the dungeon.

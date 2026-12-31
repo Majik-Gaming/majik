@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fly	hash	d29e93b6e8891dc3	
+Fly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Fly	1	family:enchant-creature(creature)	Enchant creature
+Fly	2	family:static-grant(Enchanted creature;;flying;Whenever this creature deals combat damage to a player%2C venture into the dungeon.)	Enchanted creature has flying and "Whenever this creature deals combat damage to a player, venture into the dungeon."

@@ -28,7 +28,6 @@ Boromir, Warden of the Tower	ringBearerChooser	Legacy factory overload retained 
 Boseiju, Who Endures	opponentsResolver	Legacy factory overload retained until #4631.
 Burglar Rat	opponentAgent	Legacy factory overload retained until #4631.
 Cabal Therapist	targetResolver	Legacy factory overload retained until #4631.
-Cackling Prowler	turnStateResolver	Legacy factory overload retained until #4631.
 Cavern of Souls	typeChooser	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	anyTargetResolver	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	targetCreatureResolver	Legacy factory overload retained until #4631.

@@ -8,7 +8,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record ConditionDef
 {
     /// <summary>CR 110.2, 608.2c. The turn remembers the controller of each land as it entered.</summary>
-    internal sealed record LandEnteredUnderYourControl : ConditionDef
+    public sealed record LandEnteredUnderYourControl : ConditionDef
     {
         internal override bool AsksOnlyPlayers => true;
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goliath Paladin	hash	865151ff9352a00e	
+Goliath Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Giant Knight 3/6
+Goliath Paladin	1	family:combat-keyword(vigilance)	Vigilance
+Goliath Paladin	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.

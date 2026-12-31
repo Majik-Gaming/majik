@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ReaperFromTheAbyss", "name": "Reaper from the Abyss",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target non-Demon creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Demon"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }],
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        },
+        "word": "Morbid"
+      }
+    ]
+  }]}
+}

@@ -18,7 +18,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.ReturnFromGraveyard
-        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource };
+        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource };
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
@@ -33,12 +33,18 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     // Only a self-death supplies the graveyard arrival (CR 400.7e).
     // The artifact's older line family still owns its existing records.
-    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource }
-        || trigger is TriggerDef.DiesSelf { PrintedReference: not ArtifactEntryDestroyPermanentFamily.ThisArtifact };
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
+    {
+        if (effect is not EffectDef.ReturnFromGraveyard returned) return true;
+        if (returned.Who is Affected.GraveyardSource)
+            return TriggerProduct.EventOf(trigger)?.ZoneFor(effect) == ZoneType.Graveyard;
+
+        return returned.Who is not Affected.DepartedSource
+            || trigger is TriggerDef.DiesSelf { PrintedReference: not ArtifactEntryDestroyPermanentFamily.ThisArtifact };
+    }
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource }
+        effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
             ? effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, MayReturn: false } && targets.Count == 0
             : targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
@@ -53,9 +59,13 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     // The joined return keeps its own choice (CR 608.2d). A lone return uses the frame's optional prompt.
     private const string May = "you may ";
+    private const string ReturnSource = "return this card from your graveyard to your hand";
 
     internal override bool Joins(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
         { MayReturn: true, To: ReturnTo.Hand, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } };
+
+    internal static EffectDef? ReadSource(string words) =>
+        words == ReturnSource ? new EffectDef.ReturnFromGraveyard(new Affected.GraveyardSource(), new ReturnTo.Hand()) : null;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
@@ -63,8 +73,11 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
             ? back with { MayReturn = true } : null;
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.ReturnFromGraveyard { MayReturn: true } back
-            ? May + renderer.Render(NodeKind.Effect, back with { MayReturn = false }) : null;
+        effect is EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource, To: ReturnTo.Hand, MayReturn: false }
+            ? ReturnSource
+            : effect is EffectDef.ReturnFromGraveyard { MayReturn: true } back
+                ? May + renderer.Render(NodeKind.Effect, back with { MayReturn = false })
+                : null;
 
     // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
     internal override bool MayBeOptional(EffectDef effect) =>

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ZombieOgre", "name": "Zombie Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Ogre"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "KeywordAction", "action": "Venture"},
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "CreatureDeaths"}, "minimum": 1}
+    }]
+  }]}
+}

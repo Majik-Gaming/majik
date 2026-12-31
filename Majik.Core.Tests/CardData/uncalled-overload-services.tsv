@@ -78,9 +78,6 @@ Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
 Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
 Cabal Therapist	TriggerManager	Factory:owner/name/args	-	-
-Cackling Prowler	ReplacementBus	Factory:owner/name/args	-	-
-Cackling Prowler	TriggerManager	Factory:owner/name/args	-	-
-Cackling Prowler	TurnState	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
 Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
