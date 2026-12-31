@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Elite Infantry	hash	a297b33424f58963	
+Goblin Elite Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Goblin Elite Infantry	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets -1/-1 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets -1/-1 until end of turn.

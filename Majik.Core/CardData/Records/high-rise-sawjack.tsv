@@ -1,0 +1,5 @@
+card	line	proved by	text
+High-Rise Sawjack	hash	64975b3b8f42483b	
+High-Rise Sawjack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Citizen 2/3
+High-Rise Sawjack	1	family:combat-keyword(reach)	Reach
+High-Rise Sawjack	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +2/+0 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.

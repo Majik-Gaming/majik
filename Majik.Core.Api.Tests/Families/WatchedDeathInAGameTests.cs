@@ -357,6 +357,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return DeclaredAttackReadingGame.Play(game, declared, watchedLine, source, sourceLeaves, doubled);
         }
+        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.BlockChange)
+            return BlockChangePrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))
@@ -875,6 +877,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     game.Services.Triggers.AddAbilitySuppression(card, ability => ability is TriggeredAbility
                         { Source: ICard { Name: var name }, KeywordName: "Exalted" } && name == card);
                     await DeclaredAttackReadingGame.Play(game, declared, line, at.Put(card));
+                    continue;
+                }
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.When is TriggerDef.BlockChange)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await BlockChangePrintedGame.PlayCard(game, at, card, line);
                     continue;
                 }
                 if (WatchedAttachmentPrintedGame.Knows(line))

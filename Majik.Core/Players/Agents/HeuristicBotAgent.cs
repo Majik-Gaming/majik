@@ -1265,9 +1265,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var blockDamage = BlockHit(blocker, atk);
-        attackDamage = StandingDamageForecast.Combat(atk, blocker, blocker, attackDamage);
-        var blockerToughness = BlockKeywordForecast.BlockerToughness(blocker, atk);
+        var duel = BlockKeywordForecast.ForPair(atk, blocker);
+        var blockDamage = duel.BlockDamage(blocker);
+        var blockerToughness = duel.BlockToughness(blocker);
+        attackDamage = duel.AttackDamage(atk, attackDamage);
+        toughness += duel.Attacker.Toughness;
         var atkKillsBlocker = blockerToughness <= 0
             || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
@@ -1282,7 +1284,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        if (request.Check(plan) is not null) plan = request.Repair(plan);
+        return Task.FromResult(BlockChangeValue.Choose(ctx, request, plan));
     }
 
     internal static BlockPlan ProposeBlocks(GameContext ctx, IReadOnlyList<Permanent> attackersAll,
@@ -1335,8 +1338,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 .Where(b => BlockHit(b, atk) > 0 && CombatAbilities.HasDeathtouch(b))
                 .Where(b => wantsItDead && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || (projected is null ? BlockKeywordForecast.BlockerToughness(b, atk)
-                        > StandingDamageForecast.Combat(atk, b, b, atk.CombatDamagePower()) : Survives(b))))
+                    || Survives(b)))
                 .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
@@ -1471,10 +1473,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// damage step. (Indestructible short-circuits this.)</summary>
     private static bool CanSurvive(Permanent blocker, Permanent attacker, bool attackerFirstStrike)
     {
-        var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        var toughness = duel.BlockToughness(blocker);
         if (toughness <= 0) return false;
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return true;
-        var attackDamage = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
+        var attackDamage = duel.AttackDamage(attacker);
         var deathtouch = attackDamage > 0 && CombatAbilities.HasDeathtouch(attacker);
         var atkLethal = deathtouch || attackDamage >= toughness;
         if (attackerFirstStrike
@@ -1496,6 +1499,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(attacker)) return false;
 
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
         var atkFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(attacker)
                               || Majik.Core.Combat.CombatAbilities.HasDoubleStrike(attacker);
         var blockerFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(blocker)
@@ -1503,14 +1507,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (atkFirstStrike && !blockerFirstStrike)
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
-            var hit = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
-            var atkDealsLethal = attackerDeathtouch && hit > 0 || hit >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
+            var attackDamage = duel.AttackDamage(attacker);
+            var atkDealsLethal = attackDamage > 0 && (attackerDeathtouch || CombatAbilities.HasDeathtouch(attacker))
+                || attackDamage >= duel.BlockToughness(blocker);
             if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
         }
 
-        var blockDamage = BlockHit(blocker, attacker);
+        var blockDamage = duel.BlockDamage(blocker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= attacker.GetEffectiveToughness());
+            || blockDamage >= attacker.GetEffectiveToughness() + duel.Attacker.Toughness);
     }
 
     private static int BlockHit(Permanent blocker, Permanent attacker) =>
@@ -1534,14 +1539,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Greedy: take smallest blockers whose combined damage ≥ attacker
         // toughness.
         var picked = new List<Permanent>();
+        var printedChanges = BlockKeywordForecast.HasPrintedChanges(atk);
         var combinedDamage = 0;
         foreach (var b in pool)
         {
             picked.Add(b);
-            combinedDamage += BlockHit(b, atk);
-            if (picked.Count >= minSize && combinedDamage >= (long)atk.GetEffectiveToughness()
-                    + BlockKeywordForecast.RampageBonus(atk, picked.Count))
-                return picked;
+            if (!printedChanges) combinedDamage += BlockKeywordForecast.BlockerDamage(b, atk);
+            if (picked.Count < minSize) continue;
+            var kills = printedChanges ? BlockKeywordForecast.GangKills(atk, picked)
+                : combinedDamage >= (long)atk.GetEffectiveToughness() + BlockKeywordForecast.RampageBonus(atk, picked.Count);
+            if (kills) return picked;
         }
         return null;
     }

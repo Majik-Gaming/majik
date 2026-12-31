@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GeneralMarhaultElsdragon", "name": "General Marhault Elsdragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "You"
+      },
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CreaturesBlockingIt", "fromEvent": true},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt", "who": "TriggeringPermanent",
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 3},
+          "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 3},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      }
+    }]
+  }]}
+}

@@ -59,7 +59,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
-            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head) ? null
+            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)
+            || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head) ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
     internal override IReadOnlyList<string> Words =>
@@ -77,6 +78,18 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
             return TurnChangeWords.Of(words).Watch(AttachedAttackEventGame.NamedCreature(source));
         if (at is ActionCompletedEventGame completed)
             return TurnChangeWords.Of(words).Watch(completed.Subject(game));
+        if (at is BlockChangeEventGame)
+        {
+            var read = TurnChangeWords.Of(words);
+            var named = BlockChangeEventGame.NamedCreatures(game, source, head);
+            var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Select(creature => (Expected: named.Contains(creature), Check: read.Watch(creature))).ToArray();
+            return times =>
+            {
+                if (times != 0) Assert.Equal(times, named.Count);
+                foreach (var (expected, check) in board) check(expected && times != 0 ? 1 : 0);
+            };
+        }
         if (at is not ObjectAttackEventGame) return Watch(game, you, source, words);
         var change = TurnChangeWords.Of(words);
         var checks = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())

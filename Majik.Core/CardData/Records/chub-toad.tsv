@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chub Toad	hash	1cf925b8665b359a	
+Chub Toad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog 1/1
+Chub Toad	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets +2/+2 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.

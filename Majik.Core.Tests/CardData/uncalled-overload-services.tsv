@@ -231,7 +231,6 @@ Hydroelectric Specimen	Stack	FrontFactory:owner/name/args	AzoriusLotusBelcher	-
 Hydroid Krasis	TriggerManager	Factory:owner/name/args	-	-
 Ice-Fang Coatl	ContinuousEffectsService	Factory:owner/name/args	SultaiMidrange	-
 Ice-Fang Coatl	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
-Ichorclaw Myr	TriggerManager	Factory:owner/name/args	-	-
 Imperial Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Inferno Titan	TriggerManager	Factory:owner/name/args	-	-
 Ingot Chewer	TriggerManager	Factory:owner/name/args	-	-

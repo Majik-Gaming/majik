@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pygmy Troll	hash	dfbbad0ee89e0701	
+Pygmy Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Troll 1/1
+Pygmy Troll	1	family:triggered(watched-event;Whenever ~ becomes blocked by a creature^ ~ gets +1/+1 until end of turn.)	Whenever this creature becomes blocked by a creature, this creature gets +1/+1 until end of turn.
+Pygmy Troll	2	family:regenerate-self({G})	{G}: Regenerate this creature.

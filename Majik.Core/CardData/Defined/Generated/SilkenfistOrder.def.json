@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilkenfistOrder", "name": "Silkenfist Order",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "it"}}
+    }]
+  }]}
+}

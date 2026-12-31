@@ -167,16 +167,14 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.ReturnNoun => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
                 .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {value} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
-            Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+            Rule.Source => ScopedSourceReference(literal, value),
             Rule.CounterPlacementSource => value.Length == 0
                 && CardAt(literal)?.OracleText?.Contains("blight ", StringComparison.OrdinalIgnoreCase) == true
-                || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+                || ScopedSourceReference(literal, value),
             // A printed pronoun can refer back to the damage source named by its cost or trigger (CR 201.5).
-            Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" or "he" or "she" || SourceReference(literal, value)
-                || TokenSelfReference(literal, value) || BearerReference(literal, value),
-            Rule.ExileDurationSource => value is SelfReference.Mark or "it"
-                || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
-            Rule.ThisObject => value is "it" or "he" or "she" or "they" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+            Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" or "he" or "she" || ScopedSourceReference(literal, value),
+            Rule.ExileDurationSource => value is SelfReference.Mark or "it" || ScopedSourceReference(literal, value),
+            Rule.ThisObject => value is "it" or "he" or "she" or "they" || ScopedSourceReference(literal, value),
             // "It" or "that [permanent type]": the words that name the permanent the event is about.
             Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)
                 && PermanentNoun.Parse(value["that ".Length..]) is not null,
@@ -235,35 +233,70 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     internal static bool IsGrantedBearerReference(string value) =>
         value.ToLowerInvariant() is "this creature" or "this land" or "this artifact" or "this permanent";
 
-    private static bool BearerReference(LiteralExpressionSyntax literal, string value) =>
-        IsGrantedBearerReference(value) && literal.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
+    private bool ScopedSourceReference(LiteralExpressionSyntax literal, string value) =>
+        TokenSelfReference(literal, value) || (BearerReference(literal, value) ?? SourceReference(literal, value));
+
+    private static bool? BearerReference(LiteralExpressionSyntax literal, string value)
+    {
+        if (!IsGrantedBearerReference(value)) return null;
+        var grant = literal.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault(call =>
             call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ContinuousEffectDef.Of) } of
             && NamesType(of.Expression, typeof(ContinuousEffectDef))
-            && call.ArgumentList.Arguments is [var affected, ..]
-            && SelectsBearer(affected.Expression, value)
+            && call.ArgumentList.Arguments.Count > 0
             && literal.Ancestors().OfType<InvocationExpressionSyntax>().TakeWhile(inner => inner != call).Any(inner =>
                 inner.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(AbilityChange.Add) } add
                 && NamesType(add.Expression, typeof(AbilityChange))));
+        return grant is null ? null : SelectsBearer(grant, value);
+    }
 
-    private static bool SelectsBearer(ExpressionSyntax affected, string value) => affected switch
+    private static bool? SelectsBearer(InvocationExpressionSyntax grant, string value) => grant.ArgumentList.Arguments[0].Expression switch
     {
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.AttachedTo) } attached =>
             NamesType(attached.Expression, typeof(Selector))
             && (value.Equals("this creature", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)),
+                || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)) ? true : null,
         InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax selector } call
             when NamesType(selector.Expression, typeof(Selector)) => selector.Name.Identifier.ValueText switch
             {
-                nameof(Selector.Permanents) => true,
+                nameof(Selector.Permanents) => value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)
+                    || call.ArgumentList.Arguments is [{ Expression: var group }]
+                    && (RequiresBearerType(group, value["this ".Length..]) || AddsBearerType(grant, value["this ".Length..])),
                 nameof(Selector.AttachedToMatching) => call.ArgumentList.Arguments is
                     [{ Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax filter,
                         ArgumentList.Arguments: [{ Expression: MemberAccessExpressionSyntax type }] } }]
                     && NamesType(filter.Expression, typeof(ObjectFilter)) && filter.Name.Identifier.ValueText == nameof(ObjectFilter.Is)
                     && NamesType(type.Expression, typeof(CardType))
                     && (value.Equals($"this {type.Name.Identifier.ValueText}", StringComparison.OrdinalIgnoreCase)
-                        || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)),
-                _ => false,
+                        || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)) ? true : null,
+                _ => null,
             },
+        _ => null,
+    };
+
+    // CR 613.1d, 613.1f: the same effect can add a type before it grants the ability.
+    private static bool AddsBearerType(InvocationExpressionSyntax grant, string type) =>
+        grant.ArgumentList.Arguments.Skip(1).Any(part => part.Expression is ObjectCreationExpressionSyntax
+            { Type: var layer, ArgumentList.Arguments: [{ Expression: InvocationExpressionSyntax
+                { Expression: MemberAccessExpressionSyntax add, ArgumentList.Arguments: [var types, ..] } }] }
+            && NamesType(layer, typeof(LayerPart.Type)) && NamesType(add.Expression, typeof(TypeChange))
+            && add.Name.Identifier.ValueText == nameof(TypeChange.Add)
+            && (types.NameColon is null || types.NameColon.Name.Identifier.ValueText == "types")
+            && types.Expression is CollectionExpressionSyntax collection && collection.Elements.OfType<ExpressionElementSyntax>().Any(
+                element => element.Expression is MemberAccessExpressionSyntax member && NamesType(member.Expression, typeof(CardType))
+                    && type.Equals(member.Name.Identifier.ValueText, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool RequiresBearerType(ExpressionSyntax filter, string type) => filter switch
+    {
+        ParenthesizedExpressionSyntax parens => RequiresBearerType(parens.Expression, type),
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.BitwiseAndExpression) =>
+            RequiresBearerType(binary.Left, type) || RequiresBearerType(binary.Right, type),
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.BitwiseOrExpression) =>
+            RequiresBearerType(binary.Left, type) && RequiresBearerType(binary.Right, type),
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax test,
+            ArgumentList.Arguments: [{ Expression: MemberAccessExpressionSyntax cardType }] } =>
+            NamesType(test.Expression, typeof(ObjectFilter)) && test.Name.Identifier.ValueText == nameof(ObjectFilter.Is)
+            && NamesType(cardType.Expression, typeof(CardType))
+            && type.Equals(cardType.Name.Identifier.ValueText, StringComparison.OrdinalIgnoreCase),
         _ => false,
     };
 

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CarnageGladiator", "name": "Carnage Gladiator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{R}", "types": ["Creature"], "subtypes": ["Skeleton", "Warrior"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatCreaturesController", "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}{R}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

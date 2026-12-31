@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contaminated Bond	hash	f8ce951a9d5f64b7	
+Contaminated Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Contaminated Bond	1	family:enchant-creature(creature)	Enchant creature
+Contaminated Bond	2	family:triggered(watched-event;Whenever enchanted creature attacks or blocks^ its controller loses 3 life.)	Whenever enchanted creature attacks or blocks, its controller loses 3 life.

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LeeryFogbeast", "name": "Leery Fogbeast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+    }]
+  }]}
+}

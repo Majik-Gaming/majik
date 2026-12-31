@@ -1,0 +1,5 @@
+card	line	proved by	text
+Somberwald Alpha	hash	57d690159d86ce4f	
+Somberwald Alpha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Wolf 3/2
+Somberwald Alpha	1	family:triggered(watched-event;Whenever a creature you control becomes blocked^ it gets +1/+1 until end of turn.)	Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn.
+Somberwald Alpha	2	family:pump-activation(target;{1}{G}: Target creature you control gains trample until end of turn.)	{1}{G}: Target creature you control gains trample until end of turn.

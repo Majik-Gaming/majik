@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silkenfist Order	hash	16aab923fff35321	
+Silkenfist Order	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Kor Soldier 3/5
+Silkenfist Order	1	family:triggered(watched-event;Whenever ~ becomes blocked^ untap it.)	Whenever this creature becomes blocked, untap it.

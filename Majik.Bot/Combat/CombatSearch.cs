@@ -489,7 +489,8 @@ internal static class CombatSearch
         var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
         var standing = StandingDamageForecast.Active(defender);
-        List<BlockerDeclaration>? projectedBlocks = standing || memo.Combat is not null ? [] : null;
+        var printedChanges = attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
+        List<BlockerDeclaration>? projectedBlocks = standing || printedChanges || memo.Combat is not null ? [] : null;
 
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -501,10 +502,12 @@ internal static class CombatSearch
             var toughness = boosted?[att].Toughness ?? att.GetEffectiveToughness();
             Func<Permanent, int> outgoing = standing ? Outgoing : static b => b.CombatDamagePower();
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > Incoming(b))
+            var blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges || standing
+                ? Survives(b) : b.GetEffectiveToughness() > damage))
                                .OrderByDescending(outgoing).FirstOrDefault();
             if (blocker == null)
-                blocker = avail.Where(b => memo.CanBlock(b, att) && outgoing(b) >= toughness)
+                blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges || standing
+                    ? Kills(b) : b.CombatDamagePower() >= toughness))
                                .OrderByDescending(outgoing).FirstOrDefault();
             if (blocker == null)
             {
@@ -524,8 +527,19 @@ internal static class CombatSearch
             if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
             if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
 
-            int Incoming(Permanent b) => standing ? StandingDamageForecast.Combat(att, b, b, damage) : damage;
-            int Outgoing(Permanent b) => StandingDamageForecast.Combat(att, b, att, b.CombatDamagePower());
+            bool Survives(Permanent candidate)
+            {
+                var duel = BlockKeywordForecast.ForPair(att, candidate);
+                return duel.BlockToughness(candidate) > duel.AttackDamage(att, damage);
+            }
+
+            bool Kills(Permanent candidate)
+            {
+                var duel = BlockKeywordForecast.ForPair(att, candidate);
+                return duel.BlockDamage(candidate) >= toughness + duel.Attacker.Toughness;
+            }
+
+            int Outgoing(Permanent b) => BlockKeywordForecast.ForPair(att, b).BlockDamage(b);
         }
         return projectedBlocks is not null
             ? ProjectConditionalDamage(attackers, projectedBlocks, abilities, boosted, memo.Combat, defender)
@@ -557,7 +571,8 @@ internal static class CombatSearch
             IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
             StaticCombatPolicy.Projection? combat, Player defender)
     {
-        if (combat is not null || StandingDamageForecast.Active(defender))
+        if (combat is not null || StandingDamageForecast.Active(defender)
+            || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]))
         {
             var blocks = new List<BlockerDeclaration>();
             for (var i = 0; i < assignment.Length; i++)

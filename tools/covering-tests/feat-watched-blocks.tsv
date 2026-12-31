@@ -1,0 +1,5 @@
+Majik.Core/Combat/CombatState.BlockChange.cs	Majik.Core.Api.Tests	class	Families.BlockChangeInAGameTests	-	CR 509.3a-g and 802.4 block declarations at two and four seats
+Majik.Core/Definitions/Frames/TriggerDef.BlockChange.cs	Majik.Core.Api.Tests	class	Families.BlockChangeInAGameTests	-	Declared blockers, aggregate triggers and the unblocked attacker
+Majik.Core/CardText/Families/TriggeredRows/BlockChangeRow.cs	Majik.Core.Api.Tests	class	Families.BlockChangeInAGameTests	-	Printed block qualifications and effects
+Majik.Core/Players/Agents/BlockChangeValue.cs	Majik.Core.Api.Tests	class	Families.BlockChangeBotInAGameTests	-	Public damage and life loss change blocking decisions in both bots
+Majik.Core/Players/Agents/BlockWatchTargets.cs	Majik.Core.Api.Tests	class	Families.BlockChangeBotInAGameTests	-	Both bots cast the Aura on the affected opponent

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BerserkMurlodont", "name": "Berserk Murlodont",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardSubtype", "subtype": "Beast"}
+      },
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CreaturesBlockingIt", "fromEvent": true},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt", "who": "TriggeringPermanent",
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GloomSower", "name": "Gloom Sower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 8, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "HasCardType", "type": "Creature"},
+        "perPair": true
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "ThatCreaturesController", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

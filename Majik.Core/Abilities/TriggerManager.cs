@@ -42,6 +42,11 @@ public class TriggerManager
     private List<TriggeredAbility>? _combatForecastTriggers;
     private int _watchedCombatCount;
     private int _declarationForecastCount;
+    private int _blockChangeListeners;
+    private int _blockSizeListeners;
+
+    internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
+    internal bool HasBlockSizeListeners => _blockSizeListeners != 0;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
     internal bool HasDeclarationForecast => _declarationForecastCount != 0;
@@ -448,9 +453,11 @@ public class TriggerManager
     {
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
+        if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners++;
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
+            if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners++;
             if (trigger.Definition?.When.CombatForecast is { } rule)
             {
                 _watchedCombatCount++;
@@ -482,12 +489,16 @@ public class TriggerManager
     {
         if (_abilities.Remove(ability))
         {
+            if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners--;
             _abilitiesDirty = true;
-            if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
-                && trigger.Definition?.When.CombatForecast is { } rule)
+            if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
             {
-                _watchedCombatCount--;
-                if (rule.ValuesDeclaration) _declarationForecastCount--;
+                if (trigger.Definition?.When.CombatForecast is { } rule)
+                {
+                    _watchedCombatCount--;
+                    if (rule.ValuesDeclaration) _declarationForecastCount--;
+                }
+                if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
@@ -1805,6 +1816,8 @@ public class TriggerManager
         _combatForecastTriggers?.Clear();
         _watchedCombatCount = 0;
         _declarationForecastCount = 0;
+        _blockChangeListeners = 0;
+        _blockSizeListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;

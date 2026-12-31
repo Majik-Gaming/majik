@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leery Fogbeast	hash	9ce1b87280fdd038	
+Leery Fogbeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Beast 4/2
+Leery Fogbeast	1	family:triggered(watched-event;Whenever ~ becomes blocked^ prevent all combat damage that would be dealt this turn.)	Whenever this creature becomes blocked, prevent all combat damage that would be dealt this turn.
