@@ -166,8 +166,7 @@ public sealed class Cr613TwoLayerEffectsInAGameTests
         hammer.AttachedTo.Should().NotBeNull();
         KeywordsOf(after!).Should().NotContain("Flying");
         after!.Power.Should().Be(10, "0 +10, and no +1/+1 for a creature without flying");
-        ExpectedFailure.Because(LayerIssues.ColossusHammerToughness, () =>
-            after.Toughness.Should().Be(12, "2 +10, and no +1/+1 for a creature without flying"));
+        after.Toughness.Should().Be(12, "2 +10, and no +1/+1 for a creature without flying");
     }
 
     /// <summary>Layers 4 and 6 of a static ability's effect, from a source that loses

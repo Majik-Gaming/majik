@@ -106,6 +106,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         nameof(AlternativeCastPriceFamily.ReadPrice), "words", Rule.PrintedPrice);
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
+    private static readonly Call[] RemoveKeyword = Methods(typeof(AbilityChange), nameof(AbilityChange.RemoveKeyword), "keyword", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
     private static readonly Call[] Named = Methods(typeof(ObjectFilter), nameof(ObjectFilter.Named), "name", Rule.PrintedFilterName);
     private static readonly Call[] TapChosenX = Methods(typeof(CostDef.TapPermanents), nameof(CostDef.TapPermanents.ChosenX), "noun", Rule.TapNoun);
@@ -279,6 +280,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(AlternativeCastPriceFamily.ReadPrice) when NamesType(member.Expression, typeof(AlternativeCastPriceFamily)) =>
                 Bind(PrintedPrice, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
+            nameof(AbilityChange.RemoveKeyword) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(RemoveKeyword, list, argument),
             nameof(CostDef.TapPermanents.ChosenX) when NamesType(member.Expression, typeof(CostDef.TapPermanents)) => Bind(TapChosenX, list, argument),
             nameof(ObjectFilter.HasKeyword) when NamesType(member.Expression, typeof(ObjectFilter)) => Bind(HasKeyword, list, argument),
             nameof(ObjectFilter.Named) when NamesType(member.Expression, typeof(ObjectFilter))

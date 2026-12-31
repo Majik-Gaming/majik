@@ -1,0 +1,6 @@
+card	line	proved by	text
+Noggle the Mind	hash	147b00dc0b3618f6	
+Noggle the Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Noggle the Mind	1	family:flash(this)	Flash
+Noggle the Mind	2	family:enchant-creature(creature)	Enchant creature
+Noggle the Mind	3	family:attached-layer-transformation(Enchanted creature loses all abilities and is a colorless Noggle with base power and toughness 1/1.)	Enchanted creature loses all abilities and is a colorless Noggle with base power and toughness 1/1.

@@ -23,12 +23,14 @@ internal static class StaticBearerGame
 {
     private static readonly EnchantCreatureFamily Enchant = new();
     private static readonly StaticBonusFamily Bonus = new();
+    private static readonly AttachedLayerTransformationFamily Transformation = new();
 
     internal static bool EnchantsNoncreature(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => Enchant.Read(card, line) is { Parameters: "permanent" or "artifact or creature" }
-            && PrintedLines.Of(card).Any(printed => Bonus.Read(card, printed) is { } reading
-                && StaticBonusFamily.Parse(reading.Parameters)?.AttachmentPrinted is not null));
+            && PrintedLines.Of(card).Any(printed => Transformation.Read(card, printed) is not null
+                || Bonus.Read(card, printed) is { } reading
+                    && StaticBonusFamily.Parse(reading.Parameters)?.AttachmentPrinted is not null));
 
     internal static async Task CastOnNoncreature(CardEntity row)
     {

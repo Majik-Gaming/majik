@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ichthyomorphosis	hash	f0f432d960ca8111	
+Ichthyomorphosis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Ichthyomorphosis	1	family:enchant-creature(creature)	Enchant creature
+Ichthyomorphosis	2	family:attached-layer-transformation(Enchanted creature loses all abilities and is a blue Fish with base power and toughness 0/1.)	Enchanted creature loses all abilities and is a blue Fish with base power and toughness 0/1.
