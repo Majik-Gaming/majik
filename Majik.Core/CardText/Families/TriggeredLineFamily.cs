@@ -525,7 +525,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         Name = linked,
         TypeLine = self?.StartsWith("this ", StringComparison.OrdinalIgnoreCase) == true
             ? Host(self).TypeLine : "Legendary Creature",
-        OracleText = "Kicker {1}",
+        OracleText = EmbeddedCardRepository.Shared.GetByName(linked)?.OracleText ?? "Kicker {1}",
     };
 
     /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are

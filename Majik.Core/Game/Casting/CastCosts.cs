@@ -40,7 +40,8 @@ internal static class CastCosts
         if (proposal.Alternative is FaceDownCastCost && proposal.Offered.Count != 0)
             return "A face-down spell has no printed additional costs to announce (CR 708.2).";
         if (announced.Count > 0 && (proposal.BeforeCast ?? (proposal.Card as Card)?.Ref) is { } before
-            && announced.Any(cost => cost is OptionalCastPayment payment && payment.Source != before))
+            && announced.Any(cost => cost is OptionalCastPayment payment && payment.Source != before
+                || cost is KickerPayment kicker && kicker.Source != before))
             return "The paid option names a previous object (CR 400.7).";
         if (!proposal.WithPriority && !proposal.WhileResolving) return null;
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
@@ -94,23 +95,39 @@ internal static class CastCosts
         // Each is announced once; splice once for each card spliced (CR 702.47a).
         var taken = new HashSet<object>(ReferenceEqualityComparer.Instance);
         HashSet<OffspringPayment>? offspringTaken = null;
+        var kickersTaken = 0;
         for (var i = 0; i < optional.Count; i++)
         {
             var proposed = optional[i];
             var own = proposed is SpliceOntoArcaneCost splice
                 ? SpliceOf(splice, card, caster)
                 : IsOptionalCostOf(proposed, card, caster, alternative, proposal.Definition) ? proposed : null;
-            if (own is null || (own is OffspringAdditionalCost offspring
-                ? !(offspringTaken ??= []).Add(offspring.Payment)
-                : !taken.Add(own is SpliceOntoArcaneCost s ? s.SplicedCard : own.GetType())))
+            var duplicate = own switch
+            {
+                null => true,
+                KickerPayment kicker => AlreadyTookKicker(kicker.Index),
+                KickerAdditionalCost or MultikickerAdditionalCost => AlreadyTookKicker(0),
+                OffspringAdditionalCost offspring => !(offspringTaken ??= []).Add(offspring.Payment),
+                SpliceOntoArcaneCost s => !taken.Add(s.SplicedCard),
+                _ => !taken.Add(own.GetType()),
+            };
+            if (duplicate)
             {
                 return $"Cannot cast {card.Name}: it has no additional cost \"{proposed.Description}\" to pay (CR 118.8, 601.2b).";
             }
-            optional[i] = own;
+            optional[i] = own!;
         }
 
         announced = [.. required, .. optional];
         return null;
+
+        bool AlreadyTookKicker(int index)
+        {
+            var bit = 1 << index;
+            var duplicate = (kickersTaken & bit) != 0;
+            kickersTaken |= bit;
+            return duplicate;
+        }
     }
 
     /// <summary>CR 702.34a / 702.138a / 702.180a — whether <paramref name="alternative"/>
@@ -249,6 +266,11 @@ internal static class CastCosts
             && (payment.Price.Kind == Definitions.OptionalPriceKind.Escalate
                 ? payment.Times < definition.MaxModes : payment.Times == 1),
         // CR 702.33a / 702.33c
+        KickerPayment kicker => card is Card kicked && alternative is not IFaceCastCost
+            && kicker.Source.CardId == kicked.Ref.CardId
+            && kicker.Index >= 0 && kicker.Index < kicked.PrintedKickers.Length
+            && kicked.PrintedKickers[kicker.Index] == kicker.Price
+            && kicker.Times > 0 && (kicker.Price.Repeatable || kicker.Times == 1),
         KickerAdditionalCost kicker => ReferenceEquals(kicker.Card, card)
             && kicker.KickerCost.Equals(PrintedCastCosts.Kicker(card)?.KickerCost),
         MultikickerAdditionalCost multikicker => ReferenceEquals(multikicker.Card, card)

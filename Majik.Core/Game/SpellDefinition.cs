@@ -62,7 +62,8 @@ public sealed record SpellDefinition(
         if (additional is not null)
             for (var i = 0; i < additional.Count; i++)
             {
-                if (additional[i] is KickerAdditionalCost) definition = AsAnnounced(wasKicked: true);
+                if (additional[i] is KickerAdditionalCost or KickerPayment or MultikickerAdditionalCost { Times: > 0 })
+                    definition = AsAnnounced(wasKicked: true);
                 if (additional[i] is OptionalCastPayment paid) payment = paid;
             }
         var count = payment?.Price.ModesToChoose(definition.Modes.Count, payment.Times)

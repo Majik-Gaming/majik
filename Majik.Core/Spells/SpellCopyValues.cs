@@ -117,11 +117,7 @@ internal sealed record SpellCopyValues(
         }
         // Legacy requests and bodies can read these paid decisions through the
         // source card. Give them the named spell's decisions (CR 707.10).
-        if (original.WasKicked)
-        {
-            card.SetWasKicked(true);
-            card.SetTimesKicked(original.TimesKicked);
-        }
+        if (original.WasKicked) card.SetKicks(original.Kicks);
         if (original.GiftRecipient is not null) card.SetHasGiftPromised(true);
         return card;
     }

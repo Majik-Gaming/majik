@@ -472,7 +472,8 @@ public static partial class CastJudge
     /// <summary>Whether the cast's optional kicker has a useful entry instruction in the visible position.</summary>
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
-        if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+        var kicks = KickerChoices.Of(additional);
+        if (kicks.Total == 0) return true;
         if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
@@ -485,7 +486,8 @@ public static partial class CastJudge
         foreach (var ability in card.Abilities)
         {
             if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
-                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked } frame } }) continue;
+                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
+                || !condition.Matches(kicks)) continue;
             hasKickedEntry = true;
             if (WorthKickedEntry(game, card, frame)) return true;
         }

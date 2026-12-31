@@ -168,10 +168,10 @@ public sealed class FrameBuildContext
     }
 
     // A copy effect on a permanent does not change the physical card's cast costs.
-    internal void PrintedKicker(ValueObjects.ManaCost cost)
+    internal void PrintedKicker(KickerDef cost)
     {
         RefuseInASection();
-        if (_host is null) _card.SetPrintedKickerCost(cost);
+        if (_host is null && FaceOrdinal == 0) _card.AddPrintedKicker(cost);
     }
 
     internal void PrintedDiscardCast(DiscardCastKind kind, ValueObjects.ManaCost price)
