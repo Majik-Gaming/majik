@@ -11,8 +11,10 @@ internal sealed class CombatHitPoisonRow : TriggerInstructionRow
 
     internal override string Id => "combat-hit-poison";
 
-    internal override bool Records(EffectDef effect) =>
-        effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter } && counter == CounterType.Poison;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
+    {
+        Who: Affected.TriggeringPlayer { Wording: EventPlayerWording.ThatPlayer }, Counter: var counter,
+    } && counter == CounterType.Poison;
 
     internal override bool Matches(EffectDef effect) => Records(effect);
 
