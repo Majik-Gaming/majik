@@ -98,13 +98,19 @@ public static class InstructionWorth
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
-            || !effect.HasInstructionValue && !SourceActionActivation.ReturnsForLife(effect, ability)
+            || !effect.HasInstructionValue && GroupDamageWorth.SweepIn(effect) is null
+                && GroupDamageWorth.AnnouncedShapeOf(effect) is null
+                && !SourceActionActivation.ReturnsForLife(effect, ability)
                 && (effect is not EffectDef.Instructions joined || !JoinedTargetWorth.Reads(joined))
             || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         if (SkipTurnWorth.WorthPumping(ability, game) is { } lethal)
             return lethal ? SacrificeGain.Win : 0;
-        if (GroupDamageWorth.ShapeOf(effect) is { } group)
+        if (GroupDamageWorth.SweepIn(effect) is var (group, _))
             return GroupDamageWorth.ForActivation(concrete, game, group);
+        if (GroupDamageWorth.AnnouncedShapeOf(effect) is { } swept)
+            return GroupDamageWorth.BestX(concrete, game, swept, game.SuggestedActivationX
+                ?? Game.Activating.ActivationTargetPreview.LargestX(concrete, game, game.Self.Game?.Services.Effects)
+                ?? 0).Value;
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
         // Mana spent on a bound or attached change before the bot's own main phase is missing for the spells of the turn.

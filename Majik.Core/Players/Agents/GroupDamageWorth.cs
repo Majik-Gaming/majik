@@ -25,12 +25,79 @@ internal static class GroupDamageWorth
         Recipient: Affected.Each, Players: DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.None,
     } damage ? damage : null;
 
+    /// <summary>The group damage of an effect, alone or as one of its sentences (CR 608.2c), and the slot of a
+    /// permanent an earlier sentence destroys, which the group no longer holds.</summary>
+    internal static (EffectDef.DealDamage Damage, int? DestroyedSlot)? SweepIn(EffectDef? effect)
+    {
+        if (ShapeOf(effect) is { } alone) return (alone, null);
+        if (effect is not EffectDef.Instructions { Steps: var steps }) return null;
+        int? destroyed = null;
+        foreach (var step in steps)
+        {
+            if (ShapeOf(step) is { } damage) return (damage, destroyed);
+            if (step is EffectDef.Destroy { Who: Affected.Target target }) destroyed = target.Slot;
+        }
+
+        return null;
+    }
+
+    /// <summary>A group dealt the X announced for an activation, or null.</summary>
+    internal static EffectDef.DealDamage? AnnouncedShapeOf(EffectDef? effect) => effect is EffectDef.DealDamage
+    {
+        Dealer: null, TrampleExcessToController: false, Recipient: Affected.Each, Players: DamagedPlayers.None,
+    } damage && damage.Amount == QuantityDef.AnnouncedX ? damage : null;
+
+    /// <summary>The smallest X up to <paramref name="largest"/> that trades best (CR 107.3a), and what it gains; both 0
+    /// when none gains. One walk: what each member needs to be destroyed is read once (CR 704.5g, 704.5i).</summary>
+    internal static (int X, int Value) BestX(ActivatedAbility ability, GameContext game, EffectDef.DealDamage damage,
+        int largest)
+    {
+        if (ability is not { Source: Permanent source, Definition: ActivatedAbilityDef frame }
+            || IsWaiting(game, source, frame)) return default;
+        var info = DamageSourceInfo.Of(source);
+        var lost = new List<(int Needs, int Value)>();
+        foreach (var permanent in ((Affected.Each)damage.Recipient!).Foreseen(ability, game))
+        {
+            if (SacrificeSituation.IsDoomed(permanent) || Protection.IsProtectedFrom(permanent, source)
+                || Needed(permanent, info.Deathtouch) is not { } needs || needs > largest) continue;
+            var worth = SacrificeTradePolicy.Value(permanent);
+            lost.Add((needs, permanent.Controller is { } controller
+                && ContextOpponents.AreOpposed(game.Self, controller) ? worth : -worth));
+        }
+
+        lost.Sort(static (left, right) => left.Needs.CompareTo(right.Needs));
+        var best = (X: 0, Value: 0);
+        var gained = 0;
+        for (var i = 0; i < lost.Count; i++)
+        {
+            gained += lost[i].Value;
+            if ((i + 1 == lost.Count || lost[i + 1].Needs != lost[i].Needs) && gained > best.Value)
+                best = (lost[i].Needs, gained);
+        }
+
+        return best;
+    }
+
+    // An activation of this one is still to resolve: what it takes is judged on the board after it.
+    private static bool IsWaiting(GameContext game, Permanent source, ActivatedAbilityDef frame) =>
+        game.Stack.GetAll().OfType<ActivatedAbility>().Any(waiting =>
+            waiting.SourceObject == source.Ref && waiting.Definition == frame);
+
+    // The least damage that takes the permanent, or null when none does (CR 702.12b). Damage of 0 is none (CR 120.8).
+    private static int? Needed(Permanent permanent, bool deathtouch)
+    {
+        int? needs = permanent.IsEffectivelyCreature() && !Combat.CombatAbilities.HasIndestructible(permanent)
+            ? deathtouch ? 1 : Math.Max(1, permanent.GetEffectiveToughness() - permanent.MarkedDamage)
+            : null;
+        if (permanent.GetEffectiveLoyalty() is not { } loyalty) return needs;
+        return Math.Min(needs ?? int.MaxValue, Math.Max(1, loyalty));
+    }
+
     internal static int ForActivation(ActivatedAbility ability, GameContext game, EffectDef.DealDamage damage,
         Func<Permanent, bool>? choosesSacrifice = null)
     {
         if (ability is not { Source: Permanent source, Definition: ActivatedAbilityDef frame }) return 0;
-        if (game.Stack.GetAll().OfType<ActivatedAbility>().Any(waiting =>
-            waiting.SourceObject == source.Ref && waiting.Definition == frame)) return 0;
+        if (IsWaiting(game, source, frame)) return 0;
 
         var sacrificesSource = frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf);
         var price = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
@@ -50,7 +117,9 @@ internal static class GroupDamageWorth
             price: 0, repeatPrice: null);
     }
 
-    internal static int ForCast(EffectDef.DealDamage damage, GameContext game, ICard source, bool enters = false)
+    /// <param name="destroyable">What a sentence before the damage may destroy: the best of them is counted as gone.</param>
+    internal static int ForCast(EffectDef.DealDamage damage, GameContext game, ICard source, bool enters = false,
+        IReadOnlyList<object>? destroyable = null)
     {
         var group = (Affected.Each)damage.Recipient!;
         var entrant = enters ? source as Permanent : null;
@@ -59,11 +128,13 @@ internal static class GroupDamageWorth
         if (entrant is not null && group.IncludesItsSource(entrant, game.Self))
             board = board.Append(entrant);
         var entryValue = entrant is null ? 0 : SacrificeTradePolicy.Value(entrant);
-        return For(damage, game, source, board, price: -entryValue, repeatPrice: null, entrant: entrant);
+        return For(damage, game, source, board, price: -entryValue, repeatPrice: null, entrant: entrant,
+            destroyable: destroyable);
     }
 
     private static int For(EffectDef.DealDamage damage, GameContext game, ICard source, IEnumerable<Permanent> board,
-        int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null)
+        int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null,
+        IReadOnlyList<object>? destroyable = null)
     {
         var you = game.Self;
         var amount = ((QuantityDef.Fixed)damage.Amount).Value;
@@ -139,7 +210,19 @@ internal static class GroupDamageWorth
                     value += opposes ? permanentValue : -permanentValue;
                 }
             }
-            return value;
+            return destroyable is { Count: > 0 } ? value + destroyable.Max(one => Destroying(one, times)) : value;
+        }
+
+        // What destroying this one first adds: its own value, less what the damage would have taken from it anyway
+        // (CR 608.2c, 702.12b).
+        int Destroying(object one, int times)
+        {
+            if (one is not Permanent permanent || Combat.CombatAbilities.HasIndestructible(permanent)) return 0;
+            var controller = permanent.Controller;
+            var sign = controller is not null && ContextOpponents.AreOpposed(you, controller) ? 1 : -1;
+            var worth = SacrificeTradePolicy.Value(permanent);
+            var felled = hits.TryGetValue(permanent, out var hit) && Fells(permanent, times * hit, info.Deathtouch);
+            return felled ? 0 : sign * worth;
         }
     }
 
