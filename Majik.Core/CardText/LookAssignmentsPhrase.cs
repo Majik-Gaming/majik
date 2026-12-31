@@ -26,7 +26,14 @@ internal static partial class LookAssignmentsPhrase
     [GeneratedRegex(@"^(?<kind>.+) card from among them(?<hand> and put it)? into your hand(?<rest>\. Put the rest .+| and the rest into your graveyard)$")]
     private static partial Regex Qualified();
 
-    internal static EffectDef.LookAssignments? Read(Phrase phrase)
+    internal static EffectDef.LookAssignments? Read(Phrase phrase) => ReadLegacy(phrase)
+        ?? (phrase.Text.Contains(" into your hand", StringComparison.Ordinal)
+            && (phrase.Text.StartsWith("look at the top ", StringComparison.OrdinalIgnoreCase)
+                || phrase.Text.StartsWith("reveal the top ", StringComparison.OrdinalIgnoreCase)
+                || phrase.Text.StartsWith("choose ", StringComparison.OrdinalIgnoreCase))
+            ? TopManyPhrase.Read(SliceInfo.Sentence(phrase.Text)) : null);
+
+    private static EffectDef.LookAssignments? ReadLegacy(Phrase phrase)
     {
         if (!phrase.Text.Contains(" into your hand", StringComparison.Ordinal)
             || !phrase.Text.StartsWith("look at ", StringComparison.OrdinalIgnoreCase)
@@ -89,7 +96,7 @@ internal static partial class LookAssignmentsPhrase
         };
     }
 
-    private static QuantityDef.Fixed? ReadNumber(string words) =>
+    internal static QuantityDef.Fixed? ReadNumber(string words) =>
         words == "one" ? new(1) : CardCount.Read(words + " cards", extended: true) is { } count ? new(count) : null;
 
     private static EffectDef.LookRemainder ReadRest(string words) => words switch
@@ -103,6 +110,7 @@ internal static partial class LookAssignmentsPhrase
 
     internal static string? Print(EffectDef.LookAssignments effect)
     {
+        if (effect.Take != EffectDef.TopTake.Numbered) return TopManyPhrase.Print(effect);
         var top = TopWords(effect.Count);
         if (top is null || effect.Domain && effect.Count is not QuantityDef.InView { Expression: Quantity.BasicLandTypesOf }) return null;
         var prefix = effect.Reveal ? "Reveal " : effect.Domain ? DomainLabel + "Look at " : "Look at ";
@@ -128,7 +136,7 @@ internal static partial class LookAssignmentsPhrase
         }
 
         if (effect.Reveal || where is null && effect.Remainder != Exile) return null;
-        var keep = effect.Keep.XMultiplier == 1 ? "X" : Number(effect.Keep.Printed);
+        var keep = effect.Keep?.XMultiplier == 1 ? "X" : Number(effect.Keep?.Printed);
         if (keep is null) return null;
         var reference = effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
             : effect.Wording.HasFlag(ThoseCards) ? " of those cards" : " of them";
@@ -137,7 +145,7 @@ internal static partial class LookAssignmentsPhrase
         return prefix + top + join + (effect.UpTo ? "up to " : "") + keep + reference + " into your hand" + tail;
     }
 
-    private static string? TopWords(QuantityDef count)
+    internal static string? TopWords(QuantityDef count)
     {
         if (Number(count.Printed) is { } number) return $"the top {number} cards of your library";
         if (count.XMultiplier == 1) return "the top X cards of your library";
@@ -151,6 +159,6 @@ internal static partial class LookAssignmentsPhrase
             ? $"the top X cards of your library, where X is {noun}" : null;
     }
 
-    private static string? Number(int? value) => value == 1 ? "one"
+    internal static string? Number(int? value) => value == 1 ? "one"
         : value is { } number ? CardCount.Words(number, extended: true)?[..^" cards".Length] : null;
 }

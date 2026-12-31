@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sylvan Messenger	hash	890d0bc9f142af70	
+Sylvan Messenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf 2/2
+Sylvan Messenger	1	family:combat-keyword(trample)	Trample
+Sylvan Messenger	2	family:triggered(watched-event;When ~ enters^ reveal the top four cards of your library. Put all Elf cards revealed this way into your hand and the rest on the bottom of your library in any order.)	When this creature enters, reveal the top four cards of your library. Put all Elf cards revealed this way into your hand and the rest on the bottom of your library in any order.

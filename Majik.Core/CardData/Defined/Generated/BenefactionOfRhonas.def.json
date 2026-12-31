@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BenefactionOfRhonas", "name": "Benefaction of Rhonas",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": 2, "remainder": "ToGraveyard",
+      "kinds": [{"$type": "Type", "value": "Creature"}, {"$type": "Type", "value": "Enchantment"}],
+      "reveal": true, "separateRemainder": true, "take": "Slots", "upTo": true
+    }}
+  }]}
+}

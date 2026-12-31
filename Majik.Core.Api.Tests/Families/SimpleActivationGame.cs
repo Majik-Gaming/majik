@@ -404,7 +404,7 @@ internal sealed partial class SimpleActivationGame
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
-    internal SimpleActivationGame(TestGame game, Player you, Permanent source, string line)
+    internal SimpleActivationGame(TestGame game, Player you, Permanent source, string line, int? announcedX = null)
     {
         (_game, _you, _source, _line, _printed) = (game, you, source, line, PrintedActivation.Of(line));
         // The returned object can also fire a printed departure ability, which has its own line game (CR 603.2).
@@ -416,12 +416,13 @@ internal sealed partial class SimpleActivationGame
                     To: DepartureEvent.Leaves or DepartureEvent.LeavesWithoutDying or DepartureEvent.ReturnsToHand,
                 },
             } && trigger.Source is Permanent watcher && watcher.Name == source.Name && watcher.Owner == source.Owner);
+        AnnouncedX = announcedX ?? (_printed.Removal?.Bound is null ? 3 : PrintedGroup.Value);
     }
 
     internal PrintedActivation Printed => _printed;
 
     // A group with a mana value takes another X, so that the board holds both sides of the bound.
-    private int AnnouncedX => _printed.Removal?.Bound is null ? 3 : PrintedGroup.Value;
+    private int AnnouncedX { get; }
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
@@ -551,11 +552,11 @@ internal sealed partial class SimpleActivationGame
                 _topOrder = new(_game, _you, instruction.Words);
                 _topOrder.Stock();
             }
-            if (TopTakeObserver.Reads(instruction.Words)) _topTake = new(_game, _you, instruction.Words);
+            if (TopTakeObserver.Reads(instruction.Words)) _topTake = new(_game, _you, instruction.Words, x: AnnouncedX);
             if (LookAssignmentsObserver.Reads(instruction.Words))
             {
                 LookAssignmentsObserver.Stock(_game, _you, instruction.Words);
-                _assignments = new(_game, _you, instruction.Words);
+                _assignments = new(_game, _you, instruction.Words, x: AnnouncedX);
             }
             if (instruction.CountedDamage is { } damage)
             {
@@ -1092,7 +1093,7 @@ internal sealed partial class SimpleActivationGame
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
-                    + (yours && _topTake is not null ? 1 : 0)
+                    + (yours ? _topTake?.KeptCount ?? 0 : 0)
                     + (yours ? _assignments?.KeptCount ?? 0 : 0)
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard

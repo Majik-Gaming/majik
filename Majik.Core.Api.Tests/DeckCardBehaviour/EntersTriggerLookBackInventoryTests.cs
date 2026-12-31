@@ -530,11 +530,14 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static string? LookWitness(string name, string line)
     {
+        if (!EntersSelf.IsMatch(SelfAsTilde(name, line))) return null;
         var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
-        return look >= 0 && EntersSelf.IsMatch(SelfAsTilde(name, line))
-            && TopTakeObserver.Match(line[(look + 2)..]) is { Success: true } instruction
-            ? TopTakeObserver.Witnesses(instruction.Value).FirstOrDefault()
-            : null;
+        if (look < 0) look = line.IndexOf(", reveal the top ", StringComparison.Ordinal);
+        if (look < 0) return null;
+        var words = line[(look + 2)..];
+        var instruction = TopTakeObserver.Match(words);
+        return (instruction.Success ? TopTakeObserver.Witnesses(instruction.Value).FirstOrDefault() : null)
+            ?? LookAssignmentsObserver.LibraryWitness(words);
     }
 
     [Theory]

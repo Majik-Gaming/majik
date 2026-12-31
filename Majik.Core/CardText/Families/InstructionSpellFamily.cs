@@ -106,7 +106,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     {
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
-        return false;
+        // These references name cards or a choice within this same printed paragraph (CR 608.2c).
+        return InstructionRows.MayRead(paragraph, InstructionHost.Spell)
+            && TopManyPhrase.Read(paragraph.TrimEnd('.')) is not null;
     }
 
     private static SpellInstructionRow? RowOf(SpellDef spell, out bool ambiguous)

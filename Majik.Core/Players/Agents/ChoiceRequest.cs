@@ -143,6 +143,9 @@ public sealed record ChoiceRequest(
     /// </summary>
     public IReadOnlyList<object>? HarmonizeAnswer { get; init; }
 
+    internal IReadOnlyList<ICard>? Shown { get; init; }
+    internal Majik.Core.Decisions.TopLibrarySlots? LibrarySlots { get; init; }
+
     internal IReadOnlyList<object>? AssistAnswer { get; init; }
     internal BotPolicies.CastPriceChoice? CastPrice { get; init; }
 

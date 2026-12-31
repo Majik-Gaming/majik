@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GlacialRevelation", "name": "Glacial Revelation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 6, "keep": null, "remainder": "ToGraveyard",
+      "kind": {"$type": "Both", "left": {"$type": "Supertype", "value": "Snow"}, "right": "PermanentCard"},
+      "reveal": true, "separateRemainder": true, "take": "Any", "upTo": true
+    }}
+  }]}
+}

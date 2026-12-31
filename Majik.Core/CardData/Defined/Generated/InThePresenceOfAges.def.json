@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InThePresenceOfAges", "name": "In the Presence of Ages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 2, "remainder": "ToGraveyard",
+      "kinds": [{"$type": "Type", "value": "Creature"}, {"$type": "Type", "value": "Land"}],
+      "reveal": true, "separateRemainder": true, "take": "Slots", "upTo": true
+    }}
+  }]}
+}

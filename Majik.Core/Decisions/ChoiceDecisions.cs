@@ -110,11 +110,18 @@ public sealed record ChooseOne<T>(Player For, DecisionContext Context, IReadOnly
 public sealed record ChooseSome<T>(Player For, DecisionContext Context, IReadOnlyList<T> Options, int Min, int Max)
     : Decision<IReadOnlyList<T>>(For, Context), IChoiceShaped
 {
+    /// <summary>Cards visible to the chooser, including ones outside the eligible options.</summary>
+    public IReadOnlyList<T>? Shown { get; init; }
+
+    internal TopLibrarySlots? LibrarySlots { get; init; }
+
     ChoiceRequest IChoiceShaped.AsRequest() => new(
         ChoiceKind.PickN, Context.Prompt, Min: AtLeast, Max: AtMost,
         Candidates: Pool.Cast<object>().ToList(), Intent: Context.Intent, Optional: AtLeast == 0)
     {
         Chooser = Context.Chooser ?? For,
+        Shown = Shown as IReadOnlyList<ICard>,
+        LibrarySlots = LibrarySlots,
     };
 
     object? IChoiceShaped.AnswerFrom(IReadOnlyList<object> chosen) => chosen.OfType<T>().ToList();
@@ -127,8 +134,11 @@ public sealed record ChooseSome<T>(Player For, DecisionContext Context, IReadOnl
     /// <summary>The most that may be chosen.</summary>
     public int AtMost => Math.Clamp(Max, AtLeast, Pool.Count);
 
-    public override DecisionCheck Check(IReadOnlyList<T> answer) =>
-        Selection.Check(answer, Pool, AtLeast, AtMost);
+    public override DecisionCheck Check(IReadOnlyList<T> answer)
+    {
+        var check = Selection.Check(answer, Pool, AtLeast, AtMost);
+        return check.IsLegal && LibrarySlots is { } slots ? slots.Check(answer) : check;
+    }
 
     /// <summary>The fewest allowed, the first options.</summary>
     public override IReadOnlyList<T> Fallback => Pool.Take(AtLeast).ToList();
@@ -414,6 +424,7 @@ public sealed record DeclarativeChoice(Player For, DecisionContext Context, Choi
         };
         var selection = Selection.Check(answer, pool, atLeast, Math.Max(atLeast, atMost));
         if (!selection.IsLegal) return selection;
+        if (Request.LibrarySlots is { } slots) return slots.Check(answer);
         if (Request.Legends is { } legends && !legends.Resolves(answer))
             return DecisionCheck.Illegal("Keep mutually compatible permanents and account for each permanent leaving.");
         if (Request.Tap?.Refusal(answer.OfType<Permanent>().ToList()) is { } refusal)

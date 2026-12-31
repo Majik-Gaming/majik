@@ -1,0 +1,4 @@
+card	line	proved by	text
+Living Phone	hash	1a9879140ee86830	
+Living Phone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Toy 2/1
+Living Phone	1	family:triggered(watched-event;When ~ dies^ look at the top five cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature dies, look at the top five cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PiecesOfThePuzzle", "name": "Pieces of the Puzzle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": 2, "remainder": "ToGraveyard",
+      "kind": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      },
+      "reveal": true, "take": "Capped"
+    }}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pictures of Spider-Man	hash	69a16a2395d26019	
+Pictures of Spider-Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact
+Pictures of Spider-Man	1	family:triggered(watched-event;When ~ enters^ look at the top five cards of your library. You may reveal up to two creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.)	When this artifact enters, look at the top five cards of your library. You may reveal up to two creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
+Pictures of Spider-Man	2	family:simple-activation(predefined-tokens;{1}%2C {T}%2C Sacrifice this artifact: Create a Treasure token.)	{1}, {T}, Sacrifice this artifact: Create a Treasure token.

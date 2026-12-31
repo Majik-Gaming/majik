@@ -198,7 +198,6 @@ Goblin Rabblemaster	TriggerManager	Factory:owner/name/args	-	effect:DefinedStati
 Goblin Rabblemaster	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goblin Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Goblin Recruiter	ZoneService	Factory:owner/name/args	-	-
-Goblin Ringleader	TriggerManager	Factory:owner/name/args	-	-
 Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-
@@ -579,7 +578,6 @@ The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-
-Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
 Tidebinder Mage	TriggerManager	Factory:owner/name/args	-	-
 Tidehollow Sculler	TriggerManager	Factory:owner/name/args	-	-
 Tinybones Joins Up	TriggerManager	Factory:owner/name/args	-	-
