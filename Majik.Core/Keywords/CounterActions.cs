@@ -54,14 +54,13 @@ internal static class CounterActions
             {
                 var question = $"Put {count} +1/+1 {(count == 1 ? "counter" : "counters")} on {card.Name}? "
                     + $"Choose No to create a {count}/{count} white Spirit.";
-                YesNo MakeQuestion() => new(player, resolution.ForObject(new DecisionContext(DecisionReason.May, question)
+                YesNo MakeQuestion() => new(player, resolution.ForObject(new CounterActionPolicy.EndureChoice(permanent, count, question)
                 {
                     View = resolution.Game?.AsSeenBy(player),
                     Source = card,
                     Intent = BotIntent.Buff,
                 }))
                 {
-                    Endure = new(permanent, count),
                     RebuildAfterDeparture = _ => TrackedObject.OnBattlefield(card, subject) is not null
                         && player.IsInGame && CountersService.CanPut(placement) ? MakeQuestion() : null,
                 };

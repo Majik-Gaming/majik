@@ -49,10 +49,6 @@ public static class PaymentOfferPolicy
         var onlyDiscards = discards > 0 && discards == offer.OtherCosts.Count;
         var hand = offer.Payer.Zones.Hand.Count;
 
-        if (offer.BlightIfUnpaid is int blight)
-            return !hasOther && CheapestBlight(offer.Payer, blight, cost: false, fallback: 0) > mana + 1
-                && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
-
         switch (offer.IfUnpaid)
         {
             case UnpaidConsequence.LoseGame:
@@ -71,6 +67,11 @@ public static class PaymentOfferPolicy
 
             case UnpaidConsequence.OpponentBenefits:
                 return !hasOther && mana <= 1;
+
+            case UnpaidConsequence.BlightCreature:
+                return !hasOther && offer.AtStake is int blight
+                    && CheapestBlight(offer.Payer, blight, cost: false, fallback: 0) > mana + 1
+                    && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
 
             case UnpaidConsequence.LoseLife:
                 if (offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } blightPrice]

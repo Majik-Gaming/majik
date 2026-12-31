@@ -35,6 +35,9 @@ public enum UnpaidConsequence
     /// <summary>"... loses N life unless they discard a card" (Painful
     /// Quandary): the payer loses <see cref="PaymentOffer.AtStake"/> life.</summary>
     LoseLife,
+
+    /// <summary>The payer blights the number of counters in <see cref="PaymentOffer.AtStake"/>.</summary>
+    BlightCreature,
 }
 
 /// <summary>
@@ -68,7 +71,6 @@ public sealed record PaymentOffer(
     BotIntent Intent)
 {
     internal EffectContext? SacrificeBenefit { get; init; }
-    internal int? BlightIfUnpaid { get; init; }
     internal ManaSpendContext Spend { get; init; }
 
     /// <summary>The typed instruction and public inputs of the conditional payment, when known (CR 118.12).</summary>
@@ -97,8 +99,7 @@ public sealed record PaymentOffer(
 
     internal static PaymentOffer BlightUnless(Player payer, ManaCost mana, int count, ICard? source,
         IReadOnlyList<ICost>? otherCosts) =>
-        Make(payer, mana, otherCosts, source, $"or blight {count}", UnpaidConsequence.ForgoBenefit, null, BotIntent.CostToDecline)
-            with { BlightIfUnpaid = count };
+        Make(payer, mana, otherCosts, source, $"or blight {count}", UnpaidConsequence.BlightCreature, count, BotIntent.CostToDecline);
 
     /// <summary>"Sacrifice ... unless you pay ..." (echo, Stasis, Gateway Plaza).</summary>
     public static PaymentOffer SacrificeUnless(Player payer, ManaCost mana, ICard permanent, ICard? source = null,

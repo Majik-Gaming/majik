@@ -221,6 +221,15 @@ public sealed class EntersTriggerLookBackInventoryTests
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
         // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.
         var triggers = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().ToArray() ?? [];
+        var entryEffects = triggers
+            .Where(frame => frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrAttacksSelf or TriggerDef.EntersOrDiesSelf)
+            .Select(frame => frame.Effect).ToArray();
+        var bolster = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Bolster });
+        var endure = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Endure });
+        var blightUnlessPaid = entryEffects.Any(effect => effect is EffectDef.MayPay
+            { Otherwise: EffectDef.KeywordAction { Action: KeywordActionKind.Blight } });
+        var needsCounterRecipient = bolster || blightUnlessPaid || entryEffects.Any(effect => effect is
+            EffectDef.MayPay { Price: CostDef.PutCounters { Blights: true } });
         var pumpsAndGrants = triggers.Any(frame => frame is
         {
             When: TriggerDef.EntersSelf,
@@ -265,6 +274,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         var attachesOnEntry = triggers.Any(AttachesOnEntry);
         string[] board = needsExtraTarget || attachesOnEntry ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        if (needsCounterRecipient) board = [.. board, "Llanowar Elves"];
         if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 700.8. Give a party-counting entry trigger all four roles with or without its source.
@@ -326,6 +336,11 @@ public sealed class EntersTriggerLookBackInventoryTests
                 },
             } && card.Name == name);
         t.KeepOpeningHands = witness is not null;
+        // CR 701.39, 701.63, 701.68. Compare the same recipient in both games.
+        // Enduring for a Spirit also leaves an observable result after the source has left.
+        if (needsCounterRecipient)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Llanowar Elves").InstanceId);
+        if (endure || blightUnlessPaid) t.YesNoAnswer = false;
         if (Regex.IsMatch(oracle, EntersSelf + @"(?: or dies)?, proliferate\.", EntersSelf.Options))
         {
             var recipient = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");

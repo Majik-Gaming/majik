@@ -2,7 +2,6 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Decisions;
 
@@ -32,7 +31,6 @@ public sealed record YesNo(Player For, DecisionContext Context) : Decision<bool>
     public string? AbilityKey { get; init; }
 
     internal bool ContinuesChoiceCircle { get; init; }
-    internal CounterActionPolicy.EndureChoice? Endure { get; init; }
 
     public override DecisionCheck Check(bool answer) => DecisionCheck.Legal;
 

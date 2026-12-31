@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 
@@ -20,7 +21,8 @@ internal static class CounterActionPolicy
             : options.MaxBy(BenefitsFromGrowth)!;
     }
 
-    internal sealed record EndureChoice(Permanent Permanent, int Count);
+    internal sealed record EndureChoice(Permanent Permanent, int Count, string Question)
+        : DecisionContext(DecisionReason.May, Question);
 
     internal static bool PutCounters(Player player, EndureChoice choice)
     {
