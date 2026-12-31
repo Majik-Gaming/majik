@@ -157,7 +157,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        OpponentCastTargetingYou,
+        OpponentCastTargetingYou, OpponentAttacks,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
         Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, Unmeasured,
@@ -253,7 +253,13 @@ public sealed class TriggeredMayInventoryTests
             && QualifiedLibrarySearchObserver.Reads(line[enchantedChoice.Length..])) return Drive.EnchantedHit;
         const string equippedChoice = "Whenever equipped creature attacks, you may ";
         if (line.StartsWith(equippedChoice, StringComparison.Ordinal)
-            && QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])) return Drive.EquippedAttack;
+            && (QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])
+                || line.AsSpan(equippedChoice.Length).StartsWith("sacrifice a Forest. If you do, ", StringComparison.Ordinal)))
+            return Drive.EquippedAttack;
+        if (comma >= 0 && line.AsSpan(comma + 2).SequenceEqual("you may draw a card.")
+            && line[..comma] is "Whenever a creature attacks you or a planeswalker you control"
+                or "Whenever a creature with flying attacks")
+            return Drive.OpponentAttacks;
         if (comma >= 0 && MillInstructionGame.Read(line[(comma + 2)..].TrimEnd('.')) is not null)
         {
             if (line.StartsWith(equippedChoice, StringComparison.Ordinal)) return Drive.EquippedAttack;
@@ -302,6 +308,8 @@ public sealed class TriggeredMayInventoryTests
             return Drive.EquippedHit;
         if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line.StartsWith("At the beginning of combat on your turn, you may sacrifice ", StringComparison.Ordinal))
+            return Drive.Battlefield;
+        if (line.StartsWith("At the beginning of your first main phase, you may blight ", StringComparison.Ordinal))
             return Drive.Battlefield;
         if (line.StartsWith("At the beginning of combat on your turn, you may pay ", StringComparison.Ordinal)
             && line.Contains(". If you do, support ", StringComparison.Ordinal)) return Drive.Battlefield;
@@ -493,6 +501,10 @@ public sealed class TriggeredMayInventoryTests
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
                 break;
+            case Drive.OpponentAttacks:
+                var flyer = t.In(t.Bob, ZoneType.Battlefield, "Ornithopter");
+                t.BobAttacks.Add((flyer.InstanceId, () => t.Alice.Id));
+                break;
             case Drive.EnchantedHit:
                 using (t.Facade.Game.EnterScope()) ((Permanent)card).AttachTo((Permanent)bears);
                 t.Attack.Add(bears.InstanceId);
@@ -570,6 +582,10 @@ public sealed class TriggeredMayInventoryTests
                 cast = true;
                 return LiveTable.Cast(spell);
             }, firstPlayerSlot: 1);
+        }
+        else if (drive == Drive.OpponentAttacks)
+        {
+            await t.RunAsync(_ => null, maxTurns: 1, firstPlayerSlot: 1);
         }
         else
             await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.SelfHit or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);

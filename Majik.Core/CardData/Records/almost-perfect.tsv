@@ -1,0 +1,5 @@
+card	line	proved by	text
+Almost Perfect	hash	6f8399649c8fea9c	
+Almost Perfect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Enchantment — Aura
+Almost Perfect	1	family:enchant-creature(creature)	Enchant creature
+Almost Perfect	2	family:attached-layer-transformation(Enchanted creature has base power and toughness 9/10 and has indestructible.)	Enchanted creature has base power and toughness 9/10 and has indestructible.

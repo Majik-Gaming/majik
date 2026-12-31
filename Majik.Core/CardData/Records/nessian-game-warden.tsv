@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nessian Game Warden	hash	6479f5346f827d0b	
+Nessian Game Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 4/5
+Nessian Game Warden	1	family:triggered(watched-event;When ~ enters^ look at the top X cards of your library^ where X is the number of Forests you control. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in any order.)	When this creature enters, look at the top X cards of your library, where X is the number of Forests you control. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

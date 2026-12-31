@@ -168,6 +168,9 @@ public sealed partial class CombatKeywordLinesInAGameTests
                     {
                         if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.GraveyardQuantity count) })
                             GraveyardCountArrangement.Enable(game, placed.Controller!, count.Condition);
+                        if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.WithCounters { Kind: { } kind, AtLeast: var minimum }) }
+                            && placed.Counters.Count(kind) < minimum)
+                            placed.Counters.Add(kind, minimum - placed.Counters.Count(kind));
                         if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.PowerCompared { AtLeast: true } power) }
                             && placed.GetEffectivePower() < power.Value)
                             placed.Counters.Add(CounterType.PlusOnePlusOne, power.Value - placed.GetEffectivePower());
@@ -202,6 +205,9 @@ public sealed partial class CombatKeywordLinesInAGameTests
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
             OtherLines.SilenceOwnEvents(game);
+            game.Services.Triggers.AddAbilitySuppression(subject, ability => ability is TriggeredAbility trigger
+                && trigger.Source == subject
+                && trigger.Definition is { When: TriggerDef.ObjectAttacks, Effect: EffectDef.DoesNotUntapNextStep { TapFirst: true } });
             if (subject.Definition?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
                     frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Venture or KeywordActionKind.TakeInitiative }) == true)
                 DungeonGameBoard.Arrange(game);

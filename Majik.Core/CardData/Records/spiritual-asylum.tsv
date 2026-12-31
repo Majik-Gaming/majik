@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spiritual Asylum	hash	0fd8b13e4e40ca5b	
+Spiritual Asylum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Spiritual Asylum	1	WatchedAttackCohortInAGameTests.SpiritualAsylumStopsGivingShroudWhenTheAttackerMakesItLeave, family:static-bonus(group-clause Creatures and lands you control have shroud.)	Creatures and lands you control have shroud.
+Spiritual Asylum	2	WatchedAttackCohortInAGameTests.SpiritualAsylumStopsGivingShroudWhenTheAttackerMakesItLeave, family:triggered(watched-event;When a creature you control attacks^ sacrifice ~.)	When a creature you control attacks, sacrifice this enchantment.

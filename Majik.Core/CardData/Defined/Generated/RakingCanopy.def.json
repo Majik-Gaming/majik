@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RakingCanopy", "name": "Raking Canopy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]},
+        "whose": "APlayer", "against": "You"
+      },
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "TriggeringPermanent", "printedReference": "it"},
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

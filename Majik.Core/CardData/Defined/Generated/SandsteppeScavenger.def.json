@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SandsteppeScavenger", "name": "Sandsteppe Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Dog", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 2}
+    }]
+  }]}
+}

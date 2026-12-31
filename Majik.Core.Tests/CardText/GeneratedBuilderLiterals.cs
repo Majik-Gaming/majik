@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, PrintedPrice, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords, PrintedClause, HostReference,
+        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords, PrintedClause, HostReference, CounterPlacementSource,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -45,7 +45,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
         Constructor(typeof(CostDef.ReturnPermanents), "noun", Rule.ReturnNoun),
-        Constructor(typeof(CostDef.PutCounters), nameof(CostDef.PutCounters.PrintedReference), Rule.Source),
+        Constructor(typeof(CostDef.PutCounters), nameof(CostDef.PutCounters.PrintedReference), Rule.CounterPlacementSource),
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(CostDef.ExileSelf), nameof(CostDef.ExileSelf.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
@@ -77,6 +77,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(ProtectionGrantDef), "text", Rule.ProtectionQualityText),
         Constructor(typeof(ProtectionDef), "text", Rule.ProtectionQualityText),
         Constructor(typeof(GraveyardCreatureKeywordGrantDef), nameof(GraveyardCreatureKeywordGrantDef.KeywordName), Rule.PlainKeyword),
+        Constructor(typeof(EffectDef.LoseKeyword), nameof(EffectDef.LoseKeyword.Keyword), Rule.PlainKeyword),
         Constructor(typeof(EffectDef.ShareKeywords), "families", Rule.KeywordFamilySequence),
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.Vote), nameof(EffectDef.Vote.Options), Rule.VoteSequence),
@@ -105,6 +106,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         nameof(AlternativeCastPriceFamily.ReadPrice), "words", Rule.PrintedPrice);
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
+    private static readonly Call[] RemoveKeyword = Methods(typeof(AbilityChange), nameof(AbilityChange.RemoveKeyword), "keyword", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
     private static readonly Call[] Named = Methods(typeof(ObjectFilter), nameof(ObjectFilter.Named), "name", Rule.PrintedFilterName);
     private static readonly Call[] TapChosenX = Methods(typeof(CostDef.TapPermanents), nameof(CostDef.TapPermanents.ChosenX), "noun", Rule.TapNoun);
@@ -165,6 +167,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {value} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+            Rule.CounterPlacementSource => value.Length == 0
+                && CardAt(literal)?.OracleText?.Contains("blight ", StringComparison.OrdinalIgnoreCase) == true
+                || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // A printed pronoun can refer back to the damage source named by its cost or trigger (CR 201.5).
             Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" or "he" or "she" || SourceReference(literal, value)
                 || TokenSelfReference(literal, value),
@@ -275,6 +280,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(AlternativeCastPriceFamily.ReadPrice) when NamesType(member.Expression, typeof(AlternativeCastPriceFamily)) =>
                 Bind(PrintedPrice, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
+            nameof(AbilityChange.RemoveKeyword) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(RemoveKeyword, list, argument),
             nameof(CostDef.TapPermanents.ChosenX) when NamesType(member.Expression, typeof(CostDef.TapPermanents)) => Bind(TapChosenX, list, argument),
             nameof(ObjectFilter.HasKeyword) when NamesType(member.Expression, typeof(ObjectFilter)) => Bind(HasKeyword, list, argument),
             nameof(ObjectFilter.Named) when NamesType(member.Expression, typeof(ObjectFilter))

@@ -16,7 +16,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ArchitectsOfWillFactory"/> (Alara Reborn).
+/// Unit tests for the generated card (Alara Reborn).
 ///
 /// Covers:
 /// - Identity ({2}{U}{B} Artifact Creature — Human Wizard 3/3).

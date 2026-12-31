@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dusyut Earthcarver	hash	fc364c914eb58bef	
+Dusyut Earthcarver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Elephant Druid 4/4
+Dusyut Earthcarver	1	family:combat-keyword(reach)	Reach
+Dusyut Earthcarver	2	family:triggered(watched-event;When ~ enters^ it endures 3.)	When this creature enters, it endures 3.

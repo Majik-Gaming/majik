@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KinTreeNurturer", "name": "Kin-Tree Nurturer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Endure",
+          "subject": {"$type": "ThisObject", "printedReference": "it"},
+          "amount": 1
+        }
+      }
+    ]
+  }]}
+}

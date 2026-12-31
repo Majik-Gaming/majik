@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scuzzback Scrounger	hash	0f97eb4dd83d98fb	
+Scuzzback Scrounger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 3/2
+Scuzzback Scrounger	1	family:triggered(watched-event;At the beginning of your first main phase^ you may blight 1. If you do^ create a Treasure token.)	At the beginning of your first main phase, you may blight 1. If you do, create a Treasure token.

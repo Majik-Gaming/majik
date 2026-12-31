@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cleon, Merry Champion	hash	ef2f9d7f0555f368	
+Cleon, Merry Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Soldier 2/2
+Cleon, Merry Champion	1	family:combat-keyword(double strike)	Double strike
+Cleon, Merry Champion	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ exile the top card of your library. You may play that card until the end of your next turn.)	Heroic — Whenever you cast a spell that targets Cleon, exile the top card of your library. You may play that card until the end of your next turn.

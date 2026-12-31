@@ -41,7 +41,9 @@ internal sealed class WhereXRow : TriggerInstructionRow
             || frame.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
             && TurnChangeRows.Of(frame.Effect) is not null
             && frame.Targets.All(t => !t.CountIsX && t.MaximumQuantity is null)
-            || frame.Effect.CountedDamage() is not null)
+            || frame.Effect.CountedDamage() is not null
+            || frame.Effect is EffectDef.KeywordAction
+                { Action: KeywordActionKind.Bolster or KeywordActionKind.Endure, Amount: not null and not QuantityDef.Fixed and not QuantityDef.X })
         && WatchedEventPartition.Matches(frame);
 
     internal override TriggerOffer Needs(EffectDef effect) =>

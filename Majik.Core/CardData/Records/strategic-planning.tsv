@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strategic Planning	hash	fdd0c6a0551c9751	
+Strategic Planning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Strategic Planning	1	family:spell-instruction(look-assignments;look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard)	Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.

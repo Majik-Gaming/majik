@@ -39,9 +39,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     internal static bool IsUpkeepExilePlay(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
 
-    internal static bool IsAttackingSubtypeToken(LineReading node) =>
-        node.Parameters.StartsWith(TriggeredLineFamily.AttackingSubtypeTokens + ";", StringComparison.Ordinal);
-
     internal static bool IsQualifiedAttackStun(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.QualifiedAttackStun + ";", StringComparison.Ordinal);
 
@@ -90,7 +87,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[DiscoveredReading] = node;
             return;
         }
-        if (IsQualifiedAttackStun(node) || IsAttackingSubtypeToken(node)
+        if (IsQualifiedAttackStun(node)
             || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
@@ -116,7 +113,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             after[1].Life.Should().Be(before[1].Life);
             return;
         }
-        if (!IsQualifiedAttackStun(node) && !IsAttackingSubtypeToken(node) && !IsExpendOpponentDamage(node)
+        if (!IsQualifiedAttackStun(node) && !IsExpendOpponentDamage(node)
             && !IsCreatureCastPump(node)
             && PartitionOf(node) != TriggeredLineFamily.SubtypeCombatHitDraw
             && scene.Facts.TryGetValue(Expected, out var words))
@@ -135,8 +132,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
             && TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
             return partition.Play(scene.Game, printed, omitLine ? null : frame);
-        if (IsAttackingSubtypeToken(node))
-            return AttackingSubtypeTokenGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
         {
             var game = scene.Game;
@@ -212,20 +207,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         LineReading With(string changed) => node with { Parameters = partition + changed };
         foreach (var changed in TopTakeObserver.Mutations(line))
             yield return With(changed.Replace(',', '^'));
+        if (LookAssignmentsObserver.Reads(line))
+            foreach (var changed in LookAssignmentsObserver.Mutations(line))
+                yield return With(changed.Replace(',', '^'));
         if (IsCreatureCastPump(node))
         {
             yield return With(Regex.Replace(line, @"/\+(\d+)", m => $"/+{int.Parse(m.Groups[1].Value) + 1}"));
             yield return With(line.Replace("you cast", "an opponent casts", StringComparison.Ordinal));
             yield return With(line.Replace("a creature spell", "a green creature spell", StringComparison.Ordinal));
             yield return With(line.Replace("creature you control", "creature", StringComparison.Ordinal));
-        }
-        if (IsAttackingSubtypeToken(node))
-        {
-            yield return With(line.Replace("a Dragon you control", "a Bird you control", StringComparison.Ordinal));
-            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
-            yield return With(line.Replace("6/6 red", "5/5 green", StringComparison.Ordinal));
-            yield return With(line.Replace(" with flying", "", StringComparison.Ordinal));
-            yield return With(line.Replace("create a", "create two", StringComparison.Ordinal));
         }
         if (TriggeredPartitionGame.For(PartitionOf(node)) is { } proof)
             foreach (var changed in proof.MutateReadings(node)) yield return changed;
@@ -579,7 +569,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
         && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)
-        && ExileGraveyardCardsEffectGame.PlaysLine(card, line);
+        && ExileGraveyardCardsEffectGame.PlaysLine(card, line)
+        && TimedTopPlayEffectGame.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 
@@ -704,7 +695,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
-    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.AttackingSubtypeTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
@@ -738,12 +728,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
             {
                 await partition.PlayCard(game, table, name);
-                continue;
-            }
-            if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))
-            {
-                var (subtype, token) = AttackingSubtypeTokenGame.Expectations(TriggeredLineProof.Line(line.Reading));
-                await AttackingSubtypeTokenGame.PlayCard(game, table.You, table.Foe, table.Put(name), subtype, token);
                 continue;
             }
             if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Campus Renovation	hash	1db4b426025ee326	
+Campus Renovation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Sorcery
+Campus Renovation	1	family:ordered-steps-spell(return up to one target artifact or enchantment card from your graveyard to the battlefield. Exile the top two cards of your library. Until the end of your next turn; you may play those cards)	Return up to one target artifact or enchantment card from your graveyard to the battlefield. Exile the top two cards of your library. Until the end of your next turn, you may play those cards.

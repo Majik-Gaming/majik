@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -50,6 +51,9 @@ public abstract partial record Affected : IDefinitionData
 
     /// <summary>The current permanent named through the ability's source, before the activation pays its costs.</summary>
     internal virtual Permanent? FromSource(ICard source) => null;
+
+    /// <summary>The public object this operand names during a watched attack forecast.</summary>
+    internal virtual object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => null;
 
     /// <summary>Whether what entered this turn decides which permanents this names (CR 400.7).</summary>
     internal virtual bool ReadsEntryHistory(IReadOnlyList<Targeting.TargetSpec> targets) => false;

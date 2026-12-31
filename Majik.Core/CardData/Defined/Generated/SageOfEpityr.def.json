@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SageOfEpityr", "name": "Sage of Epityr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 4}
+    }]
+  }]}
+}

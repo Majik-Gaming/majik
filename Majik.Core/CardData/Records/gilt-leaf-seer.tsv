@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gilt-Leaf Seer	hash	02d9baaa517e90d9	
+Gilt-Leaf Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Shaman 2/2
+Gilt-Leaf Seer	1	family:simple-activation(reorder-library-top;{G}%2C {T}: Look at the top two cards of your library%2C then put them back in any order.)	{G}, {T}: Look at the top two cards of your library, then put them back in any order.

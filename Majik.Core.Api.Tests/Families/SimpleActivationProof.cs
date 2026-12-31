@@ -19,7 +19,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend) (?<n>[0-9]+)")]
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend|Bolster) (?<n>[0-9]+)")]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
@@ -127,6 +127,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var (costs, effect) = (line[..colon], line[colon..]);
         var restriction = effect.IndexOf(" Activate only ", StringComparison.Ordinal);
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
+        if (Regex.IsMatch(costs, @"Blight [0-9]+"))
+            yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
         if (partition != CounterInstructionRow.Partition)
@@ -177,9 +179,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "exile-top-choose-play")
         {
-            var count = effect[": Exile the top ".Length..effect.IndexOf(" cards", StringComparison.Ordinal)];
-            yield return With(costs + effect.Replace($"top {count} cards", count == "two" ? "top three cards" : "top two cards",
-                StringComparison.Ordinal));
+            var more = effect.Replace("top card", "top two cards", StringComparison.Ordinal)
+                .Replace("top two cards", "top three cards", StringComparison.Ordinal)
+                .Replace("play that card", "play those cards", StringComparison.Ordinal)
+                .Replace("play it", "play them", StringComparison.Ordinal);
+            if (effect.Contains("choose one of them", StringComparison.Ordinal))
+                more = more.Replace("play those cards", "play that card", StringComparison.Ordinal)
+                    .Replace("play them", "play it", StringComparison.Ordinal);
+            if (more != effect) yield return With(costs + more);
         }
         else if (partition == "named-exile-search")
         {
@@ -190,6 +197,23 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var drawAt = effect.IndexOf(", then draws a card for each card exiled from their hand this way", StringComparison.Ordinal);
             if (drawAt >= 0)
                 yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
+        }
+        else if (partition == "reorder-library-top")
+        {
+            var changed = line.Contains("top three cards", StringComparison.Ordinal)
+                ? line.Replace("top three cards", "top two cards", StringComparison.Ordinal)
+                : line.Replace("top two cards", "top three cards", StringComparison.Ordinal);
+            if (changed != line) yield return With(changed);
+            else if (line.Contains("top card ", StringComparison.Ordinal))
+                yield return With(line.Replace("top card ", "top two cards ", StringComparison.Ordinal));
+            else if (line.Contains("top X cards", StringComparison.Ordinal))
+                yield return With(line.Replace("top X cards", "top four cards", StringComparison.Ordinal)
+                    .Replace(", where X is the number of cards in your hand", "", StringComparison.Ordinal)
+                    .Replace(", where X is the number of Wizards on the battlefield", "", StringComparison.Ordinal));
+        }
+        else if (partition == LookAssignmentsSpellGame.Key)
+        {
+            foreach (var changed in LookAssignmentsObserver.Mutations(line)) yield return With(changed);
         }
         else if (partition == TopTakeSpellGame.Key)
         {

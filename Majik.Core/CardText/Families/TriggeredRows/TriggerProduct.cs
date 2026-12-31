@@ -111,6 +111,14 @@ internal enum TriggerOffer : long
     DamageDealtAmount = Amount | (1L << 39),
     CombatDamageDealtAmount = Amount | (1L << 40),
 
+    /// <summary>The individual subject has a current or last known controller (CR 608.2h).</summary>
+    ObjectController = 1L << 41,
+
+    /// <summary>The games of this event play what a watcher does about the one creature it names: fixed damage to it or by it,
+    /// a counter on the watcher, exile of the watcher's own host (CR 400.7, 603.2, 608.2h). A new event whose games do so
+    /// hands this, and no instruction row changes.</summary>
+    WatchedSubject = 1L << 42,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -435,7 +443,7 @@ internal static class TriggerProduct
         return words is null ? trigger.Referent : trigger.ReferentInInstruction(words);
     }
 
-    private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
+    internal static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
         ? TriggerOffer.SpellManaValueAmount : EventOf(trigger) is { } on ? OffersOf(on, trigger) : TriggerOffer.None;
 
     // The trigger record alone says whether its event is a cast that a copy can name (CR 601.2i, 707.10).

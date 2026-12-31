@@ -133,7 +133,7 @@ public static partial class Payment
         var receipt = SpendMana(cost, plan, context, mana);
         if (!receipt.Paid) return receipt;
         var paid = ImmutableArray.CreateBuilder<PaidObjectCost>();
-        foreach (var _ in PayParts(cost, plan, context, paid)) { }
+        foreach (var _ in PayParts(cost, plan, context, paid, awaitParts: false)) { }
         return receipt with { PaidObjects = paid.ToImmutable() };
     }
 
@@ -150,14 +150,17 @@ public static partial class Payment
             : null;
         if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
         var paid = ImmutableArray.CreateBuilder<PaidObjectCost>();
-        foreach (var sacrifice in PayParts(cost, plan, context, paid))
+        foreach (var deferred in PayParts(cost, plan, context, paid, awaitParts: true))
         {
-            if (sacrifice is not null)
+            if (deferred is SacrificeFilteredCost sacrifice)
             {
                 await sacrifice.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false);
                 if (sacrifice.Sacrificed is null)
                     return receipt with { Paid = false, Failure = $"Could not {sacrifice.Description}." };
             }
+            else if (deferred is MinusCounterOnCreatureAdditionalCost blight
+                && !await blight.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false))
+                return receipt with { Paid = false, Failure = $"Could not {blight.Description}." };
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
             if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
         }
@@ -199,9 +202,9 @@ public static partial class Payment
     }
 
     // Each part is one event. Synchronous parts complete before yielding.
-    // A resolution sacrifice is yielded for the caller to await before its receipt is read.
-    private static IEnumerable<SacrificeFilteredCost?> PayParts(TotalCost cost, PaymentPlan plan, PaymentContext context,
-        ImmutableArray<PaidObjectCost>.Builder paid)
+    // Resolution costs that can ask a replacement choice finish before the receipt is read.
+    private static IEnumerable<ICost?> PayParts(TotalCost cost, PaymentPlan plan, PaymentContext context,
+        ImmutableArray<PaidObjectCost>.Builder paid, bool awaitParts)
     {
         var payer = context.Payer;
         // CR 107.4f, 119.4 — 2 life for each Phyrexian symbol not paid with mana.
@@ -222,9 +225,10 @@ public static partial class Payment
             ApplyNomination(part, index);
             // CR 701.21 — a cost that announces itself (a sacrifice, life
             // paid) does so on the game's bus.
-            if (part is SacrificeFilteredCost { Resolving: true } sacrifice && context.Resolution is not null)
+            if (awaitParts && context.Resolution is not null
+                && part is SacrificeFilteredCost { Resolving: true } or MinusCounterOnCreatureAdditionalCost { Blights: true })
             {
-                yield return sacrifice;
+                yield return part;
                 RememberObjects(part, index);
             }
             else

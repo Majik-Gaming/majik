@@ -10,18 +10,30 @@ internal abstract partial record KeywordActionKind : IDefinitionData;
 public abstract partial record EffectDef
 {
     /// <summary>One occurrence of a keyword action (CR 701). The host supplies the controller and the subject's binding.</summary>
-    internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null) : EffectDef
+    internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null)
+        : EffectDef, IUnpaidArm
     {
         internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
             trigger.Watches(KeywordActionCase.Of(Action).Id);
 
+        bool IUnpaidArm.DescribesUnpaidCost =>
+            Action is KeywordActionKind.Blight { EachOpponent: false } && Subject is null && Amount is not null;
+
+        Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
+            IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
+            Action is KeywordActionKind.Blight { EachOpponent: false } && Amount is QuantityDef.Fixed { Value: var count }
+                ? Players.Agents.PaymentOffer.BlightUnless(payer, mana, count, context.SourceCard, other)
+                : null;
+
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            KeywordActionCase.Of(Action).WouldChangeSpell(this) ?? base.WouldChangeSpell;
         internal override string? SelfWords => Subject?.SelfWords;
         internal override int? JoinedTargetSlot => (Subject as Affected.Target)?.Slot;
         internal override EffectDef? AtJoinedTarget(int slot) => Subject is Affected.Target target && Amount?.ReadsTargetSlot != true
             ? this with { Subject = target with { Slot = slot } } : null;
         internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            targets.Count == 0 ? KeywordActionCase.Of(Action).OptionalQuestion : null;
+            targets.Count == 0 ? KeywordActionCase.Of(Action).QuestionOf(this) : null;
         internal override TriggerOffer EventAmountNeeds => Amount?.EventAmountOffer ?? TriggerOffer.None;
         internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
         internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>

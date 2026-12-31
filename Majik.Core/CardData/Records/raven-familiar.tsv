@@ -1,0 +1,6 @@
+card	line	proved by	text
+Raven Familiar	hash	e8d2dcbed4f6fcf8	
+Raven Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird 1/2
+Raven Familiar	1	family:combat-keyword(flying)	Flying
+Raven Familiar	2	family:echo({2}{U})	Echo {2}{U}
+Raven Familiar	3	family:triggered(watched-event;When ~ enters^ look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.)	When this creature enters, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

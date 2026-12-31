@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "RetroMutation", "name": "Retro-Mutation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack"],
+        "characteristics": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Turtle"],
+            "supertypes": []
+          }},
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 0, "toughness": 1}}
+        ]
+      }
+    ]
+  }]}
+}

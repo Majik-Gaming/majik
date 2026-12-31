@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Bargain	hash	0c79de4e531267bc	
+Dark Bargain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Dark Bargain	1	family:ordered-steps-spell(look at the top three cards of your library. Put two of them into your hand and the other into your graveyard. Dark Bargain deals 2 damage to you)	Look at the top three cards of your library. Put two of them into your hand and the other into your graveyard. Dark Bargain deals 2 damage to you.

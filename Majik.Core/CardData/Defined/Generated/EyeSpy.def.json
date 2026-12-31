@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EyeSpy", "name": "Eye Spy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReorderLibraryTop", "count": 1,
+        "owner": {"$type": "Target", "slot": 0},
+        "pick": {"to": "Graveyard", "may": true}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -434,19 +434,20 @@ public static class RuleEffects
 
         public bool? ActivationAlsoMana { get; init; }
 
-        internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, Effects, requireAbility: true,
+        internal override void Materialize(FrameBuildContext context)
+        {
+            var stats = Stats;
+            var layer = stats is null ? Layer.Abilities : context.LayerOf(new AbilityDef.Static(stats));
+            context.WhileOnBattlefield(this, source => Effects(source, stats, layer), requireAbility: true,
                 register: ActivationAlsoMana is { } mana ? new ActivationRestrictionDef(null, mana).RegisterOn : null);
+        }
 
-        private IReadOnlyList<ContinuousEffect> Effects(Permanent source)
+        private IReadOnlyList<ContinuousEffect> Effects(Permanent source, ContinuousEffectDef? stats, Layer layer)
         {
             // CR 613.1f, 613.4c, 613.11: one ability supplies characteristics and rules in their respective layers.
             var rules = Changes.Select(change =>
                 CreateSelectedRule(Definition(Affects, change, DurationDef.WhileAbilityExists), source));
-            return Stats is { } stats
-                ? [.. rules, new DefinedStaticEffect(stats,
-                    Characteristics.Any(part => part is LayerPart.PtModify) ? Layer.PT_Modify : Layer.Abilities, source)]
-                : rules.ToArray();
+            return stats is null ? rules.ToArray() : [.. rules, new DefinedStaticEffect(stats, layer, source)];
         }
     }
 

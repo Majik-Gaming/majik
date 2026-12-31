@@ -201,7 +201,7 @@ internal static class EffectQuestions
     /// question or singleton look. CR 400.7: an answer to a displaced top does not rearrange its replacements.</summary>
     public static async Task<IReadOnlyList<ICard>> ReorderTopAsync(
         this IDecisions decisions, Player chooser, Player libraryOwner, GameContext? view, int n, string label,
-        CancellationToken ct = default, ResolutionContext? resolution = null)
+        CancellationToken ct = default, ResolutionContext? resolution = null, bool rememberOrder = false)
     {
         ct.ThrowIfCancellationRequested();
         if (chooser.HasLost || libraryOwner.HasLost) return [];
@@ -217,26 +217,42 @@ internal static class EffectQuestions
             Majik.Core.Events.LookAt.Publish(
                 Majik.Core.Events.EventBusRegistry.Get(chooser) ?? Majik.Core.Events.EventBusRegistry.Get(libraryOwner),
                 chooser, libraryOwner, ZoneType.Library, peeked, label);
-            return StillCurrent() ? peeked : [];
+            if (!StillCurrent()) return [];
+            if (rememberOrder) HiddenZoneReveals.RememberLibraryOrder(peeked, chooser);
+            return peeked;
         }
 
         // CR 701.20d–e. A shuffle clears these private looks and changes their object identities,
         // even when the cards happen to return to the same positions.
         using var looking = RevealAndChoose.ShowLibraryCards(chooser, peeked, label, reveals: false);
+        if (rememberOrder)
+            Majik.Core.Events.LookAt.Publish(Majik.Core.Events.EventBusRegistry.Get(chooser),
+                chooser, libraryOwner, ZoneType.Library, peeked, label);
+        if (!StillCurrent()) return [];
+        var order = await decisions.ChooseLookedOrderAsync(chooser, view, peeked, label, StillCurrent, ct, resolution)
+            .ConfigureAwait(false);
+        if (!StillCurrent() || !decisions.IsSeated(chooser) || order.Count == 0) return [];
+        library.ReorderLibraryTop(order);
+        if (rememberOrder) HiddenZoneReveals.RememberLibraryOrder(order, chooser);
+        return order;
+    }
+
+    internal static async ValueTask<IReadOnlyList<ICard>> ChooseLookedOrderAsync(this IDecisions decisions, Player chooser,
+        GameContext? view, IReadOnlyList<ICard> cards, string label, Func<bool> stillCurrent, CancellationToken ct,
+        ResolutionContext? resolution)
+    {
+        if (cards.Count <= 1 || !decisions.IsSeated(chooser)) return cards;
         var question = new DecisionContext(DecisionReason.ReorderLibrary, label)
         {
             View = view,
             Intent = BotIntent.LibraryReorder,
         };
-        var order = await decisions.Ask(new ChooseOrder<ICard>(chooser, resolution?.ForObject(question) ?? question, peeked)
+        var order = await decisions.Ask(new ChooseOrder<ICard>(chooser, resolution?.ForObject(question) ?? question, cards)
         {
-            RebuildAfterDeparture = original => StillCurrent() ? original : null,
+            RebuildAfterDeparture = original => stillCurrent() ? original : null,
         }, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (order is null || !StillCurrent() || !decisions.IsSeated(chooser)) return [];
-
-        library.ReorderLibraryTop(order);
-        return order;
+        return order ?? [];
     }
 
     // A card taken from a library. The record says what the asked player looks

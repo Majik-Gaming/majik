@@ -12,9 +12,12 @@ internal sealed class ThisSpellCast(bool retainCopiableValues = false) : ITrigge
 {
     public Type EventType => typeof(SpellCastEvent);
 
-    public bool Matches(GameEvent e, ITriggeredAbility ability)
+    public bool Matches(GameEvent e, ITriggeredAbility ability) =>
+        e is SpellCastEvent cast && Matches(cast, ability, retainCopiableValues);
+
+    internal static bool Matches(SpellCastEvent cast, ITriggeredAbility ability, bool retainCopiableValues)
     {
-        if (e is not SpellCastEvent cast || !ReferenceEquals(cast.Spell.Card, ability.Source)
+        if (!ReferenceEquals(cast.Spell.Card, ability.Source)
             || ability is not TriggeredAbility trigger || cast.Spell.Card is not Card card)
             return false;
         if (retainCopiableValues && cast.Spell is Spell spell) SpellCopier.RetainCast(spell);

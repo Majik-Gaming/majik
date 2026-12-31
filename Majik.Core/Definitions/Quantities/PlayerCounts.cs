@@ -14,6 +14,10 @@ public abstract partial record QuantityDef
 
         internal override int For(Player you) => you.Zones.Hand.Count;
 
+        // CR 601.2a: the spell is not in the hand that is counted.
+        internal override bool AboveZero(Game.SpellEmptinessProbe probe) =>
+            probe.Caster.Zones.Hand.CardsView.Any(card => !ReferenceEquals(card, probe.Spell));
+
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.HandSize()";
     }
 

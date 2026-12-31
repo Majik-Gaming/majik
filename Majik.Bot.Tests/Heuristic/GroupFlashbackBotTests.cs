@@ -61,10 +61,16 @@ public sealed class GroupFlashbackBotTests
         Assert.Equal(ZoneType.Exile, removal.Zone);
     }
 
-    [Theory, InlineData(false, false), InlineData(true, false), InlineData(false, true), InlineData(true, true)]
-    public async Task TheBotNeedsALibraryCardForAnExilePlayFollowUp(bool clientBot, bool hasCard)
+    [Theory]
+    [InlineData(false, 0, false)]
+    [InlineData(true, 0, false)]
+    [InlineData(false, 6, false)]
+    [InlineData(true, 6, false)]
+    [InlineData(false, 7, true)]
+    [InlineData(true, 7, true)]
+    public async Task TheBotReservesFiveDrawsForAnExilePlayFollowUp(bool clientBot, int library, bool casts)
     {
-        using var game = new TestGame(alice: new TestSeat(Deck: hasCard ? ["Mountain"] : []));
+        using var game = new TestGame(alice: new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", library)]));
         var you = game.Alice;
         var past = game.Place(you, "Past in Flames", ZoneType.Hand);
         var wrenn = game.Place(you, "Wrenn's Resolve", ZoneType.Graveyard);
@@ -72,12 +78,12 @@ public sealed class GroupFlashbackBotTests
         var bot = BotFor(you, clientBot);
 
         var grant = await bot.ChoosePriorityActionAsync(game.Context(you));
-        Assert.Equal(hasCard, grant is PriorityAction.CastSpell { Card: var spell } && ReferenceEquals(past, spell));
-        // A player can cast the grant even with no library card. Ask the bot again after it resolves.
+        Assert.Equal(casts, grant is PriorityAction.CastSpell { Card: var spell } && ReferenceEquals(past, spell));
+        // A player can cast the grant even with too few cards to spare. Ask the bot again after it resolves.
         Assert.True(await game.CastAsync(you, past));
         await game.ResolveAsync();
         var followUp = await bot.ChoosePriorityActionAsync(game.Context(you));
-        if (!hasCard)
+        if (!casts)
         {
             Assert.False(followUp is PriorityAction.CastSpell { Card: var empty } && ReferenceEquals(wrenn, empty));
             return;

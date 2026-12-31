@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fortress Kin-Guard	hash	0dd155681d88c063	
+Fortress Kin-Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dog Soldier 1/2
+Fortress Kin-Guard	1	family:triggered(watched-event;When ~ enters^ it endures 1.)	When this creature enters, it endures 1.

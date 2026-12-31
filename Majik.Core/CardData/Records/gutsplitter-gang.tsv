@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gutsplitter Gang	hash	4a894c1ce7895252	
+Gutsplitter Gang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Goblin Berserker 6/6
+Gutsplitter Gang	1	family:triggered(watched-event;At the beginning of your first main phase^ you may blight 2. If you don't^ you lose 3 life.)	At the beginning of your first main phase, you may blight 2. If you don't, you lose 3 life.

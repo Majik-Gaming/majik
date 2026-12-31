@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fog on the Barrow-Downs	hash	aa802ad5010cad8b	
+Fog on the Barrow-Downs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Fog on the Barrow-Downs	1	family:enchant-creature(creature)	Enchant creature
+Fog on the Barrow-Downs	2	family:attached-layer-transformation(Enchanted creature is a Spirit and can't attack or block.)	Enchanted creature is a Spirit and can't attack or block.

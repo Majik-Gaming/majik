@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kasmina's Transmutation	hash	318c3f107fea2592	
+Kasmina's Transmutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Kasmina's Transmutation	1	family:enchant-creature(creature)	Enchant creature
+Kasmina's Transmutation	2	family:attached-layer-transformation(Enchanted creature loses all abilities and has base power and toughness 1/1.)	Enchanted creature loses all abilities and has base power and toughness 1/1.

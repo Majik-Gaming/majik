@@ -59,6 +59,12 @@ public static class CreatureSacrificeActivationPolicy
             ? InPaymentOrder(cost, ability, self).FirstOrDefault()
             : null;
 
+    /// <summary>Every permanent the bot would sacrifice for that cost, in the same order; none without such a cost.</summary>
+    internal static IReadOnlyList<Permanent> Fodders(IActivatedAbility ability, Player self) =>
+        CreatureCost(ability, self) is { } cost
+            ? [.. InPaymentOrder(cost, ability, self).Take(cost.SacrificeCount)]
+            : [];
+
     /// <summary>A creature that returns to the battlefield when it dies:
     /// undying without a +1/+1 counter, persist without a -1/-1 counter.</summary>
     public static bool ReturnsWhenItDies(Permanent p) =>

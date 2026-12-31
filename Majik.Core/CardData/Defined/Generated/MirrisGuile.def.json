@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MirrisGuile", "name": "Mirri's Guile",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 3},
+      "optional": true
+    }]
+  }]}
+}

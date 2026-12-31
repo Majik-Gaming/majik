@@ -16,6 +16,8 @@ internal static class ActivationCostSource
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";
         if (cost is CostDef.LifeX) return "new CostDef.LifeX()";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
+        if (cost is CostDef.PutCounters { Blights: true } blight)
+            return $"CostDef.PutCounters.Blight({DefinitionLiterals.Number(blight.Count)})";
         if (cost is CostDef.PutCounters put && ActivationCostRows.Placement.Accepts(put))
         {
             namespaces.Add("Majik.Core.Counters");

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "EscapeToTheWilds", "name": "Escape to the Wilds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ExileTopForPlay", "count": 5, "expiry": "EndOfYourNextTurn",
+        "words": {"pronoun": false, "durationElsewhere": true, "cardsExiledThisWay": true}
+      }},
+      {"effect": "AdditionalLandPlayThisTurn", "join": "Paragraph"}
+    ]}}
+  }]}
+}

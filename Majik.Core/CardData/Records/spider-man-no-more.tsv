@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Man No More	hash	21077cdcfc19101a	
+Spider-Man No More	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Spider-Man No More	1	family:enchant-creature(creature)	Enchant creature
+Spider-Man No More	2	family:attached-layer-transformation(Enchanted creature is a Citizen with base power and toughness 1/1. It has defender and loses all other abilities.)	Enchanted creature is a Citizen with base power and toughness 1/1. It has defender and loses all other abilities.

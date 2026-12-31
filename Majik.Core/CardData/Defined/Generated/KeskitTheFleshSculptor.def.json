@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "KeskitTheFleshSculptor", "name": "Keskit, the Flesh Sculptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Artifact"}]},
+                {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Creature"}]}
+              ]},
+              "NotTheSource"
+            ]},
+            "count": 3, "noun": "three other artifacts and/or creatures"
+          }
+        ],
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": 2, "remainder": "ToGraveyard",
+          "wording": "Other"
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

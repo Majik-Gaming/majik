@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusory Wrappings	hash	9858ca82d8a03a39	
+Illusory Wrappings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Illusory Wrappings	1	family:enchant-creature(creature)	Enchant creature
+Illusory Wrappings	2	family:attached-layer-transformation(Enchanted creature has base power and toughness 0/2.)	Enchanted creature has base power and toughness 0/2.

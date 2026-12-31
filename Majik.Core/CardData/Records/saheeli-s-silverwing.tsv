@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saheeli's Silverwing	hash	246bc3e64854a378	
+Saheeli's Silverwing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Drake 2/3
+Saheeli's Silverwing	1	family:combat-keyword(flying)	Flying
+Saheeli's Silverwing	2	family:triggered(watched-event;When ~ enters^ look at the top card of target opponent's library.)	When this creature enters, look at the top card of target opponent's library.

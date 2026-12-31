@@ -116,6 +116,107 @@ public sealed partial class StaticBearerInAGameTests
     }
 
     [Theory]
+    [InlineData("Almost Perfect", "CCCCGW", false)]
+    [InlineData("Almost Perfect", "CCCCGW", true)]
+    [InlineData("Illusory Wrappings", "CCU", false)]
+    [InlineData("Illusory Wrappings", "CCU", true)]
+    public async Task BothBotsPreferTheCreatureMostChangedByTheNewBaseSize(string name, string mana, bool client)
+    {
+        using var game = Table(4);
+        using var scope = game.Game.EnterScope();
+        var gift = name == "Almost Perfect";
+        var controller = gift ? game.Alice : game.Bob;
+        game.Place(controller, new Creature("Same size", "{1}", gift ? 9 : 0, gift ? 10 : 2));
+        var changed = game.Place(controller, new Creature("Different size", "{1}", gift ? 2 : 7, gift ? 2 : 7));
+        game.Place(gift ? game.Bob : game.Alice, new Creature("Other side", "{1}", 4, 4));
+        var aura = Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = AttachmentBot(game, client);
+        var cast = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.AttachedTo.Should().BeSameAs(changed);
+    }
+
+    [Theory]
+    [InlineData("Frogify", "CU", "Prodigal Pyromancer", false)]
+    [InlineData("Frogify", "CU", "Prodigal Pyromancer", true)]
+    [InlineData("Frogify", "CU", "Llanowar Elves", false)]
+    [InlineData("Frogify", "CU", "Llanowar Elves", true)]
+    [InlineData("Tightening Coils", "CU", "Craw Wurm", false)]
+    [InlineData("Tightening Coils", "CU", "Craw Wurm", true)]
+    [InlineData("Lignify", "CG", "Baneslayer Angel", false)]
+    [InlineData("Lignify", "CG", "Baneslayer Angel", true)]
+    public async Task BothBotsTakeTheMostFromAnOpposingCreature(string name, string mana, string victim, bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        game.Place(game.Alice, new Creature("Own", "{1}", 1, 1));
+        // An activated ability is worth taking (CR 613.1f), and no power is lost below zero.
+        game.Place(game.Bob, new Creature("Vanilla", "{1}", 1, 1));
+        game.Place(game.Bob, "Storm Crow");
+        if (victim is "Prodigal Pyromancer" or "Llanowar Elves") game.Leave(game.Bob.Zones.Battlefield.CardsView[^1], ZoneType.Exile);
+        var chosen = game.Place(game.Bob, victim);
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = AttachmentBot(game, client);
+        var cast = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.AttachedTo.Should().BeSameAs(chosen);
+    }
+
+    [Theory]
+    [InlineData("Frogify", "CU", false)]
+    [InlineData("Frogify", "CU", true)]
+    [InlineData("Lignify", "CG", false)]
+    [InlineData("Lignify", "CG", true)]
+    [InlineData("Reduce in Stature", "CCU", false)]
+    [InlineData("Reduce in Stature", "CCU", true)]
+    [InlineData("Illusory Wrappings", "CCU", false)]
+    [InlineData("Illusory Wrappings", "CCU", true)]
+    public async Task NeitherBotTransformsItsOwnCreatureForNothing(string name, string mana, bool client)
+    {
+        using var game = Table(4);
+        using var scope = game.Game.EnterScope();
+        game.Place(game.Alice, new Creature("Own", "{1}", 1, 1));
+        game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        (await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.PassAction>();
+    }
+
+    [Theory]
+    [InlineData("Colossus Hammer")]
+    [InlineData("Angelic Armaments")]
+    [InlineData("Raven Wings")]
+    [InlineData("Silverskin Armor")]
+    [InlineData("Warrior's Sword")]
+    public async Task ATransformingEquipmentGoesToTheBestAttackerAndStays(string name)
+    {
+        using var game = Table(4);
+        using var scope = game.Game.EnterScope();
+        ((Permanent)game.Place(game.Alice, "Llanowar Elves")).ClearSummoningSickness();
+        var best = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+        best.ClearSummoningSickness();
+        var equipment = (Permanent)game.Place(game.Alice, name);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "CCCCCCCC");
+        var bot = AttachmentBot(game, client: true);
+        var equip = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.ActivateAbility>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, equip)).Should().BeTrue();
+        await game.ResolveAsync();
+        equipment.AttachedTo.Should().BeSameAs(best);
+        game.AddMana(game.Alice, "CCCCCCCC");
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().NotBeOfType<PriorityAction.ActivateAbility>();
+    }
+
+    [Theory]
     [InlineData("Evil Presence", false)]
     [InlineData("Evil Presence", true)]
     [InlineData("Spreading Seas", false)]

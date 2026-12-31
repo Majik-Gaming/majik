@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stonehoof Chieftain	hash	1c78c7a30e875ad8	
+Stonehoof Chieftain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G} Creature — Centaur Warrior 8/8
+Stonehoof Chieftain	1	family:combat-keyword(trample;indestructible)	Trample, indestructible
+Stonehoof Chieftain	2	family:triggered(watched-event;Whenever another creature you control attacks^ it gains trample and indestructible until end of turn.)	Whenever another creature you control attacks, it gains trample and indestructible until end of turn.

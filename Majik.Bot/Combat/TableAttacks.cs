@@ -33,7 +33,9 @@ internal static class TableAttacks
 
         var memo = new BlockLegalityMemo();
         var pump = AttackerPumpForecast.For(self);
-        var free = eligible.Where(c => pump is not null || OpponentThreat.AttackDamage(c) > 0
+        var watched = AttackRewardPolicy.WatchDeclaration(self);
+        var life = self.LifeTotal;
+        var free = eligible.Where(c => watched is not null || pump is not null || OpponentThreat.AttackDamage(c) > 0
             || GraveyardReturnPolicy.AttackOffers(c).Count > 0).ToList();
         var declared = new List<(Permanent Attacker, Player Defender)>();
         var finished = new HashSet<Player>(ReferenceEqualityComparer.Instance);
@@ -46,17 +48,19 @@ internal static class TableAttacks
 
         foreach (var (opponent, _) in ranked)
         {
-            if (KillingAttack(self, opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
+            if (KillingAttack(self, opponent, free.Where(a => MayAttack(a, opponent)), memo, pump, watched, life) is not { } killers) continue;
             declared.AddRange(killers.Select(a => (a, opponent)));
+            if (watched is not null) life -= killers.Sum(attacker => watched.ForAttack(attacker, opponent).LifeCost);
             free.RemoveAll(killers.Contains);
             finished.Add(opponent);
         }
 
         // CR 506.5 — a killer that can't attack alone takes the smallest creature that can go with it.
         if (declared is [var (lone, prey)] && CombatSearch.NeedsCompany(lone)
-            && free.Where(a => MayAttack(a, prey)).MinBy(OpponentThreat.AttackDamage) is { } company)
+            && free.Where(a => MayAttack(a, prey) && Accepts(a, prey)).MinBy(OpponentThreat.AttackDamage) is { } company)
         {
             declared.Add((company, prey));
+            if (watched is not null) life -= watched.ForAttack(company, prey).LifeCost;
             free.Remove(company);
         }
 
@@ -75,7 +79,8 @@ internal static class TableAttacks
                 var opponent = open[i].Opponent;
                 var (plan, score) = CombatSearch.FindBestAttackPlan(
                     self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
-                    out var damageWorth, accompanied: declared.Count > 0, committedReturns: committedReturns);
+                    out var damageWorth, accompanied: declared.Count > 0, committedReturns: committedReturns,
+                    watched: watched, lifeRemaining: life);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
                 if (opponent == initiative)
@@ -88,6 +93,7 @@ internal static class TableAttacks
             if (best is not { } chosen) break;
             var defender = open[chosen.Index].Opponent;
             declared.AddRange(chosen.Plan.Attackers.Select(a => (a.Attacker, defender)));
+            if (watched is not null) life -= chosen.Plan.Attackers.Sum(a => watched.ForAttack(a.Attacker, defender).LifeCost);
             foreach (var attack in chosen.Plan.Attackers)
                 GraveyardReturnPolicy.ReserveBest(GraveyardReturnPolicy.AttackOffers(attack.Attacker), ref committedReturns);
             free.RemoveAll(c => chosen.Plan.Attackers.Any(a => ReferenceEquals(a.Attacker, c)));
@@ -97,6 +103,10 @@ internal static class TableAttacks
         var calledBack = KeepBlockersHome(ctx, self, declared, finished, memo, pump);
         EmitDecision(self, ranked, declared, calledBack, sink);
         return new CombatPlan(declared.Select(d => new AttackerDeclaration(d.Attacker, d.Defender)).ToList());
+
+        bool Accepts(Permanent attacker, Player defender) => watched is null
+            || watched.ForAttack(attacker, defender) is var value && !value.Removes(attacker)
+                && (value.LifeCost == 0 || value.LifeCost < life);
     }
 
     private static List<Permanent> UntappedCreatures(Player player) =>
@@ -108,8 +118,10 @@ internal static class TableAttacks
     /// when they cannot.
     /// </summary>
     private static List<Permanent>? KillingAttack(
-        Player self, Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
+        Player self, Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump,
+        WatchedCombatForecast? watched, int life)
     {
+        var pressure = 0;
         var blockers = UntappedCreatures(defender);
         var attack = new List<Permanent>();
         var forecastsTriggers = DamageEventCombatRisk.CanMatter(self);
@@ -117,8 +129,17 @@ internal static class TableAttacks
         {
             // Finishing one opponent at the table leaves damage triggers to resolve (CR 510.3a).
             if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, attack, blockers)) continue;
+            if (watched is not null)
+            {
+                var value = watched.ForAttack(attacker, defender);
+                if (value.Removes(attacker) || value.LifeCost > 0 && value.LifeCost >= life) continue;
+                if (value.DefenderPressure == 0 && attacker.CombatDamagePower() == 0 && pump is null) continue;
+                life -= value.LifeCost;
+                pressure += value.DefenderPressure;
+            }
             attack.Add(attacker);
-            if (KillsThroughBlocks(defender, attack, attack, blockers, memo, pump)) return attack;
+            if (pressure > 0 && pressure >= defender.LifeTotal
+                || KillsThroughBlocks(defender, attack, attack, blockers, memo, pump)) return attack;
         }
         return null;
     }

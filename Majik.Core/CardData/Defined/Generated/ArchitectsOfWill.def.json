@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ArchitectsOfWill", "name": "Architects of Will",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Wizard"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReorderLibraryTop", "count": 3, "owner": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{U/B}"}}
+    ]
+  }]}
+}

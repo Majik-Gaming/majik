@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "OrganHoarder", "name": "Organ Hoarder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard",
+        "wording": "Then"
+      }
+    }]
+  }]}
+}

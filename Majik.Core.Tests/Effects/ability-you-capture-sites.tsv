@@ -63,7 +63,6 @@ activated	CardData/Factories/TormodsCryptFactory.cs	1
 activated	CardData/Factories/TouchTheSpiritRealmFactory.cs	1
 activated	CardData/Factories/UmezawasJitteFactory.cs	1
 activated	CardData/Factories/UrzasBaubleFactory.cs	1
-activated	CardData/Factories/WakerOfWavesFactory.cs	1
 activated	CardData/Factories/WanderingFumaroleFactory.cs	1
 activated	CardData/Factories/WeddingInvitationFactory.cs	1
 activated	CardData/Factories/WishclawTalismanFactory.cs	1
@@ -102,7 +101,6 @@ triggered	CardData/Factories/GoblinLackeyFactory.cs	1
 triggered	CardData/Factories/GoldveinPickFactory.cs	1
 triggered	CardData/Factories/GraveScrabblerFactory.cs	1
 triggered	CardData/Factories/GraveyardTrespasserFactory.cs	2
-triggered	CardData/Factories/HalimarDepthsFactory.cs	1
 triggered	CardData/Factories/HammerOfNazahnFactory.cs	1
 triggered	CardData/Factories/HanweirGarrisonFactory.cs	1
 triggered	CardData/Factories/HellsparkElementalFactory.cs	1

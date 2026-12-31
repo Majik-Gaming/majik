@@ -125,9 +125,11 @@ public static class KeywordActionFamilies
     /// implement, each with its rule. A card that prints one stays refused.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotImplemented = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Bolster"] = "CR 701.39",
         ["Discover"] = "CR 701.57",
     };
+
+    /// <summary>Actions read and proved by the shared instruction families.</summary>
+    internal static readonly IReadOnlyList<string> SharedInstructions = ["Bolster"];
 
     /// <summary>Keyword actions a few cards run each in their own code: no
     /// entry point, so no family and no proof. Their lines are proved card

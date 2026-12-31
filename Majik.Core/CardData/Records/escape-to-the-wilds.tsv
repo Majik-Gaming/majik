@@ -1,0 +1,5 @@
+card	line	proved by	text
+Escape to the Wilds	hash	acacdb920d805e37	
+Escape to the Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Sorcery
+Escape to the Wilds	1	family:exile-top-for-play-spell(5;next-turn;moved;this-way)	Exile the top five cards of your library. You may play cards exiled this way until the end of your next turn.
+Escape to the Wilds	2	family:additional-land-play-this-turn(1)	You may play an additional land this turn.

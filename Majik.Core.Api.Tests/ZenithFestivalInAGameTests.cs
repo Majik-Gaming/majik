@@ -450,13 +450,17 @@ public sealed class ZenithFestivalInAGameTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ABotTapsItsStrongestCreature_AndChoosesTheXItPaysFor(bool client)
+    [InlineData(true, 10, 5)]
+    [InlineData(false, 10, 5)]
+    [InlineData(true, 12, 7)]
+    [InlineData(false, 12, 7)]
+    [InlineData(true, 40, 7)]
+    [InlineData(false, 40, 7)]
+    public async Task ABotTapsItsStrongestCreature_AndChoosesTheXItPaysFor(bool client, int library, int expected)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        for (var i = 0; i < 10; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        for (var i = 0; i < library; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
         var card = Put(game, ZoneType.Graveyard);
         var wurm = Creature(game, "Craw Wurm");
         var bears = Creature(game, "Grizzly Bears");
@@ -466,13 +470,13 @@ public sealed class ZenithFestivalInAGameTests
             : new HeuristicBotAgent());
 
         (await game.ActAsync(game.Alice, Harmonize(card))).Should().BeTrue();
-        game.Services.Stack.GetAll().OfType<Spell>().Single().ChosenX.Should().Be(7, "{7}{R}{R} less 6 is three mana");
+        game.Services.Stack.GetAll().OfType<Spell>().Single().ChosenX.Should().Be(expected, "the Wurm pays for X up to seven, leaving five cards to draw");
         await game.ResolveAsync();
 
         wurm.IsTapped.Should().BeTrue();
         bears.IsTapped.Should().BeFalse();
         game.Alice.Zones.Exile.GetCards().Concat(game.Alice.Zones.Battlefield.GetCards()).Count(c => c.Name == "Forest")
-            .Should().Be(7, "seven were exiled; the bot may have played one since");
+            .Should().Be(expected, "the bot may have played one of the exiled cards since");
     }
 
     private sealed class Answering(ScriptedAgent script, Permanent tapped, Func<GameContext, Task<int>> x)

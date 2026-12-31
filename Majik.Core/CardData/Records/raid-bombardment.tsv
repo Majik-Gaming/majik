@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raid Bombardment	hash	29a8a4fc650ec8f5	
+Raid Bombardment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Raid Bombardment	1	family:triggered(watched-event;Whenever a creature you control with power 2 or less attacks^ ~ deals 1 damage to the player or planeswalker that creature is attacking.)	Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.

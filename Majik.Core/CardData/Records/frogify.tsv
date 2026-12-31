@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frogify	hash	c2e2cfe3f3eadafb	
+Frogify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Frogify	1	family:enchant-creature(creature)	Enchant creature
+Frogify	2	family:attached-layer-transformation(Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.)	Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mystic Subdual	hash	512e9c77351666bc	
+Mystic Subdual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Mystic Subdual	1	family:flash(this)	Flash
+Mystic Subdual	2	family:enchant-creature(creature)	Enchant creature
+Mystic Subdual	3	family:attached-layer-transformation(Enchanted creature gets -2/-0 and loses all abilities.)	Enchanted creature gets -2/-0 and loses all abilities.

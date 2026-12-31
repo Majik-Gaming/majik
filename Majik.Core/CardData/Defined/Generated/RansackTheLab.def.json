@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RansackTheLab", "name": "Ransack the Lab",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard"}}
+  }]}
+}

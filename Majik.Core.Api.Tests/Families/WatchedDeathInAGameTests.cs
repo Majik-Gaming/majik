@@ -62,6 +62,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
             Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));
 
+    [Fact]
+    public Task APrivateLookAndOptionalMoveDetectsLineRemoval() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";When ~ enters^ look at the top card of target player's library. You may put that card into their graveyard.",
+            "this creature"));
+
     [Theory]
     [InlineData("When you control a creature with toughness 2 or less^ sacrifice ~.", "this creature")]
     [InlineData("When you control no other artifacts^ sacrifice ~.", "this creature")]
@@ -312,12 +318,36 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     // The source is on the battlefield first. It enters as the first of the entries when the words count its own entry, and
     // when they say "another", so that a source the noun names is seen to be left out (CR 603.6a).
+    private static bool WantedWatchedAttack(LineReading reading, string line) =>
+        WatchedAttackPrintedGame.Knows(line) &&
+        TriggeredLineFamily.Frame(reading)?.When is TriggerDef.ObjectAttacks { Host: null, Goaded: false };
+
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        var watchedLine = TriggeredLineProof.Line(printed);
+        if (WatchedAttachmentPrintedGame.Knows(watchedLine))
+            return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
+        if (WantedWatchedAttack(printed, watchedLine))
+        {
+            var head = watchedLine[..watchedLine.IndexOf(", ", StringComparison.Ordinal)];
+            if (head.Contains("another ", StringComparison.Ordinal))
+            {
+                var matchingSource = WatchedCreatureFixtures.For(head).First(witness => witness.Fits).Body;
+                return WatchedAttackPrintedGame.Play(game, matchingSource.Place(game, game.Alice, frame),
+                    watchedLine, sourceLeaves, doubled);
+            }
+            var fixture = watchedLine.Contains("attacks enchanted player", StringComparison.Ordinal)
+                ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
+                : CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
+        }
         if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(printed)))
             return EquipmentTokenInstructionGame.Fixture(game, printed, frame, sourceLeaves, doubled);
-        if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
+        if (DungeonRulesInAGameTests.IsGraveyardCompletion(watchedLine))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             return AttachSourceInstructionGame.PlayReading(game, printed, attachment, frame, sourceLeaves);
@@ -478,6 +508,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 controlCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
+            if (condition == OpponentLostLifeConditionGame.Text && frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
+                || condition == AttackedWithConditionGame.Attacked
+                    && frame.When is (TriggerDef.EntersSelf
+                        or TriggerDef.YourStep { Step: StepStateType.End or StepStateType.PostCombatMain }))
+                damageCondition = condition;
             if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
         }
@@ -495,12 +530,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
-                or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
+                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+            && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
@@ -548,7 +584,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
         var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
-        if (damageCondition is not null)
+        if (damageCondition is not null and not (OpponentLostLifeConditionGame.Text or AttackedWithConditionGame.Attacked))
             TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (on is EachPlayerStepEventGame)
             game.SetTurn(game.Players.Last(player => player != you));
@@ -592,16 +628,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
-        Action<int> Watch()
+        Action<int> Watch() => Observe(allowDeparture: true);
+        Action<int> Observe(bool allowDeparture)
         {
-            var losesGraveyardCondition = sourceLeaves && on.SourceStartsIn == ZoneType.Graveyard;
+            var leaves = sourceLeaves && allowDeparture;
+            var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
                 game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
-            else if (sourceLeaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
+            else if (leaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
                 && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
             var check = then.WatchFor(on, game, you, source, head, words);
-            return losesGraveyardCondition || sourceLeaves && !tapped && then is SourcePumpInstructionGame
+            return losesGraveyardCondition || leaves && !tapped && then is SourcePumpInstructionGame
                 ? _ => check(0) : check;
         }
 
@@ -615,7 +653,21 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
             if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
         }
-        if (on is PlayerDiscardsEventGame && limited)
+        if (then is TimedTopPlayInstructionGame && on is SelfCombatDamageEventGame)
+            await TimedTopPlayInstructionGame.AfterCombatHits(game, you, source, () => Observe(allowDeparture: false), sourceLeaves);
+        else if (damageCondition == AttackedWithConditionGame.Attacked && on is SelfEntryEventGame)
+            await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.PostCombatMain, Watch, () =>
+            {
+                if (enter is null) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+                else enter();
+            });
+        else if (damageCondition == AttackedWithConditionGame.Attacked)
+            await new AttackedWithConditionGame().PlayAfterAttack(game, you,
+                head.EndsWith("second main phase", StringComparison.Ordinal) ? StepStateType.PostCombatMain : StepStateType.End, Watch);
+        else if (damageCondition == OpponentLostLifeConditionGame.Text)
+            await YourStepEventGame.AtStep(game, you, StepStateType.PostCombatMain, Watch,
+                () => new OpponentLostLifeConditionGame().Set(game, you, damageCondition, met: true));
+        else if (on is PlayerDiscardsEventGame && limited)
             await PlayerDiscardsEventGame.Play(game, you, source, head, Watch, limited: true);
         else if (sourceLeaves && on is WatchedEntryEventGame entry)
             await entry.Cause(game, you, source, head, Watch, beforeResolution: () => game.Leave(source, ZoneType.Exile));
@@ -764,11 +816,31 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await joined.Play(game, at.You, () => at.Put(card), () => TriggeredLineProofTests.Entry(game, at, card));
                     continue;
                 }
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (WatchedAttachmentPrintedGame.Knows(line))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await WatchedAttachmentPrintedGame.PlayCard(game, at, card, line);
+                    continue;
+                }
+                if (WantedWatchedAttack(lines[i].Reading, line))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await WatchedAttackPrintedGame.Play(game, at.Put(card), line);
+                    continue;
+                }
                 if (ProductLine(lines[i].Reading) is { } product)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (product.Event.SourceStartsIn == ZoneType.Hand)
+                    if (product.Event is SelfCastOrAttackEventGame)
+                    {
+                        var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
+                        await PlayProductLine(game, at.You, spell, product);
+                    }
+                    else if (product.Event.SourceStartsIn == ZoneType.Hand)
                     {
                         var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));
@@ -793,7 +865,6 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         await PlayProductLine(game, at.You, at.Put(card), product);
                     continue;
                 }
-                var line = TriggeredLineProof.Line(lines[i].Reading);
                 if (DungeonRulesInAGameTests.IsGraveyardCompletion(line))
                 {
                     await DungeonRulesInAGameTests.PlayGraveyardReturn(game, at.Owner, card, accepts: true);

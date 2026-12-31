@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonscale General	hash	e0e1827755e7edb8	
+Dragonscale General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior 2/3
+Dragonscale General	1	family:triggered(watched-event;At the beginning of your end step^ bolster X^ where X is the number of tapped creatures you control.)	At the beginning of your end step, bolster X, where X is the number of tapped creatures you control.

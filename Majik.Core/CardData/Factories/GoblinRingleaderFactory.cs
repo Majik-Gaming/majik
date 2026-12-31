@@ -45,8 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   3. The rest go to the BOTTOM of the library, in revealed order
 ///      ("in any order" — CR 701.x; the engine bottoms them deterministically
 ///      top-to-bottom, which is a legal choice). <c>AddCard</c> appends =
-///      bottom in the library's index-0-is-top contract (same convention as
-///      <see cref="SeaGateOracleFactory"/>).
+///      bottom in the library's index-0-is-top contract.
 /// - Controller closure re-resolves at execute time via
 ///   <c>card.Controller ?? owner</c> so blink / control-change scenarios
 ///   reveal for the correct player (same as Coiling Oracle).
