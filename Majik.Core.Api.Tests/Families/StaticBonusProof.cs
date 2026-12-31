@@ -270,8 +270,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
     {
         // A source may receive its own grant on the battlefield. Count its own abilities before it enters.
-        ((int)scene.Facts[PrintedGroupAbilities]!).Should().Be(1 + Choices(parts).Count,
-            "the source has only the printed static ability and the fixture's entry choices");
+        ((int)scene.Facts[PrintedGroupAbilities]!).Should().Be(1, "the source has only the printed static ability");
         var world = (StaticBonusGroupWorld)scene.Facts[World]!;
         world.Source = source;
         world.Expect(true, "the group holds exactly what its words say");
