@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -196,6 +197,70 @@ public sealed class TopManyInAGameTests
         moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand
             && move.Simultaneous is not null && top.Contains(move.Card)).Select(move => move.Card).Should()
             .BeEquivalentTo(name == "Mulch" ? [top[2]] : new[] { top[0], top[2] });
+    }
+
+    // CR 208.2a, 604.3. Grist is a 1/1 creature card in a library. Four card types in Bob's graveyard make
+    // Tarmogoyf too big, one creature card leaves Lhurgoyf small enough.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ThePowerLimitAsksWhatTheCardIsInTheLibrary(int seats)
+    {
+        using var game = new TestGame(new(Deck: ["Grist, the Hunger Tide", "Tarmogoyf", "Lhurgoyf", "Hill Giant", "Forest"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var player = game.Alice;
+        var top = player.Zones.Library.CardsView.ToArray();
+        foreach (var name in new[] { "Shock", "Forest", "Divination", "Grizzly Bears" }) game.Place(game.Bob, name, ZoneType.Graveyard);
+        game.Script(player).QueueLibraryPick(offered =>
+        {
+            offered.Should().Equal(top[0], top[2]);
+            return top[0];
+        });
+
+        await ScenarioKit.Cast(game, player, "Militia Bugler", "{2}{W}");
+        await game.ResolveAsync();
+
+        player.Zones.Hand.CardsView.Should().Equal(top[0]);
+    }
+
+    // CR 202.3e. Exactly the printed mana value still counts, and X is zero.
+    [Fact]
+    public async Task TheManaValueLimitIncludesItsNumber()
+    {
+        using var game = new TestGame(new(Deck: ["Marang River Prowler", "Serra Angel", "Walking Ballista", "Opt", "Forest"]));
+        var player = game.Alice;
+        var top = player.Zones.Library.CardsView.ToArray();
+        var officer = game.Place(player, "Recruitment Officer");
+        game.Script(player).QueueLibraryPick(offered =>
+        {
+            offered.Should().Equal(top[0], top[2]);
+            return top[0];
+        });
+        game.AddMana(player, "{3}{W}");
+
+        (await game.ActivateAsync(player, officer.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        player.Zones.Hand.CardsView.Should().Equal(top[0]);
+        player.Zones.Library.CardsView.Take(1).Should().Equal(top[4]);
+    }
+
+    // CR 401.4. The order comes from the game's random source, not from the order the cards were looked at in.
+    [Fact]
+    public async Task ARandomBottomDoesNotKeepTheOrderOfTheLook()
+    {
+        var orders = new HashSet<string>();
+        for (var seed = 1; seed <= 6; seed++)
+        {
+            using var game = new TestGame(new(Deck: ["Forest", "Shock", "Opt", "Island", "Swamp", "Plains"]), seed: seed);
+            await ScenarioKit.Cast(game, game.Alice, "Forging the Anchor", "{2}{U}");
+            await game.ResolveAsync();
+            var library = game.Alice.Zones.Library.CardsView.Select(card => card.Name).ToArray();
+            library.Should().HaveCount(6).And.StartWith("Plains");
+            orders.Add(string.Join(", ", library));
+        }
+
+        orders.Count.Should().BeGreaterThan(2);
     }
 
     private static Card PlaceGenerated(TestGame game, string name)

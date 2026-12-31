@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -73,9 +74,9 @@ public abstract partial record EffectDef
             var skipEmptyChoice = SkipEmptyChoice;
             var revealsChosen = !publicPrefix && (RevealChosen || kind is not null);
 
-            // The card defines its power in the library, and X in its mana cost is zero here (CR 208.2a, 202.3e).
+            // The power is what the card's own abilities make it in the library, and X in its mana cost is zero (CR 208.2a, 202.3e).
             bool Matches(ICard card) => (kind is null || CardKindPhrase.Matches(kind, card))
-                && (power is null || card is Permanent permanent && permanent.OwnPowerAndToughness() is { Power: var p } && p <= power)
+                && (power is null || TargetCandidateService.PowerAndToughness(card) is { Power: var p } && p <= power)
                 && (manaValue is null || SpellManaValue.Of(card) <= manaValue);
             var own = controller == player;
             var takesAway = destination is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;

@@ -22,10 +22,10 @@ public abstract partial record EffectDef
         Then = 16,
     }
 
-    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind = 7 }
+    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind }
     internal enum TopHandReference { It, Them, ThoseCards, RevealedCards }
 
-    /// <summary>Reserve cards for the hand, then move the printed complement in the same event
+    /// <summary>Reserve cards for the hand, then move the printed complement in the same event, or after it when it is a sentence of its own
     /// (CR 603.2c, 608.2c, 609.3). The look and keep amounts are determined as this instruction begins (CR 608.2h).</summary>
     internal sealed record LookAssignments(QuantityDef Count, QuantityDef? Keep, LookRemainder Remainder) : EffectDef
     {
@@ -112,7 +112,8 @@ public abstract partial record EffectDef
                 var kind = Take == TopTake.ChosenKind ? await ChooseKind(context).ConfigureAwait(false) : Kind;
                 if (Take == TopTake.ChosenKind && kind is null) return;
                 var slots = Take == TopTake.Slots ? Kinds : default;
-                _ = await new LibrarySelection(count, kind, Reveal, Remainder, 0, keep)
+                // A remainder with a sentence of its own waits until the taken cards have moved (CR 608.2c).
+                _ = await new LibrarySelection(count, kind, Reveal, Remainder, 0, keep, OrderAfterTake: SeparateRemainder)
                 {
                     TakeAll = Take is TopTake.All or TopTake.ChosenKind,
                     Slots = slots,
