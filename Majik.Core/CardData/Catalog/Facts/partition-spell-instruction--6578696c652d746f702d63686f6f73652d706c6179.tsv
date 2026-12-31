@@ -1,7 +1,0 @@
-family	partition	scenario	result	games	exclusions
-spell-instruction	exile-top-choose-play	Baseline	missing	-	-
-spell-instruction	exile-top-choose-play	ControlChange	missing	-	-
-spell-instruction	exile-top-choose-play	LastKnownInformation	missing	-	-
-spell-instruction	exile-top-choose-play	ThreeSeats	missing	-	-
-spell-instruction	exile-top-choose-play	Replacement	missing	-	-
-spell-instruction	exile-top-choose-play	Copy	missing	-	-

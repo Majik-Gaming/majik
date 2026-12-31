@@ -52,23 +52,4 @@ internal sealed class TimedTopPlayInstructionGame : TriggerInstructionGame
         await game.RunTurnAsync(you);
         Assert.True(checkedGrants, "the game reaches the second main phase before cleanup");
     }
-
-    internal static async Task AfterAttacking(TestGame game, Player you, Permanent source, Func<Action<int>> watch,
-        Func<Permanent>? enter)
-    {
-        new AttackedWithConditionGame().Set(game, you, AttackedWithConditionGame.Attacked, met: true);
-        Action<int>? check = null;
-        game.Script(you).QueuePriorityAt(StepStateType.PostCombatMain, _ =>
-        {
-            if (enter is null)
-                game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
-            else
-                enter();
-            check = watch();
-            return PriorityAction.Pass;
-        });
-        await game.RunTurnAsync(you);
-        Assert.NotNull(check);
-        check(1);
-    }
 }

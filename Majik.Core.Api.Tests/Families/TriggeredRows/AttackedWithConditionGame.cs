@@ -2,7 +2,9 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -28,5 +30,20 @@ internal sealed class AttackedWithConditionGame : TriggerConditionGame
             return new AttackerDeclaration(creature, foe);
         }).ToArray();
         game.Script(you).QueueAttackers(new CombatPlan(attacks));
+    }
+
+    internal async Task PlayAfterAttack(TestGame game, Player you, StepStateType step, Func<Action<int>> watch, Action? enter = null)
+    {
+        Set(game, you, Attacked, met: true);
+        Action<int>? check = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            enter?.Invoke();
+            check = watch();
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(you);
+        Assert.NotNull(check);
+        check(1);
     }
 }

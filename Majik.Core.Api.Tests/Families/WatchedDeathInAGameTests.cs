@@ -471,9 +471,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 controlCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
-            if (frame.Effect is EffectDef.ExileTopForPlay &&
-                (frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain } && condition == OpponentLostLifeConditionGame.Text
-                    || on.Id == "self-entry" && condition == AttackedWithConditionGame.Attacked))
+            if (condition == OpponentLostLifeConditionGame.Text && frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
+                || condition == AttackedWithConditionGame.Attacked
+                    && frame.When is (TriggerDef.EntersSelf or TriggerDef.YourStep { Step: StepStateType.End }))
                 damageCondition = condition;
             if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
@@ -614,8 +614,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         if (then is TimedTopPlayInstructionGame && on is SelfCombatDamageEventGame)
             await TimedTopPlayInstructionGame.AfterCombatHits(game, you, source, () => Observe(allowDeparture: false), sourceLeaves);
+        else if (damageCondition == AttackedWithConditionGame.Attacked && on is SelfEntryEventGame)
+            await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.PostCombatMain, Watch, () =>
+            {
+                if (enter is null) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+                else enter();
+            });
         else if (damageCondition == AttackedWithConditionGame.Attacked)
-            await TimedTopPlayInstructionGame.AfterAttacking(game, you, source, Watch, enter);
+            await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.End, Watch);
         else if (damageCondition == OpponentLostLifeConditionGame.Text)
             await YourStepEventGame.AtStep(game, you, StepStateType.PostCombatMain, Watch,
                 () => new OpponentLostLifeConditionGame().Set(game, you, damageCondition, met: true));
