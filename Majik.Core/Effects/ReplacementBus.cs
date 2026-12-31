@@ -36,6 +36,17 @@ public sealed partial class ReplacementBus
     [Simulation.NotCopied(Simulation.CopyRule.Transient, "Counts the calls on this thread's stack; a copy starts with none running (CR 614.5).")]
     private int _replacing;
 
+    /// <summary>The innermost group of simultaneous damage this game is applying replacements to (CR 120.4b); null
+    /// otherwise.</summary>
+    internal DamageGroup? PreparingDamage
+    {
+        get => _preparingDamage;
+        set => _preparingDamage = value;
+    }
+
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Belongs to a resolution under way; a copy prepares its own damage with its own shields.")]
+    private DamageGroup? _preparingDamage;
+
     private readonly List<object> _effects = new();
     // A registration can go away while preparing a move. The hint may stay
     // true, but the actual claims are always read from the live registrations.
@@ -804,7 +815,7 @@ public sealed partial class ReplacementBus
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
                 || stateCheck?.HasReservedReplacement(effect) == true
-                || damage?.Group?.IsReserved(effect) == true
+                || damage?.IsReserved(effect) == true
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 

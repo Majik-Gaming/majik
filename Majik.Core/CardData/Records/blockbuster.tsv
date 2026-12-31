@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blockbuster	hash	91edd52a19fee303	
+Blockbuster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Blockbuster	1	family:simple-activation(damage;{1}{R}%2C Sacrifice this enchantment: It deals 3 damage to each tapped creature and each player.)	{1}{R}, Sacrifice this enchantment: It deals 3 damage to each tapped creature and each player.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magma Vein	hash	aaa4eebe02cac0ed	
+Magma Vein	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Magma Vein	1	family:simple-activation(damage;{R}%2C Sacrifice a land: This enchantment deals 1 damage to each creature without flying.)	{R}, Sacrifice a land: This enchantment deals 1 damage to each creature without flying.

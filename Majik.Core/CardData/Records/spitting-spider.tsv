@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitting Spider	hash	3d99b62bb73f1338	
+Spitting Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Spider 3/5
+Spitting Spider	1	family:combat-keyword(reach)	Reach
+Spitting Spider	2	family:simple-activation(damage;Sacrifice a land: This creature deals 1 damage to each creature with flying.)	Sacrifice a land: This creature deals 1 damage to each creature with flying.
