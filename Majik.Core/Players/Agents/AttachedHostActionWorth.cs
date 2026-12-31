@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
@@ -16,10 +17,7 @@ internal static class AttachedHostActionWorth
     internal static int For(GameContext game, ICard source, Action action, Func<Permanent, bool>? givesUp)
     {
         if (Affected.AttachedHost.Of(source) is not { } host || givesUp?.Invoke(host) == true) return 0;
-        foreach (var entry in game.Stack.ObjectsTopFirst)
-            if (entry is ActivatedAbility { Definition: ActivatedAbilityDef frame } pending
-                && frame.Effect.TakesHostAction(action) && Affected.AttachedHost.Of(pending) == host)
-                return 0;
+        if (Waits(game, host, action)) return 0;
 
         var foe = host.Controller is { } controller && game.Self.Game?.AreOpponents(game.Self.Id, controller.Id) == true;
         if (action == Action.Tap) return foe && UsefulTap(game, host) ? 1 : 0;
@@ -29,6 +27,39 @@ internal static class AttachedHostActionWorth
             && (SacrificeSituation.IsDoomed(host) || SacrificeSituation.IsAboutToBeStolen(host, game.Self))
             ? SacrificeTradePolicy.Value(host) : 0;
     }
+
+    private static bool Waits(GameContext game, Permanent host, Action action)
+    {
+        foreach (var entry in game.Stack.ObjectsTopFirst)
+            if (entry is ActivatedAbility { Definition: ActivatedAbilityDef frame } pending
+                && frame.Effect.TakesHostAction(action) && Affected.AttachedHost.Of(pending) == host)
+                return true;
+        return false;
+    }
+
+    /// <summary>An exile with another instruction: a creature on the bot's own side is a loss that the rest has to pay for.
+    /// Null while the same exile already waits, because the rest is no reason to repeat it.</summary>
+    internal static int? ExileInSequence(GameContext game, ICard source, Func<Permanent, bool>? givesUp)
+    {
+        if (Affected.AttachedHost.Of(source) is not { } host) return 0;
+        if (Waits(game, host, Action.Exile)) return null;
+        if (ContextOpponents.AreOpposed(game.Self, host.Controller)) return For(game, source, Action.Exile, givesUp);
+        return SacrificeSituation.IsDoomed(host) ? 0 : -SacrificeTradePolicy.Value(host);
+    }
+
+    /// <summary>Whether mana spent on this change of the host before the bot's own main phase is missing for its spells. With an
+    /// opponent's spell or ability on the stack it may be an answer, which cannot wait.</summary>
+    internal static bool WaitsForMainPhase(EffectDef effect, GameContext game)
+    {
+        if (!ChangesHost(effect)) return false;
+        foreach (var entry in game.Stack.ObjectsTopFirst)
+            if (ContextOpponents.AreOpposed(game.Self, entry.Controller)) return false;
+        return true;
+    }
+
+    private static bool ChangesHost(EffectDef effect) =>
+        effect.TakesHostAction(Action.Exile) || effect.TakesHostAction(Action.Return)
+        || effect is EffectDef.PutIntoLibrary { Who: Affected.AttachedHost } or EffectDef.PutCounters { Who: Affected.AttachedHost };
 
     internal static int Untap(GameContext game, ActivatedAbility activation, Func<Permanent, bool>? givesUp)
     {

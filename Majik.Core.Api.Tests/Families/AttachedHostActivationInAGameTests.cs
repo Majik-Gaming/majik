@@ -260,6 +260,49 @@ public sealed class AttachedHostActivationInAGameTests
         Assert.Equal(1, elf.GetEffectivePower());
     }
 
+    /// <summary>CR 602.2. The ability is the Aura's: whoever controls the creature may not activate it, whoever took the Aura may.</summary>
+    [Theory]
+    [InlineData(2, "Phantom Wings"), InlineData(4, "Blessing of Leeches"), InlineData(4, "Carapace")]
+    public async Task OnlyTheAurasControllerMayActivate(int seats, string name)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var aura = PlaceAttached(game, name, (Permanent)game.Place(game.Bob, "Grizzly Bears"));
+        var ability = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
+
+        Assert.False(await game.ActivateAsync(game.Bob, ability));
+        Assert.True(aura.IsPresentOnBattlefield);
+        Assert.Empty(game.Services.Stack.GetAll());
+
+        var thief = game.Players[^1];
+        using (game.Game.EnterScope()) aura.ChangeController(thief);
+        if (thief != game.Alice) Assert.False(await game.ActivateAsync(game.Alice, ability));
+        Assert.True(await game.ActivateAsync(thief, ability));
+        Assert.Same(thief, Assert.Single(game.Services.Stack.GetAll()).Controller);
+    }
+
+    /// <summary>CR 608.2h. The Crown and its creature are both gone when the ability resolves: the types the creature last had
+    /// count, one it gained in between included.</summary>
+    [Theory]
+    [InlineData(2, "Grizzly Bears"), InlineData(4, "Grizzly Bears"), InlineData(4, "Woodland Changeling")]
+    public async Task TheCrownRemembersTheTypesOfACreatureThatLeft(int seats, string name)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var host = (Permanent)game.Place(game.Bob, name);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var thopter = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var crown = PlaceAttached(game, "Crown of Vigor", host);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(crown.Abilities.OfType<ActivatedAbility>())));
+        if (name == "Grizzly Bears") using (game.Game.EnterScope()) host.AddSubtype(CardSubtype.Giant);
+        ScenarioKit.Leave(game, host, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        // A creature with every creature type shared one with the Thopter too.
+        Assert.Equal((3, 4, name == "Woodland Changeling" ? 1 : 0),
+            (bear.GetEffectivePower(), giant.GetEffectivePower(), thopter.GetEffectivePower()));
+    }
+
     [Theory]
     [InlineData(2, "Aura of Dominion"), InlineData(4, "Dark Privilege")]
     public async Task TheEnchantedCreatureCanPayTheCost(int seats, string name)

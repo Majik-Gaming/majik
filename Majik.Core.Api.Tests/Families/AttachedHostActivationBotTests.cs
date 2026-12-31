@@ -60,6 +60,55 @@ public sealed class AttachedHostActivationBotTests
         Assert.Equal(destination, body.Zone);
     }
 
+    /// <summary>The token that follows the exile doesn't pay for the bot's own creature, and is no reason to exile one twice.</summary>
+    [Theory]
+    [InlineData(false, 2, "Sigarda's Imprisonment", "4W"), InlineData(true, 4, "Sigarda's Imprisonment", "4W")]
+    [InlineData(false, 4, "Path to Redemption", "5"), InlineData(true, 2, "Path to Redemption", "5")]
+    public async Task TheBotDoesNotExileItsOwnCreatureForAToken(bool client, int seats, string name, string mana)
+    {
+        foreach (var own in new[] { true, false })
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+            var body = (Permanent)game.Place(own ? game.Alice : game.Bob, "Serra Angel");
+            var aura = (Permanent)game.Place(game.Alice, name);
+            aura.AttachTo(body);
+            var bot = Bot(game, client);
+            game.SetTurn(game.Alice);
+            game.AddMana(game.Alice, mana);
+            game.AddMana(game.Alice, mana);
+
+            if (!own)
+            {
+                var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+                Assert.Same(aura, action.Ability.Source);
+                Assert.True(await game.ActAsync(game.Alice, action));
+            }
+            Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+            await game.ResolveAsync();
+            Assert.Equal(own ? ZoneType.Battlefield : ZoneType.Exile, body.Zone);
+        }
+    }
+
+    /// <summary>What an Aura does to its creature can wait for the main phase, where the mana may cast a creature instead.</summary>
+    [Theory]
+    [InlineData(2, "Cooped Up", "Plains", 3), InlineData(4, "Torture", "Swamp", 3)]
+    [InlineData(2, "Disappear", "Island", 3), InlineData(4, "Path to Redemption", "Plains", 5)]
+    public async Task TheClientBotKeepsItsManaForTheMainPhase(int seats, string name, string land, int lands)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var aura = (Permanent)game.Place(game.Alice, name);
+        aura.AttachTo((Permanent)game.Place(game.Bob, "Hill Giant"));
+        for (var i = 1; i < lands; i++) game.Place(game.Alice, land);
+        game.Place(game.Alice, "Mountain");
+        var spell = game.Place(game.Alice, lands == 3 ? "Hill Giant" : "Fire Elemental", ZoneType.Hand);
+        if (lands == 5) game.Place(game.Alice, "Mountain");
+        game.SetAgent(game.Alice, Bot(game, client: true));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Battlefield, spell.Zone);
+    }
+
     [Theory]
     [InlineData(false, 2), InlineData(true, 2), InlineData(false, 4), InlineData(true, 4)]
     public async Task TheBotUsesSecondWindToChangeCombat(bool client, int seats)

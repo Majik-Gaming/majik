@@ -261,6 +261,10 @@ public sealed class PermanentState
         ? ended.Host is Permanent { IsPresentOnBattlefield: true } host && host.Ref == ended.HostRef ? host : null
         : AttachedTo is { IsPresentOnBattlefield: true } current ? current : null;
 
+    /// <summary>CR 608.2h. The host this departed attachment had, as that object last existed; null while the host remains.</summary>
+    internal ObjectSnapshot? DepartedHost =>
+        CurrentHost is null && _asItEnded is { Host: Permanent host, HostRef: { } named } ? ObjectViews.LastSeen(host, named) : null;
+
     internal (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments) ReadDepartureLinks() =>
         (Enchanted, AttachedTo?.Ref, Attachments);
 

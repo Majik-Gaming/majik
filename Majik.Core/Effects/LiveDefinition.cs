@@ -343,7 +343,7 @@ internal static partial class LiveDefinition
             && (f.Kind is { } kind ? counted.Counters.Count(kind) >= f.AtLeast
                 : f.AtLeast == 1 ? counted.Counters.HasAny : counted.Counters.Total >= f.AtLeast),
         ObjectFilter.IsTheAttachedHost => ReferenceEquals(scope.HostOfSource, obj),
-        ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
+        ObjectFilter.SharesTypeWithHost => SharesCreatureTypeWithHost(scope, obj),
         _ => throw Refused(filter),
     };
 
@@ -937,7 +937,11 @@ internal static partial class LiveDefinition
         return false;
     }
 
-    private static bool SharesCreatureType(Permanent? host, Card obj) => host is not null && CreatureTypes.Share(host, obj);
+    // CR 608.2h: a host that has left as well keeps the creature types it last had.
+    private static bool SharesCreatureTypeWithHost(in LiveScope scope, Card obj) =>
+        scope.HostOfSource is { } host ? CreatureTypes.Share(host, obj)
+        : scope.AttachmentState?.DepartedHost?.DamageCharacteristics is { } last
+            && last.Subtypes.Any(type => CreatureTypes.IsCreatureType(type) && CurrentCharacteristics.HasSubtype(obj, type));
 
     private static bool Within(int count, int min, int max) => count >= min && count <= max;
 

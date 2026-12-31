@@ -57,6 +57,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.Opponents }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
         or EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
+        or EffectDef.Exile { Who: Affected.AttachedHost, UntilSourceLeaves: null }
         or EffectDef.Destroy { Who: Affected.Target } || JoinedTargetWorth.SupportsStep(step);
 
     private readonly Player _you = game.Self;
@@ -252,6 +253,13 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             || victim.HasEffectiveKeyword("Indestructible")) return;
         var value = SacrificeTradePolicy.Value(victim);
         _worth += victim.Controller == _you ? -value : value;
+    }
+
+    internal void Add(EffectDef.Exile step)
+    {
+        if (step.Who is not Affected.AttachedHost || source is null) return;
+        if (AttachedHostActionWorth.ExileInSequence(game, source, givesUp) is { } value) _worth += value;
+        else _failed = true;
     }
 
     internal static int DrawValue(Player recipient, int count)

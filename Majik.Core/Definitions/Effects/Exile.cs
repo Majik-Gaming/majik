@@ -57,6 +57,8 @@ public abstract partial record EffectDef
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Exile, givesUp) : 0;
 
+        internal override void ProjectSequenceWorth(ref SequenceWorth worth) => worth.Add(this);
+
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         internal override ValueTask Resolve(EffectContext context) =>

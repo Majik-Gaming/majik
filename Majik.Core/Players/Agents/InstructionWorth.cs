@@ -105,8 +105,9 @@ public static class InstructionWorth
             return GroupDamageWorth.ForActivation(concrete, game, group);
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
-        // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.
-        if (effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+        // Mana spent on a bound or attached change before the bot's own main phase is missing for the spells of the turn.
+        if ((effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+                || AttachedHostActionWorth.WaitsForMainPhase(effect, game))
             && game.ActivePlayer == game.Self && game.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw
             && ability.Costs.Any(cost => cost is ManaCostCost)) return 0;
         // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
