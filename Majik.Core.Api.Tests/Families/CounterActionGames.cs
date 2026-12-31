@@ -122,8 +122,8 @@ public sealed class CounterActionGames
         await game.ResolveAsync();
 
         Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
-        Assert.Empty(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken));
-        var spirit = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+        var spirit = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
         Assert.True(spirit.HasSubtype(CardSubtype.Spirit));
         Assert.Equal(2, spirit.GetEffectiveToughness());
     }
