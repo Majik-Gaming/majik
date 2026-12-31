@@ -117,6 +117,10 @@ internal static class ConditionArrangement
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand } } hand:
                 return SetHand(game, player, hand.Condition.Count);
+            case ObjectFilter.YouControlOne { Matching: ObjectFilter.IsTransformed }:
+                var transformed = (Permanent)game.Place(player, "Delver of Secrets");
+                using (game.Game.EnterScope()) transformed.MdfcState!.Transform();
+                return Leaving(game, [transformed]);
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:

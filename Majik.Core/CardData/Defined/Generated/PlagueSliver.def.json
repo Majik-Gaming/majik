@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PlagueSliver", "name": "Plague Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this permanent"}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

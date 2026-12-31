@@ -23,11 +23,11 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
-    /// <summary>Whether the caster's own damage or life loss makes a joined cast undesirable (CR 704.5a).</summary>
+    /// <summary>Whether a joined cast costs too much life or time (CR 704.5a, 614.10a).</summary>
     internal static bool HoldsJoinedSelfCost(EffectDef? effect, ICard source, GameContext game) =>
         effect is EffectDef.Instructions { Steps.Count: >= 2 } joined
         && joined.Steps.Any(static step => step is EffectDef.DealDamage { Players: DamagedPlayers.You }
-            or EffectDef.LoseLife { Who: LifeLosers.You })
+            or EffectDef.LoseLife { Who: LifeLosers.You } or EffectDef.SkipTurns)
         && SequenceWorth.Supports(joined)
         && SequenceWorth.Of(joined, game, source, null) <= 0;
 
@@ -54,7 +54,7 @@ public static class InstructionWorth
     internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue
             && candidate is Player player && current is Player before
-            && (effect is EffectDef.Mill ? MillWorth.PrefersTie(player, before, value) : OpponentThreat.HasLessLife(player, before));
+            && (effect?.PrefersTiedTarget(player, before, value) ?? OpponentThreat.HasLessLife(player, before));
 
     internal static (int Value, object? Aim)? OfActivation(ActivatedAbility ability, GameContext game,
         Func<Permanent, bool>? givesUp = null)
@@ -103,6 +103,8 @@ public static class InstructionWorth
             || !effect.HasInstructionValue && !SourceActionActivation.ReturnsForLife(effect, ability)
                 && (effect is not EffectDef.Instructions joined || !JoinedTargetWorth.Reads(joined))
             || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+        if (SkipTurnWorth.WorthPumping(ability, game) is { } lethal)
+            return lethal ? SacrificeGain.Win : 0;
         if (GroupDamageWorth.ShapeOf(effect) is { } group)
             return GroupDamageWorth.ForActivation(concrete, game, group);
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.

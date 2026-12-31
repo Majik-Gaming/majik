@@ -97,6 +97,7 @@ internal sealed partial class JoinedInstructionObservation
             return new("token", Amount(token.Groups[1].Value), Detail: token.Groups[2].Value + " Token");
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } creature)
             return new("token", creature.Count, Token: creature);
+        if (SkipTurnsEffectGame.Count(words) is > 0 and var skips) return new("skip", skips, "you");
         if (words == "investigate") return new("token", 1, Detail: "Clue Token");
         if (words == "populate") return new("populate", 1);
         if (words is "exile all graveyards" or "exile all cards from all graveyards") return new("bury", 1);
@@ -153,6 +154,9 @@ internal sealed partial class JoinedInstructionObservation
     internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target,
         int tokenMultiplier = 1, int counterMultiplier = 1, IReadOnlyList<Permanent>? dealers = null)
     {
+        var turns = game.Services.ExtraTurns;
+        var beforeSkips = turns.SkipsScheduledFor(you);
+        var skipped = _parts.Where(part => part.Kind == "skip").Sum(part => part.Count);
         var trace = new List<Trace>();
         var tokens = new List<(Permanent Token, bool EntersTapped)>();
         var populate = Populates ? TokenFactory.CreateOnBattlefield(
@@ -243,6 +247,7 @@ internal sealed partial class JoinedInstructionObservation
                 case "threshold-draw":
                     expected.Add(new("threshold-draw", you, part.Count, part.Who));
                     break;
+                case "skip":
                 case "bury":
                 case "bury-one":
                 case "exile":
@@ -270,6 +275,7 @@ internal sealed partial class JoinedInstructionObservation
                     ? Enumerable.Repeat(new Trace("draw", you, 1), step.Amount) : [],
                 _ => (IEnumerable<Trace>)[step],
             })), trace);
+            if (skipped > 0) Assert.Equal(beforeSkips + skipped * firings, turns.SkipsScheduledFor(you));
             Assert.All(buried, card => Assert.Equal(firings == 0 ? ZoneType.Graveyard : ZoneType.Exile, card.Zone));
             foreach (var (action, exiledFirst) in populated)
             {

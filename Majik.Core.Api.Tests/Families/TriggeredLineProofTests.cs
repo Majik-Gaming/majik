@@ -238,6 +238,10 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (line.Contains("you skip your next two turns", StringComparison.Ordinal))
+            yield return With(line.Replace("you skip your next two turns", "you skip your next turn", StringComparison.Ordinal));
+        else if (line.Contains("you skip your next turn", StringComparison.Ordinal))
+            yield return With(line.Replace("you skip your next turn", "you skip your next two turns", StringComparison.Ordinal));
         foreach (var changed in TopTakeObserver.Mutations(line.Replace('^', ',')))
             yield return With(changed.Replace(',', '^'));
         if (LookAssignmentsObserver.Reads(line))

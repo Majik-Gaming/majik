@@ -57,7 +57,7 @@ internal static class InstructionRows
         {
             if (!HasHost(row, host)) continue;
             // An activation's timing can follow the instruction's period.
-            var end = host == InstructionHost.Activation ? text.IndexOf(". Activate ", StringComparison.Ordinal) : -1;
+            var end = host == InstructionHost.Activation ? ActivationRestrictionText.RiderStart(text) : -1;
             var instruction = end >= 0 ? text[..end] : text.TrimEnd('.');
             if (Ends(row.Exposure!, instruction)) return true;
             if (host == InstructionHost.Activation && row.Exposure!.Suffix is { } suffix

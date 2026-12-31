@@ -1,0 +1,4 @@
+card	line	proved by	text
+Energy Flux	hash	f6ccb3f25b86620a	
+Energy Flux	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Energy Flux	1	family:static-grant(All artifacts;;;At the beginning of your upkeep%2C sacrifice this artifact unless you pay {2}.)	All artifacts have "At the beginning of your upkeep, sacrifice this artifact unless you pay {2}."

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HuntingGrounds", "name": "Hunting Grounds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Creature"}}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

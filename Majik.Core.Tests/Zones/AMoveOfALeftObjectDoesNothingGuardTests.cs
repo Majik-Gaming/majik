@@ -268,7 +268,8 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 if (how.Back) game.Place(game.Alice, card, from);
             }
             var left = card.Ref;
-            var reentrySweep = how.Back && ability is TriggeredAbility { Definition: { Optional: false, If: null } frame }
+            // This fixture calls ResolveAsync directly, bypassing the stack's intervening-if check.
+            var reentrySweep = how.Back && ability is TriggeredAbility { Definition: { Optional: false } frame }
                 ? SweepDestination(frame.Effect, card, game.Alice)
                 : null;
 
@@ -318,6 +319,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     private static ZoneType? SweepDestination(EffectDef effect, Card subject, Player you)
     {
         if (subject is not Permanent { IsPresentOnBattlefield: true } permanent) return null;
+        if (effect is EffectDef.Instructions instructions)
+        {
+            foreach (var step in instructions.Steps)
+                if (SweepDestination(step, subject, you) is { } destination) return destination;
+            return null;
+        }
         if (effect is EffectDef.ReturnChosenToOwnersHand { UpTo: false } returned
             && returned.From.Includes(permanent, you)
             && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)

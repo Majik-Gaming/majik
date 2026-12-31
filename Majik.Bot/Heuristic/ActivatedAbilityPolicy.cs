@@ -58,6 +58,11 @@ public static class ActivatedAbilityPolicy
         Player self,
         ArchetypeWeights weights)
     {
+        if (SkipTurnWorth.WorthPumping(ability, ctx) is { } lethal)
+            return lethal ? weights.BoardPower * 10 : 0;
+        if (SharedActivation.Worth(ability, ctx) is { } shared)
+            return shared ? weights.HandSize + weights.Tempo : 0;
+
         // CR 702.49 — ninjutsu swaps an unblocked attacker for the card in
         // hand; the generic cost/effect split reads neither side of the swap.
         if (Majik.Core.Keywords.Ninjutsu.IsNinjutsu(ability))

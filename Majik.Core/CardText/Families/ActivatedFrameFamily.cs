@@ -20,7 +20,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     [GeneratedRegex(@"^([1-9][0-9]*)\} less to activate for each ([^.\r\n]+)\.\z")]
     private static partial Regex CountedReduction();
 
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]+?) — )?(?<cost>[^:—]+): (?<effect>[^:]+?)\.(?: " + ActivationRestrictionText.Prefix + @"(?<rider>[^.:\r\n]+)\.)?$")]
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]+?) — )?(?<cost>[^:—]+): (?<effect>[^:]+?)\.(?: (?<rider>(?:" + ActivationRestrictionText.Prefix + "|" + ActivationRestrictionText.SharedPrefix + @")[^.:\r\n]*)\.)?$")]
     private static partial Regex Printed();
 
     /// <summary>Ability words (CR 207.2c) and the keywords newer than the engine's list: with the keywords of CR 702
@@ -81,7 +81,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var timing = TimingDef.AnyTime;
         if (rider.Success)
         {
-            if (boast || ActivationRestrictionText.Read(rider.Value, phrase.Card) is not { } restriction) return null;
+            if (boast || ActivationRestrictionText.ReadSentence(rider.Value, phrase.Card) is not { } restriction) return null;
             timing = restriction;
         }
 
