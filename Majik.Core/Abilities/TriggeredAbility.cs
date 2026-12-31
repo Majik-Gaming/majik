@@ -1566,10 +1566,18 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             if (controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true) return null;
             // The exact public count also lets the bot check its remaining library (CR 401.3, 704.5b).
-            return draw.Count is Definitions.QuantityDef.TriggeringCombatDamage
+            return draw.Count is Definitions.QuantityDef.TriggeringCombatDamage or Definitions.QuantityDef.TriggeringEventAmount
                 && context.TriggeringAmount is > 0 and var amount && Source is Majik.Core.Cards.ICard card
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
+        }
+        if (context.TriggeringAmount is > 0 and var actual && offered.Question.Contains("that ", StringComparison.Ordinal))
+        {
+            if (frame.Effect is Definitions.EffectDef.DealDamage { Amount: Definitions.QuantityDef.TriggeringCombatDamage })
+                return offered with { Question = offered.Question.Replace("that much", actual.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal) };
+            if (frame.Effect is Definitions.EffectDef.CreateCreatureTokens { Count: Definitions.QuantityDef.TriggeringEventAmount })
+                return offered with { Question = offered.Question.Replace("that many creature tokens",
+                    actual == 1 ? "1 creature token" : $"{actual} creature tokens", StringComparison.Ordinal) };
         }
         if (frame.Effect is Definitions.EffectDef.Mill mill)
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);

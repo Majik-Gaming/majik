@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SergeantJohnBenton", "name": "Sergeant John Benton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Sergeant John Benton"},
+        "effect": {"$type": "PlayersDraw",
+          "who": {"$type": "YouAnd", "others": "TriggeringPlayer"},
+          "count": "TriggeringCombatDamage"
+        },
+        "word": "Share Intelligence"
+      }
+    ]
+  }]}
+}

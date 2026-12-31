@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (Temur Battle Rage / Berserk).
 /// - <b>Damage-received trigger</b> (CR 603.1) wired over
 ///   <see cref="DamageDealtEvent"/> filtered to <c>TargetCard == this</c> —
-///   the identical wiring style to <see cref="BorosReckonerFactory"/>.
+///   the identical wiring style to Boros Reckoner.
 ///   The triggering damage's amount and the source's controller are the
 ///   firing's own TriggeringAmount and TriggeringPlayer (CR 603.2). On
 ///   resolution the source's controller sacrifices that many permanents

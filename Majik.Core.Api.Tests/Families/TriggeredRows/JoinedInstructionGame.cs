@@ -34,6 +34,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private sealed record Change(int Draws = 0, int Discards = 0, int Mills = 0, int Gains = 0, int Surveils = 0,
         string? Token = null, int Tokens = 0, string Looks = "", int Lands = 0);
 
+    private const string DrawHitThenDiscard = "draw that many cards, then discard a card";
+
     private const string GroupPump = "Klingons and Warriors you control get +2/+2 until end of turn";
     private const string DrawThenPump = "draw a card, then " + GroupPump;
     internal static bool OnlyController(string words) => words is
@@ -254,6 +256,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
             };
         }
+        if (words == DrawHitThenDiscard) return WatchSteps(game, you, new(Discards: 1), capturedDraws: HitDamage(game, source));
         if (Steps.TryGetValue(words, out var change))
         {
             var watch = WatchSteps(game, you, change);
@@ -276,7 +279,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         };
     }
 
-    private static Action<int> WatchSteps(TestGame game, Player you, Change change)
+    private static Action<int> WatchSteps(TestGame game, Player you, Change change, int capturedDraws = 0)
     {
         var looks = new List<string>();
         game.Services.EventBus.Subscribe<KeywordActionEvent>(e => looks.Add($"{e.Action.ToLowerInvariant()} {e.Amount}"));
@@ -294,10 +297,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             {
                 var yours = seat == you;
                 var held = hand;
+                if (yours && times > 0) held += capturedDraws;
                 for (var time = 0; yours && time < times; time++)
                     held = Math.Max(0, held + change.Draws - change.Discards - change.Lands);
                 Assert.Equal(held, seat.Zones.Hand.GetCards().Count());
-                Assert.Equal(library - (yours ? times * (change.Draws + change.Mills + change.Surveils) : 0),
+                Assert.Equal(library - (yours && times > 0 ? capturedDraws + times * (change.Draws + change.Mills + change.Surveils) : 0),
                     seat.Zones.Library.GetCards().Count());
             }
 

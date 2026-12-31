@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FilthyCur", "name": "Filthy Cur",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "You",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"}
+      }
+    }]
+  }]}
+}

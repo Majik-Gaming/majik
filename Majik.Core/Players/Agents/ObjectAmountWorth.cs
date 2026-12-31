@@ -41,10 +41,14 @@ internal static class ObjectAmountWorth
         return best.Dealer;
     }
 
+    /// <summary>The request as its firing asks it: damage or a loss of life whose number the event gave shows that number.</summary>
     internal static TargetRequest ForTrigger(TriggeredAbility firing, TargetRequest request)
     {
+        if (request.Effect is EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.TriggeringEventAmount lost } loss
+            && AmountForecast.OnFiring(lost, firing) is { } life)
+            return request with { Effect = new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(life), loss.Slot) };
         if (request.Effect is not EffectDef.DealDamage { Recipient: Affected.Target } damage
-            || firing.Source is not Card source || damage.Amount.ForecastFromFiring(firing) is not { } amount) return request;
+            || firing.Source is not Card source || AmountForecast.OnFiring(damage.Amount, firing) is not { } amount) return request;
 
         var (dealer, reference) = damage.Dealer is Affected.TriggeringPermanent && firing.TriggeringObject is { } creature
             ? (creature.Card, creature.Object) : (source, firing.SourceObject ?? source.Ref);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mourning Thrull	hash	8af3f63da136379a	
+Mourning Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B} Creature — Thrull 1/1
+Mourning Thrull	1	family:combat-keyword(flying)	Flying
+Mourning Thrull	2	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.
