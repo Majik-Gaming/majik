@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "RosecotKnight", "name": "Rosecot Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 6,
+          "what": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Artifact"},
+            "right": {"$type": "Type", "value": "Enchantment"},
+            "usesAnd": false
+          },
+          "onMiss": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }
+        }
+      }
+    ]
+  }]}
+}

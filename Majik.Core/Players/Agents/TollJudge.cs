@@ -22,6 +22,7 @@ public static class TollJudge
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(plan);
         if (ctx.AttackDeclaration is not { } request) return plan;
+        plan = DamageEventCombatRisk.WithRequired(request, plan);
         // CR 508.1b-d. Repair can change the defender, so judge costs only after settling the board.
         if (request.CheckBoard(plan) is not null) plan = request.Settle(plan);
         return request.CostOf(plan) is null ? plan : TaxedAttacks(ctx, request, plan);

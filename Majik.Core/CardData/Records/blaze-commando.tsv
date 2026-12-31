@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blaze Commando	hash	c60682e02978e578	
+Blaze Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Minotaur Soldier 5/3
+Blaze Commando	1	family:triggered(watched-event;Whenever an instant or sorcery spell you control deals damage^ create two 1/1 red and white Soldier creature tokens with haste.)	Whenever an instant or sorcery spell you control deals damage, create two 1/1 red and white Soldier creature tokens with haste.

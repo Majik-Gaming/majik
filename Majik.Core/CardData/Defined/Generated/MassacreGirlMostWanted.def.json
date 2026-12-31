@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "MassacreGirlMostWanted", "name": "Massacre Girl, Most Wanted",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Massacre Girl"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Recipient", "kind": "Noncombat", "receiving": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Massacre Girl"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

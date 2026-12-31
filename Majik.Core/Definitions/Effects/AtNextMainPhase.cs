@@ -70,7 +70,7 @@ public abstract partial record EffectDef
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             Count is QuantityDef.Fixed { Value: > 0 } count
-                ? worth.ForController(SequenceWorth.DrawValue(worth.Controller, count.Value)) : 0;
+                ? CombatHitValue.DrawWorth(worth.Actor, worth.Controller, count.Value, worth.Optional) : 0;
 
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 

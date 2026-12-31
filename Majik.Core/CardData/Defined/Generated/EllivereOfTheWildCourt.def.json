@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "EllivereOfTheWildCourt", "name": "Ellivere of the Wild Court",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Ellivere"},
+        "effect": {"$type": "CreateRole", "role": "Virtuous Role", "host": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+        ]}},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

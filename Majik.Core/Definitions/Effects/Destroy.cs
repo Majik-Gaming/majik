@@ -17,6 +17,12 @@ public abstract partial record EffectDef
     {
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
+        internal override int? CombatHitTargetValue(object target, Players.Player controller) =>
+            target is Permanent permanent && !Combat.CombatAbilities.HasIndestructible(permanent)
+                ? (CardData.ContextOpponents.AreOpposed(controller, permanent.Controller) ? 1 : -1)
+                    * Players.Agents.SacrificeTradePolicy.Value(permanent)
+                : 0;
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 

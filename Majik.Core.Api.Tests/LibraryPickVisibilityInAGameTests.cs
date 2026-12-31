@@ -77,6 +77,59 @@ public class LibraryPickVisibilityInAGameTests
         asked.Prompt.SearchedLibraryOf.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(false, false, "Merfolk Looter")]
+    [InlineData(true, false, "Forest")]
+    [InlineData(true, false, "Merfolk Looter")]
+    [InlineData(true, true, "Merfolk Looter")]
+    public async Task KinshipShowsOnlyItsControllerTheLookAndLetsThemDeclineEitherChoice(
+        bool look, bool reveal, string card)
+    {
+        const string source = "Ink Dissolver";
+        const string lookQuestion = "Look at the top card of your library?";
+        var t = LiveTable.Create(new Seat { Battlefield = [source], Library = Of(20, card), Wastes = 0 }, new Seat());
+        t.YesNoAnswer = look;
+        t.LibraryPickAnswer = prompt => new ChooseLibraryPickCommand(reveal ? prompt.Candidates?.Single().InstanceId : null);
+        var publicReveals = new List<EventDto>();
+        var privateLooks = new List<(EventDto Player, EventDto Opponent)>();
+        using var sub = t.Facade.SubscribeEnvelopes(envelope =>
+        {
+            if (envelope.Public.Type != "CardRevealedEvent"
+                || envelope.Public.Payload.GetProperty("reason").GetString() != source) return;
+            if (envelope.PerPlayer is { } players) privateLooks.Add((players[t.Alice.Id], players[t.Bob.Id]));
+            else publicReveals.Add(envelope.Public);
+        });
+
+        await t.RunAsync(_ => null);
+
+        Assert.Empty(t.Problems);
+        var first = Assert.Single(t.Prompts, prompt => prompt.YesNoView?.Question == lookQuestion);
+        Assert.Equal(t.Alice.Id, first.PlayerId);
+        Assert.Equal(source, first.YesNoView!.SourceCardName);
+        Assert.Contains(nameof(ChooseYesNoCommand), first.ExpectedKinds);
+        var choices = t.Prompts.Where(prompt => prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand)));
+        if (look && card == "Merfolk Looter")
+        {
+            var second = Assert.Single(choices);
+            Assert.Equal(t.Alice.Id, second.PlayerId);
+            Assert.Equal("Reveal Merfolk Looter from the top of your library?", second.Label);
+            Assert.Equal(card, Assert.Single(second.LibraryView!).Name);
+            Assert.Equal(Assert.Single(second.LibraryView!).InstanceId, Assert.Single(second.Candidates!).InstanceId);
+            Assert.Equal(0, second.ChoiceView!.Min);
+        }
+        else Assert.Empty(choices);
+        Assert.Equal(look ? 1 : 0, privateLooks.Count);
+        foreach (var (player, opponent) in privateLooks)
+        {
+            Assert.Equal(card, player.Payload.GetProperty("cardName").GetString());
+            Assert.Equal("(hidden)", opponent.Payload.GetProperty("cardName").GetString());
+            Assert.Equal(Guid.Empty, opponent.Payload.GetProperty("cardId").GetGuid());
+        }
+        Assert.Equal(reveal ? 1 : 0, publicReveals.Count);
+        Assert.All(publicReveals, shown => Assert.Equal(card, shown.Payload.GetProperty("cardName").GetString()));
+        Assert.Equal(reveal ? 3 : 0, t.Bob.Zones.Graveyard.Count);
+    }
+
     [Fact]
     public async Task ASearch_ShowsTheWholeLibrary()
     {

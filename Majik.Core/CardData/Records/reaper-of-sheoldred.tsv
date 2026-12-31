@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reaper of Sheoldred	hash	1ce967ff284a10c8	
+Reaper of Sheoldred	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Phyrexian Horror 2/5
+Reaper of Sheoldred	1	family:infect(this)	Infect
+Reaper of Sheoldred	2	family:triggered(watched-event;Whenever a source deals damage to ~^ that source's controller gets a poison counter.)	Whenever a source deals damage to this creature, that source's controller gets a poison counter.

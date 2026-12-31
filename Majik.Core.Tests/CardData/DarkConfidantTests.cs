@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -22,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 ///     active only on the battlefield).
 ///   - Mechanic: upkeep moves top of library → hand and deals life loss
 ///     equal to the revealed card's mana value.
-///   - Empty-library edge: no life loss, draw-from-empty flag set.
+///   - Empty-library edge: no life loss and no attempted draw.
 ///   - Live wiring: when registered with a TriggerManager, an Upkeep
 ///     StepStartedEvent for the controller surfaces the trigger as
 ///     pending.
@@ -64,7 +63,7 @@ public class DarkConfidantTests
     }
 
     [Fact]
-    public void DarkConfidant_Upkeep_RevealsTopLibrary_DrawsIt_LosesLifeEqualToMV()
+    public void DarkConfidant_Upkeep_RevealsTopLibrary_PutsItIntoHand_LosesLifeEqualToMV()
     {
         // Setup: a Lightning Bolt (MV 1) on top of Alice's library, Dark
         // Confidant on the battlefield. Simulate the upkeep trigger by

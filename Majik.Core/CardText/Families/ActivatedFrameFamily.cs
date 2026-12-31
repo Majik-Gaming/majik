@@ -28,7 +28,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     private static readonly FrozenSet<string> AbilityWords = new[]
     {
         "Adamant", "Bloodrush", "Channel", "Cohort", "Corrupted", "Coven", "Delirium", "Domain", "Enrage", "Federation", "Ferocious", "Formidable",
-        "Grandeur", "Hellbent", "Imprint", "Landfall", "Magecraft", "Metalcraft", "Morbid", "Paradox", "Parley", "Power-up", "Radiance",
+        "Grandeur", "Hellbent", "Imprint", "Kinship", "Landfall", "Magecraft", "Metalcraft", "Morbid", "Paradox", "Parley", "Power-up", "Radiance",
         "Raid", "Renew", "Strange new worlds", "Threshold",
     }.ToFrozenSet(StringComparer.Ordinal);
 

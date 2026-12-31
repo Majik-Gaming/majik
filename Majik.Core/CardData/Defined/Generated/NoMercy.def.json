@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NoMercy", "name": "No Mercy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "to": {"kind": "Player", "whose": "You"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent", "printedReference": "it"}}
+    }]
+  }]}
+}

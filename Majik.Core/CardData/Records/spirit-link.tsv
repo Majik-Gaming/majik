@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit Link	hash	4a0c80b849c96f4f	
+Spirit Link	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Spirit Link	1	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:enchant-creature(creature)	Enchant creature
+Spirit Link	2	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:triggered(watched-event;Whenever enchanted creature deals damage^ you gain that much life.)	Whenever enchanted creature deals damage, you gain that much life.

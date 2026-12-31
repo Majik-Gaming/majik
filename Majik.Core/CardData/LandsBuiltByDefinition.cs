@@ -46,7 +46,6 @@ public static class LandsBuiltByDefinition
         "Okina, Temple to the Grandfathers",
         "Plaza of Heroes",
         "Riveteers Overlook",
-        "Scrying Sheets",
         "Shefet Dunes",
         "Shifting Woodland",
         "Sunhome, Fortress of the Legion",

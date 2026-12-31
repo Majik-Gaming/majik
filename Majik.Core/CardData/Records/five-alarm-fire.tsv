@@ -1,0 +1,5 @@
+card	line	proved by	text
+Five-Alarm Fire	hash	4d110b49bc0fc237	
+Five-Alarm Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Enchantment
+Five-Alarm Fire	1	family:triggered(watched-event;Whenever a creature you control deals combat damage^ put a blaze counter on ~.)	Whenever a creature you control deals combat damage, put a blaze counter on this enchantment.
+Five-Alarm Fire	2	family:targeted-damage-activation(any-target;Remove five blaze counters from this enchantment: It deals 5 damage to any target.)	Remove five blaze counters from this enchantment: It deals 5 damage to any target.
