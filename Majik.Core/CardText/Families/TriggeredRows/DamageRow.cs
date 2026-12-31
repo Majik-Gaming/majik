@@ -211,7 +211,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             return new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(TargetSpec.AnyTarget())),
                 amount, new Affected.TriggeringPermanent());
 
-        var pronoun = source == "it" || counted && source is "he" or "she";
+        // "He" and "she" deal a counted amount or damage to a whole group.
+        var pronoun = source == "it" || source is "he" or "she"
+            && (counted || !have && amount is QuantityDef.Fixed && ReadGroup(source, amount, recipient) is not null);
         var named = pronoun ? phrase.Referent is Referent.Source or Referent.DepartedSource
             : SelfReference.IsWholeReference(source, phrase.Card);
         var namedDealer = source == "it" && phrase.Referent == Referent.TriggeringPermanent

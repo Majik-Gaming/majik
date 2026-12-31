@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KhanDespotByDesign", "name": "Khan, Despot by Design",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Khan"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByAnOpponent"
+            ]}},
+            "distributive": true
+          },
+          "players": "Opponents", "printedSource": "he", "wording": "OpponentsFirst"
+        }
+      }
+    ]
+  }]}
+}
