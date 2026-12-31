@@ -8,9 +8,9 @@ namespace Majik.Core.Players.Agents;
 internal abstract class CombatForecastRule
 {
     internal virtual bool ValuesDeclaration => false;
-    internal virtual int DeclarationValue(TriggeredAbility trigger, Player actor,
-        IReadOnlyList<AttackerDeclaration> attacks, Dictionary<object, int> targets,
-        ref Dictionary<Permanent, (int Power, int Toughness)>? changes) => 0;
+    /// <summary>What the whole declaration earns or costs, and what it changes about its attackers.</summary>
+    internal virtual void AddDeclaration(TriggeredAbility trigger, Player actor, IReadOnlyList<AttackerDeclaration> attacks,
+        Dictionary<object, int> targets, ref CombatForecastTally tally, ref Dictionary<Permanent, AttackChange>? changes) { }
 
     internal virtual bool IncludesOptional(EffectDef effect) => false;
 
