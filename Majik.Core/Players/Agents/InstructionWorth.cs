@@ -23,13 +23,6 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
-    internal static int UntargetedValue(EffectDef effect, GameContext game, ICard source) => effect switch
-    {
-        EffectDef.Instructions steps when SequenceWorth.Supports(steps) => SequenceWorth.Untargeted(steps, game, source, null),
-        _ when effect.HasInstructionValue => effect.InstructionValue(game, source, null),
-        _ => SequenceWorth.Untargeted(effect, game, source),
-    };
-
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {

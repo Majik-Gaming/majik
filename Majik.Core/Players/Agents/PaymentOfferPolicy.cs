@@ -119,7 +119,7 @@ public static class PaymentOfferPolicy
 
     private static int BlightReward(PaymentOffer offer) =>
         offer.ConditionalEffect is { Effect.Then: { } benefit, Probe: { Game: { } game, Source: var source } }
-            ? InstructionWorth.UntargetedValue(benefit, game.AsSeenBy(offer.Payer), source) : 0;
+            ? benefit.UntargetedInstructionValue(game.AsSeenBy(offer.Payer), source) : 0;
 
     // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
     // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).

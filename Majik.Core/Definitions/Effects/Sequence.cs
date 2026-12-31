@@ -290,6 +290,9 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             SequenceWorth.Of(this, game, source, null, givesUp);
+        internal override int UntargetedInstructionValue(Game.GameContext game, ICard source) =>
+            HasInstructionValue ? SequenceWorth.Untargeted(this, game, source, null)
+                : base.UntargetedInstructionValue(game, source);
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue ? SequenceWorth.Of(this, game, null, candidate) : null;
 
