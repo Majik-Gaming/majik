@@ -53,7 +53,7 @@ internal static class EngineXChoice
         var cast = ctx.Stack.FindCast(source);
         if (ctx.SpellDefinitions?.Invoke(source, ctx.Self) is { XInManaCost: true } definition
             && SharedPaymentX.TryLargest(source, ctx.Self, ctx, definition, alternative,
-                cast?.Additional ?? definition.AdditionalCostsOrEmpty, out var shared, upTo, allowAssist: false))
+                cast?.Additional ?? definition.AdditionalCostsOrEmpty, out var shared, upTo, forBot: true))
             return shared ?? 0;
         var spend = Majik.Core.Game.CastSpend.ForChoosingX(source, ctx.Self, cast);
         var untapped = ctx.Self.Zones.Battlefield.GetCards()

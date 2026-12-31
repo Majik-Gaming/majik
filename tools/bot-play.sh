@@ -4,6 +4,7 @@
 #   tools/bot-play.sh run [seed] [out dir]   play one cycle (.github/workflows/bot-play.yml does)
 #   tools/bot-play.sh replay <case file>     play one recorded game again
 #   tools/bot-play.sh replay <run id> <n>    the same, for case-<n>.json of a workflow run
+#   MAJIK_BOTPLAY_REQUIRE_CLEAN=1 tools/bot-play.sh replay <case file>  require no findings on a repaired head
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

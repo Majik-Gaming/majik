@@ -161,6 +161,91 @@ public sealed class TotalCostKeywordsInAGameTests
         (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
     }
 
+    public enum AssistCase { Solo, Helps, Declines, PaysLess, SourceGone, OneOfTwo, Taxed, Reduced }
+
+    public static IEnumerable<object[]> AssistCases()
+    {
+        var cards = EmbeddedCardRepository.SharedRows
+            .Where(card => card.ScryfallKeywords.Contains("Assist", StringComparer.Ordinal) && card.IsImplemented)
+            .Select(card => card.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        foreach (var card in cards)
+            foreach (var scenario in Enum.GetValues<AssistCase>())
+                yield return [card, scenario];
+    }
+
+    [Theory]
+    [MemberData(nameof(AssistCases))]
+    public async Task AssistPaysTheLockedPriceOrRewindsBothPlayers(string name, AssistCase scenario)
+    {
+        using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
+        var caster = game.Alice;
+        var helper = game.Players[3];
+        var spell = game.Place(caster, name, ZoneType.Hand);
+        var target = name == "Out of Bounds" ? await TargetSpellAsync(game, game.Bob) : null;
+        game.Place(game.Bob, "Craw Wurm");
+        ((Permanent)game.Place(game.Bob, "Hill Giant")).Tap();
+        game.Place(caster, "Grizzly Bears");
+        if (scenario == AssistCase.Taxed) game.Place(game.Bob, "Sphere of Resistance");
+        if (scenario == AssistCase.Reduced) game.Place(game.Bob, "Helm of Awakening");
+
+        var printed = ManaCost.Parse(spell.ManaCost!);
+        var price = printed.WithX(2);
+        var modifier = scenario == AssistCase.Taxed ? 1 : scenario == AssistCase.Reduced ? -1 : 0;
+        var generic = price.PlainGeneric + modifier;
+        var shortfall = scenario == AssistCase.Solo ? 0 : scenario == AssistCase.PaysLess ? 2 : 1;
+        var colored = price.WithGeneric(0);
+        if (!colored.IsZero) game.AddMana(caster, colored.ToBraceString());
+        var casterLands = Enumerable.Range(0, generic - shortfall)
+            .Select(_ => (Permanent)game.Place(caster, "Wastes")).ToArray();
+        var helperLands = Enumerable.Range(0, shortfall)
+            .Select(_ => (Permanent)game.Place(helper, "Wastes")).ToArray();
+        if (scenario == AssistCase.OneOfTwo) ((Permanent)game.Place(game.Carol, "Wastes")).Tap();
+
+        var casterAgent = new PaymentAgent(game.Script(caster), shortfall > 0 ? helper : null);
+        if (printed.HasX) casterAgent.Numbers.Enqueue(scenario == AssistCase.SourceGone ? 1 : 2);
+        game.SetAgent(caster, casterAgent);
+        var helperAgent = new PaymentAgent(game.Script(helper), null);
+        helperAgent.Numbers.Enqueue(shortfall);
+        helperAgent.Numbers.Enqueue(scenario switch
+        {
+            AssistCase.Declines => 0,
+            AssistCase.PaysLess => 1,
+            _ => shortfall,
+        });
+        game.SetAgent(helper, helperAgent);
+        if (shortfall > 0) game.Script(helper).QueueMana(request => request.AnswerFrom(helperLands));
+        game.Script(caster).QueueMana(request => request.AnswerFrom(casterLands));
+        var reversals = game.Record<Majik.Core.Domain.DomainEvents.CastReversedEvent>();
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().Contain(spell.InstanceId);
+        if (scenario == AssistCase.SourceGone)
+            game.Services.Zones.MoveCard(helperLands.Single(), ZoneType.Battlefield, ZoneType.Exile, helper);
+
+        var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+        var paid = scenario is not (AssistCase.Declines or AssistCase.PaysLess)
+            && (scenario != AssistCase.SourceGone || printed.HasX);
+        // The stale cast is submitted even when the helper's source has left since the offer.
+        (await game.CastAsync(caster, spell, target is null ? [] : [target])).Should().Be(paid);
+        if (!paid)
+        {
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount).Should().Be(before);
+            spell.Zone.Should().Be(ZoneType.Hand);
+            if (scenario != AssistCase.SourceGone)
+                reversals.Should().ContainSingle(e => e.Card == spell && e.Reason.Contains("unpaid mana after assist"));
+            return;
+        }
+
+        var cast = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.Card == spell).Subject;
+        cast.TotalManaSpentThisCast.Should().Be(price.TotalValue + modifier - (scenario == AssistCase.SourceGone ? 1 : 0));
+        casterLands.Should().OnlyContain(land => land.IsTapped);
+        helperLands.Should().OnlyContain(land => land.IsTapped == (scenario != AssistCase.SourceGone));
+        helper.ManaPool.IsEmpty.Should().BeTrue();
+        game.Script(caster).OtherTargets = request => [.. request.LegalCandidates.Take(Math.Max(1, request.MinTargets))];
+        if (name == "Spellweaver Duo") game.Script(caster).QueueYesNo(true);
+        game.SetAgent(caster, game.Script(caster));
+        game.SetAgent(helper, game.Script(helper));
+        await game.ResolveAsync();
+    }
+
     [Fact]
     [ProvesKeywordMechanism(KeywordEnforcement.TotalCostPayment, "Gurmag Angler", "Delve")]
     public async Task GurmagAngler_ExilesOnlyTheSixCardsTheCasterPicks()

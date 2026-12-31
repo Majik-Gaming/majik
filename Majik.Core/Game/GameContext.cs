@@ -148,6 +148,15 @@ public sealed class GameContext
         return view;
     }
 
+    internal IReadOnlySet<Guid>? ReversedAssistCasts { get; private set; }
+
+    internal GameContext WithoutReversedAssistCasts(IReadOnlySet<Guid> cards)
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.ReversedAssistCasts = cards;
+        return view;
+    }
+
     /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
     public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
 
