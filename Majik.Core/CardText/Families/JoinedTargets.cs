@@ -54,7 +54,7 @@ internal static class JoinedTargets
         first is { Min: 1, Max: 1, Rules.NotItsSource: false, Filter: ZoneSelector firstZone }
         && other is { Max: 1, Filter: ZoneSelector secondZone,
             Rules: { ControlledByRequest: null, DistinctFromRequest: null } }
-        && (firstZone.Zone == Zones.ZoneType.Battlefield && secondZone.Zone == firstZone.Zone
+        && (firstZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield } && secondZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
             || firstZone.IsOwnedGraveyard && secondZone.IsOwnedGraveyard);
 
     internal static bool Independent(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets)

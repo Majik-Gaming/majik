@@ -19,7 +19,8 @@ public sealed class KickedEntryReplacementInAGameTests
     internal static bool IsSweep(TriggeredAbilityDef? frame) => frame?.Effect is EffectDef.InsteadIf
         { If: ConditionDef.SourceWasKicked, Usually: EffectDef.Destroy, Instead: EffectDef.Destroy };
 
-    internal static async Task PlayReading(TestGame game, string name, bool sweepsLand, TriggeredAbilityDef? ability)
+    internal static async Task PlayReading(TestGame game, string name, bool sweepsLand, TriggeredAbilityDef? ability,
+        bool sourceLeaves = false)
     {
         var caster = game.Alice;
         var boards = PlaceBoards(game, sweepsLand);
@@ -27,9 +28,10 @@ public sealed class KickedEntryReplacementInAGameTests
         if (ability is not null) definition.WithAbility(ability);
         var source = (Card)game.Place(caster, DefinitionBuild.Build(definition.Build(), caster), ZoneType.Hand);
         await KickedConditionGame.Enter(game, caster, source);
+        if (sourceLeaves) ScenarioKit.Leave(game, source, ZoneType.Exile);
         await game.ResolveAsync();
         CheckBoards(boards, caster, kicked: true);
-        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
     }
 
     [ReleaseCardTheory]
@@ -54,8 +56,14 @@ public sealed class KickedEntryReplacementInAGameTests
             await Run(name, seats, variant, kicked);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AReturnedGiantIsAnotherCreature(bool kicked) =>
+        Run("Desolation Giant", 2, Variant.Plain, kicked, sourceLeaves: true, sourceReturns: true);
+
     private static async Task Run(string name, int seats, Variant variant, bool kicked,
-        bool sourceLeaves = false, bool withoutCast = false)
+        bool sourceLeaves = false, bool withoutCast = false, bool sourceReturns = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
         var table = Table.Of(game);
@@ -89,11 +97,18 @@ public sealed class KickedEntryReplacementInAGameTests
         Assert.Equal(kicked, source.WasKicked);
         Assert.Equal(1, game.Services.Triggers.PendingCount);
         if (sourceLeaves) ScenarioKit.Leave(game, source, ZoneType.Exile);
+        if (sourceReturns)
+        {
+            // The second trigger spares the returned Giant. The first sees it as another object (CR 400.7).
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, caster);
+            Assert.False(source.WasKicked);
+            Assert.Equal(2, game.Services.Triggers.PendingCount);
+        }
         if (variant == Variant.ControlChange) game.Services.Effects.Register(ControlEffects.Gain(source, table.You));
         await game.ResolveAsync();
 
         CheckBoards(boards, controller, kicked);
-        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
+        Assert.Equal(sourceReturns ? ZoneType.Graveyard : sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
     }
 
     private static Board[] PlaceBoards(TestGame game, bool sweepsLand) => game.Players.Select(player => new Board(player,

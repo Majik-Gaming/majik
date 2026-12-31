@@ -488,6 +488,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await SearchThenInvestigate(row.Name, seats, parsed);
                     continue;
                 }
+                if (printed.Text.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal))
+                {
+                    await ReturnTwoThenExile(row, printed, seats);
+                    continue;
+                }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
                 {
                     await AnnouncedTokenBatchesInAGameTests.PlayJoined(row.Name, seats);
@@ -535,6 +540,28 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
                 await CheckLiveHold(untap);
             }
+    }
+
+    private static async Task ReturnTwoThenExile(CardEntity row, PrintedLine printed, int seats)
+    {
+        using var game = NewGame(seats);
+        var caster = game.Alice;
+        var first = game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
+        var second = game.Place(caster, "Lightning Bolt", ZoneType.Graveyard);
+        var other = game.Place(caster, "Forest", ZoneType.Graveyard);
+        var spell = PrintedInstructionFixture(game, row, printed);
+        game.Script(caster).QueueTargets([first, second]);
+        Assert.True(await game.CastAsync(caster, spell));
+
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        var watched = moves.Where(move => move.Card == first || move.Card == second || move.Card == spell)
+            .Select(move => (move.Card.Name, move.ToZone)).ToArray();
+        Assert.Equal(3, watched.Length);
+        watched.Take(2).Should().BeEquivalentTo(new[] { (first.Name, ZoneType.Hand), (second.Name, ZoneType.Hand) });
+        Assert.Equal((spell.Name, ZoneType.Exile), watched[2]);
+        Assert.Equal(ZoneType.Graveyard, other.Zone);
     }
 
     private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed)

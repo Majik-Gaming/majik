@@ -315,6 +315,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(printed)))
+            return KickedEntryReplacementInAGameTests.PlayReading(game, printed.Rest!,
+                TriggeredLineProof.Line(printed).Contains("destroy all lands", StringComparison.Ordinal), frame, sourceLeaves);
         if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(printed)))
             return EquipmentTokenInstructionGame.Fixture(game, printed, frame, sourceLeaves, doubled);
         if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
