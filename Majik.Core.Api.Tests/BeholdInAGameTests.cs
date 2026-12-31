@@ -252,6 +252,7 @@ public sealed class BeholdInAGameTests
         var player = game.Alice;
         var permanent = game.Place(player, "Shivan Dragon");
         var handCard = game.Place(player, "Glorybringer", ZoneType.Hand);
+        game.Place(player, "Mountain", ZoneType.Library); // a draw from an empty library is no benefit
         game.AddMana(player, "1");
         var bot = clientBot
             ? (IPlayerAgent)new BotPlayerAgent(player, new BotConfig("Burn", PrioritySearchEnabled: false))
