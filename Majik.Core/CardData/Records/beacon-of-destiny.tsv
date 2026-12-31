@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beacon of Destiny	hash	e6067487c1a3fb59	
+Beacon of Destiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/3
+Beacon of Destiny	1	family:simple-activation(redirect-damage;{T}: The next time a source of your choice would deal damage to you this turn%2C that damage is dealt to this creature instead.)	{T}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to this creature instead.

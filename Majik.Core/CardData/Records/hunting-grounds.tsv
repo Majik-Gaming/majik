@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunting Grounds	hash	9832960fb6493d55	
+Hunting Grounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Enchantment
+Hunting Grounds	1	family:conditional-self-static(first;;;there are seven or more cards in your graveyard;Whenever an opponent casts a spell%2C you may put a creature card from your hand onto the battlefield.)	Threshold — As long as there are seven or more cards in your graveyard, this enchantment has "Whenever an opponent casts a spell, you may put a creature card from your hand onto the battlefield."

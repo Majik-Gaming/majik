@@ -12,10 +12,27 @@ internal static class ActivationRestrictionText
     internal const string IfPrefix = "if ";
 
     internal const string Prefix = "Activate only ";
+    internal const string SharedPrefix = "Any player may activate this ability";
+    private const string ButOnly = " but only ";
     internal const string AsSorcery = "as a sorcery";
     internal const string OnceEachTurn = "once each turn";
     internal const string DuringYourTurn = "during your turn";
     internal const string AndOnly = " and only ";
+
+    internal static TimingDef? ReadSentence(string sentence, CardEntity? card)
+    {
+        if (sentence.StartsWith(Prefix, StringComparison.Ordinal)) return Read(sentence[Prefix.Length..], card);
+        var window = sentence switch
+        {
+            SharedPrefix => ActivationWindow.AnyTime,
+            SharedPrefix + ButOnly + AsSorcery => ActivationWindow.Sorcery,
+            SharedPrefix + ButOnly + "during their turn" => ActivationWindow.YourTurn,
+            SharedPrefix + ButOnly + "during their draw step" => ActivationWindow.YourDrawStep,
+            SharedPrefix + ButOnly + "during any upkeep step" => ActivationWindow.AnyUpkeepStep,
+            _ => (ActivationWindow?)null,
+        };
+        return window is { } shared ? TimingDef.Of(shared, ActivationLimit.None, anyPlayerMayActivate: true) : null;
+    }
 
     internal static TimingDef? Read(string rider) => rider switch
     {
@@ -57,7 +74,7 @@ internal static class ActivationRestrictionText
 
     internal static string Print(TimingDef timing) => timing.If is not null
         ? throw new InvalidOperationException("A timing with a condition is printed by the renderer that prints the condition.")
-        : (timing.Window, timing.Limit) switch
+        : timing.AnyPlayerMayActivate ? PrintShared(timing.Window) : (timing.Window, timing.Limit) switch
     {
         (ActivationWindow.AnyTime, ActivationLimit.None) => "",
         (ActivationWindow.AnyTime, ActivationLimit.OnceEachTurn) => Prefix + OnceEachTurn + ".",
@@ -68,10 +85,28 @@ internal static class ActivationRestrictionText
         _ => throw new ArgumentOutOfRangeException(nameof(timing)),
     };
 
-    internal static bool IsRestricted(string line) => line.Contains(". " + Prefix, StringComparison.Ordinal);
+    private static string PrintShared(ActivationWindow window) => SharedPrefix + (window switch
+    {
+        ActivationWindow.AnyTime => "",
+        ActivationWindow.Sorcery => ButOnly + AsSorcery,
+        ActivationWindow.YourTurn => ButOnly + "during their turn",
+        ActivationWindow.YourDrawStep => ButOnly + "during their draw step",
+        ActivationWindow.AnyUpkeepStep => ButOnly + "during any upkeep step",
+        _ => throw new ArgumentOutOfRangeException(nameof(window)),
+    }) + ".";
+
+    internal static bool IsRestricted(string line) => RiderStart(line) >= 0;
+
+    internal static int RiderStart(ReadOnlySpan<char> line)
+    {
+        var restricted = line.IndexOf(". " + Prefix, StringComparison.Ordinal);
+        return restricted >= 0 ? restricted : line.IndexOf(". " + SharedPrefix, StringComparison.Ordinal);
+    }
 
     internal static string? Source(TimingDef timing, DefinitionSourceWriter writer)
     {
+        if (timing.AnyPlayerMayActivate)
+            return $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.None, anyPlayerMayActivate: true)";
         if (timing.If is not { } condition)
             return timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
                 : timing == TimingDef.Sorcery ? "TimingDef.Sorcery"

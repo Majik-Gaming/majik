@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opaline Sliver	hash	980cbd84cb7a407d	
+Opaline Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Sliver 2/2
+Opaline Sliver	1	family:static-grant(All Slivers;;;Whenever this permanent becomes the target of a spell an opponent controls%2C you may draw a card.)	All Slivers have "Whenever this permanent becomes the target of a spell an opponent controls, you may draw a card."

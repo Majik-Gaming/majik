@@ -1,0 +1,6 @@
+card	line	proved by	text
+Waterspout Elemental	hash	bec772bd1dd0bb56	
+Waterspout Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Elemental 3/4
+Waterspout Elemental	1	family:kicker-keyword({U})	Kicker {U}
+Waterspout Elemental	2	family:combat-keyword(flying)	Flying
+Waterspout Elemental	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ return all other creatures to their owners' hands and you skip your next turn.)	When this creature enters, if it was kicked, return all other creatures to their owners' hands and you skip your next turn.

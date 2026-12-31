@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EmpyrialArchangel", "name": "Empyrial Archangel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{W}{W}{U}", "types": ["Creature"], "subtypes": ["Angel"], "power": 5, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "StaticDamageRedirectionDef",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Self"}
+      }
+    ]
+  }]}
+}

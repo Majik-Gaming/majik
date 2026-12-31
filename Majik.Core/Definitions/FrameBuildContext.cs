@@ -381,7 +381,7 @@ public sealed class FrameBuildContext
     private StaticEffectBuild BuildStatic(AbilityDef.Static ability, ZoneType zone, bool ownSymbolEffect = false)
     {
         var layer = LayerOf(ability);
-        // LayerOf has verified what is added: at most one quoted ability, beside the objects an attachment gives.
+        // LayerOf has verified which ability objects this effect can give.
         GrantedAbility? granted = null;
         List<GrantedAbility>? grants = null;
         foreach (var part in ability.Effect.Parts)
@@ -394,6 +394,7 @@ public sealed class FrameBuildContext
                     // A trigger that names its granter is built for that source by StaticEffectBuild.For.
                     TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
                     ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
+                    NoMaximumHandSizeDef handSize => new GrantedAbility(handSize, bearer => [handSize.Bind(bearer)]),
                     AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
                         GrantedAbility.Keyword(keyword.Name),
                     AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 and var amount } =>
@@ -417,7 +418,7 @@ public sealed class FrameBuildContext
     // A group can add creature types in layer 4, set a fixed base in 7b, or do both (CR 613.1d, 613.4b).
     // A static animation can also grant abilities in layer 6.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a grant alone. A static
-    // ability on its own source, over a battlefield group or over the attached permanent can give one quoted trigger
+    // ability on its own source, over a battlefield group or over the attached permanent can give a quoted trigger
     // beside the keywords (CR 613.1f); on its source its condition is its selector, asked as the first part applies
     // (CR 613.6). An animation of the source replaces its creature types
     // (CR 205.1a), sets its base power and toughness and can give one quoted activated ability.
@@ -557,11 +558,16 @@ public sealed class FrameBuildContext
                     continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)
+                        && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef || IsGrantableTriggeredKeyword(a)
                             || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
                         && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
-                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)
+                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
+                        || IsGrantableTriggeredKeyword(a)) > (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
+                    || add.Added.Count(a => a is TriggeredAbilityDef) > 1
+                    || add.Added.Any(a => a is TriggeredAbilityDef { NamesGranter: true })
+                        && add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
+                            || IsGrantableTriggeredKeyword(a) || IsAttachedObject(a)) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."

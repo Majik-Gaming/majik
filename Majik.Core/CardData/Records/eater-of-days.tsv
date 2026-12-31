@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eater of Days	hash	0d2e575752a187f9	
+Eater of Days	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Leviathan 9/8
+Eater of Days	1	family:combat-keyword(flying;trample)	Flying, trample
+Eater of Days	2	family:triggered(watched-event;When ~ enters^ you skip your next two turns.)	When this creature enters, you skip your next two turns.

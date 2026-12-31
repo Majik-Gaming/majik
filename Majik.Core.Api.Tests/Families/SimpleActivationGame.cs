@@ -206,6 +206,7 @@ internal sealed partial record PrintedActivation(
 
     internal ExileGraveyardActivation? Exiling { get; init; }
     internal bool Detains { get; init; }
+    internal StepStateType? RequiredStep { get; init; }
 
     internal static PrintedActivation Of(string line)
     {
@@ -216,6 +217,8 @@ internal sealed partial record PrintedActivation(
         if (dash >= 0) printedCosts = printedCosts[(dash + 3)..];
         var (costs, effect) = (printedCosts.Split(", "), line[(colon + 2)..]);
         var endOfInstruction = effect.IndexOf(". Activate ", StringComparison.Ordinal);
+        if (endOfInstruction < 0)
+            endOfInstruction = effect.IndexOf(". Any player may activate this ability", StringComparison.Ordinal);
         var whole = effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.');
         var instruction = TopTakeObserver.Reads(effect) || TopOrderObserver.Reads(effect) || LookAssignmentsObserver.Reads(effect)
             || FixedKeywordWords.Read(whole) is not null
@@ -311,7 +314,8 @@ internal sealed partial record PrintedActivation(
                 ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
-            effect.Contains("only during your turn", StringComparison.Ordinal))
+            effect.Contains("only during your turn", StringComparison.Ordinal)
+                || effect.EndsWith("but only during their turn.", StringComparison.Ordinal))
         {
             Removal = removal,
             LifePaid = lifePaid,
@@ -342,6 +346,8 @@ internal sealed partial record PrintedActivation(
             Interaction = interaction,
             Exiling = exiling,
             Detains = detains,
+            RequiredStep = effect.EndsWith("but only during their draw step.", StringComparison.Ordinal) ? StepStateType.Draw
+                : effect.EndsWith("but only during any upkeep step.", StringComparison.Ordinal) ? StepStateType.Upkeep : null,
         };
     }
 }
@@ -586,7 +592,8 @@ internal sealed partial class SimpleActivationGame
         }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
-        if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
+        if (_printed.RequiredStep is { } step) _game.SetTurn(_you, step);
+        else if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
     }
 
     /// <summary>The objects the payer is told to choose: as many as the words count.</summary>

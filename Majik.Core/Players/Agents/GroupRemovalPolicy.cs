@@ -163,6 +163,10 @@ public static class GroupRemovalPolicy
         && OpponentThreat.HarmOf(attack.Attacker, attack.Attacker.CombatDamagePower()).Kills(defender)
         && game.AllPlayers.All(player => player.HasLost || player == game.Self || player == defender);
 
+    /// <summary>What the bot's side gains, less what it loses, when <paramref name="removal"/> takes its group now.</summary>
+    internal static double PointsFrom(EffectDef removal, Permanent? source, GameContext game) =>
+        -LossFrom(removal, source, game.Self, game.AllPlayers);
+
     // The source is left out: it is asked for separately where it can be in its own group.
     private static double LossFrom(EffectDef effect, Permanent? source, Player self, IReadOnlyList<Player> players)
     {

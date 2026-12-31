@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nerd Rage	hash	3a0d9a67587e4096	
+Nerd Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Nerd Rage	1	family:enchant-creature(creature)	Enchant creature
+Nerd Rage	2	family:triggered(enters;When ~ enters^ draw two cards.)	When this Aura enters, draw two cards.
+Nerd Rage	3	family:static-grant(Enchanted creature;;;You have no maximum hand size" and "Whenever this creature attacks%2C if you have ten or more cards in hand%2C it gets +10/+10 until end of turn.)	Enchanted creature has "You have no maximum hand size" and "Whenever this creature attacks, if you have ten or more cards in hand, it gets +10/+10 until end of turn."

@@ -95,10 +95,10 @@ internal static partial class BlockKeywordForecast
     }
 
     internal static Dictionary<Permanent, Size>? ForPlan(IReadOnlyList<BlockerDeclaration> blocks,
-        StandingDamageForecast.CombatPreview? preview = null)
+        StandingDamageForecast.CombatPreview? preview = null, Action<Permanent, object, int>? recordOtherHit = null)
     {
         if (blocks.Count == 0) return null;
-        var changes = HasPrintedChanges(blocks[0].Attacker) ? PrintedChanges(blocks, preview) : null;
+        var changes = HasPrintedChanges(blocks[0].Attacker) ? PrintedChanges(blocks, preview, recordOtherHit) : null;
         for (var i = 0; i < blocks.Count; i++)
         {
             var (blocker, attacker) = blocks[i];
@@ -151,7 +151,7 @@ internal static partial class BlockKeywordForecast
     // CR 509.3a-d: a plan predicts declarations. A group event fires once for its subject,
     // while a pair event can fire once for each opposing creature.
     private static Dictionary<Permanent, Size>? PrintedChanges(IReadOnlyList<BlockerDeclaration> blocks,
-        StandingDamageForecast.CombatPreview? preview = null)
+        StandingDamageForecast.CombatPreview? preview = null, Action<Permanent, object, int>? recordOtherHit = null)
     {
         var triggers = blocks[0].Attacker.Controller!.Game!.Services.Triggers.CombatForecastTriggers;
         Dictionary<Permanent, Size>? changes = null;
@@ -192,12 +192,12 @@ internal static partial class BlockKeywordForecast
                     var named = when.PrintedReference is not null && when.PerPair ? other : subject;
                     if (damage > 0)
                     {
-                        var taken = preview?.Invoke(source, named, damage, null, null)
-                            ?? BlockChangeValue.DamageTo(owner, named, source, damage);
-                        if (taken <= 0) continue;
-                        var counters = CombatAbilities.HasInfect(source) || CombatAbilities.HasKeyword(source, "Wither");
-                        Add(ref changes, named, new(0, 0, counters ? 0 : taken, counters ? taken : 0,
-                            CombatAbilities.HasDeathtouch(source)));
+                        var hit = preview?.Invoke(source, named, damage, null, null)
+                            ?? BlockChangeValue.DamageHit(owner, named, source, damage);
+                        if (hit is { Target: Permanent recipient, Amount: > 0 } && recipient.IsEffectivelyCreature())
+                            Add(ref changes, recipient, DamageMark(source, hit.Amount));
+                        else if (hit is { Target: { } otherTarget, Amount: > 0 })
+                            recordOtherHit?.Invoke(source, otherTarget, hit.Amount);
                         continue;
                     }
                     if (pump is null) continue;
@@ -217,6 +217,41 @@ internal static partial class BlockKeywordForecast
             }
         }
         return changes;
+    }
+
+    // A player-directed block trigger can also mark a creature before combat damage (CR 509.3, 614.9).
+    internal static Dictionary<Permanent, Size>? ForPlanWithRedirection(Player defender,
+        IReadOnlyList<Permanent> attackers, BlockPlan plan, StandingDamageForecast.CombatPreview? preview,
+        out int lifeCost, Action<Permanent, object, int>? recordOtherHit = null)
+    {
+        Dictionary<Permanent, Size>? moved = null;
+        var price = BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, preview, RecordMoved);
+        var fromCreature = 0;
+        var changes = ForPlan(plan.Blockers, preview, RecordOther);
+        if (moved is not null)
+            foreach (var (recipient, change) in moved)
+                Add(ref changes, recipient, change);
+        lifeCost = price + fromCreature;
+        return changes;
+
+        void RecordMoved(Permanent source, object recipient, int amount)
+        {
+            if (recipient is Permanent creature && creature.IsEffectivelyCreature())
+                Add(ref moved, creature, DamageMark(source, amount));
+            else recordOtherHit?.Invoke(source, recipient, amount);
+        }
+
+        void RecordOther(Permanent source, object recipient, int amount)
+        {
+            if (recipient == defender) fromCreature += amount;
+            recordOtherHit?.Invoke(source, recipient, amount);
+        }
+    }
+
+    private static Size DamageMark(Permanent source, int amount)
+    {
+        var counters = CombatAbilities.HasInfect(source) || CombatAbilities.HasKeyword(source, "Wither");
+        return new(0, 0, counters ? 0 : amount, counters ? amount : 0, CombatAbilities.HasDeathtouch(source));
     }
 
     private static bool TakesPart(IReadOnlyList<BlockerDeclaration> blocks, Permanent creature)

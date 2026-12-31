@@ -1,0 +1,5 @@
+card	line	proved by	text
+Relic Bane	hash	d1e19720f4285ca3	
+Relic Bane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Relic Bane	1	family:enchant-creature(artifact)	Enchant artifact
+Relic Bane	2	family:static-grant(Enchanted artifact;;;At the beginning of your upkeep%2C you lose 2 life.)	Enchanted artifact has "At the beginning of your upkeep, you lose 2 life."

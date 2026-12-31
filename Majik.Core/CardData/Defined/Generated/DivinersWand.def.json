@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "DivinersWand", "name": "Diviner's Wand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact", "Kindred"], "subtypes": ["Wizard", "Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "PlayerDraws", "who": "You"},
+            "effect": {"$type": "Sequence", "steps": [
+              {"$type": "ModifyPt",
+                "who": {"$type": "ThisObject", "printedReference": "this creature"},
+                "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+              },
+              {"$type": "GrantKeywords",
+                "who": {"$type": "ThisObject", "printedReference": "this creature"},
+                "keywords": [{"name": "Flying"}],
+                "duration": "UntilEndOfTurnDuration"
+              }
+            ]}
+          },
+          {"$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{4}"}],
+            "effect": {"$type": "Draw", "count": 1}
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Wizard"}
+          ]}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "it"}
+        },
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

@@ -98,12 +98,10 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
     // The shared group grammar also spells the negative subtype modifier used for entering permanents.
     // Ownership (CR 108.3) and commander designation (CR 903.3) are independent of control.
     private static readonly ObjectFilter Creatures = ObjectFilter.Is(CardType.Creature);
-    private static readonly ObjectFilter Commanders = Creatures & new ObjectFilter.IsCommander() & ObjectFilter.OwnedByYou;
     private static readonly ObjectFilter Borrowed = Creatures & ObjectFilter.YouControl & !ObjectFilter.OwnedByYou;
 
     private static ObjectFilter? Group(string words) => words switch
     {
-        "Commander creatures you own" => Commanders,
         "Creatures you control but don't own" => Borrowed,
         _ => AffectedGroupFamily.ReadDeclarationGroup(words)?.Filter
             ?? AffectedGroupFamily.ReadEnteringGroup(words, each: false),
@@ -111,7 +109,7 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
 
     private static string? Words(ObjectFilter group)
     {
-        if (group == Commanders) return "Commander creatures you own";
+        if (AffectedGroupFamily.IsOwnedCommanderGroup(group)) return AffectedGroupFamily.OwnedCommanderWords;
         if (group == Borrowed) return "Creatures you control but don't own";
         return group switch
         {

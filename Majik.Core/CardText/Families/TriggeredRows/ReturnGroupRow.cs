@@ -19,7 +19,9 @@ internal sealed class ReturnGroupRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.Each };
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override bool Joins(EffectDef effect) => false;
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {

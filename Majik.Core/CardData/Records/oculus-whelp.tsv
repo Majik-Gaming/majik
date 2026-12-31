@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oculus Whelp	hash	28704cce2895e526	
+Oculus Whelp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Phyrexian Dragon 3/2
+Oculus Whelp	1	family:combat-keyword(flying)	Flying
+Oculus Whelp	2	family:conditional-self-static(first;;;you control a transformed permanent;When this creature dies%2C draw a card.)	As long as you control a transformed permanent, this creature has "When this creature dies, draw a card."

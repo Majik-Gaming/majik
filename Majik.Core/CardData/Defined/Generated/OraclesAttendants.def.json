@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OraclesAttendants", "name": "Oracle's Attendants",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Target"}},
+        "destination": {"kind": "Self"},
+        "nextEvent": false,
+        "wording": {"order": "PassiveTurnBeforeSource"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

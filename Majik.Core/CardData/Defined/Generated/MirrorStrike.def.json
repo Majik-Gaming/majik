@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MirrorStrike", "name": "Mirror Strike",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "You"}, "kind": "Combat"},
+        "destination": {"kind": "SourceController"},
+        "nextEvent": false,
+        "wording": {"order": "PassiveTurnBeforeSource"}
+      },
+      "targets": [{
+        "description": "target unblocked creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsUnblockedNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

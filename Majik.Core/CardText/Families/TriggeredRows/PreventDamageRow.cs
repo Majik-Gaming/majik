@@ -74,6 +74,8 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
             "it" when phrase.Referent == Referent.Source => new Affected.ThisObject(subject),
             "this creature" => Affected.ThisObject.ThisCreature,
             "enchanted creature" => new Affected.AttachedHost(Attachment.Enchanted),
+            _ when subject != WholeLineFamily.OwnName && SelfReference.IsWholeReference(subject, phrase.Card) =>
+                new Affected.ThisObject(subject),
             _ => SourceDamagePhrase.TargetOf(subject, phrase.Card, grammar, upToOne: false) is { } target
                 ? new Affected.Target(grammar.DeclareTarget(target)) : (Affected?)null,
         };
@@ -86,6 +88,7 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
         var recipient = shield.Recipient is Affected.Each group
             ? GroupDamagePhrase.Print(group, shield.Players, splitTypes: true)
             : shield.Recipient is Affected.Target target ? renderer.Target(target.Slot).Description
+            : shield.Recipient is Affected.ThisObject { PrintedReference: { } self } && self != "This creature" ? self
             : shield.Recipient is { } who ? SliceInfo.Lower(who.InstructionWords(renderer))
             : shield.Players == DamagedPlayers.You ? "you" : null;
         if (recipient is null) return null;
