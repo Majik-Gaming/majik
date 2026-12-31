@@ -51,9 +51,7 @@ public sealed class CombatPolicy
     {
         if (attackers.Count == 0 || eligible.Count == 0) return BlockPlan.None;
         var capacity = SurvivalBlocks.ExtraCapacity(attackers.Count, eligible, ctx.BlockDeclaration?.Effects);
-        var lifeAttackers = OpponentThreat.IsTable(ctx) || capacity is not null
-            ? attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList()
-            : null;
+        var lifeAttackers = LifeAttackers(ctx, attackers);
         var plan = GreedyBlocks(self, attackers, eligible, capacity, lifeAttackers);
         plan = ctx.BlockDeclaration is null
             ? LegalBlocks.Ensure(plan, attackers, eligible)
@@ -64,6 +62,23 @@ public sealed class CombatPolicy
             plan = DepartureBlocks.KeepAlive(ctx, ctx.BlockDeclaration ?? new(self, attackers, eligible), plan);
         EmitDecision(ctx, self, attackers, eligible, plan);
         return plan;
+    }
+
+    private static IReadOnlyList<Permanent> LifeAttackers(GameContext ctx, IReadOnlyList<Permanent> attackers)
+    {
+        List<Permanent>? atPlayers = null;
+        for (var i = 0; i < attackers.Count; i++)
+        {
+            if (ctx.Combat?.DefenderOf(attackers[i]) is not Permanent)
+            {
+                atPlayers?.Add(attackers[i]);
+                continue;
+            }
+            if (atPlayers is not null) continue;
+            atPlayers = new(i);
+            for (var previous = 0; previous < i; previous++) atPlayers.Add(attackers[previous]);
+        }
+        return atPlayers ?? attackers;
     }
 
     internal static BlockPlan GreedyBlocks(
@@ -78,7 +93,6 @@ public sealed class CombatPolicy
             || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
         var departures = defender.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
-        var through = 0;
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
@@ -102,11 +116,7 @@ public sealed class CombatPolicy
             if (blocker is null && watched)
                 blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
                     && DepartureWatchValue.WorthChumping(candidate, defender));
-            if (blocker == null)
-            {
-                through += SurvivalBlocks.Through(att, [], defender: defender);
-                continue;
-            }
+            if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
                 avail.Remove(blocker);
@@ -131,10 +141,9 @@ public sealed class CombatPolicy
                 ? BlockKeywordForecast.ForPair(att, candidate).BlockDamage(candidate) : candidate.CombatDamagePower();
         }
 
-        // Spend spare blocks to survive, including a duel in which only a chump takes the lethal hit.
-        if (lifeAttackers is null && through >= defender.LifeTotal) lifeAttackers = attackers;
-        return new BlockPlan(lifeAttackers is null ? blockers
-            : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
+        // Spend spare blocks only when the player would lose with these assignments.
+        return new BlockPlan(SurvivalBlocks.Complete(
+            defender, lifeAttackers ?? attackers, blockers, avail, memo: null, capacity: capacity));
     }
 
     private static Permanent? ProfitableDeathTrade(Player defender, List<Permanent> available, Permanent attacker, double attackerPayoff,

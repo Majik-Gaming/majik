@@ -56,7 +56,8 @@ internal static class SurvivalBlocks
         if (defender is not null && boosted is null && StandingDamageForecast.Active(defender)
             && CombatAbilities.HasTrample(attacker))
         {
-            var pairs = blocks.Where(block => block.Attacker == attacker).ToArray();
+            var source = attacker;
+            var pairs = blocks.Where(block => block.Attacker == source).ToArray();
             if (pairs.Length >= CombatDeclarationRules.MinBlockers(attacker))
                 return CombatExchangeForecast.Play(defender, [attacker], new BlockPlan(pairs)).Hits
                     .Where(hit => hit.Recipient == defender).Sum(hit => hit.Amount);
@@ -65,8 +66,9 @@ internal static class SurvivalBlocks
         var blockers = 0;
         var soaked = 0;
         var changes = BlockKeywordForecast.HasPrintedChanges(attacker) ? BlockKeywordForecast.ForPlan(blocks) : null;
-        foreach (var block in blocks)
+        for (var i = 0; i < blocks.Count; i++)
         {
+            var block = blocks[i];
             if (!ReferenceEquals(block.Attacker, attacker)) continue;
             blockers++;
             soaked += Math.Max(0, block.Blocker.GetEffectiveToughness()
@@ -109,9 +111,18 @@ internal static class SurvivalBlocks
     public static bool Kills(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         OpponentThreat.Harm alreadyTaken = default,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null) =>
-        (alreadyTaken + Taken(attackers, blocks, boosted, player)).Kills(player)
-        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted, player)));
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+    {
+        var harm = alreadyTaken;
+        for (var i = 0; i < attackers.Count; i++)
+        {
+            var attacker = attackers[i];
+            var through = Through(attacker, blocks, boosted, player);
+            if (OpponentThreat.CommanderKills(player, attacker, through)) return true;
+            harm += OpponentThreat.HarmOf(attacker, through);
+        }
+        return harm.Kills(player);
+    }
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, StaticCombatPolicy.Projection? combat = null)
@@ -137,12 +148,13 @@ internal static class SurvivalBlocks
     /// </summary>
     public static IReadOnlyList<BlockerDeclaration> Complete(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyList<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken = default,
+        IReadOnlyList<Permanent> spare, BlockLegalityMemo? memo, OpponentThreat.Harm alreadyTaken = default,
         Dictionary<Permanent, int>? capacity = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         if (!Kills(player, attackers, blocks, alreadyTaken, boosted)) return blocks;
 
+        memo ??= new();
         return Saving(player, attackers, blocks, spare, memo, alreadyTaken, capacity, boosted)
             ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare).Distinct(), memo, alreadyTaken, capacity, boosted)
             ?? blocks;

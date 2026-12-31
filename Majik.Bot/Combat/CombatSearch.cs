@@ -373,11 +373,11 @@ internal static class CombatSearch
     private static double ScoreAttack(Player? self, Player defender, int botLifeLost, int oppLifeLost,
         double botPowerKilled, double oppPowerKilled, ArchetypeWeights weights)
     {
-        // CR 510.3a and 704.5a: lethal to the last opponent ends the game before damage triggers resolve.
-        if (botLifeLost > 0 && self is not null)
+        // CR 510.3a and 704.5a: lethal to the last opponent ends the game before damage or death triggers resolve.
+        if (self is not null && (botLifeLost > 0 || self.Game?.Services.Triggers.HasWatchedDepartures == true))
         {
             if (DamageEventCombatRisk.KillsLastOpponent(self, defender, oppLifeLost)) return SacrificeGain.Win;
-            if (botLifeLost >= self.LifeTotal) return -SacrificeGain.Win;
+            if (botLifeLost > 0 && botLifeLost >= self.LifeTotal) return -SacrificeGain.Win;
         }
         return CombatEval.Score(botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights, defender.LifeTotal);
     }
