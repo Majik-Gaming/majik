@@ -406,8 +406,7 @@ internal static class LegacyBoard
                     if (holds is null && effect.IsLive()) NoteUncertain(effect);
                     if (holds != true) continue;
                 }
-                if (effect is DefinedStaticEffect { HasOpaqueGrantCondition: true }
-                    || !payment.ReservedByOpaqueCost.IsEmpty && effect is DefinedStaticEffect { Grant.While: not null })
+                if (effect is DefinedStaticEffect { HasOpaqueGrantCondition: true })
                 {
                     NoteUncertain(effect);
                     continue;

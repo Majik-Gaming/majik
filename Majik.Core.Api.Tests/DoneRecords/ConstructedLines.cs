@@ -264,7 +264,7 @@ internal static class ConstructedLines
 
     // CR 711.2b: a printed level symbol installs its own ability, gated by an inclusive level-counter range.
     internal static (int Min, int Max)? LevelBandOf(ConditionalSelfGrant? grant) =>
-        grant is { IsUnderOwnSymbol: true, CounterFilter: ObjectFilter.SourceCounters range } && range.Kind == CounterType.Level
+        grant is { IsUnderOwnSymbol: true, ConditionFilter: ObjectFilter.SourceCounters range } && range.Kind == CounterType.Level
             ? (range.Min, range.Max) : null;
 
     // StationSections describes one printed face. The threshold scopes each child of the joined symbol.

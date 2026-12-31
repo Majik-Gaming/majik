@@ -62,6 +62,27 @@ public sealed class ManaPaymentPoolRegressionTests(ITestOutputHelper output)
         Assert.Equal(expected is not null, actual is not null);
     }
 
+    [Theory]
+    [InlineData("Cryptolith Rite")]
+    [InlineData("Elven Chorus")]
+    public void TwoTapGrantsWithManyColorChoicesCanPayThirteenMana(string granter)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 1_500);
+        game.Place(game.Bob, "Island");
+        var cost = ManaCost.Parse("{U}{B}{R}" + new string('G', 10));
+        var options = Options(game, [granter, "Citanul Hierophants", "Fellwar Stone", "Rakdos Signet", "Graven Cairns"],
+            creatures: 10, cost);
+        var before = ManaPaymentResolver.OrderedSearchStatesTotal;
+        var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null,
+            everySource: false, out var stop);
+        var states = ManaPaymentResolver.OrderedSearchStatesTotal - before;
+        output.WriteLine($"{granter}: {states} ordered states");
+        Assert.Null(stop.Reason);
+        Assert.InRange(states, 0, 128);
+        Assert.NotNull(plan);
+        Assert.True(Payment.PoolAfter(game.Alice, plan)?.CanPay(cost));
+    }
+
     // CR 601.2g, 605.3a. A bound that is too low would hide each of these.
     [Theory]
     // The price of {G/W} is paid with white, so the filter adds two green.
