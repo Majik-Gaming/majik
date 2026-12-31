@@ -27,13 +27,23 @@ public abstract partial record EffectDef
 
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
             KeywordActionCase.Of(Action).WouldChangeSpell(this) ?? base.WouldChangeSpell;
-        internal override string? SelfWords => Subject?.SelfWords;
+        internal override string? SelfWords => (Action as KeywordActionKind.Goad)?.CounterRecipient?.SelfWords
+            ?? Subject?.SelfWords;
         internal override int? JoinedTargetSlot => (Subject as Affected.Target)?.Slot;
         internal override EffectDef? AtJoinedTarget(int slot) => Subject is Affected.Target target && Amount?.ReadsTargetSlot != true
             ? this with { Subject = target with { Slot = slot } } : null;
+        internal override Affected? PermanentForFollowingStep() =>
+            Action is KeywordActionKind.Goad or KeywordActionKind.Suspect ? Subject : null;
+        internal override string? PermanentStepWords(string name, bool rider) => Action switch
+        {
+            KeywordActionKind.Goad => GoadKeywordCase.Word + name,
+            KeywordActionKind.Suspect => SuspectKeywordCase.Word + name,
+            _ => base.PermanentStepWords(name, rider),
+        };
         internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            targets.Count == 0 ? KeywordActionCase.Of(Action).QuestionOf(this) : null;
+            targets.Count == 0 || Action is KeywordActionKind.Goad { Block: GoadBlockTiming.None }
+                ? KeywordActionCase.Of(Action).QuestionOf(this) : null;
         internal override TriggerOffer EventAmountNeeds => Amount?.EventAmountOffer ?? TriggerOffer.None;
         internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
         internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>

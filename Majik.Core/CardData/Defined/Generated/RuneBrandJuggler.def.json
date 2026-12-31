@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "RuneBrandJuggler", "name": "Rune-Brand Juggler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Suspect", "subject": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{B}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsSuspected"
+            ]},
+            "count": 1, "noun": "a suspected creature"
+          }
+        ],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -5, "toughness": -5, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

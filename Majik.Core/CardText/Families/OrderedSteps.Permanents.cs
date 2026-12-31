@@ -180,7 +180,9 @@ internal static partial class OrderedSteps
             if (piece.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
         }
 
-        if (TapOrUntapVerb(piece) is null && !piece.StartsWith(PutVerb, StringComparison.Ordinal)) return null;
+        if (TapOrUntapVerb(piece) is null && !piece.StartsWith(PutVerb, StringComparison.Ordinal)
+            && !piece.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
+            && !piece.StartsWith(SuspectKeywordCase.Word, StringComparison.Ordinal)) return null;
         if (piece.EndsWith(" it", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
         if (piece.EndsWith(" that creature", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
         return null;
@@ -191,6 +193,8 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
+        if (words == GoadKeywordCase.Word + name) return GoadKeywordCase.For(who);
+        if (words == SuspectKeywordCase.Word + name) return new EffectDef.KeywordAction(new KeywordActionKind.Suspect(), who);
         if (TapOrUntapVerb(words) is { } verb && words.AsSpan(verb.Length).SequenceEqual(name))
             return TapOrUntap(verb, who);
         if (words.StartsWith(PutVerb, StringComparison.Ordinal)

@@ -427,10 +427,7 @@ public abstract partial record ObjectFilter
 
     internal sealed record IsSuspected : ObjectFilter
     {
-        internal static NotSupportedException Unsupported() =>
-            new("A filter that requires the suspected designation is unsupported (CR 701.60, #5560).");
-
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => throw Unsupported();
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.Suspected;
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 

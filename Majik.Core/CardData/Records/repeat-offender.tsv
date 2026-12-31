@@ -1,0 +1,4 @@
+card	line	proved by	text
+Repeat Offender	hash	c2be221147c4d0cc	
+Repeat Offender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Assassin 2/1
+Repeat Offender	1	family:simple-activation(keyword-action;{2}{B}: If this creature is suspected%2C put a +1/+1 counter on it. Otherwise%2C suspect it.)	{2}{B}: If this creature is suspected, put a +1/+1 counter on it. Otherwise, suspect it.

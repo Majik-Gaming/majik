@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "JeeringHomunculus", "name": "Jeering Homunculus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Homunculus"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Goad", "subject": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

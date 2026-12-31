@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geode Rager	hash	600ae00766ff80c3	
+Geode Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Elemental 4/3
+Geode Rager	1	family:combat-keyword(first strike)	First strike
+Geode Rager	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ goad each creature target player controls.)	Landfall — Whenever a land you control enters, goad each creature target player controls.

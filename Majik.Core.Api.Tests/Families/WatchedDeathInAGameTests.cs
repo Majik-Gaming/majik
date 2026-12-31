@@ -533,7 +533,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     && frame.When is (TriggerDef.EntersSelf
                         or TriggerDef.YourStep { Step: StepStateType.End or StepStateType.PostCombatMain }))
                 damageCondition = condition;
-            if (controlCondition is not null || damageCondition is not null)
+            if (frame.If is ConditionDef.SourceSuspected) words = words[(comma + 2)..];
+            else if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
         }
         const string died = "if " + CreatureDied + ", ";
@@ -544,7 +545,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         var returnToHand = frame is { Effect: EffectDef.ReturnSelfToOwnersHand, When:
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
-        if (controlCondition is null && damageCondition is null && !returnToHand
+        if (!KeywordActionGame.Designation(words.TrimEnd('.')) && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }

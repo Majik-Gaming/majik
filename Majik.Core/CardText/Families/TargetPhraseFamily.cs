@@ -463,6 +463,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (word == "tapped") return ObjectFilter.Tapped;
         if (word == "untapped") return !ObjectFilter.Tapped;
         if (word == "enchanted") return ObjectFilter.Enchanted;
+        if (word == "suspected") return ObjectFilter.Suspected;
         if (word == "commander") return new ObjectFilter.IsCommander();
         if (word == "token") return ObjectFilter.Token;
         if (word == "permanent") return ObjectFilter.Any;
@@ -543,6 +544,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
                 or ObjectFilter.IsAToken } not => "non" + WriteFilter(not.A),
             ObjectFilter.ExactPt pt => $"{pt.Power}/{pt.Toughness}",
             ObjectFilter.IsAttackingNow => "attacking",
+            ObjectFilter.IsSuspected => "suspected",
             ObjectFilter.Blocking => "blocking",
             ObjectFilter.Not { A: ObjectFilter.IsAttackingNow } => "nonattacking",
             ObjectFilter.Not { A: ObjectFilter.Blocking } => "nonblocking",

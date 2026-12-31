@@ -1,0 +1,4 @@
+card	line	proved by	text
+Person of Interest	hash	aa3d12b843db7da0	
+Person of Interest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Rogue 2/2
+Person of Interest	1	family:triggered(watched-event;When ~ enters^ suspect it. Create a 2/2 white and blue Detective creature token.)	When this creature enters, suspect it. Create a 2/2 white and blue Detective creature token.

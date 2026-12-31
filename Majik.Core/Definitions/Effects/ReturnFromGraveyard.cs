@@ -1,3 +1,4 @@
+using Majik.Core.Keywords;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -25,6 +26,8 @@ public abstract partial record EffectDef
 
         /// <summary>The controller chooses an opponent to pick one of the eligible cards (CR 102.3, 113.3, 608.2d).</summary>
         public bool OpponentChoosesOne { get; init; }
+
+        internal bool SuspectReturned { get; init; }
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
@@ -61,6 +64,7 @@ public abstract partial record EffectDef
             if (To is ReturnTo.Battlefield { UnderOwnersControl: true })
                 to += " { UnderOwnersControl = true }";
             var choice = OpponentChoosesOne ? " { OpponentChoosesOne = true }" : MayReturn ? " { MayReturn = true }" : "";
+            if (SuspectReturned) choice = " { SuspectReturned = true }";
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 
@@ -84,7 +88,7 @@ public abstract partial record EffectDef
         {
             var picks = Who.Resolve(context);
             return OpponentChoosesOne ? ReturnOpponentChoice(context, picks)
-                : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To);
+                : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To, SuspectReturned);
         }
 
         private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
@@ -120,7 +124,7 @@ public abstract partial record EffectDef
 
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it
     /// (CR 603.6a). A card that left its graveyard, or is not a card, is left alone.</summary>
-    private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to)
+    private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to, bool suspectReturned = false)
     {
         var you = context.Controller;
         var place = to.LibraryDestination();
@@ -141,8 +145,17 @@ public abstract partial record EffectDef
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? moves[0].Card.Owner?.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        if (suspectReturned) return SuspectEntrant(zones, context, moves);
         return moves.Count > 1 && place is not null
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
             : zones.MoveCardsToAsync(moves, context.Resolution);
+    }
+    // CR 400.7e. The move reports the incarnation this spell returned, if it actually entered.
+    private static async ValueTask SuspectEntrant(ZoneService zones, EffectContext context, List<ZoneMove> moves)
+    {
+        var finished = await zones.MoveCardsReportingAsync(moves, context.Resolution).ConfigureAwait(false);
+        if (finished is [{ To: ZoneType.Battlefield, Result: { } entrant }]
+            && moves is [{ Card: Permanent permanent }] && permanent.Ref == entrant)
+            SuspectAction.Apply(permanent);
     }
 }

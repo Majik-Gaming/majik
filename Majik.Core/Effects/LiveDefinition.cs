@@ -297,7 +297,7 @@ internal static partial class LiveDefinition
             ObjectFilter.MatchesController(filter, scope.You, obj.Controller),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
-        ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
+        ObjectFilter.IsSuspected => obj is Permanent { IsPresentOnBattlefield: true, IsSuspected: true },
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
             && CreatureTypes.CurrentSubtypeFor(source) is { } type && CurrentCharacteristics.HasSubtype(obj, type),
         ObjectFilter.HasChosenColor => (scope.CostSource ?? scope.Source) is Permanent { IsPresentOnBattlefield: true } chooser

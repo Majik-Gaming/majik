@@ -85,8 +85,6 @@ internal class ObjectCostSelection
     {
         switch (filter)
         {
-            case ObjectFilter.IsSuspected:
-                throw ObjectFilter.IsSuspected.Unsupported();
             case ObjectFilter.And and:
                 ValidateFilter(and.A);
                 ValidateFilter(and.B);

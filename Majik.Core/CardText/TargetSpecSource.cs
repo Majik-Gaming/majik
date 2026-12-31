@@ -216,6 +216,7 @@ internal static class TargetSpecSource
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.IsTransformed => "new ObjectFilter.IsTransformed()",
         ObjectFilter.IsModified => "new ObjectFilter.IsModified()",
+        ObjectFilter.IsSuspected => "ObjectFilter.Suspected",
         ObjectFilter.Not(ObjectFilter.IsTappedNow) => "!ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
