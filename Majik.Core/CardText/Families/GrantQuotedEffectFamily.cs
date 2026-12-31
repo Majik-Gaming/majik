@@ -90,12 +90,8 @@ internal static class QuotedTurnChange
             if (!head.EndsWith(" and ", StringComparison.Ordinal) || Unlist(head[..^" and ".Length]) is not { } body) return null;
             before = body.Contains(" get", StringComparison.Ordinal)
                 ? Change<EffectDef.Sequence>(grammar, phrase, body) : Change<EffectDef.GrantKeywords>(grammar, phrase, body);
-            var grant = before switch
-            {
-                EffectDef.GrantKeywords only => only,
-                EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords both] } => both,
-                _ => null,
-            };
+            var grant = before as EffectDef.GrantKeywords
+                ?? (before is EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords both] } ? both : null);
             if (grant is null) return null;
             who = grant.Who;
         }
@@ -143,17 +139,17 @@ internal static class QuotedTurnChange
         var named = quote.Contains("his creature", StringComparison.Ordinal) ? "Creature"
             : quote.Contains("his land", StringComparison.Ordinal) ? "Land"
             : quote.Contains("his permanent", StringComparison.Ordinal) ? "Permanent" : null;
-        ObjectFilter? filter = who switch
-        {
-            Affected.Each { Filter: ZoneSelector group } => group.Filter,
-            Affected.Target target when grammar is IRenderer read && read.Target(target.Slot).Filter is ZoneSelector aimed =>
-                aimed.Filter,
-            _ => null,
-        };
         if (who is Affected.ThisObject) return phrase.Card;
+        var filter = Picked(who, grammar as IRenderer);
         if (filter is null) return null;
         return named is null ? StaticGrantFamily.Bearer(filter) : new CardEntity { Name = "", TypeLine = named };
     }
+
+    // What the words pick, by group or by target.
+    private static ObjectFilter? Picked(Affected who, IRenderer? read) =>
+        who is Affected.Each { Filter: ZoneSelector group } ? group.Filter
+        : who is Affected.Target target && read?.Target(target.Slot).Filter is ZoneSelector aimed ? aimed.Filter
+        : null;
 
     internal static string Render(EffectDef.ModifyPt? pump, IReadOnlyList<AbilityDef.Keyword> keywords,
         EffectDef.GrantQuotedThisTurn given, IRenderer renderer)
@@ -163,12 +159,8 @@ internal static class QuotedTurnChange
         var head = pump is null ? $"{subject} {EffectPhrases.Verb(who, "gain")}"
             : $"{subject} {EffectPhrases.Verb(who, "get")} {EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)} and "
               + EffectPhrases.Verb(who, "gain");
-        var bearer = who switch
-        {
-            Affected.Each { Filter: ZoneSelector group } => StaticGrantFamily.Bearer(group.Filter),
-            Affected.Target target when renderer.Target(target.Slot).Filter is ZoneSelector aimed => StaticGrantFamily.Bearer(aimed.Filter),
-            _ => new CardEntity { Name = "", TypeLine = "Creature" },
-        };
+        var bearer = Picked(who, renderer) is { } picked
+            ? StaticGrantFamily.Bearer(picked) : new CardEntity { Name = "", TypeLine = "Creature" };
         var quote = QuotedAbility.PrintGiven(given.Ability, bearer)
             ?? throw new InvalidOperationException("The quoted ability has no printed form.");
         if (!given.DurationFirst) quote = quote.TrimEnd('.');
