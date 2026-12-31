@@ -7,6 +7,8 @@ namespace Majik.Core.Game.Offering;
 /// <summary>CR 118.9d, 702.33b. The choices for two printed kickers are independent of the base cast way.</summary>
 internal static class KickerVariants
 {
+    internal const string BothId = "kicked-both";
+
     internal static IEnumerable<CastOption> Expand(CastOption option)
     {
         var card = (Card)option.Card;
@@ -27,7 +29,7 @@ internal static class KickerVariants
             var b = new KickerPayment(card.Ref, 1, second);
             yield return Add("kicked-1", [a]);
             yield return Add("kicked-2", [b]);
-            yield return Add("kicked-both", [a, b]);
+            yield return Add(BothId, [a, b]);
         }
 
         CastOption Add(string id, IAdditionalCost[] costs) => option with

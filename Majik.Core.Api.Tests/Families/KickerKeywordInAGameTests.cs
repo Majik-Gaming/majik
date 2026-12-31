@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
@@ -48,7 +49,7 @@ public sealed class KickerKeywordInAGameTests
     private static async Task CastPrintedWays(string name, int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
-        using var sample = new TestGame();
+        using var sample = Table.New(atLeast: seats);
         var printed = Assert.IsAssignableFrom<Card>(sample.Place(sample.Alice, name, ZoneType.Hand)).PrintedKickers;
         var choices = printed switch
         {
@@ -59,10 +60,9 @@ public sealed class KickerKeywordInAGameTests
         };
         foreach (var paid in choices)
         {
-            using var game = new TestGame();
+            using var game = Table.New(atLeast: seats);
             var card = Assert.IsAssignableFrom<Card>(game.Place(game.Alice, name, ZoneType.Hand));
             await LinkedKickerInAGameTests.PayPrintedKickers(game, card, paid);
-            await game.ResolveAsync();
         }
     }
 
@@ -71,7 +71,7 @@ public sealed class KickerKeywordInAGameTests
         using var floor = TestGame.AtLeastSeats(seats);
         foreach (var kicked in new[] { false, true })
         {
-            using var game = new TestGame();
+            using var game = Table.New(atLeast: seats);
             var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
             var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
             kicker.KickerCost.ToBraceString().Should().Be(kickerText, name);

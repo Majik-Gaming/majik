@@ -31,12 +31,13 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
         return score;
     }
 
-    private static int PaymentPoints(Definitions.CostDef part, Player caster, int times) => part.AsAdditionalCost() switch
+    private static int PaymentPoints(Definitions.CostDef part, Player caster, int times) => part switch
     {
-        SacrificeFilteredCost sacrifice => sacrifice.EligiblePermanents(caster).Take(sacrifice.SacrificeCount * times)
-            .Sum(SacrificeTradePolicy.CostOfGivingUp),
-        IRemovesPermanentCost and IChooseCardsCost returns => returns.EligibleCards(caster).OfType<Permanent>()
-            .Take(returns.CardCount * times).Sum(SacrificeTradePolicy.Value),
+        Definitions.CostDef.Sacrifice { Group: null } sacrifice when sacrifice.AsAdditionalCost() is SacrificeFilteredCost cost =>
+            cost.EligiblePermanents(caster).Take(cost.SacrificeCount * times).Sum(SacrificeTradePolicy.CostOfGivingUp),
+        Definitions.CostDef.ReturnPermanents { Count: 1 } returns when returns.AsAdditionalCost() is IChooseCardsCost cost =>
+            cost.EligibleCards(caster).OfType<Permanent>()
+                .Take(cost.CardCount * times).Sum(SacrificeTradePolicy.Value),
         _ => part.OptionalPaymentPoints(caster, times) ?? 3 * times,
     };
 

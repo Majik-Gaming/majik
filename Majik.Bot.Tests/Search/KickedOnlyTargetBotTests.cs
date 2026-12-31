@@ -44,4 +44,22 @@ public sealed class KickedOnlyTargetBotTests
 
         (chosen.Should().BeOfType<PriorityAction.CastSpell>().Subject.AdditionalCosts?.Count ?? 0).Should().Be(kicked ? 1 : 0);
     }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task TheBotBuysEachLinkedKickerThatHasAUsefulTarget(bool artifact, int expected)
+    {
+        var s = new BotTestScenario();
+        foreach (var land in new[] { "Forest", "Forest", "Plains", "Mountain", "Mountain" })
+            s.Game.Place(s.Self, land, ZoneType.Battlefield);
+        if (artifact) s.Game.Place(s.Opponent, "Mind Stone", ZoneType.Battlefield);
+        var card = s.Game.Place(s.Self, "Thornscape Battlemage", ZoneType.Hand);
+        var bot = new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+
+        var chosen = (await bot.ChoosePriorityActionAsync(s.Game.Context(s.Self)))
+            .Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        chosen.Card.Should().BeSameAs(card);
+        chosen.AdditionalCosts.Should().HaveCount(expected);
+    }
 }

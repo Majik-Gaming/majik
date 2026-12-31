@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
@@ -77,7 +78,7 @@ public sealed partial class KickedEntryCountersInAGameTests
         var (power, toughness) = (int.Parse(row.Power!), int.Parse(row.Toughness!));
         foreach (var kicked in new[] { false, true })
         {
-            using var game = new TestGame();
+            using var game = Table.New(atLeast: seats);
             var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
             if (PrintedCastCosts.Kicker(card) is { } kicker)
             {

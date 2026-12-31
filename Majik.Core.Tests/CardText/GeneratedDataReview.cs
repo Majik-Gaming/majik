@@ -103,7 +103,10 @@ internal static class GeneratedDataReview
         (FaceParagraph paragraph, nameof(FaceParagraph.Text)) =>
             text.StartsWith(SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal)
             && PrintedLines.Of(row).Any(line => line.Number == paragraph.Number && line.Text == text),
-        (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
+        (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") => IsManaCost(text),
+        (KickerDef price, nameof(KickerDef.ManaText)) => PrintedCastCosts.OracleKickers(row).Contains(price),
+        (ConditionDef.SourceWasKicked { KickerIndex: { } index }, nameof(ConditionDef.SourceWasKicked.KickerPrice)) =>
+            PrintedCastCosts.OracleKickers(row).ElementAtOrDefault(index)?.ManaText == text,
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
             or (TappedForManaDef, nameof(TappedForManaDef.Adds)) or (AlternateTapManaDef, nameof(AlternateTapManaDef.Output))
@@ -133,7 +136,7 @@ internal static class GeneratedDataReview
         (PredefinedToken, "Name") => owner.Equals(PredefinedToken.Named(text)),
         (PlayerRef, "Symbol") => text == "DefendingPlayer",
         (TemporaryCreatureEntryCopyDef or QualifiedCreatureEntryCopyDef or EntersAsCopyDef, "Origin")
-            or (KickedEntryCountersDef or ConditionDef.SourceWasKicked, "LinkedCardName")
+            or (KickedEntryCountersDef or ConditionDef.SourceWasKicked or QuantityDef.CastCount, "LinkedCardName")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.Name)) => text == row.Name,
         (TargetSpec target, nameof(TargetSpec.Description)) => IsTargetLabel(target, text),
         (ModeDef mode, nameof(ModeDef.Text)) => IsModeLabel(row, mode, text),
