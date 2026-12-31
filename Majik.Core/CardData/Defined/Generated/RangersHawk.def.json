@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RangersHawk", "name": "Ranger's Hawk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}"},
+          "TapSelf",
+          {"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true}
+        ],
+        "effect": {"$type": "KeywordAction", "action": "Venture"},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

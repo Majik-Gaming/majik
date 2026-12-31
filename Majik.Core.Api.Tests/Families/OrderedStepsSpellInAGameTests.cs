@@ -149,6 +149,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
 
+    private const string Venture = "venture into the dungeon";
+    private const string TakeInitiative = "you take the initiative";
+
+    private static bool HasDungeonStep(string printed) => Clauses(printed).Any(words => words is Venture or TakeInitiative);
+
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
     // created, or a change of a life total.
     private static List<string> Expected(string printed, TestGame game)
@@ -158,6 +163,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (IsPaidCounter(printed)) printed = printed.Replace("gain X life", $"gain {TaxX} life", StringComparison.Ordinal);
         foreach (var words in Clauses(printed))
         {
+            if (words is Venture or TakeInitiative)
+            {
+                events.Add($"{words} {caster.Name}");
+                continue;
+            }
             if (IsTopSearch(words))
             {
                 events.Add($"shuffle {caster.Name} Swamp");
@@ -219,6 +229,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
+        {
+            foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);
+            return;
+        }
         if (EarlierCreature().Match(printed) is { Success: true } earlier)
         {
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
@@ -249,6 +264,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            return;
+        }
+        if (DungeonRulesInAGameTests.HasSpellRider(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await DungeonRulesInAGameTests.PlaySpellRider(name, printed, seats);
             return;
         }
         if (WishStepsInAGameTests.Plays(Family.LinesOf(name)[0].Text))
@@ -392,6 +412,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
+                {
+                    await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
+                    continue;
+                }
+                if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))
+                {
+                    await DungeonRulesInAGameTests.PlaySpellRider(row.Name, printed.Text, seats);
+                    continue;
+                }
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);
@@ -428,7 +458,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     continue;
                 }
                 var untap = LiveHoldBoard(game, line);
-                var card = IsPaidCounter(line) ? PaidCounterFixture(game, row, printed)
+                var dungeon = HasDungeonStep(line);
+                if (dungeon) DungeonGameBoard.Arrange(game);
+                var card = IsPaidCounter(line) || dungeon ? PrintedInstructionFixture(game, row, printed)
                     : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
                 HoldALand(game, line);
@@ -444,7 +476,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
                     game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue(line);
-                var events = Watch(game);
+                var events = Watch(game, line);
                 WatchTopSearch(game, line, events);
                 await game.ResolveAsync();
 
@@ -454,7 +486,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
     }
 
-    private static Card PaidCounterFixture(TestGame game, CardEntity row, PrintedLine printed)
+    private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed)
     {
         var spell = Family.DefineSpell(Family.Read(row, printed)!)!;
         var cost = spell.ReadsAnnouncedX ? "{X}" : "{0}";
@@ -725,9 +757,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
         game.Services.EventBus.Subscribe<CardRevealedEvent>(e => events.Add($"reveal {e.Card.Name}"));
     }
 
-    private static List<string> Watch(TestGame game)
+    private static List<string> Watch(TestGame game, string? printed = null)
     {
         var events = new List<string>();
+        if (printed is not null)
+        {
+            var clauses = Clauses(printed);
+            if (clauses.Contains(Venture))
+                game.Services.EventBus.Subscribe<VentureMarkerMovedEvent>(e => events.Add($"{Venture} {e.Player.Name}"));
+            if (clauses.Contains(TakeInitiative))
+                game.Services.EventBus.Subscribe<InitiativeTakenEvent>(e => events.Add($"{TakeInitiative} {e.Taker.Name}"));
+        }
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
         game.Services.EventBus.Subscribe<DiscardedEvent>(e => events.Add($"discard {e.Player.Name}"));

@@ -179,14 +179,10 @@ public sealed partial class LookAndTakeTriggerInAGameTests
     }
 
     [Theory]
-    [InlineData("an artifact, creature, or land", "it", "a random order")]
     [InlineData("an artifact or creature or land", "it", "a random order")]
-    [InlineData("a permanent", "it", "a random order")]
-    [InlineData("a historic", "it", "a random order")]
-    [InlineData("a blue", "it", "a random order")]
     [InlineData("a noncreature, nonland", "it", "a random order")]
-    [InlineData("an artifact", "that card", "a random order")]
-    [InlineData("an artifact", "it", "any order")]
+    [InlineData("an artifact", "this card", "a random order")]
+    [InlineData("an artifact", "it", "a random order, then shuffle")]
     public void WordingOutsideTheProvedShapeIsRefused(string kind, string reference, string order)
     {
         var words = ArtifactLook.Replace("an artifact", kind, StringComparison.Ordinal)

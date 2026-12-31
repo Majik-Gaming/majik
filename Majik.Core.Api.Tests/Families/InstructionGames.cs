@@ -76,6 +76,7 @@ internal sealed partial record InstructionGame(string Words)
         || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null
         || words.Contains(GainsProtection, StringComparison.Ordinal) && ChosenProtectionWords().IsMatch(words)
         || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
+        || TopTakeObserver.Reads(words)
         || words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase)
             ? new(words) : null;
 

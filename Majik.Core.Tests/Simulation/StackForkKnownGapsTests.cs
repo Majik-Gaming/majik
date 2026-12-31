@@ -315,11 +315,9 @@ public sealed class StackForkKnownGapsTests
     }
 
     [Theory]
-    [InlineData("Boros Reckoner", "Shock", 18)]
     [InlineData("Screaming Nemesis", "Shock", 18)]
-    [InlineData("Boros Reckoner", "Lightning Bolt", 17)]
     [InlineData("Screaming Nemesis", "Lightning Bolt", 17)]
-    [StackWitness(typeof(BorosReckonerTrigger), typeof(ScreamingNemesisFactory.ScreamingNemesisTrigger))]
+    [StackWitness(typeof(ScreamingNemesisFactory.ScreamingNemesisTrigger))]
     public async Task DamageTakenTrigger_DealsDamageToItsChosenTarget(string creature, string spell, int life)
     {
         using var live = new TestGame(carol: new());
@@ -331,9 +329,7 @@ public sealed class StackForkKnownGapsTests
         bool observed = false;
         agent.QueuePriorityAt(StepStateType.PreCombatMain, _ =>
         {
-            var expected = creature == "Boros Reckoner" ? typeof(BorosReckonerTrigger)
-                : typeof(ScreamingNemesisFactory.ScreamingNemesisTrigger);
-            live.Services.Stack.Top.Should().BeOfType(expected);
+            live.Services.Stack.Top.Should().BeOfType<ScreamingNemesisFactory.ScreamingNemesisTrigger>();
             Fork(live.Game).Game.Services.Stack.Count.Should().Be(0, "#5533 drops the damage firing");
             observed = true;
             return PriorityAction.Pass;

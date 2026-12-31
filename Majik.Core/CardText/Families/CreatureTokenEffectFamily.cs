@@ -155,7 +155,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             || attackWording == TokenAttackWording.AfterToken && pluralAttack != match.Groups["plural"].Success
             || legendaryName is not null && afterName is not null) return null;
         var captured = eventCount && QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount);
-        if ((number == "X") != (batchCount is not null) || tapped && batchCount is null && !captured
+        if ((number == "X") != (batchCount is not null) || tapped && batchCount is null && !eventCount
             || (batchCount is not null || eventCount) && opponents is not null) return null;
         if (eventCount && !captured && phrase.EventAmount != TriggerAmountKind.CombatDamage) return null;
         var count = name is not null || number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
@@ -520,7 +520,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (TokenBatchCount.IsVariableCreation(node))
             return node.Named is null && node is { Legendary: false, GrantedHaste: null, Abilities.Count: 0 }
                 && CanWriteFate(node) && HasWritableCharacteristics(node);
-        if (node.Count is QuantityDef.TriggeringEventAmount)
+        if (node.Count is QuantityDef.TriggeringEventAmount || node is { EntersTapped: true, Count: QuantityDef.TriggeringCombatDamage })
             return IsOrdinary(node) && node is { EachPlayer: false, OpponentWording: null, Abilities.Count: 0, CannotBlock: false }
                 && HasWritableCharacteristics(node);
         if (node.EntersTapped) return false;

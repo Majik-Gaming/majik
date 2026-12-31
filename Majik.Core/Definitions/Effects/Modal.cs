@@ -52,6 +52,9 @@ public abstract partial record EffectDef
 
         public Seq<ModeDef> Modes { get; }
 
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
+            Modes.Any(mode => mode.Effect.IncludesDamage(includes));
+
         internal override TriggerOffer EventAmountNeeds
         {
             get

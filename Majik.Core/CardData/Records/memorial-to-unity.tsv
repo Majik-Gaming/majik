@@ -1,0 +1,6 @@
+card	line	proved by	text
+Memorial to Unity	hash	fed7b3ed5d3e03ae	
+Memorial to Unity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Memorial to Unity	1	family:enters-tapped(this)	This land enters tapped.
+Memorial to Unity	2	family:tap-for-mana(G)	{T}: Add {G}.
+Memorial to Unity	3	family:simple-activation(look-and-take;{2}{G}%2C {T}%2C Sacrifice this land: Look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Then put the rest on the bottom of your library in a random order.)	{2}{G}, {T}, Sacrifice this land: Look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Then put the rest on the bottom of your library in a random order.

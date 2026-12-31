@@ -53,4 +53,10 @@ internal sealed record DungeonRoomDefinition(
     string Text,
     IReadOnlyList<int> LeadsTo,
     IReadOnlyList<TargetRequest> Targets,
-    Func<ResolutionContext, ValueTask> Resolve);
+    Func<ResolutionContext, ValueTask> Resolve)
+{
+    internal DungeonReward Reward { get; init; }
+    internal int RewardValue { get; init; }
+}
+
+internal enum DungeonReward { Immediate, Library, Draw, Life, SymmetricLoss, Sacrifice }

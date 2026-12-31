@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dungeon Map	hash	a01c27f6b2727978	
+Dungeon Map	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dungeon Map	1	family:tap-for-mana(C)	{T}: Add {C}.
+Dungeon Map	2	family:simple-activation(keyword-action;{3}%2C {T}: Venture into the dungeon. Activate only as a sorcery.)	{3}, {T}: Venture into the dungeon. Activate only as a sorcery.

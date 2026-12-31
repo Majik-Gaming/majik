@@ -60,8 +60,9 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         if (number == "X")
             return batchCount is not null && m.Groups["noun"].Value == "tokens" ? new(batchCount, token, tapped) : null;
         if (number == "that many")
-            return phrase.EventAmount == TriggerAmountKind.CombatDamage && m.Groups["noun"].Value == "tokens"
-                && SupportsCombatDamage(token) ? new(new QuantityDef.TriggeringCombatDamage(), token, tapped) : null;
+            return m.Groups["noun"].Value == "tokens" && SupportsCombatDamage(token)
+                && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } eventAmount
+                ? new(eventAmount, token, tapped) : null;
         var count = number is "a" or "an" ? 1 : Array.IndexOf(Numbers, number) + 1;
         // The words agree with the number, so a node renders back to the words it was read from.
         if (m.Groups["noun"].Value != (count == 1 ? "token" : "tokens") || count == 1 && number != Article(token, tapped)) return null;
@@ -82,7 +83,7 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         string number;
         if (TokenBatchCount.IsVariableCreation(node))
             number = "X";
-        else if (node.Count is QuantityDef.TriggeringCombatDamage && SupportsCombatDamage(node.Token))
+        else if (QuantityDef.TriggeringEventAmount.IsDamage(node.Count) && SupportsCombatDamage(node.Token))
             number = "that many";
         else if (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } fixedCount)
             number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];

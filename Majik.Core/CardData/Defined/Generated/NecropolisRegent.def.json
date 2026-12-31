@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "NecropolisRegent", "name": "Necropolis Regent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": "TriggeringCombatDamage"
+        }
+      }
+    ]
+  }]}
+}

@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 /// hand. Put the rest on the bottom of your library in a random order." Built
 /// as a self-ETB <see cref="TriggeredAbility"/>
 /// (<see cref="Triggers.OnEnterBattlefieldSelf"/>) whose resolution effect
-/// mirrors <see cref="AncientStirringsFactory"/>'s peek/partition/bottom shape:
+/// mirrors <c>Ancient Stirrings</c>'s peek/partition/bottom shape:
 /// peek the top four; the controller may pick a card that is neither a creature
 /// nor a land (CR 105 type test) to put into their hand, or decline (#4370:
 /// asked through the resolving seat, CR 603.5, 608.2d); then re-bottom the rest
@@ -103,7 +103,7 @@ public static class ThundertrapTrainerFactory
     /// "look at the top four cards of your library. You may reveal a
     /// noncreature, nonland card from among them and put it into your hand. Put
     /// the rest on the bottom of your library in a random order." (CR 603.6a /
-    /// 701.20a). Mirrors <see cref="AncientStirringsFactory"/>'s peek / partition
+    /// 701.20a). Mirrors <c>Ancient Stirrings</c>'s peek / partition
     /// / shuffled-bottom shape with a noncreature-nonland filter.
     /// </summary>
     private static void AttachEtbDig(Permanent otter, Player owner, TriggerManager? triggers)

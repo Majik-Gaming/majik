@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JackalPup", "name": "Jackal Pup",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Jackal"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "players": "You", "printedSource": "it"
+      }
+    }]
+  }]}
+}

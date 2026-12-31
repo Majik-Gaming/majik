@@ -1,0 +1,4 @@
+card	line	proved by	text
+Morkrut Banshee	hash	d36838201823bca6	
+Morkrut Banshee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Spirit 4/4
+Morkrut Banshee	1	family:triggered(watched-event;Morbid — When ~ enters^ if a creature died this turn^ target creature gets -4/-4 until end of turn.)	Morbid — When this creature enters, if a creature died this turn, target creature gets -4/-4 until end of turn.

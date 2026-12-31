@@ -47,7 +47,8 @@ public sealed class OrderedStepsSpellTimingTests
             session = Grammar.Engine.Start();
             // A family's claim is read for a card.
             var face = new Majik.Core.CardData.CardEntity { Name = "Fixture", TypeLine = "Instant", ManaCost = "{0}", OracleText = words };
-            steps = OrderedSteps.Read(new Phrase(words) with { Card = face }, session, new SpellStepReader("Fixture", session.Targets))!;
+            steps = OrderedSteps.Read(new Phrase(words) with { Card = face }, session, new SpellStepReader("Fixture", session.Targets));
+            Assert.True(steps is not null, $"The ordered spell fixture could not read '{words}'.");
         }
 
         return CardDefinition.Instant("Fixture", "{0}").Spell(targets =>

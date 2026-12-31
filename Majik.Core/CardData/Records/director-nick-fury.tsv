@@ -1,0 +1,5 @@
+card	line	proved by	text
+Director Nick Fury	hash	9e3bdff1d35dc0d0	
+Director Nick Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R}{W} Legendary Creature — Human Spy Hero 2/4
+Director Nick Fury	1	family:spell-cost-reduction(1;Hero)	Hero spells you cast cost {1} less to cast.
+Director Nick Fury	2	family:triggered(watched-event;Whenever you attack^ look at the top four cards of your library. You may reveal a Hero card from among them and put that card into your hand. Put the rest on the bottom of your library in a random order.)	Whenever you attack, look at the top four cards of your library. You may reveal a Hero card from among them and put that card into your hand. Put the rest on the bottom of your library in a random order.

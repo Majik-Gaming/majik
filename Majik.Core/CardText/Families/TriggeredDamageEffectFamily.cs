@@ -94,7 +94,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
 
         if (node is { Dealer: null, Recipient: null, PrintedSource: { } source,
                 Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage }
-            && SourceDamagePhrase.Print(source, node.Amount, DamageRow.OtherOpponents, combatDamage: true) is { } groupDamage)
+            && SourceDamagePhrase.Print(source, node.Amount, DamageRow.OtherOpponents, eventDamage: true) is { } groupDamage)
             return groupDamage;
 
         if (node is { Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { JoinedSource: null, Distributive: false } target,

@@ -77,6 +77,7 @@ public sealed class QuotedManaGrantInAGameTests
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        DungeonGameBoard.Arrange(game);
         var reading = Assert.Single(Family.LinesOf(name)).Reading;
         var board = new ManaGrantBoard(game, game.Alice, reading);
         var source = (Permanent)SpellLines.InHandWithItsMana(game, row);

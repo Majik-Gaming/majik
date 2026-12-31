@@ -212,6 +212,12 @@ by its event. A targeted instruction must also match the number and kind of anno
 leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
 existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
 
+Taking a card from the top of your library uses the same instruction under all three hosts. A private look offers the
+controller the entire prefix and enables only cards of the printed kinds. Declining still disposes of the rest.
+Only a selected card is revealed from a private look. A public reveal shows the prefix once and sends the rest
+through the ordinary graveyard move path (CR 401.4, 608.2c–d, 609.3, 701.20). The existing library pick and order
+prompts carry these choices.
+
 Set the row's `JoinedHosts` and `MatchesJoined` for the independent forms that have games in each host.
 Use `ReadJoined` and `TakesJoined` only when the joined words or target layout need a separate entry to the same reader.
 `JoinedInstructionSteps` uses `OrderedSteps` for printed order and checks the whole frame's offers and target before admission.
@@ -960,9 +966,20 @@ fail to resolve (CR 400.7, 608.2b). If the target remains legal, the life gain h
 whether to move that card to hand (CR 608.2c–d). Moving or losing the Equipment after announcement has no effect on
 the firing (CR 113.7a).
 
-### Damage received by a permanent
+### Amounts captured by damage and life triggers
 
-A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
+The damage funnel captures one positive total per recipient for damage-received triggers, and one per source for
+unqualified damage-dealt triggers. Each combat damage step is a separate event, and combat damage to a player still
+fires per player hit (CR 120.4, 510.2, 603.2c). The totals use the damage left after replacement and prevention.
+A life-gain trigger keeps the amount actually gained from its event (CR 119.9, 614.6).
+
+Each firing carries its own amount through target choice and resolution. “That much” and “that many” bind only
+to the kind of event the trigger supplies. The firing retains its controller and source identity even when
+lethal damage removes that source before the trigger goes on the stack (CR 113.7a, 603.3a, 608.2h).
+
+When an attachment watches its creature hit a player, the firing also retains the creature if the instruction
+has it deal that damage. The damaged player identifies whose creatures the instruction can affect. The trigger
+belongs to the attachment's controller (CR 301.5f, 303.4m, 603.3a, 608.2h).
 
 ### Targeting a commander with an activated grant
 

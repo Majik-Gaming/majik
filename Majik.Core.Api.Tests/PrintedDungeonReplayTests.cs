@@ -118,10 +118,10 @@ public sealed class PrintedDungeonReplayTests
             }
 
             var command = Answer(prompt, rooms);
-            if (command is ChooseModeCommand && prompt.ModeOptions!.Any(o => o.Text == dungeons[0]))
+            if (command is ChooseModeCommand && prompt.ModeOptions!.Any(o => IsNamed(o.Text, dungeons[0])))
             {
                 var wanted = dungeons[chosen++];
-                command = new ChooseModeCommand(prompt.ModeOptions!.Single(o => o.Text == wanted).Index);
+                command = new ChooseModeCommand(prompt.ModeOptions!.Single(o => IsNamed(o.Text, wanted)).Index);
             }
 
             await play.Answer(prompt, command);
@@ -132,6 +132,8 @@ public sealed class PrintedDungeonReplayTests
         AssertSamePosition(game, finished);
         return asked;
     }
+
+    private static bool IsNamed(string text, string name) => text.StartsWith(name + " — ", StringComparison.Ordinal);
 
     private static GameCommand Answer(PromptDto prompt, string[] rooms)
     {
@@ -144,7 +146,7 @@ public sealed class PrintedDungeonReplayTests
                 return new OrderTriggersCommand(prompt.TriggerOptions!.Select(o => o.TriggerId).ToArray());
             case nameof(ChooseModeCommand):
                 return new ChooseModeCommand((prompt.ModeOptions!
-                    .FirstOrDefault(o => rooms.Any(o.Text.StartsWith)) ?? prompt.ModeOptions![0]).Index);
+                    .FirstOrDefault(o => rooms.Any(room => IsNamed(o.Text, room))) ?? prompt.ModeOptions![0]).Index);
             case nameof(ChooseScryCommand):
                 return new ChooseScryCommand([], prompt.ScryView!.Select(c => c.InstanceId).ToArray());
             case nameof(ChooseFromRevealedCommand):

@@ -170,6 +170,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (drawAt >= 0)
                 yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
         }
+        else if (partition == TopTakeSpellGame.Key)
+        {
+            foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);
+        }
         else if (partition == SearchInstructionRow.Name)
         {
             yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));
@@ -347,6 +351,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
             yield return With(costs + creation + effect[end..]);
         }
+        else if (partition == "keyword-action" && effect.StartsWith(": Venture into the dungeon.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Venture into the dungeon.", ": You take the initiative.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect.StartsWith(": You take the initiative.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": You take the initiative.", ": Venture into the dungeon.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.Contains(" connives X,", StringComparison.Ordinal))

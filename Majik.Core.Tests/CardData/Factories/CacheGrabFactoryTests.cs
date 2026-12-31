@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Card shape comes from the embedded JSON (<c>cache-grab.json</c>); the
 /// resolve-time body is built by <see cref="CacheGrabFactory.BuildResolveEffect"/>
 /// and routes through the shared <see cref="RevealAndChoose"/> primitive (same
-/// posture as <see cref="MalevolentRumbleFactory"/>, but the token half is the
+/// posture as <c>Malevolent Rumble</c>, but the token half is the
 /// conditional Food rider instead of an unconditional Eldrazi Spawn).
 ///
 /// Covers ONLY the card's unique behaviour:

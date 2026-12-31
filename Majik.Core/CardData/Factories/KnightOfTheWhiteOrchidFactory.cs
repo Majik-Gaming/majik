@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="KeywordAbility"/> with keyword string "First strike" — the
 ///   exact token <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/>
 ///   reads (same marker as <c>Phyrexian Crusader</c> /
-///   <see cref="BorosReckonerFactory"/>).
+///   Boros Reckoner).
 /// - <b>ETB triggered ability with an intervening-if (CR 603.4 / CR 603.6a)</b>
 ///   over <see cref="Triggers.OnEnterBattlefieldSelf"/>. The "an opponent
 ///   controls more lands than you" comparison reads the LIVE game off the

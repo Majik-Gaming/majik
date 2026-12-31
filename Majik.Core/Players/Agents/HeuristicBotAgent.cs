@@ -1109,11 +1109,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // CR 510.3a: the last opponent loses before any damage trigger can resolve.
+        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+            && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
+                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
+        List<Permanent> sent = [];
         var attacks = new List<AttackerDeclaration>();
         HashSet<ICard>? reservedReturns = null;
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1125,6 +1131,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     IsSuicidalAttack(atk, defenderCreatures) && !BriefTokenPolicy.LeavesThisTurn(atk), ref reservedReturns)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
+            sent.Add(atk);
         }
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
@@ -1256,7 +1263,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
+                && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
@@ -1522,6 +1530,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+            : ctx?.LibraryDistribution?.ToHandFromTop == true
+            ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
             ? HandEntryPolicy.Best(candidates, optional)
             : candidates.Count > 0 ? candidates[0] : null);
@@ -1545,6 +1555,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         string label,
         CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+            return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
         if (eligible == null || eligible.Count == 0)
             return Task.FromResult<ICard?>(null);
         var pick = eligible

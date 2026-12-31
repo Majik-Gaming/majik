@@ -14,7 +14,8 @@ internal sealed class WatchedCombatDamageRow : TriggerEventRow
         | TriggerOffer.SourcePermanent | TriggerOffer.Once
         | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer : TriggerOffer.Player)
         | TriggerOffer.BattlefieldCreature
-        | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature } }
+        | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature }
+                or ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature } } }
             or TriggerDef.YourCreatureSubtypeHitsAPlayer
             ? TriggerOffer.CombatDamageAmount : TriggerOffer.None);
 

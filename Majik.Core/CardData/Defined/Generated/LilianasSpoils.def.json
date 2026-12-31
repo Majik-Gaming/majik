@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LilianasSpoils", "name": "Liliana's Spoils",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1}},
+        {
+          "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Color", "value": "Black"}},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

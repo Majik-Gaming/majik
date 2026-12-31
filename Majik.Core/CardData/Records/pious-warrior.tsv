@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pious Warrior	hash	859c3217792b6db0	
+Pious Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Rebel Warrior 2/3
+Pious Warrior	1	family:triggered(watched-event;Whenever ~ is dealt combat damage^ you gain that much life.)	Whenever this creature is dealt combat damage, you gain that much life.

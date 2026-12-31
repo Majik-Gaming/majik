@@ -52,7 +52,7 @@ public sealed class MalevolentRumblePatternTemplate : ISpellTemplate
 
     /// <summary>
     /// #4130 — Malevolent Rumble's one resolve body. The game binds the card
-    /// through this template; <see cref="Factories.MalevolentRumbleFactory.BuildResolveEffect"/>
+    /// through this template; the generated definition
     /// returns the same effects, so there is one implementation.
     /// </summary>
     internal static IReadOnlyList<IEffect> ResolveEffects(Player caster) =>

@@ -34,7 +34,6 @@ Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
 Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
-Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
@@ -67,7 +66,6 @@ Boromir, Warden of the Tower	ContinuousEffectsService	Factory:owner/name/args	Bo
 Boromir, Warden of the Tower	Players	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	Stack	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	TriggerManager	Factory:owner/name/args	BorosEnergy	-
-Boros Reckoner	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-
@@ -80,9 +78,6 @@ Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
 Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
 Cabal Therapist	TriggerManager	Factory:owner/name/args	-	-
-Cackling Prowler	ReplacementBus	Factory:owner/name/args	-	-
-Cackling Prowler	TriggerManager	Factory:owner/name/args	-	-
-Cackling Prowler	TurnState	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
 Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
@@ -199,7 +194,6 @@ Glen Elendra Archmage	Stack	Factory:effects	-	-
 Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
 Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
-Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
@@ -464,7 +458,6 @@ Sandstorm Salvager	ContinuousEffectsService	Factory:owner/name/args	-	-
 Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
-Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-

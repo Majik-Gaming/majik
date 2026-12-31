@@ -25,19 +25,23 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
             QuantityDef.CountedPlayer.TurnPlayer => TriggerOffer.TurnPlayer,
             _ => TriggerOffer.Player,
         })
-        : effect is EffectDef.PutCountedCounters counted ? Changes(counted.Who) | counted.EventAmountNeeds
+        : effect is EffectDef.PutCountedCounters counted
+            ? (counted.Who is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : Changes(counted.Who))
+                | counted.EventAmountNeeds
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
-        or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount };
+        or EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage }
+        or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount or QuantityDef.TriggeringCombatDamage };
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
             && put.Counter == CounterType.PlusOnePlusOne
         || IsMarkerPlacement(effect)
+        || effect is EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage }
         || effect is EffectDef.PutCountedCounters
         {
             Who: Affected.ThisObject { PrintedReference: { Length: > 0 } },
-            Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount,
+            Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount or QuantityDef.TriggeringCombatDamage,
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
@@ -67,20 +71,27 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
 
     private static EffectDef? ReadEventAmount(Phrase phrase, Grammar.Session session)
     {
-        if (!QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount)) return null;
+        var amount = QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount)
+            ?? (QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount)
+                ? new QuantityDef.TriggeringEventAmount(phrase.EventAmount) : null);
+        if (amount is null) return null;
         var counterAt = Put.Length + ThatMany.Length;
         var on = phrase.Text.IndexOf(On, counterAt, StringComparison.Ordinal);
         if (on < 0 || PutCountersEffectFamily.ReadCounter("two " + phrase.Text[counterAt..on], onSource: true)
-            is not { Counter: var counter } || EffectPhrases.Subject(session, phrase, phrase.Text[(on + On.Length)..])
-            is not Affected.ThisObject { PrintedReference: not (null or "it") } source)
-            return null;
-        return new EffectDef.PutCountedCounters(source, counter, new QuantityDef.TriggeringEventAmount(phrase.EventAmount));
+            is not { Counter: var counter }) return null;
+        var subject = phrase.Text[(on + On.Length)..];
+        if (amount is QuantityDef.TriggeringCombatDamage && phrase.Referent == Referent.TriggeringPermanent
+            && subject is "it" or "that creature") return new EffectDef.PutCountedCounters(new Affected.TriggeringPermanent(subject), counter, amount);
+        return EffectPhrases.Subject(session, phrase, subject) is Affected.ThisObject { PrintedReference: not null } source
+            && (source.PrintedReference != "it" || amount is QuantityDef.TriggeringCombatDamage)
+            ? new EffectDef.PutCountedCounters(source, counter, amount) : null;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.PutCountedCounters { Who: Affected.ThisObject source, Count: QuantityDef.TriggeringEventAmount } batch
+        effect is EffectDef.PutCountedCounters { Count: QuantityDef.TriggeringEventAmount or QuantityDef.TriggeringCombatDamage } batch
+            && (batch.Who is Affected.ThisObject or Affected.TriggeringPermanent)
             && PutCountersEffectFamily.PrintCounter(batch.Counter, 2, onSource: true) is { } plural
-        ? $"{Put}{ThatMany}{plural["two ".Length..]}{On}{renderer.Render(NodeKind.Filter, source)}"
+        ? $"{Put}{ThatMany}{plural["two ".Length..]}{On}{batch.Who.InstructionWords(renderer)}"
         : effect is EffectDef.PutCountedCounters
         { Who: Affected.ThisObject self, Count: QuantityDef.ControlledByNamedPlayer count } put
         && PutCountersEffectFamily.PrintCounter(put.Counter, 1, onSource: true) is { } counters

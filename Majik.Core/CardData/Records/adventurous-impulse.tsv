@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adventurous Impulse	hash	8d49d6f984ad9538	
+Adventurous Impulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Adventurous Impulse	1	family:spell-instruction(look-and-take;look at the top three cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in any order)	Look at the top three cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

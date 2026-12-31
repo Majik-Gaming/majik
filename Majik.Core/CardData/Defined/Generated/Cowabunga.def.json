@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Cowabunga", "name": "Cowabunga!",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 4,
+      "what": {"$type": "Either",
+        "left": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Mutant"},
+            "right": {"$type": "Subtype", "value": "Ninja"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Turtle"},
+          "usesAnd": false
+        },
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      }
+    }}
+  }]}
+}

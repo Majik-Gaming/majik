@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -78,6 +79,10 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         if (words == ReturnIt) return _ => Assert.Contains(source, source.Owner!.Zones.Hand.GetCards());
         var scene = _scenes[game];
         var stays = source.Zone;
+        // CR 614.1c: the replacement board also makes opposing creatures enter tapped.
+        var thalia = game.Players.Where(player => ContextOpponents.AreOpposed(you, player))
+            .SelectMany(player => player.Zones.Battlefield.GetCards())
+            .Any(permanent => permanent.Name == "Thalia, Heretic Cathar");
         var per = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;
         return times =>
         {
@@ -95,7 +100,9 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
                     var permanent = Assert.IsAssignableFrom<Permanent>(card);
                     Assert.Equal(ZoneType.Battlefield, permanent.Zone);
                     Assert.Same(you, permanent.Controller);
-                    Assert.Equal(words.EndsWith("tapped", StringComparison.Ordinal), permanent.IsTapped);
+                    var tapped = words.EndsWith("tapped", StringComparison.Ordinal)
+                        || thalia && permanent.IsEffectivelyCreature();
+                    Assert.Equal(tapped, permanent.IsTapped);
                 });
             Assert.All(scene.Named.Except(moved).Concat(scene.Others), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
             Assert.Equal(stays, source.Zone);

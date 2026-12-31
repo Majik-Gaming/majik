@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DivinerSpirit", "name": "Diviner Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDraw",
+        "who": {"$type": "YouAnd", "others": "TriggeringPlayer"},
+        "count": "TriggeringCombatDamage"
+      }
+    }]
+  }]}
+}

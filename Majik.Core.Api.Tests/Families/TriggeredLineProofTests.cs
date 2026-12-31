@@ -11,6 +11,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -209,6 +210,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        foreach (var changed in TopTakeObserver.Mutations(line))
+            yield return With(changed.Replace(',', '^'));
         if (IsCreatureCastPump(node))
         {
             yield return With(Regex.Replace(line, @"/\+(\d+)", m => $"/+{int.Parse(m.Groups[1].Value) + 1}"));
@@ -229,9 +232,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (line.Contains("deals that much damage to each ", StringComparison.Ordinal))
         {
             yield return With(line.Replace("that much damage", "that many damage", StringComparison.Ordinal));
-            yield return With(line.Contains("each other opponent", StringComparison.Ordinal)
-                ? line.Replace("each other opponent", "each opponent", StringComparison.Ordinal)
-                : line.Replace("each opponent", "each other opponent", StringComparison.Ordinal));
+            if (line.Contains("each other opponent", StringComparison.Ordinal))
+                yield return With(line.Replace("each other opponent", "each opponent", StringComparison.Ordinal));
+            else if (line.Contains("each opponent", StringComparison.Ordinal))
+                yield return With(line.Replace("each opponent", "each other opponent", StringComparison.Ordinal));
+            else if (line.Contains("damage to each player", StringComparison.Ordinal))
+                yield return With(line.Replace("damage to each player", "damage to you", StringComparison.Ordinal));
+            else if (line.Contains("damage to each creature that player controls", StringComparison.Ordinal))
+                yield return With(line.Replace("damage to each creature that player controls", "damage to that player", StringComparison.Ordinal));
         }
         if (IsExpendOpponentDamage(node))
         {
@@ -800,20 +808,28 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     // theirs (CR 707.2).
     internal static Permanent Entry(TestGame game, Table table, string name)
     {
+        using var scope = game.Game.EnterScope();
+        var attachment = EmbeddedCardRepository.Shared.GetByName(name) is { } row
+            && AttachedCombatRestrictionInAGameTests.EnchantsALand(row)
+                ? AuraEntry.AttachedTo(game.Place(table.You, "Forest")) : null;
         if (table.Variant == Variant.Copy)
         {
             var mark = game.Services.Triggers.PendingCount;
-            var staged = table.Stage(name);
+            var staged = attachment is null ? table.Stage(name) : EnterFor(table.Owner);
             game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
-            using var copying = game.Game.EnterScope();
-            var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones).Single();
+            var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones,
+                auraEntry: attachment).Single();
             game.Services.Zones.MoveCard(staged, ZoneType.Battlefield, ZoneType.Exile);
             return copy;
         }
-        var card = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
-        using var scope = game.Game.EnterScope();
-        game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, table.You);
-        return card;
+        return EnterFor(table.You);
+
+        Permanent EnterFor(Player controller)
+        {
+            var card = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, controller, auraEntry: attachment);
+            return card;
+        }
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
