@@ -25,11 +25,9 @@ internal static partial class StaticClause
         var words = text.AsSpan(0, text.Length - 1);
         if (char.IsAsciiDigit(words[^1]))
             return words.Contains(" get ", StringComparison.Ordinal) || words.Contains(" gets ", StringComparison.Ordinal);
-        if (words[^1] == '}')
-            return words.Contains(" ward {", StringComparison.Ordinal);
         var list = words[(words.LastIndexOfAnyExcept(KeywordListCharacters) + 1)..];
         return list.Contains(" has ", StringComparison.Ordinal) || list.Contains(" have ", StringComparison.Ordinal)
-            || words.Contains("protection from ", StringComparison.Ordinal);
+            || words.Contains(" ward {", StringComparison.Ordinal) || words.Contains("protection from ", StringComparison.Ordinal);
     }
 
     private static readonly SearchValues<char> KeywordListCharacters = SearchValues.Create("abcdefghijklmnopqrstuvwxyz ,");

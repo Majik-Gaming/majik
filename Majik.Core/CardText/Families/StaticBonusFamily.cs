@@ -23,15 +23,13 @@ namespace Majik.Core.CardText.Families;
 /// that work from their marker alone (flying, first strike, lifelink, hexproof, haste, and the others of
 /// <see cref="GrantedAbility.WorksFromItsMarker"/> that <see cref="GrantedKeywordFamily"/> reads), or both, joined by
 /// "and has". A list prints as the rules print it: "A", "A and B", "A, B, and C". The reading prints back as the line,
-/// word for word. An Equipment's power and toughness change can also come with a pair of protection qualities
-/// (CR 702.16g). Beside its plain keywords an attached creature can be given ward with a generic price (CR 702.21a)
-/// and protection from one quality, and a change can come with "can't block", "can't be blocked" or "can't attack or
-/// block" (CR 508.1c, 509.1b), the restriction <see cref="StaticCombatRestrictionFamily"/> reads. A group can be given
-/// exalted: each instance triggers by itself (CR 702.83a, 702.83b).</para>
+/// word for word. A host or group can also gain protection from printed qualities (CR 702.16g), ward with a generic
+/// mana price (CR 702.21a), or a supported triggered keyword. Each instance of a triggered keyword triggers
+/// separately (CR 113.2c). A change can also come with the combat restrictions
+/// <see cref="StaticCombatRestrictionFamily"/> reads (CR 508.1c, 509.1b).</para>
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
-/// another keyword that needs a number, an ability object or a trigger of its own (melee, prowess, myriad, flanking:
-/// step 6 of #3842); a ward with another price; a quoted ability (step 4); a computed bonus ("for each"); other
-/// protection shapes,
+/// other kinds of ward prices or protection qualities, unsupported triggered keywords, quoted abilities, computed
+/// bonuses ("for each"),
 /// an unknown rider, a group held to power or toughness, keywords
 /// for a group held to a keyword (CR 613.8), other
 /// attachments (later steps of #3842); and a line that is no whole line of the card.</para>
@@ -270,7 +268,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         var names = keywords.ToArray();
         if (names.Length > 0)
             parts.Add(new LayerPart.Abilities(names.Any(NeedsItsOwnRecord)
-                ? AbilityChange.Add([.. names.Select(Given)]) : AbilityChange.AddKeywords(names)));
+                ? AbilityChange.Add([.. names.SelectMany(Given)]) : AbilityChange.AddKeywords(names)));
         return ContinuousEffectDef.Of(selector ?? Selector.AttachedTo, [.. parts]);
     }
 
@@ -353,10 +351,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             if (heads.Length < 3 || !heads[^1].StartsWith("and ", StringComparison.Ordinal)) return null;
             items = [.. heads[..^1], heads[^1]["and ".Length..]];
         }
-        else items = list.Contains(" and ", StringComparison.Ordinal) ? list.Split(" and ", StringSplitOptions.None) : [list];
+        else items = list.Contains(" and ", StringComparison.Ordinal) ? KeywordConjunction().Split(list) : [list];
         if (items.Any(item => !reads(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
         return [.. items];
     }
+
+    // "And from" belongs to the protection item, even when it is the last item of a keyword list.
+    [GeneratedRegex(" and (?!from )", RegexOptions.CultureInvariant)]
+    private static partial Regex KeywordConjunction();
 
     internal static string List(ImmutableArray<string> keywords) => keywords.Length switch
     {

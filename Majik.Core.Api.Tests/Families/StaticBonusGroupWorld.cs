@@ -161,7 +161,7 @@ internal sealed class StaticBonusGroupWorld
             var bearer = _game.Place(controller, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature($"Fixture Bearer {++_hosts}", "{1}", 3, 5).Build(), controller));
             var worn = Attach(bearer, controller, CardSubtype.Aura);
-            return new Member(worn, terms, StaticBonusProof.Stats(worn), [.. StaticBonusProof.Keywords(worn)]);
+            return new Member(worn, terms, StaticBonusProof.Stats(worn), [.. StaticBonusProof.GrantFacts(worn)]);
         }
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var mana = terms.Keys.OfType<ObjectFilter.PermanentManaValue>().SingleOrDefault();
@@ -234,7 +234,7 @@ internal sealed class StaticBonusGroupWorld
         }
 
         return new Member(permanent, terms, StaticBonusProof.Stats(permanent),
-            [.. StaticBonusProof.Keywords(permanent)]);
+            [.. StaticBonusProof.GrantFacts(permanent)]);
     }
 
     private Permanent Attach(Permanent creature, Player controller, CardSubtype kind)
@@ -263,8 +263,8 @@ internal sealed class StaticBonusGroupWorld
             if (member.Permanent.IsEffectivelyCreature())
                 StaticBonusProof.Stats(member.Permanent).Should().Be(
                     (member.Stats.Power + change.Power, member.Stats.Toughness + change.Toughness), why);
-            StaticBonusProof.Keywords(member.Permanent).Should().Equal(
-                member.Keywords.Union(keywords).Order(StringComparer.Ordinal), why);
+            StaticBonusProof.GrantFacts(member.Permanent).Should().Equal(
+                member.Keywords.Union(StaticBonusProof.GrantFacts(keywords)).Order(StringComparer.Ordinal), why);
             if (attacks) LiveAttack.End(attacker);
         }
     }
@@ -287,7 +287,7 @@ internal sealed class StaticBonusGroupWorld
         _members.Add(member with
         {
             Stats = (member.Stats.Power - change.Power, member.Stats.Toughness - change.Toughness),
-            Keywords = [.. member.Keywords.Except(keywords)],
+            Keywords = [.. member.Keywords.Except(StaticBonusProof.GrantFacts(keywords))],
         });
         Expect(true, because);
     }

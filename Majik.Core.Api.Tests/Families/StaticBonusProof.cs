@@ -9,6 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -256,9 +257,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
         if (!parts.Keywords.IsEmpty)
-            expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => ProtectionOf(k) is null ? k.ToLowerInvariant() : k))}");
+            expected.Add(DescribeKeywords(parts.Keywords));
         if (!parts.Protections.IsDefaultOrEmpty)
-            expected.Add($"protection {string.Join(",", parts.Protections.Select(p => p.Text))}");
+            expected.Add(DescribeKeywords(parts.Protections.Select(p => "protection from " + p.Text)));
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
 
         ScenarioKit.Unchanged(before, after, 1);
@@ -292,7 +293,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
-        if (!parts.Keywords.IsEmpty) expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()))}");
+        if (!parts.Keywords.IsEmpty) expected.Add(DescribeKeywords(parts.Keywords));
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
     }
 
@@ -328,12 +329,14 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private static string Describe(LayerPart part) => part switch
     {
         LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } } => $"change {p.Value}/{t.Value}",
-        LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } } =>
-            $"protection {first.Text},{second.Text}",
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
             $"keywords {string.Join(",", add.Added.Select(Item))}",
         _ => $"<{part}>",
     };
+
+    private static string DescribeKeywords(IEnumerable<string> items) =>
+        $"keywords {string.Join(",", items.SelectMany(item => StaticBonusFamily.ProtectionItems(item) is { IsEmpty: false } protections
+            ? protections.Select(protection => "protection from " + protection.Text) : [item.ToLowerInvariant()]))}";
 
     private static string Item(AbilityDef given) => given switch
     {
@@ -343,26 +346,42 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         _ => $"<{given}>",
     };
 
-    private static ProtectionGrantDef? ProtectionOf(string item) =>
-        item.StartsWith("protection from ", StringComparison.Ordinal)
-            ? ProtectionGrantDef.Read(item["protection from ".Length..]) : null;
-
-    private static int? WardOf(string item) =>
+    internal static int? WardOf(string item) =>
         item.StartsWith("ward {", StringComparison.Ordinal)
             ? int.Parse(item["ward {".Length..^1], System.Globalization.CultureInfo.InvariantCulture) : null;
 
     /// <summary>The printed items a creature shows as keywords: protection is its own ability (CR 702.16).</summary>
-    internal static IEnumerable<string> Shown(StaticBonusFamily.Parts parts) =>
-        parts.Keywords.Where(k => ProtectionOf(k) is null)
+    internal static IEnumerable<string> Shown(StaticBonusFamily.Parts parts) => Shown(parts.Keywords);
+
+    internal static IEnumerable<string> Shown(IEnumerable<string> items) =>
+        items.Where(k => !k.StartsWith("protection from ", StringComparison.OrdinalIgnoreCase))
             .Select(k => WardOf(k) is null ? k.ToLowerInvariant() : "ward").Order(StringComparer.Ordinal);
+
+    internal static IEnumerable<ProtectionQuality> ProtectionGiven(IEnumerable<string> items) => items
+        .SelectMany(item => StaticBonusFamily.ProtectionItems(item))
+        .SelectMany(p => ProtectionQuality.IndividualColors(p.Quality, p.Text)).Select(pair => pair.Quality);
+
+    internal static IEnumerable<string> GrantFacts(Permanent creature) =>
+        Keywords(creature).Where(keyword => keyword != "ward")
+            .Concat(creature.Abilities.OfType<KeywordAbility>()
+                .Where(ability => ability is { Keyword: "Ward", Arg: not null }).Select(ability => $"ward {{{ability.Arg}}}"))
+            .Concat(Protection.IndividualQualities(creature).Select(pair => $"protection from {pair.Text}"))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+
+    internal static IEnumerable<string> GrantFacts(IEnumerable<string> items) =>
+        items.Where(item => !item.StartsWith("protection from ", StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.ToLowerInvariant())
+            .Concat(items.SelectMany(item => StaticBonusFamily.ProtectionItems(item)).SelectMany(p => ProtectionQuality.IndividualColors(p.Quality, p.Text))
+                .Select(pair => $"protection from {pair.Text.ToLowerInvariant()}"))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
 
     internal static void ExpectProtection(Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
     {
-        var printed = (parts.Protections.IsDefaultOrEmpty ? [] : parts.Protections.AsEnumerable())
-            .Concat(parts.Keywords.Select(ProtectionOf).OfType<ProtectionGrantDef>()).ToList();
-        if (printed.Count == 0) return;
-        var expected = has ? printed.Select(p => p.Quality) : [];
-        creature.Abilities.OfType<ProtectionAbility>().Select(p => p.Qualities.Single()).Should().Equal(expected, because);
+        var printed = (parts.Protections.IsDefaultOrEmpty ? [] : parts.Protections.Select(p => p.Quality))
+            .Concat(ProtectionGiven(parts.Keywords)).ToArray();
+        if (printed.Length == 0) return;
+        var expected = has ? printed : [];
+        Protection.IndividualQualities(creature).Select(pair => pair.Quality).Should().BeEquivalentTo(expected, because);
     }
 
     // CR 702.21a: the price of the ward is the printed one.
@@ -510,7 +529,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         {
             var item = parts.Keywords[i];
             var changed = WardOf(item) is { } price ? $"ward {{{price + 1}}}"
-                : ProtectionOf(item) is { } quality ? $"protection from {(quality.Text == "white" ? "blue" : "white")}" : null;
+                : StaticBonusFamily.ProtectionItems(item) is [var quality, ..] ? $"protection from {(quality.Text == "white" ? "blue" : "white")}" : null;
             if (changed is not null)
                 yield return node with { Parameters = Cite(subject, parts.Change, parts.Keywords.SetItem(i, changed)) };
         }

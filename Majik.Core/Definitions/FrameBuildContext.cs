@@ -560,10 +560,11 @@ public sealed class FrameBuildContext
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef || IsGrantableTriggeredKeyword(a)
                             || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
-                        && !(!changesType && (grantsToOthers || onItself) && IsTypedStaticGrant(a))
+                        && !(!changesType && (grantsToOthers || onItself)
+                            && (IsTypedStaticGrant(a) || IsGrantableTriggeredKeyword(a)))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
-                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
-                        || IsGrantableTriggeredKeyword(a)) > (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
+                    || add.Added.Count(a => a is ActivatedAbilityDef or NoMaximumHandSizeDef) >
+                        (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
                     || add.Added.Count(a => a is TriggeredAbilityDef) > 1
                     || add.Added.Any(a => a is TriggeredAbilityDef { NamesGranter: true })
                         && add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
@@ -620,11 +621,12 @@ public sealed class FrameBuildContext
         } frame && (!frame.Optional || frame.CanOfferOptionalDraw);
     }
 
-    // The typed group-grant definition and its games cover Evolve (CR 702.100d).
+    // CR 613.1f. Each granted trigger is registered for its own bearer. Flanking is counted
+    // from the live markers when the blocker is declared (CR 702.25b).
     private static bool IsGrantableTriggeredKeyword(AbilityDef ability) =>
         ability is AbilityDef.Keyword { Name: Evolve.Keyword, Value: null }
         || ability is AbilityDef.Keyword { Value: null } keyword
-            && keyword.Name.Equals("Exalted", StringComparison.OrdinalIgnoreCase);
+            && KeywordGrants.Has(CardText.Families.SliceInfo.Sentence(keyword.Name), KeywordGrants.Use.Static);
 
     // Ward and protection need their own ability objects on the bearer.
     private static bool IsTypedStaticGrant(AbilityDef ability) => ability is ProtectionGrantDef

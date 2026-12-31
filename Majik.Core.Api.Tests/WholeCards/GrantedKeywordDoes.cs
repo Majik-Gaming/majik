@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -188,6 +189,35 @@ internal static class GrantedKeywordDoes
                 var linked = await Attack(game, holder);
                 controller.LifeTotal.Should().Be(life + linked.DealtBy(holder, other), $"{why} (CR 702.15b)");
                 break;
+            case "prowess":
+                var initial = holder.GetEffectivePower();
+                var casting = game.Place(controller, "Opt", ZoneType.Hand);
+                game.SetTurn(controller);
+                game.AddMana(controller, "U");
+                Assert.True(await game.CastAsync(controller, casting), why);
+                await game.ResolveAsync();
+                holder.GetEffectivePower().Should().BeGreaterThan(initial, why);
+                break;
+            case "flanking":
+                var flanked = SkulkBlocker(3);
+                var flanking = Flanking.InstancesOn(holder);
+                var fight = await KeywordLines.Fight(game, controller, [holder], (flanked, holder));
+                fight.Blocked(flanked, holder).Should().BeTrue(why);
+                // The damage is assigned with the reduced power.
+                flanking.Should().BePositive(why);
+                fight.DealtBy(flanked, holder).Should().Be(Math.Max(0, 3 - flanking), why);
+                break;
+            case "myriad":
+                // The two-player attack fires the trigger but cannot make a token (CR 702.116a).
+                var wentOnStack = false;
+                game.Script(controller).QueuePriorityAt(Core.StateMachine.StepStateType.DeclareAttackers, _ =>
+                {
+                    wentOnStack = game.Services.Stack.GetAll().OfType<TriggeredAbility>().Any(trigger => trigger.KeywordName == "Myriad");
+                    return PriorityAction.Pass;
+                });
+                await Attack(game, holder);
+                wentOnStack.Should().BeTrue(why);
+                break;
             case "exalted":
                 // The permanent with exalted need not attack: any creature of its controller that attacks alone grows.
                 var lonely = holder.IsEffectivelyCreature() ? holder : game.Place(controller, "Grizzly Bears") as Permanent;
@@ -208,6 +238,41 @@ internal static class GrantedKeywordDoes
                 var own = game.Place(controller, "Lightning Bolt", ZoneType.Hand);
                 Targetability.CanTarget(holder, other, theirs).Should().BeFalse($"{why} (CR 702.11b, 702.18a)");
                 Targetability.CanTarget(holder, controller, own).Should().Be(keyword == "hexproof", $"{why} (CR 702.18a)");
+                break;
+            case var _ when StaticBonusProof.WardOf(keyword) is { }:
+                var vindicate = game.Place(other, "Vindicate", ZoneType.Hand);
+                game.SetTurn(other);
+                game.AddMana(other, "1WB");
+                game.Script(other).OtherOptionalAnswer = () => false;
+                var countered = game.Record<SpellCounteredEvent>();
+                Assert.True(await game.CastAsync(other, vindicate, holder), why);
+                await game.ResolveAsync();
+                countered.Should().ContainSingle(evt => evt.CounteredSpell.Card == vindicate, why);
+                break;
+            case var _ when StaticBonusFamily.ProtectionItems(keyword) is { IsEmpty: false }:
+                foreach (var protection in StaticBonusProof.ProtectionGiven([keyword]))
+                {
+                    var example = protection switch
+                    {
+                        ProtectionQuality.OfColor(var color) => color switch
+                        {
+                            ManaColor.White => "Siege Mastodon",
+                            ManaColor.Blue => "Wind Drake",
+                            ManaColor.Black => "Walking Corpse",
+                            ManaColor.Red => "Hill Giant",
+                            ManaColor.Green => "Grizzly Bears",
+                            _ => throw new NotSupportedException(color.ToString()),
+                        },
+                        ProtectionQuality.OfSubtype(CardSubtype.Dog) => "Isamaru, Hound of Konda",
+                        ProtectionQuality.OfSubtype(CardSubtype.Gorgon) => "Keepsake Gorgon",
+                        ProtectionQuality.OfCardType(CardType.Artifact) => "Memnite",
+                        ProtectionQuality.OfCardType(CardType.Creature) => "Grizzly Bears",
+                        _ => throw new NotSupportedException(protection.ToString()),
+                    };
+                    var bearingQuality = Blocker(example);
+                    Protection.IsProtectedFrom(holder, bearingQuality).Should().BeTrue(why);
+                    BlockLegality.CanBlock(bearingQuality, holder, out _).Should().BeFalse(why);
+                }
                 break;
             default:
                 // CR 702.14c: unblockable while the defender controls a land of the type.
