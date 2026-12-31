@@ -28,6 +28,8 @@ public sealed class QuotedForATurnInAGameTests
         data.Add("Supernatural Stamina", "{B}", 2, "", true, 0, 0);
         data.Add("Demonic Gifts", "{1}{B}", 2, "", false, 0, 0);
         data.Add("Feign Death", "{B}", 0, "", true, 1, 0);
+        data.Add("Undying Malice", "{B}", 0, "", true, 1, 0);
+        data.Add("Fake Your Own Death", "{1}{B}", 2, "", true, 0, 0);
         data.Add("Pain 101", "{1}{B}", 0, "Deathtouch", true, 0, 0);
         data.Add("Infuse with Vitality", "{B}{G}", 0, "Deathtouch", true, 0, 2);
         data.Add("Return to Action", "{1}{B}", 1, "Lifelink", true, 0, 0);
@@ -59,6 +61,8 @@ public sealed class QuotedForATurnInAGameTests
 
             await Die(game, bears);
 
+            // Fake Your Own Death: "you" is the dying creature's controller (CR 113.8), not the spell's.
+            Assert.Equal((0, card == "Fake Your Own Death" ? 1 : 0), (Treasures(alice), Treasures(bob)));
             Assert.Contains(bears, alice.Zones.Battlefield.GetCards());
             Assert.DoesNotContain(bears, bob.Zones.Battlefield.GetCards());
             Assert.Equal(tapped, bears.IsTapped);
@@ -594,6 +598,9 @@ public sealed class QuotedForATurnInAGameTests
         Assert.True(await game.CastAsync(caster, spell, targets), $"{card} is cast");
         await game.ResolveAsync();
     }
+
+    private static int Treasures(Player player) =>
+        player.Zones.Battlefield.GetCards().Count(c => c.Name.StartsWith("Treasure", StringComparison.Ordinal));
 
     private static async Task Die(TestGame game, Permanent creature)
     {

@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "FakeYourOwnDeath", "name": "Fake Your Own Death",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+            "effect": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource",
+                "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true}
+              }},
+              {
+                "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure",
+                  "explicitYou": true
+                },
+                "join": "And"
+              }
+            ]}
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
