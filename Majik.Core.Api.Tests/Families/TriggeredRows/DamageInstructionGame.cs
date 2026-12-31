@@ -20,6 +20,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private const string PowerAny = "it deals damage equal to its power to any target";
     private const string PowerOpponents = "it deals damage equal to its power to each opponent";
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
+    private const string NamedController = "that much damage to that creature's controller";
     private static bool HitsOtherOpponents(string words) =>
         words.EndsWith("that much damage to each other opponent", StringComparison.Ordinal);
 
@@ -170,7 +171,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
             group.Arrange(game, you, onlyFlyers: words == Group);
             return;
         }
-        if (HitsOtherOpponents(words)) return;
+        if (HitsOtherOpponents(words) || words.EndsWith(NamedController, StringComparison.Ordinal)) return;
         if (words.Contains("equal to its power", StringComparison.Ordinal))
             _power[game] = anotherDealer ? 1 : Math.Max(0, source.GetEffectivePower());
         if (words.Contains("equal to that creature's power", StringComparison.Ordinal))
@@ -235,6 +236,12 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     {
         if (FixedGroupDamageWords.Read(words) is { } group) return group.Watch(game, you, source);
         if (HitsOtherOpponents(words)) return WatchHit(game, you, source);
+        if (words.EndsWith(NamedController, StringComparison.Ordinal))
+        {
+            var expected = game.Players.Last(seat => seat != you);
+            var damage = HitDamage(game, source);
+            return Life(game, seat => seat == expected ? -damage : 0);
+        }
         var (amount, on) = Read(words);
         if (words.Contains("the number of Mountains you control", StringComparison.Ordinal))
             amount = you.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Mountain));

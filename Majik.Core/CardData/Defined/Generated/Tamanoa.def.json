@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Tamanoa", "name": "Tamanoa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "NoncreatureSource", "whose": "You"},
+        "to": {"kind": "Any"},
+        "frequency": "Dealer"
+      },
+      "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+    }]
+  }]}
+}

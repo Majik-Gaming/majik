@@ -1,0 +1,16 @@
+# Damage watchers use the damage actually dealt and count it by the subject named on the card.
+Armadillo Cloak
+Cryoshatter
+Dragonborn Champion
+Master of Barbs
+Mire Blight
+Mortal Wound
+Nested Ghoul
+No Mercy
+Noble Purpose
+Repercussion
+Soul Link
+Spirit Link
+Tamanoa
+Vampiric Link
+Wildfire Elemental
