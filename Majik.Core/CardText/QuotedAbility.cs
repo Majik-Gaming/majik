@@ -44,13 +44,30 @@ internal static class QuotedAbility
     // The static grant families use one complete double-quoted ability at the end of the line.
     internal static bool TrySplitStatic(string line, out string head, out string quote)
     {
-        head = quote = "";
+        return TrySplitStaticList(line, out head, out quote) && StaticList(quote) is { Second: null };
+    }
+
+    // CR 113.2c. Keep the printed join in the citation; an apostrophe is never a delimiter here.
+    internal static bool TrySplitStaticList(string line, out string head, out string payload)
+    {
+        head = payload = "";
         var open = OpeningOf(line);
         if (open <= 1 || line[open - 1] != ' ' || line[^1] != Quote || line.Length <= open + 2) return false;
-        quote = line[(open + 1)..^1];
-        if (quote.Contains(Quote, StringComparison.Ordinal)) return false;
+        payload = line[(open + 1)..^1];
+        if (StaticList(payload) is null) return false;
         head = line[..(open - 1)];
         return true;
+    }
+
+    internal static (string First, string? Second)? StaticList(string payload)
+    {
+        const string join = "\" and \"";
+        var close = payload.IndexOf(Quote);
+        if (close < 0) return payload.Length == 0 ? null : (payload, null);
+        if (close == 0 || !payload.AsSpan(close).StartsWith(join, StringComparison.Ordinal)) return null;
+        var second = payload[(close + join.Length)..];
+        return second.Length > 0 && !second.Contains(Quote, StringComparison.Ordinal)
+            ? (payload[..close], second) : null;
     }
 
     /// <summary>Cut a phrase that ends in one quote into the words before " with " or " and " and the quoted words.</summary>
@@ -137,6 +154,18 @@ internal static class QuotedAbility
         var lines = PrintedLines.Of(bearer);
         return lines is [_, var line] && line.Text == text
             ? DefinitionGenerator.ReadPermanentLine(bearer, line) : null;
+    }
+
+    // CR 113.8, 201.5a. The standalone reading is on the bearer. An explicit granter reference still uses
+    // the frame grammar, where the marked object is in scope.
+    internal static TriggeredAbilityDef? ReadLiveTrigger(string quote, CardEntity bearer)
+    {
+        if (!quote.Contains(GranterMark, StringComparison.Ordinal))
+        {
+            var standalone = new CardEntity { Name = bearer.Name, TypeLine = bearer.TypeLine, OracleText = quote };
+            if (ReadPermanentLine(standalone, quote)?.Abilities is [TriggeredAbilityDef trigger]) return trigger;
+        }
+        return Read(quote, bearer) as TriggeredAbilityDef;
     }
 
     // CR 113.8, 602.1. Use the reader of the same ability on a permanent that has it printed.

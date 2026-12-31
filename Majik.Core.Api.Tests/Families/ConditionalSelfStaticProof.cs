@@ -49,7 +49,12 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     protected override CardEntity Host(LineReading node) => new()
     {
         Name = HostName(node),
-        TypeLine = "Creature — Bird",
+        TypeLine = node.Self switch
+        {
+            "this enchantment" => "Enchantment Creature — Bird",
+            "this artifact" => "Artifact Creature — Bird",
+            _ => "Creature — Bird",
+        },
         // An animation is read only off a card that says, as reminder text, that it loses its other creature types.
         OracleText = ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
             ? Family.TryRender(node) + " (It loses all other creature types.)" : null,
@@ -60,7 +65,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         if (ConditionalSelfStaticFamily.Parse(node.Parameters)?.Condition is { Length: > 0 } condition
             && char.IsUpper(condition[0]) && condition.IndexOf(" has ", StringComparison.Ordinal) is > 0 and var verb)
             return condition[..verb];
-        return node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer;
+        return node.Self is { } self && !self.StartsWith("this ", StringComparison.OrdinalIgnoreCase) ? self : Bearer;
     }
 
     // "You control your commander" needs a Commander game (CR 903.3).
@@ -131,7 +136,9 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         {
             var takeAway = ConditionArrangement.Satisfy(game, scene.You, card, filter);
             game.CheckStateBasedActions();
-            if (condition is ConditionDef.GraveyardCount
+            if (QuotedAbility.ReadLiveTrigger(quote, host) is { } live && QuotedConditionalGrantGames.Plays(live))
+                drawn = await QuotedConditionalGrantGames.Play(game, scene.You, card, live) ? 1 : 0;
+            else if (condition is ConditionDef.GraveyardCount
                 && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, host, out _) is { } graveyardTrigger)
             {
                 drawn = await GraveyardGrantedTriggerGame.Play(game, scene.You, card, graveyardTrigger,

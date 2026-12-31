@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Scandalmonger", "name": "Scandalmonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Boar", "Monger"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}],
+      "timing": {"window": "Sorcery", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

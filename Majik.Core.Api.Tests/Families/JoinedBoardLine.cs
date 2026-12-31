@@ -38,6 +38,9 @@ internal sealed partial class JoinedBoardLine
     [GeneratedRegex(@"^(?<who>target player) draws (?<count>a|one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|surveil|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
     private static partial Regex SeatVerb();
 
+    [GeneratedRegex(@"^you skip your next (?:(?<count>two|three|four|five) turns|turn)$")]
+    private static partial Regex Skip();
+
     [GeneratedRegex(@"^(?:up to (?<count>one|two|three) )?(?:another |other )?target(?: |$)|^any target$")]
     private static partial Regex Target();
 
@@ -72,7 +75,7 @@ internal sealed partial class JoinedBoardLine
             || known is [{ Verb: "change", Source: true }, { Verb: "change", Aims: true }]
             || known.Any(part => part.Graveyard || part.AGroup)
             || known.Any(part => part is { Verb: "tap" or "bounce" or "exile" or "change" or "return-self" })
-                && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" })
+                && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" or "skip" })
             ? new JoinedBoardLine(known) : null;
     }
 
@@ -112,6 +115,8 @@ internal sealed partial class JoinedBoardLine
         if (Mark().Match(words) is { Success: true } mark && KnownSubject(Word(mark, "who")))
             return new(mark.Groups["counter"].Success ? "mark" : "damage", Word(mark, "who"),
                 Number(Word(mark, "count")), Detail: Word(mark, "counter"));
+        if (Skip().Match(words) is { Success: true } skip)
+            return new("skip", Count: Word(skip, "count") == "five" ? 5 : Math.Max(1, Number(Word(skip, "count"))));
         if (SeatVerb().Match(words) is { Success: true } seat)
             return new(seat.Groups["verb"].Success ? Word(seat, "verb")
                 : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
@@ -235,6 +240,7 @@ internal sealed partial class JoinedBoardLine
             ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 3, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var moves = game.Record<CardMovedEvent>();
         var draws = game.Record<CardDrawnEvent>();
+        var skippedBefore = game.Services.ExtraTurns.SkipsScheduledFor(you);
         var damage = game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
         var paidLife = game.Record<LifeChangedEvent>();
         var looks = game.Record<KeywordActionEvent>();
@@ -351,6 +357,9 @@ internal sealed partial class JoinedBoardLine
                     case "damage":
                         Assert.All(part.Who == "you" ? [you] : picks, pick => Assert.Contains(damage, hit => hit.Amount == part.Count
                             && (ReferenceEquals(hit.TargetCard, pick) || ReferenceEquals(hit.TargetPlayer, pick))));
+                        break;
+                    case "skip":
+                        Assert.Equal(skippedBefore + part.Count, game.Services.ExtraTurns.SkipsScheduledFor(you));
                         break;
                     case "draw":
                         Assert.Equal(part.Count, draws.Count(draw => draw.Player == (picks.FirstOrDefault() as Player ?? you)));

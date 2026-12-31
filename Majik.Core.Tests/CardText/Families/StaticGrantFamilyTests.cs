@@ -32,6 +32,9 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Lands you control have \"When this land enters, draw a card.\"")]
     [InlineData("Creatures you control have \"{T}: Draw a card.\"")]
     [InlineData("All Slivers have \"{2}, Sacrifice this permanent: You gain 3 life.\"")]
+    [InlineData("All creatures have \"At the beginning of your upkeep, sacrifice this creature unless you pay {1}.\"")]
+    [InlineData("Commander creatures you own have \"Whenever this creature attacks, it gains double strike until end of turn.\"")]
+    [InlineData("Artifact creatures you control have \"Whenever this creature deals combat damage to a player, create a 1/1 colorless Borg artifact creature token.\"")]
     public void ALineItReadsBuildsACard(string line)
     {
         var (host, parameters) = Read(line);

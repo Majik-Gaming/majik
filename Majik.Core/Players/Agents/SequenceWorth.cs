@@ -54,7 +54,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
-        or EffectDef.Discard
+        or EffectDef.Discard or EffectDef.SkipTurns
         or EffectDef.GainLife { Amount: QuantityDef.Fixed, Who: null or Drawers.You or Drawers.Target or Drawers.Each }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.PutCounters { Who: Affected.ThisObject or Affected.Target }
@@ -159,6 +159,8 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     {
         if (step.Count is QuantityDef.Fixed draw) Draw(draw.Value);
     }
+
+    internal void Add(EffectDef.SkipTurns step) => _worth += SkipTurnWorth.Of(game, step.Count);
 
     internal void Add(EffectDef.Discard step)
     {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pendrell Mists	hash	a6013242a6783297	
+Pendrell Mists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Pendrell Mists	1	family:static-grant(All creatures;;;At the beginning of your upkeep%2C sacrifice this creature unless you pay {1}.)	All creatures have "At the beginning of your upkeep, sacrifice this creature unless you pay {1}."

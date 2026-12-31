@@ -19,7 +19,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
     // even when the trigger's other games use the active player or the equipped creature's damage.
     internal override bool UsesControllerAlone(EffectDef effect) => effect is EffectDef.Instructions { Steps.Count: 2 or 3 } joined
         && joined.Steps.All(step => step is EffectDef.Draw { Count: QuantityDef.Fixed }
-            or EffectDef.Discard
+            or EffectDef.Discard or EffectDef.SkipTurns
             or EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.Fixed }
             or EffectDef.LibraryLook { Count: QuantityDef.Fixed });
 

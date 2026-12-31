@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static partial class TargetedDamageActivationGame
 {
-    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?:(?<amount>\d+|X) damage|damage equal to (?<object>its power|its toughness|the sacrificed creature\x27s power|the sacrificed artifact\x27s mana value)) to (?<words>[^.]+)\.(?<timing> Activate only [^.]+\.)?$")]
+    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?:(?<amount>\d+|X) damage|damage equal to (?<object>its power|its toughness|the sacrificed creature\x27s power|the sacrificed artifact\x27s mana value)) to (?<words>[^.]+)\.(?<timing>(?: Activate only [^.]+|" + SharedActivationTiming.Rider + @"[^.]*)\.)?$")]
     private static partial Regex Line();
 
     /// <summary>A battle of the board (CR 310), named by "any target" only.</summary>
@@ -119,6 +119,11 @@ internal static partial class TargetedDamageActivationGame
     internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line, Twist twist = Twist.None)
     {
         var printed = Printed.Of(line);
+        if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
+        {
+            var (observed, expected) = SharedActivationTiming.Observe(game, you, Ability(source, line), line);
+            observed.Should().Be(expected, line);
+        }
         // The stock permanents also fire an optional source untap. Its own line game plays that choice.
         game.Services.Triggers.AddAbilitySuppression(new object(), ability => ability is TriggeredAbility
             { Source: var bearer, Program: TriggerProgram.FrameProgram { Frame: { Optional: true, Effect: EffectDef.Untap { Who: Affected.ThisObject } } } }

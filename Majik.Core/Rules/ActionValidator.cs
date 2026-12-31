@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Domain.Exceptions;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -504,9 +505,18 @@ public class ActionValidator
         if (!conditionHolds)
         {
             var sourceName = (action.Ability.Source as Cards.ICard)?.Name ?? "<unknown>";
+            var reason = (action.Ability as ActivatedAbility)?.Definition is ActivatedAbilityDef
+                { Timing: { AnyPlayerMayActivate: true } timing } ? timing.Window switch
+                {
+                    ActivationWindow.YourTurn => "Activate only during your turn",
+                    ActivationWindow.YourDrawStep => "Activate only during your draw step",
+                    ActivationWindow.AnyUpkeepStep => "Activate only during an upkeep step",
+                    _ => "Activate only if its condition is met",
+                } : "Activate only if its condition is met";
             return ValidationResult.Invalid(
-                $"{sourceName}'s ability: Activate only if its condition is met",
-                new RuleViolation("602.5b", "activate-only-if-condition"));
+                $"{sourceName}'s ability: {reason}",
+                new RuleViolation("602.5b", reason == "Activate only if its condition is met"
+                    ? "activate-only-if-condition" : "outside the printed activation window"));
         }
 
         // CR 117.1a / 307.5 — "Activate only as a sorcery" rider.
