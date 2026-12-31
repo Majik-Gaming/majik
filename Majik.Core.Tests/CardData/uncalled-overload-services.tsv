@@ -33,7 +33,6 @@ Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
 Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
-Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
@@ -193,7 +192,6 @@ Glen Elendra Archmage	Stack	Factory:effects	-	-
 Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
 Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
-Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-

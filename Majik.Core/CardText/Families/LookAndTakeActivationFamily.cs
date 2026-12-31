@@ -52,7 +52,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
 
     private static ActivatedAbilityDef? Read(string text, CardEntity card) =>
         ActivatedFrameFamily.Read(new Phrase(text, card), Grammar.Engine.Start(), static (effect, _) =>
-            LookAndTakePhrase.Read(effect.Text)) is { } frame && Supports(frame) && Print(frame) == text ? frame : null;
+            LookAndTakeRow.Read(effect.Text)) is { } frame && Supports(frame) && Print(frame) == text ? frame : null;
 
     // Written from the frame alone; a frame whose costs are in another order than mana, {T}, sacrifice reads back as
     // another line, so it is refused by the comparison with the print.
@@ -62,7 +62,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
         var mana = frame.Costs.OfType<CostDef.Mana>().SingleOrDefault()?.Cost ?? "";
         var flags = (frame.Costs.Any(c => c is CostDef.TapSelf) ? "T" : "")
             + (frame.Costs.Any(c => c is CostDef.SacrificeSelf) ? "S" : "");
-        return $"{mana};{flags};{effect.Count.ToString(CultureInfo.InvariantCulture)};{LookAndTakePhrase.Words(effect.What)}";
+        return $"{mana};{flags};{effect.Count.ToString(CultureInfo.InvariantCulture)};{LookAndTakePhrase.LegacyWords(effect.What)}";
     }
 
     private static ActivatedAbilityDef? FrameOf(LineReading reading)
@@ -71,7 +71,9 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
             || reading.Parameters.Split(';') is not [var mana, var flags, var number, var kind]
             || flags is not ("" or "T" or "S" or "TS")
             || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
-            || LookAndTakePhrase.Effect(count, kind) is not { } effect) return null;
+            || CardKindPhrase.Read($"{LineText.Article(kind)} {kind}") is not { } what
+            || !LookAndTakePhrase.HasLegacyKind(what)) return null;
+        var effect = new EffectDef.LookAndTakeToHand(count, what);
         var costs = new List<CostDef>();
         if (mana.Length > 0)
         {
@@ -86,8 +88,9 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
 
     private static bool Supports(ActivatedAbilityDef frame) =>
         frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null,
-            Effect: EffectDef.LookAndTakeToHand { Reveals: false } effect }
-        && frame.Timing == TimingDef.AnyTime && LookAndTakePhrase.Print(effect) is not null
+            Effect: EffectDef.LookAndTakeToHand { Reveals: false, AnyOrder: false, Then: false, ThatCard: false } effect }
+        && frame.Timing == TimingDef.AnyTime && LookAndTakePhrase.HasLegacyKind(effect.What)
+        && LookAndTakePhrase.Print(effect) is not null
         && frame.Costs.Count > 0 && frame.Costs.All(cost => cost is CostDef.TapSelf
             || cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)
             || cost is CostDef.SacrificeSelf { PrintedReference: ArtifactSacrificeDrawFamily.ThisArtifact });

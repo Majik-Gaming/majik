@@ -1,3 +1,4 @@
+using Majik.Core.Game;
 using Majik.Core.Events;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -154,7 +155,7 @@ public partial class FactorySpellsInAGameTests
                 .Distinct();
     }
 
-    private static Table Build(Seat alice, Seat bob)
+    private static Table Build(Seat alice, Seat bob, bool playersGame = false)
     {
         List<ICard> Deck(Seat s) => Enumerable.Range(0, 20).Select(_ => (s.Filler ?? Wastes)())
             .Concat(s.Hand.Concat(s.Battlefield).Concat(s.Graveyard).Concat(s.Library).Concat(s.LibraryTop)
@@ -164,7 +165,9 @@ public partial class FactorySpellsInAGameTests
         // Wastes is a basic land (it has the Basic supertype): a search for a
         // basic land finds it, as Settle the Wreckage's does.
         static ICard Wastes() => new Land("Wastes", supertypes: new[] { CardSupertype.Basic });
-        var facade = GameFacade.Create("Alice", "Bob", Deck(alice), Deck(bob), cardRepo: Repo);
+        var facade = GameFacade.Create(new GameSetup(
+            [new SeatSetup("Alice", Deck(alice)), new SeatSetup("Bob", Deck(bob))], Repo,
+            new GameOptions { UnprovedCardsArePlayable = !playersGame }));
         Majik.TestSupport.ProofCases.Attach(facade.Game);
         void Place(Player p, Seat s)
         {

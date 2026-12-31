@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "LupinflowerVillage", "name": "Lupinflower Village",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}"],
+        "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast a creature spell"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{W}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "LookAndTakeToHand", "count": 6,
+          "what": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Either",
+                "left": {"$type": "Subtype", "value": "Bat"},
+                "right": {"$type": "Subtype", "value": "Bird"},
+                "usesAnd": false
+              },
+              "right": {"$type": "Subtype", "value": "Mouse"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Rabbit"},
+            "usesAnd": false
+          }
+        }
+      }
+    ]
+  }]}
+}

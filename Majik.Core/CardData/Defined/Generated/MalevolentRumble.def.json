@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MalevolentRumble", "name": "Malevolent Rumble",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAndTakeToHand", "count": 4, "what": "PermanentCard", "reveals": true}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "With", "reference": "Token"
+          }]
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

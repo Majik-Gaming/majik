@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FaerieMechanist", "name": "Faerie Mechanist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Faerie", "Artificer"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 3,
+          "what": {"$type": "Type", "value": "Artifact"},
+          "anyOrder": true
+        }
+      }
+    ]
+  }]}
+}

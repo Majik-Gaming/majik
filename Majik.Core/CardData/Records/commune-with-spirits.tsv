@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commune with Spirits	hash	b9c2da8a1803c598	
+Commune with Spirits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Commune with Spirits	1	family:spell-instruction(look-and-take;look at the top four cards of your library. You may reveal an enchantment or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top four cards of your library. You may reveal an enchantment or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

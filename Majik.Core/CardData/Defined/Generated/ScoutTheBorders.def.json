@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ScoutTheBorders", "name": "Scout the Borders",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Creature"},
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "reveals": true
+    }}
+  }]}
+}

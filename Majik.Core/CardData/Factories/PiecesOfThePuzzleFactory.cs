@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why it gets its own factory
 /// Pieces of the Puzzle is the "reveal top N, take up-to-two by type, bin the
 /// rest" dig spell. It combines the type-filtered reveal-and-take of
-/// <see cref="AugurOfBolasFactory"/> (Instant OR Sorcery; agent-chosen picks
+/// <c>Augur of Bolas</c> (Instant OR Sorcery; agent-chosen picks
 /// to hand) with a bulk Library → Graveyard move for everything not taken —
 /// instead of Augur's bottom-of-library remainder. Both primitives already
 /// ship (raw zone manipulation + the per-pick agent prompt), so no new engine
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///     1. Reveal up to <see cref="RevealCount"/> (5) cards off the top of the
 ///        caster's library (fewer if the library is short — CR 701.16 reveal
 ///        tolerates a short library; same posture as
-///        <see cref="AugurOfBolasFactory"/>). Empty library → clean no-op.
+///        <c>Augur of Bolas</c>). Empty library → clean no-op.
 ///     2. Build the eligible pool — Instant OR Sorcery cards among the revealed
 ///        five (CR 205.2 card-type check). Lands / creatures / artifacts /
 ///        enchantments / planeswalkers are excluded by the printed wording.
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///        order) from the registered <see cref="IPlayerAgent"/> via
 ///        <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>, then a
 ///        deterministic pre-agent fallback (first eligible cards, up to two —
-///        consistent with <see cref="AugurOfBolasFactory"/> /
+///        consistent with <c>Augur of Bolas</c> /
 ///        <c>Anticipate</c>). "Up to two" is a maximum, never a
 ///        requirement (CR 122.1c "up to") — an agent that declines (returns
 ///        <c>null</c>) stops the picking early.
@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 704.5b — no draw clause → no empty-library loss SBA.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Reveal event</b>: same gap as <see cref="AugurOfBolasFactory"/> /
+/// - <b>Reveal event</b>: same gap as <c>Augur of Bolas</c> /
 ///   <c>Anticipate</c> — the cards move zones without publishing
 ///   a <see cref="Majik.Core.Events.CardRevealedEvent"/> (behind the
 ///   reveal-event plumbing pass).

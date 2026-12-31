@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BasicConjuration", "name": "Basic Conjuration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAndTakeToHand", "count": 6, "what": {"$type": "Type", "value": "Creature"}}},
+      {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+    ]}}
+  }]}
+}

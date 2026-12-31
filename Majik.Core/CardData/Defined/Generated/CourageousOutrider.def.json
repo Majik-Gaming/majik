@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CourageousOutrider", "name": "Courageous Outrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Subtype", "value": "Human"},
+        "anyOrder": true
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EclipsedFlamekin", "name": "Eclipsed Flamekin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Elemental", "Scout"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Elemental"},
+            "right": {"$type": "Subtype", "value": "Island"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Mountain"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

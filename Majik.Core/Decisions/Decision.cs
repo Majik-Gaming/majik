@@ -188,6 +188,8 @@ public record DecisionContext(DecisionReason Reason, string Prompt = "")
 /// <summary>A slot that gives up a card or keeps it, with the candidates the chooser can play if saved for exile.</summary>
 public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> PlayableFromExile)
 {
+    internal bool ToHandFromTop { get; init; }
+
     /// <summary>The chosen card enters directly, so its mana cost does not limit its value.</summary>
     public bool ToBattlefield { get; init; }
 }

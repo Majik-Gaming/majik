@@ -136,7 +136,7 @@ public static partial class CastJudge
         return (Names(watch.Who, you: true) ? cards : 0, Names(watch.Who, you: false) ? cards : 0);
     }
 
-    private static bool NextTurnIsOurs(GameContext game)
+    internal static bool NextTurnIsOurs(GameContext game)
     {
         if (game.ActivePlayer is null) return false;
         var seats = Services.ApnapOrdering.Players(game.AllPlayers, game.ActivePlayer);

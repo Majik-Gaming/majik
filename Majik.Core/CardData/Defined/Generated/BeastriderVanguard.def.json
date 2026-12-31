@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BeastriderVanguard", "name": "Beastrider Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{G}"}],
+      "effect": {"$type": "LookAndTakeToHand", "count": 3, "what": "PermanentCard", "anyOrder": true}
+    }]
+  }]}
+}

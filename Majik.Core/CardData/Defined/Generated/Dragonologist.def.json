@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "Dragonologist", "name": "Dragonologist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 6,
+          "what": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Type", "value": "Instant"},
+              "right": {"$type": "Type", "value": "Sorcery"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Dragon"},
+            "usesAnd": false
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          {"$type": "Not", "a": "IsTappedNow"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}
