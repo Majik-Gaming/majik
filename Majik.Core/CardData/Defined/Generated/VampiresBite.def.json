@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "VampiresBite", "name": "Vampire's Bite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}{B}"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Lifelink"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    }
+  }]}
+}

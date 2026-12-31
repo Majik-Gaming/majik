@@ -60,16 +60,7 @@ internal static class KickedSpellWorth
 
         double? Step(EffectDef step, ModeJudge.View view)
         {
-            if (step is EffectDef.Sequence sequence)
-            {
-                double total = 0;
-                foreach (var part in sequence.Steps)
-                {
-                    if (Step(part, view) is not { } value) return null;
-                    total += value;
-                }
-                return total;
-            }
+            if (step is EffectDef.Sequence sequence) return Sum(sequence.Steps, view);
 
             if (JoinedTargets.Slot(step) is int slot && (uint)slot < pools.Count
                 && (step.HasInstructionValue || JoinedTargetWorth.SupportsStep(step)))
@@ -79,10 +70,25 @@ internal static class KickedSpellWorth
                     .Where((value, index) => index < specs[slot].Min || value > 0);
                 return Cards(values.Sum());
             }
+            // CR 400.2: the hand is the bot's own to read.
+            if (step is EffectDef.MayPutFromHand { MaximumManaValue: null, MaximumCount: null } entry)
+                return HandEntryPolicy.Best(entry.Eligible(game.Self, cap: null)) is { } best
+                    ? Cards(SacrificeTradePolicy.Value(best)) : 0;
             if (TurnChangeRows.Of(step) is { Who: Affected.Each })
                 return Cards(JoinedTargetWorth.Project(step, game, card, null, null));
             var worth = step.ModeWorth(view);
-            return worth == view.Unread ? null : worth;
+            return worth != view.Unread ? worth : step is EffectDef.Instructions ordered ? Sum(ordered.Steps, view) : null;
+        }
+
+        double? Sum(IEnumerable<EffectDef> parts, ModeJudge.View view)
+        {
+            double total = 0;
+            foreach (var part in parts)
+            {
+                if (Step(part, view) is not { } value) return null;
+                total += value;
+            }
+            return total;
         }
     }
 

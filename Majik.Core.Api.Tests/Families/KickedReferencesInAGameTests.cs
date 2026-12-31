@@ -9,6 +9,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using StackSpell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -62,6 +63,44 @@ public sealed class KickedReferencesInAGameTests
             Assert.Equal(riderLeaves ? ZoneType.Exile : ZoneType.Graveyard, second.Zone);
     }
 
+    // CR 115.10, 608.2c: "that player" and "that creature" are what the first sentence targeted. The line is read here, so a
+    // reading that asked for a target of its own would show in the requests and in who is affected.
+    [Theory]
+    [InlineData("Aggressive Sabotage")]
+    [InlineData("Hypnotic Cloud")]
+    [InlineData("Gift of Growth")]
+    [InlineData("Shell Shield")]
+    [InlineData("Vampire's Bite")]
+    public async Task APronounTakesNoTargetOfItsOwn(string name)
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        var named = (Permanent)game.Place(you, "Hill Giant");
+        var other = (Permanent)game.Place(you, "Hill Giant");
+        foreach (var player in game.Players)
+            foreach (var held in new[] { "Forest", "Island", "Swamp", "Plains", "Mountain" }) game.Place(player, held, ZoneType.Hand);
+        var card = PlaceSpell(game, name);
+        var ofPlayer = Assert.Single(game.Context(you).SpellDefinitions!(card, you)!.TargetRequests).Spec == TargetSpec.Player();
+        var kicker = PrintedCastCosts.Kicker(card)!;
+        game.SetTurn(you);
+        game.AddMana(you, card.ManaCost);
+        game.AddMana(you, kicker.KickerCost.ToBraceString());
+        game.Script(you).QueueTargets([ofPlayer ? foe : named]);
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [], AdditionalCosts: [kicker])));
+        Assert.Single(game.Script(you).TargetRequestsSeen);
+        await game.ResolveAsync();
+
+        Assert.Equal(name switch { "Hypnotic Cloud" => (2, 20), "Aggressive Sabotage" => (3, 17), _ => (5, 20) },
+            (foe.Zones.Hand.Count, foe.LifeTotal));
+        Assert.All(game.Players.Where(player => player != foe), player => Assert.Equal((5, 20), (player.Zones.Hand.Count, player.LifeTotal)));
+        Assert.Equal(name switch { "Gift of Growth" => (7, 7), "Shell Shield" => (3, 6), "Vampire's Bite" => (6, 3), _ => (3, 3) },
+            (named.GetEffectivePower(), named.GetEffectiveToughness()));
+        Assert.Equal(name == "Shell Shield", named.HasEffectiveKeyword("Hexproof"));
+        Assert.Equal(name == "Vampire's Bite", named.HasEffectiveKeyword("Lifelink"));
+        Assert.Equal((3, 3), (other.GetEffectivePower(), other.GetEffectiveToughness()));
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Aggressive Sabotage")]
@@ -78,6 +117,7 @@ public sealed class KickedReferencesInAGameTests
     [InlineData("Shell Shield")]
     [InlineData("Tolarian Geyser")]
     [InlineData("Urborg Repossession")]
+    [InlineData("Vampire's Bite")]
     public async Task EachPrintedFormResolvesAtTwoAndFourSeats(string name)
     {
         var scenarios = new KickedSpellGame();

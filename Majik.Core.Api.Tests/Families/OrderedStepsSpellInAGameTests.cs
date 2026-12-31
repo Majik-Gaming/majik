@@ -274,6 +274,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
             return;
         }
+        if (ReturnsTwoThenExilesItself(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await ReturnTwoThenExile(seats, game => (Card)game.Place(game.Alice, name, ZoneType.Hand));
+            return;
+        }
         if (OptionalCreatureBoost().Match(printed) is { Success: true } optionalBoost)
         {
             foreach (var seats in new[] { 2, 4 }) await BoostsAndFinishesWithAnyLegalTarget(name, seats, optionalBoost);
@@ -488,9 +494,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await SearchThenInvestigate(row.Name, seats, parsed);
                     continue;
                 }
-                if (printed.Text.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal))
+                if (ReturnsTwoThenExilesItself(printed.Text))
                 {
-                    await ReturnTwoThenExile(row, printed, seats);
+                    await ReturnTwoThenExile(seats, game => PrintedInstructionFixture(game, row, printed));
                     continue;
                 }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
@@ -542,14 +548,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
     }
 
-    private static async Task ReturnTwoThenExile(CardEntity row, PrintedLine printed, int seats)
+    private static bool ReturnsTwoThenExilesItself(string line) =>
+        line.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal);
+
+    private static async Task ReturnTwoThenExile(int seats, Func<TestGame, Card> place)
     {
         using var game = NewGame(seats);
         var caster = game.Alice;
         var first = game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
         var second = game.Place(caster, "Lightning Bolt", ZoneType.Graveyard);
         var other = game.Place(caster, "Forest", ZoneType.Graveyard);
-        var spell = PrintedInstructionFixture(game, row, printed);
+        var spell = place(game);
+        game.AddMana(caster, Mana);
         game.Script(caster).QueueTargets([first, second]);
         Assert.True(await game.CastAsync(caster, spell));
 
