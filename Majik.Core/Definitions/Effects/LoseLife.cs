@@ -27,7 +27,7 @@ public abstract partial record EffectDef
     /// (CR 119.3): each named player
     /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
-    public sealed record LoseLife : EffectDef
+    public sealed record LoseLife : EffectDef, IUnpaidArm
     {
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
@@ -54,6 +54,13 @@ public abstract partial record EffectDef
                 LifeLosers.EachPlayer => LifeLossWorth.ForEveryone(game, amount.Value),
                 _ => 0,
             } : 0;
+
+        bool IUnpaidArm.DescribesUnpaidCost => Who == LifeLosers.You && !They;
+
+        Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
+            IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
+            Who == LifeLosers.You && !They ? Players.Agents.PaymentOffer.LoseLifeUnless(payer, mana,
+                Amount.Evaluate(context), context.SourceCard, other) : null;
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {

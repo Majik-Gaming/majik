@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AvenTactician", "name": "Aven Tactician",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 1}
+      }
+    ]
+  }]}
+}

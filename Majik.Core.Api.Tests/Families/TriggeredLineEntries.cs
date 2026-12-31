@@ -277,6 +277,7 @@ internal static partial class TriggeredLineGames
             var chosen = Chosen(words, board, null, you);
             Aim(game, words, you, chosen, () => source);
             source = enter();
+            CounterActionStepsEffectGame.SeedSourceCounters(words, source);
             Attach(source, words, board);
             if (entry is { Another: true, OrSelf: false })
             {

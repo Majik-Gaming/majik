@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kin-Tree Nurturer	hash	0f207d8e4a22b12e	
+Kin-Tree Nurturer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Druid 2/1
+Kin-Tree Nurturer	1	family:combat-keyword(lifelink)	Lifelink
+Kin-Tree Nurturer	2	family:triggered(watched-event;When ~ enters^ it endures 1.)	When this creature enters, it endures 1.

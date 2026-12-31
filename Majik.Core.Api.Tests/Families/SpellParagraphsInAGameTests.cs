@@ -127,6 +127,11 @@ public sealed partial class SpellParagraphsInAGameTests
             await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
+        else if (lines is ["Assist", "Support X.", "Each creature with a +1/+1 counter on it gains trample until end of turn."])
+        {
+            await CounterActionGames.PlaySupportThenTrample(name, seats, 0);
+            await CounterActionGames.PlaySupportThenTrample(name, seats, 2);
+        }
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is ["Improvise", DrawX]) await DrawsX(name, seats, convoke: false, improvise: true);

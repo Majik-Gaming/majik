@@ -1,0 +1,5 @@
+card	line	proved by	text
+High Perfect Morcant	hash	fcf20dfd51dd4eca	
+High Perfect Morcant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Legendary Creature — Elf Noble 4/4
+High Perfect Morcant	1	family:triggered(watched-event;Whenever ~ or another Elf you control enters^ each opponent blights 1.)	Whenever High Perfect Morcant or another Elf you control enters, each opponent blights 1.
+High Perfect Morcant	2	family:simple-activation(keyword-action;Tap three untapped Elves you control: Proliferate. Activate only as a sorcery.)	Tap three untapped Elves you control: Proliferate. Activate only as a sorcery.

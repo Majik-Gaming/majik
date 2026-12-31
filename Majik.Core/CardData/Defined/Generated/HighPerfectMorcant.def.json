@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "HighPerfectMorcant", "name": "High Perfect Morcant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Elf", "Noble"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Elf"},
+          "another": true, "orSelf": true, "printedReference": "High Perfect Morcant"
+        },
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Blight", "eachOpponent": true}, "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Elves", "count": 3}],
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

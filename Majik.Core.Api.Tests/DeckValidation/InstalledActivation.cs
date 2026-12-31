@@ -77,6 +77,8 @@ internal static class InstalledActivation
         (CostDef.ExileSelf { FromYourGraveyard: true }, ExileSelfFromGraveyardCost exile) => ReferenceEquals(exile.Self, source),
         (CostDef.PutCounters { Recipient: CounterRecipient.Source } put, AddCounterCost payment) =>
             !payment.SpendsOtherPermanent(source) && payment.CounterType == put.Counter && payment.Amount == put.Count,
+        (CostDef.PutCounters { Blights: true } blight, MinusCounterOnCreatureAdditionalCost { Blights: true } payment) =>
+            payment.Count == blight.Count,
         (CostDef.RemoveCounters removal, AdditionalCost { CostType: AdditionalCostType.RemoveCounters } payment) =>
             ReferenceEquals(payment.Permanent, source) && payment.CounterType == removal.Counter
             && payment.CounterAmount == removal.Count,

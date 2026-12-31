@@ -112,6 +112,7 @@ Bloodtithe Collector	2	an opponent	PrintedOpponentLinesInAGameTests.AnOpponentGr
 Blue Scarab	3	an opponent	StaticBearerThreeSeatTests.AThirdSeatsPermanentCountsAsAnOpponentsUntilThatSeatTakesTheAura	Enchanted creature gets +2/+2 as long as an opponent controls a blue permanent.
 Bog Serpent	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls a Swamp.
 Boggart Cursecrafter	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Goblin you control dies, this creature deals 1 damage to each opponent.
+Boggart Mischief	2	each opponent	CounterActionThreeSeatTests.AControlledGoblinDyingDrainsBothOpponents	Whenever a Goblin creature you control dies, each opponent loses 1 life and you gain 1 life.
 Bolas's Citadel	3	each opponent	ThreeSeatEachOpponentTests.BolassCitadel_SacrificeTenNonlandPermanents_EachOpponentLosesTen	{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.
 Boltwave	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Boltwave deals 3 damage to each opponent.
 Bond of Discipline	1	an opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents	Tap all creatures your opponents control. Creatures you control gain lifelink until end of turn.
@@ -268,6 +269,7 @@ Drana's Silencer	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_The
 Drannith Magistrate	1	an opponent	ThreeSeatAnOpponentControlsTests.DrannithMagistrate_NeitherOpponentCastsFromTheGraveyard	Your opponents can't cast spells from anywhere other than their hands.
 Drannith Stinger	1	each opponent	DrawAndCycleTriggerThreeSeatTests.CyclingDamagesBothOpponents	Whenever you cycle another card, this creature deals 1 damage to each opponent.
 Dream Beavers	2	each opponent	SequenceStepThreeSeatTests.DreamBeavers_DrainsBothOpponents	When this creature enters, each opponent loses 1 life and you gain 1 life. Scry 1.
+Dream Seizer	2	each opponent	CounterActionThreeSeatTests.PayingForDreamSeizerMakesBothOpponentsDiscard	When this creature enters, you may blight 1. If you do, each opponent discards a card.
 Dreg Recycler	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice an artifact or creature: Each opponent loses 1 life and you gain 1 life.
 Drossclaw	3	each opponent	AttachedAttackThreeSeatTests.BothOpponentsOfTheEquipmentControllerLoseLife	Whenever equipped creature attacks, each opponent loses 1 life.
 Dry Spell	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dry Spell deals 1 damage to each creature and each player.
@@ -477,6 +479,7 @@ Henchbots	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentA
 Herald of Anguish	3	each opponent	ThreeSeatPlayerDiscardTests.TheHeraldsEndStepDiscardsFromBothOpponents	At the beginning of your end step, each opponent discards a card.
 Hieromancer's Cage	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Hierophant's Chalice	1	target opponent	ThreeSeatJoinedInstructionGames.EntryChangesOnlyTheChosenOpponent	When this artifact enters, target opponent loses 1 life and you gain 1 life.
+High Perfect Morcant	1	each opponent	CounterActionThreeSeatTests.TheOpponentsOfTheElfTriggerBlightTheirOwnCreatures	Whenever High Perfect Morcant or another Elf you control enters, each opponent blights 1.
 Highway Robber	1	target opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatJoinedInstructionGames.EntryChangesOnlyTheChosenOpponent	When this creature enters, target opponent loses 2 life and you gain 2 life.
 Hinata, Dawn-Crowned	3	an opponent	TargetPriceThreeSeatTests.EachOpponentPaysForTheTargetItChooses	Spells your opponents cast cost {1} more to cast for each target.
 Hired Claw	1	target opponent	ThreeSeatTargetOpponentTests.HiredClaw_WhenYouAttackWithALizard_DamagesTheTargetedOpponent	Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.
@@ -954,6 +957,7 @@ Steelburr Champion	3	an opponent	ReleasedCreatureTriggersThreeSeatTests.AnOppone
 Stensia Banquet	1	target opponent	ThreeSeatCountedDamageTests.TheBanquetDamagesOnlyItsTargetBeforeTheDraw	Stensia Banquet deals damage to target opponent or planeswalker equal to the number of Vampires you control.
 Stensia Innkeeper	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target land an opponent controls. That land doesn't untap during its controller's next untap step.
 Stern Dismissal	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature or enchantment an opponent controls to its owner's hand.
+Sting-Slinger	1	each opponent	CounterActionThreeSeatTests.PayingForStingSlingerDamagesBothOpponents	{1}{R}, {T}, Blight 1: This creature deals 2 damage to each opponent.
 Stingscourger	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, return target creature an opponent controls to its owner's hand.
 Stitched Mangler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Stolen Grain	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life.

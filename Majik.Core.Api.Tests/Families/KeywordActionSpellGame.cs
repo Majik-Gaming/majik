@@ -15,7 +15,8 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
 {
     internal override string Row => "keyword-action";
     internal override string Words => "target creature you control explores";
-    internal override IEnumerable<string> OtherWords => ["target creature an opponent controls explores", "target creature you control explores twice"];
+    internal override IEnumerable<string> OtherWords =>
+        ["target creature an opponent controls explores", "target creature you control explores twice", "bolster 2", "blight 2"];
     internal override bool SharesItsBoardWithMutants => true;
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sandskitter Outrider	hash	d827f39011b68745	
+Sandskitter Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Goblin Soldier 2/1
+Sandskitter Outrider	1	family:combat-keyword(menace)	Menace
+Sandskitter Outrider	2	family:triggered(watched-event;When ~ enters^ it endures 2.)	When this creature enters, it endures 2.

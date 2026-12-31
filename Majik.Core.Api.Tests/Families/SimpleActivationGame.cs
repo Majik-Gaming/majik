@@ -103,6 +103,10 @@ internal sealed partial record PrintedActivation(
     /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
     internal bool EachPlayerDraws { get; init; }
     internal int LifePaid { get; init; }
+    internal int Blight { get; init; }
+
+    [GeneratedRegex(@"^Blight (?<n>[1-9][0-9]*)$")]
+    private static partial Regex BlightPayment();
 
     [GeneratedRegex(@"^Pay (?<n>[1-9][0-9]*) life$")]
     private static partial Regex LifePayment();
@@ -262,6 +266,7 @@ internal sealed partial record PrintedActivation(
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
         var lifePaid = 0;
+        var blight = 0;
         ChosenCost? chosen = null;
         string? removes = null;
         (CounterType, int)? places = null;
@@ -272,6 +277,7 @@ internal sealed partial record PrintedActivation(
             else if (ActivationCostGame.Placing().Match(cost) is { Success: true } put)
                 places = (ActivationCostGame.CounterOf(put.Groups["counter"].Value), Count(put.Groups["n"].Value));
             else if (Digits(LifePayment(), cost) is > 0 and var payment) lifePaid += payment;
+            else if (Digits(BlightPayment(), cost) is > 0 and var counters) blight += counters;
             else if (cost == "{T}") tap = true;
             else if (cost.StartsWith('{')) mana += cost;
             else if (SacrificeOther().Match(cost) is { Success: true } other)
@@ -297,6 +303,7 @@ internal sealed partial record PrintedActivation(
         {
             Removal = removal,
             LifePaid = lifePaid,
+            Blight = blight,
             Chosen = chosen,
             CopiesNextCast = copiesNextCast,
             CommanderDestination = commanderDestination,
@@ -371,6 +378,7 @@ internal sealed partial class SimpleActivationGame
     private bool _usedUp;
     private Permanent[] _tapped = [];
     private Permanent? _chosen;
+    private Permanent? _blighted;
     private Permanent? _decoy;
     private Permanent[] _taps = [];
     private Permanent? _phasingHost;
@@ -421,6 +429,9 @@ internal sealed partial class SimpleActivationGame
 
     internal void Arrange(bool withMana = true)
     {
+        if (_printed.Blight > 0)
+            _blighted = _game.Place(_you, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature("Blight fixture", "{1}", 2, _printed.Blight + 3).Build(), _you));
         // Cards to draw, look at and mill; every seat where the words name every player.
         foreach (var seat in _printed.EachPlayerMills || _printed.EachPlayerDraws ? _game.Players : [_you])
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
@@ -717,6 +728,12 @@ internal sealed partial class SimpleActivationGame
                 return [_fodder[0]];
             });
         if (!chosenFirst) QueueChosenCost();
+        if (_blighted is { } blighted)
+            _game.Script(_you).QueueChoice(candidates =>
+            {
+                candidates.Should().Contain(blighted);
+                return [blighted];
+            });
         QueueFighters();
         if (_instructionTarget is ActivationTurnChangeBoard board)
         {
@@ -915,6 +932,8 @@ internal sealed partial class SimpleActivationGame
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>
     internal void CheckPaid()
     {
+        if (_blighted is { } blighted)
+            blighted.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(_printed.Blight, _line);
         _activated.Should().BeTrue(_line);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
         else _source.IsTapped.Should().Be(_printed.TapsSource || _printed.SharedInstruction?.UntapsSource == true);

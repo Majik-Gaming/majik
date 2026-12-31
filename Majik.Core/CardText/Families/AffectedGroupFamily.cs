@@ -492,12 +492,14 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         var modifier = words[i] switch
         {
             "untapped" when counted || damage => !ObjectFilter.Tapped,
+            "tapped" when counted => ObjectFilter.Tapped,
             "nonlegendary" when damage => !ObjectFilter.Is(CardSupertype.Legendary),
             "transformed" when counted => new ObjectFilter.IsTransformed(),
             "modified" when counted => new ObjectFilter.IsModified(),
             _ => null,
         };
-        modifier ??= words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "your" or "with" or "named")
+        modifier ??= words[i] == "artifact" && (i + 1 == words.Length
+            || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
         if (i >= words.Length) return null;
@@ -781,6 +783,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
                 case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
                 case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted || damage: Fill(ref mod, "untapped"); break;
+                case ObjectFilter.IsTappedNow when counted: Fill(ref mod, "tapped"); break;
                 case ObjectFilter.Not { A: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary } } when damage:
                     Fill(ref mod, "nonlegendary"); break;
                 case ObjectFilter.IsTransformed when counted: Fill(ref mod, "transformed"); break;
