@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -32,14 +33,17 @@ internal static class WatchedConditionLineGame
         || frame.When is TriggerDef.EachUpkeep && frame.If is ConditionDef.YouControlNone
         || frame.When is TriggerDef.YourStep { Step: StepStateType.Upkeep }
             && (frame.If is ConditionDef.YouAreTheMonarch && frame.Effect is EffectDef.RestrictCombat
-                || frame.Effect is EffectDef.PutCounters { Who: Affected.AttachedHost })
+                || frame.Effect is EffectDef.PutCounters { Who: Affected.AttachedHost }
+                or EffectDef.Conditional { Then: EffectDef.LoseLife })
+        || frame.When is TriggerDef.ObjectEnters && frame.Effect is EffectDef.DoubleSourcePower
         || frame.When is TriggerDef.AttacksOrBlocksSelf
             && (frame.If is ConditionDef.YouControl || frame.Effect is EffectDef.Conditional)
         || frame.When is TriggerDef.AttacksOrBlocksSelf && frame.Effect is EffectDef.GainLife
             { Amount.AsCounted.Expression: Quantity.CountOf { Selector: ZoneSelector { Filter: var counted } } }
             && PowerFloor(counted) is not null
         || frame.When is TriggerDef.AttacksOrBlocksSelf && frame.Effect is EffectDef.CreateCreatureTokens { Keywords: ["Forestwalk"] }
-        || frame.When is TriggerDef.EachUpkeep && frame.Effect is EffectDef.Untap { Who: Affected.Each }
+        || frame.When is TriggerDef.EachUpkeep
+            && frame.Effect is EffectDef.Untap { Who: Affected.Each } or EffectDef.Tap { Who: Affected.AttachedHost }
         || frame.When is TriggerDef.BlockChange { Kind: TriggerDef.BlockEventKind.AttacksOrBlocks, Host: not null }
             && frame.Effect is EffectDef.SacrificeSource
         || frame.When is TriggerDef.DamageReceivedSelf && frame.Effect is EffectDef.PutCounters
@@ -117,6 +121,10 @@ internal static class WatchedConditionLineGame
                 var combatant = printed.When is TriggerDef.BlockChange ? host! : attacker;
                 await Declare(game, combatant.Controller!, (combatant, combatant.Controller == you ? foe : you));
                 Assert.Contains(game.Services.Stack.GetAll().OfType<TriggeredAbility>(), fire => fire.Source == source);
+                await game.ResolveAsync();
+                break;
+            case TriggerDef.ObjectEnters entry:
+                game.Enter(you, entry.IsLandfall ? "Forest" : "Grizzly Bears");
                 await game.ResolveAsync();
                 break;
             case TriggerDef.DamageReceivedSelf:
@@ -212,6 +220,21 @@ internal static class WatchedConditionLineGame
                 return () => Assert.False(Recipient(untap.Who).IsTapped);
             case EffectDef.Tap tap:
                 return () => Assert.True(Recipient(tap.Who).IsTapped);
+            case EffectDef.ExileTopForPlay { Count: QuantityDef.Fixed count, ChooseOne: false } exile:
+                LookAndTakeEffectGame.Stock(game, you, ["Forest", "Memnite"]);
+                var top = you.Zones.Library.CardsView.Take(count.Value).Select(card => card.InstanceId).ToArray();
+                var moves = game.Record<CardMovedEvent>();
+                return () =>
+                {
+                    var exiled = moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile)
+                        .Select(move => Assert.IsAssignableFrom<Card>(move.ArrivedCard)).ToArray();
+                    Assert.Equal(top, exiled.Select(card => card.InstanceId));
+                    Assert.All(exiled, card =>
+                    {
+                        Assert.Same(you, card.RuntimeExileCastAllowedCaster);
+                        Assert.Equal(exile.Expiry, card.RuntimeExilePlayWindow?.Expiry);
+                    });
+                };
             case EffectDef.Draw { Count: QuantityDef.Fixed draw }:
                 var hand = you.Zones.Hand.Count;
                 return () => Assert.Equal(hand + draw.Value, you.Zones.Hand.Count);

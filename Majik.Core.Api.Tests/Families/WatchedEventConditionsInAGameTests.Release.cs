@@ -16,6 +16,7 @@ using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("The declaration and the resolution can see different boards in two- and four-seat games.")]
+[Trait("NotAGuard", "Plays and admits one named card release cohort.")]
 public sealed partial class WatchedEventConditionsInAGameTests
 {
     [Theory]

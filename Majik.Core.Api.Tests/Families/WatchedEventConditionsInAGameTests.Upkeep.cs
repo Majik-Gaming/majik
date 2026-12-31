@@ -114,9 +114,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
         var source = (Permanent)game.Place(game.Alice, "Ophiomancer");
         game.SetTurn(game.Players[^1]);
         await game.BeginStepAsync(StepStateType.Upkeep);
-        var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsToken).ToArray();
-        Assert.Equal(1, tokens.Length);
-        var snake = tokens[0];
+        var snake = Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken);
         Assert.Contains(CardSubtype.Snake, snake.GetEffectiveSubtypes());
         Assert.True(snake.HasEffectiveKeyword("Deathtouch"));
         await game.BeginStepAsync(StepStateType.Upkeep);
