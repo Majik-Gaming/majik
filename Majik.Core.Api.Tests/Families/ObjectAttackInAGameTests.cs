@@ -15,6 +15,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("Checks how different watched instructions affect the attack forecast for each defending seat.")]
 public sealed class ObjectAttackInAGameTests
 {
     [Theory]
