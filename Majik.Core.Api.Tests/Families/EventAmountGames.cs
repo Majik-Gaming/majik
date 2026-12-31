@@ -35,7 +35,7 @@ public sealed class EventAmountGames
         var before = foe.LifeTotal;
         game.Script(game.Alice).QueueTargets([foe]);
         if (prevented > 0)
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(reckoner, prevented));
+            game.Services.Replacements.Register(new FiniteDamageShield(reckoner, prevented));
 
         using (DamageFunnel.Simultaneously())
         {
@@ -164,7 +164,7 @@ public sealed class EventAmountGames
         var nest = Generated(game, "Hornet Nest");
         var foe = game.Players[^1];
         var dealer = TriggerEventGame.Creature(game, foe);
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(nest, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(nest, 2));
 
         DamageFunnel.Deal(nest, 0, dealer);
         DamageFunnel.Deal(nest, 5, dealer);
