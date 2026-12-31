@@ -194,6 +194,7 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
             byKind[group] = byKind.GetValueOrDefault(group) + 1;
 
             var t = LiveTable.Create(new Seat(Battlefield: [name]), new Seat());
+            PrintedAbilityConditions.EnableMaxSpeed(t.Alice, name);
             var missing = Missing(t.In(t.Alice, ZoneType.Battlefield, name), oracle);
             if (missing.Count > 0) failures[name] = string.Join("; ", missing);
         }

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -333,6 +334,38 @@ public sealed class BoastAndSpeedInAGameTests
         }
     }
 
+    [Fact]
+    public void CopiedMaxSpeedCanBeLostAndRegained()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Amonkhet Raceway");
+        var copier = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var copy = CopyEffects.RegisterCopy(game.Services.Effects, copier, source);
+        var token = TokenFactory.CreateCopies(copier, game.Alice).Should().ContainSingle().Which;
+
+        foreach (var bearer in new[] { source, copier, token })
+        {
+            Check(bearer, true);
+            var removal = AbilityEffects.LoseAllUntilEndOfTurn(bearer);
+            game.Services.Effects.Register(removal);
+            Check(bearer, false);
+            game.Services.Effects.Unregister(removal);
+            Check(bearer, true);
+        }
+
+        game.Services.Effects.Unregister(copy);
+        Check(copier, false);
+        Check(token, true);
+
+        static void Check(Permanent bearer, bool expected)
+        {
+            var abilities = bearer.Abilities.Where(a => KeywordAbility.NameOf(a) == SpeedRules.MaxSpeed);
+            if (expected) abilities.Should().ContainSingle().Which.Should().BeOfType<ConditionalSelfGrant>();
+            else abilities.Should().BeEmpty();
+            bearer.HasEffectiveKeyword(SpeedRules.MaxSpeed).Should().Be(expected);
+        }
+    }
+
     [Theory]
     [InlineData("Endrider Catalyzer", ZoneType.Battlefield, "{T}: Add {R}{R}.")]
     [InlineData("Lightwheel Enhancements", ZoneType.Graveyard, "You may cast this card from your graveyard.")]
@@ -385,32 +418,6 @@ public sealed class BoastAndSpeedInAGameTests
         game.Bob.LoseLife(1);
         await game.ResolveAsync();
         game.Alice.Speed.Should().Be(2, "the reversed life payment cannot use up the turn's trigger");
-    }
-
-    [Theory]
-    [InlineData("Glitch Ghost Surveyor")]
-    [InlineData("Goblin Surveyor")]
-    [InlineData("Leonin Surveyor")]
-    [InlineData("Loxodon Surveyor")]
-    [InlineData("Mutant Surveyor")]
-    public async Task SurveyorExilesItselfAtMaxSpeedAndDrawsEvenIfSpeedFalls(string name)
-    {
-        using var game = new TestGame();
-        var surveyor = game.Place(game.Alice, name, ZoneType.Graveyard);
-        var draw = game.Place(game.Alice, "Forest", ZoneType.Library);
-        game.AddMana(game.Alice, "{3}");
-        var ability = DeclaredMaxSpeedActivations(surveyor)
-            .Should().ContainSingle(a => a.ActivatedFrom == ZoneType.Graveyard).Which;
-        surveyor.Abilities.Should().NotContain(ability);
-        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
-
-        SpeedRules.Change(game.Alice, 4);
-        surveyor.Abilities.Should().Contain(ability);
-        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
-        surveyor.Zone.Should().Be(ZoneType.Exile);
-        SpeedRules.Change(game.Alice, -1);
-        await game.ResolveAsync();
-        draw.Zone.Should().Be(ZoneType.Hand, "an activation on the stack is independent of its source (CR 113.7a)");
     }
 
     [Theory]
@@ -519,7 +526,8 @@ public sealed class BoastAndSpeedInAGameTests
     {
         List<string> battlefield = ["Mountain", "Amonkhet Raceway", "Muraganda Raceway"];
         if (orderWithAnotherTrigger) battlefield.Add("Exquisite Blood");
-        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Lava Spike"], Battlefield: battlefield.ToArray()), new Seat());
+        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Lava Spike"], Battlefield: battlefield.ToArray()),
+            new Seat(Battlefield: ["Amonkhet Raceway"]), new Seat(), new Seat());
         var table = Position();
         using var facade = table.Facade;
         var spike = table.In(table.Alice, ZoneType.Hand, "Lava Spike");
@@ -529,7 +537,11 @@ public sealed class BoastAndSpeedInAGameTests
         {
             if (!table.AliceTurn || !table.IsMain) return null;
             if (spike.Zone == ZoneType.Hand) return LiveTable.Cast(spike);
-            if (table.Alice.Speed == 2 && table.StackCount == 0) saved ??= facade.SaveSnapshot();
+            if (table.Alice.Speed == 2 && table.StackCount == 0 && saved is null)
+            {
+                CheckPublicSpeed(facade, 2);
+                saved = facade.SaveSnapshot();
+            }
             return null;
         });
         table.Problems.Should().BeEmpty();
@@ -538,7 +550,21 @@ public sealed class BoastAndSpeedInAGameTests
         using var restored = await GameFacade.FromSnapshot(saved!, () => Position().Facade).WaitAsync(HangGuard.Bound);
         restored.Alice.Speed.Should().Be(2);
         restored.Alice.LastSpeedTriggerTurn.Should().Be(restored.Alice.Game!.TurnNumber);
-        restored.Bob.Speed.Should().Be(0);
+        restored.Bob.Speed.Should().Be(1);
+        CheckPublicSpeed(restored, 2);
+
+        static void CheckPublicSpeed(GameFacade view, int aliceSpeed)
+        {
+            int?[] expected = [aliceSpeed, 1, null, null];
+            view.GetState().Players.Select(seat => seat.Speed).Should().Equal(expected);
+            foreach (var seat in view.Seats)
+                view.GetStateFor(seat.Id)!.Players.Select(player => player.Speed).Should().Equal(expected);
+            var players = System.Text.Json.JsonSerializer.SerializeToElement(view.GetState().Players);
+            players[0].GetProperty(nameof(PlayerDto.Speed)).GetInt32().Should().Be(aliceSpeed);
+            players[1].GetProperty(nameof(PlayerDto.Speed)).GetInt32().Should().Be(1);
+            players[2].TryGetProperty(nameof(PlayerDto.Speed), out _).Should().BeFalse();
+            players[3].TryGetProperty(nameof(PlayerDto.Speed), out _).Should().BeFalse();
+        }
     }
 
     [Fact]

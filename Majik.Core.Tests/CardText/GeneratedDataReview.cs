@@ -7,6 +7,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -99,6 +100,9 @@ internal static class GeneratedDataReview
         (PrintedFace, nameof(PrintedFace.ManaCost)) => text.Length == 0 || IsManaCost(text),
         (PrintedFace, nameof(PrintedFace.PrintedPower)) => row.Power == text || row.Faces.Any(face => face.Power == text),
         (PrintedFace, nameof(PrintedFace.PrintedToughness)) => row.Toughness == text || row.Faces.Any(face => face.Toughness == text),
+        (FaceParagraph paragraph, nameof(FaceParagraph.Text)) =>
+            text.StartsWith(SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal)
+            && PrintedLines.Of(row).Any(line => line.Number == paragraph.Number && line.Text == text),
         (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
@@ -120,6 +124,8 @@ internal static class GeneratedDataReview
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
         (ProtectionGrantDef or ProtectionDef, "Text") => ProtectionGrantDef.Read(text) is not null,
         (CostDef.Sacrifice, "Noun") => IsSacrificeNoun(text),
+        (CostDef.ExileSelf { FromYourGraveyard: true } exile, nameof(CostDef.ExileSelf.PrintedReference)) =>
+            exile == CostDef.ExileSelf.FromGraveyard,
         (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
         (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
             .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {text} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),

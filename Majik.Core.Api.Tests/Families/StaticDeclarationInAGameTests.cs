@@ -263,6 +263,17 @@ public sealed class StaticDeclarationInAGameTests
     }
 
     [Fact]
+    public async Task PackedTanglewalkerChecksTheDefendingPlayersArtifactLand()
+    {
+        const string text = "Each creature you control can't be blocked as long as defending player controls an artifact land.";
+        var packed = Assert.Single(GeneratedCardInventory.Entries, row => row.Name == "Tanglewalker");
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(packed.Declaration, game.Alice));
+        await StaticDeclarationGame.Verify(game, source, text, omitLine: false);
+    }
+
+    [Fact]
     public void MovingAnEquipmentCostsTheCombatBenefitOfItsCurrentBearer()
     {
         using var game = new TestGame();

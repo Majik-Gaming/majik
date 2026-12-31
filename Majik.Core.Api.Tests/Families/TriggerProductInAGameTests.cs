@@ -33,6 +33,25 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
+    public static TheoryData<string, string, string, string> MaxSpeedPairs()
+    {
+        var data = new TheoryData<string, string, string, string>();
+        foreach (var (on, then, head, words) in TriggerProductGame.Candidates()
+            .Where(pair => pair.Event.StartsIn(0) == ZoneType.Battlefield && TriggerProductGame.Allowed(pair.Head, pair.Words))
+            .DistinctBy(pair => (pair.Instruction.Id, pair.Words)))
+            data.Add(on.Id, head, then.Id, words);
+        return data;
+    }
+
+    [SlicedTheory]
+    [MemberData(nameof(MaxSpeedPairs))]
+    public async Task MaxSpeedGrantsUseTheOrdinaryEventAndInstruction(string on, string head, string then, string words)
+    {
+        using var game = Seats(4);
+        await TriggerProductGame.Play(game, game.Alice, game.Alice, TriggerEventGame.All.Single(row => row.Id == on), head,
+            TriggerInstructionGame.All.Single(row => row.Id == then), words, maxSpeed: true);
+    }
+
     [Theory]
     [MemberData(nameof(ObjectAmountPairs))]
     public async Task TheObjectAmountVariantsAreInTheProduct(string on, string head, string then, string words)

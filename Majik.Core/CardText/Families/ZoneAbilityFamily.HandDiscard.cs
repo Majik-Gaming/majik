@@ -16,7 +16,7 @@ public sealed partial class ZoneAbilityFamily
         TryRender(reading) is { } text
             && (reading.Rest == Separator + TreasureInstruction + Separator
                 ? HandDiscardFrame(text) : reading.Rest?.StartsWith(Channel + Separator, StringComparison.Ordinal) == true
-                    ? ChannelSearchFrame(text) : GraveyardReturnFrame(text)) is { } frame
+                    ? ChannelSearchFrame(text) : GraveyardReturnFrame(text) ?? GraveyardExileFrame(text)) is { } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
 
@@ -41,7 +41,7 @@ public sealed partial class ZoneAbilityFamily
     {
         if (ability is ActivatedAbilityDef { FlavorWord: Channel } channel) return ChannelSearchText(channel);
         if (ability is ActivatedAbilityDef { ActivatedFrom: ZoneType.Graveyard } graveyard)
-            return GraveyardReturnText(graveyard);
+            return GraveyardReturnText(graveyard) ?? GraveyardExileText(graveyard);
         if (ability is not ActivatedAbilityDef
             {
                 ActivatedFrom: ZoneType.Hand, Costs: [CostDef.Mana mana, CostDef.DiscardSelf],

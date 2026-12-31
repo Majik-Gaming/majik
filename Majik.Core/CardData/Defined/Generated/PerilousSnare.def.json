@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "PerilousSnare", "name": "Perilous Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this artifact"
+        },
+        "targets": [{
+          "description": "target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          },
+          "targets": [{
+            "description": "target creature or Vehicle you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+              ]},
+              "ControlledByYou"
+            ]}}
+          }],
+          "timing": {"window": "Sorcery", "limit": "None"}
+        }],
+        "sourceParagraph": {
+          "number": 3,
+          "text": "Max speed — {T}: Put a +1/+1 counter on target creature or Vehicle you control. Activate only as a sorcery."
+        }
+      }
+    ]
+  }]}
+}
