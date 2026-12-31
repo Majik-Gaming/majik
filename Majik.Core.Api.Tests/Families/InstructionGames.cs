@@ -32,8 +32,10 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex PowerWords();
 
     internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
-    internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase);
-    internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
+    internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase)
+        || TopOrderObserver.TargetsPlayer(Words);
+    internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase)
+        || TopOrderObserver.TargetsOpponent(Words);
     internal LibraryMoveObserver? LibraryMove => LibraryMoveObserver.Read(Words);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
     internal CountDamageWords? CountedDamage => Words.Contains(" damage", StringComparison.Ordinal) ? CountDamageWords.Read(Words) : null;
@@ -76,7 +78,7 @@ internal sealed partial record InstructionGame(string Words)
         || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null
         || words.Contains(GainsProtection, StringComparison.Ordinal) && ChosenProtectionWords().IsMatch(words)
         || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
-        || TopTakeObserver.Reads(words)
+        || TopTakeObserver.Reads(words) || TopOrderObserver.Reads(words)
         || words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase)
             ? new(words) : null;
 

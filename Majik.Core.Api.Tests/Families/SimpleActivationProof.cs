@@ -170,6 +170,19 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (drawAt >= 0)
                 yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
         }
+        else if (partition == "reorder-library-top")
+        {
+            var changed = line.Contains("top three cards", StringComparison.Ordinal)
+                ? line.Replace("top three cards", "top two cards", StringComparison.Ordinal)
+                : line.Replace("top two cards", "top three cards", StringComparison.Ordinal);
+            if (changed != line) yield return With(changed);
+            else if (line.Contains("top card ", StringComparison.Ordinal))
+                yield return With(line.Replace("top card ", "top two cards ", StringComparison.Ordinal));
+            else if (line.Contains("top X cards", StringComparison.Ordinal))
+                yield return With(line.Replace("top X cards", "top two cards", StringComparison.Ordinal)
+                    .Replace(", where X is the number of cards in your hand", "", StringComparison.Ordinal)
+                    .Replace(", where X is the number of Wizards on the battlefield", "", StringComparison.Ordinal));
+        }
         else if (partition == TopTakeSpellGame.Key)
         {
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);

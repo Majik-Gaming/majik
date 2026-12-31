@@ -43,9 +43,6 @@ public static class ScrySurveilPolicy
         return peeked.Where(card => WantsOnTop(card, lands)).Concat(peeked.Where(card => !WantsOnTop(card, lands))).ToList();
     }
 
-    internal static bool ShouldShuffle(Player self, ICard? knownTop) =>
-        knownTop is not null && self.Zones.Library.Count > 1 && !WantsOnTop(knownTop, LandCount(self));
-
     private static int LandCount(Player self) => self.Zones.Battlefield.CardsView.OfType<Land>().Count();
 
     private static bool WantsOnTop(ICard card, int lands) =>

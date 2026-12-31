@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SageOfDays", "name": "Sage of Days",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 3, "leaveOrder": true,
+        "placement": "KeepOneThenGraveyard"
+      }
+    }]
+  }]}
+}

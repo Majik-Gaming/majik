@@ -19,6 +19,48 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
+    internal static IReadOnlyList<object>? OrderTop(Player self, ChoiceRequest request)
+    {
+        if (request is not { Kind: ChoiceKind.Order, Candidates.Count: > 1 }
+            || !request.Intent.HasAny(BotIntent.LibraryReorder)
+            || request.Candidates[0] is not ICard { Zone: Zones.ZoneType.Library, Owner: { } owner }
+            || !request.Candidates.All(item => item is ICard { Zone: Zones.ZoneType.Library } card && card.Owner == owner))
+            return null;
+
+        var own = self == owner;
+        var needsLand = NeedsLand(self, owner);
+        var first = new List<object>();
+        var later = new List<object>();
+        foreach (var item in request.Candidates)
+        {
+            var good = CurrentCharacteristics.HasType((ICard)item, CardType.Land) == needsLand;
+            (good == own ? first : later).Add(item);
+        }
+        first.AddRange(later);
+        return first;
+    }
+
+    internal static bool ShouldShuffle(Player self, ICard? top)
+    {
+        if (top?.Owner is not { } owner || owner.Zones.Library.Count < 2) return false;
+        var good = CurrentCharacteristics.HasType(top, CardType.Land) == NeedsLand(self, owner);
+        return good != (self == owner);
+    }
+
+    private static bool NeedsLand(Player self, Player owner) =>
+        owner.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land)) < 3
+        && (self != owner || !self.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land)));
+
+    internal static int Gain(Player viewer, Player owner, EffectDef.ReorderLibraryTop look)
+    {
+        if (!owner.IsInGame) return 0;
+        var library = owner.Zones.Library.CardsView;
+        var count = Math.Min(look.Amount is null ? look.Count : 1, library.Count);
+        if (count == 0) return 0;
+        if (look.Placement == EffectDef.TopCardPlacement.Exile) return owner != viewer ? 1 : 0;
+        return library.Take(count).Any(card => !HiddenZoneReveals.KnowsLibraryOrder(card, viewer)) ? 1 : 0;
+    }
+
     // Before the look, only counts are public.
     internal static int Gain(GameContext game, EffectDef.LookAndTakeToHand look) =>
         game.Self.Zones.Library.Count > (look.Reveals ? look.Count : 1)
@@ -26,6 +68,15 @@ internal static class TopSelection
 
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ReorderLibraryTop order } } activation)
+        {
+            var gain = order.Owner is Drawers.Target ? InstructionWorth.OfActivation(activation, game)?.Value ?? 0
+                : Gain(game.Self, game.Self, order);
+            if (gain == 0) return false;
+            return !ability.Costs.Any(cost => cost is ManaCostCost)
+                || ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal == 0
+                || game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);
+        }
         if (ability is not ActivatedAbility
             {
                 Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } frame,

@@ -509,17 +509,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
                     .Cast<object>().ToList();
             }
 
-            // CR 401.4 — the top of its own library put back in any order
-            // (#5212): the cards it wants go on top. Another player's library
-            // (Architects of Will) keeps the order offered.
-            if (req.Kind == ChoiceKind.Order
-                && req.Intent.HasAny(BotIntent.LibraryReorder)
-                && candidates.Count > 1
-                && candidates.All(c => c is ICard { Zone: ZoneType.Library } card && card.Owner == _self))
-            {
-                return ScrySurveilPolicy.ReorderOwnTop(_self, candidates.Cast<ICard>().ToList())
-                    .Cast<object>().ToList();
-            }
+            if (TopSelection.OrderTop(_self, req) is { } order) return order;
 
             if (req.Kind == ChoiceKind.YesNo)
                 return YesNoPolicy.Answer(_self, ctx, req);

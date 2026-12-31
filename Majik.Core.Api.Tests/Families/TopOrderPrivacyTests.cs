@@ -1,0 +1,128 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Cards;
+using Majik.Core.Events;
+using Majik.Core.Decisions;
+using Majik.Core.Effects;
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class TopOrderPrivacyTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheControllerOrdersOnlyTheNamedLibrary(bool targeted)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var owner = targeted ? game.Bob : game.Alice;
+        ICard[] before = [.. new[] { "Forest", "Island", "Mountain", "Plains" }
+            .Select(name => game.Place(owner, name, ZoneType.Library))];
+        var words = "look at the top three cards of "
+            + (targeted ? "target player's" : "your") + " library, then put them back in any order";
+        var frame = TriggerProductGame.Frame("When this creature enters", words);
+        var definition = Majik.Core.Definitions.CardDefinition.Creature("Fixture Looker", "", 2, 4)
+            .WithAbility(frame).Build();
+        var source = game.Place(game.Alice, (Card)Majik.Core.Definitions.DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        var reveals = game.Record<CardRevealedEvent>();
+        if (targeted) game.Script(game.Alice).QueueTargets([owner]);
+        game.Script(game.Alice).QueueChoice(options =>
+        {
+            Assert.Equal(before.Take(3), options.Cast<ICard>());
+            foreach (var seat in game.Players)
+            foreach (var card in before.Take(3))
+                Assert.Equal(seat == game.Alice, HiddenZoneReveals.GrantsSight(card, seat));
+            return [before[2], before[0], before[1]];
+        });
+
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { before[2], before[0], before[1], before[3] }, owner.Zones.Library.CardsView);
+        Assert.Equal(before.Take(3), reveals.Select(reveal => reveal.Card));
+        foreach (var reveal in reveals)
+        {
+            Assert.Equal(new[] { game.Alice }, reveal.Viewers);
+            Assert.Equal(reveal.Card.Name, EventPayloadBuilder.Build(reveal, game.Alice, null).GetProperty("cardName").GetString());
+            foreach (var seat in game.Players.Where(seat => seat != game.Alice))
+            {
+                var masked = EventPayloadBuilder.Build(reveal, seat, null);
+                Assert.True(masked.GetProperty("hidden").GetBoolean());
+                Assert.Equal("(hidden)", masked.GetProperty("cardName").GetString());
+            }
+        }
+        string[] Snapshot(Majik.Core.Players.Player? viewer) =>
+            StateSnapshotter.Snapshot(Guid.Empty, 1, null, game.Alice, game.Players, game.Services.Stack, viewer)
+                .Players.Single(seat => seat.Id == owner.Id).Library.Cards.Select(card => card.Name).ToArray();
+
+        Assert.Equal(new[] { "Mountain", "Forest", "Island", "(hidden)" }, Snapshot(game.Alice));
+        foreach (var seat in game.Players.Where(seat => seat != game.Alice))
+            Assert.All(Snapshot(seat), name => Assert.Equal("(hidden)", name));
+        Assert.All(Snapshot(null), name => Assert.Equal("(hidden)", name));
+
+        var decision = new ChooseOrder<ICard>(game.Alice, new DecisionContext(DecisionReason.ReorderLibrary, "Order"), before[..3]);
+        Assert.False(decision.Check([before[0], before[0], before[2]]).IsLegal);
+        Assert.False(decision.Check([before[0], before[2]]).IsLegal);
+
+        using (game.Game.EnterScope())
+            await Fx.DrawCardsAsync(owner, 1, ResolutionContext.For(owner, null, game.Context(owner), null));
+        Assert.Contains(before[2], owner.Zones.Hand.CardsView);
+        using (game.Game.EnterScope()) LibraryShuffle.ShuffleLibrary(owner, "test");
+        Assert.All(Snapshot(game.Alice), name => Assert.Equal("(hidden)", name));
+    }
+
+    [Theory]
+    [InlineData("Visions", "W", 2, 2)]
+    [InlineData("Visions", "W", 2, 4)]
+    [InlineData("Natural Selection", "G", 3, 2)]
+    [InlineData("Natural Selection", "G", 3, 4)]
+    public async Task OnlyTheTargetShufflesAndOnlyTheOrderSpellAsksForAnOrder(string name, string mana, int count, int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var target = game.Bob;
+        ICard[] cards = [.. new[] { "Forest", "Island", "Mountain" }.Take(count)
+            .Select(card => game.Place(target, card, ZoneType.Library))];
+        game.Place(game.Alice, "Wastes", ZoneType.Library);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        var searches = game.Record<ZonesSearchedEvent>();
+        var surveils = game.Record<SurveilEvent>();
+        game.Script(game.Alice).QueueChoice(options => options.Reverse().ToArray());
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await ScenarioKit.Cast(game, game.Alice, name, mana, target);
+        await game.ResolveAsync();
+
+        Assert.Equal(count == 2 ? 0 : 1, log.Entries.Count(entry => entry.Decision is ChooseOrder<ICard>));
+        Assert.Same(target, Assert.Single(shuffles).Player);
+        Assert.Empty(searches);
+        Assert.Empty(surveils);
+        Assert.Equal(cards.Select(card => card.Name).Order(), target.Zones.Library.CardsView.Select(card => card.Name).Order());
+        Assert.All(target.Zones.Library.CardsView, card => Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, game.Alice)));
+    }
+
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Case the Joint", 1)]
+    public Task EveryLookFollowsBothDraws(int seats) => TopOrderJoinedSpells.Play("Case the Joint",
+        "Draw two cards, then look at the top card of each player's library", seats);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Discombobulate", 1)]
+    public Task OrderingFollowsTheCounter(int seats) => TopOrderJoinedSpells.Play("Discombobulate",
+        "Counter target spell. Look at the top four cards of your library, then put them back in any order", seats);
+
+    [Fact]
+    public Task AnIllegalTargetPreventsTheLaterLook() => TopOrderJoinedSpells.Play("Discombobulate",
+        "Counter target spell. Look at the top four cards of your library, then put them back in any order", 4, loseTarget: true);
+}

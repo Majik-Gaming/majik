@@ -1,4 +1,3 @@
-using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -7,10 +6,6 @@ namespace Majik.Core.CardText.Families;
 /// (CR 608.2c, 701.20e).</summary>
 public sealed class LookKeepOnTopEffectFamily : INodeFamily<EffectDef.LookAndDistribute>
 {
-    private const string Start = "look at the top ";
-    private const string Rest =
-        " of your library. You may put one of those cards back on top of your library. Exile the rest";
-
     public string Id => "effect.look-keep-on-top";
     public NodeKind Kind => NodeKind.Effect;
     public Type NodeType => typeof(EffectDef.LookAndDistribute);
@@ -21,21 +16,10 @@ public sealed class LookKeepOnTopEffectFamily : INodeFamily<EffectDef.LookAndDis
         Form = ProofForm.PerCardGames,
     };
 
-    public EffectDef.LookAndDistribute? Read(Phrase phrase, IGrammar grammar)
-    {
-        var text = phrase.Text;
-        return text.StartsWith(Start, StringComparison.Ordinal) && text.EndsWith(Rest, StringComparison.Ordinal)
-            && text.Length > Start.Length + Rest.Length
-            && CardCount.Read(text.AsSpan(Start.Length, text.Length - Start.Length - Rest.Length), extended: true)
-                is { } count && count > 1
-            ? Shape(count) : null;
-    }
+    public EffectDef.LookAndDistribute? Read(Phrase phrase, IGrammar grammar) =>
+        TopOrderPhrase.ReadKeepExile(phrase.Text);
 
     public string Render(EffectDef.LookAndDistribute node, IRenderer renderer) =>
-        CardCount.Words(node.Count, extended: true) is { } words && node == Shape(node.Count)
-            ? Start + words + Rest
-            : throw new InvalidOperationException($"{Id} does not print this look.");
-
-    private static EffectDef.LookAndDistribute Shape(int count) =>
-        new(count, Seq.Of(EffectDef.LookDestination.Top)) { Remainder = EffectDef.LookRemainder.Exile, MayDecline = true };
+        TopOrderPhrase.PrintKeepExile(node)
+            ?? throw new InvalidOperationException($"{Id} does not print this look.");
 }

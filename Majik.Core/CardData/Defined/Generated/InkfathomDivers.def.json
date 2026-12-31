@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "InkfathomDivers", "name": "Inkfathom Divers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Islandwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReorderLibraryTop", "count": 4}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GurmagNightwatch", "name": "Gurmag Nightwatch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2/B}{2/G}{2/U}", "types": ["Creature"], "subtypes": ["Human", "Ranger"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 3, "leaveOrder": true,
+        "placement": "KeepOneThenGraveyard"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Draugr Thought-Thief	hash	9663cc032ef670b3	
+Draugr Thought-Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Zombie Rogue 3/2
+Draugr Thought-Thief	1	family:triggered(watched-event;When ~ enters^ look at the top card of target player's library. You may put that card into their graveyard.)	When this creature enters, look at the top card of target player's library. You may put that card into their graveyard.

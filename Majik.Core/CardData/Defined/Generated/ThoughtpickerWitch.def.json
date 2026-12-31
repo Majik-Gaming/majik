@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ThoughtpickerWitch", "name": "Thoughtpicker Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "ReorderLibraryTop", "count": 2, "leaveOrder": true,
+        "owner": {"$type": "Target", "slot": 0},
+        "placement": "Exile"
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

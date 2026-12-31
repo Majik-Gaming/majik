@@ -322,6 +322,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (TopOrderJoinedSpells.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TopOrderJoinedSpells.Play(name, printed, seats);
+            return;
+        }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
@@ -415,6 +420,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
                 {
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
+                    continue;
+                }
+                if (TopOrderJoinedSpells.Reads(printed.Text))
+                {
+                    await TopOrderJoinedSpells.Play(row.Name, printed.Text, seats);
                     continue;
                 }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))

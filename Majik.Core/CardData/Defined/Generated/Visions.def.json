@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Visions", "name": "Visions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReorderLibraryTop", "count": 5, "mayShuffle": true, "leaveOrder": true,
+        "owner": {"$type": "Target", "slot": 0},
+        "thenShuffle": true
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

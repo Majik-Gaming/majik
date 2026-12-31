@@ -1596,6 +1596,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
+        if (TopSelection.OrderTop(ctx.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
@@ -1642,6 +1643,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(playerAnswer);
         if (req.Kind == ChoiceKind.YesNo)
         {
+            if (req.Intent == BotIntent.LibraryReorder && ctx is not null)
+                return Task.FromResult<IReadOnlyList<object>>(TopSelection.ShouldShuffle(ctx.Self, candidates.FirstOrDefault() as ICard)
+                    ? [candidates[0]] : []);
             return YesNoAsync();
 
             async Task<IReadOnlyList<object>> YesNoAsync() =>

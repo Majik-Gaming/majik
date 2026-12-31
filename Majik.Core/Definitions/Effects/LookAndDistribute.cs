@@ -114,10 +114,11 @@ public abstract partial record EffectDef
     private static bool StillLookedAt(HiddenZoneReveals.Scope showing, ICard card, ObjectRef? original) =>
         showing.Shows(card) && (card as Card)?.Ref == original;
 
-    private static HiddenZoneReveals.Scope? LookAtLibraryTop(EffectContext context, int count, out ICard[] cards)
+    private static HiddenZoneReveals.Scope? LookAtLibraryTop(EffectContext context, int count, out ICard[] cards,
+        Players.Player? owner = null)
     {
         var player = context.Controller;
-        cards = player.Zones.Library.CardsView.Take(count).ToArray();
+        cards = (owner ?? player).Zones.Library.CardsView.Take(count).ToArray();
         return cards.Length == 0 ? null : RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
     }
 

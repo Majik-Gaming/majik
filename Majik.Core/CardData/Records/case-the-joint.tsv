@@ -1,0 +1,4 @@
+card	line	proved by	text
+Case the Joint	hash	7f6bff35829d9746	
+Case the Joint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Case the Joint	1	TopOrderPrivacyTests.EveryLookFollowsBothDraws	Draw two cards, then look at the top card of each player's library.

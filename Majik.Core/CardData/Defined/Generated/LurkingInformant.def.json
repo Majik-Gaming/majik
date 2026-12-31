@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LurkingInformant", "name": "Lurking Informant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U/B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+        "owner": {"$type": "Target", "slot": 0},
+        "placement": "MayToOwnersGraveyard"
+      },
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

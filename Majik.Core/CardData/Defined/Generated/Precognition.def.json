@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Precognition", "name": "Precognition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+        "owner": {"$type": "Target", "slot": 0},
+        "placement": "MayToBottom"
+      },
+      "targets": [{"description": "target opponent"}],
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WuSpy", "name": "Wu Spy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 2, "leaveOrder": true,
+        "owner": {"$type": "Target", "slot": 0},
+        "placement": "ToGraveyard"
+      },
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}
