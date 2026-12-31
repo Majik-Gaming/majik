@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GutsplitterGang", "name": "Gutsplitter Gang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PreCombatMain"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "PutCounters",
+          "counter": {"name": "-1/-1"},
+          "count": 2, "recipient": "ControlledCreature", "printedReference": ""
+        },
+        "otherwise": {"$type": "LoseLife", "who": "You", "amount": 3}
+      }
+    }]
+  }]}
+}

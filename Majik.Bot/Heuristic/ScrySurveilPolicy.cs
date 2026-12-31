@@ -31,26 +31,6 @@ public static class ScrySurveilPolicy
         return new ScryAction.ScryDecision(toBottom, topOrder);
     }
 
-    /// <summary>
-    /// CR 401.4 — "look at the top cards of your library, then put them back
-    /// in any order" (#5212): not a scry, so nothing goes to the bottom. The
-    /// cards the scry heuristic would keep go first (on top), then the ones it
-    /// would bottom, each group in the order looked at.
-    /// </summary>
-    public static IReadOnlyList<ICard> ReorderOwnTop(Player self, IReadOnlyList<ICard> peeked)
-    {
-        var lands = LandCount(self);
-        return peeked.Where(card => WantsOnTop(card, lands)).Concat(peeked.Where(card => !WantsOnTop(card, lands))).ToList();
-    }
-
-    internal static bool ShouldShuffle(Player self, ICard? knownTop) =>
-        knownTop is not null && self.Zones.Library.Count > 1 && !WantsOnTop(knownTop, LandCount(self));
-
-    private static int LandCount(Player self) => self.Zones.Battlefield.CardsView.OfType<Land>().Count();
-
-    private static bool WantsOnTop(ICard card, int lands) =>
-        card is Land ? lands < FloodedThreshold : lands >= ScrewedThreshold;
-
     public static SurveilAction.SurveilDecision Surveil(
         GameContext ctx, Player self, IReadOnlyList<ICard> peeked)
     {

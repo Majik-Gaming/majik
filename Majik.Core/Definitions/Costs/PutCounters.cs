@@ -28,11 +28,15 @@ public abstract partial record CostDef
                 ? $"put a -1/-1 counter on {PrintedReference}" : null;
 
         internal override IAdditionalCost AsAdditionalCost() =>
-            RequiredCastWords() is { } words ? new MinusCounterOnCreatureAdditionalCost(Count, words) : base.AsAdditionalCost();
+            Blights ? MinusCounterOnCreatureAdditionalCost.Blight(Count)
+            : RequiredCastWords() is { } words ? new MinusCounterOnCreatureAdditionalCost(Count, words) : base.AsAdditionalCost();
+
+        internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (Blights, null);
 
         internal override ICost Bind(CostContext context) => Recipient switch
         {
             CounterRecipient.Source => new AddCounterCost(context.Permanent, Counter, Count),
+            CounterRecipient.ControlledCreature when Blights => MinusCounterOnCreatureAdditionalCost.Blight(Count),
             _ => throw new NotSupportedException($"Cannot put counters on {Recipient} as a cost."),
         };
     }

@@ -27,7 +27,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     private static readonly EmbeddedCardRepository Repo = new();
     private const string LegacyFile = "Majik.Core.Api.Tests/DeckValidation/UnprovenKeywordsGuardTests.cs";
     private const string DeckExample = """unproven.deck | ["Generous Ent","Forestcycling"] | null | #4990""";
-    private const string CastExample = "unproven.cast | Memory Deluge | null | #4076";
+    private const string CastExample = "unproven.cast | Cabal Therapy | null | #4795";
     private const string EnforcementRow =
         "Majik.Core/Abilities/keyword-enforcement.tsv. Row: Flying | combat | 70 (use tabs between fields).";
 
@@ -177,7 +177,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// <summary>#4020 ruling — each spell on the list shows its cast-option
     /// keyword as unproven in the snapshot, not as a keyword.</summary>
     [Theory]
-    [InlineData("Memory Deluge", "Flashback")]
+    [InlineData("Cabal Therapy", "Flashback")]
     public void ACastOptionOnASpellTheGameCannotCast_IsListedUnproven(string name, string keyword)
     {
         CastOptionOnASpellWithNoDefinition.Should().ContainKey(name, GuardExpectations.Format("unproven.cast", CastExample));

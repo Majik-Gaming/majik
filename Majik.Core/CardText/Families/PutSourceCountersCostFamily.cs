@@ -21,6 +21,9 @@ public sealed class PutSourceCountersCostFamily : INodeFamily<CostDef.PutCounter
     public CostDef.PutCounters? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (text.StartsWith("Blight ", StringComparison.Ordinal)
+            && CountQuantityFamily.Printing(text.AsSpan("Blight ".Length)) is { } blight)
+            return CostDef.PutCounters.Blight(blight.Value);
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
         var split = text.IndexOf(On, StringComparison.Ordinal);
         if (split <= Put.Length
@@ -36,6 +39,7 @@ public sealed class PutSourceCountersCostFamily : INodeFamily<CostDef.PutCounter
             ? PutCountersEffectFamily.PrintCounter(cost.Counter, cost.Count, onSource: true) : null;
 
     public string Render(CostDef.PutCounters node, IRenderer renderer) =>
-        Counters(node) is { } counters ? $"{Put}{counters}{On}{node.PrintedReference}"
+        node.Blights ? SliceInfo.Sentence(node.RequiredCastWords()!)
+        : Counters(node) is { } counters ? $"{Put}{counters}{On}{node.PrintedReference}"
             : throw new InvalidOperationException($"{Id} does not write {node}.");
 }

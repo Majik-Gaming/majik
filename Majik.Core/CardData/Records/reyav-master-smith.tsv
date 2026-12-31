@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reyav, Master Smith	hash	f993299114b5e478	
+Reyav, Master Smith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Legendary Creature — Dwarf Artificer 2/2
+Reyav, Master Smith	1	family:triggered(watched-event;Whenever a creature you control that's enchanted or equipped attacks^ that creature gains double strike until end of turn.)	Whenever a creature you control that's enchanted or equipped attacks, that creature gains double strike until end of turn.

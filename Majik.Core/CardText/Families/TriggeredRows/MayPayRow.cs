@@ -14,28 +14,35 @@ internal sealed class MayPayRow : TriggerInstructionRow
     private const string Pay = "pay ";
     private const string Sacrifice = "sacrifice ";
     private const string Tap = "tap ";
+    private const string Blight = "blight ";
     private const string IfYouDo = ". If you do, ";
+    private const string IfYouDont = ". If you don't, ";
 
     internal override string Id => "may-pay";
 
     internal override bool SaysItsOwnMay => true;
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.MayPay
-        { Form: EffectDef.PaymentForm.IfPaid, Who: null, Then: not null, Otherwise: null };
+        { Form: EffectDef.PaymentForm.IfPaid, Who: null } paid
+        && (paid is { Then: not null, Otherwise: null } || UnpaidPrice(paid.Price, paid.Otherwise));
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPay paid
         && Records(paid) && ResolutionCostWords.Matches(paid.Price)
-        && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then!) : Inner(paid.Then!) is not null);
+        && (paid.Then is null || (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then) : Inner(paid.Then) is not null));
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.MayPay { ChoosesX: true } ? targets.Count == 0
-            : Inner(((EffectDef.MayPay)effect).Then!)!.Takes(((EffectDef.MayPay)effect).Then!, targets);
+        effect is EffectDef.MayPay { ChoosesX: false, Then: { } then }
+            ? Inner(then)!.Takes(then, targets) : targets.Count == 0;
+
+    internal override bool UsesControllerAlone(EffectDef effect) =>
+        effect is EffectDef.MayPay { Price: CostDef.PutCounters { Blights: true }, Then: var then }
+        && (then is null || Inner(then) is { } row && row.Needs(then) == TriggerOffer.None && row.Takes(then, []));
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var paid = (EffectDef.MayPay)effect;
         if (paid.ChoosesX) return TriggerOffer.Source | TriggerOffer.Attack;
-        var needs = Inner(paid.Then!)!.Needs(paid.Then!);
+        var needs = paid.Then is { } then ? Inner(then)!.Needs(then) : TriggerOffer.None;
         return paid.Price is CostDef.SacrificeSelf self ? needs | Named(self.PrintedReference, TriggerOffer.SourcePermanent) : needs;
     }
 
@@ -63,29 +70,45 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     // A paid instruction needs its own source form to retain the exact triggering spell (CR 608.2h).
     private static TriggerInstructionRow? Inner(EffectDef then) =>
-        then is EffectDef.MayPay or EffectDef.InsteadIf || then.NamesTriggeringCast ? null : TriggerProduct.InstructionOf(then);
+        then is EffectDef.MayPay or EffectDef.InsteadIf || then.NamesTriggeringCast ? null
+            : TriggerProduct.InstructionOf(then)
+                ?? (then is EffectDef.KeywordAction { Action: KeywordActionKind.Endure }
+                    ? InstructionRows.Of(then, [], InstructionHost.Trigger, (TriggerOffer)long.MaxValue) : null);
+
+    private static bool UnpaidPrice(CostDef price, EffectDef? consequence) =>
+        price is CostDef.Mana && consequence is EffectDef.KeywordAction
+            { Action: KeywordActionKind.Blight { EachOpponent: false }, Subject: null, Amount: QuantityDef.Fixed { Value: > 0 } }
+        || price is CostDef.PutCounters { Blights: true } && consequence is EffectDef.LoseLife
+            { Who: LifeLosers.You, Amount: QuantityDef.Fixed { Value: > 0 } };
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (ReadOffer(phrase, session) is not (var price, var rest)) return null;
+        if (ReadOffer(phrase, session) is not (var price, var rest))
+        {
+            if (ReadOffer(phrase, session, IfYouDont) is not (var unpaidPrice, var consequence)) return null;
+            var otherwise = session.Read<EffectDef>(NodeKind.Effect, consequence)
+                ?? InstructionRows.Read(consequence, session, InstructionHost.Trigger, TriggerOffer.None);
+            return UnpaidPrice(unpaidPrice, otherwise) ? new EffectDef.MayPay(unpaidPrice, otherwise: otherwise) : null;
+        }
         if (price is CostDef.TapPermanents { ChoosesX: true })
             return OrderedSteps.Read(rest, session, BoundXSteps.Payment) is { } bound && BoundXSteps.IsAttackPayment(bound)
                 ? new EffectDef.MayPay(price, bound) : null;
         var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest)
-            ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(rest.Text) });
+            ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(rest.Text) })
+            ?? InstructionRows.Read(rest, session, InstructionHost.Trigger, (TriggerOffer)long.MaxValue);
         return then is null || then.NamesTriggeringCast ? null : new EffectDef.MayPay(price, then);
     }
 
-    internal static (CostDef Price, Phrase Then)? ReadOffer(Phrase phrase, IGrammar grammar)
+    internal static (CostDef Price, Phrase Then)? ReadOffer(Phrase phrase, IGrammar grammar, string separator = IfYouDo)
     {
         var text = phrase.Text;
         if (!StartsOffer(text)) return null;
-        var at = text.IndexOf(IfYouDo, StringComparison.Ordinal);
+        var at = text.IndexOf(separator, StringComparison.Ordinal);
         if (at <= Offer.Length)
             return null;
         var cost = text[Offer.Length..at];
-        var words = text[(at + IfYouDo.Length)..];
+        var words = text[(at + separator.Length)..];
         if (words.StartsWith(Offer, StringComparison.Ordinal) || ResolutionCostWords.Read(cost, phrase, grammar) is not { } price)
             return null;
         return (price, phrase with { Text = words });
@@ -94,6 +117,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
     internal static bool StartsOffer(string text) => text.StartsWith(Offer, StringComparison.Ordinal)
         && (text.AsSpan(Offer.Length).StartsWith(Pay, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal)
+            || text.AsSpan(Offer.Length).StartsWith(Blight, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
     internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
@@ -102,19 +126,33 @@ internal sealed class MayPayRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var paid = (EffectDef.MayPay)effect;
+        if (paid.Then is null && paid.Otherwise is { } otherwise)
+        {
+            var words = InstructionRows.Render(otherwise, renderer) ?? renderer.Render(NodeKind.Effect, otherwise);
+            return RenderOffer(paid.Price, words, renderer, IfYouDont);
+        }
         var then = paid.ChoosesX
             ? OrderedSteps.Render((EffectDef.Instructions)paid.Then!, renderer, BoundXSteps.Payment)
-            : TriggerProduct.RenderOwnWords(paid.Then!, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then!);
+            : TriggerProduct.RenderOwnWords(paid.Then!, renderer)
+                ?? InstructionRows.Render(paid.Then!, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then!);
         if (then is null) return null;
         // A family that reads a sentence of its own prints it capitalised; here it is the middle of one.
         if (then.StartsWith("Regenerate ", StringComparison.Ordinal)) then = SliceInfo.Lower(then);
         return RenderOffer(paid.Price, then, renderer);
     }
 
-    internal static string RenderOffer(CostDef price, string then, IRenderer renderer)
+    /// <summary>The printed words of what a payment buys, for the player who is offered it. Null for an instruction no row reads.</summary>
+    internal static string? BenefitWords(EffectDef then)
+    {
+        var session = Grammar.Engine.Start();
+        return TriggerProduct.RenderOwnWords(then, session) ?? InstructionRows.Render(then, session)
+            ?? (then is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens ? session.Render(NodeKind.Effect, then) : null);
+    }
+
+    internal static string RenderOffer(CostDef price, string then, IRenderer renderer, string separator = IfYouDo)
     {
         var cost = renderer.Render(NodeKind.Cost, price);
-        return Offer + (price is CostDef.Mana ? Pay + cost : SliceInfo.Lower(cost)) + IfYouDo + then;
+        return Offer + (price is CostDef.Mana ? Pay + cost : SliceInfo.Lower(cost)) + separator + then;
     }
 
     // Read on first use: the list of rows is being made while this row is.

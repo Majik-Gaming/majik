@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	reorder-library-top	Baseline	passed	SimpleActivationProofTests.OrdersThePrintedLibrary	-
+simple-activation	reorder-library-top	ControlChange	passed	SimpleActivationProofTests.TheNewControllerLooks	-
+simple-activation	reorder-library-top	LastKnownInformation	passed	SimpleActivationProofTests.OrderingSurvivesTheSourceLeaving	-
+simple-activation	reorder-library-top	ThreeSeats	passed	SimpleActivationProofTests.OrdersAtThreeSeats	-
+simple-activation	reorder-library-top	Replacement	passed	SimpleActivationProofTests.OrdersWithAReplacementInPlay	-
+simple-activation	reorder-library-top	Copy	passed	SimpleActivationProofTests.TheCopiedSourceCanLook	-

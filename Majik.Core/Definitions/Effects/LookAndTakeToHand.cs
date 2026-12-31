@@ -27,7 +27,8 @@ public abstract partial record EffectDef
             Players.Agents.BotPolicies.TopSelection.Gain(game, this);
 
         internal LibrarySelection Selection() => new(Count, What, Reveals,
-            Reveals ? LookRemainder.ToGraveyard : AnyOrder ? LookRemainder.ChosenBottom : LookRemainder.RandomBottom);
+            Reveals ? LookRemainder.ToGraveyard : AnyOrder ? LookRemainder.ChosenBottom : LookRemainder.RandomBottom,
+            OrderAfterTake: true);
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

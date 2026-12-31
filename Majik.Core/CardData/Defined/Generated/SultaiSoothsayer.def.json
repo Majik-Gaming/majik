@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SultaiSoothsayer", "name": "Sultai Soothsayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}{U}", "types": ["Creature"], "subtypes": ["Snake", "Shaman"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ToGraveyard"}
+    }]
+  }]}
+}

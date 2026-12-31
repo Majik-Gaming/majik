@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ChaseSteinRunaway", "name": "Chase Stein, Runaway",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"}
+    }]
+  }]}
+}

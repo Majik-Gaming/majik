@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HissingMiasma", "name": "Hissing Miasma",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer", "against": "You"
+      },
+      "effect": {"$type": "LoseLife", "who": "ItsController", "amount": 1}
+    }]
+  }]}
+}

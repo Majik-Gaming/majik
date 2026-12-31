@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "GenestealerLocus", "name": "Genestealer Locus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Tyranid", "Human"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "You"
+        },
+        "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": -1,
+          "toughness": {"$type": "Negated", "inner": 0},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Neurotraumal Rod"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "Opponent"
+        },
+        "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 0, "toughness": 1,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -49,6 +50,8 @@ public abstract partial record Affected
             : $"new Affected.TriggeringPermanent({DefinitionLiterals.Literal(PrintedReference)})";
 
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "that creature";
+
+        internal override object CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => subject;
 
         internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Resolution.TriggeringObject is { } triggering

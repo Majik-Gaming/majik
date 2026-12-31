@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CurseOfTheForsaken", "name": "Curse of the Forsaken",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "EnchantedPlayer"
+        },
+        "effect": {"$type": "GainLife", "amount": 1, "who": "ObjectController"}
+      }
+    ]
+  }]}
+}

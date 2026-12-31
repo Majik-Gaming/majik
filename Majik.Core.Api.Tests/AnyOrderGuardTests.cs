@@ -30,7 +30,8 @@ public sealed partial class AnyOrderGuardTests
             .Where(card => card.OracleText is { } text
                 && Reminder().Replace(text, "").Contains("in any order", StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Name)
-            .Where(name => !AnyOrderInAGameTests.Rows.ContainsKey(name) && !FromHand.Contains(name))
+            .Where(name => !AnyOrderInAGameTests.Rows.ContainsKey(name)
+                && !AnyOrderInAGameTests.PrivateTopOrderCards.Contains(name) && !FromHand.Contains(name))
             .OrderBy(name => name, StringComparer.Ordinal);
 
         unproved.Should().BeEmpty("a card that says \"in any order\" asks its player: add its game to AnyOrderInAGameTests");

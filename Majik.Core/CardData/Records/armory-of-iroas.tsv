@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armory of Iroas	hash	b26bd54c4992c89e	
+Armory of Iroas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Armory of Iroas	1	WatchedAttachmentAttackInAGameTests.CountersFollowTheDeclaredObjectAfterTheEquipmentMoves, family:triggered(watched-event;Whenever equipped creature attacks^ put a +1/+1 counter on it.)	Whenever equipped creature attacks, put a +1/+1 counter on it.
+Armory of Iroas	2	family:equip({2})	Equip {2}

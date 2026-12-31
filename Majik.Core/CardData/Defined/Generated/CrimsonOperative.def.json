@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CrimsonOperative", "name": "Crimson Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Villain"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"}
+      }
+    ]
+  }]}
+}

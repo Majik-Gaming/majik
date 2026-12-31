@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crystal Seer	hash	20f6fffa59decea3	
+Crystal Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Vedalken Wizard 2/2
+Crystal Seer	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library^ then put them back in any order.)	When this creature enters, look at the top four cards of your library, then put them back in any order.
+Crystal Seer	2	family:simple-activation(return-self;{4}{U}: Return this creature to its owner's hand.)	{4}{U}: Return this creature to its owner's hand.

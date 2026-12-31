@@ -13,6 +13,9 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
     private const string EachPlayer = "each player loses ";
     private const string Suffix = " life";
     private const string Loses = " loses ";
+    internal const string Defender = NamedPlayerWords.Defender + "loses ";
+    internal const string ItsController = NamedPlayerWords.ItsController + "loses ";
+    internal const string ThatCreaturesController = NamedPlayerWords.ThatCreaturesController + "loses ";
     private const string ThatPlayer = "that player loses ";
     private const string They = "they lose ";
 
@@ -35,6 +38,12 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         if (phrase.AsStep && CountedSentence.Life(phrase, grammar) is var (head, counted)) return Counted(phrase, grammar, head, counted);
         if (!phrase.AsStep || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var body = text[..^Suffix.Length];
+        if (body.StartsWith(Defender, StringComparison.Ordinal))
+            return EventRole(LifeLosers.DefendingPlayer, body[Defender.Length..]);
+        if (body.StartsWith(ItsController, StringComparison.Ordinal))
+            return EventRole(LifeLosers.ItsController, body[ItsController.Length..]);
+        if (body.StartsWith(ThatCreaturesController, StringComparison.Ordinal))
+            return EventRole(LifeLosers.ThatCreaturesController, body[ThatCreaturesController.Length..]);
         if (body.StartsWith(ThatPlayer, StringComparison.Ordinal)) return EventsPlayer(phrase, grammar, body[ThatPlayer.Length..], false);
         if (body.StartsWith(They, StringComparison.Ordinal)) return EventsPlayer(phrase, grammar, body[They.Length..], true);
         if (body.StartsWith(You, StringComparison.Ordinal))
@@ -49,6 +58,11 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = body[..at] }) is not { } target
             || !IsPlayer(target) || Amount(phrase, grammar, body[(at + Loses.Length)..]) is not { } lost) return null;
         return new(LifeLosers.Target, lost, grammar.DeclareTarget(target));
+
+        EffectDef.LoseLife? EventRole(LifeLosers who, string words) =>
+            phrase.Referent == Referent.TriggeringPermanent && grammar.Targets.Count == 0
+                && Amount(phrase, grammar, words) is QuantityDef.Fixed fixedLoss
+                ? new(who, fixedLoss) : null;
     }
 
     // After a target of the same sentence the words mean the target, which this does not read (CR 608.2c).
@@ -91,6 +105,9 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         return node.Who switch
         {
             LifeLosers.EachPlayer => EachPlayer + amount,
+            LifeLosers.DefendingPlayer => Defender + amount,
+            LifeLosers.ItsController => ItsController + amount,
+            LifeLosers.ThatCreaturesController => ThatCreaturesController + amount,
             LifeLosers.ThatPlayer => (node.They ? They : ThatPlayer) + amount,
             LifeLosers.You => You + amount,
             LifeLosers.EachOpponent => EachOpponent + amount,

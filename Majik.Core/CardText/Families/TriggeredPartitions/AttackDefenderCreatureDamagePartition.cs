@@ -16,7 +16,8 @@ internal sealed class AttackDefenderCreatureDamagePartition : TriggeredLineParti
 
     // A change to the event, the instruction or the condition of this target is refused instead of passing for a broader proof.
     // Joined instructions and source-bound exile are played by their product rows.
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Targets is [var target]
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.When is not TriggerDef.ObjectAttacks
+        && frame.Targets is [var target]
         && target == TargetSpec.CreatureDefendingPlayerControls
         && frame.Effect is not (EffectDef.Instructions or EffectDef.Exile { UntilSourceLeaves: not null });
 

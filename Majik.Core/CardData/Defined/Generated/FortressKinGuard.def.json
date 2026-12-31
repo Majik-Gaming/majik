@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FortressKinGuard", "name": "Fortress Kin-Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Dog", "Soldier"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Endure",
+        "subject": {"$type": "ThisObject", "printedReference": "it"},
+        "amount": 1
+      }
+    }]
+  }]}
+}

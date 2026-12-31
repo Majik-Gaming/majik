@@ -81,6 +81,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Enchanted,
         ObjectFilter.Modified,
         new ObjectFilter.ExactPt(2, 2),
+        new ObjectFilter.PowerEqualsToughness(),
         ObjectFilter.DuringYourTurn,
         new ObjectFilter.InAnotherTurn(),
         ObjectFilter.YouHaveCastNoSpellThisTurn,

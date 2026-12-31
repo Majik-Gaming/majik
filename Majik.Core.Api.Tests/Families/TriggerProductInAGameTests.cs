@@ -71,7 +71,7 @@ public sealed class TriggerProductInAGameTests
             var instructionReason = then.Excludes(at, head, words);
             var eventReason = at switch
             {
-                ControlStateEventGame or SelfCombatDeclarationEventGame => at.Excludes(then, head, words),
+                ControlStateEventGame or SelfCombatDeclarationEventGame or SelfCastOrAttackEventGame => at.Excludes(then, head, words),
                 _ => then.ExcludedByEvent(at, head, words),
             };
             var pair = $"{at.Id}/{then.Id}: {head}, {words}";
@@ -248,6 +248,11 @@ public sealed class TriggerProductInAGameTests
         Assert.Equal(on, TriggerProduct.EventOf(frame.When)?.Id);
         Assert.Equal(then, TriggerProduct.InstructionFor(frame)?.Id);
         Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
+        if (on == "object-attack" && then == "turn-change-that")
+        {
+            Assert.IsType<WatchedEventPartition>(TriggeredLinePartition.OwnerOf(frame));
+            Assert.Null(TriggerProduct.OwnEventRowOf(frame));
+        }
     }
 
     [SlicedTheory(Slices = PairSlices)]

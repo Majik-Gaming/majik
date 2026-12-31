@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RakshasasBargain", "name": "Rakshasa's Bargain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2/B}{2/G}{2/U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 2, "remainder": "ToGraveyard"}}
+  }]}
+}

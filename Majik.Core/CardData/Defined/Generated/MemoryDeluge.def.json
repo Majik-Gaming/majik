@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MemoryDeluge", "name": "Memory Deluge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{U}{U}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": "CastManaSpent.Total", "keep": 2,
+      "remainder": "RandomBottom"
+    }}
+  }]}
+}

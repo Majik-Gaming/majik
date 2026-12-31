@@ -161,7 +161,7 @@ public sealed class PutCountersSpellInAGameTests
     private const string Mana = "GGGGGGWWWW";
 
     /// <summary>What the card's citation says it puts counters on.</summary>
-    private sealed record Shape(int Count, string Recipient, int Paragraphs)
+    private sealed record Shape(int Count, string Recipient, int Paragraphs, bool UsesX = false)
     {
         public bool Group => Recipient.StartsWith("each creature", StringComparison.Ordinal);
         public bool YouControl => Recipient.EndsWith("you control", StringComparison.Ordinal);
@@ -177,6 +177,8 @@ public sealed class PutCountersSpellInAGameTests
         // A card that prints the paragraph twice chooses a creature for each (CR 601.2c).
         var lines = Family.LinesOf(name).Select(l => l.Parameters).ToList();
         var words = lines.Distinct().Should().ContainSingle().Subject;
+        if (words == SupportCounters.Prefix + "X")
+            return new(1, "each of up to two target creatures", lines.Count, UsesX: true);
         if (words.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal))
             return new(1, $"each of up to {TargetPhraseFamily.NumberWord(int.Parse(words[SupportCounters.Prefix.Length..]))} target creatures", lines.Count);
         var line = words.Split(';');
@@ -218,6 +220,7 @@ public sealed class PutCountersSpellInAGameTests
         var inset = card.AdventureSpec is null ? null : new AdventureAlternativeCost(card.AdventureSpec);
         return async targets =>
         {
+            if (shape.UsesX) game.Script(game.Alice).QueueX(shape.Targets);
             if (!shape.Group)
                 foreach (var slot in targets.Chunk(Math.Max(1, shape.Targets))) game.Script(game.Alice).QueueTargets(slot);
             return await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: inset));

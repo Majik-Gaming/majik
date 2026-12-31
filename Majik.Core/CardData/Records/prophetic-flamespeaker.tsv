@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prophetic Flamespeaker	hash	1c369b175cef3615	
+Prophetic Flamespeaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Shaman 1/3
+Prophetic Flamespeaker	1	family:combat-keyword(double strike;trample)	Double strike, trample
+Prophetic Flamespeaker	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ exile the top card of your library. You may play it this turn.)	Whenever this creature deals combat damage to a player, exile the top card of your library. You may play it this turn.

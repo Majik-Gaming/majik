@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lurking Informant	hash	131f9027c451b05b	
+Lurking Informant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/B} Creature — Human Rogue 1/2
+Lurking Informant	1	family:simple-activation(reorder-library-top;{2}%2C {T}: Look at the top card of target player's library. You may put that card into that player's graveyard.)	{2}, {T}: Look at the top card of target player's library. You may put that card into that player's graveyard.

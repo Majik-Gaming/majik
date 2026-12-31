@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scion of Opulence	hash	c8d3e3d7fe2e975c	
+Scion of Opulence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Vampire Noble 3/1
+Scion of Opulence	1	family:triggered(watched-event;Whenever ~ or another nontoken Vampire you control dies^ create a Treasure token.)	Whenever this creature or another nontoken Vampire you control dies, create a Treasure token.
+Scion of Opulence	2	family:simple-activation(exile-top-choose-play;{R}%2C Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.)	{R}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.

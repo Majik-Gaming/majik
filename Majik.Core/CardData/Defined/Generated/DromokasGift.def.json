@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DromokasGift", "name": "Dromoka's Gift",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 4}}
+  }]}
+}

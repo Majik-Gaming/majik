@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Reckoning	hash	bbe4cca252ccedbf	
+Blood Reckoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Blood Reckoning	1	ObjectAttackInAGameTests.LifeLossFindsTheAttackerControllerAndEachPrintedSide, family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ that creature's controller loses 1 life.)	Whenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life.

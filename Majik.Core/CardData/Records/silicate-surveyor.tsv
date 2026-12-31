@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silicate Surveyor	hash	358a0203b8c15622	
+Silicate Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Tholian Scout 4/4
+Silicate Surveyor	1	family:combat-keyword(reach)	Reach
+Silicate Surveyor	2	family:triggered(watched-event;When ~ enters^ exile the top card of your library. Until the end of your next turn^ you may play that card.)	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.

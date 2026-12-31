@@ -103,6 +103,11 @@ internal sealed partial record PrintedActivation(
     /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
     internal bool EachPlayerDraws { get; init; }
     internal int LifePaid { get; init; }
+    internal int Blight { get; init; }
+    internal bool TimedTopPlay { get; init; }
+
+    [GeneratedRegex(@"^Blight (?<n>[1-9][0-9]*)$")]
+    private static partial Regex BlightPayment();
 
     [GeneratedRegex(@"^Pay (?<n>[1-9][0-9]*) life$")]
     private static partial Regex LifePayment();
@@ -207,7 +212,10 @@ internal sealed partial record PrintedActivation(
         var dash = printedCosts.IndexOf(" — ", StringComparison.Ordinal);
         if (dash >= 0) printedCosts = printedCosts[(dash + 3)..];
         var (costs, effect) = (printedCosts.Split(", "), line[(colon + 2)..]);
-        var instruction = TopTakeObserver.Reads(effect) ? effect.TrimEnd('.') : effect[..effect.IndexOf('.')];
+        var endOfInstruction = effect.IndexOf(". Activate ", StringComparison.Ordinal);
+        var instruction = TopTakeObserver.Reads(effect) || TopOrderObserver.Reads(effect) || LookAssignmentsObserver.Reads(effect)
+            ? effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.')
+            : effect[..effect.IndexOf('.')];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
             ? int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture) : 0;
@@ -262,6 +270,7 @@ internal sealed partial record PrintedActivation(
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
         var lifePaid = 0;
+        var blight = 0;
         ChosenCost? chosen = null;
         string? removes = null;
         (CounterType, int)? places = null;
@@ -272,6 +281,7 @@ internal sealed partial record PrintedActivation(
             else if (ActivationCostGame.Placing().Match(cost) is { Success: true } put)
                 places = (ActivationCostGame.CounterOf(put.Groups["counter"].Value), Count(put.Groups["n"].Value));
             else if (Digits(LifePayment(), cost) is > 0 and var payment) lifePaid += payment;
+            else if (Digits(BlightPayment(), cost) is > 0 and var counters) blight += counters;
             else if (cost == "{T}") tap = true;
             else if (cost.StartsWith('{')) mana += cost;
             else if (SacrificeOther().Match(cost) is { Success: true } other)
@@ -297,6 +307,7 @@ internal sealed partial record PrintedActivation(
         {
             Removal = removal,
             LifePaid = lifePaid,
+            Blight = blight,
             Chosen = chosen,
             CopiesNextCast = copiesNextCast,
             CommanderDestination = commanderDestination,
@@ -317,6 +328,7 @@ internal sealed partial record PrintedActivation(
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
+            TimedTopPlay = SimpleActivationGame.ReadsTopExileChoice(effect),
             SharedInstruction = shared,
             Interaction = interaction,
             Exiling = exiling,
@@ -371,6 +383,7 @@ internal sealed partial class SimpleActivationGame
     private bool _usedUp;
     private Permanent[] _tapped = [];
     private Permanent? _chosen;
+    private Permanent? _blighted;
     private Permanent? _decoy;
     private Permanent[] _taps = [];
     private Permanent? _phasingHost;
@@ -418,9 +431,14 @@ internal sealed partial class SimpleActivationGame
 
     /// <summary>The objects and resources the printed costs ask for, one object more than the sacrifice takes.</summary>
     private TopTakeObserver? _topTake;
+    private TopOrderObserver? _topOrder;
+    private LookAssignmentsObserver? _assignments;
 
     internal void Arrange(bool withMana = true)
     {
+        if (_printed.Blight > 0)
+            _blighted = _game.Place(_you, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature("Blight fixture", "{1}", 2, _printed.Blight + 3).Build(), _you));
         // Cards to draw, look at and mill; every seat where the words name every player.
         foreach (var seat in _printed.EachPlayerMills || _printed.EachPlayerDraws ? _game.Players : [_you])
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
@@ -498,7 +516,17 @@ internal sealed partial class SimpleActivationGame
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
+            if (TopOrderObserver.Reads(instruction.Words))
+            {
+                _topOrder = new(_game, _you, instruction.Words);
+                _topOrder.Stock();
+            }
             if (TopTakeObserver.Reads(instruction.Words)) _topTake = new(_game, _you, instruction.Words);
+            if (LookAssignmentsObserver.Reads(instruction.Words))
+            {
+                LookAssignmentsObserver.Stock(_game, _you, instruction.Words);
+                _assignments = new(_game, _you, instruction.Words);
+            }
             if (instruction.CountedDamage is { } damage)
             {
                 damage.Count.Arrange(_game);
@@ -542,7 +570,7 @@ internal sealed partial class SimpleActivationGame
     }
 
     // CR 601.2h: each chosen object is where the cost puts it, and the one not chosen has not moved.
-    private void CheckChosen()
+    private void CheckChosen(bool redirected = false)
     {
         if (_printed.Chosen is not { } cost) return;
         var spare = _objects[cost.Count];
@@ -553,7 +581,7 @@ internal sealed partial class SimpleActivationGame
             return;
         }
 
-        var to = cost.Kind == "return" ? ZoneType.Hand : ZoneType.Graveyard;
+        var to = cost.Kind == "return" ? ZoneType.Hand : redirected ? ZoneType.Exile : ZoneType.Graveyard;
         Objects.Should().OnlyContain(c => c.Zone == to, _line);
         spare.Zone.Should().Be(cost.Kind == "discard" ? ZoneType.Hand : ZoneType.Battlefield, _line);
     }
@@ -650,6 +678,8 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Exiling is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
                 { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
+        if (_printed.TimedTopPlay)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay });
         if (_printed.Interaction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
         if (_printed.SharedInstruction is { AddsABlock: false })
@@ -717,6 +747,12 @@ internal sealed partial class SimpleActivationGame
                 return [_fodder[0]];
             });
         if (!chosenFirst) QueueChosenCost();
+        if (_blighted is { } blighted)
+            _game.Script(_you).QueueChoice(candidates =>
+            {
+                candidates.Should().Contain(blighted);
+                return [blighted];
+            });
         QueueFighters();
         if (_instructionTarget is ActivationTurnChangeBoard board)
         {
@@ -829,7 +865,7 @@ internal sealed partial class SimpleActivationGame
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
-            _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
+            _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
         if (_printed.Interaction is not null)
             _observeInstruction = times =>
@@ -882,6 +918,8 @@ internal sealed partial class SimpleActivationGame
         {
             QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
             _topTake?.Queue();
+            _topOrder?.Queue();
+            _assignments?.Queue();
         }
         // CR 608.2d: asked as the ability resolves.
         if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
@@ -915,6 +953,8 @@ internal sealed partial class SimpleActivationGame
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>
     internal void CheckPaid()
     {
+        if (_blighted is { } blighted)
+            blighted.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(_printed.Blight, _line);
         _activated.Should().BeTrue(_line);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
         else _source.IsTapped.Should().Be(_printed.TapsSource || _printed.SharedInstruction?.UntapsSource == true);
@@ -953,7 +993,8 @@ internal sealed partial class SimpleActivationGame
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
-        if (_printed.Chosen?.Kind != "tap") CheckChosen();
+        // Only the look-assignments proof has the replacement in play before the price is paid.
+        if (_printed.Chosen?.Kind != "tap") CheckChosen(redirected && _assignments is not null);
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource)
@@ -988,6 +1029,7 @@ internal sealed partial class SimpleActivationGame
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
                     + (yours && _topTake is not null ? 1 : 0)
+                    + (yours ? _assignments?.KeptCount ?? 0 : 0)
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
@@ -995,6 +1037,7 @@ internal sealed partial class SimpleActivationGame
         }
 
         _topTake?.Check();
+        _assignments?.Check();
         _observeInstruction?.Invoke(1);
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
@@ -1074,7 +1117,7 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
-        if (_topTake is not null || _observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
+        if (_topTake is not null || _topOrder is not null || _assignments is not null || _observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

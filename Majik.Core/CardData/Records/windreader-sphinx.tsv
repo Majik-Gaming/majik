@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windreader Sphinx	hash	af54db7ecbccd90a	
+Windreader Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Sphinx 3/7
+Windreader Sphinx	1	family:combat-keyword(flying)	Flying
+Windreader Sphinx	2	WatchedAttackCohortInAGameTests.EachQualifyingAttackerOffersItsOwnDraw, family:triggered(watched-event;Whenever a creature with flying attacks^ you may draw a card.)	Whenever a creature with flying attacks, you may draw a card.

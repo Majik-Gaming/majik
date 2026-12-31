@@ -180,7 +180,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Mill a card, then you gain 1 life.")]
     [InlineData("{T}: Return target artifact card from your graveyard to your hand tapped.")]
     [InlineData("{T}: Put target card from your graveyard on top of your library instead.")]
-    [InlineData("{T}: Look at the top card of your library.")]
+    [InlineData("{T}: Look at the top card of your library, then draw a card.")]
     [InlineData("{T}, Sacrifice a creature: You gain 1 life and draw a card.")]
     // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
     [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you own a card in exile.")]

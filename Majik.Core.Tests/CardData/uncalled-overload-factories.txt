@@ -28,7 +28,6 @@ ArcboundRavagerFactory
 ArcboundStingerFactory
 ArcboundWorkerFactory
 ArchitectOfRestorationFactory
-ArchitectsOfWillFactory
 ArchonOfCrueltyFactory
 ArdentPleaFactory
 ArtistsTalentFactory
@@ -252,7 +251,6 @@ GraveyardTrespasserFactory
 GrayMerchantOfAsphodelFactory
 GroveOfTheBurnwillowsFactory
 HagraBroodpitFactory
-HalimarDepthsFactory
 HallOfStormGiantsFactory
 HammerOfNazahnFactory
 HandThatFeedsFactory

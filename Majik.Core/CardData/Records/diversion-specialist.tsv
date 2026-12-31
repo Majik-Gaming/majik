@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diversion Specialist	hash	5cd396876344783b	
+Diversion Specialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 4/3
+Diversion Specialist	1	family:combat-keyword(menace)	Menace
+Diversion Specialist	2	family:simple-activation(exile-top-choose-play;{1}%2C Sacrifice another creature or enchantment: Exile the top card of your library. You may play it this turn.)	{1}, Sacrifice another creature or enchantment: Exile the top card of your library. You may play it this turn.

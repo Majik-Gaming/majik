@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AnafenzaKinTreeSpirit", "name": "Anafenza, Kin-Tree Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 1}
+    }]
+  }]}
+}

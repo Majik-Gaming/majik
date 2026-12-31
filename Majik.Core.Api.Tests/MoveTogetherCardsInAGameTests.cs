@@ -158,7 +158,11 @@ public sealed class MoveTogetherCardsInAGameTests
                 _ => ["Shock", "Forest", "Island", "Swamp", "Plains"],
             };
             using var game = Table(seats, looked);
-            foreach (var pick in picks) game.Script(game.Alice).QueueLibraryPick(found => found.Single(c => c.Name == pick));
+            var script = game.Script(game.Alice);
+            if (picks.Length > 1)
+                script.QueueChoice(found => found.OfType<ICard>().Where(card => picks.Contains(card.Name)).ToArray());
+            else
+                script.QueueLibraryPick(found => found.Single(card => card.Name == picks[0]));
 
             await CastAsync(game, card);
 

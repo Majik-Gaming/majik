@@ -1,0 +1,4 @@
+card	line	proved by	text
+Browse	hash	63fdc7bd71d760ec	
+Browse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Browse	1	family:simple-activation(look-assignments;{2}{U}{U}: Look at the top five cards of your library%2C put one of them into your hand%2C and exile the rest.)	{2}{U}{U}: Look at the top five cards of your library, put one of them into your hand, and exile the rest.

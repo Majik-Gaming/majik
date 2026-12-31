@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VineshaperProdigy", "name": "Vineshaper Prodigy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{U}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ChosenBottom"},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Vineshaper Prodigy"}
+      }
+    ]
+  }]}
+}

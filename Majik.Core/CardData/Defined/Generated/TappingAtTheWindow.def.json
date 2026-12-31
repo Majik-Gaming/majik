@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TappingAtTheWindow", "name": "Tapping at the Window",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{G}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard",
+      "kind": {"$type": "Type", "value": "Creature"},
+      "upTo": true
+    }}
+  }]}
+}

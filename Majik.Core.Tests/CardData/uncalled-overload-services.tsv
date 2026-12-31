@@ -1,6 +1,4 @@
 # Selected key	Unavailable service	Deck route	Built-in decks	Measured deficits
-Abbot of Keral Keep	ContinuousEffectsService	Factory:owner/name/args	-	-
-Abbot of Keral Keep	TriggerManager	Factory:owner/name/args	-	-
 Abhorrent Oculus	TriggerManager	Factory:owner/name/args	GrixisReanimator | SultaiMidrange	-
 Abhorrent Oculus	ZoneService	Factory:owner/name/args	GrixisReanimator | SultaiMidrange	-
 Aboleth Spawn	TriggerManager	Factory:owner/name/args	-	-
@@ -25,7 +23,6 @@ Arcbound Stinger	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Stinger	TriggerManager	Factory:owner/name/args	-	-
 Arcbound Worker	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Worker	TriggerManager	Factory:owner/name/args	-	-
-Architects of Will	TriggerManager	Factory:owner/name/args	-	-
 Archon of Cruelty	TriggerManager	Factory:owner/name/args	GrixisReanimator	-
 Artist's Talent	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Ashiok, Dream Render	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -227,7 +224,6 @@ Haywire Mite	TriggerManager	Factory:owner/name/args	-	-
 Heaped Harvest	TriggerManager	Factory:owner/name/args	-	-
 Helga, Skittish Seer	TriggerManager	Factory:owner/name/args	-	-
 Heliod's Pilgrim	TriggerManager	Factory:owner/name/args	-	-
-Hellrider	TriggerManager	Factory:owner/name/args	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
@@ -323,8 +319,6 @@ Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
-Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
-Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
 Mistbind Clique	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	ZoneService	Factory:owner/name/args	-	-
@@ -457,7 +451,6 @@ Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
 Screaming Nemesis	TriggerManager	Factory:owner/name/args	-	-
-Sea Gate Oracle	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	Stack	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	TriggerManager	Factory:owner/name/args	-	-
 Seasoned Pyromancer	TriggerManager	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
@@ -525,7 +518,6 @@ Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Suncleanser	ReplacementBus	Factory:owner/name/args	-	-
 Suncleanser	TriggerManager	Factory:owner/name/args	-	-

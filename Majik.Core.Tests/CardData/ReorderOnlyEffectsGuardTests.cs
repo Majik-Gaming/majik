@@ -21,8 +21,8 @@ public sealed class ReorderOnlyEffectsGuardTests
 {
     private static readonly Regex Reorder = new("then put them back in any order|put them back in any order, then", RegexOptions.IgnoreCase);
 
-    // The legacy factories still use the shared order question. Generated spells say so in their effect data.
-    private static readonly string[] Legacy = ["Architects of Will", "Halimar Depths", "Sensei's Divining Top"];
+    // The legacy factories still use the shared order question. Generated cards say so in their effect data.
+    private static readonly string[] Legacy = ["Sensei's Divining Top"];
 
     [Fact]
     public void EveryImplementedReorderOnlyCard_UsesTheSharedQuestion()
@@ -36,14 +36,22 @@ public sealed class ReorderOnlyEffectsGuardTests
 
         names.Where(name => NamedCardFactory.DeclaredDefinitionOf(name) is null).Should().Equal(Legacy);
         foreach (var name in names.Except(Legacy))
-            Reorders(NamedCardFactory.RequireDefinition(name)).Should().ContainSingle(name);
+            Reorders(NamedCardFactory.RequireDefinition(name)).Should().HaveCount(
+                Reorder.Matches(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!).Count, name);
     }
 
     private static IEnumerable<EffectDef.ReorderLibraryTop> Reorders(CardDefinition definition)
     {
-        var effect = definition.Faces[0].Spell?.Effect;
-        IEnumerable<EffectDef> steps = effect is EffectDef.Sequence sequence ? sequence.Steps : effect is null ? [] : [effect];
-        return steps.OfType<EffectDef.ReorderLibraryTop>();
+        return definition.Faces.SelectMany(face => face.Abilities.OfType<TriggeredAbilityDef>().Select(frame => frame.Effect)
+            .Concat(face.Abilities.OfType<ActivatedAbilityDef>().Select(frame => frame.Effect))
+            .Concat(face.Spell is { } spell ? [spell.Effect] : [])).SelectMany(Steps)
+            .OfType<EffectDef.ReorderLibraryTop>().Where(look => look is { LeaveOrder: false, Pick: null });
+
+        static IEnumerable<EffectDef> Steps(EffectDef effect) => effect switch
+        {
+            EffectDef.Sequence sequence => sequence.Steps,
+            _ => [effect],
+        };
     }
 
     [Fact]
@@ -94,7 +102,7 @@ public sealed class ReorderOnlyEffectsGuardTests
         Enum.GetNames(decision).Should().Contain("ReorderLibrary");
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Decisions", "EffectQuestions.cs"));
         var body = source[source.IndexOf("ReorderTopAsync(", StringComparison.Ordinal)..];
-        body = body[..body.IndexOf("return order;", StringComparison.Ordinal)];
+        body = body[..body.IndexOf("return order ?? [];", StringComparison.Ordinal)];
         body.Should().Contain("ChooseOrder<ICard>").And.NotContain("Separate(").And.NotContain("DecisionReason.Scry");
     }
 

@@ -27,12 +27,16 @@ internal static partial class TapWords
         // A writer is asked about any ability, so a target with no words here is no error.
         spec is { Max: <= 7, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
             Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
-        && Objects().IsMatch(TargetPhraseFamily.Print(spec));
+        && Objects().IsMatch(TargetPhraseFamily.Print(spec))
+        || spec == TargetSpec.CreatureDefendingPlayerControls;
 
     internal static Affected.Target? Read(Phrase phrase, string verb, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
-        if (!text.StartsWith(verb, StringComparison.Ordinal) || !Objects().IsMatch(text[verb.Length..])) return null;
+        if (!text.StartsWith(verb, StringComparison.Ordinal)) return null;
+        if (verb == "tap " && text.AsSpan(verb.Length).SequenceEqual(TargetSpec.CreatureDefendingPlayerControls.Description))
+            return new Affected.Target(grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls));
+        if (!Objects().IsMatch(text[verb.Length..])) return null;
         return RemovalPhrase.Read(phrase, text[verb.Length..], grammar);
     }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revenge of Ravens	hash	621269d5eb144b38	
+Revenge of Ravens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Revenge of Ravens	1	ObjectAttackInAGameTests.LifeLossFindsTheAttackerControllerAndEachPrintedSide, family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ that creature's controller loses 1 life and you gain 1 life.)	Whenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life and you gain 1 life.

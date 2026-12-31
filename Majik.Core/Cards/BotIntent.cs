@@ -147,6 +147,9 @@ public enum BotIntent : ulong
 
     /// <summary>Choose permanents to sacrifice until their combined power pays the price (CR 118.3).</summary>
     SacrificeForTotalPower = 1UL << 37,
+
+    /// <summary>The offered optional action is worth zero to its controller. Bots decline it.</summary>
+    NoBenefit = 1UL << 38,
 }
 
 public static class BotIntentExtensions

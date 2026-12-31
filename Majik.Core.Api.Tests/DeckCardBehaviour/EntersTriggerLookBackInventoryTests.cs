@@ -15,6 +15,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -164,7 +165,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof, Permanent? auraHost)
+        bool tapsOwnLands, bool trackHexproof, Permanent? auraHost, int privateLooks)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -202,7 +203,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             return $"life {p.LifeTotal}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
         }
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -226,6 +227,15 @@ public sealed class EntersTriggerLookBackInventoryTests
         var triggers = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().ToArray() ?? [];
         var targetsOutsideHost = triggers.Any(frame => frame.When is TriggerDef.EntersSelf
             && frame.Targets.Any(target => target.Description.Contains(" other than enchanted creature", StringComparison.Ordinal)));
+        var entryEffects = triggers
+            .Where(frame => frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrAttacksSelf or TriggerDef.EntersOrDiesSelf)
+            .Select(frame => frame.Effect).ToArray();
+        var bolster = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Bolster });
+        var endure = entryEffects.Any(effect => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Endure });
+        var blightUnlessPaid = entryEffects.Any(effect => effect is EffectDef.MayPay
+            { Otherwise: EffectDef.KeywordAction { Action: KeywordActionKind.Blight } });
+        var needsCounterRecipient = bolster || blightUnlessPaid || entryEffects.Any(effect => effect is
+            EffectDef.MayPay { Price: CostDef.PutCounters { Blights: true } });
         var pumpsAndGrants = triggers.Any(frame => frame is
         {
             When: TriggerDef.EntersSelf,
@@ -282,6 +292,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var needsAnotherCreature = needsExtraTarget || attachesOnEntry || targetsOutsideHost;
         string[] board = needsAnotherCreature || pumpsSubtypeGroup
             ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        if (needsCounterRecipient) board = [.. board, "Llanowar Elves"];
         if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 702.73a, 113.7a. Both sides keep a creature of the named subtype after the source leaves.
@@ -349,6 +360,11 @@ public sealed class EntersTriggerLookBackInventoryTests
                 },
             } && card.Name == name);
         t.KeepOpeningHands = witness is not null;
+        // CR 701.39, 701.63, 701.68. Compare the same recipient in both games.
+        // Enduring for a Spirit also leaves an observable result after the source has left.
+        if (needsCounterRecipient)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Llanowar Elves").InstanceId);
+        if (endure || blightUnlessPaid) t.YesNoAnswer = false;
         // CR 701.34a and 608.2c. Seed a recipient so the snapshot records proliferate in both
         // games, including when it follows another instruction of the same ability.
         if (triggers.Any(frame => frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrDiesSelf
@@ -392,11 +408,20 @@ public sealed class EntersTriggerLookBackInventoryTests
         var newlyExiled = false;
         var attached = false;
         var exileBefore = new HashSet<Guid>();
+        var privateLooks = 0;
+        if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.ReorderLibraryTop }))
+            t.Facade.EventBus.Subscribe<CardRevealedEvent>(look =>
+            {
+                if (look.From == ZoneType.Library && look.Viewers?.Contains(t.Alice) == true
+                    && t.Facade.LiveStack.CurrentlyResolving is TriggeredAbility { Source: var source }
+                    && ReferenceEquals(source, card))
+                    privateLooks++;
+            });
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost, privateLooks);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -444,7 +469,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost, privateLooks);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },

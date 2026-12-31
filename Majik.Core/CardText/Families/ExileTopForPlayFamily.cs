@@ -19,8 +19,8 @@ public sealed class ExileTopForPlayFamily : INodeFamily<EffectDef.ExileTopForPla
         Form = ProofForm.PerCardGames,
     };
 
-    public EffectDef.ExileTopForPlay? Read(Phrase phrase, IGrammar grammar) => ExileTopForPlayPhrase.Read(phrase.Text);
+    public EffectDef.ExileTopForPlay? Read(Phrase phrase, IGrammar grammar) => ExileTopPlayRow.Read(phrase.Text);
 
-    public string Render(EffectDef.ExileTopForPlay node, IRenderer renderer) => ExileTopForPlayPhrase.Print(node)
+    public string Render(EffectDef.ExileTopForPlay node, IRenderer renderer) => ExileTopPlayRow.Print(node)
         ?? throw new InvalidOperationException($"{Id} does not write {node}.");
 }

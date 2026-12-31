@@ -626,13 +626,13 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
         game.Bob.Zones.Hand.GetCards().Should().BeEmpty("neither the card nor a draw of the copy is there");
     }
 
-    private static Card XSpell(TestGame game)
+    private static Card XSpell(TestGame game, int library = 10)
     {
         var definition = CardDefinition.Sorcery("Harmonize X proof", "{X}{R}{R}")
             .WithAbility(new HarmonizeDef("{X}{R}{R}"))
             .Spell(static _ => { }, new EffectDef.ExileTopForPlay(QuantityDef.AnnouncedX) { Expiry = ExilePlayExpiry.EndOfYourNextTurn })
             .Build();
-        for (var i = 0; i < 10; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        for (var i = 0; i < library; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
         return (Card)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Graveyard);
     }
 
@@ -675,7 +675,8 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
     public async Task ABotTapsForX_AndChoosesTheXItsCreaturePaysFor(bool client)
     {
         using var game = new TestGame();
-        var card = XSpell(game);
+        const int library = 12;
+        var card = XSpell(game, library);
         var wurm = Creature(game, "Craw Wurm");
         for (var i = 0; i < 3; i++) game.Place(game.Alice, "Mountain");
         game.SetAgent(game.Alice, client
@@ -686,7 +687,7 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
         await game.ResolveAsync();
 
         wurm.IsTapped.Should().BeTrue();
-        (10 - game.Alice.Zones.Library.GetCards().Count()).Should().Be(7, "{7}{R}{R} less 6 is three mana");
+        (library - game.Alice.Zones.Library.GetCards().Count()).Should().Be(7, "{7}{R}{R} less 6 is three mana");
     }
 
     /// <summary>One bounded payment search for each creature, never one for sets of them, on boards where nothing

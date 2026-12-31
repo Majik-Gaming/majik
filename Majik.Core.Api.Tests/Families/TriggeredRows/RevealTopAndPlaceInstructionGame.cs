@@ -26,7 +26,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words => [Lands, Artifacts, Permanents, Defenders];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words == Defenders && at is not (SelfAttackEventGame or AttachedAttackEventGame)
+        words == Defenders && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
             ? "CR 508.5: the event has no defending player."
             : words is Lands or Permanents && at is not (SelfAttackEventGame or SelfEntryEventGame or SelfDeathEventGame)
                 ? "CR 603.2: a card put onto the battlefield could cause the event again."
