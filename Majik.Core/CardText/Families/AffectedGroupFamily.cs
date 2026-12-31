@@ -499,8 +499,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
             _ => null,
         };
         modifier ??= words[i] == "artifact" && (i + 1 == words.Length
-            || words[i + 1] is "and" or "you" or "your" or "with" or "named"
-            || counted && words[i + 1] is ("token" or "tokens"))
+            || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
         if (i >= words.Length) return null;

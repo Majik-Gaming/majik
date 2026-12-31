@@ -46,9 +46,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                 ConditionDef.SourceTapState(var source, _) => Host(source.PrintedReference),
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
                 _ when ReturnFromGraveyardRow.ReadsCastX(frame) => HostWithCastX(Host(SelfOfFrame(frame))),
-                _ when frame.Effect is EffectDef.PutCounters { IsSupport: true }
-                    && frame.Targets is [{ } support] && SupportCounters.IsAnnouncedTarget(support) =>
-                    HostWithCastX(Host(SelfOfFrame(frame))),
                 _ => ControlledCreatureGroupCountersRow.HostFor(printed, SelfOfFrame(frame)),
             };
             return FrameOf(printed, host) == frame;

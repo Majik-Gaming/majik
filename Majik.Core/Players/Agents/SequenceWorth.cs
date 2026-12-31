@@ -97,10 +97,19 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         var projection = new SequenceWorth(game, source, null, givesUp);
         foreach (var step in joined.Steps)
             if (JoinedTargets.Slot(step) is null) projection.Project(step, null);
-        return projection._failed || projection._life <= 0
-            || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
-            ? int.MinValue : projection._worth + projection.LifeWorth();
+        return projection.UntargetedWorth(game);
     }
+
+    internal static int Untargeted(EffectDef step, GameContext game, ICard source)
+    {
+        if (!Supports(step) || Targets(step)) return 0;
+        var projection = new SequenceWorth(game, source, null, null);
+        projection.Project(step, null);
+        return projection.UntargetedWorth(game);
+    }
+
+    private int UntargetedWorth(GameContext game) => _failed || _life <= 0
+        || _library == 0 && _library < game.Self.Zones.Library.Count ? int.MinValue : _worth + LifeWorth();
 
     private void Project(EffectDef step, object? selected)
     {

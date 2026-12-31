@@ -310,8 +310,6 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
-        if (AttackingSubtypeBolsterGame.Read(TriggeredLineProof.Line(printed)) is { } bolster)
-            return AttackingSubtypeBolsterGame.PlayReading(game, bolster, frame, doubled, sourceLeaves);
         if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)

@@ -1,6 +1,7 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Primitives;
@@ -43,7 +44,7 @@ public static class PaymentOfferPolicy
         var life = offer.OtherCosts.OfType<Majik.Core.Costs.PayLifeCost>().Sum(c => c.Amount);
         var nonLife = offer.OtherCosts.Any(c => c is not Majik.Core.Costs.PayLifeCost);
         // Other parts the bot is willing to pay outside a lost game.
-        var hasOther = nonLife || (life > 0 && offer.Payer.LifeTotal - life < 10);
+        var hasOther = nonLife || (life > 0 && LowAfterLoss(offer.Payer, life));
         // The non-mana part is only discards (Solitary Confinement, Painful Quandary).
         var discards = offer.OtherCosts.Count(c => c is Majik.Core.Costs.IChooseCardToDiscardCost);
         var onlyDiscards = discards > 0 && discards == offer.OtherCosts.Count;
@@ -70,24 +71,27 @@ public static class PaymentOfferPolicy
 
             case UnpaidConsequence.BlightCreature:
                 return !hasOther && offer.AtStake is int blight
-                    && CheapestBlight(offer.Payer, blight, cost: false, fallback: 0) > mana + 1
-                    && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
+                    && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana, protectCheaperSpells: true)
+                    && CheapestBlight(offer.Payer, blight, cost: false, fallback: 0) > 0;
 
             case UnpaidConsequence.LoseLife:
                 if (offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } blightPrice]
                     && offer.AtStake is int avoided)
                     return CheapestBlight(offer.Payer, blightPrice.Count, cost: true, fallback: double.PositiveInfinity)
-                        <= (offer.Payer.LifeTotal - avoided < 10 ? avoided * 2.0 : avoided);
+                        <= (LowAfterLoss(offer.Payer, avoided) ? avoided * 2.0 : avoided);
                 // Life against hand: never more life than the loss it avoids;
                 // a discard while the hand can spare a card, or when the loss
                 // would take the bot below 10 life.
                 if (offer.AtStake is not int lost || (life > 0 && life >= lost) || mana > 2) return false;
-                if (offer.Payer.LifeTotal - lost < 10) return true;
+                if (LowAfterLoss(offer.Payer, lost)) return true;
                 if (onlyDiscards) return hand > discards && lost >= 3;
                 return !nonLife && lost >= 4;
 
             case UnpaidConsequence.ForgoBenefit:
             default:
+                if (mana == 0 && offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } offeredBlight])
+                    return BlightReward(offer) > CheapestBlight(offer.Payer, offeredBlight.Count, cost: true,
+                        fallback: double.PositiveInfinity);
                 // An optional behold keeps the object but may disclose a hand card.
                 // Ask for a benefit the bot understands.
                 if (hasOther && (mana != 0 || offer.OtherCosts switch
@@ -98,9 +102,6 @@ public static class PaymentOfferPolicy
                         || effect.Then is not { } benefit || !SacrificeGain.WorthOfferedPrice(effect.Price, benefit, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
-                    [MinusCounterOnCreatureAdditionalCost { Blights: true } offeredBlight] =>
-                        CheapestBlight(offer.Payer, offeredBlight.Count, cost: true, fallback: double.PositiveInfinity)
-                        > BlightReward(offer),
                     _ => true,
                 })) return false;
                 return offer.Intent.HasAny(BotIntent.Burn | BotIntent.Buff | BotIntent.Reanimate
@@ -114,13 +115,11 @@ public static class PaymentOfferPolicy
         Keywords.CounterActions.BlightCandidates(payer, count, cost)
             .Select(creature => BotPolicies.CounterActionPolicy.BlightLoss(creature, count)).DefaultIfEmpty(fallback).Min();
 
-    private static int BlightReward(PaymentOffer offer)
-    {
-        if (offer.Intent.HasAny(BotIntent.Token)) return 4;
-        if (offer.Intent.HasAny(BotIntent.Draw | BotIntent.Removal)) return 4;
-        if (offer.Intent.HasAny(BotIntent.CardAdvantage)) return 3;
-        return 2;
-    }
+    private static bool LowAfterLoss(Player payer, int lost) => payer.LifeTotal - lost < 10;
+
+    private static int BlightReward(PaymentOffer offer) =>
+        offer.ConditionalEffect is { Effect.Then: { } benefit, Probe: { Game: { } game, Source: var source } }
+            ? InstructionWorth.UntargetedValue(benefit, game.AsSeenBy(offer.Payer), source) : 0;
 
     // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
     // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).

@@ -12,8 +12,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
 {
-    private sealed record Scene(IReadOnlyList<KeywordActionEvent> Events, Player You);
-    private sealed record Moment(int EventCount, int Tapped);
+    private sealed record Scene(IReadOnlyList<KeywordActionEvent> Events, Player You, Func<Permanent?> Source);
+    private sealed record Moment(int EventCount, int Tapped, bool SourcePresent, int EndureOffers, HashSet<Permanent> Spirits);
     private readonly ConditionalWeakTable<TestGame, Scene> _scenes = [];
     private readonly ConditionalWeakTable<Snapshot, Moment> _moments = [];
     private readonly ConditionalWeakTable<Permanent, KeywordActionEvent> _affected = [];
@@ -54,8 +54,8 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             game.Place(you, "Hill Giant");
             for (var i = 0; i < 4; i++) game.Place(you, "Forest", ZoneType.Library);
         }
-        if (words.OwnWords is Counters or Lose) game.Script(you).OtherOptionalAnswer = () => true;
-        _scenes.AddOrUpdate(game, new(game.Record<KeywordActionEvent>(), you));
+        if (words.OwnWords is Counters or Lose) EndureKeywordGame.Answer(game, you, counters: true);
+        _scenes.AddOrUpdate(game, new(game.Record<KeywordActionEvent>(), you, source));
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) => _affected.TryGetValue(permanent, out _);
@@ -65,7 +65,9 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
         if (!_scenes.TryGetValue(game, out var scene)) return;
         var tapped = scene.You.Zones.Battlefield.CardsView.OfType<Permanent>()
             .Count(card => card.IsPresentOnBattlefield && card.IsEffectivelyCreature() && card.IsTapped);
-        _moments.Add(seats, new(scene.Events.Count, tapped));
+        var offers = game.Script(scene.You).YesNoAsked.Count(question => question.Contains("white Spirit", StringComparison.Ordinal));
+        _moments.Add(seats, new(scene.Events.Count, tapped, scene.Source()?.IsPresentOnBattlefield == true, offers,
+            EndureKeywordGame.Spirits(scene.You).ToHashSet()));
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
@@ -79,6 +81,15 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
         var amount = text == Tapped ? before.Tapped : text == Counters ? 3 : 1;
         Assert.True(amount > 0);
         var received = scene.Events.Skip(before.EventCount).Take(after.EventCount - before.EventCount).ToArray();
+        if (expectedAction == "endure")
+        {
+            // CR 608.2h, 701.63a: the last controller makes the Spirit when the source has left.
+            var spirits = text == Lose && !before.SourcePresent ? firings : 0;
+            Assert.Equal(spirits, received.Count(acted => acted.Objects.Count == 0));
+            if (spirits > 0) Assert.Equal(before.EndureOffers, after.EndureOffers);
+            EndureKeywordGame.Spirit(amount).Compare(you, after.Spirits.Except(before.Spirits),
+                spirits * (words.Doubler == you ? 2 : 1));
+        }
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < game.Players.Count; seat++)
         {
@@ -90,6 +101,7 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             {
                 Assert.Equal(expectedAction, acted.Action);
                 Assert.Equal(amount, acted.Amount);
+                if (acted.Objects.Count == 0 && expectedAction == "endure") continue;
                 var recipient = Assert.IsAssignableFrom<Permanent>(Assert.Single(acted.Objects));
                 _affected.AddOrUpdate(recipient, acted);
             }

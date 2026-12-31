@@ -204,9 +204,12 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
     public IReadOnlyList<ICard>? ChosenCards { get; private set; }
     public void ChooseCards(IReadOnlyList<ICard>? chosen) => ChosenCards = chosen;
 
-    public IReadOnlyList<ICard> EligibleCards(Player player) =>
-        [.. Keywords.CounterActions.BlightCandidates(player, Count, cost: true)
-            .OrderBy(creature => Players.Agents.BotPolicies.CounterActionPolicy.BlightLoss(creature, Count))];
+    public IReadOnlyList<ICard> EligibleCards(Player player)
+    {
+        var creatures = Keywords.CounterActions.BlightCandidates(player, Count, cost: true);
+        return Blights ? [.. creatures.OrderBy(creature => Players.Agents.BotPolicies.CounterActionPolicy.BlightLoss(creature, Count))]
+            : Players.Agents.SacrificeTradePolicy.LeastValuableFirst(creatures);
+    }
 
     public bool CanPay(Player caster) => caster != null && EligibleCards(caster).Count > 0;
 

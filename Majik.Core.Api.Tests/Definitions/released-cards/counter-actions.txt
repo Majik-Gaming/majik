@@ -12,7 +12,6 @@ Dragonscale General
 Dream Seizer
 Dromoka Captain
 Dromoka's Gift
-Dromoka, the Eternal
 Dusyut Earthcarver
 Echoes of the Kin Tree
 Enduring Victory
@@ -32,6 +31,7 @@ Scuzzback Scrounger
 Sinister Gnarlbark
 Sinkhole Surveyor
 Sourbread Auntie
+Sting-Slinger
 Sunbringer's Touch
 The Crowd Goes Wild
 Warden of the Grove

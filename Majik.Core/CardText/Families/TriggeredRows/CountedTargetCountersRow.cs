@@ -23,8 +23,6 @@ internal sealed class CountedTargetCountersRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.PutCounters put && (FixedBound(put, targets)
-            || put is { Count: 1, IsSupport: true } && put.Counter == CounterType.PlusOnePlusOne
-                && OptionalBattlefieldSlot(targets) is { } support && SupportCounters.IsAnnouncedTarget(support)
             || OptionalBattlefieldSlot(targets) is { MaximumQuantity: { } maximum }
             && put is { Count: 1, IsSupport: false } && put.Counter == CounterType.PlusOnePlusOne
             && CountQuantityFamily.IsCounted(maximum));

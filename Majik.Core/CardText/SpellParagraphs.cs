@@ -47,19 +47,6 @@ internal static class SpellParagraphs
             });
 
         var session = Grammar.Engine.Start(face);
-        if (paragraphs is [var support, var takeover]
-            && support.Spell is { Kicked: null, Targets.Count: 1, Effect: EffectDef.PutCounters { IsSupport: true } placement }
-            && takeover.Spell is { Kicked: null, Targets.Count: 1, Effect: EffectDef.Instructions
-                { Steps: [EffectDef.GainControl, EffectDef.Untap, EffectDef.GrantKeywords] } }
-            && families.FirstOrDefault(family => family.Name == takeover.Reading.Family) is ISpellParagraph borrow)
-        {
-            session.UseTargets([.. support.Spell.Targets]);
-            if (borrow.ReadIn(takeover.Reading, face, session) is not { } borrowed) return null;
-            return new SpellDef(new Seq<TargetSpec>(session.Targets), new EffectDef.Instructions(Seq.Of<EffectDef>(placement, borrowed))
-            {
-                Joins = Seq.Of(EffectDef.StepJoin.Paragraph),
-            });
-        }
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;
         var pumpFirst = false;

@@ -18,6 +18,16 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
+        if (FixedKeywordWords.Read(words)?.Game is EndureKeywordGame)
+        {
+            if (at is SelfCyclesEventGame)
+                return "CR 701.63a, 702.29a: the cycled card was never a permanent of this event.";
+            if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame
+                || head is EachStepEventGame.Upkeep or EachStepEventGame.EachPlayersUpkeep
+                    or "At the beginning of your upkeep") return null;
+            if (!at.ItNamesSourceFor(head))
+                return "CR 701.63a: 'it' needs one named permanent or the source of an upkeep ability.";
+        }
         if (!IsControllerOnlyInstruction(words) && (at.Id is ("first-main-phase"
                 or "watched-enters-or-attacks" or "self-attack-with-another-bearer")
             || head == EachStepEventGame.Combat))
@@ -34,6 +44,21 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
             var target = action.Target == "land you control" ? game.Place(you, "Forest") : TriggerEventGame.Creature(game, you);
             game.Script(you).OtherTargets = _ => [target];
         }
+    }
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (FixedKeywordWords.Read(words) is not { Game: EndureKeywordGame } action)
+            return base.WatchFor(at, game, you, source, head, words);
+        var subject = at is SelfMeetsCreatureInCombatEventGame ? SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)
+            : at is WatchedEntryEventGame ? null : source;
+        var controller = subject?.Controller ?? (at is WatchedEntryEventGame && head.Contains("an opponent controls", StringComparison.Ordinal)
+            ? game.Players.Last(seat => seat != you) : you);
+        var counters = at is WatchedEntryEventGame
+            || source.Owner == you && subject is { IsPresentOnBattlefield: true };
+        EndureKeywordGame.Answer(game, controller, counters);
+        return EndureKeywordGame.WatchChoice(game, controller, action.Count, subject, counters);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>

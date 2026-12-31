@@ -61,5 +61,24 @@ public sealed class CounterActionThreeSeatTests
         Assert.Equal(ZoneType.Graveyard, second.Zone);
     }
 
+    [Fact]
+    [ThreeSeatProof("Sting-Slinger", 1, OpponentWordings.EachOpponent)]
+    public async Task PayingForStingSlingerDamagesBothOpponents()
+    {
+        using var game = NewGame();
+        var fodder = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var source = (Permanent)game.Place(game.Alice, "Sting-Slinger");
+        source.ClearSummoningSickness();
+        game.AddMana(game.Alice, "1R");
+        game.Script(game.Alice).QueueChoice(_ => [fodder]);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(
+            source.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>())));
+        Assert.Equal(1, fodder.Counters.Count(CounterType.MinusOneMinusOne));
+        await game.ResolveAsync();
+
+        Assert.Equal((20, 18, 18), (game.Alice.LifeTotal, game.Bob.LifeTotal, game.Carol.LifeTotal));
+    }
+
     private static TestGame NewGame() => new(new TestSeat(), new TestSeat(), new TestSeat());
 }

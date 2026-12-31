@@ -340,49 +340,51 @@ public sealed class CounterActionGames
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task SupportAndBorrowUseSeparateTargetSlotsInPrintedOrder(int seats)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsKeepAOneToughnessCreatureOverATreasure(bool client)
     {
-        const string name = "Press into Service";
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = PrintedGame(name);
-        var spell = game.Place(game.Alice, name, ZoneType.Hand);
-        var yours = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        var borrowed = (Permanent)game.Place(game.Bob, "Hill Giant");
-        var ignored = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-        borrowed.Tap();
-        var countersPlacedBeforeBorrowing = false;
-        game.Services.EventBus.Subscribe<CounterAddedEvent>(placed =>
-        {
-            if (placed.Target == borrowed && placed.CounterType == CounterType.PlusOnePlusOne
-                && borrowed.Controller == game.Bob)
-                countersPlacedBeforeBorrowing = true;
-        });
-        game.AddMana(game.Alice, "4R");
-        game.Script(game.Alice).QueueTargets([yours, borrowed]);
-        game.Script(game.Alice).QueueTargets([borrowed]);
+        using var game = new TestGame();
+        var creature = game.Place(game.Alice, "Llanowar Elves");
+        game.Place(game.Alice, "Scuzzback Scrounger");
+        game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
 
-        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [])));
+        game.SetTurn(game.Alice);
+        await game.BeginStepAsync(Majik.Core.StateMachine.StepStateType.PreCombatMain);
+
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card.Name == "Treasure Token");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsSpendSpareManaInsteadOfBlighting(bool client)
+    {
+        using var game = new TestGame();
+        var creature = (Permanent)game.Place(game.Alice, "Hill Giant");
+        game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+        game.AddMana(game.Alice, "2");
+
+        await game.EnterAsync(game.Alice, "Chaos Spewer");
         await game.ResolveAsync();
 
-        Assert.True(countersPlacedBeforeBorrowing);
-        Assert.Equal(1, yours.Counters.Count(CounterType.PlusOnePlusOne));
-        Assert.Equal(1, borrowed.Counters.Count(CounterType.PlusOnePlusOne));
-        Assert.Equal(0, ignored.Counters.Count(CounterType.PlusOnePlusOne));
-        Assert.Same(game.Alice, borrowed.Controller);
-        Assert.False(borrowed.IsTapped);
-        Assert.True(borrowed.HasEffectiveKeyword("Haste"));
+        Assert.Equal(0, creature.Counters.Count(CounterType.MinusOneMinusOne));
+        Assert.All(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(),
+            permanent => Assert.Equal(0, permanent.Counters.Count(CounterType.MinusOneMinusOne)));
+        Assert.Equal(0, game.Alice.ManaPool.Total);
     }
 
     [Theory]
     [InlineData(2)]
+    [InlineData(3)]
     [InlineData(4)]
     public async Task ActivatedBlightIsPaidBeforeDamageAndCanKillTheChosenCreature(int seats)
     {
         const string name = "Sting-Slinger";
         using var table = TestGame.AtLeastSeats(seats);
-        using var game = PrintedGame(name);
+        using var game = new TestGame();
+        Assert.Equal(seats, game.Players.Count);
         var source = (Permanent)game.Place(game.Alice, name);
         source.ClearSummoningSickness();
         var victim = (Permanent)game.Place(game.Alice, "Llanowar Elves");

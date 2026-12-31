@@ -162,6 +162,7 @@ public sealed class ResolutionPaymentReachGuardTests
         // May-pay triggers.
         s["Lightning Rift"] = () => AliceCycles(battlefield: ["Lightning Rift"]);
         s["Bloodthirsty Adversary"] = () => AliceCasts("Bloodthirsty Adversary", battlefield: ["Mountain", "Mountain", "Mountain"]);
+        s["Chaos Spewer"] = () => ChaosSpewerPayment(pay: true);
         s["Dance of the Dead"] = () => AliceCasts("Dance of the Dead", graveyard: ["Grizzly Bears"], maxTurns: 3,
             target: t => t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
         s["Eldrazi Obligator"] = () => AliceCasts("Eldrazi Obligator", bob: new Seat(Battlefield: ["Grizzly Bears"]));
@@ -301,6 +302,28 @@ public sealed class ResolutionPaymentReachGuardTests
     // ------------------------------------------------------------------
     // Scenario shapes
     // ------------------------------------------------------------------
+    [Fact]
+    public async Task ChaosSpewerDeclinesAndBlights() => await ChaosSpewerPayment(pay: false);
+
+    private static async Task<(LiveTable, Func<PromptDto, bool>?)> ChaosSpewerPayment(bool pay)
+    {
+        const string name = "Chaos Spewer";
+        var (table, _) = await Play(new Seat(Hand: [name],
+                Battlefield: ["Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Hill Giant"]), new Seat(),
+            t => t.InMain(() => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, name))),
+            setup: t =>
+            {
+                t.YesNoAnswer = pay;
+                t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Hill Giant").InstanceId);
+            });
+        bool Offer(PromptDto prompt) => prompt.YesNoView?.Question == "Chaos Spewer: pay {2} or blight 2?";
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Where(Offer).Should().ContainSingle();
+        var creatures = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
+        creatures.Sum(card => card.Counters.Count(Majik.Core.Counters.CounterType.MinusOneMinusOne)).Should().Be(pay ? 0 : 2);
+        creatures.OfType<Land>().Count(land => land.IsTapped).Should().Be(pay ? 5 : 3);
+        return (table, Offer);
+    }
 
     private static async Task<(LiveTable, Func<PromptDto, bool>?)> ManaVaultPayment()
     {

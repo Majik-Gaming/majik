@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -13,12 +14,12 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Checks both what paying for a counter action costs and what the conditional instruction changes.</summary>
 internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
 {
-    private readonly ConditionalWeakTable<TestGame, IReadOnlyList<KeywordActionEvent>> _events = [];
-    private readonly ConditionalWeakTable<Snapshot, EventCount> _positions = [];
+    private readonly ConditionalWeakTable<TestGame, Events> _events = [];
+    private readonly ConditionalWeakTable<Snapshot, Moment> _positions = [];
     private readonly ConditionalWeakTable<Permanent, KeywordActionEvent> _affected = [];
-    private sealed record EventCount(int Value);
+    private sealed record Events(IReadOnlyList<KeywordActionEvent> Actions, IReadOnlyList<CounterAddedEvent> Counters);
+    private sealed record Moment(int Actions, int Counters, HashSet<Permanent> Tokens);
 
-    private const string Goblins = "create two 1/1 black and red Goblin creature tokens";
     private const string Treasure = "create a Treasure token";
     private const string Draw = "you draw a card and lose 1 life";
     private const string Discard = "each opponent discards a card";
@@ -39,7 +40,8 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
         var reward = reading.Groups["reward"].Value;
         var positive = reading.Groups["condition"].Value == "do";
         var matched = price.StartsWith("blight ", StringComparison.Ordinal)
-            ? positive && reward is Goblins or Treasure or Draw or Discard || !positive && reward == Lose
+            ? positive && (reward is Draw or Discard || TriggeredCreatureToken.Read(reward) is not null
+                || PredefinedTokenWords.Read(reward) is not null) || !positive && reward == Lose
             : positive && FixedKeywordWords.Read(reward)?.Game is EndureKeywordGame
                 || !positive && FixedKeywordWords.Read(reward)?.Game is BlightKeywordGame;
         return matched ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect } : null;
@@ -65,15 +67,19 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
             prompt.Contains("white Spirit", StringComparison.Ordinal) ? true
             : prompt.Contains("blight ", StringComparison.OrdinalIgnoreCase) || prompt.Contains("endure", StringComparison.OrdinalIgnoreCase)
                 ? reading.Groups["condition"].Value == "do" : other?.Invoke(prompt);
-        if (FixedKeywordWords.Read(reward)?.Game is EndureKeywordGame) script.OtherOptionalAnswer = () => true;
-        _events.AddOrUpdate(game, game.Record<KeywordActionEvent>());
+        if (FixedKeywordWords.Read(reward)?.Game is EndureKeywordGame) EndureKeywordGame.Answer(game, you, counters: true);
+        _events.AddOrUpdate(game, new(game.Record<KeywordActionEvent>(), game.Record<CounterAddedEvent>()));
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) => _affected.TryGetValue(permanent, out _)
         || permanent.Name == "Plains";
 
-    internal override void Observe(TestGame game, Snapshot seats) =>
-        _positions.Add(seats, new(_events.TryGetValue(game, out var events) ? events.Count : 0));
+    internal override void Observe(TestGame game, Snapshot seats)
+    {
+        Assert.True(_events.TryGetValue(game, out var events));
+        _positions.Add(seats, new(events.Actions.Count, events.Counters.Count,
+            game.Players.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken).ToHashSet()));
+    }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
@@ -85,9 +91,18 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
         var blightPrice = price.StartsWith("blight ", StringComparison.Ordinal);
         var expectedAction = blightPrice ? "blight" : action!.Game.Id;
         var count = blightPrice ? int.Parse(price.AsSpan("blight ".Length), CultureInfo.InvariantCulture) : action!.Count;
-        var start = _positions.GetValue(was, _ => new(0)).Value;
-        var end = _positions.GetValue(now, _ => new(0)).Value;
-        var events = _events.GetValue(game, _ => []).Skip(start).Take(end - start).ToArray();
+        Assert.True(_positions.TryGetValue(was, out var before));
+        Assert.True(_positions.TryGetValue(now, out var after));
+        Assert.True(_events.TryGetValue(game, out var recorded));
+        var events = recorded.Actions.Skip(before.Actions).Take(after.Actions - before.Actions).ToArray();
+        if (blightPrice)
+        {
+            // CR 118.12: Doubling Season doubles the reward. The counters pay the printed cost.
+            var paid = recorded.Counters.Skip(before.Counters).Take(after.Counters - before.Counters)
+                .Where(placement => placement.CounterType == CounterType.MinusOneMinusOne).ToArray();
+            Assert.Equal(reward == Lose ? 0 : firings, paid.Length);
+            Assert.All(paid, placement => Assert.Equal(count, placement.Amount));
+        }
         Assert.Equal(reward == Lose ? 0 : firings, events.Length);
         foreach (var acted in events)
         {
@@ -105,12 +120,22 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
                 now[seat].Life);
             Assert.Equal(was[seat].Hand.Count + (seat == mine ? (reward == Draw ? firings : 0)
                 : reward == Discard ? -firings : 0), now[seat].Hand.Count);
-            if (seat == mine && reward is Goblins or Treasure)
+        }
+
+        var made = after.Tokens.Except(before.Tokens).ToArray();
+        var rewardFirings = firings * (words.Doubler == you ? 2 : 1);
+        if (TriggeredCreatureToken.Read(reward) is { } creature)
+            creature.Compare(you, made, rewardFirings * creature.Count);
+        else if (PredefinedTokenWords.Read(reward) is { } predefined)
+        {
+            Assert.Equal(rewardFirings * predefined.Count, made.Length);
+            Assert.All(made, token =>
             {
-                var token = reward == Goblins ? "Goblin Token" : "Treasure Token";
-                Assert.Equal(was[seat].Battlefield.Count(card => card == token) + firings * (reward == Goblins ? 2 : 1),
-                    now[seat].Battlefield.Count(card => card == token));
-            }
+                Assert.Equal(predefined.Name, token.Name);
+                Assert.Same(you, token.Owner);
+                Assert.Same(you, token.Controller);
+                Assert.Equal(predefined.Tapped, token.IsTapped);
+            });
         }
     }
 }

@@ -19,7 +19,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend) (?<n>[0-9]+)")]
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend|Bolster) (?<n>[0-9]+)")]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
@@ -123,6 +123,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var (costs, effect) = (line[..colon], line[colon..]);
         var restriction = effect.IndexOf(" Activate only ", StringComparison.Ordinal);
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
+        if (Regex.IsMatch(costs, @"Blight [0-9]+"))
+            yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
         if (partition != CounterInstructionRow.Partition)
