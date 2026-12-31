@@ -69,6 +69,8 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 
+    internal virtual int ForLifeChange(LibraryTakeProbe probe) => Printed ?? Evaluate(probe.Context());
+
     /// <summary>CR 614.12. Read this number from the position before the entry move commits.</summary>
     internal virtual int OnEntry(Effects.ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
         OnSource(source, you);

@@ -93,7 +93,11 @@ public abstract partial record EffectDef
                 || !StillOnTop())) return false;
 
             using var looking = LookFirst ? RevealAndChoose.ShowLibraryCards(player, [top], reason, reveals: false) : null;
-            if (LookFirst) LookAt.Publish(ResolvingGame.EventBus(rc, null), player, player, ZoneType.Library, [top], reason);
+            if (LookFirst)
+            {
+                if (MayLook) HiddenZoneReveals.RememberLibraryOrder([top], player);
+                LookAt.Publish(ResolvingGame.EventBus(rc, null), player, player, ZoneType.Library, [top], reason);
+            }
             if (MayLook && (!StillOnTop() || !Matches(top, context.Scope) || SharesCreatureType && !SharesWith(top, context)))
                 return false;
 

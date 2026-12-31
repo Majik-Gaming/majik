@@ -44,7 +44,7 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
     {
         if (reveal.Then is not null)
             return reveal is { Who: Drawers.You, What: CostSpellFilter.Any, Matched: ZoneType.Hand,
-                Otherwise: null, MayPut: false, MaximumManaValue: null } && LifeWords(reveal.Then) is { } life
+                Otherwise: null, MayPut: false, MaximumManaValue: null } && reveal.Then.RevealedLifeWords() is { } life
                 ? PutInHand + life + EqualTo + AmountWords(reveal.ManaValueWording) : null;
         if (reveal.What is CostSpellFilter.Any || reveal.ManaValueWording != EffectDef.TopManaValueWording.Its) return null;
         var kind = CardKindPhrase.Print(reveal.What);
@@ -73,15 +73,6 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
         null => "",
         ZoneType.Hand or ZoneType.Graveyard =>
             $". Otherwise, put {(reveal.Matched == ZoneType.Battlefield ? "that card" : "it")} {Place(reveal.Otherwise.Value)}",
-        _ => null,
-    };
-
-    private static string? LifeWords(EffectDef life) => life switch
-    {
-        EffectDef.LoseLife { Amount: QuantityDef.RevealedTopMaxManaValue, Who: LifeLosers.You } => "You lose life",
-        EffectDef.LoseLife { Amount: QuantityDef.RevealedTopMaxManaValue, Who: LifeLosers.EachOpponent } =>
-            "Each opponent loses life",
-        EffectDef.GainLife { Amount: QuantityDef.RevealedTopMaxManaValue, Who: null } => "You gain life",
         _ => null,
     };
 

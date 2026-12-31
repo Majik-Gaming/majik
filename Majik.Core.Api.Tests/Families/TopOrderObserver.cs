@@ -18,6 +18,7 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
 
     internal static bool Reads(string words) => Opening().IsMatch(words)
         && !TopTakeObserver.Reads(words)
+        && !KinshipEffectGame.Reads(words)
         && !words.Contains(" from among them", StringComparison.OrdinalIgnoreCase)
         && !words.Contains("Exile the rest", StringComparison.Ordinal)
         && (!LookAssignmentsObserver.Reads(words)

@@ -26,6 +26,8 @@ internal readonly record struct RevealedTopCard(
 
 public abstract partial record EffectDef
 {
+    internal virtual string? RenderParleyReward(IRenderer renderer) => null;
+
     /// <summary>CR 101.4, 701.20, 800.4a. Each player still in the game reveals their top card at once.
     /// The following instructions may read the revealed cards as they were in the library (CR 608.2h).</summary>
     public sealed record RevealTopBatch(EffectDef Then) : EffectDef

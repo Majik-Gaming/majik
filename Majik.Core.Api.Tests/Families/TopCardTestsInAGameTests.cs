@@ -1,10 +1,13 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Players.Agents;
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Effects;
@@ -16,6 +19,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Exercises library visibility, replacements, special mana values and both bot policies with the printed cards.")]
 public sealed class TopCardTestsInAGameTests
 {
     [Theory]
@@ -106,6 +110,9 @@ public sealed class TopCardTestsInAGameTests
         Assert.Equal(look ? 1 : 0, script.LibraryPicksSeen.Count);
         Assert.Equal(reveal ? [top] : [], reveals.Where(e => e.Viewers is null).Select(e => e.Card));
         Assert.Equal(ZoneType.Library, top.Zone);
+        Assert.Equal(look, SeatCardView.Of(game.Alice, top).MayKnowFace);
+        if (!reveal)
+            Assert.All(game.Players.Skip(1), player => Assert.False(SeatCardView.Of(player, top).MayKnowFace));
         Assert.All(game.Players.Skip(1), opponent => Assert.Equal(reveal ? 3 : 0, opponent.Zones.Graveyard.Count));
     }
 
@@ -221,6 +228,40 @@ public sealed class TopCardTestsInAGameTests
 
         Assert.Equal(life + (result == "take" ? 0 : 4), you.LifeTotal);
         if (top is not null) Assert.Equal(result == "take" ? ZoneType.Hand : result == "replaced" ? ZoneType.Exile : ZoneType.Library, top.Zone);
+    }
+
+    [Theory]
+    [InlineData("Pulsar Squadron Ace", "Atmospheric Greenhouse", true)]
+    [InlineData("Pulsar Squadron Ace", "Atmospheric Greenhouse", false)]
+    [InlineData("Rosecot Knight", "Pacifism", true)]
+    [InlineData("Rosecot Knight", "Pacifism", false)]
+    [InlineData("Contagious Vorrac", "Island", true)]
+    [InlineData("Contagious Vorrac", "Island", false)]
+    public async Task DecliningALookUsesThePrintedFallbackWithoutAnOrderPrompt(string name, string match, bool take)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var top = game.Place(you, match, ZoneType.Library);
+        var witness = Assert.IsType<Creature>(game.Place(you, "Grizzly Bears"));
+        witness.Counters.Add(CounterType.PlusOnePlusOne);
+        var script = game.Script(you);
+        script.QueueLibraryPick(offered =>
+        {
+            Assert.Same(top, Assert.Single(offered));
+            return take ? top : null;
+        });
+        script.QueueChoice(offered => offered.Where(choice => ReferenceEquals(choice, witness)).ToArray());
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+
+        var source = Assert.IsAssignableFrom<Permanent>(await game.EnterAsync(you, name));
+        await game.ResolveAsync();
+
+        Assert.Equal(take ? ZoneType.Hand : ZoneType.Library, top.Zone);
+        var proliferates = name == "Contagious Vorrac";
+        Assert.Equal(proliferates && !take ? 2 : 1, witness.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(!proliferates && !take ? 1 : 0, source.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.DoesNotContain(decisions.Entries, entry => entry.Decision.Context.Reason == DecisionReason.ReorderLibrary);
     }
 
     [Theory]

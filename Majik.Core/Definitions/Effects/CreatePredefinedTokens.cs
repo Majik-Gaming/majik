@@ -29,6 +29,9 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override string? RenderParleyReward(IRenderer renderer) => Investigate ? "you investigate"
+            : ParleyRow.TokenWords(this with { Count = QuantityDef.Of(1) }, renderer);
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             Creator is null && Count is QuantityDef.Fixed { Value: > 0 } count
                 ? worth.ForController(PredefinedTokensWorth.Of(Token, count.Value, worth.Controller.Zones.Library.Count, givesUp: null)) : 0;

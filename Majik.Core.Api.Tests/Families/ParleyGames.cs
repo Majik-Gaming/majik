@@ -77,6 +77,8 @@ internal sealed class ParleyObservation
     private readonly TestGame _game;
     private readonly IReadOnlyList<Player> _controllers;
     private readonly string? _token;
+    private readonly bool _tapped;
+    private readonly TriggeredCreatureToken? _creature;
     private readonly List<CardRevealedEvent> _reveals;
     private readonly List<CardDrawnEvent> _draws;
     private readonly List<LifeChangedEvent> _life;
@@ -88,6 +90,13 @@ internal sealed class ParleyObservation
         _game = game;
         _controllers = controllers;
         _token = Token(words);
+        _tapped = words.Contains("you create a tapped ", StringComparison.Ordinal);
+        var start = words.IndexOf("you create ", StringComparison.Ordinal);
+        if (start >= 0)
+        {
+            var text = words[(start + "you ".Length)..].Split('.')[0];
+            _creature = TriggeredCreatureToken.Read(text);
+        }
         _reveals = game.Record<CardRevealedEvent>();
         _draws = game.Record<CardDrawnEvent>();
         _life = game.Record<LifeChangedEvent>();
@@ -147,11 +156,21 @@ internal sealed class ParleyObservation
         {
             Assert.Equal(_reveals.Select(reveal => reveal.Card), _draws.TakeLast(times * seats).Select(draw => draw.Card));
             Assert.Equal(times * seats, _tokensAtDraw.Count);
-            foreach (var (seat, count) in expected) Assert.Equal(count, Tokens(seat));
+            foreach (var (seat, count) in expected)
+            {
+                var tokens = TokenPermanents(seat).ToArray();
+                Assert.Equal(count, tokens.Length);
+                var created = tokens.Skip(_previousTokens[seat]).ToArray();
+                Assert.All(created, token => Assert.Equal(_tapped, token.IsTapped));
+                _creature?.Compare(seat, created, count - _previousTokens[seat]);
+            }
         }
     }
 
-    private int Tokens(Player seat) => _token is null ? 0 : seat.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true } && card.Name == _token + " Token");
+    private IEnumerable<Permanent> TokenPermanents(Player seat) => _token is null ? []
+        : seat.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken && card.Name == _token + " Token");
+
+    private int Tokens(Player seat) => TokenPermanents(seat).Count();
     private Player Controller(int batch) => _controllers[Math.Min(batch, _controllers.Count - 1)];
 }
 

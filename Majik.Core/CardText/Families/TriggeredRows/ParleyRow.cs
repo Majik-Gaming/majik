@@ -81,17 +81,11 @@ internal sealed class ParleyRow : TriggerInstructionRow
     {
         if (effect is not EffectDef.RevealTopBatch reveal) return null;
         if (LifeAndTake(reveal)) return LifeAndHand;
-        var payoff = Reward(reveal) switch
-        {
-            EffectDef.CreatePredefinedTokens { Investigate: true } => "you investigate",
-            EffectDef.CreatePredefinedTokens token => TokenWords(token with { Count = QuantityDef.Of(1) }, renderer),
-            EffectDef.CreateCreatureTokens token => TokenWords(token with { Count = QuantityDef.Of(1) }, renderer),
-            _ => null,
-        };
+        var payoff = Reward(reveal)?.RenderParleyReward(renderer);
         var prefix = reveal.ParleySpell ? Label + EffectDef.RevealTopBatch.Words : SliceInfo.Lower(EffectDef.RevealTopBatch.Words);
         return payoff is null ? null : prefix + Count + payoff + Draw;
     }
 
-    private static string? TokenWords(EffectDef one, IRenderer renderer) =>
+    internal static string? TokenWords(EffectDef one, IRenderer renderer) =>
         renderer.Render(NodeKind.Effect, one) is { } words ? "you " + SliceInfo.Lower(words) : null;
 }

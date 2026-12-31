@@ -49,6 +49,8 @@ public abstract partial record QuantityDef
     /// (CR 107.2, 202.3, 608.2h).</summary>
     public sealed record RevealedTopMaxManaValue(bool ForController = false) : QuantityDef
     {
+        internal override int ForLifeChange(LibraryTakeProbe probe) => probe.RevealedManaValue ?? base.ForLifeChange(probe);
+
         internal override int Evaluate(EffectContext context)
         {
             var maximum = 0;

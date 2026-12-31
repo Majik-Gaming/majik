@@ -34,6 +34,13 @@ public abstract partial record EffectDef
     {
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
+        internal override string? RevealedLifeWords() => Amount is QuantityDef.RevealedTopMaxManaValue ? Who switch
+        {
+            LifeLosers.You => "You lose life",
+            LifeLosers.EachOpponent => "Each opponent loses life",
+            _ => null,
+        } : null;
+
         internal override EffectDef? AboutTargetPlayer(int slot) =>
             Who == LifeLosers.Target ? new LoseLife(LifeLosers.Target, Amount, slot) : null;
 

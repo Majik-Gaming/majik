@@ -100,7 +100,7 @@ internal sealed partial class TopTakeObserver
         var otherKind = Kinds(match).All(word => word is "artifact" or "legendary artifact" or "colorless"
             or "Equipment" or "Spacecraft" or "Vehicle")
             ? "instant" : "artifact";
-        if (kind.Value == "snow" && count == 1)
+        if (count == 1 && line.Contains("that card is snow", StringComparison.Ordinal))
         {
             yield return line.Replace("that card is snow", "it's an artifact card", StringComparison.Ordinal);
             yield break;
@@ -179,7 +179,12 @@ internal sealed partial class TopTakeObserver
     {
         if (_public) _game.Script(_you).QueueFromRevealed((_, offered) => Answer(offered));
         else _game.Script(_you).QueueLibraryPick(Answer);
-        if (_chosenOrder) _game.Script(_you).QueueChoice(cards => cards.Reverse().ToArray());
+        // A changed reading may ask for a bottom order where the printed one is random.
+        // Give either question a legal answer and let Check enforce which questions were asked.
+        if (_prefix.Length > 1)
+            _game.Script(_you).QueueChoice(offered => offered.All(item => item is ICard)
+                ? offered.Reverse().ToArray()
+                : offered.Where(item => ReferenceEquals(item, _you)).ToArray());
         if (_decline && _singleRest.StartsWith("you may ", StringComparison.Ordinal))
             _game.Script(_you).QueueYesNo(true);
 

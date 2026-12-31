@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -59,66 +61,109 @@ internal sealed class KinshipEffectGame : TriggeredEffectGame
     internal override string Id => "kinship";
     internal override (string Trigger, string Effect) Example => ("At the beginning of your upkeep", KinshipInstructionGame.Example);
 
-    internal override TriggeredWords? Read(string trigger, string effect) => effect.StartsWith(KinshipRow.Start, StringComparison.Ordinal)
-        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect[KinshipRow.Start.Length..] }
+    private static readonly string CanonicalStart = KinshipRow.Start.Replace("this creature", "~", StringComparison.Ordinal);
+
+    internal static bool Reads(string words) => StartOf(words) is not null;
+
+    private static string? StartOf(string words) => words.StartsWith(CanonicalStart, StringComparison.Ordinal) ? CanonicalStart
+        : words.StartsWith(KinshipRow.Start, StringComparison.Ordinal) ? KinshipRow.Start : null;
+
+    internal override TriggeredWords? Read(string trigger, string effect) => StartOf(effect) is { } start
+        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect[start.Length..] }
         : null;
 
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, Observation> _games = new();
+    private const string Flying = "each creature you control gains flying until end of turn";
+    private readonly ConditionalWeakTable<TestGame, Observation> _games = new();
+    private readonly ConditionalWeakTable<Permanent, Observation> _grantedFlying = new();
+    private readonly FixedGroupDamageEffectGame _damage = new();
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         var effect = words.OwnWords!;
         KinshipInstructionGame.Stock(game, you, effect);
-        var victim = effect.Contains("damage to each creature", StringComparison.Ordinal)
-            ? (Permanent)game.Place(game.Players.First(seat => seat != you), "Grizzly Bears") : null;
-        var flyer = effect.StartsWith("each creature you control gains flying", StringComparison.Ordinal)
-            ? (Permanent)game.Place(you, "Grizzly Bears") : null;
-        _games.AddOrUpdate(game, new(source, game.Record<CardRevealedEvent>(), victim, flyer));
+        var damage = _damage.Read(words.Trigger, effect);
+        if (damage is not null) _damage.Arrange(game, you, damage, source);
+        _games.AddOrUpdate(game, new(you, source, game.Record<CardRevealedEvent>(), game.Record<DamageDealtEvent>(), damage));
     }
 
-    internal override bool ChangesUnnamed(Permanent permanent) => permanent.Name == "Grizzly Bears";
+    internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
+    {
+        var watch = Watch(game);
+        if (watch.Damage is { } damage) _damage.Prepare(game, damage, named);
+        if (words.OwnWords == Flying)
+            foreach (var creature in CreaturesOf(watch.Controller))
+                _grantedFlying.AddOrUpdate(creature, watch);
+    }
+
+    internal override bool ChangesUnnamed(Permanent permanent) =>
+        _damage.ChangesUnnamed(permanent) || _grantedFlying.TryGetValue(permanent, out _);
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
-        var watch = _games.GetValue(game, _ => throw new InvalidOperationException("No kinship observer."));
+        var watch = Watch(game);
         var reveals = watch.Reveals.Where(e => e.Viewers is null).ToArray();
         Assert.Equal(firings, reveals.Length);
         Assert.All(reveals, reveal => Assert.Equal("Woodland Changeling", reveal.Card.Name));
         if (firings == 0) return;
         var effect = words.OwnWords!;
+        if (watch.Damage is { } damage)
+        {
+            _damage.Check(game, you, damage, named, was, now, firings);
+            return;
+        }
+
+        Assert.Empty(watch.Hits);
         var source = watch.Source();
-        var owner = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < game.Players.Count; seat++)
         {
-            var opponent = seat != owner;
-            if (effect == "you gain 4 life" && !opponent) Assert.Equal(was[seat].Life + 4 * firings, now[seat].Life);
-            if (effect == "each opponent loses 2 life" && opponent) Assert.Equal(was[seat].Life - 2 * firings, now[seat].Life);
-            if (effect == "each opponent mills three cards" && opponent)
-                Assert.Equal(was[seat].Library - 3 * firings, now[seat].Library);
-            if (effect == "each opponent discards a card" && opponent)
-                Assert.Equal(was[seat].Hand.Count - firings, now[seat].Hand.Count);
-            if (effect.StartsWith("each player discards their hand,", StringComparison.Ordinal))
-                Assert.Equal(4, now[seat].Hand.Count);
-        }
-        if (effect.StartsWith("create ", StringComparison.Ordinal))
-            Assert.Equal(firings, you.Zones.Battlefield.CardsView.Count(card => card.Name == "Wolf Token"));
-        if (effect.StartsWith("put a +1/+1 counter", StringComparison.Ordinal) && source?.Zone == ZoneType.Battlefield)
-            Assert.Equal(firings, source.Counters.Count(CounterType.PlusOnePlusOne));
-        if (source is Creature { Zone: ZoneType.Battlefield } creature && effect.Contains("gets +", StringComparison.Ordinal))
-        {
-            var boost = effect.Contains("+2/+2", StringComparison.Ordinal) ? 2 : 1;
-            Assert.Equal(creature.BasePower + firings * boost, source.GetEffectivePower());
-            Assert.Equal(creature.BaseToughness + firings * boost, source.GetEffectiveToughness());
-            if (boost == 2)
+            var opponent = game.Players[seat] != you;
+            var lifeChange = effect switch
             {
-                Assert.True(source.HasEffectiveKeyword("Flying"));
-                Assert.True(source.HasEffectiveKeyword("Vigilance"));
+                "you gain 4 life" when !opponent => 4,
+                "each opponent loses 2 life" when opponent => -2,
+                _ => 0,
+            };
+            Assert.Equal(was[seat].Life + lifeChange * firings, now[seat].Life);
+            if (effect == "each opponent mills three cards")
+                Assert.Equal(was[seat].Library - (opponent ? 3 * firings : 0), now[seat].Library);
+            if (effect == "each opponent discards a card")
+                Assert.Equal(was[seat].Hand.Count - (opponent ? firings : 0), now[seat].Hand.Count);
+            if (effect == "each player discards their hand, then draws four cards")
+            {
+                Assert.Equal(4, now[seat].Hand.Count);
+                Assert.Equal(was[seat].Library - 4 * firings, now[seat].Library);
             }
         }
-        if (watch.Victim is { } victim) Assert.Equal(ZoneType.Graveyard, victim.Zone);
-        if (watch.Flyer is { } flyer) Assert.True(flyer.HasEffectiveKeyword("Flying"));
+
+        if (TriggeredCreatureToken.Read(effect) is { } token)
+            token.Compare(you, you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken),
+                firings * token.Count);
+        if (source?.Zone == ZoneType.Battlefield)
+        {
+            if (effect == "put a +1/+1 counter on ~") Assert.Equal(firings, source.Counters.Count(CounterType.PlusOnePlusOne));
+            if (source is Creature creature && effect.Contains("gets +", StringComparison.Ordinal))
+            {
+                var boost = effect.Contains("+2/+2", StringComparison.Ordinal) ? 2 : 1;
+                Assert.Equal(creature.BasePower + firings * boost, source.GetEffectivePower());
+                Assert.Equal(creature.BaseToughness + firings * boost, source.GetEffectiveToughness());
+                if (boost == 2)
+                {
+                    Assert.True(source.HasEffectiveKeyword("Flying"));
+                    Assert.True(source.HasEffectiveKeyword("Vigilance"));
+                }
+            }
+        }
+        if (effect == Flying)
+            Assert.All(CreaturesOf(you), creature => Assert.True(creature.HasEffectiveKeyword("Flying")));
     }
 
-    private sealed record Observation(Func<Permanent?> Source, List<CardRevealedEvent> Reveals, Permanent? Victim, Permanent? Flyer);
+    private Observation Watch(TestGame game) =>
+        _games.GetValue(game, _ => throw new InvalidOperationException("No kinship observer."));
+
+    private static IEnumerable<Permanent> CreaturesOf(Player player) =>
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsEffectivelyCreature());
+
+    private sealed record Observation(Player Controller, Func<Permanent?> Source, List<CardRevealedEvent> Reveals,
+        List<DamageDealtEvent> Hits, TriggeredWords? Damage);
 }

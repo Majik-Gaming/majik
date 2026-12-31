@@ -16,6 +16,8 @@ public abstract partial record EffectDef
 {
     internal virtual bool RefusesOwnUpkeep(Player player) => false;
 
+    internal virtual string? RevealedLifeWords() => null;
+
     public enum TopManaValueWording { Its, TheCards, ThatCards }
 
     /// <summary>"Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that
