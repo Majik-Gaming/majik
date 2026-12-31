@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ClotSliver", "name": "Clot Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "Regenerate", "who": {"$type": "ThisObject", "printedReference": "this permanent"
+        }}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

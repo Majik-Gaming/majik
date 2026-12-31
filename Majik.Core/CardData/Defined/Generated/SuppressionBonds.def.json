@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SuppressionBonds", "name": "Suppression Bonds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "NonlandPermanent"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack", "CantBlock", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Presence of Gond	hash	c289f955c1d9d1ad	
+Presence of Gond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Presence of Gond	1	family:enchant-creature(creature)	Enchant creature
+Presence of Gond	2	family:static-grant(Enchanted creature;;;{T}: Create a 1/1 green Elf Warrior creature token.)	Enchanted creature has "{T}: Create a 1/1 green Elf Warrior creature token."

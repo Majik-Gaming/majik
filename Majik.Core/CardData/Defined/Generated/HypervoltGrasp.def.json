@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HypervoltGrasp", "name": "Hypervolt Grasp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "this creature"
+          },
+          "targets": [{"description": "any target"}]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Aura"}
+      }
+    ]
+  }]}
+}

@@ -7,6 +7,11 @@ using Majik.Core.Api;
 using Majik.Core.Api.Commands;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using System.Text.Json;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.TestSupport;
@@ -28,16 +33,35 @@ namespace Majik.Core.Api.Tests;
 /// </summary>
 public sealed class StackTargetCandidateWireTests
 {
-    [Fact]
-    public void TargetsPrompt_with_stack_spell_ships_StackCandidates()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TargetsPrompt_with_stack_spell_ships_StackCandidates(bool kicked)
     {
-        var game = new TestGame(bob: new(Life: 17));
+        using var game = new TestGame(bob: new(Life: 17));
         var alice = game.Alice;
         var bob = game.Bob;
+        const string name = "Orim's Chant";
+        var chant = game.Place(bob, name, ZoneType.Hand);
+        game.SetTurn(bob);
+        game.AddMana(bob, kicked ? "{W}{W}" : "{W}");
+        game.Script(bob).QueueTargets([alice]);
+        IAdditionalCost[] additional = kicked ? [Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(chant))] : [];
+        Assert.True(await game.ActAsync(bob, new PriorityAction.CastSpell(chant, [], AdditionalCosts: additional)));
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
 
-        // Bob's Lightning Bolt on the stack; Alice is casting a counterspell.
-        var bolt = new Instant("Lightning Bolt", "R") { Owner = bob, Controller = bob };
-        var spell = new Spell(bolt, bob);
+        var snapshot = StateSnapshotter.SnapshotStackObjectCore(spell, alice);
+        Assert.Equal(name, snapshot.Description);
+        Assert.Equal(kicked ? "Kicker {W}" : null, snapshot.KickerAnnouncement);
+        var snapshotJson = JsonSerializer.SerializeToElement(snapshot);
+        Assert.Equal(kicked, snapshotJson.TryGetProperty("KickerAnnouncement", out _));
+        foreach (var viewer in new[] { alice, bob })
+        {
+            var payload = EventPayloadBuilder.Build(new SpellCastEvent(spell), viewer);
+            Assert.Equal(name, payload.GetProperty("description").GetString());
+            Assert.Equal(kicked, payload.TryGetProperty("kickerAnnouncement", out var announcement));
+            if (kicked) Assert.Equal("Kicker {W}", announcement.GetString());
+        }
 
         var lookup = new Dictionary<Guid, ICard>();
         var players = new Dictionary<Guid, Player> { [alice.Id] = alice, [bob.Id] = bob };
@@ -66,7 +90,7 @@ public sealed class StackTargetCandidateWireTests
             "a targets prompt whose pool includes a stack spell ships StackCandidates");
         var sc = payloadAtPromptTime.StackCandidates!.Single();
         sc.Id.Should().Be(spell.Id);
-        sc.CardName.Should().Be("Lightning Bolt");
+        sc.CardName.Should().Be(name);
         sc.ControllerId.Should().Be(bob.Id);
 
         // No cards / players in the pool → those payloads stay null.
@@ -75,6 +99,23 @@ public sealed class StackTargetCandidateWireTests
 
         // Cleanup the pending prompt.
         agent.Submit(new ChooseTargetsCommand(new[] { spell.Id }) { PlayerId = alice.Id });
+        await task;
+    }
+
+    [Fact]
+    public void AConcealedSpellOmitsTheKickerAnnouncement()
+    {
+        using var game = new TestGame();
+        var card = Assert.IsAssignableFrom<Permanent>(game.Place(game.Bob, "Willbender", ZoneType.Hand));
+        var spell = new Spell(card, game.Bob) { Kicks = new(1) };
+        Assert.Null(StateSnapshotter.SnapshotStackObjectCore(spell, game.Alice).KickerAnnouncement);
+
+        using var scope = game.Game.EnterScope();
+        card.MarkFaceDown();
+        game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Stack, game.Bob);
+        Assert.Null(StateSnapshotter.SnapshotStackObjectCore(spell, game.Bob).KickerAnnouncement);
+        Assert.False(EventPayloadBuilder.Build(new SpellCastEvent(spell), game.Alice)
+            .TryGetProperty("kickerAnnouncement", out _));
     }
 
     [Fact]

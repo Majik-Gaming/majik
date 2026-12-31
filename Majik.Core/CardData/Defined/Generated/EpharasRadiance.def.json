@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "EpharasRadiance", "name": "Ephara's Radiance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf"],
+          "effect": {"$type": "GainLife", "amount": 3}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

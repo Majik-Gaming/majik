@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AzoriusJusticiar", "name": "Azorius Justiciar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Detain",
+        "subject": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true}
+      },
+      "targets": [{
+        "description": "up to two target creatures your opponents control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}},
+        "min": 0, "max": 2
+      }]
+    }]
+  }]}
+}

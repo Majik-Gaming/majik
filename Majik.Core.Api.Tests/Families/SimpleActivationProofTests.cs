@@ -65,6 +65,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         || Family.Read(card, line) is { } reading && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
             && definition.Faces[0].Abilities.Contains(Family.From(reading)!);
 
+    [Fact]
+    public async Task TheDetainProofRejectsTheCreatureOnlyReading()
+    {
+        var family = FamilyRegistry.Audited.Single(audit => audit.Id == FamilyId);
+        var original = Assert.Single(family.Proof!.Cases.OfType<LineReading>(), reading =>
+            reading.Parameters.EndsWith(": Detain target nonland permanent an opponent controls.", StringComparison.Ordinal));
+        await family.Proof.Baseline(original);
+        Assert.Empty(await FamilyAudit.Survivors(family, [original]));
+    }
+
     /// <summary>The playable cards a scry, surveil or mill activation completes are among this family's.</summary>
     [Fact]
     public void TheLibraryCardsAreThoseThisFamilyCompletes() => Family.PlayedCards()
@@ -672,6 +682,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 
     private static async Task PlayCardLine(string name, Variant variant, string line, bool checkOffer = false)
     {
+        if (PermanentBanGame.IsDetain(line))
+        {
+            await PermanentBanGame.PlayDetain(name, line, variant);
+            return;
+        }
         var (game, table, source) = Open(name, variant);
         using var opened = game;
         // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is

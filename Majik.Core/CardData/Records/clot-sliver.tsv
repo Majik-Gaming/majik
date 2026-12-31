@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clot Sliver	hash	69572629861e1d81	
+Clot Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Sliver 1/1
+Clot Sliver	1	family:static-grant(All Slivers;;;{2}: Regenerate this permanent.)	All Slivers have "{2}: Regenerate this permanent."

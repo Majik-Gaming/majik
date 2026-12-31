@@ -34,6 +34,7 @@ internal static class SourceActionActivation
         {
             var price = BotLifePolicy.ActivationLifePaidBy(ability, game.Self);
             return source.IsPresentOnBattlefield && !source.IsToken && source.Owner == game.Self
+                && !IsPending(ability, source, game)
                 && LifePayment.CanPay(game.Self, price) && !LifePayment.IsLethal(game.Self, price)
                 && ReturnToHandActivationPolicy.WorthActivating(ability, game.Self, game)
                 && (SacrificeSituation.IsDoomed(source) || SacrificeSituation.IsAboutToBeStolen(source, game.Self))
@@ -42,9 +43,7 @@ internal static class SourceActionActivation
 
         if (ProtectiveChange(effect, out var tapping) is not { } change) return null;
         if (!source.IsPresentOnBattlefield || source.Controller != game.Self || givesUp?.Invoke(source) == true) return 0;
-        foreach (var item in game.Stack.ObjectsTopFirst)
-            if (item is ActivatedAbility pending && pending.Source == source
-                && pending.ActivatedFromId == ability.Id && pending.SourceObject == source.Ref) return 0;
+        if (IsPending(ability, source, game)) return 0;
 
         var saves = change.Keywords.Any(keyword => !source.HasEffectiveKeyword(keyword) && SacrificeSituation.SavedBy(source, keyword));
         var worth = saves ? SacrificeTradePolicy.Value(source) : 0;
@@ -57,6 +56,15 @@ internal static class SourceActionActivation
         if (!saves && tapping && !source.IsTapped && game.CurrentPhase == StepStateType.DeclareAttackers
             && UntapWorth.AttackersItCouldBlock(game, source).Any()) return 0;
         return worth;
+    }
+
+    // The same ability of the same object waits on the stack: a second price buys nothing.
+    private static bool IsPending(ActivatedAbility ability, Permanent source, GameContext game)
+    {
+        foreach (var item in game.Stack.ObjectsTopFirst)
+            if (item is ActivatedAbility pending && pending.Source == source
+                && pending.ActivatedFromId == ability.Id && pending.SourceObject == source.Ref) return true;
+        return false;
     }
 
     private static bool TapsOnlySpares(ActivatedAbility ability, Player payer) =>

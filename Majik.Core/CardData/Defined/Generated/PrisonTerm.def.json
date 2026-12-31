@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PrisonTerm", "name": "Prison Term",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Aura",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "that creature"}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

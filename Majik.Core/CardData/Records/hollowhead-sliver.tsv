@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hollowhead Sliver	hash	642e7dbd0645a556	
+Hollowhead Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Sliver 2/2
+Hollowhead Sliver	1	family:static-grant(Sliver creatures you control;;;{T}%2C Discard a card: Draw a card.)	Sliver creatures you control have "{T}, Discard a card: Draw a card."

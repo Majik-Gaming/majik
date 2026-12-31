@@ -178,6 +178,14 @@ public static class RuleEffects
         return effect;
     }
 
+    internal static DefinedEffect PermanentBan(Permanent target, RuleChange rule, DurationDef duration, Player controller)
+    {
+        var effect = new DefinedEffect(Definition(Selector.Source, rule, duration), Layer.Rules, target, controller,
+            whileOnBattlefield: true) { Rule = new RuleBinding() };
+        if (duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(controller);
+        return effect;
+    }
+
     /// <summary>"Creatures [that match] can't ...", re-asked at each check.</summary>
     public static DefinedEffect Cant(
         CombatRestriction restriction, Func<Permanent, bool> which, bool untilEndOfTurn = false)
@@ -420,10 +428,6 @@ public static class RuleEffects
         return new StaticCombatRule(affects, Seq.Of(changes));
     }
 
-    internal static StaticCombatRule AttachedCannotCrewOrActivate(Selector host, bool alsoMana) =>
-        SelectedCombatRules(host, new RuleChange.CantAttack(), new RuleChange.CantBlock(), new RuleChange.CantCrew())
-            with { ActivationAlsoMana = alsoMana };
-
     internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes,
         Seq<LayerPart> Characteristics = default) : FrameDef
     {
@@ -432,14 +436,11 @@ public static class RuleEffects
 
         internal override IEnumerable<AbilityDef.Static> EntryStatics => Stats is { } stats ? [new(stats)] : [];
 
-        public bool? ActivationAlsoMana { get; init; }
-
         internal override void Materialize(FrameBuildContext context)
         {
             var stats = Stats;
             var layer = stats is null ? Layer.Abilities : context.LayerOf(new AbilityDef.Static(stats));
-            context.WhileOnBattlefield(this, source => Effects(source, stats, layer), requireAbility: true,
-                register: ActivationAlsoMana is { } mana ? new ActivationRestrictionDef(null, mana).RegisterOn : null);
+            context.WhileOnBattlefield(this, source => Effects(source, stats, layer), requireAbility: true);
         }
 
         private IReadOnlyList<ContinuousEffect> Effects(Permanent source, ContinuousEffectDef? stats, Layer layer)

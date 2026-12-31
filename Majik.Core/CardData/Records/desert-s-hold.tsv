@@ -1,0 +1,6 @@
+card	line	proved by	text
+Desert's Hold	hash	c9f953832d33966e	
+Desert's Hold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Desert's Hold	1	family:enchant-creature(creature)	Enchant creature
+Desert's Hold	2	family:triggered(watched-event;When ~ enters^ if you control a Desert or there is a Desert card in your graveyard^ you gain 3 life.)	When this Aura enters, if you control a Desert or there is a Desert card in your graveyard, you gain 3 life.
+Desert's Hold	3	family:static-combat-restriction(declaration Enchanted creature can't attack or block%2C and its activated abilities can't be activated.)	Enchanted creature can't attack or block, and its activated abilities can't be activated.

@@ -60,12 +60,14 @@ public sealed class InstructionSpellInAGameTests
     public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
     {
         foreach (var line in Family.LinesOf(name))
-            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats: 4);
+            if (PermanentBanGame.IsDetain(line.Text)) await PermanentBanGame.PlayDetain(name, line.Text, Variant.Plain, seats: 4);
+            else await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats: 4);
     }
 
     private static async Task Plays(string name)
     {
         foreach (var line in Family.LinesOf(name))
-            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain);
+            if (PermanentBanGame.IsDetain(line.Text)) await PermanentBanGame.PlayDetain(name, line.Text, Variant.Plain);
+            else await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain);
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hypnotic Cloud	hash	6c5bad4047ba8978	
+Hypnotic Cloud	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Hypnotic Cloud	1	family:kicker-keyword({4})	Kicker {4}
+Hypnotic Cloud	2	family:spell-instruction(kicked;target player discards a card. If this spell was kicked%2C that player discards three cards instead)	Target player discards a card. If this spell was kicked, that player discards three cards instead.

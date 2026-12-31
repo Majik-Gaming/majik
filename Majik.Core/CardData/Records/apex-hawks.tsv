@@ -1,0 +1,6 @@
+card	line	proved by	text
+Apex Hawks	hash	ca1967c4a3a92fa2	
+Apex Hawks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird 2/2
+Apex Hawks	1	family:kicker-keyword(Multikicker {1}{W})	Multikicker {1}{W}
+Apex Hawks	2	family:combat-keyword(flying)	Flying
+Apex Hawks	3	family:own-entry-counters(;;;;a;+1/+1;it; for each time it was kicked)	This creature enters with a +1/+1 counter on it for each time it was kicked.

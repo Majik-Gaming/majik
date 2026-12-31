@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tolarian Geyser	hash	3101161b7be9a67d	
+Tolarian Geyser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Tolarian Geyser	1	family:kicker-keyword({W})	Kicker {W}
+Tolarian Geyser	2	family:spell-instruction(kicked;return target creature to its owner's hand. Draw a card. If this spell was kicked%2C you gain 3 life)	Return target creature to its owner's hand. Draw a card. If this spell was kicked, you gain 3 life.

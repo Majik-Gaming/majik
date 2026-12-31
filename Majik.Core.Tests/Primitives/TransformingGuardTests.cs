@@ -56,6 +56,7 @@ public sealed class TransformingGuardTests
     [InlineData(nameof(AbilityMethodReference))]
     [InlineData(nameof(DirectTrigger))]
     [InlineData(nameof(DirectOffspringCost))]
+    [InlineData(nameof(DirectKickerCost))]
     public void GuardFollowsUnscopedRegistrations(string mutation) =>
         RegistrationBypass(GetType().GetMethod(mutation, Declared)!).Should().NotBeNull();
 
@@ -84,6 +85,8 @@ public sealed class TransformingGuardTests
 
     private static void DirectTrigger(FrameBuildContext context, ITriggeredAbility ability) =>
         context.Build.Services.Triggers.RegisterTriggeredAbility(ability);
+
+    private static void DirectKickerCost(Card card, KickerDef price) => card.AddPrintedKicker(price);
 
     private static void DirectOffspringCost(Card card, OffspringPayment payment) =>
         card.AddPrintedOffspring(payment);
@@ -114,7 +117,7 @@ public sealed class TransformingGuardTests
                     && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.AddZoneKeyword) or nameof(FrameBuildContext.Replace)
                         or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)
                         or nameof(FrameBuildContext.AddStatic) or nameof(FrameBuildContext.PrintedSquad)
-                        or nameof(FrameBuildContext.PrintedOffspring)) continue;
+                        or nameof(FrameBuildContext.PrintedOffspring) or nameof(FrameBuildContext.PrintedKicker)) continue;
                 // A characteristic mutation reconciles abilities from effects already
                 // registered with the service. The frame supplies no new registration here.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)

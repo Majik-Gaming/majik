@@ -1,6 +1,9 @@
 using System.Collections.Immutable;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -26,6 +29,16 @@ public static class PrintedCastCosts
         card is Card { PrintedKickerCost: { } kicker }
             ? new KickerAdditionalCost(card, kicker)
             : null;
+
+    // Legacy factories can ask for a price before their card has been decorated from its printing.
+    internal static IEnumerable<KickerDef> OracleKickers(CardEntity? row) =>
+        row is { Faces.Count: 0, OracleText: { } oracle } && oracle.Contains("icker", StringComparison.Ordinal)
+            ? PrintedLines.Of(row).Where(line => line.Face is null && LineText.IsUnconditional(line))
+                .SelectMany(line => KickerKeywordFamily.ReadKickers(line.RecordText))
+            : [];
+
+    internal static ValueObjects.ManaCost? Multikicker(ICard card) =>
+        card is Card { PrintedKickers: [{ Repeatable: true, Mana: { } mana }] } ? mana : null;
 
     /// <summary>
     /// CR 702.137a — the spectacle cost of <paramref name="card"/> for

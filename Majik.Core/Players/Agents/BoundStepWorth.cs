@@ -21,6 +21,8 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         bool sacrifice = false)
     {
         if (!permanent.IsPresentOnBattlefield) return 0;
+        if (PermanentBanWorth.ThisTurn(joined) is { } ban)
+            return source ? 0 : PermanentBanWorth.UntilCleanup(game, permanent, ban, joined.Steps.Any(step => step is EffectDef.Tap));
         var friendly = !ContextOpponents.AreOpposed(game.Self, permanent.Controller);
         var forecast = new BoundStepWorth(game, permanent, friendly, source, sacrifice);
         foreach (var step in joined.Steps)
@@ -54,6 +56,8 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         else _tapped = false;
         _worth += _body;
     }
+
+    internal void Ban(EffectDef.PermanentBan ban) => _worth -= PermanentBanWorth.Lasting(game.Self, permanent, ban.Rules);
 
     internal void Put(EffectDef.PutCounters put)
     {

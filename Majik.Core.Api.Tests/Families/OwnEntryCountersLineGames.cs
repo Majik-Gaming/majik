@@ -79,7 +79,8 @@ public sealed class OwnEntryCountersLineGames
         (frame.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.X or QuantityDef.TurnCount or QuantityDef.LifeGainedThisTurn
             || frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector } }
             || frame.Amount is QuantityDef.Scaled
-                { Inner: QuantityDef.TurnCount or QuantityDef.CastManaSpent.Colors })
+                { Inner: QuantityDef.TurnCount or QuantityDef.CastManaSpent.Colors
+                    or QuantityDef.CastCount { Fact: QuantityDef.CastFact.Kicks } })
         && (frame.Condition is null or ConditionDef.CountAtLeast
             { Count: QuantityDef.TurnCount or QuantityDef.CastCount or QuantityDef.CastManaSpent or QuantityDef.ModifiedCreatures }
             || frame.Condition is ConditionDef.YouControl or ConditionDef.YouAttackedWithAtLeast);
@@ -134,6 +135,12 @@ public sealed class OwnEntryCountersLineGames
             });
             await game.RunTurnAsync(game.Alice);
         }
+        else if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastCount { Fact: QuantityDef.CastFact.Kicks } })
+        {
+            var source = Assert.IsAssignableFrom<Card>(card);
+            var paid = !enabled ? default : source.PrintedKickers.Length == 2 ? new KickerChoices(1, 1) : new(2);
+            await LinkedKickerInAGameTests.PayPrintedKickers(game, source, paid);
+        }
         else
         {
             game.AddMana(game.Alice, mana);
@@ -164,6 +171,8 @@ public sealed class OwnEntryCountersLineGames
                 if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent }) cast = false;
                 return 0;
             }
+            if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastCount { Fact: QuantityDef.CastFact.Kicks }, Multiplier: var kicks })
+                return 2 * kicks;
             if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent.Colors, Multiplier: var multiplier })
                 return multiplier * mana.Distinct().Count(c => c is 'W' or 'U' or 'B' or 'R' or 'G');
             if (frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector selection }, Each: var each })

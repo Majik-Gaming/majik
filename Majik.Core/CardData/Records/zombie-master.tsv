@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zombie Master	hash	cb4d7dd6e334bede	
+Zombie Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Zombie 2/3
+Zombie Master	1	family:static-bonus(of other_Zombie_creatures swampwalk)	Other Zombie creatures have swampwalk.
+Zombie Master	2	family:static-grant(Other Zombies;;;{B}: Regenerate this permanent.)	Other Zombies have "{B}: Regenerate this permanent."

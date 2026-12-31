@@ -1,0 +1,5 @@
+card	line	proved by	text
+Intercessor's Arrest	hash	a2d724464adffb1a	
+Intercessor's Arrest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Intercessor's Arrest	1	family:enchant-creature(permanent)	Enchant permanent
+Intercessor's Arrest	2	family:static-combat-restriction(declaration Enchanted permanent can't attack%2C block%2C or crew Vehicles. Its activated abilities can't be activated unless they're mana abilities.)	Enchanted permanent can't attack, block, or crew Vehicles. Its activated abilities can't be activated unless they're mana abilities.

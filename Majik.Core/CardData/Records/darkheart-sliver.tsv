@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darkheart Sliver	hash	16680db181038902	
+Darkheart Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Sliver 2/2
+Darkheart Sliver	1	family:static-grant(All Slivers;;;Sacrifice this permanent: You gain 3 life.)	All Slivers have "Sacrifice this permanent: You gain 3 life."
