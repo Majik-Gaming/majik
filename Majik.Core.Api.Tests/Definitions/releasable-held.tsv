@@ -4,9 +4,11 @@
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Call In a Professional	Generation succeeds. CR 122.1c and 615.12 require unpreventable damage to remove a shield counter. Release after the shield counter mechanic and whole-card games. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
+Devilish Valet	The whole-card games need to prove repeated Alliance triggers double its current power separately and that the bonuses expire at end of turn.
 Flametongue Yearling	The shared characteristics game needs a legal opposing target for the mandatory entry trigger so it can observe the unkicked creature after resolution (CR 603.3d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Ghoulcaller's Chant	The graveyard-mode game needs two Zombie cards and a case where one target leaves before resolution (CR 608.2b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Kirk, Commanding Officer	The whole-card games need to prove the timed permission to play the exiled card and the separate sacrifice ability alongside the attack condition.
 March of the Drowned	The graveyard-mode game needs two Pirate cards and a case where one target leaves before resolution (CR 608.2b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
@@ -14,8 +16,11 @@ Restrain	The shared characteristics and spell-paragraph games need a legal attac
 Rith's Charm	The prevention game needs to choose a permanent, a spell and a referenced source as the mode resolves (CR 609.7a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Sandbenders' Storm	The modal game needs to verify an implicit earthbend target alongside the printed removal target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362022740.
+Scourge of Numai	The whole-card games need to prove that an Ogre entering in response prevents the life loss and that an Ogre leaving in response allows it.
 Silhana Starfletcher	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Sol Grail	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Soul of Zendikar	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Tifa Lockhart	The whole-card games need to prove repeated land entries double its current power separately and that the bonuses expire at end of turn.
 Utter Insignificance	The attached transformation proof is being edited in the graveyard-casting slice. It needs to play the ability loss and 1/1 base size alongside the colorless exile cost (CR 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
+Venus, Torn Between Worlds	The whole-card games need to prove that lethal damage leaves no permanent to receive counters and that the optional blue payment works after a creature with a counter hits a player.
