@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ni'Var Science Academy	hash	993de68040d1a4e6	
+Ni'Var Science Academy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ni'Var Science Academy	1	family:enters-tapped-unless-more-other-lands(2)	This land enters tapped unless you control two or more other lands.
+Ni'Var Science Academy	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20land;When this land enters untapped%2C choose one — • Target creature gains flying until end of turn. • Surveil 1.)	When this land enters untapped, choose one — • Target creature gains flying until end of turn. • Surveil 1.
+Ni'Var Science Academy	3	family:tap-for-mana(U)	{T}: Add {U}.

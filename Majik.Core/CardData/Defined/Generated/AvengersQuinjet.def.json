@@ -1,0 +1,46 @@
+{
+  "version": 1, "classKey": "AvengersQuinjet", "name": "Avengers Quinjet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "You may put a Hero creature card from your hand onto the battlefield.", "targets": [],
+              "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+                "left": {"$type": "Subtype", "value": "Hero"},
+                "right": {"$type": "Type", "value": "Creature"}
+              }}
+            },
+            {
+              "text": "Return target Hero creature card from your graveyard to your hand.",
+              "targets": [{
+                "description": "target Hero creature card from your graveyard",
+                "filter": {"$type": "ZoneSelector",
+                  "filter": {"$type": "And", "operands": [
+                    "OwnedByTheController",
+                    {"$type": "And", "operands": [
+                      {"$type": "HasCardSubtype", "subtype": "Hero"},
+                      {"$type": "HasCardType", "type": "Creature"}
+                    ]}
+                  ]},
+                  "zone": "Graveyard"
+                }
+              }],
+              "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+            }
+          ]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 3, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

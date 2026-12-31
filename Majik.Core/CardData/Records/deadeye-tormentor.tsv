@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadeye Tormentor	hash	717967e66fdcbabb	
+Deadeye Tormentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Pirate 2/2
+Deadeye Tormentor	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ target opponent discards a card.)	Raid — When this creature enters, if you attacked this turn, target opponent discards a card.

@@ -17,9 +17,9 @@ internal sealed class LibraryLookInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var scry = words.Contains("scry", StringComparison.Ordinal);
-        var each = words.EndsWith('2') ? 2 : 1;
+        var each = int.Parse(words.AsSpan(words.LastIndexOf(' ') + 1), System.Globalization.CultureInfo.InvariantCulture);
         // With too few cards a look that never happened would read the same as one that did.
-        while (you.Zones.Library.GetCards().Count() < 4) game.Place(you, "Wastes", ZoneType.Library);
+        while (you.Zones.Library.Count < 2 * each) game.Place(you, "Wastes", ZoneType.Library);
         var before = game.Players.Select(seat => (seat, Library: Cards(seat))).ToArray();
         return times =>
         {

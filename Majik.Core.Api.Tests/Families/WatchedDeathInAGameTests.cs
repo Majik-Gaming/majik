@@ -684,7 +684,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.PostCombatMain, Watch, () =>
             {
                 if (enter is null) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
-                else enter();
+                else source = enter();
             });
         else if (damageCondition == AttackedWithConditionGame.Attacked)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Heart-Piercer	hash	8c5ed4fb0f9c68bf	
+Mardu Heart-Piercer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Archer 2/3
+Mardu Heart-Piercer	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ ~ deals 2 damage to any target.)	Raid — When this creature enters, if you attacked this turn, this creature deals 2 damage to any target.

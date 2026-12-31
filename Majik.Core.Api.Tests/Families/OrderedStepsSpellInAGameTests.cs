@@ -274,6 +274,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await PlayBolsterSteps(name, printed, seats);
             return;
         }
+        if (LosesXBeforeCreatingTappedArtifacts(printed))
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            foreach (var seats in new[] { 2, 4 }) await PlayArtifactCountedXSteps(row, printed, seats);
+            return;
+        }
         if (LookAssignmentsObserver.Reads(printed))
         {
             foreach (var seats in new[] { 2, 4 }) await LookAssignmentsSpellGame.PlayJoined(name, printed, seats);
@@ -512,6 +518,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
                 {
                     await PlayBolsterSteps(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (LosesXBeforeCreatingTappedArtifacts(printed.Text))
+                {
+                    await PlayArtifactCountedXSteps(row, printed.Text, seats);
                     continue;
                 }
                 if (TopOrderJoinedSpells.Reads(printed.Text))

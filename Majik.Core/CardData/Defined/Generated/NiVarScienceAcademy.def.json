@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "NiVarScienceAcademy", "name": "Ni'Var Science Academy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land", "untapped": true},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Target creature gains flying until end of turn.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "GrantKeywords",
+                "who": {"$type": "Target", "slot": 0},
+                "keywords": [{"name": "Flying"}],
+                "duration": "UntilEndOfTurnDuration"
+              }
+            },
+            {
+              "text": "Surveil 1.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }
+          ]
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{U}"]}
+    ]
+  }]}
+}

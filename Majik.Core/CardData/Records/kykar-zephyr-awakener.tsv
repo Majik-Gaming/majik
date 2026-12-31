@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kykar, Zephyr Awakener	hash	56f1302f988053da	
+Kykar, Zephyr Awakener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Bird Wizard 3/4
+Kykar, Zephyr Awakener	1	family:combat-keyword(flying)	Flying
+Kykar, Zephyr Awakener	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever you cast a noncreature spell%2C choose one — • Exile another target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step. • Create a 1/1 white Spirit creature token with flying.)	Whenever you cast a noncreature spell, choose one — • Exile another target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step. • Create a 1/1 white Spirit creature token with flying.

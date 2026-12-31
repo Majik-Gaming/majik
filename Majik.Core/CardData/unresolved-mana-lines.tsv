@@ -125,7 +125,6 @@ Mana Bloom		2	Remove a charge counter from this enchantment: Add one mana of any
 Manaforge Cinder		1	{1}: Add {B} or {R}. Activate no more than three times each turn.	unverified restriction, condition, or rider
 Marwyn, the Nurturer		2	{T}: Add an amount of {G} equal to Marwyn's power.	unverified output expression
 Matzalantli, the Great Door // The Core	The Core	3	Fathomless descent — {T}: Add X mana of any one color, where X is the number of permanent cards in your graveyard.	unverified output expression
-Meria, Scholar of Antiquity		1	Tap an untapped nontoken artifact you control: Add {G}.	unverified cost component
 Midgar, City of Mako // Reactor Raid	Midgar, City of Mako	2	{T}: Add {B}.	no exact bound mode
 Millikin		1	{T}, Mill a card: Add {C}.	unverified cost component
 Mimic		1	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode

@@ -136,6 +136,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             else if (IsSelfTap(quote))
                 (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
             else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);
+            else if (quote == DamageReceivedSelfEventGame.Head + ", it deals that much damage to target player or planeswalker.")
+                await DealsDamageTaken(game, table, mine);
             else if (quote.StartsWith("Whenever this creature attacks, ", StringComparison.Ordinal))
                 await AttacksAndDoesAsPrinted(game, table.You, table.Foe, mine, quote);
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
@@ -144,6 +146,34 @@ public sealed partial class StaticGrantLinesInAGameTests
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
         }
+    }
+
+    private static async Task DealsDamageTaken(TestGame game, Table table, Permanent bearer)
+    {
+        var dealer = game.Place(table.Foe, "Hill Giant");
+        var walker = (Permanent)game.Place(table.Foe, "Chandra Nalaar");
+        walker.Counters.Add(CounterType.Loyalty, 6);
+        var life = table.Foe.LifeTotal;
+        var damage = game.Record<DamageDealtEvent>();
+        bearer.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        game.Services.Replacements.Register(new FiniteDamageShield(bearer, 1));
+        game.Script(table.You).QueueTargetChoice(request =>
+        {
+            Assert.Contains(table.Foe, request.LegalCandidates);
+            Assert.Contains(walker, request.LegalCandidates);
+            Assert.DoesNotContain(dealer, request.LegalCandidates);
+            Assert.DoesNotContain(bearer, request.LegalCandidates);
+            return [table.Foe];
+        });
+
+        // CR 120.4b: prevention reduces the amount that is actually dealt.
+        DamageFunnel.Deal(bearer, 3, dealer, events: game.Services.EventBus);
+        await game.ResolveAsync();
+
+        var hit = Assert.Single(damage, entry => ReferenceEquals(entry.SourceCard, bearer));
+        Assert.Same(table.Foe, hit.TargetPlayer);
+        Assert.Equal(2, hit.Amount);
+        Assert.Equal(life - 2, table.Foe.LifeTotal);
     }
 
     internal static Permanent GroupBearer(TestGame game, Player controller, string subject)

@@ -1,0 +1,46 @@
+{
+  "version": 1, "classKey": "AleshaWhoLaughsAtFate", "name": "Alesha, Who Laughs at Fate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Alesha"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target creature card with mana value less than or equal to Alesha's power from your graveyard",
+          "filter": {"$type": "GraveyardManaValueSelector",
+            "basis": {
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            },
+            "maximum": {"$type": "SourcePower", "printedReference": "Alesha"},
+            "inline": true
+          }
+        }],
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourAttackers"},
+          "minimum": 1
+        },
+        "word": "Raid"
+      }
+    ]
+  }]}
+}

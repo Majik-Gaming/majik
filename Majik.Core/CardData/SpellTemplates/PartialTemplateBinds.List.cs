@@ -499,7 +499,6 @@ public static partial class PartialTemplateBinds
         @"Faerie Trickery",
         @"Fanged Flames",
         @"Fangs of Kalonia",
-        @"Farewell",
         @"Fascination",
         @"Fatal Grudge",
         @"Fated Conflagration",

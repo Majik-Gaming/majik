@@ -316,7 +316,11 @@ public sealed partial class CharacteristicsInAGameTests
         var casterIsActive = !NeedsOwnBlocker(printed);
         var first = SpellToAnswer(t, printed);
         var recentTarget = RecentTargetFixture(t, printed);
-        t.Observe += _ => first.ObserveAbility();
+        t.Observe += p =>
+        {
+            first.ObserveAbility();
+            t.ModeAnswer = first.CounterMode(p);
+        };
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
         if (mayCopy)
@@ -1237,6 +1241,12 @@ public sealed partial class CharacteristicsInAGameTests
                 : s.Kind == "ActivatedAbility" && s.SourceCardId == source!.InstanceId);
             table.PreferTargets.Insert(0, entry.Id);
         }
+
+        // CR 700.2b, 603.3c: choose the counter mode while the spell the fixture supplied is still on the stack.
+        public int? CounterMode(PromptDto prompt) => spell?.Zone == ZoneType.Stack
+            ? prompt.ModeOptions?.FirstOrDefault(mode =>
+                mode.IsChoosable && mode.Text.StartsWith("Counter target ", StringComparison.Ordinal))?.Index
+            : null;
 
         // The pump wears off at cleanup. Observe its result when the next prompt gives a player priority.
         public void ObserveAbility() => _pumpResolved |= _sent && source is not null && source.GetEffectivePower() != _powerBefore;

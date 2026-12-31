@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Warshrieker	hash	4d8d75164f6d4517	
+Mardu Warshrieker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Orc Shaman 3/3
+Mardu Warshrieker	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ add {R}{W}{B}.)	Raid — When this creature enters, if you attacked this turn, add {R}{W}{B}.
