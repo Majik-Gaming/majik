@@ -169,7 +169,7 @@ public sealed class AnyOrderInAGameTests
         using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
         var script = game.Script(game.Alice);
         if (row.DeclinePick) script.QueueLibraryPick(_ => null);
-        if (row.Pick.Length > 1)
+        if (card == "Collected Company" || row.Pick.Length > 1)
             script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
         else
             foreach (var name in row.Pick)
@@ -221,7 +221,7 @@ public sealed class AnyOrderInAGameTests
         var row = Rows[card];
         using var game = Table(whole, 2);
         var script = game.Script(game.Alice);
-        if (row.Pick.Length > 1 && whole.Length > row.Pick.Length)
+        if (card == "Collected Company" || row.Pick.Length > 1 && whole.Length > row.Pick.Length)
             script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
         else
             foreach (var name in row.Pick)

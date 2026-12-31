@@ -110,8 +110,7 @@ public sealed class MoveTogetherCardsInAGameTests
         using var game = Table(seats, ["Elvish Mystic", "Grizzly Bears", "Shock", "Forest", "Island", "Swamp"]);
         game.Place(game.Bob, "Containment Priest");
         var script = game.Script(game.Alice);
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Grizzly Bears"));
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Elvish Mystic"));
+        script.QueueChoice(cards => cards.ToArray());
         var exiled = Watch(game, ZoneType.Exile);
         script.QueueChoice(cards => [.. cards.Reverse()]);
 
@@ -128,8 +127,6 @@ public sealed class MoveTogetherCardsInAGameTests
         using var game = Table(2, ["Elvish Mystic", "Grizzly Bears", "Shock", "Forest", "Island", "Swamp"]);
         game.Place(game.Bob, "Grafdigger's Cage");
         var script = game.Script(game.Alice);
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Grizzly Bears"));
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Elvish Mystic"));
         script.QueueChoice(cards => [.. cards.Reverse()]);
 
         await CastAsync(game, "Collected Company");

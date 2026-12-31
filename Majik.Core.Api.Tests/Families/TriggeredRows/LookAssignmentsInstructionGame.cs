@@ -26,6 +26,11 @@ internal sealed class LookAssignmentsInstructionGame : TriggerInstructionGame
         words != EntryExample || at is SelfEntryEventGame or YourStepEventGame or EachStepEventGame or SelfCastEventGame
             ? base.HeadsFor(at, words) : [];
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        words == EntryExample && (at is SelfCastEventGame || head == EachStepEventGame.Combat)
+            ? "The battlefield assignment is proved on entry and the supported turn-step events."
+            : null;
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         LookAssignmentsObserver.Stock(game, you, words);

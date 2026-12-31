@@ -39,7 +39,7 @@ internal sealed partial class TopBattlefieldObserver
     [GeneratedRegex(@"(?:look at|reveal) (?:(?:the top (?<count>\w+) cards of your library)|(?<count>that many) cards from the top of your library)(?:, where X is (?<where>[^.]+))?\.", RegexOptions.IgnoreCase)]
     private static partial Regex Look();
 
-    [GeneratedRegex(@"(?:(?<may>You may put)|[Pp]ut) (?:(?<cap>up to \w+)|(?<all>all)|(?<any>any number of))? ?(?<noun>.+?) cards?(?: with (?<measure>total mana value|mana value|power) (?<bound>\d+|X) or (?<direction>less|greater))? (?:from among them|revealed this way) onto the battlefield")]
+    [GeneratedRegex(@"(?:(?<may>You may put)|[Pp]ut) (?:(?<cap>up to \w+)|(?<all>all)|(?<any>any number of))? ?(?<noun>(?:an? )?(?:creature|non-Human creature|land(?: and/or legendary permanent)?|permanent|planeswalker|artifact(?: and/or creature)?|noncreature, nonland permanent|Goblin creature|Dinosaur creature|Aura|Equipment)) cards?(?: with (?<measure>total mana value|mana value|power) (?<bound>\d+|X) or (?<direction>less|greater))? (?:from among them|revealed this way) onto the battlefield")]
     private static partial Regex Picks();
 
     internal static bool Reads(string words) => Look().IsMatch(words) && Picks().IsMatch(Placement(words));
@@ -66,7 +66,10 @@ internal sealed partial class TopBattlefieldObserver
         var miss = witness == "Forest" ? "Opt" : "Island";
         if (pick.Groups["measure"].Value == "power") miss = "Hill Giant";
         if (pick.Groups["measure"].Value is "mana value" or "total mana value" && witness == "Centaur Courser") miss = "Hill Giant";
-        string[] stock = words.Contains("Then put any number of land cards", StringComparison.Ordinal)
+        // Two leftover cards make a mistaken player-order prompt observable even at X = 3.
+        string[] stock = pick.Groups["all"].Success && words.EndsWith("in a random order", StringComparison.Ordinal)
+            ? [witness, "Opt", "Shock", witness, miss, witness, "Forest", "Opt"]
+            : words.Contains("Then put any number of land cards", StringComparison.Ordinal)
             ? ["Island", "Forest", "Opt", "Plains", "Mountain", "Shock", "Forest", "Opt"]
             : words.Contains(" Elf card", StringComparison.Ordinal)
                 ? ["Forest", "Opt", "Llanowar Elves", "Island", "Shock", "Plains", "Forest", "Opt"]
