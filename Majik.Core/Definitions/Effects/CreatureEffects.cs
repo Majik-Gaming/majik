@@ -11,6 +11,7 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -97,6 +98,14 @@ public abstract partial record EffectDef
 
         /// <summary>The triggering creature's controller decides whether to create the batch (CR 603.5, 608.2h, 111.2).</summary>
         public bool MayByTriggeringController { get; init; }
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            var points = (int)(2 * OpenHitReward);
+            if (!MayByTriggeringController) return worth.ForController(points);
+            if (worth.AttackerController is not { } creator) return 0;
+            return CardData.ContextOpponents.AreOpposed(worth.Actor, creator) ? -points : points;
+        }
 
         internal int? OpponentMultiplier => Count.OpponentMultiplier;
 

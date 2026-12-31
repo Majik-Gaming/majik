@@ -77,9 +77,6 @@ internal static class CombatHitValue
 
     internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender, ICard source)
     {
-        if (frame.Effect is EffectDef.CreateCreatureTokens { MayByTriggeringController: true } tokens
-            && attacker.Controller is { } creator)
-            return (CardData.ContextOpponents.AreOpposed(actor, creator) ? -1 : 1) * (int)tokens.OpenHitReward;
         var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, frame.Optional));
         if (frame.Targets.Count == 0) return worth;
         if (controller.Game is not { } game) return 0;
@@ -95,15 +92,7 @@ internal static class CombatHitValue
             var candidates = TargetEvaluator.Candidates(target, view, chooser);
             if (candidates.Count < target.Min || candidates.Count == 0) return 0;
             if (frame.Targets.Count != 1) continue;
-            targeted = frame.Effect switch
-            {
-                EffectDef.Destroy => candidates.OfType<Permanent>()
-                    .Where(card => !CombatAbilities.HasIndestructible(card))
-                    .Select(card => (CardData.ContextOpponents.AreOpposed(controller, card.Controller) ? 1 : -1)
-                        * SacrificeTradePolicy.Value(card)).DefaultIfEmpty().Max(),
-                EffectDef.ReturnFromGraveyard returns => candidates.Max(card => GraveyardReturnPolicy.TargetValue(returns, card, controller)),
-                _ => null,
-            };
+            targeted = candidates.Max(card => frame.Effect.CombatHitTargetValue(card, controller));
             if ((frame.Optional || target.Min == 0) && targeted < 0) targeted = 0;
         }
         var sign = CardData.ContextOpponents.AreOpposed(actor, controller) ? -1 : 1;

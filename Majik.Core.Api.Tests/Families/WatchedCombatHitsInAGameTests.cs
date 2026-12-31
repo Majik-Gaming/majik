@@ -68,9 +68,9 @@ public sealed class WatchedCombatHitsInAGameTests
 
         await game.RunTurnAsync(game.Alice);
 
-        var hit = Assert.Single(damage.Where(hit => hit.Source == attacker));
+        var hit = Assert.Single(damage, hit => hit.Source == attacker);
         Assert.Contains(hit.TargetPlayer, new[] { game.Carol, game.Players[3] });
-        Assert.Single(choices.Where(record => record.Ability.Source is Permanent { Name: "Edric, Spymaster of Trest" }));
+        Assert.Single(choices, record => record.Ability.Source is Permanent { Name: "Edric, Spymaster of Trest" });
         Assert.Contains(draws, draw => draw.Player == game.Alice && !draw.FirstOfDrawStep);
         Assert.DoesNotContain(draws, draw => draw.Player == game.Bob);
     }
@@ -136,7 +136,7 @@ public sealed class WatchedCombatHitsInAGameTests
         Assert.Equal(["Create a 1/1 colorless Sliver creature token?", "Create a 1/1 colorless Sliver creature token?"],
             game.Script(bob).YesNoAsked);
         Assert.Empty(game.Script(game.Alice).YesNoAsked);
-        var token = Assert.Single(bob.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        var token = Assert.Single(bob.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
         Assert.Same(bob, token.Owner);
         Assert.Contains(CardSubtype.Sliver, token.Subtypes);
         Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));

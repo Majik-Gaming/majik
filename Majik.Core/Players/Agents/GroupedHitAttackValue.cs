@@ -74,8 +74,7 @@ public sealed class GroupedHitAttackValue
 
             var first = early?[0] ?? regular?[0];
             if (first is null) continue;
-            var value = CombatHitValue.Value(frame, _controller, _controller, first, defender, source) / 2d
-                + TokenValue(frame.Effect);
+            var value = CombatHitValue.Value(frame, _controller, _controller, first, defender, source) / 2d;
             if (value == 0) continue;
             if (early is not null) (batches ??= []).Add(new(early, Options(), value));
             if (regular is not null) (batches ??= []).Add(new(regular, Options(), value));
@@ -86,13 +85,6 @@ public sealed class GroupedHitAttackValue
             BattlefieldGroupGatherer.ControlledBy(defender).OfType<Permanent>().ToArray(),
             declaration?.Effects, taxed: null, defender: defender)).Options;
     }
-
-    private static double TokenValue(EffectDef effect) => effect switch
-    {
-        EffectDef.CreateCreatureTokens => effect.OpenHitReward,
-        EffectDef.Instructions sequence => sequence.Steps.Sum(TokenValue),
-        _ => 0,
-    };
 
     // The sum of possible slots is an upper bound on how many blocks the defender can assign to this batch.
     internal sealed class Batch

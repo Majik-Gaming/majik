@@ -25,7 +25,6 @@ public sealed class CombatForecastInstructionGuardTests
         [typeof(EffectDef.DoubleCounters)] = Pump,
         [typeof(EffectDef.MayPay)] = Pump,
         [typeof(EffectDef.SacrificeSource)] = OnTheWatcher,
-        [typeof(EffectDef.CreateCreatureTokens)] = Later,
         [typeof(EffectDef.LibraryLook)] = Later,
         [typeof(EffectDef.LookAndTakeToHand)] = Later,
         [typeof(EffectDef.SearchForLands)] = Later,
