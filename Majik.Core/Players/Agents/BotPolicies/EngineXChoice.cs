@@ -26,6 +26,7 @@ internal static class EngineXChoice
             && (CurrentCharacteristics.HasType(source, CardType.Instant) || CurrentCharacteristics.HasType(source, CardType.Sorcery)))
             return 0;
         var available = LargestX(ctx, source, alternative);
+        while (available > 0 && !TopSelection.KeepsLibrary(ctx, definition?.Effect, available)) available--;
 
         // Lethal-face heuristic: if there's an opponent at low life and the
         // card likely deals X damage, aim for exact-lethal.
@@ -39,7 +40,7 @@ internal static class EngineXChoice
         }
 
         // Otherwise spend everything we have on X (within sanity cap), but not the last life (CR 704.5a).
-        return LifeLossRule.CapX(ctx, ctx.Self, source, definition, LargestX(ctx, source, alternative, upTo: 10));
+        return LifeLossRule.CapX(ctx, ctx.Self, source, definition, LargestX(ctx, source, alternative, upTo: Math.Min(available, 10)));
     }
 
     // The largest X whose TOTAL (X added, then every tax, reduction and minimum such as Trinisphere) the untapped sources

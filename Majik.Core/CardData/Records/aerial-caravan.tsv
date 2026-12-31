@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aerial Caravan	hash	5d60c9152be1ecb8	
+Aerial Caravan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Human Soldier 4/3
+Aerial Caravan	1	family:combat-keyword(flying)	Flying
+Aerial Caravan	2	family:simple-activation(exile-top-choose-play;{1}{U}{U}: Exile the top card of your library. Until end of turn%2C you may play that card.)	{1}{U}{U}: Exile the top card of your library. Until end of turn, you may play that card.

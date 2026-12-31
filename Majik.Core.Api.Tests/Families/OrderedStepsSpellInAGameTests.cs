@@ -372,6 +372,32 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (TimedTopPlaySpellSteps.ReturnsThenExiles(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var (choose, remove) in new[] { (true, false), (true, true), (false, false) })
+                {
+                    using var game = NewGame(seats);
+                    var card = game.Place(game.Alice, name, ZoneType.Hand);
+                    game.AddMana(game.Alice, Mana);
+                    await TimedTopPlaySpellSteps.ReturnAndExile(game, card, choose, remove);
+                }
+            return;
+        }
+
+        if (TimedTopPlaySpellSteps.PumpsThenExiles(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var remove in new[] { false, true })
+                {
+                    using var game = NewGame(seats);
+                    var card = game.Place(game.Alice, name, ZoneType.Hand);
+                    game.AddMana(game.Alice, Mana);
+                    await TimedTopPlaySpellSteps.PumpAndExile(game, card, remove);
+                }
+            return;
+        }
+
         if (printed == SearchInvestigate)
         {
             foreach (var seats in new[] { 2, 4 }) await SearchThenInvestigate(name, seats);
@@ -536,6 +562,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     Assert.True(await game.CastAsync(game.Alice, fixture), line);
                     await game.ResolveAsync();
                     scene.Check();
+                    continue;
+                }
+                if (TimedTopPlaySpellSteps.ReturnsThenExiles(line))
+                {
+                    await TimedTopPlaySpellSteps.ReturnAndExile(game, PrintedInstructionFixture(game, row, printed),
+                        choose: true, remove: false);
+                    continue;
+                }
+                if (TimedTopPlaySpellSteps.PumpsThenExiles(line))
+                {
+                    await TimedTopPlaySpellSteps.PumpAndExile(game, PrintedInstructionFixture(game, row, printed), remove: false);
                     continue;
                 }
                 var untap = LiveHoldBoard(game, line);

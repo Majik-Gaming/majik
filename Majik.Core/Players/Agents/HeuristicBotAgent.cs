@@ -1561,6 +1561,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         string label,
         CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution is { ToTimedExile: true } timed)
+            return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
         if (eligible == null || eligible.Count == 0)

@@ -194,6 +194,11 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
     /// <summary>The picked card leaves the top of its owner's library for good.</summary>
     internal bool TakesAway { get; init; }
 
+    internal bool ToTimedExile { get; init; }
+
+    /// <summary>The chosen card can wait for the lands of the chooser's next turn.</summary>
+    internal bool PlayedNextTurn { get; init; }
+
     /// <summary>The chosen card enters directly, so its mana cost does not limit its value.</summary>
     public bool ToBattlefield { get; init; }
 }

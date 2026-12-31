@@ -5,7 +5,9 @@ using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -13,7 +15,8 @@ namespace Majik.Core.Definitions;
 /// <summary>How the permission sentence of <see cref="EffectDef.ExileTopForPlay"/> is printed: "it"/"them" for "that
 /// card"/"those cards", and the duration on the other side of its usual place. Rendering only: it never changes what
 /// the instruction does.</summary>
-internal readonly record struct ExileWording(bool Pronoun, bool DurationElsewhere);
+internal readonly record struct ExileWording(bool Pronoun, bool DurationElsewhere,
+    bool SeparateChoice = false, bool CardsExiledThisWay = false);
 
 /// <summary>What happens later to "those cards that are still exiled" (CR 603.7, 603.7c). A closed set: a new act on the
 /// cards is a new leaf, tracked by the same delayed ability.</summary>
@@ -32,6 +35,11 @@ public abstract partial record EffectDef
     /// The number is read once, before anything moves (CR 608.2h), and one below zero is zero (CR 107.1b).</summary>
     public sealed record ExileTopForPlay(QuantityDef Count) : EffectDef
     {
+        internal override BotIntent Intent => BotIntent.CardAdvantage;
+        internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Players.Agents.BotPolicies.TopSelection.Gain(game, this);
+
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
         public ExileTopForPlay(int count) : this(new QuantityDef.Fixed(count)) { }
@@ -54,6 +62,13 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
+
+        /// <summary>No draw, and at most what the library holds, like a mill (CR 401.3, 704.5b).</summary>
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            probe.DrawsOnly || !ReferenceEquals(player, probe.Controller) ? 0
+                : Math.Clamp(Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context()), 0, player.Zones.Library.Count);
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             var count = Count is QuantityDef.Fixed { Value: var n }
@@ -70,7 +85,10 @@ public abstract partial record EffectDef
             };
             if (ChooseOne) initializers.Add("ChooseOne = true");
             if (expiry is not null) initializers.Add($"Expiry = ExilePlayExpiry.{expiry}");
-            if (Words is { Pronoun: true, DurationElsewhere: false }) initializers.Add("SaysPlayIt = true");
+            if (Words is { SeparateChoice: true } or { CardsExiledThisWay: true })
+                initializers.Add($"Words = new({Literal(Words.Pronoun)}, {Literal(Words.DurationElsewhere)}, "
+                    + $"{Literal(Words.SeparateChoice)}, {Literal(Words.CardsExiledThisWay)})");
+            else if (Words is { Pronoun: true, DurationElsewhere: false }) initializers.Add("SaysPlayIt = true");
             else if (Words != default)
                 initializers.Add($"Words = new({Literal(Words.Pronoun)}, {Literal(Words.DurationElsewhere)})");
             if (StillExiled is StillExiledDef.DamageEachOpponent damage)
@@ -88,36 +106,78 @@ public abstract partial record EffectDef
             var resolution = context.Resolution;
             var zones = ResolvingGame.Zones(resolution, null) ?? controller.Game?.Services.Zones
                 ?? throw new InvalidOperationException("Exile needs the resolving game's zones.");
+            if (!controller.IsInGame) return;
             var count = Math.Max(0, Count.Evaluate(context));
-            var cards = controller.Zones.Library.GetCards().Take(count).OfType<Card>().ToArray();
-            var proposed = cards.Select(card => new Services.ZoneMove(card, ZoneType.Exile)).ToArray();
-            if (ChooseOne)
+            var prefix = LibrarySelection.Prefix(controller, count).OfType<Card>()
+                .ToDictionary(card => card.Ref);
+            if (prefix.Count == 0 && StillExiled is null) return;
+
+            var proposed = prefix.Select(entry => new Services.ZoneMove(entry.Value, ZoneType.Exile)
+                { ExpectedObject = entry.Key }).ToArray();
+            var moved = await zones.MoveCardsReportingAsync(proposed, resolution).ConfigureAwait(false);
+            var exiled = new Dictionary<ICard, ObjectRef>(ReferenceEqualityComparer.Instance);
+            foreach (var move in moved)
+                if (move is { From: ZoneType.Library, To: ZoneType.Exile, Result: { } result }
+                    && prefix.TryGetValue(move.Original, out var card)
+                    && PermitPlay.CanGrant(card, result, controller))
+                    exiled.Add(card, result);
+
+            if (ChooseOne && exiled.Count > 0)
             {
-                var moves = await zones.MoveCardsReportingAsync(proposed, resolution).ConfigureAwait(false);
-                var exiled = moves.Where(move => move is { From: ZoneType.Library, To: ZoneType.Exile, Result: not null })
-                    .ToDictionary(move => move.Original.CardId, move => move.Result!.Value);
-                var offered = cards.Where(card => exiled.TryGetValue(card.InstanceId, out var reference)
-                    && card.Ref == reference && card.Zone == ZoneType.Exile && !card.IsExiledFaceDown).ToArray();
-                if (offered.Length == 0 || controller.HasLost) return;
-                var chosen = resolution.Decisions.IsSeated(controller)
-                    ? await resolution.Decisions.FromLookedAtAsync(controller, resolution.Game, offered, offered,
-                        "card to play this turn", resolution.Ct, mayDecline: false).ConfigureAwait(false)
-                    : offered[0];
-                if (chosen is Card selected && exiled.TryGetValue(selected.InstanceId, out var picked))
-                    PermitPlay.Grant(selected, picked, controller, Expiry, resolution);
-                return;
+                var decisions = resolution.DecisionsOf(controller);
+                if (decisions is not null && !decisions.IsSeated(controller)) return;
+                var options = exiled.Keys.ToArray();
+                var question = Expiry switch
+                {
+                    ExilePlayExpiry.EndOfTurn => "Choose a card you may play this turn",
+                    ExilePlayExpiry.EndOfYourNextTurn => "Choose a card you may play until the end of your next turn",
+                    ExilePlayExpiry.UntilYourNextEndStep => "Choose a card you may play until your next end step",
+                    _ => throw new InvalidOperationException($"No choice wording for {Expiry}."),
+                };
+                var choice = decisions is null ? options[0]
+                    : await decisions.Ask(Offer(options), resolution.Ct).ConfigureAwait(false);
+                resolution.Ct.ThrowIfCancellationRequested();
+                if (choice is Card card && exiled.TryGetValue(card, out var reference))
+                    PermitPlay.Grant(card, reference, controller, Expiry, resolution);
+
+                ChooseOne<ICard> Offer(ICard[] offered)
+                {
+                    var playable = resolution.Game is { } game
+                        ? offered.Where(option => CastJudge.CanPlayFromTimedExile(game, controller, option, Expiry)).ToArray()
+                        : [];
+                    var distribution = new LibraryDistributionPick(false, playable)
+                    {
+                        ToTimedExile = true,
+                        PlayedNextTurn = resolution.Game is { } now
+                            && Players.Agents.BotPolicies.TopSelection.ReachesNextTurn(now, controller, Expiry),
+                    };
+                    return new(controller, new DecisionContext(DecisionReason.FromRevealed, question)
+                    {
+                        Intent = BotIntent.CardAdvantage,
+                        View = resolution.Game?.ForLibraryDistribution(distribution),
+                    }, offered, Optional: false)
+                    {
+                        Shown = offered,
+                        RebuildAfterDeparture = _ =>
+                        {
+                            if (!controller.IsInGame || decisions?.IsSeated(controller) == false) return null;
+                            var remaining = offered.Where(option => PermitPlay.CanGrant((Card)option, exiled[option], controller))
+                                .ToArray();
+                            return remaining.Length > 0 ? Offer(remaining) : null;
+                        },
+                    };
+                }
+            }
+            else if (!ChooseOne)
+            {
+                foreach (var (card, reference) in exiled)
+                    PermitPlay.Grant((Card)card, reference, controller, Expiry, resolution);
             }
 
-            await zones.MoveCardsToAsync(proposed, resolution).ConfigureAwait(false);
-            foreach (var card in cards)
-            {
-                if (card.Zone != ZoneType.Exile) continue;
-                ExilePlayPermission.GrantUntil(card, controller, PermittedCastPrice.ItsManaCost,
-                    Expiry, ResolvingGame.EventBus(resolution, null));
-            }
-
+            // The delayed ability counts only the committed exile incarnations (CR 400.7, 603.7c).
             if (StillExiled is StillExiledDef.DamageEachOpponent follow)
-                YourNextEndStep.DamageForStillExiled(context, cards.Where(card => card.Zone == ZoneType.Exile), follow.PerCard);
+                YourNextEndStep.DamageForStillExiled(context, exiled.Keys.Cast<Card>().Where(card => PermitPlay.CanGrant(card, exiled[card], controller)),
+                    follow.PerCard);
         }
     }
 }

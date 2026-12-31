@@ -112,6 +112,7 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Sheltered by Ghosts")]
     [InlineData("Obzedat's Aid")]
     [InlineData("Profound Journey")]
+    [InlineData("Campus Renovation")]
     [InlineData("Flicker")]
     [InlineData("Flicker of Fate")]
     [InlineData("Scrollshift")]
@@ -139,7 +140,7 @@ public sealed class ReadAheadEntryInAGameTests
             "Chaos Warp" => Table(new Seat(Hand: [route], Battlefield: Mountains, Library: sagas, Wastes: 0)),
             "Matter Reshaper" => Table(new Seat(Hand: ["Lightning Bolt"], Battlefield: [route, "Mountain"], Library: sagas, Wastes: 0)),
             "Tameshi, Reality Architect" => Table(new Seat(Battlefield: [route, "Plains", "Plains", "Plains", "Plains"], Graveyard: [Founding])),
-            "Rescue Skiff" => Table(new Seat(Hand: [route], Battlefield: ["Plains", .. Mountains], Graveyard: [War])),
+            "Rescue Skiff" or "Campus Renovation" => Table(new Seat(Hand: [route], Battlefield: ["Plains", .. Mountains], Graveyard: [War])),
             "Obzedat's Aid" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Swamp", .. Mountains], Graveyard: [War])),
             "Profound Journey" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Plains", .. Mountains], Graveyard: [War])),
             "Flicker" or "Flicker of Fate" => Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains"])),
@@ -209,7 +210,7 @@ public sealed class ReadAheadEntryInAGameTests
                 await table.RunAsync(table.InMain(() => step++ > 0 ? null
                     : new ActivateAbilityCommand(gateway.InstanceId, gateway.Abilities.OfType<ActivatedAbility>().Single().Id)));
                 break;
-            case "Obzedat's Aid" or "Profound Journey" or "Rescue Skiff":
+            case "Obzedat's Aid" or "Profound Journey" or "Rescue Skiff" or "Campus Renovation":
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);
                 await table.RunAsync(table.InMain(() => Cast(table, route)));
                 break;

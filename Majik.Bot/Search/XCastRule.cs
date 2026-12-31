@@ -162,7 +162,8 @@ internal static class XCastRule
         if (XChoice.First(ClientBotPolicies.XChoiceList.Client, new(ctx, self, card, definition, alternative)) is { } chosen)
             return chosen;
         alternative = WayWithX(ctx, card, alternative);
-        bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
+        bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative)
+            && TopSelection.KeepsLibrary(ctx, definition?.Effect, x);
         if (XDoesNothing(card, definition)) return 0;
         int Largest() => Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, card, definition,
             WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative)));

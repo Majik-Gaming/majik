@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StromkirkOccultist", "name": "Stromkirk Occultist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Horror"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": false, "durationElsewhere": true}
+        }
+      },
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{R}"}}
+    ]
+  }]}
+}

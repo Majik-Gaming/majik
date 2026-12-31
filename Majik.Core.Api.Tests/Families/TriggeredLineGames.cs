@@ -411,6 +411,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         }
         if (LookAssignmentsObserver.Reads(effect)
             && TriggeredEffectGame.Reading(trigger, effect) is { } assignments) return assignments;
+        if (TimedTopPlayEffectGame.HasLeadingCounter(effect)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<TimedTopPlayEffectGame>()) is { } timed)
+            return timed;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (CountedDamageEffectGame.Reading(trigger, effect) is { } countedDamage) return countedDamage;
         if (Dealing().Match(effect) is { Success: true } dealing)

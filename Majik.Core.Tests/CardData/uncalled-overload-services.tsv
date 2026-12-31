@@ -1,6 +1,4 @@
 # Selected key	Unavailable service	Deck route	Built-in decks	Measured deficits
-Abbot of Keral Keep	ContinuousEffectsService	Factory:owner/name/args	-	-
-Abbot of Keral Keep	TriggerManager	Factory:owner/name/args	-	-
 Abhorrent Oculus	TriggerManager	Factory:owner/name/args	GrixisReanimator | SultaiMidrange	-
 Abhorrent Oculus	ZoneService	Factory:owner/name/args	GrixisReanimator | SultaiMidrange	-
 Aboleth Spawn	TriggerManager	Factory:owner/name/args	-	-
@@ -322,8 +320,6 @@ Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
-Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
-Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
 Mistbind Clique	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	ZoneService	Factory:owner/name/args	-	-
@@ -523,7 +519,6 @@ Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Suncleanser	ReplacementBus	Factory:owner/name/args	-	-
 Suncleanser	TriggerManager	Factory:owner/name/args	-	-

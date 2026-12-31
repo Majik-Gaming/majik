@@ -39,10 +39,13 @@ public abstract partial record EffectDef
                 Grant(card, exile, player, Until, resolution);
         }
 
+        internal static bool CanGrant(Card card, ObjectRef exile, Player player) =>
+            player.IsInGame && card is { Zone: ZoneType.Exile, IsExiledFaceDown: false, HasLeftTheGame: false }
+                && card.Ref == exile;
+
         internal static void Grant(Card card, ObjectRef exile, Player player, ExilePlayExpiry until, ResolutionContext resolution)
         {
-            if (!player.HasLost && card is { Zone: ZoneType.Exile, IsExiledFaceDown: false, HasLeftTheGame: false }
-                && card.Ref == exile)
+            if (CanGrant(card, exile, player))
                 ExilePlayPermission.GrantUntil(card, player, PermittedCastPrice.ItsManaCost,
                     until, ResolvingGame.EventBus(resolution, null));
         }

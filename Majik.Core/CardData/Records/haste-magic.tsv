@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haste Magic	hash	6fcbc874cc1e4b12	
+Haste Magic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Haste Magic	1	family:ordered-steps-spell(target creature gets +3/+1 and gains haste until end of turn. Exile the top card of your library. You may play it until your next end step)	Target creature gets +3/+1 and gains haste until end of turn. Exile the top card of your library. You may play it until your next end step.

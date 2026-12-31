@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FireglassMentor", "name": "Fireglass Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warlock"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PostCombatMain"},
+      "effect": {"$type": "ExileTopForPlay", "count": 2, "chooseOne": true,
+        "words": {"pronoun": false, "durationElsewhere": true, "separateChoice": true}
+      },
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+        "minimum": 1
+      }
+    }]
+  }]}
+}

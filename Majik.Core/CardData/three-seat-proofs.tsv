@@ -363,6 +363,7 @@ Fire Tempest	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachP
 Fire-Omen Crane	2	an opponent	ThreeSeatDamageTriggerTests.FireOmenCrane_DamagesACreatureOfEitherOpponent	Whenever this creature attacks, it deals 1 damage to target creature an opponent controls.
 Firebrand Archer	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 Firefist Adept	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeatsCreature	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of Wizards you control.
+Fireglass Mentor	1	an opponent	TimedTopPlayThreeSeatTests.EitherOpponentsLifeLossOpensOneWindowInTheSecondMainPhase	At the beginning of your second main phase, if an opponent lost life this turn, exile the top two cards of your library. Choose one of them. Until end of turn, you may play that card.
 Firespitter Whelp	2	each opponent	ThreeSeatEachOpponentTests.WhelpDamagesBothOpponentsWhenTheThirdSeatCastsAnArtifact	Whenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent.
 Flame Rift	1	each player	ThreeSeatEachPlayerTests.ASpell_DamagesEachPlayer	Flame Rift deals 4 damage to each player.
 Flamecache Gecko	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {B}{R}.
@@ -476,6 +477,7 @@ Heartfire Hero	2	each opponent	ThreeSeatEachOpponentTests.HeartfireHero_WhenItDi
 Hearthborn Battler	2	target opponent	OrdinalCastThreeSeatTests.TheAnyPlayerTriggerCanAimAtAnOpponentOtherThanTheCaster	Whenever a player casts their second spell each turn, this creature deals 2 damage to target opponent.
 Heavy Infantry	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	When this creature enters, tap target creature an opponent controls.
 Hecteyes	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
+Hedron Detonator	1	target opponent	TimedTopPlayThreeSeatTests.AnArtifactCanDamageEitherOpponentAndOnlyTheChosenOne	Whenever an artifact you control enters, this creature deals 1 damage to target opponent.
 Hellkite Whelp	2	defending player	ThreeSeatDefendingPlayerTests.HellkiteWhelp_DamagesACreatureOfTheAttackedPlayer	Whenever this creature attacks, it deals 1 damage to target creature defending player controls.
 Henchbots	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target tapped creature an opponent controls until this creature leaves the battlefield.
 Herald of Anguish	3	each opponent	ThreeSeatPlayerDiscardTests.TheHeraldsEndStepDiscardsFromBothOpponents	At the beginning of your end step, each opponent discards a card.

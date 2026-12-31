@@ -71,6 +71,9 @@ public abstract record Selector
 
     internal virtual bool ReadsAnnouncedX => false;
 
+    /// <summary>The words the filter names the ability's source with (CR 201.5); null when it names none.</summary>
+    internal virtual string? SelfWords => null;
+
     /// <summary>A fixed set of objects: the choices of a prompt raised while an
     /// effect resolves, computed by the effect.</summary>
     public static Selector Objects(IReadOnlyList<object> objects) => new ObjectsSelector(objects ?? Array.Empty<object>());
