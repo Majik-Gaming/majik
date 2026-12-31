@@ -24,6 +24,8 @@ internal static class AnnounceMultikicker
         var bot = context.Agent is ICastJudgingAgent or ChannelAgent { Agent: ICastJudgingAgent };
         var mana = new ManaAvailability(payment, bot ? BotManaPolicy.MayTapOrSpend : null);
         var dry = new CastDryContext(context.Game, mana, null);
+        // A bot keeps the mana for a second spell worth casting, as it does for squad.
+        var reserve = bot ? CastJudge.SquadFollowUp(proposal, dry, payment) : null;
         var limit = (int.MaxValue - DetermineTotalCost.Cheapest(proposal, dry).Mana.CheapestTotal) / manaPrice.CheapestTotal;
         var maximum = AnnounceSquad.Maximum(count => !mana.StoppedAtSearchLimit && CanPay(count)
             && (!mana.StoppedAtSearchLimit || !mana.PaysByHand), limit);
@@ -44,7 +46,9 @@ internal static class AnnounceMultikicker
         if (context.Stack.FindCast(card) is { } progress) progress.Additional = announced.Additional;
         return announced with { Definition = announced.Definition.AsAnnounced(announced.Additional) };
 
-        bool CanPay(int count) => ActivateManaAbilities.CanPayOption(With(count), dry);
+        bool CanPay(int count) => reserve is null
+            ? ActivateManaAbilities.CanPayOption(With(count), dry)
+            : CastJudge.CanFundBoth(payment.Search, proposal.Caster, DetermineTotalCost.Cheapest(With(count), dry).Match, reserve);
 
         CastProposal With(int count) => proposal with
         {

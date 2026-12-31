@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot.Tests.Helpers;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
@@ -83,6 +84,78 @@ public sealed class KickedOnlyTargetBotTests
         Assert.Same(card, cast.Card);
         Assert.True(await game.ActAsync(player, cast));
         Assert.True(Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).WasKicked);
+    }
+
+    // A price is paid only when the kicked spell does more on this board than what it takes is worth.
+    [Theory]
+    [InlineData("Memnite", "Colossal Dreadmaw", true)]
+    [InlineData("Memnite", "Grizzly Bears", false)]
+    [InlineData("Shivan Dragon", "Colossal Dreadmaw", null)]
+    [InlineData("Memnite", null, null)]
+    public async Task EachBotSacrificesForAKickerOnlyWhenItGains(string own, string? opposing, bool? kicked)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(playersGame: true);
+            game.Place(game.Alice, own);
+            if (opposing is not null) game.Place(game.Bob, opposing);
+            game.Place(game.Alice, "Vayne's Treachery", ZoneType.Hand);
+            game.AddMana(game.Alice, "{1}{B}");
+
+            Assert.Equal(kicked, await KicksOf(game, client) is { } kicks ? kicks.Total > 0 : null);
+        }
+    }
+
+    // CR 702.33c: as many times as the mana allows, but not with the mana of a second spell worth casting.
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData("Serra Angel", 0)]
+    [InlineData("Savannah Lions", 2)]
+    public async Task EachBotKeepsManaForASecondSpellBesideAMultikicker(string? second, int times)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(playersGame: true);
+            for (var i = 0; i < 9; i++) game.Place(game.Alice, "Plains");
+            var card = game.Place(game.Alice, "Apex Hawks", ZoneType.Hand);
+            if (second is not null) game.Place(game.Alice, second, ZoneType.Hand);
+            Bot(game, client);
+            Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [])));
+            Assert.Equal(times, Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).TimesKicked);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(2, 1)]
+    public async Task EachBotPaysForADiscardOnlyWhenAnOpponentHoldsACard(int cards, int first)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(playersGame: true);
+            for (var i = 0; i < cards; i++) game.Place(game.Bob, "Swamp", ZoneType.Hand);
+            game.Place(game.Alice, "Thunderscape Battlemage", ZoneType.Hand);
+            game.AddMana(game.Alice, "{3}{R}{B}");
+
+            Assert.Equal(new KickerChoices(first), await KicksOf(game, client));
+        }
+    }
+
+    private static IPlayerAgent Bot(TestGame game, bool client)
+    {
+        IPlayerAgent bot = client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        return bot;
+    }
+
+    private static async Task<KickerChoices?> KicksOf(TestGame game, bool client)
+    {
+        var bot = Bot(game, client);
+        if (await bot.ChoosePriorityActionAsync(game.Context(game.Alice)) is not PriorityAction.CastSpell cast) return null;
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        return Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).Kicks;
     }
 
     [Theory]

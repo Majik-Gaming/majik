@@ -510,6 +510,9 @@ public static partial class CastJudge
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
         var chooser = new TargetChooser(game.Self, card);
         if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
+        if (frame.Effect is EffectDef.PlayersDiscard { Who: Drawers.Target } discard
+            && !CardData.ContextOpponents.Of(game.AllPlayers, game.Self)
+                .Any(player => BotPolicies.DiscardWorth.For(game.Self, player, discard.EstimatedCount) > 0)) return false;
         if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
             if (spec.Min > 0
@@ -761,6 +764,7 @@ public static partial class CastJudge
     private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
         As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
             view => WorthKicking(view, way.Card, way.Additional)
+                && !KickerMarginalValue.CostsMoreThanItAdds(view, way.Card, way.Additional)
                 && (!way.HasOptionalPrice || PaidModeChoice.Worth(view, way.Card, way.Alternative, way.Additional,
                     view.SpellDefinitions?.Invoke(way.Card, view.Self)))
                 && wouldCast(view, way.Card));

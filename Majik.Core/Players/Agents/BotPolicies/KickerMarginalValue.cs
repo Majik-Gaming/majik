@@ -13,22 +13,29 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
     internal override bool Holds(ref CastHoldQuestion cast) =>
         cast.Additional?.Any(cost => cost is KickerPayment) == true
         && (!CastJudge.WorthKicking(cast.Game, cast.Card, cast.Additional)
-            || Bonus(cast.Additional, cast.Self) <= 0);
+            || CostsMoreThanItAdds(cast.Game, cast.Card, cast.Additional));
 
-    internal static double Bonus(IReadOnlyList<IAdditionalCost>? costs, Player caster)
+    internal static bool CostsMoreThanItAdds(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? costs) =>
+        costs?.Any(cost => cost is KickerPayment) == true && Bonus(game, card, costs) <= 0;
+
+    internal static double Bonus(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? costs)
     {
-        var score = 0.0;
-        if (costs is null) return score;
+        if (costs is null) return 0;
+        var (reward, price, mana) = (0.0, 0.0, 0);
         foreach (var cost in costs)
         {
             if (cost is not KickerPayment paid) continue;
-            // A kicker adds one reward. Object costs use the same price estimate as other optional payments.
-            score += 3 * paid.Times;
+            // A permanent's kicker adds one reward. Object costs use the same price estimate as other optional payments.
+            reward += 3 * paid.Times;
             foreach (var part in paid.Price.Costs)
-                score -= part.KickerPaymentPoints(caster, paid.Times);
-            score -= (paid.ManaAddedToTotal(caster, null)?.CheapestTotal ?? 0) * 0.25;
+                price += part.KickerPaymentPoints(game.Self, paid.Times);
+            mana += paid.ManaAddedToTotal(game.Self, null)?.CheapestTotal ?? 0;
         }
-        return score;
+        if (reward == 0) return 0;
+        // A spell's kicked form is compared with its plain one on this board.
+        return KickedSpellWorth.Gain(game, card, costs) is { } cards
+            ? (cards - mana * 0.25) * CreatureSacrificeActivationPolicy.PointsPerCard - price
+            : reward - mana * 0.25 - price;
     }
 
     internal override PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game)
@@ -41,7 +48,7 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
         {
             if (way.Card != card || way.Additional?.Any(cost => cost is KickerPayment) != true
                 || alternative != way.Alternative && (alternative is null || !CastCosts.SamePrice(alternative, way.Alternative))) continue;
-            var score = Bonus(way.Additional, game.Self);
+            var score = Bonus(game, card, way.Additional);
             if (score <= best || !CastJudge.WorthKicking(game, card, way.Additional)
                 || dry.Offer(way) is not { } legal) continue;
             preferred = legal;

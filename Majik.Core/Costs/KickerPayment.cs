@@ -8,7 +8,7 @@ namespace Majik.Core.Costs;
 /// <summary>CR 601.2b and 702.33. One selected kicker; its parts join the ordinary additional costs.</summary>
 internal sealed record KickerPayment(ObjectRef Source, int Index, KickerDef Price, int Times = 1) : IAddsManaToTotalCost
 {
-    public string Description => $"{Price.KeywordName} {Price.ManaText}";
+    public string Description => Price.Label;
 
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell)
     {

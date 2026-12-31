@@ -16,6 +16,10 @@ internal sealed record KickerDef(string ManaText, bool Repeatable = false) : Fra
 
     internal string KeywordName => Repeatable ? "Multikicker" : "Kicker";
 
+    /// <summary>The price as an offer names it: "Kicker {R}", "Kicker: sacrifice a creature".</summary>
+    internal string Label => ManaText is ['{', ..] ? $"{KeywordName} {ManaText}"
+        : $"{KeywordName}: {char.ToLowerInvariant(ManaText[0])}{ManaText[1..]}";
+
     internal static Seq<CostDef> ReadPrice(string words, bool repeatable)
     {
         if (ManaCostFamily.IsFixedCost(words))

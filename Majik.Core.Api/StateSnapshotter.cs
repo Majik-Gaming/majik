@@ -1158,8 +1158,7 @@ public static class StateSnapshotter
         {
             var times = kicked.Kicks.At(index);
             if (times == 0) continue;
-            var price = source.PrintedKickers[index];
-            payments.Add($"{price.KeywordName} {price.ManaText}" + (times > 1 ? $" ×{times}" : ""));
+            payments.Add(source.PrintedKickers[index].Label + (times > 1 ? $" ×{times}" : ""));
         }
         return payments.Count > 0 ? string.Join(", ", payments) : null;
     }

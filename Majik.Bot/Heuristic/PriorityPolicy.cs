@@ -392,7 +392,7 @@ public class PriorityPolicy
                 ScoreCastSpell(cs.Card, cs.AlternativeCost, ctx, self, current)
                 + (cs.AdditionalCosts?.OfType<Majik.Core.Costs.KickerAdditionalCost>()
                     .Sum(k => _weights.Tempo * k.KickerCost.TotalValue) ?? 0)
-                + KickerMarginalValue.Bonus(cs.AdditionalCosts, self)
+                + KickerMarginalValue.Bonus(ctx, cs.Card, cs.AdditionalCosts)
                 + PaidModeChoice.PriorityBonus(cs.AdditionalCosts),
 
             PriorityAction.ActivateAbility aa =>

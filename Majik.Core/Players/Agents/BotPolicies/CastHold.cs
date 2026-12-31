@@ -20,6 +20,12 @@ internal abstract class CastHold(int engine, int client = 0, int beforeAttackers
         return null;
     }
 
+    /// <summary>Whether a spell whose plain form is held is worth casting kicked (CR 702.33g).</summary>
+    internal static bool WorthOnlyKicked(ImmutableArray<CastHold> rules, ICard card, IAlternativeCost? alternative, GameContext game) =>
+        game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null }
+        && PreferredOffer(rules, card, alternative, game) is { } kicked
+        && !Any(rules, new(game, game.Self, card, alternative, kicked.AdditionalCosts));
+
     // The pre-attackers window opens a cast if any situational rule has a use for it.
     internal static bool All(ImmutableArray<CastHold> rules, CastHoldQuestion cast)
     {
@@ -57,6 +63,7 @@ internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlt
     internal readonly CastHoldQuestion Of(SpellDefinition half) =>
         new(game, self, card, alternative, additional) { _definition = half, _readDefinition = true };
 
+    /// <summary>The spell as it is announced: a kicked one is judged by what it does kicked (CR 702.33g).</summary>
     internal SpellDefinition? Definition
     {
         get
@@ -64,6 +71,7 @@ internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlt
             if (!_readDefinition)
             {
                 _definition = game.SpellDefinitions?.Invoke(card, self);
+                if (_definition is { Kicked: not null }) _definition = _definition.AsAnnounced(additional);
                 _readDefinition = true;
             }
             return _definition;

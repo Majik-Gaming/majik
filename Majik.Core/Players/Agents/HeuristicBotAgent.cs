@@ -312,7 +312,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ? bids.OrderByDescending(static b => CastJudge.PreparesOwnCast(b.Card)).ThenByDescending(static b => b.Priority)
             : bids.OrderByDescending(static b => b.Priority);
         var best = ordered.FirstOrDefault(b => !CastJudge.AsAnnounced(
-            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
+            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt))
+            || CastHold.WorthOnlyKicked(CoreBotPolicies.CastHoldList.Engine, b.Card, b.Alt, ctx));
         if (best.Card == null) return null;
         best = CastSetup.First(CoreBotPolicies.CastSetupList.Engine, ctx, bids, best, (card, alt) => !CastJudge.AsAnnounced(ctx,
             new PriorityAction.CastSpell(card, [], AlternativeCost: alt), view => Holds(view, card, alt)));
