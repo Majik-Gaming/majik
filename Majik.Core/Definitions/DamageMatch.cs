@@ -1,0 +1,151 @@
+using System.Collections.Immutable;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Rules;
+using Spell = Majik.Core.Spells.Spell;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Definitions;
+
+public enum DamageKind { Any, Combat, Noncombat }
+
+public enum DamageEndpointKind
+{
+    Any, Filtered, Self, Target, FilteredExceptTarget, FilteredByTargetController, ChosenSource,
+    Players, You, YouAndFiltered, Opponent, OpponentOrTheirPermanent,
+}
+
+/// <summary>One end of the damage event (CR 120.1). A filter is live; a named object is bound at resolution.</summary>
+public sealed record DamageEndpoint(DamageEndpointKind Kind, ObjectFilter? Filter = null, int Slot = 0)
+{
+    public static DamageEndpoint Any { get; } = new(DamageEndpointKind.Any);
+}
+
+/// <summary>CR 609.7b, 611.2c. Damage selected by kind and by the current or last-known qualities of its endpoints.
+/// "To and dealt by" matches either end (CR 615.1).</summary>
+public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To, DamageKind Kind = DamageKind.Any, bool EitherEnd = false)
+{
+    internal bool RequiresCreatureSource => !EitherEnd && From.Filter is { } filter && NeedsCreature(filter);
+
+    internal bool Matches(DamageIntent intent, in DamageMatchBindings bindings) =>
+        (Kind == DamageKind.Any || (Kind == DamageKind.Combat) == intent.IsCombatDamage)
+        && (EitherEnd
+            ? MatchesSource(From, intent, bindings) || MatchesRecipient(To, intent, bindings)
+            : MatchesSource(From, intent, bindings) && MatchesRecipient(To, intent, bindings));
+
+    private static bool MatchesSource(DamageEndpoint endpoint, DamageIntent intent, in DamageMatchBindings bindings)
+    {
+        if (endpoint.Kind == DamageEndpointKind.Any) return true;
+        var source = intent.SourceInfo?.Source ?? intent.Source;
+        var sourceRef = SourceReference(intent);
+        var named = new DamageObject(sourceRef, source as Player);
+        var matches = endpoint.Kind switch
+        {
+            DamageEndpointKind.Filtered => true,
+            DamageEndpointKind.Self => sourceRef is { } id && id == bindings.Self,
+            DamageEndpointKind.Target => bindings.Sources?.Contains(named) == true,
+            DamageEndpointKind.FilteredExceptTarget => bindings.Sources?.Contains(named) != true,
+            DamageEndpointKind.FilteredByTargetController => bindings.Sources?.Contains(new(null, intent.SourceController)) == true,
+            DamageEndpointKind.ChosenSource => bindings.Chosen?.IsSourceOf(intent, endpoint.Filter) == true,
+            _ => false,
+        };
+        return matches && (endpoint.Kind == DamageEndpointKind.ChosenSource || endpoint.Filter is not { } filter
+            || MatchesSourceFilter(filter, intent, sourceRef, bindings));
+    }
+
+    internal static ObjectRef? SourceReference(DamageIntent intent) =>
+        intent.SourceInfo?.Object ?? ((intent.SourceInfo?.Source ?? intent.Source) is Card card
+            ? DamageSourceScope.Current is Spell spell && ReferenceEquals(spell.Card, card)
+                ? DamageSourceChoice.SpellObject(card, spell) : card.Ref
+            : (ObjectRef?)null);
+
+    private static bool MatchesRecipient(DamageEndpoint endpoint, DamageIntent intent, in DamageMatchBindings bindings)
+    {
+        var player = intent.TargetPlayer;
+        var permanent = intent.TargetPermanent;
+        return endpoint.Kind switch
+        {
+            DamageEndpointKind.Any => true,
+            DamageEndpointKind.Players => player is not null,
+            DamageEndpointKind.You => ReferenceEquals(player, bindings.You),
+            DamageEndpointKind.Opponent => ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, player),
+            DamageEndpointKind.OpponentOrTheirPermanent =>
+                ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, intent.RecipientController),
+            DamageEndpointKind.Self => permanent is not null && permanent.Ref == bindings.Self,
+            DamageEndpointKind.Target => bindings.Recipients?.Contains(new(permanent?.Ref, player)) == true,
+            DamageEndpointKind.YouAndFiltered when ReferenceEquals(player, bindings.You) => true,
+            DamageEndpointKind.Filtered or DamageEndpointKind.YouAndFiltered when permanent is { IsPresentOnBattlefield: true } =>
+                endpoint.Filter is not { } filter || LiveDefinition.Matches(filter,
+                    new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)
+                    { SourceHasLeft = bindings.Anchor?.Ref != bindings.Self }, permanent),
+            _ => false,
+        };
+    }
+
+    // CR 109.2 and 112.1. "Creature" means a permanent, and "instant or sorcery spell" means an object on the stack.
+    private static bool MatchesSourceFilter(ObjectFilter filter, DamageIntent intent, ObjectRef? source, in DamageMatchBindings bindings)
+    {
+        var qualities = (object?)intent.SourceInfo ?? intent.Source;
+        var last = intent.SourceInfo?.LastKnown;
+        return filter switch
+        {
+            ObjectFilter.AnyObject => true,
+            ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent =>
+                ObjectFilter.MatchesController(filter, bindings.You, intent.SourceController),
+            ObjectFilter.NotTheSource => source != bindings.Self,
+            ObjectFilter.HasCardType { Type: CardType.Creature } => intent.SourceIsCreature,
+            ObjectFilter.HasCardType { Type: CardType.Instant or CardType.Sorcery } when !intent.SourceIsSpell => false,
+            ObjectFilter.HasCardType type => ProtectionQuality.Characteristics.Types(qualities).Contains(type.Type),
+            ObjectFilter.HasCardSubtype subtype => ProtectionQuality.Characteristics.Subtypes(qualities).Contains(subtype.Subtype),
+            ObjectFilter.HasColor color => ProtectionQuality.Characteristics.Colors(qualities).Contains(color.Color),
+            ObjectFilter.And(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) && MatchesSourceFilter(b, intent, source, bindings),
+            ObjectFilter.Or(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) || MatchesSourceFilter(b, intent, source, bindings),
+            ObjectFilter.Not(var inner) => !MatchesSourceFilter(inner, intent, source, bindings),
+            _ when last is not null => MatchesLastPermanent(filter, last, intent.SourceIsCreature),
+            _ when intent.Source is Permanent { IsPresentOnBattlefield: true } permanent =>
+                LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects), permanent),
+            _ => false,
+        };
+    }
+
+    private static bool MatchesLastPermanent(ObjectFilter filter, ObjectSnapshot last, bool creature) => filter switch
+    {
+        ObjectFilter.PowerCompared power => creature && power.Includes(last.Power),
+        ObjectFilter.WithCounters { Kind: { } kind } counters => last.Status.Counters.Count(kind) >= counters.AtLeast,
+        ObjectFilter.WithCounters counters => last.Status.Counters.Total >= counters.AtLeast,
+        ObjectFilter.WithKeyword { Keyword: "Flying" } => last.DamageCharacteristics?.Flying == true,
+        ObjectFilter.WithKeyword { Keyword: "Trample" } => last.DamageCharacteristics?.Trample == true,
+        ObjectFilter.IsAttackingNow => last.DamageCharacteristics?.Attacking == true,
+        ObjectFilter.IsBlockedNow => last.DamageCharacteristics?.Blocked == true,
+        _ => false,
+    };
+
+    internal static bool SupportsSourceFilter(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasColor
+            or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource
+            or ObjectFilter.PowerCompared or ObjectFilter.WithCounters or ObjectFilter.IsAttackingNow or ObjectFilter.IsBlockedNow
+            or ObjectFilter.WithKeyword { Keyword: "Flying" or "Trample" } => true,
+        ObjectFilter.And(var left, var right) => SupportsSourceFilter(left) && SupportsSourceFilter(right),
+        ObjectFilter.Or(var left, var right) => SupportsSourceFilter(left) && SupportsSourceFilter(right),
+        ObjectFilter.Not(var operand) => SupportsSourceFilter(operand),
+        _ => false,
+    };
+
+    private static bool NeedsCreature(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
+        ObjectFilter.And(var left, var right) => NeedsCreature(left) || NeedsCreature(right),
+        ObjectFilter.Or(var left, var right) => NeedsCreature(left) && NeedsCreature(right),
+        _ => false,
+    };
+}
+
+internal readonly record struct DamageObject(ObjectRef? Object, Player? Player);
+
+internal readonly record struct DamageMatchBindings(
+    Player You, ObjectRef? Self = null, Permanent? Anchor = null,
+    ImmutableHashSet<DamageObject>? Sources = null, ImmutableHashSet<DamageObject>? Recipients = null,
+    DamageSourceChoice? Chosen = null);

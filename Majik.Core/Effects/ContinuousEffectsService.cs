@@ -1,3 +1,4 @@
+using Majik.Core.Combat;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
@@ -1115,7 +1116,8 @@ public sealed partial class ContinuousEffectsService
         var subtypes = Save(current.Subtypes, copiable.Subtypes);
         var supertypes = Save(current.Supertypes, copiable.Supertypes);
         var colors = Save(current.Colors, copiable.Colors);
-        return new(types, subtypes, supertypes, colors, manaValue);
+        return new(types, subtypes, supertypes, colors, manaValue, permanent.IsAttacking(), permanent.IsBlocked(),
+            current.Keywords.Contains("Flying"), current.Keywords.Contains("Trample"));
 
         static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable)
         {

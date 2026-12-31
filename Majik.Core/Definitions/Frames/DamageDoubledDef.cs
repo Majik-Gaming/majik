@@ -1,8 +1,5 @@
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Players;
-using Majik.Core.Rules;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -20,58 +17,22 @@ public sealed record DamageDoubledDef(ObjectFilter Sources, DoubledDamageRecipie
             throw new NotSupportedException("Unsupported source or recipient for a damage multiplier.");
         var source = (Permanent)context.Card;
         var ability = context.Add(new FrameBuildContext.StaticAbility());
+        var match = new DamageMatch(
+            new(SelfOnly ? DamageEndpointKind.Self : DamageEndpointKind.Filtered, Sources),
+            new(Recipients switch
+            {
+                DoubledDamageRecipient.Any => DamageEndpointKind.Any,
+                DoubledDamageRecipient.Opponent => DamageEndpointKind.Opponent,
+                DoubledDamageRecipient.OpponentOrTheirPermanent => DamageEndpointKind.OpponentOrTheirPermanent,
+                DoubledDamageRecipient.You => DamageEndpointKind.You,
+                DoubledDamageRecipient.ThisPermanent => DamageEndpointKind.Self,
+                DoubledDamageRecipient.Player => DamageEndpointKind.Players,
+                _ => throw new NotSupportedException(),
+            }), CombatOnly ? DamageKind.Combat : DamageKind.Any);
         context.Replace(new DamageDoubleReplacement(intent =>
             source.IsPresentOnBattlefield && source.HasAttachedAbility(ability) && source.Controller is { } you
-            && (!CombatOnly || intent.IsCombatDamage)
-            && (!SelfOnly || ReferenceEquals(intent.Source, source)
-                && (intent.SourceInfo?.Object is not { } id || id == source.Ref))
-            && Matches(Sources, intent, you) && Receives(intent, source, you), source, NeedsCreature(Sources)));
+            && match.Matches(intent, new DamageMatchBindings(you, source.Ref, source)), source, match.RequiresCreatureSource));
     }
 
-    internal static bool Supports(ObjectFilter filter) => filter switch
-    {
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasColor
-            or ObjectFilter.ControlledByYou => true,
-        ObjectFilter.And(var left, var right) => Supports(left) && Supports(right),
-        ObjectFilter.Or(var left, var right) => Supports(left) && Supports(right),
-        _ => false,
-    };
-
-    private static bool NeedsCreature(ObjectFilter filter) => filter switch
-    {
-        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
-        ObjectFilter.And(var left, var right) => NeedsCreature(left) || NeedsCreature(right),
-        _ => false,
-    };
-
-    private static bool Matches(ObjectFilter filter, DamageIntent intent, Player you)
-    {
-        var qualities = (object?)intent.SourceInfo ?? intent.Source;
-        return filter switch
-        {
-            ObjectFilter.AnyObject => true,
-            ObjectFilter.ControlledByYou => ReferenceEquals(intent.SourceController, you),
-            ObjectFilter.HasCardType { Type: CardType.Creature } => intent.SourceIsCreature,
-            // CR 109.2, 112.1. "An instant or sorcery spell" is one on the stack, not the card in another zone.
-            ObjectFilter.HasCardType { Type: CardType.Instant or CardType.Sorcery } when !intent.SourceIsSpell => false,
-            ObjectFilter.HasCardType type => ProtectionQuality.Characteristics.Types(qualities).Contains(type.Type),
-            ObjectFilter.HasCardSubtype subtype => ProtectionQuality.Characteristics.Subtypes(qualities).Contains(subtype.Subtype),
-            ObjectFilter.HasColor color => ProtectionQuality.Characteristics.Colors(qualities).Contains(color.Color),
-            ObjectFilter.And(var a, var b) => Matches(a, intent, you) && Matches(b, intent, you),
-            ObjectFilter.Or(var a, var b) => Matches(a, intent, you) || Matches(b, intent, you),
-            _ => throw new NotSupportedException($"Unsupported damage source filter: {filter}."),
-        };
-    }
-
-    private bool Receives(DamageIntent intent, Permanent source, Player you) => Recipients switch
-    {
-        DoubledDamageRecipient.Any => true,
-        DoubledDamageRecipient.Opponent => ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, intent.TargetPlayer),
-        DoubledDamageRecipient.OpponentOrTheirPermanent =>
-            ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, intent.RecipientController),
-        DoubledDamageRecipient.You => ReferenceEquals(intent.TargetPlayer, you),
-        DoubledDamageRecipient.ThisPermanent => ReferenceEquals(intent.TargetPermanent, source),
-        DoubledDamageRecipient.Player => intent.TargetPlayer is not null,
-        _ => false,
-    };
+    internal static bool Supports(ObjectFilter filter) => DamageMatch.SupportsSourceFilter(filter);
 }
