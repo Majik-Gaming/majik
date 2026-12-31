@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MeletisAstronomer", "name": "Meletis Astronomer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "LookAndTakeToHand", "count": 3,
+        "what": {"$type": "Type", "value": "Enchantment"},
+        "anyOrder": true
+      },
+      "word": "Heroic"
+    }]
+  }]}
+}

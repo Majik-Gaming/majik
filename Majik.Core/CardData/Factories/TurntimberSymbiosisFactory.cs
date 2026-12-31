@@ -87,7 +87,7 @@ namespace Majik.Core.CardData.Factories;
 ///   family that lacks a true enters-with replacement hook.
 /// - <b>Reveal event</b>: the peek does not publish a per-card reveal event.
 ///   Same gap as <see cref="CollectedCompanyFactory"/> /
-///   <see cref="AncientStirringsFactory"/>.
+///   <c>Ancient Stirrings</c>.
 ///
 /// ## References
 ///

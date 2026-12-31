@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harald, King of Skemfar	hash	e6b9136e504bc4ec	
+Harald, King of Skemfar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Elf Warrior 3/2
+Harald, King of Skemfar	1	family:combat-keyword(menace)	Menace
+Harald, King of Skemfar	2	family:triggered(watched-event;When ~ enters^ look at the top five cards of your library. You may reveal an Elf^ Warrior^ or Tyvar card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When Harald enters, look at the top five cards of your library. You may reveal an Elf, Warrior, or Tyvar card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

@@ -571,6 +571,7 @@ Lifetap	1	an opponent	BecomesTappedThreeSeatTests.TapsByEitherOpponentCountAndYo
 Lightning-Rig Crew	1	each opponent	UntapSourceThreeSeatTests.TheTapAbilityDamagesBothOpponents	{T}: This creature deals 1 damage to each opponent.
 Liliana of the Veil	1	each player	ThreeSeatEachPlayerTests.LilianaOfTheVeil_PlusOne_EachPlayerDiscards	+1: Each player discards a card.
 Liliana's Specter	2	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
+Liliana's Spoils	1	target opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Target opponent discards a card.
 Liliana's Steward	1	target opponent	ThreeSeatPlayerDiscardTests.AnActivationDiscardsFromTheNamedSeats	{T}, Sacrifice this creature: Target opponent discards a card. Activate only as a sorcery.
 Liliana's Triumph	1	each opponent	-	Each opponent sacrifices a creature of their choice. If you control a Liliana planeswalker, each opponent also discards a card.
 Liminal Hold	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
@@ -610,8 +611,8 @@ Malleable Impostor	3	an opponent	EntersAsCopyThreeSeatTests.MalleableImpostorIsO
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Mangara, the Diplomat	2	an opponent	MangaraThreeSeatTests.EachOpponentCanTriggerTheDefenderWithOneDeclaration	Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
 Mangara, the Diplomat	3	an opponent	MangaraThreeSeatTests.EachOpponentCanCastTheirOwnSecondSpellOnTheSameTurn	Whenever an opponent casts their second spell each turn, draw a card.
-Manta Ray	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
 Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
+Manta Ray	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each Plains your opponents control.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.

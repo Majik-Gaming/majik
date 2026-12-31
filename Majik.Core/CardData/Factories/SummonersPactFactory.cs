@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <para>
 ///   "Reveal" is modelled by the search itself being public; the engine
 ///   doesn't yet have a dedicated reveal-event surface, mirroring
-///   <see cref="AncientStirringsFactory"/>'s reveal handling.
+///   <c>Ancient Stirrings</c>'s reveal handling.
 ///   </para>
 /// - <b>Delayed upkeep pact</b>: mirrors
 ///   <see cref="PactOfNegationFactory"/> / <see cref="SlaughterPactFactory"/>.

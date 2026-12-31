@@ -190,7 +190,16 @@ public sealed class AwaitedDrawsInAGameTests
         {
             if (bobLeaves) departure = game.Game.ConcedeWhenNextChecked(player);
         });
-        var source = game.Place(game.Alice, new CardGiftSpell(), ZoneType.Hand);
+        var lookup = new ScryfallCardFactory(EmbeddedCardRepository.Shared);
+        var legacyName = NamedSpellDefinitions.Names.Concat(NamedSpellDefinitions.AdaptedNames)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .FirstOrDefault(name => NamedCardFactory.DeclaredDefinitionOf(name) is null
+                && EmbeddedCardRepository.Shared.GetByName(name)?.Layout == "normal"
+                && lookup.LookupSpellDefinition(name, game.Alice, target => target, game.Services.Stack)
+                    is { TargetRequests.Count: 0, Modes.Count: 0, HasVariableX: false }
+                    and ({ AdditionalCosts: null } or { AdditionalCosts.Count: 0 }));
+        legacyName.Should().NotBeNull("the gift game needs an untargeted legacy cast-time lookup");
+        var source = game.Place(game.Alice, new CardGiftSpell(legacyName!), ZoneType.Hand);
         game.Script(game.Alice).QueueGiftRecipient(game.Bob);
         game.AddMana(game.Alice, "2U");
 
@@ -248,13 +257,8 @@ public sealed class AwaitedDrawsInAGameTests
         return replacement;
     }
 
-    // A castable body with the legacy gift hook, isolated from the gift
-    // factories' separate targeting and admission gaps. It borrows the name of an untargeted spell that the cast-time
-    // lookup still binds (NamedSpellDefinitions), whichever of these has no definition yet.
-    private static readonly string StillLookedUp = new[] { "Ancient Stirrings", "Peer Through Depths", "False Dawn" }
-        .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is null);
-
-    private sealed class CardGiftSpell() : Instant(StillLookedUp, "2U"), ICardDrawGiftClause
+    // Borrow a name that still goes through the cast-time lookup to exercise the legacy gift hook.
+    private sealed class CardGiftSpell(string name) : Instant(name, "2U"), ICardDrawGiftClause
     {
         public string Description => "a card";
     }

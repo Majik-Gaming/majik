@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>brazen-borrower-petty-theft.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="GlintNestCraneFactory"/> / <see cref="EchoingTruthFactory"/>
+///   <c>Glint-Nest Crane</c> / <see cref="EchoingTruthFactory"/>
 ///   (the JSON ability schema does not express keyword markers, the Adventure
 ///   half, or the bounce, so those are layered on here).
 /// - <b>Flash (CR 702.8)</b> + <b>Flying (CR 702.9)</b> attached as

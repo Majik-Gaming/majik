@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EclipsedBoggart", "name": "Eclipsed Boggart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/R}{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Goblin"},
+            "right": {"$type": "Subtype", "value": "Swamp"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Mountain"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

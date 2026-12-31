@@ -1,0 +1,4 @@
+card	line	proved by	text
+Board the Weatherlight	hash	5a5624d7bb9750a7	
+Board the Weatherlight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Board the Weatherlight	1	family:spell-instruction(look-and-take;look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
