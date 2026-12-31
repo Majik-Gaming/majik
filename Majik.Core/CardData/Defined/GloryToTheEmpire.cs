@@ -1,6 +1,6 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Defined;
@@ -19,6 +19,5 @@ public static partial class GloryToTheEmpire
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Opponents(), 2, 1, ManaColor.Red,
                 Seq.Of(CardSubtype.Klingon, CardSubtype.Warrior), Seq.Of("Haste"))))
-        .WithAbility(new StaticKeywordGrant(
-            ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl, "Melee"));
+        .WithAbility(StaticBonusFamily.GroupKeyword("melee"));
 }
