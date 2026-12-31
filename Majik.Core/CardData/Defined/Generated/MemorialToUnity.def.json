@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MemorialToUnity", "name": "Memorial to Unity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{G}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "LookAndTakeToHand", "count": 5,
+          "what": {"$type": "Type", "value": "Creature"},
+          "then": true
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eclipsed Kithkin	hash	b474b54ab58172da	
+Eclipsed Kithkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W}{G/W} Creature — Kithkin Scout 2/1
+Eclipsed Kithkin	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a Kithkin^ Forest^ or Plains card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal a Kithkin, Forest, or Plains card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

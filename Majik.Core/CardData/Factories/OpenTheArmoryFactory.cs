@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// JSON definition (<c>open-the-armory.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="PeerThroughDepthsFactory"/> (a spell whose resolve body is
+/// <c>Peer Through Depths</c> (a spell whose resolve body is
 /// hand-rolled because the JSON <c>AbilityDefinition</c> schema cannot yet
 /// express a library-search effect).
 ///
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///        creature that is also an Equipment, etc., would qualify.
 ///     2. The controller chooses one eligible card (CR 701.19a — a search is a
 ///        "find" the player may fail to complete; a null pick is legal). Pick
-///        resolution priority mirrors <see cref="PeerThroughDepthsFactory"/>:
+///        resolution priority mirrors <c>Peer Through Depths</c>:
 ///        a supplied <c>choosePick</c> override, else the registered
 ///        <see cref="IPlayerAgent"/> via
 ///        <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>, else the
@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Events.CardRevealedEvent"/> for the tutored card —
 ///   deferred behind the reveal-event plumbing pass, the same gap shared by
 ///   every tutor factory (<see cref="FierceEmpathFactory"/>,
-///   <see cref="PeerThroughDepthsFactory"/>). The card still reaches the hand,
+///   <c>Peer Through Depths</c>). The card still reaches the hand,
 ///   so the observable game state is correct; only the public "reveal" UI
 ///   signal is absent.
 /// </summary>
@@ -91,7 +91,7 @@ public static class OpenTheArmoryFactory
     /// Materialise the Sorcery card shape (name / Sorcery / {1}{W}) from the
     /// embedded JSON definition. Resolve behaviour is supplied on demand via
     /// <see cref="BuildResolveEffect"/>, mirroring
-    /// <see cref="PeerThroughDepthsFactory"/>.
+    /// <c>Peer Through Depths</c>.
     /// </summary>
     public static Sorcery Create(Player owner)
     {

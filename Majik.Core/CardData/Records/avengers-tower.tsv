@@ -1,0 +1,6 @@
+card	line	proved by	text
+Avengers Tower	hash	9fd0a94a079631d2	
+Avengers Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Avengers Tower	1	family:tap-for-mana(C)	{T}: Add {C}.
+Avengers Tower	2	family:pay-and-tap-for-mana(;any color;tap;;cast a Hero spell or to activate an ability of a Hero source)	{T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source.
+Avengers Tower	3	family:simple-activation(look-and-take;{4}%2C {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order.)	{4}, {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

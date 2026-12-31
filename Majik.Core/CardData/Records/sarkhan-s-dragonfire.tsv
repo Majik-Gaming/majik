@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sarkhan's Dragonfire	hash	873b6d8f2827cbaf	
+Sarkhan's Dragonfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Sarkhan's Dragonfire	1	family:damage-to-any-target(3)	Sarkhan's Dragonfire deals 3 damage to any target.
+Sarkhan's Dragonfire	2	family:spell-instruction(look-and-take;look at the top five cards of your library. You may reveal a red card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top five cards of your library. You may reveal a red card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

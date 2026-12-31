@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eclipsed Boggart	hash	04981f8962b9247d	
+Eclipsed Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R}{B/R}{B/R} Creature — Goblin Scout 2/3
+Eclipsed Boggart	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a Goblin^ Swamp^ or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal a Goblin, Swamp, or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
