@@ -339,7 +339,9 @@ public class CastPromptDeadEndTests
         });
 
         modes.Should().NotBeNull("the ETB trigger asks for its mode");
-        modes!.ModeOptions!.Select(m => m.IsChoosable).Should().Equal(true, false, true);
+        modes!.ModeOptions!.Select(m => m.Index).Should().Equal(0, 1, 2);
+        modes.ModeOptions!.Select(m => m.IsChoosable).Should().Equal(true, false, true);
         modes.ModeOptions![1].UnavailableReason.Should().Contain("artifact or enchantment");
+        facade.Alice.LifeTotal.Should().Be(24);
     }
 }

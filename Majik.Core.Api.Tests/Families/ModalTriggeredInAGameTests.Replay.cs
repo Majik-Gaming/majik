@@ -24,6 +24,59 @@ public sealed partial class ModalTriggeredInAGameTests
     private const string Copier = "Triggered Ability Copy Fixture";
     private const int Seed = 348754113;
 
+    [Fact]
+    public async Task UnavailableMiddleModeKeepsItsPrintedIndexAndReasonThroughReplay()
+    {
+        const int seed = 348998862;
+        const string knight = "Knight of Autumn";
+        static GameFacade Table()
+        {
+            var table = LiveTable.Create(new Seat(Hand: [knight], Battlefield: ["Forest", "Plains", "Forest"]), new Seat());
+            table.KeepOpeningHands = true;
+            return table.Facade;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed));
+        var card = live.Alice.Zones.Hand.CardsView.Single(held => held.Name == knight);
+        var offer = await Next(prompts);
+        while (offer.ModeOptions is null)
+        {
+            var cast = offer.LegalActions?.CastOptions?.FirstOrDefault(option => option.CardInstanceId == card.InstanceId);
+            var command = cast is not null ? new CastSpellCommand(card.InstanceId, [], null, null, cast.Id)
+                : offer.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? (GameCommand)new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, offer);
+            offer = await Answer(live, prompts, offer, command);
+        }
+
+        offer.ModeOptions.Select(mode => (mode.Index, mode.IsChoosable)).Should().Equal((0, true), (1, false), (2, true));
+        offer.ModeOptions[1].UnavailableReason.Should().Contain("artifact or enchantment");
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        await GainLife(live, prompts, offer);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var repeats = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            facade => facade.SubscribePrompts(prompt => repeats.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeats);
+        while (repeats.Reader.TryRead(out var later)) restored = later;
+        restored.ModeOptions.Should().Equal(offer.ModeOptions);
+        await GainLife(replay, repeats, restored);
+
+        static async Task GainLife(GameFacade game, Channel<PromptDto> channel, PromptDto prompt)
+        {
+            var life = game.Alice.LifeTotal;
+            prompt = await Answer(game, channel, prompt, new ChooseModeCommand(2));
+            Assert.Equal(2, Assert.Single(Firings(game)).Mode);
+            while (!game.LiveStack.IsEmpty)
+                prompt = await Answer(game, channel, prompt, new PassPriorityCommand());
+            game.Alice.LifeTotal.Should().Be(life + 4);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

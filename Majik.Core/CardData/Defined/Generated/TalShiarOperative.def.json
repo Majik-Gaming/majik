@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "TalShiarOperative", "name": "Tal Shiar Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Romulan", "Officer", "Spy"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Target creature you control gains deathtouch until end of turn.",
+            "targets": [{
+              "description": "target creature you control",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}}
+            }],
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Deathtouch"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          },
+          {
+            "text": "Surveil 1.", "targets": [],
+            "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+          }
+        ]
+      }
+    }]
+  }]}
+}

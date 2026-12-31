@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -34,7 +35,17 @@ public sealed partial class ModalTriggeredInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name is Atsushi or Gargaroth or Kavu;
+    public static bool Selects(CardEntity card) => card.Name is Atsushi or Gargaroth or Kavu
+        || FamilyCards.IsRow(card) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [var face] }
+            && face.Abilities.Any(ability => ability is TriggeredAbilityDef { Effect: EffectDef.Modal });
+
+    public static TheoryData<string> Cards() => new ModalTriggeredLineFamily().Cards();
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(Cards))]
+    [PlaysEveryMode]
+    public Task EveryModeDoesWhatItsWordsDo(string card) => LineGame.Play(card, []);
 
     [Fact]
     public void TheOwnedParagraphReadsAndWritesTheWholeTypedTrigger()
@@ -56,7 +67,7 @@ public sealed partial class ModalTriggeredInAGameTests
         modal.Modes[1].Effect.Should().BeOfType<EffectDef.CreatePredefinedTokens>();
         var written = ((IAbilitySourceWriter)family).TryWriteAbility(frame, Atsushi);
         written.Should().NotBeNull();
-        written!.Value.Call.Should().Contain("EffectDef.Modal.ChooseOne(")
+        written!.Value.Call.Should().Contain("new EffectDef.Modal(1, 1,")
             .And.NotContain(ExileMode).And.NotContain(TreasureMode);
 
         using var game = new TestGame();
@@ -70,8 +81,26 @@ public sealed partial class ModalTriggeredInAGameTests
             OracleText = Paragraph.Replace("When Atsushi dies", "When this creature dies", StringComparison.Ordinal),
         };
         var anotherReading = family.Read(another, PrintedLines.Of(another)[1]);
-        anotherReading.Should().Be(reading! with { Self = "this creature" });
+        Assert.NotNull(anotherReading);
+        family.TryRender(anotherReading).Should().Be(PrintedLines.Of(another)[1].RecordText);
         OracleTriggeredAbilityBinder.Bind(source, another, game.Alice).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(Header + "\n• " + ExileMode + "\n• " + TreasureMode + "\n• Draw a card.", 3, 1)]
+    [InlineData(Header + "\n• " + TreasureMode + "\n• " + ExileMode, 2, 1)]
+    [InlineData(Header + "\n• " + ExileMode + "\n• Create two Treasure tokens.", 2, 1)]
+    [InlineData("When Atsushi dies, choose up to one —\n• " + ExileMode + "\n• " + TreasureMode, 2, 0)]
+    public void KnownInstructionsReadInEitherOrderAndAtThePrintedChoiceBounds(string oracle, int count, int min)
+    {
+        var card = Host(oracle);
+        var line = Assert.Single(PrintedLines.Of(card), item => item.IsModal);
+        var family = new ModalTriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(card, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.DefineOn(card, reading)!.Value));
+        var modal = Assert.IsType<EffectDef.Modal>(frame.Effect);
+        Assert.Equal((min, 1, count), (modal.Min, modal.Max, modal.Modes.Count));
+        Assert.Equal(line.Parts.Skip(1).Select(part => part.Text[2..]), modal.Modes.Select(mode => mode.Text));
     }
 
     [Theory]
@@ -79,11 +108,8 @@ public sealed partial class ModalTriggeredInAGameTests
     [InlineData(Header + "\n• " + ExileMode)]
     [InlineData(Header + " • " + ExileMode + " • " + TreasureMode)]
     [InlineData(Header + "\nFlying\n• " + ExileMode + "\n• " + TreasureMode)]
-    [InlineData(Header + "\n• " + ExileMode + "\n• " + TreasureMode + "\n• Draw a card.")]
-    [InlineData(Header + "\n• " + TreasureMode + "\n• " + ExileMode)]
-    [InlineData(Header + "\n• " + ExileMode + "\n• Create two Treasure tokens.")]
     [InlineData(Header + "\n• " + ExileMode + "\n• " + TreasureMode + " Draw a card.")]
-    [InlineData("When Atsushi dies, choose up to one —\n• " + ExileMode + "\n• " + TreasureMode)]
+    [InlineData("When Atsushi dies, choose one or both —\n• " + ExileMode + "\n• " + TreasureMode + "\n• Draw a card.")]
     [InlineData("When Atsushi dies, if you control a creature, choose one —\n• " + ExileMode + "\n• " + TreasureMode)]
     [InlineData("Station\n7+ | " + Paragraph)]
     [InlineData("Station\n7+ | Flying\n" + Paragraph)]
@@ -182,8 +208,9 @@ public sealed partial class ModalTriggeredInAGameTests
     private static async Task PlayExileMode(int seats, bool strict)
     {
         var seat = new TestSeat(Deck: ["Goblin Piker", "Mountain", "Forest"], Commanders: ["Lathliss, Dragon Queen"]);
-        var extra = seats == 4 ? seat : null;
+        var extra = Math.Max(seats, Table.RequestedSeats) == 4 ? seat : null;
         using var game = new TestGame(seat, seat, extra, dave: extra, format: GameFormat.Commander, playersGame: strict);
+        if (game.Players.Count >= 4) Table.Count();
         var you = game.Players[^1];
         var opponent = game.Alice;
         var cards = you.Zones.Library.GetCards().Cast<Card>().ToArray();

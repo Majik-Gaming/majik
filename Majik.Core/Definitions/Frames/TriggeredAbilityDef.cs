@@ -989,11 +989,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
     private ModeRequest BindModes(EffectDef.Modal modal, List<TargetRequest> requests)
     {
-        if (modal.Min != 1 || modal.Max != 1 || Targets.Count != 0 || Optional || If is not null
-            || modal.Modes.Any(mode => mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower
-                || mode.Effect is EffectDef.DivideDamage
-                || mode.Targets.Any(target => target.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null })))
-            throw new InvalidOperationException("A typed modal trigger requires one choice with independent mode-local targets.");
+        if (Targets.Count != 0 || Optional || !CanBindModes(modal))
+            throw new InvalidOperationException("A typed modal trigger requires independent mode-local targets.");
 
         for (var index = 0; index < modal.Modes.Count; index++)
         {
@@ -1003,9 +1000,14 @@ public sealed record TriggeredAbilityDef : FrameDef
                     with { Effect = mode.Effect }).WithCountedDamagePrompt(target));
         }
 
-        return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
+        return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)], modal.Min, modal.Max,
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
     }
+
+    internal static bool CanBindModes(EffectDef.Modal modal) => modal.Limit is null
+        && !modal.Modes.Any(mode => mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower
+            || mode.Effect is EffectDef.DivideDamage || mode.Targets.Any(target =>
+                target.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }));
 
     private sealed class LinkedAnchorCondition(EntryAnchor anchor, ITriggerCondition inner) : ICopiableRulesTrigger
     {

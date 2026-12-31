@@ -47,7 +47,6 @@ public static class UnimplementedCards
         // #4912 — built with targets or effects the card does not print (CR 115.1), found by #4908's pool guard.
         ["Animation Module"] = new(4912, "{3}, {T}: Choose a counter on target permanent or player. Give that permanent or player another counter of that kind."),
         ["Bloodtithe Harvester"] = new(4912, "{T}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is twice the number of Blood tokens you control. Activate only as a sorcery."),
-        ["Deceiver Exarch"] = new(4912, "When this creature enters, choose one —"),
         ["Power Conduit"] = new(4912, "{T}, Remove a counter from a permanent you control: Choose one —"),
         ["Quirion Beastcaller"] = new(4912, "When this creature dies, distribute X +1/+1 counters among any number of target creatures you control, where X is the number of +1/+1 counters on this creature."),
         ["Fact or Fiction"] = new(4912, "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."),

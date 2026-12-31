@@ -17,7 +17,6 @@ public sealed partial class ModalTriggeredInAGameTests
 {
     private const string Kavu = "Territorial Kavu";
 
-    // Every card of the family is one of these three, played by the games of its own modes.
     public static IPlaysLine LineGame => CardLineGame.OfCard(async card =>
     {
         switch (card)
@@ -34,7 +33,7 @@ public sealed partial class ModalTriggeredInAGameTests
                 await PlayAttackMode(card, seats: 2, mode: 1);
                 break;
             default:
-                Assert.Fail($"No game plays the modes of {card}.");
+                await ModalInstructionCardGame.Play(card);
                 break;
         }
     });
@@ -51,8 +50,8 @@ public sealed partial class ModalTriggeredInAGameTests
 
         var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(read)!.Value));
         ((IAbilitySourceWriter)family).TryWriteAbility(frame, Kavu)!.Value.Call.Should()
-            .Contain("AttackChoiceOf(\"rummage\", \"exile-up-to-one-card\", \"this creature\")");
-        ModalTriggeredLineFamily.AttackChoiceOf("rummage", "exile-up-to-one-card", "this creature").Should().Be(frame);
+            .Contain("new EffectDef.Modal(1, 1,")
+            .And.Contain("new EffectDef.DiscardThenDraw(");
     }
 
     [Theory]

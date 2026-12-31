@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Sailback	hash	126d3981dbaac211	
+Ravenous Sailback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dinosaur 3/4
+Ravenous Sailback	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • This creature gains haste until end of turn. • Destroy target artifact or enchantment.)	When this creature enters, choose one — • This creature gains haste until end of turn. • Destroy target artifact or enchantment.
