@@ -51,6 +51,9 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
         internal override bool HasInstructionValue => Who is Affected.AttachedHost;
 
+        internal override AttachedHostActionWorth.Action? HostAction =>
+            HasInstructionValue ? AttachedHostActionWorth.Action.Exile : null;
+
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Exile, givesUp) : 0;
 

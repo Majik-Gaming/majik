@@ -18,7 +18,7 @@ internal static class AttachedHostActionWorth
         if (Affected.AttachedHost.Of(source) is not { } host || givesUp?.Invoke(host) == true) return 0;
         foreach (var entry in game.Stack.ObjectsTopFirst)
             if (entry is ActivatedAbility { Definition: ActivatedAbilityDef frame } pending
-                && TakesSameAction(frame.Effect, action) && Affected.AttachedHost.Of(pending) == host)
+                && frame.Effect.TakesHostAction(action) && Affected.AttachedHost.Of(pending) == host)
                 return 0;
 
         var foe = host.Controller is { } controller && game.Self.Game?.AreOpponents(game.Self.Id, controller.Id) == true;
@@ -39,6 +39,28 @@ internal static class AttachedHostActionWorth
         return UntapWorth.For(game, host, activation.Costs, givesUp, attachment);
     }
 
+    internal static bool IsCombatActivation(EffectDef effect) => effect is
+        EffectDef.Tap { Who: Affected.AttachedHost } or EffectDef.Untap { Who: Affected.AttachedHost }
+        or EffectDef.Regenerate { Who: Affected.AttachedHost };
+
+    internal static bool MayActInCombat(GameContext game)
+    {
+        if (game.CurrentPhase is not (StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers or StepStateType.DeclareBlockers))
+            return false;
+        var board = game.Self.Zones.Battlefield.CardsView;
+        for (var index = 0; index < board.Count; index++)
+        {
+            if (board[index] is not Permanent { AttachedTo: not null } attachment) continue;
+            var abilities = attachment.Abilities;
+            for (var slot = 0; slot < abilities.Count; slot++)
+                if (abilities[slot] is ActivatedAbility { Definition: ActivatedAbilityDef frame } activation
+                    && IsCombatActivation(frame.Effect) && activation.CanActivateNow(game)
+                    && InstructionWorth.ActivationGain(activation, game) > 0)
+                    return true;
+        }
+        return false;
+    }
+
     private static bool UsefulTap(GameContext game, Permanent host)
     {
         if (host.IsTapped || !host.IsEffectivelyCreature()) return false;
@@ -50,13 +72,4 @@ internal static class AttachedHostActionWorth
             && combat.AttackingCreatures().Any(attacker => combat.AttackOf(attacker)?.Target.DefendingPlayer == host.Controller?.Id
                 && BlockLegality.CanBlockAfterUntap(host, attacker, effects));
     }
-
-    private static bool TakesSameAction(EffectDef effect, Action action) => effect switch
-    {
-        EffectDef.Tap { Who: Affected.AttachedHost } => action == Action.Tap,
-        EffectDef.Exile { Who: Affected.AttachedHost } => action == Action.Exile,
-        EffectDef.ReturnToOwnersHand returned => action == Action.Return && returned.HasInstructionValue,
-        EffectDef.Instructions steps => steps.Steps.Any(step => TakesSameAction(step, action)),
-        _ => false,
-    };
 }

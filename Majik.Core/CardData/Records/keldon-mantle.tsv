@@ -1,0 +1,7 @@
+card	line	proved by	text
+Keldon Mantle	hash	30612a03e9e528d0	
+Keldon Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Keldon Mantle	1	family:enchant-creature(creature)	Enchant creature
+Keldon Mantle	2	family:simple-activation(regenerate;{B}: Regenerate enchanted creature.)	{B}: Regenerate enchanted creature.
+Keldon Mantle	3	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.
+Keldon Mantle	4	family:simple-activation(turn-change;{G}: Enchanted creature gains trample until end of turn.)	{G}: Enchanted creature gains trample until end of turn.

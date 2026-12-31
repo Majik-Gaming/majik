@@ -124,6 +124,10 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "named-exile-search")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);

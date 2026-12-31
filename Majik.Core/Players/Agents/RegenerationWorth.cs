@@ -12,12 +12,7 @@ internal static class RegenerationWorth
 {
     internal static int ForSource(GameContext game, Affected who, ICard source, Func<Permanent, bool>? givesUp)
     {
-        var permanent = who switch
-        {
-            Affected.ThisObject => source as Permanent,
-            Affected.AttachedHost => Affected.AttachedHost.Of(source),
-            _ => null,
-        };
+        var permanent = who.FromSource(source);
         return permanent is not null && givesUp?.Invoke(permanent) != true ? For(game, permanent) : 0;
     }
 

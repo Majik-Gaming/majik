@@ -6,6 +6,8 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -27,7 +29,8 @@ public sealed class JoinedActivationLineGames
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
-            || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null);
+            || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
+            || ReadAttachedExile(Words(line.Text)) is not null);
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
     {
@@ -68,11 +71,17 @@ public sealed class JoinedActivationLineGames
         var source = (Permanent)game.Place(you, name);
         var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
         game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
-        var costOnly = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)] + "You gain 1 life."
-            + (line.Contains("Activate only as a sorcery.", StringComparison.Ordinal) ? " Activate only as a sorcery." : "");
+        var timing = line.IndexOf(". Activate ", StringComparison.Ordinal);
+        var costOnly = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)] + "You gain 1 life"
+            + (timing < 0 ? "." : line[timing..]);
         var payment = new SimpleActivationGame(game, you, source, costOnly);
         game.SetTurn(you, turn: 2);
         payment.Arrange();
+        if (ReadAttachedExile(Words(line)) is { } tokens)
+        {
+            await PlayAttachedExile(game, you, source, payment, ability, tokens);
+            return;
+        }
         if (JoinedBoardLine.Read(Words(line), name) is { } joined)
         {
             var scene = await joined.Arrange(game, you, () => source);
@@ -105,4 +114,35 @@ public sealed class JoinedActivationLineGames
         watch();
         ended?.Invoke();
     }
+    private static string? ReadAttachedExile(string words) =>
+        words.TrimEnd('.').Split(". ", 2, StringSplitOptions.None) is [var exile, var tokens]
+            && AttachedHostObservations.Read(exile) is { Action: AttachedHostObservation.Exile }
+            && (TokenWords.Of(tokens) is not null || PredefinedTokenWords.Read(tokens) is not null) ? tokens : null;
+
+    private static async Task PlayAttachedExile(TestGame game, Player you, Permanent aura, SimpleActivationGame payment,
+        ActivatedAbility ability, string tokens)
+    {
+        var host = (Permanent)game.Place(InstructionGame.Opponent(game, you), "Grizzly Bears");
+        aura.AttachTo(host);
+        var predefined = PredefinedTokenWords.Read(tokens)?.Watch(game, you);
+        var creature = TokenWords.Of(tokens);
+        Assert.True(await payment.ActivateAsync(ability));
+        payment.CheckPaid();
+        var watch = AttachedHostObservations.Watch(AttachedHostObservation.Exile, game, aura, host);
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        var exile = Assert.Single(moves, move => move.Card == host && move.ToZone == ZoneType.Exile);
+        var created = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }).ToArray();
+        Assert.Equal(creature?.Count ?? PredefinedTokenWords.Read(tokens)!.Count, created.Length);
+        foreach (var move in created)
+        {
+            Assert.True(moves.IndexOf(exile) < moves.IndexOf(move));
+            Assert.Same(you, move.Card.Owner);
+            creature?.Check((Permanent)move.Card, tokens);
+        }
+        watch(1);
+        predefined?.Invoke(1);
+    }
+
 }

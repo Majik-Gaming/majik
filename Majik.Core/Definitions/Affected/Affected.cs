@@ -48,6 +48,9 @@ public abstract partial record Affected : IDefinitionData
     /// target as each legal candidate. Empty for a kind no bot judges before activating.</summary>
     internal virtual IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) => [];
 
+    /// <summary>The current permanent named through the ability's source, before the activation pays its costs.</summary>
+    internal virtual Permanent? FromSource(ICard source) => null;
+
     /// <summary>Whether what entered this turn decides which permanents this names (CR 400.7).</summary>
     internal virtual bool ReadsEntryHistory(IReadOnlyList<Targeting.TargetSpec> targets) => false;
 }

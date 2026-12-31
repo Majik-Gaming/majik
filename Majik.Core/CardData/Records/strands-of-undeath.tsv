@@ -1,0 +1,6 @@
+card	line	proved by	text
+Strands of Undeath	hash	c27d9491c6553354	
+Strands of Undeath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Strands of Undeath	1	family:enchant-creature(creature)	Enchant creature
+Strands of Undeath	2	family:triggered(watched-event;When ~ enters^ target player discards two cards.)	When this Aura enters, target player discards two cards.
+Strands of Undeath	3	family:simple-activation(regenerate;{B}: Regenerate enchanted creature.)	{B}: Regenerate enchanted creature.

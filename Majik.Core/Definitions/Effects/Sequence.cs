@@ -291,6 +291,8 @@ public abstract partial record EffectDef
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
+        internal override bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) =>
+            Steps.Any(step => step.TakesHostAction(action));
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             SequenceWorth.Of(this, game, source, null, givesUp);
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>

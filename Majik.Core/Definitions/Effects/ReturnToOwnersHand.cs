@@ -36,6 +36,9 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Bounce;
         internal override bool HasInstructionValue => Who is Affected.AttachedHost || ReturnHostRow.IncludesAura(Who);
 
+        internal override AttachedHostActionWorth.Action? HostAction =>
+            HasInstructionValue ? AttachedHostActionWorth.Action.Return : null;
+
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Return, givesUp) : 0;
 

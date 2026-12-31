@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -41,6 +42,14 @@ internal static class AttachedHostObservations
 
     internal static Action<int> Watch(AttachedHostObservation action, TestGame game, Permanent source, Permanent host)
     {
+        var moves = game.Record<CardMovedEvent>();
+        var library = action switch
+        {
+            AttachedHostObservation.Shuffle => LibraryMoveObserver.Read("Shuffle enchanted creature into its owner's library"),
+            AttachedHostObservation.Third => LibraryMoveObserver.Read("Put enchanted creature into its owner's library third from the top"),
+            _ => null,
+        };
+        var placed = library?.Watch(game, [host]);
         var shields = host.RegenerationShieldCount;
         var decoys = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>()
             .Where(permanent => permanent != host && permanent != source)
@@ -65,14 +74,13 @@ internal static class AttachedHostObservations
                 case AttachedHostObservation.Return:
                 case AttachedHostObservation.ReturnBoth:
                     Assert.Contains(host, host.Owner!.Zones.Hand.CardsView);
-                    if (action == AttachedHostObservation.ReturnBoth && !source.IsToken)
+                    if (action == AttachedHostObservation.ReturnBoth && !source.IsToken
+                        && !moves.Any(move => move.Card == source && move.ToZone != ZoneType.Hand))
                         Assert.Contains(source, source.Owner!.Zones.Hand.CardsView);
                     break;
                 case AttachedHostObservation.Shuffle:
                 case AttachedHostObservation.Third:
-                    Assert.Contains(host, host.Owner!.Zones.Library.CardsView);
-                    if (action == AttachedHostObservation.Third)
-                        Assert.Same(host, host.Owner.Zones.Library.CardsView[2]);
+                    placed!(times);
                     break;
             }
 

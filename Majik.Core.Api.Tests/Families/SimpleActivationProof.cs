@@ -263,6 +263,16 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
                 : effect[..except] + "."));
         }
+        else if (PrintedActivation.Of(line).AttachedOperation is { Action: var attached }
+            && attached is AttachedHostObservation.Exile or AttachedHostObservation.Tap or AttachedHostObservation.Untap
+                or AttachedHostObservation.Return or AttachedHostObservation.ReturnBoth)
+        {
+            var subject = effect.Contains("equipped ", StringComparison.Ordinal) ? "equipped creature"
+                : effect.Contains("enchanted permanent", StringComparison.Ordinal) ? "enchanted permanent" : "enchanted creature";
+            yield return attached == AttachedHostObservation.Exile
+                ? With(costs + $": Tap {subject}.", TapHostRow.Partition)
+                : With(costs + $": Exile {subject}.", ExileHostRow.Partition);
+        }
         else if (partition == UntapSourceRow.Partition)
             yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);
         else if (partition == TurnChangeActivationRow.Partition)

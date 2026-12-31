@@ -462,7 +462,11 @@ internal sealed partial class SimpleActivationGame
         if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
-            _source.AttachTo((Permanent)_game.Place(_you, "Hill Giant"));
+        {
+            var hostController = _printed.AttachedOperation is not null && _game.Players.Count >= 4
+                ? InstructionGame.Opponent(_game, _you) : _you;
+            _source.AttachTo((Permanent)_game.Place(hostController, "Hill Giant"));
+        }
         if (_printed.AttachedOperation is { } attached)
         {
             _activationHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Hill Giant");
@@ -993,7 +997,7 @@ internal sealed partial class SimpleActivationGame
             var yours = ReferenceEquals(seat, _you);
             var action = _printed.SharedInstruction?.Keyword;
             var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
-            if (_observeInstruction is null)
+            if (_observeInstruction is null || _printed.AttachedOperation is not null)
                 after.Life.Should().Be(before.Life + (yours ? (life ?? LifeGained) - _printed.LifePaid : 0),
                     $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -1172,11 +1176,11 @@ internal sealed partial class SimpleActivationGame
         CheckTaps(sourceLeft);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
-        if (_observeInstruction is null)
+        if (_observeInstruction is null || _printed.AttachedOperation is not null)
             foreach (var seat in _game.Players)
                 seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained - _printed.LifePaid : 0),
                     $"the life of {seat.Name}");
-        else
+        if (_observeInstruction is not null)
         {
             // CR 400.7: an instruction about the source finds nothing once the source has left.
             var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }

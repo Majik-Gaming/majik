@@ -43,12 +43,8 @@ internal sealed class RegenerationRow : TriggerInstructionRow
         effect is EffectDef.Regenerate { Who: Affected.Target target } ? target.Slot : null;
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.Regenerate { Who: var who } ? who switch
-        {
-            Affected.ThisObject self => Changes(self),
-            Affected.AttachedHost => TriggerOffer.Host,
-            _ => TriggerOffer.None,
-        } : TriggerOffer.None;
+        effect is EffectDef.Regenerate { Who: Affected.AttachedHost } ? TriggerOffer.Host
+        : effect is EffectDef.Regenerate { Who: Affected.ThisObject self } ? Changes(self) : TriggerOffer.None;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {

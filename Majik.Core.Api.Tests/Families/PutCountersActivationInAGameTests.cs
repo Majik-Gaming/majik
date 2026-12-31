@@ -135,7 +135,6 @@ public sealed class PutCountersActivationInAGameTests
         (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
         CostsArePaid(game, source, frame, sacrificed);
         placements.Should().BeEmpty("the counters wait for the ability to resolve");
-        await game.ResolveAsync();
 
         Permanent[] recipients = put.Who switch
         {
@@ -147,7 +146,9 @@ public sealed class PutCountersActivationInAGameTests
             // The permanents tapped for the cost are of the group as well ("each Merfolk you control").
             _ => [.. Group(words, source, mine, other), .. named],
         };
+        // Lethal counters can remove a valid recipient during the next state-based check (CR 704.5f).
         recipients = [.. recipients.Where(p => p.Zone == ZoneType.Battlefield && !ReferenceEquals(p, sacrificed))];
+        await game.ResolveAsync();
         var each = rule switch
         {
             Rule.Prohibited => 0,
@@ -165,7 +166,8 @@ public sealed class PutCountersActivationInAGameTests
             (permanent.Counters.Count(put.Counter) - had + spent).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
 
-        placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
+        placements.Select(placement => placement.Target).Should().BeEquivalentTo(rule == Rule.Prohibited ? [] : recipients,
+            "each recipient gets one placement even if its new toughness is zero");
     }
 
     private static int Removed(ActivatedAbilityDef frame, CounterType kind) => frame.Costs.OfType<CostDef.RemoveCounters>()

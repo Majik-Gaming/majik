@@ -22,7 +22,9 @@ public sealed class TargetedRemovalActivationProof : WholeLineProof<TargetedRemo
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = node.Self ?? Fixture, TypeLine = "Artifact Enchantment Land Creature", OracleText = Family.TryRender(node),
+        Name = node.Self ?? Fixture,
+        TypeLine = "Artifact Enchantment Land Creature — Aura",
+        OracleText = Family.TryRender(node),
     };
 
     public override void Arrange(LineReading node, Scene scene) => scene.Facts[Original] = node;
@@ -31,11 +33,17 @@ public sealed class TargetedRemovalActivationProof : WholeLineProof<TargetedRemo
     {
         var (game, you) = (scene.Game, scene.You);
         var original = (LineReading)scene.Facts[Original]!;
-        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 2)
-            .WithType(CardType.Artifact).WithType(CardType.Enchantment).WithType(CardType.Land);
+        var aura = Line(original).Contains("Sacrifice this Aura", StringComparison.Ordinal);
+        var name = Host(original).Name;
+        var builder = aura
+            ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : CardDefinition.Creature(name, "{1}", 2, 2)
+                .WithType(CardType.Artifact).WithType(CardType.Enchantment).WithType(CardType.Land);
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var card = builder.Build();
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(card, you));
+        if (aura) source.AttachTo((Permanent)game.Place(you, "Hill Giant"));
         await TargetedRemovalActivationGame.PlayLine(game, you, source, Line(original));
 
         // Where a foe attacks, "attacking creature" and "attacking creature you don't control" offer the same ones.

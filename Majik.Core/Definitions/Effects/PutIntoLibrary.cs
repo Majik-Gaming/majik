@@ -27,12 +27,7 @@ public abstract partial record EffectDef
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp)
         {
-            var permanent = Who switch
-            {
-                Affected.ThisObject => source as Permanent,
-                Affected.AttachedHost => Affected.AttachedHost.Of(source),
-                _ => null,
-            };
+            var permanent = Who.FromSource(source);
             return permanent is not null && givesUp?.Invoke(permanent) != true ? LibraryMoveWorth.For(game, permanent, Where.Position) : 0;
         }
 

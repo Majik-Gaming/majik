@@ -29,6 +29,8 @@ public abstract partial record Affected
         internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
             Of(activation) is { } permanent ? [permanent] : [];
 
+        internal override Cards.Permanent? FromSource(Cards.ICard source) => Of(source);
+
         internal static Cards.Permanent? Of(Cards.ICard source) =>
             source is Cards.Permanent { IsPresentOnBattlefield: true, AttachedTo.IsPresentOnBattlefield: true } attachment
                 ? attachment.AttachedTo : null;

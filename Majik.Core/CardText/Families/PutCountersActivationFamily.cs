@@ -35,6 +35,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     private static bool Candidate(string text) => text.Contains(": Support ", StringComparison.Ordinal)
         || text.Contains(Verb, StringComparison.Ordinal)
             && (text.Contains(Counter, StringComparison.Ordinal)
+                || text.Contains("-1/-1 counter", StringComparison.Ordinal)
+                    && (text.Contains(" on enchanted ", StringComparison.Ordinal) || text.Contains(" on equipped ", StringComparison.Ordinal))
                 || text.Contains(" counter on this ", StringComparison.Ordinal)
                 || text.Contains(" counter", StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal));
 
@@ -93,6 +95,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
                 System.Globalization.CultureInfo.InvariantCulture, out var count)
             || amount[0] != DefinitionLiterals.Number(count)) return null;
         var counter = amount.Length == 1 ? CounterType.PlusOnePlusOne
+            : amount[1] == "-1/-1" ? CounterType.MinusOneMinusOne
             : CounterWords.Of(amount[1]) is { Kind: CounterWordKind.Marker } marker ? marker.Counter : null;
         if (counter is null) return null;
 
@@ -116,7 +119,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
             put = parts[2].StartsWith(SupportCounters.Prefix, StringComparison.Ordinal)
                 ? SupportCounters.Read(new Phrase(parts[2], host), session)
                 : PutCountersEffectFamily.PrintCounter(counter, count, onSource: true) is { } counters
-                    ? PutCountersEffectFamily.ReadActivation(new Phrase($"put {counters}{On}{parts[2]}"), session) : null;
+                    ? PutCountersEffectFamily.ReadActivation(new Phrase($"put {counters}{On}{parts[2]}", host), session) : null;
             targets.AddRange(session.Targets);
         }
 
@@ -173,7 +176,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
             && frame.Targets is [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } }];
         if (!(untargeted ? frame.Targets.Count == 0 : targeted)) return null;
         var marker = CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker } word ? word : null;
-        if (put.Counter != CounterType.PlusOnePlusOne
+        var hostGetsMinus = put.Counter == CounterType.MinusOneMinusOne && put.Who is Affected.AttachedHost;
+        if (put.Counter != CounterType.PlusOnePlusOne && !hostGetsMinus
             && (marker is null || self is null && (!targeted || !PutCountersEffectFamily.IsNamedCounterTarget(frame.Targets[0])))) return null;
 
         var renderer = Grammar.Engine.Start();
@@ -184,7 +188,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
             : self is null ? effect[(effect.IndexOf(On, StringComparison.Ordinal) + On.Length)..] : Self;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var rider = ActivationRestrictionText.Print(frame.Timing, renderer);
-        var amount = DefinitionLiterals.Number(put.Count) + (marker is null ? "" : " " + marker.Word);
+        var kind = hostGetsMinus ? " -1/-1" : marker is null ? "" : " " + marker.Word;
+        var amount = DefinitionLiterals.Number(put.Count) + kind;
         var parameters = $"{costs};{amount};{recipient}" + (rider.Length == 0 ? "" : ";" + rider);
         return new Shape(parameters, self ?? NameInCosts(frame.Costs));
     }
