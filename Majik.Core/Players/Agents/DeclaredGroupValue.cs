@@ -42,30 +42,43 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         }
 
         if (ability.When is not TriggerDef.DeclaredGroup group) return 0;
+        var powerChange = CountedTurnChangeFamily.Pump(ability.Effect) is
+            { Who: Affected.DeclaredAttackers, Power.Printed: { } power } ? power : 0;
         if (group.Form == TriggerDef.DeclaredGroupForm.EquippedCreatureAndOthers)
             return attacks.Count > group.AtLeast && attacks.Any(attack => attack.Attacker == source.AttachedTo)
-                ? ability.Effect.AttackInstructionValue(new(actor, controller, actor, null, null)) : 0;
+                ? ability.Effect.AttackInstructionValue(new(actor, controller, actor, null, null))
+                    + (powerChange == 0 ? 0 : attacks.Sum(attack => PowerChange(attack, powerChange))) : 0;
 
         var value = 0;
         foreach (var (target, count) in targets)
         {
             if (count < group.AtLeast || !group.MatchesSide(actor, target, controller)) continue;
-            if (group.With is { } filter)
+            var groupPowerChange = 0;
+            if (group.With is not null || powerChange != 0)
             {
-                var subject = new WatchedSubject(filter, TriggerPlayer.You, false, null);
+                WatchedSubject? subject = group.With is { } filter ? new(filter, TriggerPlayer.You, false, null) : null;
                 var qualifying = 0;
                 foreach (var attack in attacks)
-                    if (ReferenceEquals(attack.DefendingPlayerOrPlaneswalker, target)
-                        && subject.Matches(attack.Attacker, source, controller, atDeclaration: true))
-                        qualifying++;
+                {
+                    if (!ReferenceEquals(attack.DefendingPlayerOrPlaneswalker, target)
+                        || subject is { } watched && !watched.Matches(attack.Attacker, source, controller, atDeclaration: true))
+                        continue;
+                    qualifying++;
+                    if (powerChange != 0) groupPowerChange += PowerChange(attack, powerChange);
+                }
                 if (qualifying < group.AtLeast) continue;
             }
             var defender = CreatureAttacksEvent.DefendingPlayerOf(target);
             var named = group.Form == TriggerDef.DeclaredGroupForm.OpponentAttacksYourPlaneswalker ? actor : defender;
-            value += ability.Effect.AttackInstructionValue(new(actor, controller, actor, defender, named));
+            value += ability.Effect.AttackInstructionValue(new(actor, controller, actor, defender, named)) + groupPowerChange;
         }
         return value;
     }
+
+    private static int PowerChange(AttackerDeclaration attack, int change) =>
+        attack is { Attacker: var creature, DefendingPlayerOrPlaneswalker: Player defender }
+            && AttackRewardPolicy.CanHitPlayerUnblocked(creature, defender)
+            ? Math.Max(-creature.CombatDamagePower(), change) : 0;
 
     internal static CombatPlan Improve(GameContext context, AttackRequest request, CombatPlan plan)
     {
