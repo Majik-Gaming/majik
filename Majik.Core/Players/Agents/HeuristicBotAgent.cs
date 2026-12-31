@@ -421,9 +421,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
         var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        // CR 601.2h: the dry run also asks for what the printed price takes beside mana (two creatures to sacrifice).
         if (card is Card { Zone: ZoneType.Graveyard } fromGraveyard
             && Rules.PlayPermissions.OwnPrintedGraveyardWay(fromGraveyard) is { PrintedWay: not null } printed)
-            candidates = candidates.Append(printed.Cost ?? printed.GraveyardTerms!);
+        {
+            var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+            if (CastOptions.Candidates(ctx.Self, ctx).Any(way => ReferenceEquals(way.Card, card) &&
+                    way.ZonePermissionId == Rules.PlayPermissions.GraveyardPrintedWayId && dry.Offer(way) is not null))
+                candidates = candidates.Append(printed.Cost ?? printed.GraveyardTerms!);
+        }
         // CR 702.34a — a printed flashback is itself a cast way; optional probes offer granted ways.
         // The dry run also asks for its costs beside mana (three creatures to sacrifice).
         if (card.Zone == ZoneType.Graveyard && PrintedCastCosts.Flashback(card) is not null)

@@ -182,7 +182,8 @@ public static class SpellDefinitionResolverFactory
 
     // CR 702.85a, 608.2c: a sorcery with cascade can be cast even when its own resolution has no instructions.
     private static bool HasOnlyCastInstructions(FaceDef face) =>
-        face.Abilities.Any(ability => ability is AbilityDef.Keyword { Name: Keywords.CascadeHelper.Keyword, Value: null });
+        (face.Printed.Types.Contains(CardType.Instant) || face.Printed.Types.Contains(CardType.Sorcery))
+        && face.Abilities.Any(ability => ability is AbilityDef.Keyword { Name: Keywords.CascadeHelper.Keyword, Value: null });
 
     private static SpellDefinition? FromFace(ICard card, FaceDef face)
     {

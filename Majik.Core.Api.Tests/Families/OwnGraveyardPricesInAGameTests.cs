@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the price when another card makes graveyard spells cost less")]
 public sealed class OwnGraveyardPricesInAGameTests
 {
     [Theory]
@@ -176,6 +177,102 @@ public sealed class OwnGraveyardPricesInAGameTests
             Assert.True(await game.ActAsync(you, action));
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Graveyard, land.Zone);
+        }
+    }
+
+    // CR 601.2f: the total is set with the card on the stack, and the spell is still one cast from the graveyard.
+    [Theory]
+    [InlineData("Patrician Geist", "Radical Idea", "{U}")]
+    [InlineData("Patrician Geist", "Rona, Sheoldred's Faithful", "{U}{B}{B}")]
+    [InlineData("Patrician Geist", "Raffine's Guidance", "{1}{W}")]
+    [InlineData("Gravebreaker Lamia", "Helbrute", "{2}{B}{R}")]
+    public async Task ASpellFromTheGraveyardThatCostsLessIsPaidForAtThatPrice(string source, string name, string price)
+    {
+        foreach (var fourSeats in new[] { false, true })
+        {
+            using var game = WithDefinition(name, fourSeats);
+            var you = game.Alice;
+            game.SetTurn(you);
+            game.Place(you, source);
+            game.Place(you, "Grizzly Bears");
+            game.Place(you, "Hill Giant", ZoneType.Graveyard);
+            game.Place(you, "Forest", ZoneType.Hand);
+            game.Place(you, "Forest", ZoneType.Hand);
+            var card = game.Place(you, name, ZoneType.Graveyard);
+            game.AddMana(you, price);
+            game.Script(you).OtherTargets = request => [request.LegalCandidates.First()];
+            var offer = Assert.Single(Offers(game, card));
+            Assert.Equal(ManaCost.Parse(price), offer.ManaCost);
+            Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [], AlternativeCost: offer.Alternative)
+            {
+                ZonePermissionId = offer.ZonePermissionId,
+            }));
+            Assert.Equal(ZoneType.Stack, card.Zone);
+            Assert.True(you.ManaPool.IsEmpty);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Majik.Core.Cards.Types.CardType.Creature)]
+    public void AnotherCardIsNeverTheSpellItself(Majik.Core.Cards.Types.CardType? type)
+    {
+        using var game = WithDefinition("Helbrute", false);
+        var you = game.Alice;
+        var spell = game.Place(you, "Helbrute", ZoneType.Graveyard);
+        game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        var cost = new CostDef.ExileGraveyardCards(2, type, Other: true).AsAdditionalCost();
+        Assert.Contains(" other ", cost.Description);
+        Assert.False(CostWithSource.CanPayForSpell(cost, you, spell));
+        game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        Assert.True(CostWithSource.CanPayForSpell(cost, you, spell));
+    }
+
+    // CR 702.85a: only an instant or sorcery needs a spell definition to resolve with nothing to do.
+    [Theory]
+    [InlineData("Throes of Chaos", true)]
+    [InlineData("Bloodbraid Elf", false)]
+    [InlineData("Maelstrom Wanderer", false)]
+    public void CascadeAloneIsASpellOnlyOnAnInstantOrSorcery(string name, bool spell)
+    {
+        var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
+        Assert.Null(face.Spell);
+        Assert.Equal(spell, SpellDefinitionResolverFactory.HasDefinedSpell(face));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BotsWeighWhatThePriceTakesAgainstThePermanent(bool fourSeats, bool shipped)
+    {
+        await Expect("Scourge of Nel Toth", true, "Swamp", ["Savannah Lions", "Savannah Lions"], []);
+        await Expect("Scourge of Nel Toth", false, "Swamp", ["Sengir Vampire", "Sengir Vampire"], []);
+        await Expect("Scourge of Nel Toth", false, "Swamp", ["Savannah Lions"], []);
+        await Expect("Wickerfolk Indomitable", true, "Swamp", ["Savannah Lions"], []);
+        await Expect("Wickerfolk Indomitable", false, "Swamp", ["Savannah Lions"], [], life: 2);
+        await Expect("Demonic Embrace", true, "Swamp", ["Grizzly Bears"], ["Swamp"]);
+        await Expect("Demonic Embrace", false, "Swamp", ["Grizzly Bears"], ["Swamp"], life: 3);
+        await Expect("Alien Symbiosis", true, "Swamp", ["Grizzly Bears"], ["Swamp"]);
+        await Expect("Rona, Sheoldred's Faithful", true, "Underground Sea", [], ["Swamp", "Swamp"]);
+        await Expect("Rona, Sheoldred's Faithful", false, "Underground Sea", [], ["Counterspell", "Doom Blade"]);
+
+        async Task Expect(string name, bool casts, string land, string[] creatures, string[] hand, int life = 20)
+        {
+            using var game = WithDefinition(name, fourSeats);
+            var you = game.Alice;
+            game.SetTurn(you);
+            you.SetLifeTotal(life);
+            var card = game.Place(you, name, ZoneType.Graveyard);
+            for (var i = 0; i < 6; i++) game.Place(you, land);
+            foreach (var creature in creatures) game.Place(you, creature);
+            foreach (var held in hand) game.Place(you, held, ZoneType.Hand);
+            Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(game.Place(you, land, ZoneType.Hand))));
+            IPlayerAgent bot = shipped ? BotSeat.Create(you, "Default", 617, "heuristic") : new HeuristicBotAgent();
+            game.SetAgent(you, bot);
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            Assert.True(casts == (action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, card)), $"{name} at {life} life: {action}");
         }
     }
 

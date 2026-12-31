@@ -69,6 +69,8 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
             price += life;
         }
         if (price == 0) return false;
+        // A permanent cast again from the graveyard brings back one card, so it isn't worth two useful ones.
+        if (graveyard is not null && definition.Effect is null && price >= 2 * CreatureSacrificeActivationPolicy.PointsPerCard) return true;
 
         // The existing sacrifice judge values material sacrificed and protects a needed blocker.
         // Compare known draw and counter effects with the other material paid here.

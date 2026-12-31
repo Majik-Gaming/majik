@@ -33,7 +33,9 @@ public abstract partial record CostDef
             throw new NotSupportedException("This is a cast cost.");
 
         internal override IAdditionalCost AsAdditionalCost() =>
-            Type is { } type ? new ExileGraveyardCardsAdditionalCost(Count, Noun, card =>
+            // CR 601.2a, 109.1: "other" cards leave out the spell, which can still be in the graveyard when this is asked.
+            Other && Type is null ? new ExileGraveyardCardsAdditionalCost(Count, Noun, static _ => true)
+                : Type is { } type ? new ExileGraveyardCardsAdditionalCost(Count, Noun, card =>
                 CurrentCharacteristics.HasType(card, type) || OrType is { } other && CurrentCharacteristics.HasType(card, other))
                 : new ExileCardsFromGraveyardAdditionalCost(Count);
     }

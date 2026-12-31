@@ -14,6 +14,7 @@ using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -306,7 +307,9 @@ public static class SacrificeGain
     {
         if (card is not Card { Definition: { } definition } printed) return null;
         var face = definition.AnnouncedFace(printed) ?? definition.Faces[0];
-        if (CastWayDef.RequiredOf(face) is null) return null;
+        // CR 601.2a: a card cast from the graveyard for a printed price is judged there, before it moves.
+        if (CastWayDef.RequiredOf(face) is null
+            && (card.Zone != ZoneType.Graveyard || CastWayDef.GraveyardOf(card) is null)) return null;
         if (face.Spell is not { } spell)
             return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
 

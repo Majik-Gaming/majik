@@ -62,7 +62,8 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
         var parts = cast.Costs.Select(cost => Write(cost, cardName, namespaces)).ToArray();
         if (cast.From is not null) namespaces.Add("Majik.Core.Zones");
         var zone = cast.From is { } from ? $", ZoneType.{from}" : "";
-        var exit = cast.ExileOnExit ? ", ExileOnExit: true" : "";
+        var exit = (cast.ExileOnExit ? ", ExileOnExit: true" : "")
+            + (cast.CastKeyword is { } keyword ? $", CastKeyword: \"{keyword}\"" : "");
         return parts.Any(part => part is null) ? null
             : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)}){zone}{exit}))", [.. namespaces]);
     }
