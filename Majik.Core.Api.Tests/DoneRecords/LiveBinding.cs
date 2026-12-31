@@ -63,9 +63,9 @@ internal static class LiveBinding
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
 
-    // CR 722.2a: compare the wrapper's condition and binding, then the program and behaviour of its child.
+    // CR 702.178, 722.2a: compare the wrapper's gate, then the program and behaviour of its child.
     // The held trigger has live registration state that a fresh materialization does not acquire.
-    internal static bool SameStationTriggerGrant(ConditionalSelfGrant expected, ConditionalSelfGrant live) =>
+    internal static bool SameConditionalTriggerGrant(ConditionalSelfGrant expected, ConditionalSelfGrant live) =>
         expected.Ability is TriggeredAbility { Program: TriggerProgram.FrameProgram program } trigger
         && live.Ability is TriggeredAbility { GrantedByConditionalSelfGrant: true } installed
         && installed.Program == program && installed.CarriesOnlyItsProgram

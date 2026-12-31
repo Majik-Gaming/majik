@@ -1,0 +1,6 @@
+card	line	proved by	text
+Embalmed Ascendant	hash	370d74f0ca7dce2b	
+Embalmed Ascendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Zombie 1/2
+Embalmed Ascendant	1	family:start-your-engines(start)	Start your engines!
+Embalmed Ascendant	2	family:triggered(enters;When ~ enters^ create a 2/2 black Zombie creature token.)	When this creature enters, create a 2/2 black Zombie creature token.
+Embalmed Ascendant	3	family:max-speed(Whenever%20a%20creature%20you%20control%20dies%2C%20each%20opponent%20loses%201%20life%20and%20you%20gain%201%20life.)	Max speed — Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.

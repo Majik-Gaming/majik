@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GlitchGhostSurveyor", "name": "Glitch Ghost Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Spirit", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{3}"},
+            {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+          ],
+          "effect": {"$type": "Draw", "count": 1},
+          "activatedFrom": "Graveyard"
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {3}, Exile this card from your graveyard: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

@@ -122,6 +122,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder)).Select(method => method.Name)
         .Append(nameof(CrewDefinitions.WithCrew))
+        .Append(nameof(MaxSpeedDefinitions.WithMaxSpeed))
         .Append(nameof(StationDefinitions.WithStation)).Append(nameof(StationSymbolDefinitions.WithStationSymbol)).ToFrozenSet(StringComparer.Ordinal);
     private static readonly FrozenSet<string> CostMethods = typeof(CostListBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -349,14 +350,14 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return IsSymbolBuilder(expression);
     }
 
-    // CR 722.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
+    // CR 702.178, 722.2: a conditional grant's lambda writes its children on a card builder.
     private static bool IsSymbolBuilder(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax identifier
         && expression.FirstAncestorOrSelf<LambdaExpressionSyntax>() is SimpleLambdaExpressionSyntax lambda
         && lambda.Parameter.Identifier.ValueText == identifier.Identifier.ValueText
         && lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
             { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax
-                { Identifier.ValueText: nameof(StationSymbolDefinitions.WithStationSymbol) } } method } } }
+                { Identifier.ValueText: nameof(MaxSpeedDefinitions.WithMaxSpeed) or nameof(StationSymbolDefinitions.WithStationSymbol) } } method } } }
         && IsCardBuilder(method.Expression);
 
     private static bool IsLambdaBuilder(ExpressionSyntax expression, Rule role)

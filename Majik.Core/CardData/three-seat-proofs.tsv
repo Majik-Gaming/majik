@@ -9,6 +9,7 @@ Acolyte of Aclazotz	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationCh
 Act of Aggression	1	an opponent	BorrowCreatureThreeSeatTests.EitherOpponentCanBeTargetedAndOnlyTheChosenCreatureIsBorrowed	Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
 Adeline, Resplendent Cathar	3	each opponent	ThreeSeatEachOpponentTests.Adeline_WhenYouAttack_MakesAHumanAttackingEachOpponent	Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
 Aether Sting	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a creature spell, this enchantment deals 1 damage to that player.
+Aether Syphon	3	each opponent	ThreeSeatSpeedTests.AetherSyphonMillsBothOpponentsAtMaxSpeed	Max speed — Whenever you draw a card, each opponent mills two cards.
 Agate Instigator	2	each opponent	ReleasedCreatureTriggersThreeSeatTests.AnotherControlledCreatureDamagesBothOpponents	Whenever another creature you control enters, this creature deals 1 damage to each opponent.
 Ajani, Nacatl Pariah // Ajani, Nacatl Avenger	5	each opponent	ThreeSeatEachOpponentTests.AjaniNacatlAvenger_EachOpponentKeepsOneOfEachTypeAndSacrificesTheRest	−4: Each opponent chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
 Al Bhed Salvagers	1	target opponent	ThreeSeatJoinedInstructionGames.DeathChangesOnlyThePrintedSeats	Whenever this creature or another creature or artifact you control dies, target opponent loses 1 life and you gain 1 life.
@@ -181,8 +182,8 @@ Conclave Tribunal	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_It
 Conquering Manticore	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
 Constricting Sliver	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	Sliver creatures you control have "When this creature enters, you may exile target creature an opponent controls until this creature leaves the battlefield."
 Consulate Crackdown	1	an opponent	SourceBoundExileThreeSeatTests.AGroupCanHoldArtifactsFromBothOpponents	When this enchantment enters, exile all artifacts your opponents control until this enchantment leaves the battlefield.
-Copperhoof Vorrac	1	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each untapped permanent your opponents control.
 Copper Tablet	1	each player	DamageAndUpkeepThreeSeatTests.EveryUpkeepHitsItsActivePlayerAndLeavesTheOtherSeatsAlone	At the beginning of each player's upkeep, this artifact deals 1 damage to that player.
+Copperhoof Vorrac	1	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each untapped permanent your opponents control.
 Cori Mountain Stalwart	1	each opponent	ThreeSeatJoinedInstructionGames.TheSecondSpellChangesOnlyThePrintedSeats	Flurry — Whenever you cast your second spell each turn, this creature deals 2 damage to each opponent and you gain 2 life.
 Corpse Knight	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever another creature you control enters, each opponent loses 1 life.
 Corroding Dragonstorm	1	each opponent	SequenceStepThreeSeatTests.CorrodingDragonstorm_DrainsBothOpponents	When this enchantment enters, each opponent loses 2 life and you gain 2 life. Surveil 2.
@@ -276,6 +277,7 @@ Elderfang Venom	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsB
 Electrostatic Field	2	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.
 Elesh Norn, Grand Cenobite	3	an opponent	OpposingCreaturesThreeSeatTests.BothOpponentsCreaturesShrinkWhileYourOtherCreaturesGrow	Creatures your opponents control get -2/-2.
 Elvish Doomsayer	1	each opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each opponent discards a card.
+Embalmed Ascendant	3	each opponent	ThreeSeatSpeedTests.EmbalmedAscendantDrainsBothOpponentsAtMaxSpeed	Max speed — Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
 Embraal Gear-Smasher	1	each opponent	ThreeSeatEachOpponentTests.SacrificingAnArtifactDamagesBothOpponents	{T}, Sacrifice an artifact: This creature deals 2 damage to each opponent.
 Emrakul, the Promised End	2	target opponent	-	When you cast this spell, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn.
 Enduring Tenacity	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
@@ -370,6 +372,8 @@ Gaea's Avenger	1	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneU
 Gagh Slinger	2	each opponent	GaghSlingerThreeSeatTests.ACreatureOfBothTypesDamagesEachOpponentOnce	Whenever another Klingon or Warrior you control enters, this creature deals 1 damage to each opponent.
 Galvanizing Tenor	2	an opponent	UpToGoadThreeSeatTests.ThreeAttackersAtTwoOpponentsGiveTwoGoadTargets	Battlefront — Whenever this creature attacks, goad up to X target creatures, where X is the number of opponents you attacked this turn.
 Garrulous Sycophant	1	each opponent	ReleasedBatch3ThreeSeatTests.TheMonarchsSycophantDrainsBothOpponents	At the beginning of your end step, if you're the monarch, each opponent loses 1 life and you gain 1 life.
+Gastal Raider	2	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand	When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.
+Gastal Thrillseeker	2	target opponent	ThreeSeatSpeedTests.GastalThrillseekerDamagesTheChosenThirdSeat	When this creature enters, it deals 1 damage to target opponent and you gain 1 life.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
 Ghitu Amplifier	2	an opponent	ThreeSeatKickedEntryTests.TheKickedTriggerCanReturnTheThirdSeatsCreature	When this creature enters, if it was kicked, return target creature an opponent controls to its owner's hand.
@@ -686,6 +690,7 @@ Parapet Thrasher	2	an opponent	ParapetThrasherThreeSeatTests.ThirdSeatCombatDama
 Pawpatch Recruit	3	an opponent	-	Whenever a creature you control becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on target creature you control other than that creature.
 Pelakka Predation // Pelakka Caverns	1	target opponent	-	Target opponent reveals their hand. You choose a card from it with mana value 3 or greater. That player discards that card.
 Pelia, Immortal Innovator	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When Pelia enters, return target creature an opponent controls to its owner's hand.
+Perilous Snare	2	an opponent	ThreeSeatSpeedTests.PerilousSnareExilesTheChosenThirdSeatsPermanentUntilItLeaves	When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.
 Phyrexian Espionage	2	each opponent	ThreeSeatPlayerDiscardTests.ASpellKickedDiscardsFromBothOpponents	Draw two cards. If this spell was kicked, each opponent discards a card.
 Pick Your Poison	1	each opponent	ThreeSeatEachOpponentTests.AModalEdict_EachOpponentSacrifices	Choose one — • Each opponent sacrifices an artifact of their choice. • Each opponent sacrifices an enchantment of their choice. • Each opponent sacrifices a creature with flying of their choice.
 Pierce Strider	1	target opponent	ThreeSeatEachOpponentTests.StriderDrainsTheChosenOpponentOnEntry	When this creature enters, target opponent loses 3 life.

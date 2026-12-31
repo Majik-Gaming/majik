@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gastal Thrillseeker	hash	215a5e63e874d73a	
+Gastal Thrillseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Lizard Berserker 2/3
+Gastal Thrillseeker	1	family:start-your-engines(start)	Start your engines!
+Gastal Thrillseeker	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to target opponent and you gain 1 life.)	When this creature enters, it deals 1 damage to target opponent and you gain 1 life.
+Gastal Thrillseeker	3	family:max-speed(This%20creature%20has%20deathtouch%20and%20haste.)	Max speed — This creature has deathtouch and haste.
