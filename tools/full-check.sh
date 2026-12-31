@@ -9,8 +9,7 @@
 # A change to the analyzers, a props file, global.json or the solution checks the whole
 # solution. An unchanged project that depends on a changed one is left to CI.
 #
-# A change to code or card data a short selection of Api guards reads also runs them,
-# chosen by the files they read, in one test run.
+# A short selection of guards runs for the files they read, once per test project.
 set -euo pipefail
 
 # Each build takes a build slot; the wrapper beside this script, not the checked tree's.
@@ -32,6 +31,7 @@ failed() {
 changed=$(git diff --name-only --no-renames "$merge_base" --) || failed diff
 new=$(git ls-files --others --exclude-standard) || failed ls-files
 changed+=$'\n'$new
+has_change() { grep -qE "$1" <<<"$changed"; }
 
 # The lines by which a project takes a file from another folder ("<csproj>:<line>"),
 # with forward slashes. No path goes into the pattern: a fixed string with "\E" in
@@ -90,9 +90,13 @@ build=("$slot" -- dotnet build --nologo -v quiet)
 with_analyzers=(-p:MajikFullBuild=true -p:MajikSkipAnalyzers=false -p:RunAnalyzers=true -p:SkipCompilerExecution=false)
 
 api_tests=Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+core_tests=Majik.Core.Tests/Majik.Core.Tests.csproj
+server_tests=Majik.Server.Tests/Majik.Server.Tests.csproj
 guards=()
+core_guards=()
+server_guards=()
 add_guard() { # <test method> <changed paths regex>
-    if grep -qE "$2" <<<"$changed"; then
+    if has_change "$2"; then
         guards+=("$1")
     fi
 }
@@ -158,6 +162,44 @@ if [[ -f $api_tests ]]; then
     # server included, so it is chosen apart from the guards above.
     add_guard OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue \
         '^(Majik\.Core\.Api|Majik\.Bot|Majik\.Server|Majik\.Core/(Costs|Game|Players|Rules|Combat|Effects|ValueObjects|Services|Stack|Payments))/.*\.cs$|^Majik\.Core\.Api\.Tests/OnePipRuleGuardTests\.cs$'
+
+    add_guard BattlefieldPresenceGuardTests.RawBattlefieldReadsOnlyFall '^(Majik\.Core(\.Api)?|Majik\.Bot|Majik\.Server)/.*\.cs$|^Majik\.TestSupport/ratchet-growth\.tsv$'
+
+    # RulesMap.Scan and OtherCitationProblems cover these folders and root documents;
+    # full-check.tests.sh compares the two lists with theirs.
+    citation_folders='Majik\.(Core|Core\.Api|Core\.Api\.Tests|Core\.Tests|Bot|Bot\.Probes|Bot\.Tests|Bot\.Tests\.Integration|Console|Core\.Analyzers|Core\.SourceGen|Server|Server\.Tests|TestSupport)|data|docs|scripts|tools'
+    citation_documents='RULES_REFERENCE|CONTRIBUTING|README|CLAUDE'
+    citation_paths=$(grep -Ev '(^docs/archive/|^scripts/codemod/(fixtures|rules-2026)/|^Majik\.Core\.Api\.Tests/RulesMap/.*\.cs$|/(bin|obj)/)' <<<"$changed") || (($? == 1))
+    if grep -qE "^($citation_folders)/.*\.(cs|md|tsv|json|txt)$|^($citation_documents)\.md$" <<<"$citation_paths"; then
+        guards+=(RulesMap.RulesMapGuardTests.EveryCitation_NamesARuleOfThisEdition
+                 RulesMap.RulesMapGuardTests.DocumentationAndData_CiteExistingRules)
+    fi
+fi
+
+if [[ -f $core_tests ]]; then
+    registry=scripts/generated-tables.tsv
+    exception_paths=
+    if [[ -f $registry ]]; then
+        exception_paths=$(awk -F '\t' '$1 == "exceptions" { print $2 }' "$registry")
+    fi
+    if has_change '^scripts/generated-tables\.tsv$' ||
+       { [[ $exception_paths ]] && grep -Fqx -f <(printf '%s\n' "$exception_paths") <<<"$changed"; }; then
+        core_guards+=(ExceptionListTests.EveryRegisteredList_IsSorted_WithOneEntryForEachKey)
+    fi
+    # The seat guard reads every C# file that names the seat interface, in any project.
+    seat_files=$(git grep --untracked -l -F IPlayerAgent -- '*.cs') || (($? == 1)) || failed grep
+    if [[ $seat_files ]] && grep -Fqx -f <(printf '%s\n' "$seat_files") <<<"$changed"; then
+        core_guards+=(Players.Agents.SeatWrapperGuardTests.NoWrapperOfASeat_DropsARole)
+    fi
+fi
+
+# What the snapshot is emitted from, and the snapshot itself. full-check.tests.sh fails
+# when a file that declares one of its types is not here.
+snapshot_inputs='^Majik\.Server/|^Majik\.Server\.Tests/(Snapshots/openapi/|OpenApiContractDriftTests\.cs$)'
+snapshot_inputs+='|^Majik\.Core\.Api/((Dtos|Commands|Prompts|Events)/.*|RemoteAgent|GameSnapshot)\.cs$'
+snapshot_inputs+='|^Majik\.Bot/Diagnostics/BotDecision\.cs$'
+if [[ -f $server_tests ]] && has_change "$snapshot_inputs"; then
+    server_guards+=(OpenApiContractDriftTests.EmittedOpenApiDocument_MatchesCommittedSnapshot)
 fi
 
 solution=(*.sln)
@@ -238,7 +280,7 @@ if [[ -n $whole ]]; then
         in_solution "$project/${project##*/}.csproj" || outside+=("$project")
     done
     build_separately "${outside[@]}"
-elif ((${#projects[@]} == 0 && ${#guards[@]} == 0)); then
+elif ((${#projects[@]} == 0 && ${#guards[@]} == 0 && ${#core_guards[@]} == 0 && ${#server_guards[@]} == 0)); then
     if [[ $pack_data && -f Majik.DefinitionPack/Majik.DefinitionPack.csproj ]]; then
         "${build[@]}" Majik.DefinitionPack/Majik.DefinitionPack.csproj
         echo "full-check: passed"
@@ -257,19 +299,41 @@ elif ((${#projects[@]})); then
         build_separately "${projects[@]}"
     fi
 fi
-if ((${#guards[@]})); then
-    echo "full-check: ${#guards[@]} quick Api guards"
-    [[ $guards_built ]] || "${build[@]}" "$api_tests"
-    # The test slots are Windows only: elsewhere the wrapper runs a build as it is,
-    # and a test run not at all.
-    run=(env)
-    [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --full "full-check.sh selected Api guards" --)
+run_guards() { # <test project file> <method>...
+    local project=$1 name=${1%/*} filter started=$SECONDS status=0
+    shift
+    (($#)) || return 0
+    echo "full-check: $name guards"
+    printf '  %s\n' "$@"
+    if ! { [[ $project == "$api_tests" && $guards_built ]] ||
+           [[ " ${projects[*]-} " == *" $name "* ]] ||
+           { [[ $whole ]] && in_solution "$project"; }; }; then
+        "${build[@]}" "$project" || return
+    fi
     # The run fails only if the whole filter matches no test. A renamed guard would
     # drop out unnoticed: full-check.tests.sh checks each name against the sources.
-    filter=$(printf 'FullyQualifiedName=Majik.Core.Api.Tests.%s|' "${guards[@]}")
-    # The pre-push run checks catalog facts even when called from a regeneration shell.
-    MAJIK_UPDATE_CATALOG=0 MAJIK_CATALOG_EVIDENCE= "${run[@]}" dotnet test "$api_tests" --no-build --nologo \
+    filter=$(printf "FullyQualifiedName=$name.%s|" "$@")
+    # Pre-push checks must diagnose stale output even from a regeneration shell.
+    MAJIK_UPDATE_CATALOG=0 MAJIK_CATALOG_EVIDENCE= MAJIK_REGEN_OPENAPI=0 MAJIK_RATCHET_BASE="$merge_base" \
+        "$slot" --full "full-check.sh selected guards" -- dotnet test "$project" --no-build --nologo \
         --filter "${filter%|}" \
-        -- RunConfiguration.TreatNoTestsAsError=true
+        -- RunConfiguration.TreatNoTestsAsError=true || status=$?
+    echo "full-check: $name guard build and run took $((SECONDS - started))s"
+    return "$status"
+}
+
+guard_failures=()
+check_guards() {
+    local status=0
+    run_guards "$@" || status=$?
+    if ((status == 130)); then exit 130; fi
+    if ((status != 0)); then guard_failures+=("${1%/*}"); fi
+}
+check_guards "$api_tests" "${guards[@]}"
+check_guards "$core_tests" "${core_guards[@]}"
+check_guards "$server_tests" "${server_guards[@]}"
+if ((${#guard_failures[@]})); then
+    echo "full-check: guards failed in ${guard_failures[*]}" >&2
+    exit 1
 fi
 echo "full-check: passed"

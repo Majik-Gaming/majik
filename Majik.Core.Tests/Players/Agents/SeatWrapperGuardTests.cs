@@ -35,7 +35,8 @@ public sealed class SeatWrapperGuardTests
         var found = tree.FilesContaining("", ".cs", "IPlayerAgent")
             .Where(path => path != Factory)
             .SelectMany(path => Dropping(path, tree.Read(path)!))
-            .Where(name => !Exempt.ContainsKey(name))
+            .Where(wrapper => !Exempt.ContainsKey($"{wrapper.Path}:{wrapper.Type}"))
+            .Select(wrapper => $"{wrapper.Path}:{wrapper.Line}: {wrapper.Type} drops a seat role")
             .ToList();
 
         found.Should().BeEmpty(
@@ -64,15 +65,16 @@ public sealed class SeatWrapperGuardTests
     public void TheGuard_PassesAWrapperThatKeepsThem(string source) =>
         Dropping("a.cs", source).Should().BeEmpty();
 
-    /// <summary>"file:class" for each wrapper in the file that drops a role.</summary>
-    private static IEnumerable<string> Dropping(string path, string source)
+    /// <summary>The source location and type of each wrapper that drops a role.</summary>
+    private static IEnumerable<(string Path, int Line, string? Type)> Dropping(string path, string source)
     {
         var root = CSharpSyntaxTree.ParseText(source).GetRoot();
         foreach (var create in root.DescendantNodes().OfType<GenericNameSyntax>()
                      .Where(n => n.Identifier.ValueText == "Create" && n.TypeArgumentList.Arguments.Count == 2
                          && Simple(n.TypeArgumentList.Arguments[0]) == "IPlayerAgent"))
         {
-            yield return $"{path}:{create.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText}";
+            yield return (path, create.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+                create.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText);
         }
 
         foreach (var type in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
@@ -85,7 +87,7 @@ public sealed class SeatWrapperGuardTests
                 .Concat(type.ParameterList?.Parameters.Select(p => p.Type!) ?? []);
             if (members.Any(member => member.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
                     .Any(name => CanHoldABot.Contains(name.Identifier.ValueText))))
-                yield return $"{path}:{type.Identifier.ValueText}";
+                yield return (path, type.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1, type.Identifier.ValueText);
         }
     }
 
