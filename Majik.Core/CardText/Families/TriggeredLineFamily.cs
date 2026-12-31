@@ -450,7 +450,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var linked = (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName;
+        var linked = KickerSource(frame)?.LinkedCardName;
         var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
         return Reread(reading, card) is not null ? reading : null;
     }
@@ -508,7 +508,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
             && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
             host = card ?? HostWithCastX(host);
         return FrameOf(printed, host) is { } frame
-            && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
+            && KickerSource(frame)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
@@ -517,6 +517,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     // The line splitter keeps the space before reminder text it takes out before the full stop: "you get {E} ." (#6046).
     private static string WithoutReminderGap(string printed) =>
         printed.EndsWith(" .", StringComparison.Ordinal) ? printed[..^2] + "." : printed;
+
+    private static ConditionDef.SourceWasKicked? KickerSource(TriggeredAbilityDef frame) =>
+        frame.If as ConditionDef.SourceWasKicked
+        ?? (frame.Effect as EffectDef.InsteadIf)?.If as ConditionDef.SourceWasKicked;
 
     // Detached readings and frames already carry the link (CR 702.33e). Their round trip only needs
     // a single printed kicker on the host. The cost lives in the sibling ability.

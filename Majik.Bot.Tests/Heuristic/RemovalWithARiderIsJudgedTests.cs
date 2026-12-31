@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -38,7 +39,7 @@ public sealed class RemovalWithARiderIsJudgedTests
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
     }
 
-    // Every ordinary cast, both bots: a defined spell whose first target takes a harm, rider or not.
+    // Both bots: a defined spell whose announced first target takes a harm, rider or not.
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryDefinedHarm_WithOnlyTheBotsOwnToTake_IsProposedByNeitherBot()
@@ -62,23 +63,42 @@ public sealed class RemovalWithARiderIsJudgedTests
             var card = game.Place(game.Alice, name, ZoneType.Hand);
             var context = game.Context(game.Alice);
             if (context.SpellDefinitions!(card, game.Alice) is not { TargetRequests.Count: > 0 } definition) continue;
-            // An "up to" harm reaches no side when it takes nothing, and words that name the bot's own leave no choice.
-            var first = definition.TargetRequests[0];
-            if (first.MinTargets == 0 || first.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
-            var pool = TargetEvaluator.Pool(definition.TargetRequests[0].Spec, context,
-                new TargetChooser(game.Alice, card, SourceIsSpell: true));
-            // An opponent to hit, or no legal target at all (CR 601.2c).
-            if (pool.Count == 0 || pool.Contains(game.Bob)) continue;
+            if (!AimsOnlyAtOwn(definition) && !AimsOnlyAtOwn(definition.Kicked)) continue;
 
             var engine = await new HeuristicBotAgent().ChoosePriorityActionAsync(context);
-            // Suspend is a special action with no target. The later cast from exile is judged when it is offered (CR 702.62a).
-            if (engine is PriorityAction.CastSpell { AlternativeCost: not SuspendAlternativeCost } cast
-                && ReferenceEquals(cast.Card, card)) offered.Add($"engine bot: {name}");
-            if (LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.CastSpell>()
-                    .Any(c => ReferenceEquals(c.Card, card) && c.AlternativeCost is not SuspendAlternativeCost))
+            if (engine is PriorityAction.CastSpell cast && IsHarmfulProposal(cast)) offered.Add($"engine bot: {name}");
+            if (LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.CastSpell>().Any(IsHarmfulProposal))
                 offered.Add($"client bot: {name}");
+
+            // Suspend has no target until the later cast from exile (CR 702.62a). Kicker may change the targets (CR 702.33g).
+            bool IsHarmfulProposal(PriorityAction.CastSpell cast) => ReferenceEquals(cast.Card, card)
+                && cast.AlternativeCost is not SuspendAlternativeCost && AimsOnlyAtOwn(definition.AsAnnounced(cast.AdditionalCosts));
+
+            bool AimsOnlyAtOwn(SpellDefinition? form)
+            {
+                if (form is not { Effect: { } effect, TargetRequests.Count: > 0 } || !HarmsTheFirstTarget(effect)) return false;
+                // An optional target may be omitted. Words that name the bot's own leave no choice.
+                var first = form.TargetRequests[0];
+                if (first.MinTargets == 0 || first.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) return false;
+                var pool = TargetEvaluator.Pool(first.Spec, context, new TargetChooser(game.Alice, card, SourceIsSpell: true));
+                return pool.Count > 0 && !pool.Contains(game.Bob);
+            }
         }
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
+    }
+
+    [Fact]
+    public void FightWithFireOffersTheKickedCastWithAnOpponentToHit()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Wind Drake");
+        game.AddMana(game.Alice, "RRRRRRRRR");
+        var spell = game.Place(game.Alice, "Fight with Fire", ZoneType.Hand);
+
+        var cast = Assert.Single(LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>(), action => ReferenceEquals(action.Card, spell));
+        Assert.Contains(cast.AdditionalCosts!, cost => cost is KickerAdditionalCost);
     }
 
     [Fact]

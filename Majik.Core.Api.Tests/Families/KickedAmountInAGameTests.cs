@@ -207,7 +207,7 @@ public sealed class KickedAmountInAGameTests
     [InlineData("Example deals 2 damage to any target. If this spell was kicked, it deals 4 damage to that creature instead.")]
     [InlineData("Example deals 1 damage to each creature. If it was kicked, it deals 2 damage to each player instead.")]
     [InlineData("Example deals 2 damage to target creature. If this spell was kicked, it deals 4 damage.")]
-    [InlineData("Example deals 5 damage to target creature. If this spell was kicked, it deals 10 damage divided as you choose among any number of targets instead.")]
+    [InlineData("Example deals 5 damage to target creature. If this spell was kicked, it deals 10 damage divided as you choose instead.")]
     [InlineData("Target creature gets +2/+2 until end of turn. If this spell was kicked, those creatures get +4/+4 until end of turn instead.")]
     [InlineData("Create a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead of one.")]
     [InlineData("Draw a card. If this spell was kicked, create five of those tokens instead.")]

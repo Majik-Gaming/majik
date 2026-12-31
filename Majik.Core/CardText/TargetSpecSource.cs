@@ -97,7 +97,7 @@ internal static class TargetSpecSource
         if ((live?.Basis ?? spec.Filter) is not ZoneSelector selector
             || spec.Rules.ControlledByRequest is not null
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
-            || (spec.Rules.DistinctFromRequest.HasValue && (selector.Zone != ZoneType.Battlefield || spec.Rules.NotItsSource))
+            || (spec.Rules.DistinctFromRequest.HasValue && spec.Rules.NotItsSource)
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
@@ -114,7 +114,10 @@ internal static class TargetSpecSource
                     var inline = live.Inline ? ", Inline: true" : "";
                     graveyard = $"new GraveyardManaValueSelector(new ZoneSelector(ZoneType.Graveyard, {filter}), {amount}{inline})";
                 }
-                return $"GraveyardTargetPhrase.Describe(new TargetSpec({graveyard}, {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))";
+                var graveRules = spec.Rules.DistinctFromRequest is { } earlier
+                    ? $"new TargetRules(DistinctFromRequest: {DefinitionLiterals.Number(earlier)})"
+                    : spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
+                return $"GraveyardTargetPhrase.Describe(new TargetSpec({graveyard}, {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {graveRules}))";
             }
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }

@@ -685,6 +685,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading)?.Effect is EffectDef.InsteadIf
+                { If: ConditionDef.SourceWasKicked, Usually: EffectDef.Destroy, Instead: EffectDef.Destroy })
+            {
+                await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
+                continue;
+            }
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame

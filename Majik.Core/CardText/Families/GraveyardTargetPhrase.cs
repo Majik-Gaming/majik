@@ -153,7 +153,11 @@ internal static class GraveyardTargetPhrase
         if (at < 0) return null;
         var prefix = text[..at];
         var otherWord = forLibrary && prefix == "up to one other ";
-        if (CountOf(otherWord ? "up to one " : prefix) is not var (min, max, other)) return null;
+        var count = CountOf(otherWord ? "up to one " : prefix);
+        if (count is null && owned && prefix.EndsWith(' ') && LineText.NumberOf(prefix[..^1]) is > 1 and var exact)
+            count = (exact, exact, false);
+        if (count is not { } terms) return null;
+        var (min, max, other) = terms;
         other |= otherWord;
         text = text[(at + Target.Length)..];
         int? bound = null;
@@ -301,8 +305,10 @@ internal static class GraveyardTargetPhrase
 
     private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false, bool forLibrary = false, bool forExile = false)
     {
-        if (spec.Rules != NoRules && spec.Rules != Another
-            || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described } zone) return null;
+        if (spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described } zone) return null;
+        var another = spec.Rules == Another || zone.IsOwnedGraveyard
+            && spec.Rules is { DistinctFromRequest: not null, NotItsSource: false, ControlledByRequest: null };
+        if (spec.Rules != NoRules && !another) return null;
         var from = " from a graveyard";
         if (described is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var owned })
         {
@@ -321,12 +327,13 @@ internal static class GraveyardTargetPhrase
         }
         var count = spec switch
         {
-            { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
+            { Min: 1, Max: 1 } => another ? "another " : "",
             { Min: 0, Max: 1 } when forLibrary && spec.Rules == Another => "up to one other ",
-            _ when spec.Rules == Another => null,
+            _ when another => null,
             { CountIsX: true } when forExile => "X ",
             { Min: 0, Max: int.MaxValue } => "any number of ",
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
+            { Min: > 1 } when spec.Min == spec.Max && zone.IsOwnedGraveyard && LineText.NumberWord(spec.Max) is { } n => n + " ",
             _ => null,
         };
         var bound = comparison ?? "";

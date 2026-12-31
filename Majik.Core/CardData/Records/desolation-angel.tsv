@@ -1,0 +1,6 @@
+card	line	proved by	text
+Desolation Angel	hash	ca6ece95241117fe	
+Desolation Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Angel 5/4
+Desolation Angel	1	family:kicker-keyword({W}{W})	Kicker {W}{W}
+Desolation Angel	2	family:combat-keyword(flying)	Flying
+Desolation Angel	3	family:triggered(watched-event;When ~ enters^ destroy all lands you control. If it was kicked^ destroy all lands instead.)	When this creature enters, destroy all lands you control. If it was kicked, destroy all lands instead.
