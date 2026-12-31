@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magma Giant	hash	9db9c2a6cfd2b514	
+Magma Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Giant 5/5
+Magma Giant	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to each creature and each player.)	When this creature enters, it deals 2 damage to each creature and each player.

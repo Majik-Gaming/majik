@@ -133,9 +133,15 @@ public static class TurnChangePolicy
             is not { } change || Empty(change)) return false;
         var shrinks = Shrinks(change);
         var givenUp = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
-        if (!shrinks && givenUp > 0) return false;
-
         var effects = game.Self.Game?.Services.Effects;
+        if (!shrinks && givenUp > 0)
+            return frame is { Effect: EffectDef.GrantKeywords, Costs: [CostDef.SacrificeSelf] }
+                && change.Keywords is ["Haste"] && game.ActivePlayer == game.Self && game.CanPrepareForCombat
+                && change.Who.Foreseen(activation, game).Any(creature => creature != source && creature.Controller == game.Self
+                    && creature.IsEffectivelyCreature() && creature.HasSummoningSickness && !creature.IsTapped
+                    && !CombatAbilities.HasKeyword(creature, "Haste")
+                    && SacrificeGain.OpenAttack(creature, game) > givenUp);
+
         var affected = change.Who.Foreseen(activation, game);
 
         if (Weakens(change))

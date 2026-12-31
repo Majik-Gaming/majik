@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThrashingWumpus", "name": "Thrashing Wumpus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "players": "Each", "printedSource": "this creature"
+      }
+    }]
+  }]}
+}

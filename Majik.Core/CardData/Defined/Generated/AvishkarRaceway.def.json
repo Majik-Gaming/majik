@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AvishkarRaceway", "name": "Avishkar Raceway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+          "effect": {"$type": "Draw", "count": 1}
+        }],
+        "sourceParagraph": {"number": 3, "text": "Max speed — {3}, {T}, Discard a card: Draw a card."}
+      }
+    ]
+  }]}
+}

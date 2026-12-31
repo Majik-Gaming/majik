@@ -13,6 +13,7 @@ internal static class SharedQuantityWords
 
     internal static QuantityDef? Read(string words)
     {
+        if (words == QuantityDef.Speed.Words) return new QuantityDef.Speed();
         if (words.StartsWith(Devotion, StringComparison.Ordinal)
             && Enum.TryParse<ManaColor>(words.AsSpan(Devotion.Length), ignoreCase: true, out var color)
             && color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)

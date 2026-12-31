@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "BurnoutBashtronaut", "name": "Burnout Bashtronaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "Static", "effect": {
+          "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Double strike"
+          }]}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}],
+        "sourceParagraph": {"number": 4, "text": "Max speed — This creature has double strike."}
+      }
+    ]
+  }]}
+}

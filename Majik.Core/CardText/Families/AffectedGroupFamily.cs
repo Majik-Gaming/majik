@@ -236,7 +236,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// </summary>
     /// <param name="activated">Whether the words are of an activation, which alone reads "mana value X", "mana value equal to
     /// the number of charge counters on this artifact" and the players its source dealt combat damage.</param>
-    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null, bool activated = false, bool counted = false)
+    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null, bool activated = false, bool counted = false, bool damage = false)
     {
         var words = text.Split(' ');
         if (words is not [var head, ..] || head is not ("all" or "each")) return null;
@@ -254,12 +254,12 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         var other = rest.StartsWith("other ", StringComparison.Ordinal);
         if (other) rest = rest["other ".Length..];
-        if (SweepGroup(rest, each, new Phrase(rest, card), counted) is not { } filter) return null;
+        if (SweepGroup(rest, each, new Phrase(rest, card), counted, damage) is not { } filter) return null;
         if (other) filter &= ObjectFilter.Other;
         if (damaged) filter &= ObjectFilter.ControllerDealtCombatDamageBySource;
         var group = new Affected.Each(Selector.Permanents(filter), distributive: each,
             sourceReference: damaged ? "this creature" : null) { ManaValue = manaValue };
-        return PrintSweepGroup(group, counted) == text ? group : null;
+        return PrintSweepGroup(group, counted, damage) == text ? group : null;
     }
 
     private static ManaValueBound? Bound(System.Text.RegularExpressions.Match words)
@@ -325,7 +325,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
-    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase, bool counted = false)
+    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase, bool counted = false, bool damage = false)
     {
         if (text.Length == 0) return null;
         ObjectFilter filter;
@@ -348,7 +348,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         {
             var words = text.Split(' ');
             var i = 0;
-            if (Member(words, ref i, each, sweep: true, recent: EntryHistoryPhrase.HasRelativeClause(text), counted: counted) is not { } member)
+            if (Member(words, ref i, each, sweep: true, recent: EntryHistoryPhrase.HasRelativeClause(text), counted: counted, damage: damage) is not { } member)
                 return null;
             filter = member.Filter;
             tail = string.Join(' ', words[i..]);
@@ -428,7 +428,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     };
 
     /// <summary>The words <see cref="ReadSweepGroup"/> reads as this group, or null when it has none.</summary>
-    internal static string? PrintSweepGroup(Affected.Each group, bool counted = false)
+    internal static string? PrintSweepGroup(Affected.Each group, bool counted = false, bool damage = false)
     {
         if (group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector) return null;
         var terms = Terms(selector.Filter).ToList();
@@ -443,7 +443,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (damaged) bound += DealtCombatDamage;
         try
         {
-            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, counted: counted);
+            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, counted: counted, damage: damage);
             return $"{(group.Distributive ? "each " : "all ")}{(other ? "other " : "")}{words}{bound}";
         }
         catch (InvalidOperationException)
@@ -486,16 +486,17 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
-    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false, bool recent = false, bool counted = false)
+    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false, bool recent = false, bool counted = false, bool damage = false)
     {
         if (i >= words.Length) return null;
-        var modifier = counted ? words[i] switch
+        var modifier = words[i] switch
         {
-            "untapped" => !ObjectFilter.Tapped,
-            "transformed" => new ObjectFilter.IsTransformed(),
-            "modified" => new ObjectFilter.IsModified(),
+            "untapped" when counted || damage => !ObjectFilter.Tapped,
+            "nonlegendary" when damage => !ObjectFilter.Is(CardSupertype.Legendary),
+            "transformed" when counted => new ObjectFilter.IsTransformed(),
+            "modified" when counted => new ObjectFilter.IsModified(),
             _ => null,
-        } : null;
+        };
         modifier ??= words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
@@ -748,7 +749,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
     private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
-        bool sweep = false, string? controllerWords = null, bool counted = false)
+        bool sweep = false, string? controllerWords = null, bool counted = false, bool damage = false)
     {
         bool other = false, mine = false, token = false, nontoken = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
@@ -779,7 +780,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
                 case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
                 case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
-                case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted: Fill(ref mod, "untapped"); break;
+                case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted || damage: Fill(ref mod, "untapped"); break;
+                case ObjectFilter.Not { A: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary } } when damage:
+                    Fill(ref mod, "nonlegendary"); break;
                 case ObjectFilter.IsTransformed when counted: Fill(ref mod, "transformed"); break;
                 case ObjectFilter.IsModified when counted: Fill(ref mod, "modified"); break;
                 case ObjectFilter.IsTappedNow when sweep:

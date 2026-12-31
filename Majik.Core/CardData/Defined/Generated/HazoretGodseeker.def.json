@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "HazoretGodseeker", "name": "Hazoret, Godseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["God"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target creature with power 2 or less",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}}
+        }]
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": "YouAreAtMaxSpeed"}},
+        "changes": ["CantAttack", "CantBlock"]
+      }
+    ]
+  }]}
+}

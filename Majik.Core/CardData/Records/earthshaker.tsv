@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earthshaker	hash	88fd1faea6d7c929	
+Earthshaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Spirit 4/5
+Earthshaker	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ ~ deals 2 damage to each creature without flying.)	Whenever you cast a Spirit or Arcane spell, this creature deals 2 damage to each creature without flying.

@@ -477,9 +477,9 @@ public class DeflectingPalmReentryTests : IDisposable
 
     // CR 615.5, 615.7. A next-N rider (e.g. Vengeful Archon) spends points before dealing damage.
     // Its own damage can use the remaining points. Only the next-instance family is OneShot.
-    private sealed class PointRider(Player beneficiary, object source) : IDamagePrevention
+    private sealed class PointRider(Player beneficiary, object source, int points = 3, int? oneRider = null) : IDamagePrevention
     {
-        private readonly PreventNextNDamageToAnyTargetShield _pool = new(3);
+        private readonly PreventNextNDamageToAnyTargetShield _pool = new(points);
         public bool OneShot => false;
         public object? Tag => this;
         public int Remaining => _pool.RemainingPool;
@@ -489,7 +489,10 @@ public class DeflectingPalmReentryTests : IDisposable
         public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
         {
             var result = _pool.Replace(intent, history);
-            DamageFunnel.Deal(beneficiary, intent.Amount - (result?.Amount ?? 0), source);
+            if (oneRider is null)
+                DamageFunnel.Deal(beneficiary, intent.Amount - (result?.Amount ?? 0), source);
+            else if (!ReferenceEquals(intent.Source, source))
+                DamageFunnel.Deal(beneficiary, oneRider.Value, source);
             return result;
         }
     }
@@ -504,6 +507,74 @@ public class DeflectingPalmReentryTests : IDisposable
         shield.Remaining.Should().Be(0);
         Alice.LifeTotal.Should().Be(19);
         DamageFunnel.Deal(Alice, 2, Bob).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(4, 19, 0)]
+    [InlineData(6, 20, 1)]
+    public async Task APointRiderCanUseOnlyTheUnreservedPoints(int points, int life, int remaining)
+    {
+        var shield = new PointRider(Alice, Alice, points, oneRider: 2);
+        Bus.Register(shield);
+
+        await BoltAsync(Bob, Alice);
+
+        Alice.LifeTotal.Should().Be(life);
+        shield.Remaining.Should().Be(remaining);
+    }
+
+    // CR 615.7, 616.1. While Carol orders her replacements, the shield's two points are reserved for Bob in this game only: a copy
+    // of the game (what a bot searches in) has its own shield, which nothing has used, and a second game knows of none.
+    [Fact]
+    public async Task ShieldsReservedDuringAQuestionStayReservedInThatGameOnly()
+    {
+        var shield = new PreventNextNDamageToAnyTargetShield(2);
+        Bus.Register(shield);
+        Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount + 1 }, tag: "add"));
+        Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount * 2 }, tag: "double"));
+        var question = new AskedOrder();
+        _game.SetAgent(Carol, question);
+        (int Copy, int Pool, int Other, int Same)? during = null;
+        question.Asked = () =>
+        {
+            Bus.PreparingDamage.Should().NotBeNull();
+            using var copy = new GameCopy(_game, withStack: false);
+            copy.Services.Replacements.PreparingDamage.Should().BeNull();
+            var inCopy = DamageFunnel.Deal(copy.Of(Alice), 1, copy.Of(Bob));
+            var pool = copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextNDamageToAnyTargetShield>().Single().RemainingPool;
+            using var second = new TestGame();
+            second.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(4));
+            int inSecond;
+            using (second.Game.EnterScope()) inSecond = DamageFunnel.Deal(second.Alice, 3, second.Bob);
+            int same;
+            using (_game.Game.EnterScope()) same = DamageFunnel.Deal(Alice, 1, Bob);
+            during = (inCopy, pool, inSecond, same);
+        };
+        _game.AddMana(Bob, "RRR");
+        _game.SetTurn(Bob);
+        (await _game.CastAsync(Bob, _game.Place(Bob, "Steam Blast", ZoneType.Hand))).Should().BeTrue();
+
+        await _game.ResolveAsync();
+
+        during.Should().Be((0, 1, 0, 1));
+        // Bob is the active player, so his replacements come first: the shield went to him.
+        (Alice.LifeTotal + Bob.LifeTotal).Should().Be(20 + 20 - 1 - 2);
+        shield.RemainingPool.Should().Be(0);
+        Bus.PreparingDamage.Should().BeNull();
+    }
+
+    private sealed class AskedOrder : StubAgent, IPlayerAgent
+    {
+        internal Action? Asked;
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) => Task.FromResult(PriorityAction.Pass);
+
+        public Task<int> ChooseReplacementOrderAsync(GameContext ctx, IReadOnlyList<string> options, CancellationToken ct)
+        {
+            Asked?.Invoke();
+            Asked = null;
+            return Task.FromResult(0);
+        }
     }
 
     // Comeuppance's noncreature case. The rider's source is controlled by the protected player.

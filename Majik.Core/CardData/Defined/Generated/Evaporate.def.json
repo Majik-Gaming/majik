@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Evaporate", "name": "Evaporate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "White"},
+            {"$type": "HasColor", "color": "Blue"}
+          ]}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

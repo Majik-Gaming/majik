@@ -489,6 +489,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Fights) ArrangeFight();
         if (_printed.SharedInstruction is { } instruction)
         {
+            FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
@@ -839,6 +840,12 @@ internal sealed partial class SimpleActivationGame
         if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         _activated = await _game.ActivateAsync(_you, ability);
+        if (_activated)
+        {
+            // A paid tap is observable now even if the tapped creatures die in the effect.
+            if (_printed.Chosen?.Kind == "tap") CheckChosen();
+            ObserveGroupDamageNow();
+        }
         if (_activated && counter?.Named is { } legal)
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
@@ -942,7 +949,7 @@ internal sealed partial class SimpleActivationGame
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
-        CheckChosen();
+        if (_printed.Chosen?.Kind != "tap") CheckChosen();
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource)
@@ -1111,6 +1118,14 @@ internal sealed partial class SimpleActivationGame
             foreach (var card in before.Skip(drawn).Take(surveilled + milled))
                 card.Zone.Should().Be(exiled ? ZoneType.Exile : ZoneType.Graveyard, $"a card of {seat.Name} left their library");
         }
+    }
+
+    internal void ObserveGroupDamageNow()
+    {
+        if (_printed.SharedInstruction is not { } instruction || FixedGroupDamageWords.Read(instruction.Words) is not { } group)
+            return;
+        var dealer = Majik.Core.Effects.DamageSourceInfo.Of(_source, _sourceBeforePayment);
+        _observeInstruction = group.Watch(_game, _you, _source, dealer);
     }
 
     internal void SourceChangedController(Player controller)

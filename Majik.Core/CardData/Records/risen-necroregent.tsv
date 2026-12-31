@@ -1,0 +1,5 @@
+card	line	proved by	text
+Risen Necroregent	hash	46698cd2a8a89319	
+Risen Necroregent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Cat Knight 5/4
+Risen Necroregent	1	family:start-your-engines(start)	Start your engines!
+Risen Necroregent	2	family:max-speed(At%20the%20beginning%20of%20your%20end%20step%2C%20create%20a%202%2F2%20black%20Zombie%20creature%20token.)	Max speed — At the beginning of your end step, create a 2/2 black Zombie creature token.

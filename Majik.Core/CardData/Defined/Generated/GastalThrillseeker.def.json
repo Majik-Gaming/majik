@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "GastalThrillseeker", "name": "Gastal Thrillseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Berserker"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "Static", "effect": {
+          "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Deathtouch"},
+            {"$type": "Keyword", "name": "Haste"}
+          ]}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}],
+        "sourceParagraph": {"number": 3, "text": "Max speed — This creature has deathtouch and haste."}
+      }
+    ]
+  }]}
+}

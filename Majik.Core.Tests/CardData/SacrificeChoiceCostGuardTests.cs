@@ -198,6 +198,7 @@ public sealed class SacrificeChoiceCostGuardTests
             }
             catch (Exception) { continue; }
             game.Place(owner, card, ZoneType.Library);
+            PrintedAbilityConditions.EnableMaxSpeed(owner, name);
             s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
             if (card is not Majik.Core.Cards.Permanent source) continue;
             ChargeForItsSymbols(source);
@@ -247,6 +248,7 @@ public sealed class SacrificeChoiceCostGuardTests
             return false;
         }
         game.Place(owner, card, ZoneType.Library);
+        PrintedAbilityConditions.EnableMaxSpeed(owner, name);
         if (AsksOnSomeAbility(card)) return true;
         // Some abilities are registered while the card is on the battlefield.
         s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);

@@ -65,7 +65,7 @@ public static class OracleLines
         "Partner", "Companion", "Ingest", "Awaken", "Prototype", "Freerunning", "Gift", "Impending", "Saddle",
         "Enchant", "Landwalk", "Islandwalk", "Swampwalk", "Forestwalk", "Mountainwalk", "Plainswalk", "Desertwalk", "Scavenge",
         "Exploit", "Outlast", "Renown", "Prowl", "Miracle", "Forecast", "Aftermath", "Fuse", "Hexproof from",
-        "Demonstrate", "Mobilize", "Station", "Warp", "Sneak", "Specialize", "Boast", "Channel",
+        "Demonstrate", "Mobilize", Keywords.SpeedRules.Start, "Station", "Warp", "Sneak", "Specialize", "Boast", "Channel",
     }.OrderByDescending(k => k.Length).ToArray();
 
     public static IReadOnlyList<OracleLine> Classify(string? oracle, bool isInstantOrSorcery)
