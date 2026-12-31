@@ -87,6 +87,33 @@ public sealed class BotWardPriceTests
     }
 
     [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheBotCountsTheWardGivenByAnotherAnkheg(bool client, int seats)
+    {
+        using var game = Table(swamps: 5, seats);
+        var opponent = game.Players[^1];
+        game.Place(opponent, "Giant Ankheg");
+        var giver = game.Place(opponent, "Giant Ankheg");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        (await Casts(game, client, murder)).Should().BeFalse("both copies of ward {2} apply");
+        game.Place(opponent, "Grizzly Bears");
+        (await Casts(game, client, murder)).Should().BeFalse("the bears have ward {2} from each Ankheg");
+
+        using var scope = game.Game.EnterScope();
+        game.Leave(giver, ZoneType.Graveyard);
+        (await Casts(game, client, murder)).Should().BeTrue("each possible target now has only one ward");
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+        opponent.Zones.Battlefield.GetCards().Should().ContainSingle();
+        opponent.Zones.Graveyard.Count.Should().Be(2);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TheBotHoldsRemovalUntilItCanDiscardAndPaysWithItsSpareLand(bool client)

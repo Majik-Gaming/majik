@@ -558,7 +558,7 @@ public sealed class FrameBuildContext
                     continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef || IsGrantableTriggeredKeyword(a)
+                        && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef
                             || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
                         && !(!changesType && (grantsToOthers || onItself)
                             && (IsTypedStaticGrant(a) || IsGrantableTriggeredKeyword(a)))
@@ -572,7 +572,7 @@ public sealed class FrameBuildContext
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
-                            : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger or activation has a static ability frame here "
+                            : $"{_card.Name}: only a supported keyword or protection, one quoted trigger or activation has a static ability frame here "
                                 + "(CR 613.1f, #3842).");
             }
         }
