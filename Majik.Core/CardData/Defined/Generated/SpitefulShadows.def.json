@@ -16,7 +16,8 @@
         },
         "effect": {"$type": "DealDamage",
           "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
-          "recipient": "TriggeringPermanentController", "dealer": "TriggeringPermanent", "printedSource": "it"
+          "recipient": {"$type": "TriggeringPermanentController", "printedReference": "its controller"},
+          "dealer": "TriggeringPermanent", "printedSource": "it"
         }
       }
     ]
