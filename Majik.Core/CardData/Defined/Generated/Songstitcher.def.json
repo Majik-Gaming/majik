@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Songstitcher", "name": "Songstitcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+      "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+        "from": {"kind": "Target"},
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      }},
+      "targets": [{
+        "description": "target attacking creature with flying",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}}
+      }]
+    }]
+  }]}
+}

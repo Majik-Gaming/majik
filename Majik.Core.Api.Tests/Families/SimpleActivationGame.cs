@@ -816,8 +816,11 @@ internal sealed partial class SimpleActivationGame
             condition.Holds(_source, _you).Should().BeTrue(_line);
             if (checkOffer) IsOffered().Should().BeTrue(_line);
         }
-        var counter = _printed.Interaction?.Arrange(_game, _you);
-        if (counter is not null) _instructionTarget = counter.Chosen.Single();
+        var resolved = false;
+        var interaction = _printed.Interaction;
+        var interactionBoard = interaction?.Arrange(_game, _you, _source, () => resolved);
+        if (interactionBoard is not null && interaction is { IsShield: false })
+            _instructionTarget = interactionBoard.Chosen.Single();
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);
@@ -825,17 +828,23 @@ internal sealed partial class SimpleActivationGame
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         queueTargets?.Invoke();
+        if (interaction is { IsShield: true }) interactionBoard?.QueueTargets(_game.Script(_you));
         if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
-        if (_printed.Interaction is not null)
+        if (interaction is not null)
             _observeInstruction = times =>
             {
-                if (counter is null) InteractionInstructionGame.Prevented(_game, _you, times);
-                else counter.Observe().Should().Be(counter.Expected, _line);
+                if (interactionBoard is null) InteractionInstructionGame.Prevented(_game, _you, times);
+                else
+                {
+                    resolved = times > 0;
+                    interactionBoard.Then().GetAwaiter().GetResult();
+                    interactionBoard.Observe().Should().Be(interactionBoard.ExpectedResult(), _line);
+                }
             };
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
@@ -850,7 +859,7 @@ internal sealed partial class SimpleActivationGame
             if (_printed.Chosen?.Kind == "tap") CheckChosen();
             ObserveGroupDamageNow();
         }
-        if (_activated && counter?.Named is { } legal)
+        if (_activated && interactionBoard?.Named is { } legal)
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);

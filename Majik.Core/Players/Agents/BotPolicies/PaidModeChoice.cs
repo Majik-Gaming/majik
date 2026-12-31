@@ -57,7 +57,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
         if (payment.Price.Kind == OptionalPriceKind.Buyback)
         {
             // A land the player still needs is worth giving up only to survive the attack.
-            var fog = definition?.Effect is EffectDef.PreventCombatDamageThisTurn;
+            var fog = definition?.Effect is EffectDef.PreventAllDamageThisTurn { Damage.Kind: DamageKind.Combat, Damage.From.Kind: DamageEndpointKind.Any, Damage.To.Kind: DamageEndpointKind.Any };
             return objects <= (fog ? 3 : 2) && (mana == 0 || game.TurnNumber >= 6)
                 && LeavesAnX(game, card, alternative, additional, definition)
                 && (!fog

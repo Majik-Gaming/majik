@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trained Pronghorn	hash	997b16079ce21da1	
+Trained Pronghorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Antelope 1/1
+Trained Pronghorn	1	family:simple-activation(prevent-combat-damage;Discard a card: Prevent all damage that would be dealt to this creature this turn.)	Discard a card: Prevent all damage that would be dealt to this creature this turn.

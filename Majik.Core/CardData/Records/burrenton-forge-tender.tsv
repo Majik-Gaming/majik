@@ -1,5 +1,5 @@
 card	line	proved by	text
 Burrenton Forge-Tender	hash	869aadc052d78505	
-Burrenton Forge-Tender	0	-	{W} Creature — Kithkin Wizard 1/1
-Burrenton Forge-Tender	1	-	Protection from red
-Burrenton Forge-Tender	2	-	Sacrifice this creature: Prevent all damage a red source of your choice would deal this turn.
+Burrenton Forge-Tender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kithkin Wizard 1/1
+Burrenton Forge-Tender	1	family:intrinsic-color-protection(red)	Protection from red
+Burrenton Forge-Tender	2	family:simple-activation(prevent-combat-damage;Sacrifice this creature: Prevent all damage a red source of your choice would deal this turn.)	Sacrifice this creature: Prevent all damage a red source of your choice would deal this turn.

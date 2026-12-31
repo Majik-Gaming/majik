@@ -124,7 +124,7 @@ public sealed partial class CombatDamageTokensInAGameTests
         else
         {
             if (miss == "fully prevented")
-                game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+                game.Services.Replacements.Register(new TurnDamageShield());
             else
             {
                 var blocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");

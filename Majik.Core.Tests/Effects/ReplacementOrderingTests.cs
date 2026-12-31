@@ -232,10 +232,8 @@ public sealed class ReplacementOrderingTests
         nameof(ReplaceColoredMana),
         // damage
         "DamageDoubleReplacement", "DamageIncreaseReplacement", "DamageHalveRoundedUpReplacement",
-        "WorshipDamageReplacement", "ProtectionDamagePrevention", "PreventAllCombatDamageShield",
-        "PreventAllCombatDamageToPlayersShield", "PreventAllDamageFromColoredSourcesToControlledCreaturesShield",
-        "PreventAllDamageFromColoredSourcesToCreatureShield", "PreventAllDamageToCreatureShield",
-        "PreventAllDamageToPlayerShield", "PreventAllDamageToYouAndYourPermanentsShield",
+        "WorshipDamageReplacement", "ProtectionDamagePrevention", "TurnDamageShield",
+        "PreventAllDamageToPlayerShield",
         "PreventDamageToPlayerFromCardTypeShield", "NoncombatDamagePreventionShield",
         // life, tokens, draw counts
         "CantGainLife", "LifeGainLock", nameof(LifeGainReplacement), "TokenDoublerReplacement",

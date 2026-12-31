@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defend the Hearth	hash	d46752775af4ef3c	
+Defend the Hearth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Defend the Hearth	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt to players this turn)	Prevent all combat damage that would be dealt to players this turn.

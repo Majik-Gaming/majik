@@ -15,7 +15,7 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
                     Definition: Definitions.ActivatedAbilityDef
                     {
                         Effect: Definitions.EffectDef.PreventNextFromChosenSource or Definitions.EffectDef.CounterSpell
-                            or Definitions.EffectDef.PreventCombatDamageThisTurn,
+                            or Definitions.EffectDef.PreventAllDamageThisTurn,
                     },
                 }
             ? new Game.Offering.OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is null

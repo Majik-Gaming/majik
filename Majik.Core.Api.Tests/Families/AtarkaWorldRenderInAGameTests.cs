@@ -288,7 +288,7 @@ public sealed partial class AtarkaWorldRenderInAGameTests
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var source = (Permanent)game.Place(game.Alice, Atarka);
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Bob));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Bob));
         await Verify(game, game.Alice, game.Bob, source);
         game.Bob.LifeTotal.Should().Be(20);
     }

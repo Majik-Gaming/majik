@@ -441,6 +441,11 @@ public static class ModeJudge
 
         /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
         /// removal, the game above both. Nothing while no damage is on its way.</summary>
+        internal double TurnDamageShield(EffectDef.PreventAllDamageThisTurn shield) =>
+            shield.JoinedTargetSlot is int slot && (uint)slot < (uint)pools.Count
+                ? pools[slot].Select(candidate => TurnDamageWorth.For(ctx, shield, source, candidate)).DefaultIfEmpty(0).Max()
+                : TurnDamageWorth.For(ctx, shield, source, null);
+
         internal double DamageShield(EffectDef.PreventDamage shield)
         {
             if (shield.Recipient is Affected.Target target)

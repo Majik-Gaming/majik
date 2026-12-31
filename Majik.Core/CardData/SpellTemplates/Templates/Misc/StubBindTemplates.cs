@@ -37,52 +37,6 @@ internal static class StubBindHelpers
 }
 
 /// <summary>
-/// Fog template — "Prevent all combat damage that would be dealt
-/// this turn." Single-clause, no targets. v1 lossy (damage isn't
-/// actually prevented). Catches Fog, Holy Day, Druid's Deliverance,
-/// Tangle, Spore Cloud's first clause, and similar.
-/// </summary>
-public sealed class FogTemplate : ISpellTemplate
-{
-    // Plain Fog: "Prevent all combat damage that would be dealt this turn."
-    // Filtered variants: trailing " by creatures [filter]." (Encircling
-    // Fissure, Hindervines, Moonmist, Tanglesap, Vine Snare). v1 stub
-    // prevents ALL combat damage regardless of filter — lossy, but the core
-    // fog effect still fires.
-    private static readonly Regex Pattern = new(
-        @"^\s*prevent\s+all\s+combat\s+damage\s+that\s+would\s+be\s+dealt\s+this\s+turn(?:\s+by\s+creatures[^.]*)?\.?\s*$",
-        RegexOptions.IgnoreCase);
-
-    public int Priority => 50;
-    public string Name => "Fog";
-
-    public SpellDefinition? TryBind(SpellBindContext ctx) =>
-        SpellTemplateBindHelper.DefaultTryBind(this, ctx);
-
-    public bool CanBind(SpellBindContext ctx) => ctx.Replacements != null;
-
-    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText) =>
-        Pattern.IsMatch(oracleText) ? EmptyParams.Instance : null;
-
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
-    {
-        var bus = ctx.Replacements!;
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: Array.Empty<TargetRequest>(),
-            EffectFactory: _ => new IEffect[] { new Effect("fog", () =>
-            {
-                // CR 615 — register a Layer-7 prevention shield that cancels
-                // every combat damage intent for the rest of the turn. The
-                // shield auto-expires in the cleanup step via
-                // ReplacementBus.ExpireEndOfTurn (IEndOfTurnExpirable hook).
-                bus.Register(new PreventAllCombatDamageShield());
-            }) });
-    }
-}
-
-/// <summary>
 /// "Untap all creatures you control" — Mobilize, Refresh, Twiddle's
 /// mass variant. Real effect: iterates caster's permanents and untaps
 /// every tapped creature.
@@ -820,7 +774,7 @@ public sealed class PermanentsYouControlGainKeywordTemplate : ISpellTemplate
 /// negation ("nonartifact creatures", "creatures without flying"), or a
 /// supertype ("monocolored creatures").
 ///
-/// v1 lossy stub: empty-effect spell, like <see cref="FogTemplate"/> — the
+/// v1 lossy stub: empty-effect spell — the
 /// per-turn blocking-restriction service doesn't exist yet, so the spell
 /// resolves without changing combat. Cast/cost machinery still works and the
 /// card no longer falls through to the vanilla shell.

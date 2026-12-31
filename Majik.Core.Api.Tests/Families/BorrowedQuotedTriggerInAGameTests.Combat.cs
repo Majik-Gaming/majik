@@ -160,7 +160,7 @@ public sealed partial class BorrowedQuotedTriggerInAGameTests
         }
         else
         {
-            game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+            game.Services.Replacements.Register(new TurnDamageShield());
             await Attack(game, target, game.Bob);
         }
         Assert.Equal(20, game.Bob.LifeTotal);
