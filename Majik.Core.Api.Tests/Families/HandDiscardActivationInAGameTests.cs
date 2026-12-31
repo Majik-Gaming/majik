@@ -8,6 +8,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -29,6 +30,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("round-trips the hybrid discard cost and checks that the card's spell and hand ability generate together")]
 public sealed class HandDiscardActivationInAGameTests
 {
     internal const string Masterpiece = "Elemental Masterpiece";
