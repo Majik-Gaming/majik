@@ -15,6 +15,7 @@ using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -160,7 +161,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou, OpponentAttacks,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, RaidEntry, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -202,6 +203,8 @@ public sealed class TriggeredMayInventoryTests
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
         if (ActionCompletionSpell(line) is not null) return Drive.ActionCompleted;
+        if (line.StartsWith("Raid — When this creature enters, if you attacked this turn, ", StringComparison.Ordinal))
+            return Drive.RaidEntry;
         const string paidSelfHit = "Whenever this deals combat damage to a player, you may pay ";
         const string paidResult = ". If you do, ";
         if (line.StartsWith(paidSelfHit, StringComparison.Ordinal)
@@ -347,7 +350,7 @@ public sealed class TriggeredMayInventoryTests
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
         var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary
-            or Drive.BeholdDragonOnEntry or Drive.OwnedCommanderOnEntry;
+            or Drive.BeholdDragonOnEntry or Drive.OwnedCommanderOnEntry or Drive.RaidEntry;
         var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
         var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
@@ -586,6 +589,22 @@ public sealed class TriggeredMayInventoryTests
         else if (drive == Drive.OpponentAttacks)
         {
             await t.RunAsync(_ => null, maxTurns: 1, firstPlayerSlot: 1);
+        }
+        else if (drive == Drive.RaidEntry)
+        {
+            // CR 508.6, 603.4: declare the attacker before casting the creature whose entry checks for Raid.
+            t.Attack.Add(bears.InstanceId);
+            var cast = false;
+            await t.RunAsync(prompt =>
+            {
+                if (cast || !t.AliceTurn || t.Facade.CurrentPhase != StepStateType.PostCombatMain
+                    || prompt.LegalActions?.CastableCardIds.Contains(card.InstanceId) != true) return null;
+                cast = true;
+                StackLibrary();
+                return LiveTable.Cast(card);
+            }, maxTurns: 1);
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("the creature entered after an attack and its Raid ability resolved");
         }
         else
             await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.SelfHit or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
