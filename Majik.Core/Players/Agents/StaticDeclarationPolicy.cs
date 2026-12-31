@@ -20,12 +20,13 @@ internal static class StaticDeclarationPolicy
         or RuleChange.AttacksAsThoughNoDefender or RuleChange.MustAttack;
 
     internal static int AttachmentValue(Permanent bearer, in LiveScope scope,
-        IReadOnlyList<RuleEffects.StaticCombatRule> rules, int powerBonus, int toughnessBonus)
+        IReadOnlyList<RuleEffects.StaticCombatRule> rules, int powerBonus, int toughnessBonus, bool alreadyAttached)
     {
         if (rules.Count == 0 || bearer.Controller is not { } controller || scope.You is not { } caster
             || scope.Effects is not { } effects) return 0;
 
-        var power = Math.Max(bearer.GetEffectivePower(), 0);
+        var power = Math.Max(bearer.GetEffectivePower() - (alreadyAttached ? powerBonus : 0), 0);
+        var toughness = Math.Max(bearer.GetEffectiveToughness() - (alreadyAttached ? toughnessBonus : 0), 0);
         var canAttack = BlockLegality.CanAttackAfterUntap(bearer, effects, withHaste: true);
         var value = 0;
         foreach (var rule in rules)
@@ -34,13 +35,16 @@ internal static class StaticDeclarationPolicy
             foreach (var change in rule.Changes)
                 value += change switch
                 {
-                    RuleChange.CantAttack when canAttack => -(3 * power + Math.Max(0, bearer.GetEffectiveToughness())),
-                    RuleChange.CantBlock when !effects.HasRestriction(bearer, CombatRestriction.CannotBlock) =>
-                        -(2 + 2 * power + Math.Max(0, bearer.GetEffectiveToughness())),
+                    RuleChange.CantAttack when canAttack || alreadyAttached && bearer.IsEffectivelyCreature()
+                        && !CombatAbilities.HasDefender(bearer) => -(3 * power + toughness),
+                    RuleChange.CantBlock when alreadyAttached || !effects.HasRestriction(bearer, CombatRestriction.CannotBlock) =>
+                        -(2 + 2 * power + toughness),
                     RuleChange.CantBeBlocked or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker } when canAttack => 2 + power,
-                    RuleChange.AttacksAsThoughNoDefender when BlockLegality.DefenderStopsAttack(bearer, effects) => 2 + 2 * power,
-                    RuleChange.MustAttack when canAttack && effects.UndirectedAttacksObeyed(bearer) == 0 =>
-                        AvoidableDeath(bearer, controller, caster, effects, power + powerBonus, toughnessBonus) ? -18 - power : 0,
+                    RuleChange.AttacksAsThoughNoDefender when alreadyAttached ? CombatAbilities.HasDefender(bearer)
+                        : BlockLegality.DefenderStopsAttack(bearer, effects) => 2 + 2 * power,
+                    RuleChange.MustAttack when canAttack && (alreadyAttached || effects.UndirectedAttacksObeyed(bearer) == 0) =>
+                        AvoidableDeath(bearer, controller, caster, effects, power + powerBonus,
+                            alreadyAttached ? 0 : toughnessBonus) ? -18 - power : 0,
                     _ => 0,
                 };
         }

@@ -76,16 +76,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
         var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
         // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
-        return Dies(bearer, -toughness) ? -Death(bearer) : Weight(power, toughness, skills);
-    }
-
-    /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
-    internal int ValueAt(Permanent bearer)
-    {
-        if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
-        var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
-        // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
-        return Dies(bearer, -toughness) ? -Death(bearer) : Weight(power, toughness, skills);
+        return Dies(bearer, -toughness) ? -Death(bearer)
+            : Weight(power, toughness, skills) + RuleValue(bearer, power, toughness, alreadyAttached: true);
     }
 
     internal double Score(object candidate)
@@ -116,9 +108,14 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         // A creature can't lose power it doesn't have, and one that lives and hits harder is no loss to an opponent.
         power = Math.Max(power, -Math.Max(0, bearer.GetEffectivePower()));
         var value = Weight(power, toughness, skills);
-        var scope = new LiveScope(source, you, you.Game?.Services.Effects) { AtDeclaration = true, ProposedHost = bearer };
         return (opposed && power > 0 ? Math.Max(value, power) : value)
-            + StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness);
+            + RuleValue(bearer, power, toughness, alreadyAttached: false);
+    }
+
+    private int RuleValue(Permanent bearer, int power, int toughness, bool alreadyAttached)
+    {
+        var scope = new LiveScope(source, you, you.Game?.Services.Effects) { AtDeclaration = true, ProposedHost = bearer };
+        return StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness, alreadyAttached);
     }
 
     private static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");

@@ -262,6 +262,20 @@ public sealed class StaticDeclarationInAGameTests
         Assert.False(ConditionalCombatRestrictionInAGameTests.CanBlock(game, blocker, second));
     }
 
+    [Fact]
+    public void MovingAnEquipmentCostsTheCombatBenefitOfItsCurrentBearer()
+    {
+        using var game = new TestGame();
+        var current = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var candidate = (Permanent)game.Place(game.Alice, "Runeclaw Bear");
+        var tools = Put(game, game.Alice, "Thieves' Tools");
+        tools.AttachTo(current);
+
+        Assert.Equal(0, AttachmentWorth.Move(game.Alice, tools, candidate));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(current, 2, 0));
+        Assert.True(AttachmentWorth.Move(game.Alice, tools, candidate) > 0);
+    }
+
     private static Permanent Put(TestGame game, Player player, string name)
     {
         var definition = NamedCardFactory.DeclaredDefinitionOf(name)
