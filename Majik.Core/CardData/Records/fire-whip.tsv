@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fire Whip	hash	e0bc14e88cc3b708	
+Fire Whip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Fire Whip	1	family:enchant-creature(creature you control)	Enchant creature you control
+Fire Whip	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to any target.)	Enchanted creature has "{T}: This creature deals 1 damage to any target."
+Fire Whip	3	family:targeted-damage-activation(any-target;Sacrifice this Aura: It deals 1 damage to any target.)	Sacrifice this Aura: It deals 1 damage to any target.

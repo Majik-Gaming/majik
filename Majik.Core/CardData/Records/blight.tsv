@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blight	hash	466544858827db03	
+Blight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment — Aura
+Blight	1	family:enchant-creature(land)	Enchant land
+Blight	2	family:triggered(watched-event;When enchanted land becomes tapped^ destroy it.)	When enchanted land becomes tapped, destroy it.

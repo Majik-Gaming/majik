@@ -37,7 +37,7 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
         { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer
             or LifeLosers.ItsController or LifeLosers.ThatCreaturesController or LifeLosers.DefendingPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
         or EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.LifeGain } }
-        || effect is EffectDef.LoseLife { Who: LifeLosers.You, Amount: var amount }
+        || effect is EffectDef.LoseLife { Who: LifeLosers.You or LifeLosers.ItsController or LifeLosers.ThatCreaturesController or LifeLosers.ThatPlayer, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount);
 
     internal override TriggerOffer Needs(EffectDef effect) =>

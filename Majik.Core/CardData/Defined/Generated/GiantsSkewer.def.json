@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GiantsSkewer", "name": "Giant's Skewer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Equipped"}
+          },
+          "to": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+          "frequency": "Pair", "kind": "Combat"
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

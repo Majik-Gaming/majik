@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FarsightMask", "name": "Farsight Mask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Source", "whose": "AnOpponent"},
+        "to": {"kind": "Player", "whose": "You"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "SourceTapState", "source": {"printedReference": "this artifact"}, "tapped": false},
+      "optional": true
+    }]
+  }]}
+}

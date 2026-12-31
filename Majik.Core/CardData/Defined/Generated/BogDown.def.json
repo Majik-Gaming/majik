@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BogDown", "name": "Bog Down",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "Sacrifice two lands"}],
+    "spell": {
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}],
+      "kicked": {
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

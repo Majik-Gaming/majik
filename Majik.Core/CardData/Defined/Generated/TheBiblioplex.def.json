@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "TheBiblioplex", "name": "The Biblioplex",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "LookAndTakeToHand", "count": 1,
+          "what": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "mayMoveSingleRest": true, "singleRest": "ToGraveyard", "thatCardOnMiss": true
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "Joined",
+            "left": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "None", "count": 0
+            },
+            "right": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "Exactly",
+              "count": 7
+            },
+            "either": true, "sharedPredicate": true
+          }
+        }
+      }
+    ]
+  }]}
+}

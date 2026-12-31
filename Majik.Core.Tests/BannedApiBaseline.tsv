@@ -2887,9 +2887,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScrapheapScro
 new Player	CardData/Factories/ScrapheapScroungerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScrapworkMuttFactoryTests.cs	5
 new Player	CardData/Factories/ScrapworkMuttFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScryingSheetsFactoryTests.cs	2
-new EventBus	CardData/Factories/ScryingSheetsFactoryTests.cs	1
-new Player	CardData/Factories/ScryingSheetsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScuteSwarmFactoryTests.cs	2
 new EventBus	CardData/Factories/ScuteSwarmFactoryTests.cs	1
 new Player	CardData/Factories/ScuteSwarmFactoryTests.cs	2

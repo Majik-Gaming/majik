@@ -1,0 +1,5 @@
+card	line	proved by	text
+Insolence	hash	5e168b77ffe064f5	
+Insolence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Insolence	1	family:enchant-creature(creature)	Enchant creature
+Insolence	2	family:triggered(watched-event;Whenever enchanted creature becomes tapped^ ~ deals 2 damage to that creature's controller.)	Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.

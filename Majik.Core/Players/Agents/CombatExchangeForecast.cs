@@ -16,8 +16,12 @@ internal static class CombatExchangeForecast
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
         var dead = new HashSet<Permanent>();
+        var watchesDamage = defender.Game?.Services.Triggers.HasWatchedDamage == true;
+        var watchesHits = CombatHitValue.CanMatter(defender);
         var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent),
-            includeBlockTriggers: priceBlocks || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker));
+            includeBlockTriggers: watchesDamage || watchesHits || priceBlocks
+                || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker),
+            includeSpendable: watchesDamage || watchesHits);
         Dictionary<Permanent, int>? lostLoyalty = null;
         var redirecting = defender.Replacements?.HasDamageRedirection() == true;
         var price = priceBlocks && !redirecting ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;

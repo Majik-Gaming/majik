@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelheart Vial	hash	95d4eff016caaab7	
+Angelheart Vial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Angelheart Vial	1	family:triggered(watched-event;Whenever you're dealt damage^ you may put that many charge counters on ~.)	Whenever you're dealt damage, you may put that many charge counters on this artifact.
+Angelheart Vial	2	family:joined-activation(;{2}%2C {T}%2C Remove four charge counters from this artifact: You gain 2 life and draw a card.)	{2}, {T}, Remove four charge counters from this artifact: You gain 2 life and draw a card.

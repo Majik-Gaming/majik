@@ -68,6 +68,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Ophidian Eye"] = "the Aura's controller",
         ["Sleeper's Robe"] = "the Aura's controller",
         ["Elder Mastery"] = "the player dealt damage by the enchanted creature",
+        ["Latulla's Orders"] = "the Aura's controller chooses a defending player's artifact",
         // The departure games change the Aura's controller and leave the host's controller in place.
         ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",
@@ -92,12 +93,40 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Fungal Fortitude"] = "the enchanted creature's owner",
         ["Impending Doom"] = "the enchanted creature's last controller",
         ["Minion's Return"] = "the Aura's controller",
+        ["Shade's Form"] = "the Aura's controller",
         ["Unhallowed Pact"] = "the Aura's controller",
         ["Viridian Harvest"] = "the Aura's controller",
         // When the creature becomes a target, the ability belongs to the Aura's controller (CR 603.3a).
         ["Illusionary Armor"] = "the Aura's controller",
         ["Sleeping Potion"] = "the Aura's controller",
         ["Spectral Prison"] = "the Aura's controller",
+        // WatchedTapHostInAGameTests changes the land's controller after the tap (CR 608.2h).
+        ["Blight"] = "the land that became tapped",
+        ["Chronic Flooding"] = "the tapped land's controller mills cards",
+        ["Contaminated Ground"] = "the tapped land's controller loses life",
+        ["Insolence"] = "the tapped creature's controller takes damage",
+        ["Lust for War"] = "the tapped creature's controller takes damage",
+        ["Psychic Venom"] = "the tapped land's controller takes damage",
+        ["Spirit Shackle"] = "the creature that became tapped gets the counter",
+        ["Spreading Algae"] = "the land that became tapped",
+        // WatchedDamageCardsInAGameTests plays these with a host controlled by another player.
+        ["Armadillo Cloak"] = "the Aura's controller gains the life",
+        ["Soul Link"] = "the Aura's controller gains the life",
+        ["Spirit Link"] = "the Aura's controller gains the life",
+        ["Vampiric Link"] = "the Aura's controller gains the life",
+        ["Cryoshatter"] = "the enchanted creature is destroyed",
+        ["Mire Blight"] = "the enchanted creature is destroyed",
+        ["Mortal Wound"] = "the enchanted creature is destroyed",
+        ["Backfire"] = "the Aura's controller is hit and the enchanted creature's controller takes the reflected damage",
+        ["Binding Agony"] = "the damaged creature's controller takes the reflected damage",
+        ["Frozen Solid"] = "the enchanted creature is destroyed",
+        ["Sleep Magic"] = "the Aura's controller sacrifices it",
+        ["Spirit Loop"] = "the Aura's controller gains the life",
+        ["Druid's Call"] = "the damaged creature's controller creates the tokens",
+        ["Guilty Conscience"] = "the Aura deals damage to the enchanted creature",
+        ["Ragged Veins"] = "the damaged creature's controller loses life",
+        ["Spiteful Shadows"] = "the enchanted creature deals damage to its controller",
+        ["Visions of Brutality"] = "the creature that dealt damage has its controller lose life",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
         ["Dawn's Reflection"] = "the enchanted land's controller",
@@ -105,6 +134,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Overgrowth"] = "the enchanted land's controller",
         ["Utopia Sprawl"] = "the enchanted land's controller",
         ["Wild Growth"] = "the enchanted land's controller",
+        ["Wolfwillow Haven"] = "the enchanted land's controller",
     };
 
     private static readonly Regex OwnEnchantedTrigger = new(@"\bWhen(ever)? enchanted\b", RegexOptions.Compiled);

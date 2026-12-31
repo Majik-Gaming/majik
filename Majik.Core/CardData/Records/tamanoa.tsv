@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tamanoa	hash	257e26880c813078	
+Tamanoa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Creature — Spirit 2/4
+Tamanoa	1	WatchedDamageCardsInAGameTests.CombatAndNoncreatureWatchersRecognizeDifferentSources, family:triggered(watched-event;Whenever a noncreature source you control deals damage^ you gain that much life.)	Whenever a noncreature source you control deals damage, you gain that much life.

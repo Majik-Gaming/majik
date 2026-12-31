@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cryoshatter	hash	f44967acfa8f407d	
+Cryoshatter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Cryoshatter	1	WatchedDamageCardsInAGameTests.CryoshatterDestroysItsHostAfterItTapsOrTakesDamage, family:enchant-creature(creature)	Enchant creature
+Cryoshatter	2	WatchedDamageCardsInAGameTests.CryoshatterDestroysItsHostAfterItTapsOrTakesDamage, family:static-bonus(enchanted -5/-0)	Enchanted creature gets -5/-0.
+Cryoshatter	3	WatchedDamageCardsInAGameTests.CryoshatterDestroysItsHostAfterItTapsOrTakesDamage, family:triggered(watched-event;When enchanted creature becomes tapped or is dealt damage^ destroy it.)	When enchanted creature becomes tapped or is dealt damage, destroy it.

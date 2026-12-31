@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ignoble Soldier	hash	f0c5800a702c4908	
+Ignoble Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/1
+Ignoble Soldier	1	family:triggered(watched-event;Whenever ~ becomes blocked^ prevent all combat damage that would be dealt by it this turn.)	Whenever this creature becomes blocked, prevent all combat damage that would be dealt by it this turn.

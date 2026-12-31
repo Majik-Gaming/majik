@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leap of Faith	hash	2169909e0ba5ca1d	
+Leap of Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Leap of Faith	1	family:ordered-steps-spell(target creature gains flying until end of turn. Prevent all damage that would be dealt to that creature this turn)	Target creature gains flying until end of turn. Prevent all damage that would be dealt to that creature this turn.

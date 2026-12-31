@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BlazeCommando", "name": "Blaze Commando",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["Minotaur", "Soldier"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "InstantOrSorcery", "whose": "You"},
+        "to": {"kind": "Any"},
+        "frequency": "Dealer"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+        "colors": ["Red", "White"], "subtypes": ["Soldier"], "keywords": ["Haste"]
+      }
+    }]
+  }]}
+}

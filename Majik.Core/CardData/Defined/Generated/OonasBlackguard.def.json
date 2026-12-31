@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "OonasBlackguard", "name": "Oona's Blackguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Faerie", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "StaticAdditionalEntryCountersDef",
+        "recipients": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Rogue"},
+          "ControlledByYou", "NotTheSource"
+        ]},
+        "count": 1
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+        ]}},
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -63,6 +63,34 @@ internal static class PermanentBanGame
         return Task.CompletedTask;
     }
 
+    internal static async Task PlayCopiedAura(string name, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        using var scope = game.Game.EnterScope();
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = AuraLine(row)!;
+        var first = Druid(game, game.Bob);
+        var second = Druid(game, game.Players[^1]);
+        var free = Druid(game, game.Bob);
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        KeywordLines.Give(game, game.Alice, KeywordLines.Mana(row.ManaCost));
+        Assert.True(await game.CastAsync(game.Alice, aura, first));
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).QueueFromPile(second);
+        var copy = await DeckCardBehaviour.BuildContextAurasInAGameTests.CopyToken(game, aura);
+        Assert.Same(second, copy.AttachedTo);
+        CheckAura(game, first, line);
+        CheckAura(game, second, line);
+        AssertFree(game, free);
+
+        game.Leave(copy, ZoneType.Exile); // CR 707.2, 611.3b
+        CheckAura(game, first, line);
+        AssertFree(game, second);
+        AssertFree(game, free);
+    }
+
     private static void CheckAura(TestGame game, Permanent host, string text)
     {
         var attack = text.Contains("can't attack", StringComparison.Ordinal);

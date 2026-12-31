@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wandering Graybeard	hash	1360d0eb37c2b34f	
+Wandering Graybeard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Giant Wizard 4/4
+Wandering Graybeard	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ you gain 4 life.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you gain 4 life.

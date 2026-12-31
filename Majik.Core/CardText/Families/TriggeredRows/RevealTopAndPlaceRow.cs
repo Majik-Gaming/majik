@@ -8,6 +8,8 @@ namespace Majik.Core.CardText.Families;
 /// card onto the battlefield if it's ...", or the defending player's own card.</summary>
 internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
 {
+    private const string PutInHand = "reveal the top card of your library and put that card into your hand. ";
+    private const string EqualTo = " equal to ";
     private const string Yours = "reveal the top card of your library. ";
     private const string Defenders = "defending player reveals the top card of their library. ";
     private const string May = "You may put that card onto the battlefield if it's ";
@@ -16,6 +18,9 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
     private const string IfKind = "f it's ";
 
     internal override string Id => "reveal-top-and-place";
+
+    internal override bool UsesControllerAlone(EffectDef effect) =>
+        effect is EffectDef.RevealTopAndPlace { Who: Drawers.You, Matched: ZoneType.Hand, Then: not null };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.RevealTopAndPlace;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.RevealTopAndPlace reveal && Print(reveal) is not null;
@@ -37,6 +42,11 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
 
     private static string? Print(EffectDef.RevealTopAndPlace reveal)
     {
+        if (reveal.Then is not null)
+            return reveal is { Who: Drawers.You, What: CostSpellFilter.Any, Matched: ZoneType.Hand,
+                Otherwise: null, MayPut: false, MaximumManaValue: null } && reveal.Then.RevealedLifeWords() is { } life
+                ? PutInHand + life + EqualTo + AmountWords(reveal.ManaValueWording) : null;
+        if (reveal.What is CostSpellFilter.Any || reveal.ManaValueWording != EffectDef.TopManaValueWording.Its) return null;
         var kind = CardKindPhrase.Print(reveal.What);
         if (reveal.Who is Drawers.DefendingPlayer)
             return reveal is { MayPut: false, MaximumManaValue: null, Matched: ZoneType.Hand, Otherwise: null }
@@ -66,8 +76,17 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
         _ => null,
     };
 
+    private static string AmountWords(EffectDef.TopManaValueWording wording) => wording switch
+    {
+        EffectDef.TopManaValueWording.TheCards => "the card's mana value",
+        EffectDef.TopManaValueWording.ThatCards => "that card's mana value",
+        _ => "its mana value",
+    };
+
     private static EffectDef.RevealTopAndPlace? Parse(string text)
     {
+        if (text.StartsWith(PutInHand, StringComparison.Ordinal)) return ReadLife(text[PutInHand.Length..]);
+
         var defenders = text.StartsWith(Defenders, StringComparison.Ordinal);
         if (!defenders && !text.StartsWith(Yours, StringComparison.Ordinal)) return null;
         var from = text.IndexOf(IfKind, StringComparison.Ordinal) + IfKind.Length;
@@ -76,6 +95,26 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
         if (end < 0 || CardKindPhrase.Read(text[from..end]) is not { } what) return null;
         foreach (var candidate in Candidates(text, what, defenders))
             if (Print(candidate) == text) return candidate;
+        return null;
+    }
+
+    private static EffectDef.RevealTopAndPlace? ReadLife(string words)
+    {
+        var end = words.IndexOf(EqualTo, StringComparison.Ordinal);
+        if (end < 0) return null;
+        var amount = new QuantityDef.RevealedTopMaxManaValue();
+        EffectDef? life = words[..end] switch
+        {
+            "You lose life" => new EffectDef.LoseLife(LifeLosers.You, amount),
+            "Each opponent loses life" => new EffectDef.LoseLife(LifeLosers.EachOpponent, amount),
+            "You gain life" => new EffectDef.GainLife(amount),
+            _ => null,
+        };
+        if (life is null) return null;
+        foreach (var wording in Enum.GetValues<EffectDef.TopManaValueWording>())
+            if (words.AsSpan(end + EqualTo.Length).SequenceEqual(AmountWords(wording)))
+                return new(new Drawers.You(), new CostSpellFilter.Any(), ZoneType.Hand)
+                    { Then = life, ManaValueWording = wording };
         return null;
     }
 

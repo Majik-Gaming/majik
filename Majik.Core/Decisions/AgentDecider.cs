@@ -244,6 +244,23 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         {
             return As<TAnswer, Separation>(OptionalTopRevealPolicy.ArrangeAsync(look, looking, Route<Separation>(look, ct)));
         }
+        if (Agent is ICastJudgingAgent && decision is ChooseOne<ICard> { Context: TopCardWorth.RestOffer } rest)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, ICard?>(Task.FromResult(rest.Options is [var card] && TopCardWorth.DiscardShown(rest.For, card)
+                ? card : null));
+        }
+        if (Agent is ICastJudgingAgent && decision is YesNo { Context: OptionalTopRevealPolicy.LookAtTopOffer } lookTop)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, bool>(Task.FromResult(lookTop.For.Zones.Library.Count != 0));
+        }
+        if (Agent is ICastJudgingAgent && decision is ChooseOne<ICard> { Context: OptionalTopRevealPolicy.Offer checkedReveal } shown)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, ICard?>(Task.FromResult(OptionalTopRevealPolicy.Accepts(shown.For, checkedReveal)
+                ? shown.Options.FirstOrDefault() : null));
+        }
         if (Agent is ICastJudgingAgent && decision is YesNo { Context: OptionalTopRevealPolicy.Offer reveal } optional)
         {
             ct.ThrowIfCancellationRequested();

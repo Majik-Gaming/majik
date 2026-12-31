@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bred for the Hunt	hash	6520bf6e06d24332	
+Bred for the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Enchantment
+Bred for the Hunt	1	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player^ you may draw a card.)	Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player, you may draw a card.

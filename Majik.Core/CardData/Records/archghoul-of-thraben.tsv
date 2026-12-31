@@ -1,0 +1,4 @@
+card	line	proved by	text
+Archghoul of Thraben	hash	e9a409493c2d31a8	
+Archghoul of Thraben	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Cleric 3/2
+Archghoul of Thraben	1	family:triggered(watched-event;Whenever ~ or another Zombie you control dies^ look at the top card of your library. If it's a Zombie card^ you may reveal it and put it into your hand. If you don't put the card into your hand^ you may put it into your graveyard.)	Whenever this creature or another Zombie you control dies, look at the top card of your library. If it's a Zombie card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.

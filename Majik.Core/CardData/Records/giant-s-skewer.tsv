@@ -1,0 +1,6 @@
+card	line	proved by	text
+Giant's Skewer	hash	fd4559f68aa4b647	
+Giant's Skewer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact — Equipment
+Giant's Skewer	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Giant's Skewer	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a creature^ create a Food token.)	Whenever equipped creature deals combat damage to a creature, create a Food token.
+Giant's Skewer	3	family:equip({3})	Equip {3}

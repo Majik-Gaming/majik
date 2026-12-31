@@ -5,6 +5,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
@@ -27,6 +28,9 @@ public sealed record CreatedTokenHaste(CreatedTokenHasteReference Reference, boo
 /// <summary>Alternate placements of the instruction to enter attacking (CR 508.4).</summary>
 public enum TokenAttackWording { AfterToken, NamedEntrantSentence }
 
+/// <summary>The creator named in the instruction (CR 111.2, 608.2h).</summary>
+public enum TokenCreator { Implicit, You, ItsController }
+
 /// <summary>The position of the counted opponents and the printed subject of the creation (CR 109.5, 608.2h).</summary>
 public enum OpponentTokenWording { BeforeCreation, BeforeYouCreate, AfterCreation, AfterCreationYouHave }
 
@@ -44,6 +48,9 @@ public abstract partial record EffectDef
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
             worth.Benefit(departure.Watcher, 2);
+
+        internal override string? RenderParleyReward(IRenderer renderer) =>
+            ParleyRow.TokenWords(this with { Count = QuantityDef.Of(1) }, renderer);
 
         internal override double SurvivingSourceDamageReward(Player controller) => Count is QuantityDef.Fixed count
             && BodySize is null ? Players.Agents.BriefTokenPolicy.FiringWorth(this, controller, count.Value, Power, Toughness) : 0;
@@ -99,6 +106,17 @@ public abstract partial record EffectDef
         internal override double OpenHitReward => this is
             { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, Fate: null, Abilities.Count: 0 }
             ? count.Value * (1d + (Power + (double)Toughness) / 2) : 0;
+
+        /// <summary>The triggering creature's controller decides whether to create the batch (CR 603.5, 608.2h, 111.2).</summary>
+        public bool MayByTriggeringController { get; init; }
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            var points = (int)(2 * OpenHitReward);
+            if (!MayByTriggeringController) return worth.ForController(points);
+            if (worth.AttackerController is not { } creator) return 0;
+            return CardData.ContextOpponents.AreOpposed(worth.Actor, creator) ? -points : points;
+        }
 
         internal int? OpponentMultiplier => Count.OpponentMultiplier;
 
@@ -160,6 +178,8 @@ public abstract partial record EffectDef
         /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
         public bool EachPlayer { get; init; }
 
+        public TokenCreator Creator { get; init; }
+
         /// <summary>The tokens are created with the static restriction "This token can't block" (CR 111.3, 509.1b).</summary>
         public bool CannotBlock { get; init; }
 
@@ -214,6 +234,8 @@ public abstract partial record EffectDef
             if (AttackWording is { } attack) properties.Add($"AttackWording = TokenAttackWording.{attack}");
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
+            if (Creator != TokenCreator.Implicit) properties.Add($"Creator = TokenCreator.{Creator}");
+            if (MayByTriggeringController) properties.Add("MayByTriggeringController = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (NumberedKeyword is { } keyword)
             {
@@ -240,14 +262,33 @@ public abstract partial record EffectDef
             Attachment is not null ? "create the creature token and attach the Equipment"
                 : Count is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived }
                 ? "create that many creature tokens"
-                : Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
+                : Abilities is [QuotedAbilityDef] ? "create the creature tokens"
+                : Count is QuantityDef.Fixed { Value: > 0 and <= 10 } && CreatureTokenEffectFamily.CanWrite(this)
+                    ? new CreatureTokenEffectFamily().Render(this, Grammar.Engine.Start()) : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
+            var creator = Creator == TokenCreator.ItsController ? context.Resolution.TriggeringObjectController : context.Controller;
+            if (creator is null || creator.HasLost) return;
             // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
             var spec = TokenSpec(BodySize?.Evaluate(context));
+            if (MayByTriggeringController)
+            {
+                var resolution = context.Resolution;
+                if (resolution.TriggeringObjectController is not { IsInGame: true } chooser) return;
+                var question = new YesNo(chooser, new DecisionContext(DecisionReason.May,
+                    $"Create {new CreatureTokenEffectFamily().Render(this, Grammar.Engine.Start())[CreatureTokenEffectFamily.ControllerMayCreate.Length..]}?")
+                {
+                    View = resolution.Game?.AsSeenBy(chooser),
+                    Source = context.SourceCard,
+                    Intent = BotIntent.Token,
+                });
+                if (await resolution.Decisions.Ask(question, resolution.Ct).ConfigureAwait(false))
+                    await TokenFactory.CreateOnBattlefieldAsync(spec, chooser, count, resolution, EntersTapped).ConfigureAwait(false);
+                return;
+            }
             if (TappedAndAttacking)
             {
                 var arrived = await EntersAttacking.CreateTokenEntrantsAsync(context.Resolution, context.Controller, spec, count)
@@ -270,7 +311,7 @@ public abstract partial record EffectDef
 
             if (!EachPlayer)
             {
-                await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
+                await TokenFactory.CreateOnBattlefieldAsync(spec, creator, count, context.Resolution, EntersTapped)
                     .ConfigureAwait(false);
                 return;
             }

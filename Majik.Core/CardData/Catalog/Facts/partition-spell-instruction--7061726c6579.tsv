@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	parley	Baseline	passed	ParleySpellProofTests.CreatesTokensBeforeDrawing	-
+spell-instruction	parley	ControlChange	passed	ParleySpellProofTests.MakesTokensForTheSpellsController	-
+spell-instruction	parley	LastKnownInformation	passed	ParleySpellProofTests.ACounteredSpellDoesNotReveal	-
+spell-instruction	parley	ThreeSeats	passed	ParleySpellProofTests.RevealsAndDrawsAtThreeSeats	-
+spell-instruction	parley	Replacement	passed	ParleySpellProofTests.GraveyardReplacementKeepsTheDraws	-
+spell-instruction	parley	Copy	passed	ParleySpellProofTests.ACopyCountsItsOwnReveal	-

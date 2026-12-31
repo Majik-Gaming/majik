@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightshade Schemers	hash	5404f9fcb7f78f74	
+Nightshade Schemers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Faerie Wizard 3/2
+Nightshade Schemers	1	family:combat-keyword(flying)	Flying
+Nightshade Schemers	2	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ each opponent loses 2 life.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent loses 2 life.

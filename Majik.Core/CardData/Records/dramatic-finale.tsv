@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dramatic Finale	hash	ac0c2b6b98e8b0fa	
+Dramatic Finale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B}{W/B}{W/B}{W/B} Enchantment
+Dramatic Finale	1	family:static-bonus(of creature_tokens_you_control +1/+1)	Creature tokens you control get +1/+1.
+Dramatic Finale	2	family:triggered(watched-event;Whenever one or more nontoken creatures you control die^ create a 2/1 white and black Inkling creature token with flying. This ability triggers only once each turn.)	Whenever one or more nontoken creatures you control die, create a 2/1 white and black Inkling creature token with flying. This ability triggers only once each turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wolf-Skull Shaman	hash	27eae86949fc2493	
+Wolf-Skull Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Shaman 2/2
+Wolf-Skull Shaman	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ create a 2/2 green Wolf creature token.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, create a 2/2 green Wolf creature token.

@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -16,6 +15,9 @@ public enum DealtDamage
 
     /// <summary>"... deals damage ...": combat damage and any other.</summary>
     Any,
+
+    /// <summary>Damage dealt outside the combat damage step.</summary>
+    Noncombat,
 }
 
 public abstract partial record TriggerDef
@@ -26,11 +28,16 @@ public abstract partial record TriggerDef
     public sealed record AttachedCreatureHitsAPlayer : TriggerDef
     {
         public AttachedCreatureHitsAPlayer(Attachment attachment, DealtDamage damage = DealtDamage.Combat,
-            TriggerPlayer damaged = TriggerPlayer.APlayer)
+            TriggerPlayer damaged = TriggerPlayer.APlayer, CombatHitRecipient recipient = CombatHitRecipient.Player)
         {
             if (damage is not (DealtDamage.Combat or DealtDamage.Any)) throw new ArgumentOutOfRangeException(nameof(damage));
             if (damaged is not (TriggerPlayer.APlayer or TriggerPlayer.AnOpponent))
                 throw new ArgumentOutOfRangeException(nameof(damaged));
+            if (recipient != CombatHitRecipient.Player
+                && (damage != DealtDamage.Combat || damaged != TriggerPlayer.APlayer
+                    || recipient is not (CombatHitRecipient.DefendingPlayer or CombatHitRecipient.PlayerOrBattle)))
+                throw new ArgumentOutOfRangeException(nameof(recipient));
+            Recipient = recipient;
             Attachment = attachment;
             Damage = damage;
             Damaged = damaged;
@@ -41,6 +48,8 @@ public abstract partial record TriggerDef
         public DealtDamage Damage { get; }
 
         public TriggerPlayer Damaged { get; }
+
+        public CombatHitRecipient Recipient { get; }
 
         internal override string Words => AttachedCombatDamageTriggerFamily.WordsOf(this);
 
@@ -56,17 +65,20 @@ public abstract partial record TriggerDef
 
         private bool Hits(DamageDealtEvent hit, ITriggeredAbility ability, Player builtFor)
         {
-            if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
+            if (hit.Amount <= 0
                 || ability is not TriggeredAbility firing || ability.Source is not Permanent attachment
                 || attachment.AttachedTo is not Permanent host || !hit.WasDealtBy(host)
                 || Attachment == Attachment.Equipped && !host.IsEffectivelyCreature()
-                // CR 109.5, 102.3: "an opponent" of the ability's controller as it triggers.
-                || Damaged == TriggerPlayer.AnOpponent
-                    && !ContextOpponents.AreOpposed(Triggers.You(ability, builtFor), damaged))
+                || !Recipient.Matches(Damaged, Triggers.You(ability, builtFor), attachment,
+                    hit.TargetPlayer, hit.TargetCard as Permanent)
+                // CR 506.2a: a redirected hit is only "to defending player" when that player was attacked.
+                || Recipient == CombatHitRecipient.DefendingPlayer && !ReferenceEquals(
+                    Combat.CombatStatus.Of(host.Controller)?.DefendingPlayerOf(host), hit.TargetPlayer))
                 return false;
             if (firing.Definition?.Effect is EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent })
                 firing.SetTriggeringObject(host);
-            firing.SetTriggeringPlayer(damaged);
+            if (Recipient.NamesPlayer() && hit.TargetPlayer is { } damaged)
+                firing.SetTriggeringPlayer(damaged);
             firing.SetTriggeringAmount(hit.Amount);
             return true;
         }

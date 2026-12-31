@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UnbridledGrowth", "name": "Unbridled Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Land"}
+        ]},
+        "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this Aura"}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}
