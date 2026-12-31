@@ -9,7 +9,7 @@ internal sealed class AttachedAttackRow : TriggerEventRow
     internal override bool ReservesRecords => true;
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
-        TriggerOffer.Source | TriggerOffer.Once | TriggerOffer.NewToken | TriggerOffer.DefendingPlayer;
+        TriggerOffer.Source | TriggerOffer.Once | TriggerOffer.NewToken | ObjectAttackRow.AttackerOffers;
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectAttacks attack && ObjectAttacksTriggerFamily.AttachedSubject(attack) is not null;

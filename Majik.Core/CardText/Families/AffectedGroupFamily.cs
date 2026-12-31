@@ -723,24 +723,29 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The noun an event names (<see cref="PermanentPhrase"/>): one noun with the word before it and the qualifier after
     /// it, with no controller and no "another". Nontoken and the other "non" words are read here; a status that changes is not.
     /// Null unless every word is read.</summary>
-    internal static ObjectFilter? ReadEventNoun(string[] words, bool plural, Phrase phrase)
+    internal static ObjectFilter? ReadEventNoun(string[] words, bool plural, Phrase phrase, bool atAttack = false)
     {
         var i = 0;
         var each = !plural;
         // Token status qualifies the whole noun, including a noun with its own modifier (CR 111.1, 205.4).
         var nontoken = words is ["nontoken", ..];
         if (nontoken) i++;
-        if (Member(words, ref i, each, sweep: true) is not { } member) return null;
+        if (Member(words, ref i, each, sweep: true, counted: atAttack) is not { } member) return null;
         var filter = nontoken ? member.Filter & !ObjectFilter.Token : member.Filter;
         if (i == words.Length) return filter;
-        return Qualifier(string.Join(' ', words[i..]), member, each, phrase, Grammar.Engine.Start(), declaration: false) is { } qualifier
-            ? filter & qualifier : null;
+        var tail = string.Join(' ', words[i..]);
+        var qualifier = atAttack && tail == "that's enchanted or equipped" ? Enchanted | Equipped
+            : atAttack && tail.StartsWith("without ", StringComparison.Ordinal) ? SweepQualifier(tail, each, phrase)
+            : Qualifier(tail, member, each, phrase, Grammar.Engine.Start(), declaration: false);
+        return qualifier is not null ? filter & qualifier : null;
     }
 
     /// <summary>The words <see cref="ReadEventNoun"/> reads as this filter, with the words of the controller between the noun and
     /// its qualifier. Throws when the filter is not a noun these words say.</summary>
-    internal static string PrintEventNoun(ObjectFilter what, bool plural, string? controllerWords) =>
-        Phrased(Terms(what), each: !plural, whole: true, sweep: true, controllerWords: controllerWords);
+    internal static string PrintEventNoun(ObjectFilter what, bool plural, string? controllerWords, bool atAttack = false) =>
+        atAttack && what is ObjectFilter.And { B: ObjectFilter.Or(var a, var b) } joined && a == Enchanted && b == Equipped
+            ? PrintEventNoun(joined.A, plural, controllerWords, atAttack) + " that's enchanted or equipped"
+            : Phrased(Terms(what), each: !plural, whole: true, sweep: true, controllerWords: controllerWords, counted: atAttack);
 
     /// <summary>An "or" of two groups, not of two types or of two keywords.</summary>
     private static bool IsUnion(ObjectFilter.Or or) =>

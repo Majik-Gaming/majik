@@ -111,6 +111,9 @@ internal enum TriggerOffer : long
     DamageDealtAmount = Amount | (1L << 39),
     CombatDamageDealtAmount = Amount | (1L << 40),
 
+    /// <summary>The individual subject has a current or last known controller (CR 608.2h).</summary>
+    ObjectController = 1L << 41,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,

@@ -28,13 +28,14 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         : effect is EffectDef.PutCountedCounters counted
             ? (counted.Who is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : Changes(counted.Who))
                 | counted.EventAmountNeeds
+        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.WatchedEntryOrAttack
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
         or EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage }
         or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount or QuantityDef.TriggeringCombatDamage };
     internal override bool Matches(EffectDef effect) =>
-        effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
+        effect is EffectDef.PutCounters { Who: Affected.ThisObject or Affected.TriggeringPermanent, Count: > 0 } put
             && put.Counter == CounterType.PlusOnePlusOne
         || IsMarkerPlacement(effect)
         || effect is EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage }
@@ -45,8 +46,10 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        IsMarkerPlacement(effect) ? condition is ConditionDef.EntrantComparedWithSource
+        IsMarkerPlacement(effect) ? trigger is TriggerDef.ObjectAttacks || condition is ConditionDef.EntrantComparedWithSource
         : effect is not EffectDef.PutCountedCounters || condition is null;
+
+    internal override bool MayBeOptional(EffectDef effect) => IsMarkerPlacement(effect);
 
     private const string Put = "put ";
     private const string On = " on ";

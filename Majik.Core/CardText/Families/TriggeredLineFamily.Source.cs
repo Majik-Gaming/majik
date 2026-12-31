@@ -158,12 +158,16 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static string? ObjectAttacks(TriggerDef.ObjectAttacks attack, DefinitionSourceWriter writer)
     {
         if (writer.Filter(attack.What) is not { } what) return null;
-        if (attack.Host is { } host)
-            return $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose})"
-                + $" {{ Host = {host.SourceIn(writer)} }}";
-        return attack is { Whose: TriggerPlayer.You, Goaded: false }
-            ? $"new TriggerDef.ObjectAttacks({what})"
-            : $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")})";
+        var flags = new List<string>();
+        if (attack.Host is { } host) flags.Add($"Host = {host.SourceIn(writer)}");
+        if (attack.Another) flags.Add("Another = true");
+        if (attack.SaysWhen) flags.Add("SaysWhen = true");
+        if (attack.Against != TriggerDef.AttackedSide.Any) flags.Add($"Against = TriggerDef.AttackedSide.{attack.Against}");
+        var args = attack is { Whose: TriggerPlayer.You, Goaded: false } ? what
+            : attack.Host is not null && !attack.Goaded ? $"{what}, TriggerPlayer.{attack.Whose}"
+            : $"{what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")}";
+        return $"new TriggerDef.ObjectAttacks({args})"
+            + (flags.Count == 0 ? "" : $" {{ {string.Join(", ", flags)} }}");
     }
 
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";

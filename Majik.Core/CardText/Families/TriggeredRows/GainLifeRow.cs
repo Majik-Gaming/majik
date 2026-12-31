@@ -19,12 +19,12 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: > 0 } }
+        { Who: null or Drawers.You or Drawers.ObjectController, Amount: QuantityDef.Fixed { Value: > 0 } }
         || effect is EffectDef.GainLife { Amount: var amount } && QuantityDef.TriggeringEventAmount.IsDamage(amount);
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You or Drawers.Target or Drawers.Each, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController, Amount: QuantityDef.Fixed { Value: > 0 } };
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds
+    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
             ? TriggerOffer.Player : TriggerOffer.None);
 

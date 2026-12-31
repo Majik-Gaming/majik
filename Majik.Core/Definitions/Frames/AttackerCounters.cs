@@ -30,15 +30,14 @@ internal static class AttackerCounters
     /// <summary>Whether <paramref name="attacker"/>, once declared, is the creature that gets them (CR 603.2, 109.5).</summary>
     internal static bool Reaches(TriggerDef when, Permanent attacker, Permanent source, Player controller) => when switch
     {
-        TriggerDef.ObjectAttacks any => ReferenceEquals(attacker.Controller, controller) && LiveDefinition.Matches(any.What,
-            new LiveScope(source, controller, source.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true }, attacker),
+        TriggerDef.ObjectAttacks any => any.Subject.Matches(attacker, source, controller, atDeclaration: true),
         TriggerDef.WatchedEntersOrAttacks watched => watched.Watches(attacker, source, controller),
         _ => ReferenceEquals(attacker, source),
     };
 
     private static bool NamesTheAttacker(TriggerDef when) => when
         is TriggerDef.AttacksSelf { While: null } or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksOrBlocksSelf
-        or TriggerDef.ObjectAttacks { Host: null, Whose: TriggerPlayer.You, Goaded: false }
+        or TriggerDef.ObjectAttacks { Host: null, Whose: TriggerPlayer.You, Goaded: false, Against: TriggerDef.AttackedSide.Any }
         or TriggerDef.WatchedEntersOrAttacks { Whose: TriggerPlayer.You };
 
     // "It" is the attacker of a watched event, and the source where the source itself attacks.

@@ -14,7 +14,10 @@ public abstract partial record Affected
     {
         internal override bool OnlyWhileACreature => false;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.AttackedByIt()";
+        public bool SaysThatCreature { get; init; }
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => SaysThatCreature
+            ? "new Affected.AttackedByIt { SaysThatCreature = true }" : "new Affected.AttackedByIt()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {

@@ -23,7 +23,7 @@ public abstract partial record EffectDef
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? new Mill(new Drawers.Target(slot), Count) : null;
 
         public Drawers Who { get; } = Who is Drawers.You or Drawers.Each or Drawers.Target
-            or Drawers.TriggeringPlayer or Drawers.DefendingPlayer
+            or Drawers.TriggeringPlayer or Drawers.DefendingPlayer or Drawers.ObjectController
             ? Who : throw new ArgumentException("Expected a player, target, event player or group.", nameof(Who));
         public QuantityDef Count { get; } = Count ?? throw new ArgumentNullException(nameof(Count));
         public bool ExplicitYou { get; } = !ExplicitYou || Who is Drawers.You ? ExplicitYou

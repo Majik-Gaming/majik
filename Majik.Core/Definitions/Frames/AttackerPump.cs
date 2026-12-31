@@ -11,7 +11,7 @@ internal static class AttackerPump
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
 
     internal static bool Watches(TriggerDef trigger) => trigger is TriggerDef.ObjectAttacks
-        { Host: null, Whose: TriggerPlayer.You, Goaded: false } attack && attack.What == Creature;
+        { Host: null, Whose: TriggerPlayer.You, Goaded: false, Another: false, Against: TriggerDef.AttackedSide.Any } attack && attack.What == Creature;
 
     internal static EffectDef.ModifyPt? Of(TriggeredAbilityDef frame) =>
         Watches(frame.When) && frame is

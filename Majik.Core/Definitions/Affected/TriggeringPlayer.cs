@@ -24,7 +24,6 @@ public abstract partial record Affected
         internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanentController()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.Resolution.TriggeringObject is { } named && context.Controller.Game is { } game
-                && named.BattlefieldControllerIn(game) is { HasLost: false } player ? [player] : [];
+            context.Resolution.TriggeringObjectController is { HasLost: false } player ? [player] : [];
     }
 }
