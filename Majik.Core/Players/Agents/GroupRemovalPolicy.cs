@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
@@ -74,10 +75,10 @@ public static class GroupRemovalPolicy
         return Favourable(leaving, game, paid);
     }
 
-    /// <summary>The sweep a permanent makes without being asked, as it enters or in its controller's own step
+    /// <summary>The sweep a permanent makes without being asked, as it enters or in a step of its controller's or of every turn
     /// (CR 603.6a, 603.2b), or null.</summary>
     internal static TriggeredAbilityDef? SweepAfterEntry(IAbility ability) =>
-        ability is TriggeredAbility { Definition: { Optional: false, When: TriggerDef.EntersSelf or TriggerDef.YourStep } frame }
+        ability is TriggeredAbility { Definition: { Optional: false, When: TriggerDef.EntersSelf or TriggerDef.YourStep or TriggerDef.EachPlayerStep } frame }
             && GroupOf(frame.Effect) is not null ? frame : null;
 
     /// <summary>CR 603.6a, 608.2h. Compare the public permanents the entrant would remove with the same valuation used
@@ -91,6 +92,29 @@ public static class GroupRemovalPolicy
             && !Survives(sweep.Effect, entrant))
             loss += SacrificeTradePolicy.GiveUpValue(entrant);
         return loss <= 0;
+    }
+
+    /// <summary>Whether the sweep waits for the end step (CR 513.1) and this turn's attack, with the bonus the entrant gives a
+    /// group, first kills an opponent though each untapped creature there blocks one of the largest attackers.</summary>
+    internal static bool AttackKillsBefore(TriggeredAbilityDef sweep, Permanent entrant, GameContext game)
+    {
+        var self = game.Self;
+        if (sweep.When is not (TriggerDef.YourStep { Step: StepStateType.End } or TriggerDef.EachPlayerStep { Step: StepStateType.End })
+            || !ReferenceEquals(game.ActivePlayer, self) || !game.CanPrepareForCombat) return false;
+        var pumps = entrant.Definition?.Faces[0].Abilities.OfType<TriggeredAbilityDef>()
+            .Where(frame => frame is { When: TriggerDef.EntersSelf, If: null }).Select(frame => frame.Effect)
+            .OfType<EffectDef.ModifyPt>().ToArray() ?? [];
+        var effects = self.Game?.Services.Effects;
+        var attackers = self.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(creature => CombatDeclarationRules.AttackerReason(creature, self, effects) is null).ToArray();
+        return game.Opponents.Any(foe => OpponentThreat.TakesTheLastLife(foe, attackers
+            .Where(attacker => CombatDeclarationRules.DefendersFor(attacker, [foe], effects).Count > 0)
+            .Select(attacker => OpponentThreat.AttackDamage(attacker) + Bonus(attacker)).OrderDescending()
+            .Skip(foe.Zones.Battlefield.CardsView.OfType<Permanent>().Count(blocker =>
+                blocker.IsPresentOnBattlefield && blocker.IsEffectivelyCreature() && !blocker.IsTapped)).Sum()));
+
+        int Bonus(Permanent attacker) => pumps.Sum(pump => pump is { Who: Affected.Each group, Power: QuantityDef.Fixed power }
+            && group.Includes(attacker, self) ? power.Value : 0);
     }
 
     /// <summary>What <paramref name="source"/>'s controller gains, less what they lose, from the groups it removes as it

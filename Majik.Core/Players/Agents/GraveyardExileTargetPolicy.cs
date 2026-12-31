@@ -72,7 +72,8 @@ public static class GraveyardExileTargetPolicy
             _ => false,
         });
 
-    private static IReadOnlyList<object> PickExile(Player self, TargetRequest request)
+    /// <summary>The graveyard cards an opponent's spell or ability on the stack targets.</summary>
+    internal static HashSet<ICard> Endangered(Player self)
     {
         var endangered = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         if (self.Game is { } game)
@@ -89,6 +90,13 @@ public static class GraveyardExileTargetPolicy
                 foreach (var card in targets.OfType<ICard>())
                     if (card.Zone == ZoneType.Graveyard) endangered.Add(card);
             }
+
+        return endangered;
+    }
+
+    private static IReadOnlyList<object> PickExile(Player self, TargetRequest request)
+    {
+        var endangered = Endangered(self);
 
         double CardWorth(ICard card) => card is Permanent { IsToken: true } ? 0
             : 1 + (GraveyardHateActivationPolicy.UsableFromGraveyard(card) ? 4 : 0)
