@@ -86,6 +86,7 @@ internal static class ClientTargetRanking
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)
+            .ThenBy(s => TargetPriceChoice.ManaFor(request, s.candidate))
             // A count that must be filled takes the least of the bot's own (CR 601.2c), a tapped one first.
             .ThenBy(s => request.MinTargets > 1 && s.score == -100 && s.candidate is Permanent own
                 ? SacrificeTradePolicy.GiveUpValue(own) * 2 - (own.IsTapped ? 1 : 0) : 0)

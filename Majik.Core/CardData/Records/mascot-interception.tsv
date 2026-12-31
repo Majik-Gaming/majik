@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mascot Interception	hash	f71e8cab6d818b9e	
+Mascot Interception	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Mascot Interception	1	family:own-spell-cost(This spell costs {3} less to cast if it targets a creature token.)	This spell costs {3} less to cast if it targets a creature token.
+Mascot Interception	2	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn.

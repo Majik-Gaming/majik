@@ -371,8 +371,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 // like the mana cost (the dispatcher pays this; issue 3779).
                 var mandatoryTotal = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, mandatoryAlt, activePlayer: ctx.ActivePlayer);
                 if (mandatoryAlt.CanCastFor(card, ctx.Self)
-                    && (TryPickManaSources(ctx.Self, mandatoryTotal, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) != null
-                        || SharedManaPayment.CanBid(ctx, card, mandatoryAlt)))
+                    && CanPay(ctx, card, mandatoryAlt, mandatoryTotal))
                 {
                     bids.Add((card, mandatoryTotal, mandatoryAlt,
                         printedCost.TotalValue + vanillaPenalty));
@@ -425,12 +424,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
             var total = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, alt, activePlayer: ctx.ActivePlayer);
-            if (TryPickManaSources(ctx.Self, total, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) == null
-                && !SharedManaPayment.CanBid(ctx, card, alt)) continue;
+            if (!CanPay(ctx, card, alt, total)) continue;
             altBids.Add((total, alt));
         }
         return altBids;
     }
+
+    private static bool CanPay(GameContext ctx, ICard card, IAlternativeCost alternative, ManaCost total) =>
+        SharedManaPayment.CanPayWithTargets(ctx, card, alternative)
+        ?? (TryPickManaSources(ctx.Self, total, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) != null
+            || SharedManaPayment.CanBid(ctx, card, alternative));
 
     /// <summary>Append in-hand bids for a single card: printed-cost bid
     /// (affordable + sequencing bonus + mana-hold reserve), and the
@@ -452,8 +455,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
-        if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
-            || reserve == 0 && SharedManaPayment.CanBid(ctx, card))
+        var withTargets = SharedManaPayment.CanPayWithTargets(ctx, card);
+        if (withTargets != false
+            && (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
+                || reserve == 0 && (withTargets == true || SharedManaPayment.CanBid(ctx, card))))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue
@@ -802,8 +807,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         request = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
         if (TargetChoice.First(CoreBotPolicies.TargetChoiceList.Engine, ctx, ctx.Self, request, ref _aim) is { } picks)
-            return Task.FromResult(picks);
-        return Task.FromResult(EngineTargetRanking.Pick(ctx, request, _vanillaTracker));
+            return Task.FromResult(TargetPriceChoice.Within(request, picks));
+        return Task.FromResult(TargetPriceChoice.Within(request, EngineTargetRanking.Pick(ctx, request, _vanillaTracker)));
     }
 
     /// <summary>Pick X = the largest value affordable from untapped mana
@@ -1593,6 +1598,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ChoiceRequest req, CancellationToken ct = default)
     {
         var candidates = req.Candidates ?? Array.Empty<object>();
+        if (BotPolicies.TopSelection.Choose(ctx, req) is { } top) return Task.FromResult(top);
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);

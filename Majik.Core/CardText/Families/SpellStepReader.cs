@@ -62,7 +62,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
                 // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
                 && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
-        if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
+        if (words.Text is "you gain X life" or "you lose X life"
+            && BoundXSteps.Counted.Read(words, grammar) is { } life) return life;
         if (JoinedInstructionSteps.Spell.ReadJoined(words, grammar) is { } shared) return shared;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
@@ -79,7 +80,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (step is EffectDef.SearchForLands search) return LandSearchEffectFamily.Print(search);
         if (ShuffleSelfWords.Write(step) is { } shuffled) return shuffled;
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
-        if (step is EffectDef.GainLife { Amount: QuantityDef.X }) return BoundXSteps.Counted.Render(step, renderer);
+        if (step is EffectDef.GainLife { Amount: QuantityDef.X } or EffectDef.LoseLife { Amount: QuantityDef.X }) return BoundXSteps.Counted.Render(step, renderer);
         if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);

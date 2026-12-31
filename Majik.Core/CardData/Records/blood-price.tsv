@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Price	hash	3743bf07aad823cc	
+Blood Price	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Blood Price	1	family:ordered-steps-spell(look at the top four cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. You lose 2 life)	Look at the top four cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. You lose 2 life.

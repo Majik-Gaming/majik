@@ -1,0 +1,6 @@
+card	line	proved by	text
+Killian, Ink Duelist	hash	dd2ffeda83f289dc	
+Killian, Ink Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Human Warlock 2/2
+Killian, Ink Duelist	1	family:combat-keyword(lifelink)	Lifelink
+Killian, Ink Duelist	2	family:combat-keyword(menace)	Menace
+Killian, Ink Duelist	3	family:battlefield-spell-price(Spells you cast that target a creature cost {2} less to cast.)	Spells you cast that target a creature cost {2} less to cast.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tapping at the Window	hash	ef5582347344daaf	
+Tapping at the Window	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Tapping at the Window	1	family:spell-instruction(look-assignments;look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest into your graveyard)	Look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest into your graveyard.
+Tapping at the Window	2	family:flashback-keyword({2}{G})	Flashback {2}{G}

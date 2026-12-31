@@ -1,0 +1,5 @@
+card	line	proved by	text
+Talas Lookout	hash	c47690f0a6857251	
+Talas Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Pirate 3/2
+Talas Lookout	1	family:combat-keyword(flying)	Flying
+Talas Lookout	2	family:triggered(watched-event;When ~ dies^ look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.)	When this creature dies, look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.

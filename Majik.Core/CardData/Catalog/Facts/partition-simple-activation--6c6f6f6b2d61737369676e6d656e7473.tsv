@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	look-assignments	Baseline	passed	SimpleActivationProofTests.AssignmentsOffersThePrintedNumber	-
+simple-activation	look-assignments	ControlChange	passed	SimpleActivationProofTests.AssignmentsUsesTheActivatingPlayersLibrary	-
+simple-activation	look-assignments	LastKnownInformation	passed	SimpleActivationProofTests.AssignmentsAfterSacrificingTheSource	-
+simple-activation	look-assignments	ThreeSeats	passed	SimpleActivationProofTests.AssignmentsAtThreeSeats	-
+simple-activation	look-assignments	Replacement	passed	SimpleActivationProofTests.AssignmentsUsesTheGraveyardReplacement	-
+simple-activation	look-assignments	Copy	passed	SimpleActivationProofTests.CopiedSourceCanChooseTheKeptCards	-

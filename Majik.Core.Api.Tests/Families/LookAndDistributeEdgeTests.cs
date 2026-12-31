@@ -240,6 +240,25 @@ public sealed class LookAndDistributeEdgeTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsChooseTheNeededLandAndACastableSpell(bool search)
+    {
+        using var game = new TestGame(new(Deck: ["Baneslayer Angel", "Griselbrand", "Island", "Opt"]));
+        var you = game.Alice;
+        game.Place(you, "Island");
+        await ScenarioKit.Cast(game, you, "Scattered Thoughts", "3U");
+        var moves = game.Record<CardMovedEvent>();
+        var strategy = search ? "mcts" : BotSeat.DefaultStrategy;
+        game.SetAgent(you, BotSeat.Create(you, BotSeat.ConfigFor("Default", seed: 19, strategy) with { PrioritySearchEnabled = false }));
+
+        await game.ResolveAsync();
+
+        moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand)
+            .Select(move => move.ArrivedCard.Name).Should().BeEquivalentTo("Island", "Opt");
+    }
+
+    [Theory]
     [InlineData(3)]
     [InlineData(30)]
     [InlineData(300)]

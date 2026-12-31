@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ConsignToDust", "name": "Consign to Dust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Increase", "generic": 2,
+      "pips": {"green": 1},
+      "targets": {"beyond": 1, "strive": true}
+    }],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "any number of target artifacts and/or enchantments",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}},
+        "min": 0, "max": 2147483647
+      }]
+    }
+  }]}
+}

@@ -95,7 +95,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                 || ProvedBeside.Contains((row.Name, other.Number))
                 || FixedCreatureTokenSpellInAGameTests.Selects(row)
                     && FamilyRegistry.LineFamily("fixed-creature-token-spell").Reads(row, other.RecordText)
-                || DividedSpellStepsInAGameTests.ReadsDivision(other.Text)
+                || (DividedSpellStepsInAGameTests.ReadsDivision(other.Text) || LookAssignmentsObserver.Reads(other.Text))
                     && OrderedStepsSpellInAGameTests.Family.Reads(row, other.RecordText)) continue;
             return false;
         }

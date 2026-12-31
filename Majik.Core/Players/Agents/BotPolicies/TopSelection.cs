@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
@@ -64,6 +65,40 @@ internal static class TopSelection
         return 0;
     }
 
+    internal static IReadOnlyList<object>? Choose(GameContext? game, ChoiceRequest request)
+    {
+        if (game?.LibraryDistribution?.ToHandFromTop != true || request.Kind != ChoiceKind.PickN
+            || request.Candidates is not { } eligible) return null;
+
+        var player = game.Self;
+        var (lands, colors) = OutsideCardPolicy.ManaFor(player);
+        var needsLand = OutsideCardPolicy.NeedsLand(player, lands);
+        var ranks = new List<ICard>?[5];
+        foreach (var card in eligible.OfType<ICard>())
+        {
+            var rank = OutsideCardPolicy.Rank(player, card, lands, colors);
+            if (needsLand && OutsideCardPolicy.IsLand(card))
+            {
+                rank = ranks[4] is null ? 4 : rank;
+            }
+
+            (ranks[rank] ??= []).Add(card);
+        }
+
+        return ranks.Reverse().OfType<List<ICard>>().SelectMany(cards => cards).Take(request.Max).ToArray();
+    }
+
+    internal static int Gain(GameContext game, EffectDef.LookAssignments look, ICard source)
+    {
+        var player = game.Self;
+        var available = player.Zones.Library.Count;
+        var below = look.Remainder is EffectDef.LookRemainder.ChosenBottom or EffectDef.LookRemainder.RandomBottom;
+        var count = look.Count.Printed ?? (look.Count.CanReadForPlayer ? look.Count.For(player) : (source as Card)?.ManaCostValue.CheapestTotal ?? 0);
+        var taken = Math.Min(look.Keep.Printed ?? 1, count);
+        if (taken <= 0 || available <= (below ? taken : count)) return 0;
+        return taken * CreatureSacrificeActivationPolicy.PointsPerCard;
+    }
+
     // Before the look, only counts are public.
     internal static int Gain(GameContext game, EffectDef.LookAndTakeToHand look) =>
         game.Self.Zones.Library.Count > (look.Reveals ? look.Count : 1)
@@ -82,10 +117,12 @@ internal static class TopSelection
         }
         if (ability is not ActivatedAbility
             {
-                Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } frame,
+                Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand or EffectDef.LookAssignments } frame,
                 Source: Permanent source,
             }) return true;
-        if (Gain(game, look) == 0) return false;
+        var gain = frame.Effect is EffectDef.LookAndTakeToHand look ? Gain(game, look)
+            : Gain(game, (EffectDef.LookAssignments)frame.Effect, source);
+        if (gain == 0) return false;
 
         if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)
             && CurrentCharacteristics.HasType(source, CardType.Land)

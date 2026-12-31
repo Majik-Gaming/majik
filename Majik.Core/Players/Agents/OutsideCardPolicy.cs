@@ -28,18 +28,10 @@ internal static class OutsideCardPolicy
 
     internal static ICard Best(Player chooser, IReadOnlyList<ICard> candidates)
     {
-        var lands = 0;
-        var colors = new HashSet<ManaColor>();
-        foreach (var card in chooser.Zones.Battlefield.CardsView)
-        {
-            if (card is not Permanent permanent || !CurrentCharacteristics.HasType(permanent, CardType.Land)) continue;
-            lands++;
-            foreach (var ability in EffectiveManaAbilities.For(permanent, chooser.Game?.Services.Effects, chooser))
-                AddColors(ability.ManaGenerated, colors);
-        }
+        var (lands, colors) = ManaFor(chooser);
 
         // A needed land beats every spell. Otherwise the first affordable card wins every tie.
-        if (lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(IsLand)
+        if (NeedsLand(chooser, lands)
             && candidates.FirstOrDefault(IsLand) is { } land) return land;
 
         var best = candidates[0];
@@ -54,9 +46,26 @@ internal static class OutsideCardPolicy
         return best;
     }
 
-    private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
+    internal static bool NeedsLand(Player chooser, int lands) =>
+        lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(IsLand);
 
-    private static int Rank(Player chooser, ICard card, int lands, HashSet<ManaColor> colors)
+    internal static (int Lands, HashSet<ManaColor> Colors) ManaFor(Player chooser)
+    {
+        var lands = 0;
+        var colors = new HashSet<ManaColor>();
+        foreach (var card in chooser.Zones.Battlefield.CardsView)
+        {
+            if (card is not Permanent permanent || !CurrentCharacteristics.HasType(permanent, CardType.Land)) continue;
+            lands++;
+            foreach (var ability in EffectiveManaAbilities.For(permanent, chooser.Game?.Services.Effects, chooser))
+                AddColors(ability.ManaGenerated, colors);
+        }
+        return (lands, colors);
+    }
+
+    internal static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
+
+    internal static int Rank(Player chooser, ICard card, int lands, HashSet<ManaColor> colors)
     {
         if (IsLand(card)) return 0;
         // CR 202.1b — a card with no mana cost cannot be cast for one.

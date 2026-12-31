@@ -2067,8 +2067,6 @@ new ReplacementBus	CardData/Factories/MeanderingRiverFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MemorialToGeniusFactoryTests.cs	2
 new Player	CardData/Factories/MemorialToGeniusFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/MemorialToGeniusFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MemoryDelugeFactoryTests.cs	2
-new Player	CardData/Factories/MemoryDelugeFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MerchantOfSecretsFactoryTests.cs	1
 new Player	CardData/Factories/MerchantOfSecretsFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MerfolkMistbinderFactoryTests.cs	6
@@ -2909,8 +2907,6 @@ new Player	CardData/Factories/ScuteSwarmFactoryTests.cs	2
 new Stack	CardData/Factories/ScuteSwarmFactoryTests.cs	1
 new TriggerManager	CardData/Factories/ScuteSwarmFactoryTests.cs	1
 new ZoneService	CardData/Factories/ScuteSwarmFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SeaGateOracleFactoryTests.cs	4
-new Player	CardData/Factories/SeaGateOracleFactoryTests.cs	6
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SeaGateRestorationFactoryTests.cs	2
 new Player	CardData/Factories/SeaGateRestorationFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/SeaGateRestorationFactoryTests.cs	4
@@ -3362,8 +3358,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StarPupilFact
 new Player	CardData/Factories/StarPupilFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/StarPupilFactoryTests.cs	2
 new ZoneService	CardData/Factories/StarPupilFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StargazeTests.cs	1
-new Player	CardData/Factories/StargazeTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StaticDischargeFactoryTests.cs	4
 new Player	CardData/Factories/StaticDischargeFactoryTests.cs	2
 new Player	CardData/Factories/SteamcoreScholarFactoryTests.cs	1
@@ -5438,7 +5432,6 @@ new Player	CardData/SpellTemplates/Templates/Damage/DamageTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Damage/SelfFightTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Destroy/DestroyTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Library/LibraryTemplateTests.cs	1
-new Player	CardData/SpellTemplates/Templates/Library/LookAtTopPutKInHandTemplateTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpellTemplates/Templates/Resource/ResourceTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Resource/ResourceTemplateTests.cs	2
 new Player	CardData/SpellTemplates/Templates/Search/LibraryPickAgentTests.cs	2
@@ -5797,13 +5790,7 @@ new EventBus	CardData/TwincastReverberateTests.cs	1
 new Player	CardData/TwincastReverberateTests.cs	3
 new Stack	CardData/TwincastReverberateTests.cs	5
 new StackResolver	CardData/TwincastReverberateTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	8
-new ContinuousEffectsService	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
-new EventBus	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
-new Player	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	2
-new Stack	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
-new StackResolver	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
-new ZoneService	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
+new Player	CardData/TwinsKitchenImpVanillaMadnessBodiesTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/UginTheSpiritDragonFactoryTests.cs	19
 new Player	CardData/UginTheSpiritDragonFactoryTests.cs	2
 new Stack	CardData/UginTheSpiritDragonFactoryTests.cs	1

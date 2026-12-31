@@ -212,6 +212,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         LineReading With(string changed) => node with { Parameters = partition + changed };
         foreach (var changed in TopTakeObserver.Mutations(line))
             yield return With(changed.Replace(',', '^'));
+        if (LookAssignmentsObserver.Reads(line))
+            foreach (var changed in LookAssignmentsObserver.Mutations(line))
+                yield return With(changed.Replace(',', '^'));
         if (IsCreatureCastPump(node))
         {
             yield return With(Regex.Replace(line, @"/\+(\d+)", m => $"/+{int.Parse(m.Groups[1].Value) + 1}"));

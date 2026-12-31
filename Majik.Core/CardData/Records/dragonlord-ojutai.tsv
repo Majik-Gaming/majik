@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragonlord Ojutai	hash	4b84e8cddd514583	
+Dragonlord Ojutai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Legendary Creature — Elder Dragon 5/4
+Dragonlord Ojutai	1	family:combat-keyword(flying)	Flying
+Dragonlord Ojutai	2	family:conditional-self-static(last;;hexproof;it's untapped;)	Dragonlord Ojutai has hexproof as long as it's untapped.
+Dragonlord Ojutai	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.)	Whenever Dragonlord Ojutai deals combat damage to a player, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

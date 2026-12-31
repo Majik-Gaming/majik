@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SpellwildOuphe", "name": "Spellwild Ouphe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Ouphe"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "targets": {"sourceOnly": true}
+    }]
+  }]}
+}

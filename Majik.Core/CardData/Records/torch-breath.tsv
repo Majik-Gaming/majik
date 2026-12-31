@@ -1,0 +1,6 @@
+card	line	proved by	text
+Torch Breath	hash	31c146d1dd3c3bbb	
+Torch Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Instant
+Torch Breath	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a blue permanent.)	This spell costs {2} less to cast if it targets a blue permanent.
+Torch Breath	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Torch Breath	3	family:targeted-damage(spell;X;creature-or-planeswalker)	Torch Breath deals X damage to target creature or planeswalker.

@@ -175,8 +175,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var asked = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
-            return TargetChoice.First(ClientBotPolicies.TargetChoiceList.Client, ctx, ctx.Self, asked, ref _aim)
-                ?? _strategy.PickTargets(ctx, _self, asked);
+            return TargetPriceChoice.Within(asked, TargetChoice.First(ClientBotPolicies.TargetChoiceList.Client, ctx, ctx.Self, asked, ref _aim)
+                ?? _strategy.PickTargets(ctx, _self, asked));
         }, ct);
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
@@ -436,6 +436,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync<IReadOnlyList<object>>(() =>
         {
             var candidates = req.Candidates ?? Array.Empty<object>();
+            if (TopSelection.Choose(ctx, req) is { } top) return top;
             if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return recipient;
             if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return mana;
 

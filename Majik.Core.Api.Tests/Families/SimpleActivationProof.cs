@@ -183,6 +183,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                     .Replace(", where X is the number of cards in your hand", "", StringComparison.Ordinal)
                     .Replace(", where X is the number of Wizards on the battlefield", "", StringComparison.Ordinal));
         }
+        else if (partition == LookAssignmentsSpellGame.Key)
+        {
+            foreach (var changed in LookAssignmentsObserver.Mutations(line)) yield return With(changed);
+        }
         else if (partition == TopTakeSpellGame.Key)
         {
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);
