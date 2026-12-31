@@ -13,7 +13,6 @@ using Xunit;
 namespace Majik.Core.Api.Tests.WholeCards;
 
 [Trait("NotAGuard", "plays complete cards together")]
-[OwnCardRows("printed prevention and departure conditions that interact across complete cards")]
 public sealed class PreventionAndDepartureReleaseRulesTests
 {
     [Theory]
