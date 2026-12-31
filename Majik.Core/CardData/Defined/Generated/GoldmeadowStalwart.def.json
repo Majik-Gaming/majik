@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GoldmeadowStalwart", "name": "Goldmeadow Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "RevealCastCard", "subtype": "Kithkin"},
+      {"$type": "Mana", "cost": "{3}"}
+    ]}]}]
+  }]}
+}

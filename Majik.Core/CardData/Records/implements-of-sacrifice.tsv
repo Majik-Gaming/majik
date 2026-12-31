@@ -1,0 +1,4 @@
+card	line	proved by	text
+Implements of Sacrifice	hash	d2115f00d81df694	
+Implements of Sacrifice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Implements of Sacrifice	1	family:pay-and-tap-for-mana({1};2 of any one color;tap;)	{1}, {T}, Sacrifice this artifact: Add two mana of any one color.

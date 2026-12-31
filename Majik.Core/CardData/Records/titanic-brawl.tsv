@@ -1,0 +1,5 @@
+card	line	proved by	text
+Titanic Brawl	hash	9594515d58528d7e	
+Titanic Brawl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Titanic Brawl	1	family:own-spell-cost(This spell costs {1} less to cast if it targets a creature you control with a +1/+1 counter on it.)	This spell costs {1} less to cast if it targets a creature you control with a +1/+1 counter on it.
+Titanic Brawl	2	family:fight(target creature you control;target creature you don't control)	Target creature you control fights target creature you don't control.

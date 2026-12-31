@@ -26,13 +26,28 @@ public partial class FactorySpellsInAGameTests
         };
         var bob = new Seat { Battlefield = ["Llanowar Elves"] };
         var t = Build(alice, bob);
-        var asked = SacrificePrompts(t);
+        var asked = new List<string[]>();
+        t.Observe = prompt =>
+        {
+            if (prompt.PlayerId != t.Alice.Id) return;
+            if (prompt.ChoiceOptions is { Count: > 0 } options
+                && prompt.Label?.StartsWith("Choose how to pay:", StringComparison.Ordinal) == true)
+                asked.Add(options.Select(option => option.Label).ToArray());
+            if (prompt.Label == "Choose a card to discard (discard a card)" && prompt.Candidates is { } cards)
+            {
+                var hand = t.Alice.Zones.Hand.CardsView.Select(card => card.Name).Order(StringComparer.Ordinal);
+                var candidates = cards.Select(card => card.Name).Order(StringComparer.Ordinal).ToArray();
+                candidates.Should().Equal(hand);
+                asked.Add(candidates);
+            }
+        };
 
         await Play(t, alice, bob, 1, 0,
             new Step(true, "Bitter Triumph", () => true) { Targets = ["Llanowar Elves"] });
 
-        asked.Should().Contain(a => a.StartsWith("A:Grizzly Bears,Lightning Bolt,") && a.EndsWith("(discard a card or pay 3 life))"),
-            "Alice is asked which card to discard, every card in hand offered: " + string.Join(" | ", asked));
+        asked.Should().HaveCount(2);
+        asked[0].Should().Equal("discard a card", "pay 3 life");
+        asked[1].Should().Contain(["Grizzly Bears", "Lightning Bolt"]).And.NotContain("Bitter Triumph");
         t.Find(t.Alice, "Lightning Bolt", ZoneType.Graveyard).Should().NotBeNull("the chosen card is discarded");
         t.Find(t.Alice, "Grizzly Bears", ZoneType.Hand).Should().NotBeNull("the other stays in hand");
         t.Find(t.Bob, "Llanowar Elves", ZoneType.Graveyard).Should().NotBeNull("the spell resolved");

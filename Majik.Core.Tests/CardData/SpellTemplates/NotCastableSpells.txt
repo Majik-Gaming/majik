@@ -24,9 +24,6 @@ Aggravate
 Agonizing Memories
 Ajani's Presence
 Alchemist's Retrieval
-Alesha's Legacy
-Alive // Well
-Allied Assault
 Allies at Last
 Allure of the Unknown
 Alpha Brawl
@@ -34,7 +31,6 @@ Anchor to the Aether
 Ancient Vendetta
 Angel's Grace
 Angelic Intervention
-Angelsong
 Animist's Awakening
 Animist's Might
 Another Chance
@@ -42,14 +38,12 @@ Another Round
 Anzrag's Rampage
 Apex of Power
 Appeal // Authority
-Appeal to Eirdu
 Arcane Omens
 Arcbond
 Archaic's Agony
 Arm the Cathars
 Arm with Aether
 Armed // Dangerous
-Armed Response
 Armed and Armored
 Army of the Damned
 Arrow Volley Trap
@@ -57,7 +51,6 @@ Artillery Blast
 Ashling's Command
 Ashnod's Intervention
 Asinine Antics
-Aspect of Hydra
 Aspirant's Ascent
 Assault // Battery
 Assault on Osgiliath
@@ -65,12 +58,9 @@ Assure // Assemble
 Atlantis Attacks
 Aura Barbs
 Aurelia's Fury
-Auron's Inspiration
-Austere Command
 Autumn's Veil
 Avatar's Wrath
 Awaken the Erstwhile
-Awaken the Woods
 Awakening of Vitu-Ghazi
 Awe Strike
 Azorius Ploy
@@ -78,11 +68,8 @@ Bala Ged Recovery // Bala Ged Sanctuary
 Balance of Power
 Band Together
 Banishing Stroke
-Banishment Decree
-Baral's Expertise
 Barge In
 Barrel Down Sokenzan
-Barrier Breach
 Barter in Blood
 Basri's Aegis
 Bathe in Light
@@ -112,7 +99,6 @@ Blessings of Nature
 Blind with Anger
 Blinding Flare
 Blinding Fog
-Blinkmoth Infusion
 Blitz of the Thunder-Raptor
 Blood Tribute
 Bloodline Bidding
@@ -132,7 +118,6 @@ Break Out
 Breaking // Entering
 Bribery
 Bridgeworks Battle // Tanglespan Bridgeworks
-Brilliant Spectrum
 Brilliant Ultimatum
 Broadcast Takeover
 Brought Back
@@ -140,7 +125,6 @@ Built to Smash
 Bulk Up
 Burn at the Stake
 Burning Curiosity
-Burning Sun's Fury
 Bury in Books
 By Invitation Only
 Cabal Therapy
@@ -148,7 +132,6 @@ Cached Defenses
 Calamitous Cave-In
 Calamity's Wake
 Call Damage Control
-Call for Blood
 Call to the Netherworld
 Cankerous Thirst
 Carnival // Carnage
@@ -160,7 +143,6 @@ Cauldron Haze
 Cauldron's Gift
 Cease // Desist
 Celestial Flare
-Center Soul
 Cerebral Eruption
 Chameleon Blur
 Channel Harm
@@ -173,7 +155,6 @@ Chocobo Kick
 Choice of Damnations
 Choking Fumes
 Chronomantic Escape
-Cinderclasm
 Citywide Bust
 Claim // Fame
 Clarion Ultimatum
@@ -181,9 +162,7 @@ Clinging Mists
 Clockspinning
 Close Encounter
 Coalition Victory
-Coax from the Blind Eternities
 Collected Conjuring
-Collision // Colossus
 Collision Course
 Colossal Heroics
 Combustion Technique
@@ -201,12 +180,10 @@ Consign // Oblivion
 Consign to Dust
 Consult the Star Charts
 Consume the Meek
-Consuming Corruption
 Coordinated Barrage
 Corpse Explosion
 Corpse Lunge
 Corrupt
-Cosmic Epiphany
 Cosmium Confluence
 Crack the Earth
 Crackle with Power
@@ -218,13 +195,10 @@ Crippling Fear
 Cruel Feeding
 Cruelclaw's Heist
 Crush Underfoot
-Cryoclasm
 Crypsis
 Culling Mark
 Culling Ritual
-Culling Sun
 Curse of the Cabal
-Curse of the Swine
 Curse of the Werefox
 Cut // Ribbons
 Cut Short
@@ -232,7 +206,6 @@ Cut Your Losses
 Cut of the Profits
 Cut the Tethers
 Cytoshape
-Dance of Shadows
 Dance of the Manse
 Dance of the Skywise
 Daring Discovery
@@ -246,7 +219,6 @@ Dazzling Reflection
 Dead // Gone
 Dead Drop
 Dead Reckoning
-Dead of Winter
 Deadly Brew
 Death Cloud
 Deathbellow War Cry
@@ -256,9 +228,7 @@ Deem Inferior
 Defend the Celestus
 Deft Dismissal
 Deglamer
-Delirium Skeins
 Deliver Unto Evil
-Deluge
 Demonic Bargain
 Deploy the Gatewatch
 Depose // Deploy
@@ -271,25 +241,19 @@ Devastating Onslaught
 Devastation Tide
 Dichotomancy
 Die Young
-Dig Through Time
 Diminish
 Dimir Machinations
 Dire Downdraft
 Disarm
 Disaster Radius
-Discontinuity
 Discover the Impossible
 Discovery // Dispersal
 Dispense Justice
-Displace
-Displacement Wave
 Display of Power
 Dispossess
-Distress
 Disturbed Slumber
 Disturbing Plot
 Divergent Equation
-Divest
 Divide by Zero
 Divine Deflection
 Divine Reckoning
@@ -297,15 +261,12 @@ Divine Smite
 Dogpile
 Double Major
 Dovin's Dismissal
-Down // Dirty
 Downsize
 Draconic Intervention
 Drag to the Bottom
 Dragonclaw Strike
 Dragonrage
 Dragonshift
-Dragonstorm
-Dramatic Reversal
 Dread Fugue
 Dreadful as the Storm
 Dreadwaters
@@ -324,7 +285,6 @@ Duneblast
 Dusk // Dawn
 Early Harvest
 Earth's Mightiest Heroes
-Earthbending Lesson
 Earthen Arms
 Echocasting Symposium
 Ecological Appreciation
@@ -335,7 +295,6 @@ Elemental Teachings
 Elemental Uprising
 Eliminate the Competition
 Ember Gale
-Emerge Unscathed
 Emergency Powers
 Emergent Ultimatum
 Emeria's Call // Emeria, Shattered Skyclave
@@ -352,7 +311,6 @@ Enshrined Memories
 Enter the Avatar State
 Enter the Enigma
 Enter the Infinite
-Enter the Unknown
 Epic Experiment
 Epiphany at the Drownyard
 Erratic Mutation
@@ -360,16 +318,12 @@ Escape to the Wilds
 Esper Origins // Summon: Esper Maduin
 Essence Harvest
 Eternal Dominion
-Eternal Isolation
 Ethereal Ambush
 Ethereal Haze
-Evacuation
 Even the Score
-Excommunicate
 Executioner's Swing
 Exhume
 Expand the Sphere
-Expansion // Explosion
 Expel the Interlopers
 Expel the Unworthy
 Explosive Revelation
@@ -391,12 +345,10 @@ Fateful Handoff
 Fateful Showdown
 Fathom Trawl
 Feast of Flesh
-Feedback Bolt
 Fell the Profane // Fell Mire
 Feral Encounter
 Fertilid's Favor
 Festergloom
-Festive Funeral
 Field Trip
 Fierce Invocation
 Fierce Retribution
@@ -417,7 +369,6 @@ Flames of the Raze-Boar
 Flare of Fortitude
 Flesh // Blood
 Flood of Tears
-Floodwaters
 Flotsam // Jetsam
 Flower // Flourish
 Flowstone Slide
@@ -426,7 +377,6 @@ Focus Fire
 Foggy Swamp Visions
 Follow the Lumarets
 Foray of Orcs
-Forced Landing
 Forfend
 Forge Armor
 Forging the Anchor
@@ -442,12 +392,9 @@ Fraying Omnipotence
 Friendly Fire
 Friendly Rivalry
 From Father to Son
-Frontline Rush
 Fulgent Distraction
 Full Steam Ahead
 Full Throttle
-Furious Resistance
-Fury of the Horde
 Fuss // Bother
 Gaea's Will
 Galuf's Final Act
@@ -475,11 +422,8 @@ Glistening Dawn
 Glorious End
 Go Nuts!
 Goblin Gathering
-Gods Willing
 Graceful Reprieve
 Graceful Takedown
-Granulate
-Grasp of Phantoms
 Grasping Current
 Grave Strength
 Great Train Heist
@@ -489,32 +433,24 @@ Grim Contest
 Grim Reminder
 Grim Return
 Grind // Dust
-Griptide
-Ground Assault
-Ground Rift
 Gruesome Encore
 Gruesome Menagerie
 Gruesome Slaughter
-Guttural Response
 HULK SMASH!
 Hagra Mauling // Hagra Broodpit
 Hail Storm
 Hail of Arrows
 Hallow
 Hallowed Burial
-Hard-Hitting Question
 Harm's Way
 Harmless Assault
 Harmless Offering
 Harmonized Crescendo
 Harness Infinity
 Harness by Force
-Harrow
-Harsh Sustenance
 Haunting Echoes
 Haunting Voyage
 Hazardous Conditions
-Haze of Pollen
 Hazoret's Undying Fury
 Head Games
 Heal the Scars
@@ -527,10 +463,8 @@ Hex Magic
 Hide // Seek
 Hide in Plain Sight
 Hide on the Ceiling
-Hideous Visage
 Hit // Run
 Hobbit's Sting
-Hold the Line
 Honorable Passage
 Hostile Negotiations
 Hour of Devastation
@@ -546,7 +480,6 @@ Hunters' Feast
 Hunting Wilds
 Hurkyl's Final Meditation
 Hustle // Bustle
-Hydroform
 Ice Magic
 Identity Crisis
 Ignite Disorder
@@ -562,33 +495,26 @@ Incite Hysteria
 Increasing Confusion
 Incriminate
 Incubation // Incongruity
-Index
 Induce Despair
 Inevitable Betrayal
 Infinite Obliteration
 Inflame
 Infuse with the Elements
-Inner Calm, Outer Strength
 Inner Fire
 Inquisitor's Snare
 Inscription of Abundance
 Inscription of Insight
 Inscription of Ruin
 Insult // Injury
-Integrity // Intervention
 Intervention Pact
-Into the Core
 Into the Fire
 Into the Fray
 Into the Night
-Into the North
-Inundate
 Invade the City
 Invert // Invent
 Invert Polarity
 Invincible Hymn
 Invoke Calamity
-Ire of Kaminari
 Irencrag Feat
 Jace's Ruse
 Jarad's Orders
@@ -609,7 +535,6 @@ Kindle the Carnage
 Kiora's Dismissal
 Kitsune's Technique
 Kjeldoran War Cry
-Klothys's Design
 Knowledge Exploitation
 Kor Dirge
 Kruphix's Insight
@@ -626,7 +551,6 @@ Lethargy Trap
 Lich-Knights' Conquest
 Life's Finale
 Lifecraft Awakening
-Light Up the Stage
 Lightning Storm
 Liliana's Influence
 Lively Dirge
@@ -635,7 +559,6 @@ Longstalk Brawl
 Lost Hours
 Lost Legacy
 Lost in Space
-Lost to Legend
 Louisoix's Sacrifice
 Lucid Dreams
 Luminesce
@@ -643,7 +566,6 @@ Lyev Decree
 Macabre Mockery
 Magnetic Theft
 Make Your Own Luck
-Make a Stand
 Make a Wish
 Makindi Stampede // Makindi Mesas
 Malakir Rebirth // Malakir Mire
@@ -653,29 +575,23 @@ March from the Tomb
 March of Swirling Mist
 Mark for Death
 Marsh Casualties
-Marshaling Cry
 Martial Coup
 Mass Manipulation
 Mass Polymorph
-Massive Raid
 Master Warcraft
-Master's Rebuke
 Mathemagics
 Meeting of the Five
-Meltdown
 Memoricide
 Memories Returning
 Memory Plunder
 Mercurial Transformation
 Mercy Killing
-Metal Fatigue
 Meteor Swarm
 Michelangelo's Technique
 Mimeofacture
 Mind Bend
 Mind Funeral
 Mind Grind
-Mind Shatter
 Mind into Matter
 Mindblaze
 Mindbreak Trap
@@ -691,7 +607,6 @@ Molten Collapse
 Molten Note
 Molten Psyche
 Moment of Reckoning
-Moment of Truth
 Monastery Raid
 Monomania
 Monstrous Emergence
@@ -712,13 +627,11 @@ Mutant Chain Reaction
 Mutant's Prey
 Mutinous Massacre
 Mystic Reflection
-Mystic Repeal
 Mythos of Brokkos
 Mythos of Snapdax
 Mythos of Vadrok
 Nahiri's Sacrifice
 Natural Affinity
-Natural Obsolescence
 Nature's Panoply
 Nature's Way
 Necromentia
@@ -731,7 +644,6 @@ Nightcreep
 Nightmare Incursion
 Nightmare Void
 Nightmare's Thirst
-Nightmarish End
 Nissa's Encouragement
 Nissa's Judgment
 Nissa's Pilgrimage
@@ -744,29 +656,21 @@ Oketra's Last Mercy
 Oko's Hospitality
 Ondu Inversion // Ondu Skyruins
 Ondu Rising
-One with Nothing
 One with the Machine
 Onward // Victory
 Open the Vaults
 Open the Way
 Orcish Medicine
-Outflank
-Outnumber
 Outrageous Robbery
 Over the Top
 Overblaze
-Overcome
 Overpowering Attack
-Overrun
 Ovinize
 Pain 101
 Pain's Reward
 Parallectric Feedback
-Part the Veil
-Past in Flames
 Patriarch's Bidding
 Pay No Heed
-Peak Eruption
 Peel from Reality
 Peer Past the Veil
 Peer into the Abyss
@@ -787,7 +691,6 @@ Pollen Lullaby
 Polliwallop
 Polymorphist's Jest
 Polymorphous Rush
-Ponder
 Portent of Calamity
 Postmortem Lunge
 Power of Persuasion
@@ -799,41 +702,34 @@ Praetor's Grasp
 Predator's Rapport
 Predatory Focus
 Prepare // Fight
-Preposterous Proportions
 Press into Service
 Presumed Dead
 Price of Betrayal
 Primal Surge
 Primeval Light
 Profit // Loss
-Protect // Serve
 Providence
 Psychic Drain
 Psychic Spear
 Psychic Spiral
 Pull from Eternity
-Pull from Tomorrow
 Pulse of the Dross
 Punishing Punch
 Pure // Simple
 Pure Intentions
-Pursue Glory
 Pyrrhic Revival
 Pyrrhic Strike
 Quag Feast
 Quicksilver Geyser
-Rabid Bite
 Radiant Flames
 Rags // Riches
 Raise the Past
 Rakdos's Return
 Rally the Ancestors
-Rally the Forces
 Random Encounter
 Ravenous Trap
 Ravnica at War
 Razia's Purification
-Razor Barrier
 Razorgrass Ambush // Razorgrass Field
 Ready // Willing
 Reality Heist
@@ -842,10 +738,8 @@ Reanimate
 Reap Intellect
 Reap the Past
 Reason // Believe
-Rebuild
 Rebuild the City
 Rebuking Ceremony
-Reclaim
 Reconstruct History
 Recurring Insight
 Red Sun's Twilight
@@ -854,13 +748,10 @@ Redeem the Lost
 Redirect
 Redirect Lightning
 Reduce // Rubble
-Reduce to Dreams
 Reenact the Crime
 Reforge the Soul
 Refraction Trap
 Refuse // Cooperate
-Regenerate
-Reknit
 Relic's Roar
 Relive the Past
 Renounce the Guilds
@@ -868,7 +759,6 @@ Repair and Recharge
 Repay in Kind
 Repeated Reverberation
 Repel the Abominable
-Repudiate // Replicate
 Repulsive Mutation
 Rescue from the Underworld
 Research // Development
@@ -879,7 +769,6 @@ Restore Balance
 Restore the Peace
 Retaliate
 Retether
-Retract
 Return the Favor
 Return to Action
 Return to the Ranks
@@ -893,7 +782,6 @@ Revival // Revenge
 Revive the Fallen
 Reweave
 Ricochet Trap
-Righteousness
 Rise // Fall
 Rise and Shine
 Rise from the Wreck
@@ -913,7 +801,6 @@ Roar of Reclamation
 Roar of the Crowd
 Rob the Archives
 Rockalanche
-Rocky Rebuke
 Roil's Retribution
 Role Reversal
 Rolling Thunder
@@ -921,14 +808,12 @@ Rona's Vortex
 Rookie Mistake
 Rough // Tumble
 Rouse the Mob
-Rumbling Rockslide
 Run Away Together
 Run Behind
 Run Out of Town
 Run Over
 Runeflare Trap
 Runic Repetition
-Rush of Blood
 Rush of Dread
 Rush of Inspiration // Crackling Falls
 Sadistic Sacrament
@@ -946,10 +831,8 @@ Scapeshift
 Scarab Feast
 Scheming Symmetry
 Scrambleverse
-Scrapyard Salvo
 Scrounge
 Sea Gate Restoration // Sea Gate, Reborn
-Sea God's Scorn
 Search Warrant
 Season of Gathering
 Season of the Bold
@@ -958,7 +841,6 @@ Secret Salvage
 Secret of Bloodbending
 See Double
 Seeker's Folly
-Seismic Strike
 Seize the Storm
 Sejiri Shelter // Sejiri Glacier
 Selective Memory
@@ -976,7 +858,6 @@ Shard Convergence
 Shatter the Source
 Shattered Perception
 Shatterskull Smashing // Shatterskull, the Hammer Pass
-Shelter
 Shielded Passage
 Shields of Velis Vel
 Shifting Borders
@@ -1009,7 +890,6 @@ Slaughter the Strong
 Smell Fear
 Smuggler's Surprise
 Solar Blaze
-Solar Tide
 Solidarity of Heroes
 Solstice Revelations
 Song-Mad Treachery // Song-Mad Ruins
@@ -1034,10 +914,6 @@ Sphinx's Decree
 Sphinx's Revelation
 Spikefield Hazard // Spikefield Cave
 Spinning Wheel Kick
-Spiraling Embers
-Spire Barrage
-Spitting Earth
-Splatter Technique
 Splendid Agony
 Split the Party
 Spoils of the Vault
@@ -1051,21 +927,17 @@ Start // Finish
 Startled Awake // Persistent Nightmare
 Startling Development
 Status // Statue
-Stave Off
 Steam Augury
 Step Between Worlds
-Step Through
 Stew the Coneys
 Stolen Goods
 Stolen Uniform
-Stonefury
 Storm the Festival
 Storm the Seedcore
 Strange Inversion
 Strategic Betrayal
 Stream of Life
 Strength in Numbers
-Strength of Cedars
 Strength of Solidarity
 Strength of Will
 Strength of the Tajuru
@@ -1094,30 +966,22 @@ Surrounded by Orcs
 Swallowed by Leviathan
 Swat Away
 Sway of the Stars
-Swift Justice
-Swirling Torrent
 Switcheroo
 Sword-Point Diplomacy
 Sylvan Awakening
 Synchronized Charge
-Tail Slash
 Talara's Bane
 Talent of the Telepath
 Tandem Takedown
 Tasha's Hideous Laughter
-Tasigur's Cruelty
 Tawnos's Tinkering
 Tears of Rage
 Tectonic Hazard
 Telemin Performance
-Telling Time
 Temporal Cleansing
-Temporal Eddy
 Temporal Intervention
 Tempted by the Oriq
 Tenacity
-Tenderize
-Tendrils of Corruption
 Tergrid's Shadow
 Terminal Velocity
 Terminus
@@ -1134,7 +998,6 @@ Thieves' Auction
 Thought Distortion
 Thought Hemorrhage
 Thoughts of Ruin
-Thoughtweft Gambit
 Thrash // Threat
 Threats Undetected
 Thrive
@@ -1145,17 +1008,12 @@ Thunder Salvo
 Thunderous Debut
 Thwart the Enemy
 Tifa's Limit Break
-Time Ebb
 Time Reversal
-Time Stop
-Titanic Ultimatum
 Together as One
 Toil // Trouble
 Too Evil to Stay Dead
-Tortoise Formation
 Tourach's Canticle
 Tower Above
-Tower Defense
 Trade the Helm
 Tragic Arrogance
 Trait Doctoring
@@ -1163,7 +1021,6 @@ Traitor's Clutch
 Trapfinder's Trick
 Traumatize
 Treacherous Urge
-Treason of Isengard
 Trial // Error
 Trial of Agony
 Trickbind
@@ -1202,8 +1059,6 @@ Unmoored Ego
 Unnerving Grasp
 Unravel the Aether
 Unstable Experiment
-Upheaval
-Uproot
 Urgent Necropsy
 Urza's Ruinous Blast
 Valakut Awakening // Valakut Stoneforge
@@ -1219,7 +1074,6 @@ Viewpoint Synchronization
 Vigean Intuition
 Villainous Wealth
 Vincent's Limit Break
-Violent Ultimatum
 Virtue of Courage // Embereth Blaze
 Virtue of Knowledge // Vantress Visions
 Virtue of Loyalty // Ardenvale Fealty
@@ -1229,15 +1083,12 @@ Vision Quest
 Vivien's Invocation
 Void
 Volatile Claws
-Volcanic Rush
 Volcanic Salvo
 Wail of the Forgotten
 Wake to Slaughter
 Wanderwine Farewell
 War Report
-Wargate
 Warp World
-Warped Physique
 Warrant // Warden
 Water Wings
 Waterlogged Teachings // Inundated Archive
@@ -1261,10 +1112,8 @@ Wild Ricochet
 Wild Shape
 Wild Swing
 Wildcall
-Windborne Charge
 Winding Way
 Winds of Qal Sisma
-Wing Puncture
 Wing Shards
 Wings of Velis Vel
 Winnowing
@@ -1274,13 +1123,11 @@ Witch's Vengeance
 Withering Curse
 Witness the End
 Wojek Siren
-World at War
 Worldfire
 Worldpurge
 Worlds Within Worlds
 Worst Fears
 Wrap in Flames
-Wrap in Vigor
 Write into Being
 Yawgmoth's Will
 Zealous Persecution

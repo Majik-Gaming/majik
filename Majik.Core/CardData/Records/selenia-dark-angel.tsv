@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selenia, Dark Angel	hash	ea466ed7401658a3	
+Selenia, Dark Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Legendary Creature — Phyrexian Angel 3/3
+Selenia, Dark Angel	1	family:combat-keyword(flying)	Flying
+Selenia, Dark Angel	2	family:simple-activation(return-self;Pay 2 life: Return Selenia to its owner's hand.)	Pay 2 life: Return Selenia to its owner's hand.

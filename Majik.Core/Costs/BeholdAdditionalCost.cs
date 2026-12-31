@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -7,7 +8,7 @@ using Majik.Core.Primitives;
 namespace Majik.Core.Costs;
 
 /// <summary>CR 701.4 — the shared cast and resolution payment for beholding one object.</summary>
-public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource, IAdditionalCost, ICost, IChooseCardsCost
+public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource, IAdditionalCost, ICost, IChooseCardsCost, IRecordsPaidObjects
 {
     private BeholdResult? _nomination;
 
@@ -20,6 +21,9 @@ public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource
     public IReadOnlyList<ICard>? ChosenCards { get; private set; }
     public ICard? Beheld { get; private set; }
     public BeholdResult? Result { get; private set; }
+    ObjectCostAction IRecordsPaidObjects.PaidAction => ObjectCostAction.Behold;
+    ImmutableArray<PaidObject> IRecordsPaidObjects.PaidObjects => _paidObjects;
+    private ImmutableArray<PaidObject> _paidObjects;
 
     // CR 701.4a, 400.7: an ability's source can be a new card in its owner's hand.
     internal bool IsResolutionOffer { get; init; }
@@ -47,13 +51,15 @@ public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource
     {
         Beheld = null;
         Result = null;
+        _paidObjects = [];
         if (caster is null) return false;
         // A caller without a chooser can pay when there is exactly one possibility.
         if (ChosenCards is null && EligibleCards(caster) is [var only]) ChooseCards([only]);
-        if (ChosenCards is not [Card card] || _nomination is not { } selected
-            || !Behold.Commit(caster, card, selected, CastSpell))
-            return false;
+        if (ChosenCards is not [Card card] || _nomination is not { } selected) return false;
+        var paid = CastSpell is not null ? new PaidObject(selected.Object, PaidObjectView.Of(card)) : null;
+        if (!Behold.Commit(caster, card, selected, CastSpell)) return false;
 
+        if (paid is not null) _paidObjects = [paid];
         Beheld = card;
         Result = selected;
         return true;

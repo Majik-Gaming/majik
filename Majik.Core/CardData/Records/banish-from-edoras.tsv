@@ -1,0 +1,5 @@
+card	line	proved by	text
+Banish from Edoras	hash	6e9903b9e47fe642	
+Banish from Edoras	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Banish from Edoras	1	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:own-spell-cost(This spell costs {2} less to cast if it targets a tapped creature.)	This spell costs {2} less to cast if it targets a tapped creature.
+Banish from Edoras	2	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:targeted-removal-spell(exile;target creature)	Exile target creature.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Price of Fame	hash	77448c4e3651e0da	
+Price of Fame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Price of Fame	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a legendary creature.)	This spell costs {2} less to cast if it targets a legendary creature.
+Price of Fame	2	family:destroy-target(creature)	Destroy target creature.
+Price of Fame	3	family:surveil(you;2)	Surveil 2.

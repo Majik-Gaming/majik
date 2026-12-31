@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flood of Recollection	hash	516577197cf3b0d3	
+Flood of Recollection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Sorcery
+Flood of Recollection	1	family:ordered-steps-spell(return target instant or sorcery card from your graveyard to your hand. Exile Flood of Recollection)	Return target instant or sorcery card from your graveyard to your hand. Exile Flood of Recollection.

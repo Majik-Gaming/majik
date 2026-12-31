@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MaestrosInitiate", "name": "Maestros Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{4}{U/R}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 2},
+        {"$type": "Discard", "count": 1}
+      ]},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

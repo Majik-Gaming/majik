@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FlamekinBladewhirl", "name": "Flamekin Bladewhirl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "RevealCastCard", "subtype": "Elemental"},
+      {"$type": "Mana", "cost": "{3}"}
+    ]}]}]
+  }]}
+}

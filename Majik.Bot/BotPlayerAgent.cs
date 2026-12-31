@@ -175,8 +175,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var asked = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
-            return TargetChoice.First(ClientBotPolicies.TargetChoiceList.Client, ctx, ctx.Self, asked, ref _aim)
-                ?? _strategy.PickTargets(ctx, _self, asked);
+            return TargetPriceChoice.Within(asked, TargetChoice.First(ClientBotPolicies.TargetChoiceList.Client, ctx, ctx.Self, asked, ref _aim)
+                ?? _strategy.PickTargets(ctx, _self, asked));
         }, ct);
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)

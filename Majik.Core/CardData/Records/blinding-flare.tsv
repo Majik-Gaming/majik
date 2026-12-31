@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blinding Flare	hash	d6e2e253b82f4d48	
+Blinding Flare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Blinding Flare	1	TargetSpellPriceInAGameTests.BlindingFlarePaysForEveryTargetAfterTheFirst, family:own-spell-cost(Strive — This spell costs {R} more to cast for each target beyond the first.)	Strive — This spell costs {R} more to cast for each target beyond the first.
+Blinding Flare	2	TargetSpellPriceInAGameTests.BlindingFlarePaysForEveryTargetAfterTheFirst, family:combat-restriction-this-turn(spell;Any number of target creatures can't block this turn.)	Any number of target creatures can't block this turn.

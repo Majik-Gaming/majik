@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "BlackWidowDaringOperative", "name": "Black Widow, Daring Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Black Widow"},
+        "effect": {"$type": "Mill", "who": "You", "count": 3}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Black Widow"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }}}
+        }
+      }
+    ]
+  }]}
+}

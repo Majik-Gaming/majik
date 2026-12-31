@@ -39,7 +39,7 @@ internal sealed class DetermineTotalCost : ICastStage
     }
 
     internal static TotalCost Cheapest(CastProposal proposal, CastDryContext context) =>
-        TargetPricedCost.Cheapest(proposal.Card, proposal.Definition, context.Game,
+        TargetPricedCost.Cheapest(proposal, context,
             () => TotalOf(proposal, context.Game, context.Face));
 
     public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct) =>
@@ -47,7 +47,7 @@ internal sealed class DetermineTotalCost : ICastStage
 
     /// <param name="face">The face to price when the card does not read as it
     /// (a dry run of a back face); null: the card as it reads.</param>
-    private static TotalCost TotalOf(CastProposal proposal, GameContext game, SpellFace? face)
+    internal static TotalCost TotalOf(CastProposal proposal, GameContext game, SpellFace? face)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
         // CR 609.4b — a cast from exile under a grant that lets mana be spent

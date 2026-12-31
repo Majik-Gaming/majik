@@ -75,6 +75,9 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             ActivatedFrom: ZoneType.Graveyard, Effect: EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource },
         }];
 
+    private static bool GeneratedGraveyardExile(CardEntity row, PrintedLine line) =>
+        GeneratedCardInventory.Contains(row.Name) && ZoneAbilityFamily.GraveyardExileFrame(line.RecordText) is not null;
+
     internal static bool PlaysGraveyardReturnTapCost(CardEntity row) => PrintedLines.Of(row).Any(line =>
         GeneratedGraveyardReturn(row, line) && Reading.Of(Reminder.Replace(line.Text, "").Trim()) is { } ability
         && TapPermanentsCostFamily.Read(new Phrase(ability.Cost), resolving: false) is not null);
@@ -83,7 +86,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
     {
-        if (GeneratedGraveyardReturn(row, line) || ChannelSearch(row, line)) return true;
+        if (GeneratedGraveyardReturn(row, line) || GeneratedGraveyardExile(row, line) || ChannelSearch(row, line)) return true;
         var combat = FamilyRegistry.LineFamily("combat-keyword");
         var tapped = FamilyRegistry.LineFamily("enters-tapped");
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))
@@ -148,6 +151,32 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             await Play(row, line.Ability, $"{name}: {line.Text}");
         if (PrintedLines.Of(row).Any(line => ChannelSearch(row, line)))
             await GeneratedDefinitions.ZonePermissionsAndSearchesInAGameTests.PlayChannelSearch(name, seats: 2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheGraveyardExileGameRejectsAnAbsentDrawOrTheWrongDrawer(bool removeDraw)
+    {
+        const string name = "Cobbled Lancer";
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = PrintedLines.Of(row).Single(line => GeneratedGraveyardExile(row, line));
+        await PlayLineAtSeats(row, line, 2);
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            EffectDef change = removeDraw
+                ? new EffectDef.Draw(new QuantityDef.Fixed(0))
+                : new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), new QuantityDef.Fixed(1));
+            var abilities = Seq.Of(face.Abilities.Select(ability =>
+                ability is ActivatedAbilityDef { ActivatedFrom: ZoneType.Graveyard } activation
+                    ? activation with { Effect = change, SourceParagraph = new FaceParagraph(line.Number, line.Text) }
+                    : ability).ToArray());
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, abilities, face.Spell)),
+                definition.DefinitionKey);
+        });
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => PlayLineAtSeats(row, line, 2));
     }
 
     internal static async Task PlayLineAtSeats(CardEntity row, PrintedLine line, int seats)

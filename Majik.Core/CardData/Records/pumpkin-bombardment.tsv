@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pumpkin Bombardment	hash	d67821ed0d9d1f2a	
+Pumpkin Bombardment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R} Sorcery
+Pumpkin Bombardment	1	family:printed-sacrifice-cost(discard a card or pay {2})	As an additional cost to cast this spell, discard a card or pay {2}.
+Pumpkin Bombardment	2	family:targeted-damage(spell;3;creature)	Pumpkin Bombardment deals 3 damage to target creature.
