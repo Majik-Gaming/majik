@@ -256,12 +256,46 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── spells and nonland permanents ───────────────────────────────────
 
-    private static bool HasDepartureTrigger(FaceDef? face, ZoneType destination) =>
-        face?.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+    private static bool HasDepartureTrigger(FaceDef? face, ZoneType destination, bool diedAtEndStep = false) =>
+        face is not null && face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
             frame is { When: TriggerDef.ControlState or TriggerDef.EachPlayerStep { Step: StepStateType.End },
                 Effect: EffectDef.SacrificeSource } && destination == ZoneType.Graveyard
             || frame is { When: TriggerDef.EachPlayerStep { Step: StepStateType.End },
-                Effect: EffectDef.ReturnSelfToOwnersHand } && destination == ZoneType.Hand) == true;
+                Effect: EffectDef.ReturnSelfToOwnersHand } && destination == ZoneType.Hand
+            // CR 513.2, 701.8a: a source can belong to the group its own end-step trigger destroys.
+            || diedAtEndStep && destination == ZoneType.Graveyard && frame is
+            {
+                When: TriggerDef.EachPlayerStep { Step: StepStateType.End }, If: null,
+                Effect: EffectDef.Destroy
+                {
+                    OnlyWithManaValue: null,
+                    Who: Affected.Each { ManaValue: null, Filter: ZoneSelector
+                    {
+                        Zone: ZoneType.Battlefield, Filter: ObjectFilter.HasCardSubtype { Subtype: var subtype }
+                    } }
+                }
+            } && face.Printed.Subtypes.Contains(subtype));
+
+    [Theory]
+    [InlineData(CardSubtype.Wizard, true, true)]
+    [InlineData(null, true, false)]
+    [InlineData(CardSubtype.Goblin, true, false)]
+    [InlineData(CardSubtype.Wizard, false, false)]
+    public void DestructionAtEndStepNeedsATriggerThatDestroysTheSourcesGroup(
+        CardSubtype? destroyed, bool diedAtEndStep, bool expected)
+    {
+        var printed = new PrintedFace("Fixture", "{1}{U}", Seq.Of(CardType.Creature), Seq.Of(CardSubtype.Wizard),
+            Power: 2, Toughness: 2);
+        Seq<AbilityDef> abilities = default;
+        if (destroyed is { } subtype)
+        {
+            var targets = new ZoneSelector(ZoneType.Battlefield, new ObjectFilter.HasCardSubtype(subtype));
+            var effect = new EffectDef.Destroy(new Affected.Each(targets));
+            abilities = Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EachPlayerStep(StepStateType.End), effect));
+        }
+
+        HasDepartureTrigger(new FaceDef(printed, abilities), ZoneType.Graveyard, diedAtEndStep).Should().Be(expected);
+    }
 
     private static async Task CastForExactlyItsCost(Printed printed)
     {
@@ -309,11 +343,15 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? asEntered = null;
         CastBoard boardOnEntry = default;
         var returnedAtOwnEndStep = false;
+        var diedAtEndStep = false;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (!ReferenceEquals(move.Card, card)) return;
-            if (move is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Hand }
-                && t.AliceTurn && t.Facade.CurrentPhase == StepStateType.End) returnedAtOwnEndStep = true;
+            if (move.FromZone == ZoneType.Battlefield && t.Facade.CurrentPhase == StepStateType.End)
+            {
+                if (move.ToZone == ZoneType.Hand && t.AliceTurn) returnedAtOwnEndStep = true;
+                if (move.ToZone == ZoneType.Graveyard) diedAtEndStep = true;
+            }
             if (move.ToZone != ZoneType.Battlefield) return;
             asEntered = Snapshot(t, card);
             boardOnEntry = Board(t);
@@ -358,7 +396,7 @@ public sealed partial class CharacteristicsInAGameTests
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
-        else if (printed.IsPermanent && HasDepartureTrigger(face, card.Zone))
+        else if (printed.IsPermanent && HasDepartureTrigger(face, card.Zone, diedAtEndStep))
         {
             // The line is checked when the permanent enters, before its own state or end-step trigger removes it.
             asEntered.Should().NotBeNull($"{printed.Name} entered before its own trigger resolved");
@@ -757,7 +795,7 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
-            && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
+            && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is
                     { Recipient: "target attacking creature" or "target attacking or blocking creature" }
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
@@ -912,6 +950,10 @@ public sealed partial class CharacteristicsInAGameTests
         string[] own = ownGraveyardTarget || card is not null
             && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
+        if (own.Length > 0 && NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<CostModifierDef>().Any(price => price is
+            { Operation: CostOperation.Reduce, Targets.Predicate.Filter: ZoneSelector { Zone: ZoneType.Graveyard } }) == true)
+            own = ["Hill Giant"];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }
             : text.Contains("the total mana value of other creatures you control", StringComparison.Ordinal)

@@ -124,39 +124,52 @@ public static class SacrificeCostPrompt
             CostWithSource.Bind(option, spell);
             option.ChooseOption(null);
         }
-        for (int i = 0; i < choices.Length; i++)
+        for (var i = 0; i < choices.Length; i++)
         {
-            var option = choices[i];
-            var payable = PayableOptions(choices, i, actor, spell, canAffordTotal).ToList();
+            var next = i + 1;
+            await Ask(choices[i], () => next == choices.Length ? canAffordTotal()
+                : PayableOptions(choices, next, actor, spell, canAffordTotal).Any()).ConfigureAwait(false);
+        }
+
+        async Task Ask(IChooseCostOption option, Func<bool> canAffordRemaining)
+        {
+            var payable = PayableOptionsFor(option, actor, spell, canAffordRemaining).ToList();
             if (payable.Count == 0)
                 throw new InvalidOperationException($"Cannot cast {spell?.Name}: no payable cost option (CR 601.2b).");
-            if (payable.Count == 1)
+            var selected = payable[0];
+            if (payable.Count > 1)
             {
-                option.ChooseOption(payable[0].Index);
-                continue;
+                var chosen = await AgentDecisions.Of(agent).Ask(DeclarativeChoice.Of(actor, ctx, new ChoiceRequest(
+                    Kind: ChoiceKind.PickN,
+                    Description: $"Choose how to pay: {string.Join(" or ", payable.Select(o => o.Label))}",
+                    Min: 1,
+                    Max: 1,
+                    Candidates: payable.Cast<object>().ToList(),
+                    Intent: BotIntent.CostOption,
+                    Optional: false)
+                {
+                    Chooser = actor,
+                    Cancellable = true,
+                    CastPrice = option is OneOfAdditionalCost branch ? new(branch, spell, ctx) : null,
+                }), ct).ConfigureAwait(false);
+                selected = (CostOption)chosen[0];
             }
-            var chosen = await AgentDecisions.Of(agent).Ask(DeclarativeChoice.Of(actor, ctx, new ChoiceRequest(
-                Kind: ChoiceKind.PickN,
-                Description: $"Choose how to pay: {string.Join(" or ", payable.Select(o => o.Label))}",
-                Min: 1,
-                Max: 1,
-                Candidates: payable.Cast<object>().ToList(),
-                Intent: BotIntent.CostOption,
-                Optional: false)
-            {
-                Chooser = actor,
-                Cancellable = true,
-            }), ct).ConfigureAwait(false);
-            option.ChooseOption(((CostOption)chosen[0]).Index);
+            option.ChooseOption(selected.Index);
+            if (option is OneOfAdditionalCost { ChosenBranch: IChooseCostOption inner })
+                await Ask(inner, canAffordRemaining).ConfigureAwait(false);
         }
     }
 
-    // CR 601.2b, 601.2f — only price a complete set of choices. Leaving a choice
-    // unset could let it default to mana that never joined the locked total.
+    // CR 601.2b,f: price a complete set of choices, including how a nested price such as forage is paid.
     internal static IEnumerable<CostOption> PayableOptions(IReadOnlyList<IChooseCostOption> choices,
-        int index, Player actor, ICard? spell, Func<bool> canAffordTotal)
+        int index, Player actor, ICard? spell, Func<bool> canAffordTotal) =>
+        PayableOptionsFor(choices[index], actor, spell, () => index + 1 == choices.Count ? canAffordTotal()
+            : PayableOptions(choices, index + 1, actor, spell, canAffordTotal).Any());
+
+    private static IEnumerable<CostOption> PayableOptionsFor(IChooseCostOption option, Player actor, ICard? spell,
+        Func<bool> canAffordRemaining)
     {
-        var option = choices[index];
+        var previous = option.ChosenOption;
         foreach (var candidate in option.CostOptions)
         {
             if (!option.CanPayOption(actor, spell, candidate.Index)) continue;
@@ -164,14 +177,13 @@ public static class SacrificeCostPrompt
             bool payable;
             try
             {
-                payable = index + 1 == choices.Count ? canAffordTotal()
-                    : PayableOptions(choices, index + 1, actor, spell, canAffordTotal).Any();
+                payable = option is OneOfAdditionalCost { ChosenBranch: IChooseCostOption inner }
+                    ? PayableOptionsFor(inner, actor, spell, canAffordRemaining).Any() : canAffordRemaining();
             }
-            finally { option.ChooseOption(null); }
+            finally { option.ChooseOption(previous); }
             if (payable) yield return candidate;
         }
     }
-
 
     /// <summary>
     /// Ask <paramref name="actor"/> which card <paramref name="discard"/>

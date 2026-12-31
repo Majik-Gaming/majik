@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "FloodOfRecollection", "name": "Flood of Recollection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+        {
+          "effect": {"$type": "ExileThisSpell", "printedReference": "Flood of Recollection"},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target instant or sorcery card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

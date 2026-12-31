@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GrowExtraArms", "name": "Grow Extra Arms",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "targets": {"predicate": {
+        "description": "target Spider",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Spider"}}
+      }}
+    }],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

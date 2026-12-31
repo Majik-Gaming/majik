@@ -6,9 +6,7 @@ namespace Majik.Core.Players.Agents;
 /// <summary>
 /// CR 601.2b — how a bot answers "which option of this 'or' cost do you pay?"
 /// (<see cref="BotIntent.CostOption"/>, <see cref="IChooseCostOption"/>). It
-/// keeps the order the costs used before the option was asked: the first
-/// option offered that is not mana (a card or a permanent the bot can spare
-/// rather than mana it may need), else the first option.
+/// compares the resources spent by each branch of a printed cast payment.
 /// </summary>
 public static class CostOptionPolicy
 {
@@ -22,7 +20,10 @@ public static class CostOptionPolicy
             answer = Array.Empty<object>();
             return false;
         }
-        answer = new object[] { options.FirstOrDefault(o => !o.IsMana) ?? options[0] };
+        var chosen = request.CastPrice is { } price
+            ? BotPolicies.PriceBranchValue.Choose(price, options)
+            : options.FirstOrDefault(o => !o.IsMana) ?? options[0];
+        answer = [chosen];
         return true;
     }
 }

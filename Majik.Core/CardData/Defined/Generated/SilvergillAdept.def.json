@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilvergillAdept", "name": "Silvergill Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+        {"$type": "RevealCastCard", "subtype": "Merfolk"},
+        {"$type": "Mana", "cost": "{3}"}
+      ]}]},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 /// - No modes, no X. Single 1..1 "target creature or planeswalker"
 ///   <see cref="TargetRequest"/> (Intent: <see cref="BotIntent.Removal"/>),
 ///   gathering all battlefield creatures / planeswalkers (mirrors
-///   <see cref="BitterTriumphFactory"/>).
+///   Bitter Triumph).
 /// - Resolution:
 ///     <list type="bullet">
 ///       <item>Damage dealt = the number of creatures the CASTER controls on
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="BitterTriumphFactory"/> — "target creature or planeswalker"
+/// - Bitter Triumph — "target creature or planeswalker"
 ///   single-target request shape with the same live target filter.
 /// - <see cref="EmeriasCallFactory"/> — companion ZNR MDFC front face
 ///   (JSON identity + MdfcState + code-attached resolve body).

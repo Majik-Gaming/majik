@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThunderherdMigration", "name": "Thunderherd Migration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "RevealCastCard", "subtype": "Dinosaur"},
+      {"$type": "Mana", "cost": "{1}"}
+    ]}]}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped"
+    }}
+  }]}
+}

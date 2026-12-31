@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "LuckyThePizzaDog", "name": "Lucky the Pizza Dog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dog"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Cat"},
+            "right": {"$type": "Either",
+              "left": {"$type": "Subtype", "value": "Dog"},
+              "right": {"$type": "Subtype", "value": "Hero"},
+              "usesAnd": false
+            },
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Lucky"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+      }
+    ]
+  }]}
+}

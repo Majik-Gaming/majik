@@ -158,8 +158,9 @@ public static class ActivatedAbilityPolicy
             && (CreatureSacrificeActivationPolicy.Fodder(ability, self) is not { } fodder || !SacrificeSituation.IsDoomed(fodder)))
             return 0;
 
-        // A creature token for a spare graveyard card is worth a card, as in every joined instruction (SequenceWorth).
-        if (GraveyardHateActivationPolicy.MakesACreatureFrom(ability, self, ctx))
+        // A creature token for a spare graveyard card is worth a card, as in every joined instruction (SequenceWorth). So is the
+        // counter another ability makes one from.
+        if (GraveyardHateActivationPolicy.ExileIsThePrice(ability, self, ctx))
             return weights.HandSize + CostDelta(ability, self, weights);
 
         if (LinkedGraveyardExilePolicy.Worth(ability, ctx) is { } linkedExile)

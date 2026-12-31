@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BogslithersEmbrace", "name": "Bogslither's Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "PutCounters",
+        "counter": {"name": "-1/-1"},
+        "count": 1, "recipient": "ControlledCreature", "printedReference": ""
+      },
+      {"$type": "Mana", "cost": "{3}"}
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
