@@ -1,0 +1,4 @@
+card	line	proved by	text
+Split-Tail Miko	hash	4dbd7212624a13d7	
+Split-Tail Miko	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Fox Cleric 1/1
+Split-Tail Miko	1	family:simple-activation(prevent-damage;{W}%2C {T}: Prevent the next 2 damage that would be dealt to any target this turn.)	{W}, {T}: Prevent the next 2 damage that would be dealt to any target this turn.

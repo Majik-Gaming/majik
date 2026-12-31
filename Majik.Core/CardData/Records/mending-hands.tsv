@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mending Hands	hash	d9af5d10761579c4	
+Mending Hands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Mending Hands	1	family:spell-instruction(prevent-damage;prevent the next 4 damage that would be dealt to any target this turn)	Prevent the next 4 damage that would be dealt to any target this turn.

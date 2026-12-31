@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Aftershock", "name": "Aftershock",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 3, "players": "You", "printedSource": "Aftershock"},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }
+  }]}
+}

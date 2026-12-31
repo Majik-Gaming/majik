@@ -47,7 +47,7 @@ internal abstract class FixedKeywordActionEffectGame : TriggeredEffectGame
         Assert.True(_positions.TryGetValue(now, out var after));
         var actions = receipts!.Skip(before!.Count).Take(after!.Count - before.Count)
             .Where(receipt => receipt.Action == expected.Game.Id).ToArray();
-        Assert.Equal(firings, actions.Length);
+        Assert.Equal(firings * expected.Repetitions, actions.Length);
         foreach (var action in actions)
         {
             Assert.Same(you, action.Player);

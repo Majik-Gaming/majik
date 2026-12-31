@@ -131,7 +131,7 @@ public sealed class SpellDamageRecipientsInAGameTests
         game.AddMana(game.Alice, "{1}{R}");
         (await game.CastAsync(game.Alice, skullcrack, game.Alice)).Should().BeTrue();
         await game.ResolveAsync();
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(2));
         var (_, hits) = await CastBlaze(game, 5, game.Bob);
 
         await game.ResolveAsync();
@@ -162,7 +162,7 @@ public sealed class SpellDamageRecipientsInAGameTests
     {
         using var game = new TestGame(carol: new());
         game.Place(game.Alice, "Furnace of Rath");
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(2));
         game.Script(game.Carol).QueueReplacementOrder(order);
         var (card, hits) = await CastBlaze(game, 5, game.Carol);
 

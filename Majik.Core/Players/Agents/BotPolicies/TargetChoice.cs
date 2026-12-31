@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
@@ -38,7 +39,10 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
 
     internal static object? CommittedAim(GameContext game, PriorityAction action, bool activation) =>
         CreatureSacrificeActivationPolicy.AimOf(action, game)
-        ?? (activation ? TargetedDamageActivationPolicy.AimOf(action, game) : null);
+        ?? (activation ? TargetedDamageActivationPolicy.AimOf(action, game) : null)
+        ?? (action is PriorityAction.ActivateAbility
+            { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage } } shield }
+            ? InstructionWorth.OfActivation(shield, game)?.Aim : null);
 
     internal static IEnumerable<Permanent> LostBeforeTargets(GameContext game, IActivatedAbility ability) =>
         CreatureSacrificeActivationPolicy.NoTargetFor(ability, game);

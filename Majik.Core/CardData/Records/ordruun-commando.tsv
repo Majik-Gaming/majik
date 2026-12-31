@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ordruun Commando	hash	b33a2340f4bbafcc	
+Ordruun Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur Soldier 4/1
+Ordruun Commando	1	family:simple-activation(prevent-damage;{W}: Prevent the next 1 damage that would be dealt to this creature this turn.)	{W}: Prevent the next 1 damage that would be dealt to this creature this turn.

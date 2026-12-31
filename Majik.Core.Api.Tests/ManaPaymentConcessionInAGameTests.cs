@@ -48,7 +48,7 @@ public sealed class ManaPaymentConcessionInAGameTests
         };
         if (damage)
         {
-            var shield = new PreventNextNDamageToAnyTargetShield(1, land);
+            var shield = new UnboundFinitePrevention(1, land);
             bus.Register(shield);
             bus.Register(new LambdaReplacement<DamageIntent>((_, _) => true,
                 (intent, _) => intent with { Amount = intent.Amount * 2 }));
@@ -209,7 +209,7 @@ public sealed class ManaPaymentConcessionInAGameTests
         var land = table.In(table.Alice, ZoneType.Battlefield, Caves);
         var lions = table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
         table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
-        if (duringReplacement) facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        if (duringReplacement) facade.Replacements.Register(new UnboundFinitePrevention(1));
         await table.RunAsync(table.InMain(() =>
         {
             if (duringReplacement)
@@ -236,7 +236,7 @@ public sealed class ManaPaymentConcessionInAGameTests
         var land = (Permanent)table.In(table.Bob, ZoneType.Battlefield, Caves);
         var lions = (Card)table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
         facade.Game.Services.Effects.Register(ControlEffects.Gain(land, table.Alice));
-        var shield = new PreventNextNDamageToAnyTargetShield(1);
+        var shield = new UnboundFinitePrevention(1);
         facade.Replacements.Register(shield);
         table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
 
@@ -267,7 +267,7 @@ public sealed class ManaPaymentConcessionInAGameTests
             var position = Table(3, new Seat(Hand: ["Savannah Lions"]), new Seat(Battlefield: [Caves, "Furnace of Rath"]));
             position.Facade.Game.Services.Effects.Register(ControlEffects.Gain(
                 (Permanent)position.In(position.Bob, ZoneType.Battlefield, Caves), position.Alice));
-            position.Facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+            position.Facade.Replacements.Register(new UnboundFinitePrevention(1));
             position.KeepOpeningHands = true;
             return position;
         }
@@ -350,7 +350,7 @@ public sealed class ManaPaymentConcessionInAGameTests
         if (damage)
         {
             game.Place(game.Bob, "Furnace of Rath");
-            bus.Register(new PreventNextNDamageToAnyTargetShield(1));
+            bus.Register(new UnboundFinitePrevention(1));
         }
         bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Blue));
         bus.Register(new ReplaceColoredMana(game.Alice, ManaColor.Red));
@@ -542,7 +542,7 @@ public sealed class ManaPaymentConcessionInAGameTests
         var plains = table.In(table.Alice, ZoneType.Battlefield, "Plains");
         var lions = (Card)table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
         var leak = (Card)table.In(table.Bob, ZoneType.Hand, "Mana Leak");
-        facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        facade.Replacements.Register(new UnboundFinitePrevention(1));
         // City of Brass only makes mana by damaging its controller, so the Leak's {3} asks about it.
         var brass = table.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == Brass).Select(c => c.InstanceId).ToArray();
         table.ManaAnswer = prompt => prompt.PlayerId != table.Alice.Id ? null

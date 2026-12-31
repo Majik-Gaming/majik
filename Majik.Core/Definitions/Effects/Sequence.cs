@@ -16,6 +16,11 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
+            Steps.All(step => step.ActsOnNothing(source, game));
+
+        internal override IEnumerable<EffectDef> InnerEffects => Steps;
+
         internal override bool ExilesGraveyardTarget(int slot) => Steps.Any(step => step.ExilesGraveyardTarget(slot));
 
         // A sequence of its own, not the instructions of a spell: its first change is what a later "it" is.
@@ -190,8 +195,6 @@ public abstract partial record EffectDef
                 return needs;
             }
         }
-
-        internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 
         internal override bool HelpsEachWithCounters(int slot) => Steps.Any(step => step.HelpsEachWithCounters(slot));
 

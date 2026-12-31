@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -17,7 +18,7 @@ internal static partial class ActivationCostGame
     /// <summary>The X a game announces (CR 107.3a).</summary>
     internal const int X = 3;
 
-    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four|five) (?<counter>\+1/\+1|-1/-1|blood|oil|charge|blaze|spore|ki|page|supply|brick|book|story|devotion|corpse) counters? from ")]
+    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four|five) (?<counter>.+?) counters? from ")]
     internal static partial Regex Removing();
 
     [GeneratedRegex(@"^Put (?<n>a|an|two|three|four|five) (?<counter>blood|oil|page|soul|verse) counters? on ")]
@@ -54,27 +55,7 @@ internal static partial class ActivationCostGame
         _ => Typed(game, you, Enum.Parse<CardSubtype>(noun)),
     };
 
-    internal static CounterType CounterOf(string word) => word switch
-    {
-        "+1/+1" => CounterType.PlusOnePlusOne,
-        "-1/-1" => CounterType.MinusOneMinusOne,
-        "blood" => CounterType.Blood,
-        "oil" => CounterType.Oil,
-        "blaze" => CounterType.Blaze,
-        "spore" => CounterType.Spore,
-        "ki" => CounterType.Ki,
-        "page" => CounterType.Page,
-        "soul" => CounterType.Soul,
-        "verse" => CounterType.Verse,
-        "supply" => CounterType.Supply,
-        "brick" => CounterType.Brick,
-        "book" => CounterType.Book,
-        "story" => CounterType.Story,
-        "fuse" => CounterType.Fuse,
-        "devotion" => CounterType.Devotion,
-        "corpse" => CounterType.Corpse,
-        _ => CounterType.Charge,
-    };
+    internal static CounterType CounterOf(string word) => CounterWords.ForDoubling(word)?.Counter ?? new CounterType(word);
 
     private static int Number(string word) => word switch { "a" or "an" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
 

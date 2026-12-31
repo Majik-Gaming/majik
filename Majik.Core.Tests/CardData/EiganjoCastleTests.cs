@@ -1,8 +1,6 @@
 using Majik.Core.CardData;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -10,7 +8,6 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -18,7 +15,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for the JSON-defined Eiganjo Castle card.
+/// Unit tests for Eiganjo Castle.
 ///
 /// Eiganjo Castle (Champions of Kamigawa) — Legendary Land.
 /// Oracle text:
@@ -26,41 +23,13 @@ namespace Majik.Core.Tests.CardData;
 ///    {W}, {T}: Prevent the next 2 damage that would be dealt to target
 ///     legendary creature this turn."
 ///
-/// Structural twin of Minamo, School at Water's Edge — Legendary Land with a
-/// mana ability plus a "{cost}, {T}: do-thing-to-target-legendary" activated
-/// ability. PLAN 01 (Slice F) — the damage-prevention effect is now a REAL
-/// targeted effect (<c>prevent_damage_target</c>): it declares a
-/// <see cref="ActivatedAbility.TargetRequests"/> and, on resolution, registers
-/// a CR 615 prevention shield bound to the chosen legendary creature. (It was
-/// previously a no-op <c>prevent_damage_target_stub</c> that Slice F missed.)
-///
-/// Covers:
-/// - Card identity (name, Legendary supertype, Land type)
-/// - {T}: Add {W} mana ability (presence + white output)
-/// - {W}, {T} activated ability cost composition (ManaCostCost({W}) + Tap)
-/// - The prevent-damage effect declares a target + prevents up to 2 damage to
-///   the chosen legendary creature this turn (no longer a no-op).
+/// CR 615: a finite shield protects the chosen legendary creature for this turn.
 /// </summary>
 public class EiganjoCastleTests
 {
-    private Majik.Core.Events.IEventBus _bus => _game.Services.EventBus;
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
-
-    private GameContext NewContext(Majik.Core.Stack.Stack stack) =>
-        new(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, stack);
-
-    /// <summary>
-    /// Build the JSON Eiganjo Castle with an explicit <see cref="ReplacementBus"/>
-    /// (the prod game wires one per player), so its prevent-damage effect can
-    /// register its shield. <see cref="NamedCardFactory.Create"/> uses a null
-    /// bus, which is fine for the structural tests but not the live-prevention
-    /// ones.
-    /// </summary>
-    private Land BuildEiganjoWithBus(ReplacementBus bus) =>
-        (Land)CardDefinitionFactory.Build(
-            CardDefinitionLoader.FromEmbeddedResource("eiganjo-castle"), _alice, bus);
 
     private Creature OnBattlefield(Creature creature, Player owner)
     {
@@ -72,7 +41,7 @@ public class EiganjoCastleTests
 
     private async Task ActivateAndResolve(ActivatedAbility ability, object? chosen)
     {
-        var ctx = NewContext(_game.Services.Stack);
+        var ctx = _game.Context(_alice);
 
         var agent = new ScriptedAgent();
         if (chosen != null)
@@ -201,7 +170,7 @@ public class EiganjoCastleTests
     [Fact]
     public void Eiganjo_PreventAbility_DeclaresATargetRequest()
     {
-        var eiganjo = BuildEiganjoWithBus(_game.Services.Replacements);
+        var eiganjo = (Land)_game.Place(_alice, "Eiganjo Castle");
         var ability = eiganjo.Abilities.OfType<ActivatedAbility>().Single();
 
         ability.TargetRequests.Should().HaveCount(1,
@@ -214,7 +183,7 @@ public class EiganjoCastleTests
     public async Task Eiganjo_PreventsNext2Damage_ToChosenLegendaryCreature()
     {
         var bus = _game.Services.Replacements;
-        var eiganjo = BuildEiganjoWithBus(bus);
+        var eiganjo = (Land)_game.Place(_alice, "Eiganjo Castle");
         var ability = eiganjo.Abilities.OfType<ActivatedAbility>().Single();
 
         var legend = OnBattlefield(
@@ -232,7 +201,7 @@ public class EiganjoCastleTests
     public async Task Eiganjo_DoesNotPrevent_DamageToOtherCreatures()
     {
         var bus = _game.Services.Replacements;
-        var eiganjo = BuildEiganjoWithBus(bus);
+        var eiganjo = (Land)_game.Place(_alice, "Eiganjo Castle");
         var ability = eiganjo.Abilities.OfType<ActivatedAbility>().Single();
 
         var legend = OnBattlefield(
@@ -250,7 +219,7 @@ public class EiganjoCastleTests
     public async Task Eiganjo_NoTargetChosen_FizzlesCleanly_NoShieldRegistered()
     {
         var bus = _game.Services.Replacements;
-        var eiganjo = BuildEiganjoWithBus(bus);
+        var eiganjo = (Land)_game.Place(_alice, "Eiganjo Castle");
         var ability = eiganjo.Abilities.OfType<ActivatedAbility>().Single();
 
         var legend = OnBattlefield(

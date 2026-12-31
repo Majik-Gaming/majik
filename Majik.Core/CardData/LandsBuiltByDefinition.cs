@@ -33,7 +33,6 @@ public static class LandsBuiltByDefinition
         "Castle Embereth",
         "Cephalid Coliseum",
         "Desert",
-        "Eiganjo Castle",
         "Geier Reach Sanitarium",
         "Grasping Dunes",
         "Hanweir Battlements",

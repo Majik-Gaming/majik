@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volt Charge	hash	0db97a3f66c24500	
+Volt Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Volt Charge	1	family:ordered-steps-spell(Volt Charge deals 3 damage to any target. Proliferate)	Volt Charge deals 3 damage to any target. Proliferate.

@@ -86,7 +86,7 @@ public sealed partial class CombatDamageTokensInAGameTests
         var attacker = (Permanent)game.Place(game.Alice, Bandit);
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(attacker, 1, 0));
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var moves = game.Record<CardsMovedTogetherEvent>();
         await Attack(game, attacker, game.Bob);
 

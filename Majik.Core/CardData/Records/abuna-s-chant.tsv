@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abuna's Chant	hash	1ccd8bf2ec0b3233	
+Abuna's Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Abuna's Chant	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~You gain 5 life|spell-instruction~Prevent the next 5 damage that would be dealt to target creature this turn)	Choose one — • You gain 5 life. • Prevent the next 5 damage that would be dealt to target creature this turn.
+Abuna's Chant	2	family:optional-cast-price(Entwine {2})	Entwine {2}

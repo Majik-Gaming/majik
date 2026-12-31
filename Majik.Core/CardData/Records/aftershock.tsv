@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aftershock	hash	c9d4c72cd4f09c29	
+Aftershock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Aftershock	1	family:ordered-steps-spell(destroy target artifact; creature; or land. Aftershock deals 3 damage to you)	Destroy target artifact, creature, or land. Aftershock deals 3 damage to you.

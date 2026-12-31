@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DecoratedGriffin", "name": "Decorated Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "PreventDamage", "recipient": null, "amount": 1, "players": "You",
+          "combatOnly": true
+        }
+      }
+    ]
+  }]}
+}

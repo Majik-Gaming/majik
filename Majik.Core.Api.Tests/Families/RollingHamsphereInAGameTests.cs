@@ -259,7 +259,7 @@ public sealed partial class RollingHamsphereInAGameTests
         var source = (Permanent)game.Place(game.Alice, Hamsphere);
         SeedHamster(game, game.Alice);
         game.Place(game.Alice, "Parallel Lives");
-        var shield = new PreventNextNDamageToAnyTargetShield(2);
+        var shield = new UnboundFinitePrevention(2);
         game.Services.Replacements.Register(shield);
         var visibleCounts = new List<int>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Atomize	hash	817aafd1f364d47f	
+Atomize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Instant
+Atomize	1	family:ordered-steps-spell(destroy target nonland permanent. Proliferate)	Destroy target nonland permanent. Proliferate.

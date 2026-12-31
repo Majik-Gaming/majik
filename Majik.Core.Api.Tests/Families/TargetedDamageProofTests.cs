@@ -333,7 +333,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             using var game = new TestGame();
             game.Place(game.Alice, "Furnace of Rath");
             var myr = (Permanent)game.Place(game.Bob, "Darksteel Myr");
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(myr, 2));
+            game.Services.Replacements.Register(new FiniteDamageShield(myr, 2));
             game.Script(game.Bob).QueueReplacementOrder(pick);
             var card = InHand(game, game.Alice, name);
 
@@ -359,7 +359,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     {
         using var game = new TestGame();
         var myr = (Permanent)game.Place(game.Bob, "Darksteel Myr");
-        var shield = new PreventNextNDamageToCreatureShield(myr, pool);
+        var shield = new FiniteDamageShield(myr, pool);
         game.Services.Replacements.Register(shield);
         var hits = game.Record<DamageDealtEvent>();
 
@@ -387,7 +387,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     {
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(2));
         var hits = game.Record<DamageDealtEvent>();
         game.SetTurn(game.Alice);
         if (x > 0) game.Script(game.Alice).QueueX(x);
@@ -465,7 +465,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         using var game = new TestGame();
         game.Place(game.Alice, "Furnace of Rath");
         var myr = (Permanent)game.Place(game.Bob, "Darksteel Myr");
-        var shield = new PreventNextNDamageToCreatureShield(myr, 2);
+        var shield = new FiniteDamageShield(myr, 2);
         game.Services.Replacements.Register(shield);
         var card = InHand(game, game.Alice, "Bathe in Dragonfire");
         (await game.CastAsync(game.Alice, card, myr)).Should().BeTrue();

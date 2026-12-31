@@ -129,6 +129,8 @@ internal static class EmptySpellRule
         if (definition is { Effect: EffectDef.PutIntoLibrary, TargetRequests: [_] })
             return CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
                 pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser));
+        if (definition is { TargetRequests.Count: 0, Modes.Count: 0 }
+            && InstructionWorth.HoldsJoinedSelfCost(definition.Effect, card, ctx)) return true;
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
         // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.
@@ -236,6 +238,8 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
+            if (effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate or KeywordActionKind.Populate })
+                return effect.ActsOnNothing(Card, Ctx) ? Impact.Empty : Impact.CouldHelp;
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.

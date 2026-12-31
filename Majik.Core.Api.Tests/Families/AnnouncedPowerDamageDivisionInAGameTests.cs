@@ -64,7 +64,7 @@ public sealed class AnnouncedPowerDamageDivisionInAGameTests
             using var scope = game.Game.EnterScope();
             game.Services.Zones.MoveCard(first, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
         }
-        else game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(first, 1));
+        else game.Services.Replacements.Register(new FiniteDamageShield(first, 1));
         var hits = game.Record<DamageDealtEvent>();
 
         await game.ResolveAsync();

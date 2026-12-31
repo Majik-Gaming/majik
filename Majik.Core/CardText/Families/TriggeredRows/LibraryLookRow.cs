@@ -10,11 +10,14 @@ namespace Majik.Core.CardText.Families;
 internal sealed class LibraryLookRow : TriggerInstructionRow
 {
     internal override string Id => "library-look";
-    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["scry ", "surveil ", "you scry ", "you surveil "];
     internal override bool Records(EffectDef effect) => effect is EffectDef.LibraryLook;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed { Value: > 0 } };
     internal override bool MayBeOptional(EffectDef effect) => true;
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        grammar is Grammar.Session session ? Read(phrase, session) : null;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("scry ", StringComparison.Ordinal) || phrase.Text.StartsWith("surveil ", StringComparison.Ordinal)

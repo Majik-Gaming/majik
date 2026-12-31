@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HexgoldHalberd", "name": "Hexgold Halberd",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "For Mirrodin!"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "SourceMatches", "condition": "InYourTurn"}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "First strike"},
+          {"$type": "Keyword", "name": "Trample"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}{R}"}
+    ]
+  }]}
+}

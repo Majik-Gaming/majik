@@ -10,10 +10,18 @@ internal sealed class ExploreRow : TriggerInstructionRow
     private const string Verb = " explores";
     private const string Repeat = ", then it explores again";
     internal override string Id => "explore";
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords => [Verb];
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        grammar is Grammar.Session session && phrase.Text.EndsWith(Verb, StringComparison.Ordinal)
+            ? Read(phrase, session) : null;
     internal override bool Records(EffectDef effect) => effect is EffectDef.ExploreTriggeringPermanent;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ExploreTriggeringPermanent
         { Count: 1, Who: Affected.ThisObject or Affected.TriggeringPermanent or Affected.Target { Slot: 0, JoinedSource: null } }
         or EffectDef.ExploreTriggeringPermanent { Count: 2, Who: Affected.ThisObject };
+
+    internal override bool MatchesJoined(EffectDef effect) =>
+        effect is EffectDef.ExploreTriggeringPermanent { Count: 1, Who: Affected.ThisObject };
 
     // CR 603.2: the controlled-creature entry pair keeps its own proof.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null

@@ -25,7 +25,7 @@ public sealed partial class EventAmountTokensInAGameTests
         var elsha = (Permanent)game.Place(game.Alice, Elsha);
         MakeThreePower(game, elsha);
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var active = game.Place(game.Alice, "Impact Tremors");
         var defender = game.Players[^1];
         var nonactive = game.Place(defender, "Soul Warden");
@@ -138,7 +138,7 @@ public sealed partial class EventAmountTokensInAGameTests
         var elsha = (Permanent)game.Place(game.Alice, Elsha);
         MakeThreePower(game, elsha);
         game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(elsha, doubleStrike ? "Double strike" : "First strike"));
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var hits = game.Record<CombatDamageDealtEvent>();
         var batches = game.Record<CardsMovedTogetherEvent>();
         game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>

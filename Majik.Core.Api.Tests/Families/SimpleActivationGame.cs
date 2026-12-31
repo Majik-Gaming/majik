@@ -506,10 +506,12 @@ internal sealed partial class SimpleActivationGame
                 damage.Count.Arrange(_game);
                 damage.ArrangeGroup(_game, _you);
             }
-            _instructionTarget = instruction.CountedDamage is { Aims: true } shot
+            _instructionTarget = instruction.DamageShield is { } shield ? shield.Arrange(_game, _you)
+                : instruction.CountedDamage is { Aims: true } shot
                 ? shot.Target(_game, _you, InstructionGame.Opponent(_game, _you))
                 : instruction.LibraryMove is { } libraryMove
                 ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null
+                : instruction.AttachmentTarget is not null ? instruction.PutAttachmentTarget(_game, _you, _source)
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
@@ -725,6 +727,8 @@ internal sealed partial class SimpleActivationGame
             board.Choose();
             if (board.Choices.Count > 0) _game.Script(_you).QueueTargets([.. board.Choices]);
         }
+        else if (_printed.SharedInstruction is { AttachmentTarget: not null } attach)
+            attach.QueueAttachmentTarget(_game, _you, _source, _instructionTarget!);
         else if (_instructionTarget is ICard[] graveyardCards) _game.Script(_you).QueueTargets(graveyardCards);
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
@@ -1164,7 +1168,7 @@ internal sealed partial class SimpleActivationGame
         {
             // CR 400.7: an instruction about the source finds nothing once the source has left.
             var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }
-                || _printed.SharedInstruction?.AddsABlock == true);
+                || _printed.SharedInstruction is { AddsABlock: true } or { AttachmentTarget: not null });
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
         }
         if (_checkSearchOrPlay is { } check)

@@ -12,8 +12,8 @@ namespace Majik.Bot.Tests;
 /// <summary>
 /// #3895 — the client's bot does not equip (or otherwise attach) an Equipment
 /// onto the creature already wearing it: nothing happens (CR 701.3b) and the
-/// cost is paid. The bot activates an ability at most once a turn, so each game
-/// plays three of its turns with the mana for both equip abilities.
+/// cost is paid. Each game plays three of the bot's turns with enough mana
+/// for its attachment abilities.
 /// </summary>
 public sealed class BotEquipsOnceTests
 {
@@ -39,9 +39,8 @@ public sealed class BotEquipsOnceTests
         game.Services.EventBus.Subscribe<AbilityActivatedEvent>(e =>
         {
             if (ReferenceEquals(e.Ability.Source, equipment)
-                && e.Ability is ActivatedAbility ability
-                && ability.Effects.Any(x => x is Effect { Description: var d }
-                    && d.Contains("attach", StringComparison.OrdinalIgnoreCase)))
+                && e.Ability is ActivatedAbility onStack
+                && onStack.AsPrinted() is (EquipActivatedAbility or { AttachesSourceToTarget: true }))
                 activations++;
         });
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 6);
@@ -52,7 +51,6 @@ public sealed class BotEquipsOnceTests
     [InlineData("Umezawa's Jitte", "Mountain")]
     [InlineData("Shadowspear", "Mountain")]
     [InlineData("Cori-Steel Cutter", "Mountain")]
-    // Equip {1} and the hand-written "{B}{B}: Attach".
     [InlineData("Cranial Plating", "Swamp")]
     public async Task TheBot_EquipsItsOnlyCreature_Once(string name, string land)
     {
@@ -62,8 +60,8 @@ public sealed class BotEquipsOnceTests
 
         var activations = await AttachActivations(game, equipment);
 
-        activations.Should().Be(1);
         equipment.AttachedTo.Should().BeSameAs(bears);
+        activations.Should().Be(1);
     }
 
     /// <summary>With a second creature the bot's own target choice still names

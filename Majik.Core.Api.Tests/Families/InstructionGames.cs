@@ -22,6 +22,7 @@ internal sealed partial record InstructionGame(string Words)
     [GeneratedRegex(@"^(You(?: may)? gain|Each player gains|Each opponent gains|Target player gains|Target opponent gains) ([0-9]+) life$", RegexOptions.IgnoreCase)]
     private static partial Regex GainWords();
 
+    internal DamageShieldWords? DamageShield => DamageShieldWords.Read(Words);
     internal bool IsGain => GainWords().IsMatch(Words);
     internal bool IsEachLoss => Words.StartsWith("each player loses ", StringComparison.OrdinalIgnoreCase);
 
@@ -57,7 +58,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
     internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
 
-    internal string? PermanentTarget => Keyword?.Target ?? (
+    internal string? PermanentTarget => AttachmentTarget ?? Keyword?.Target ?? (
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
         : TypeGainWords().Match(Words) is { Success: true } gained
@@ -71,6 +72,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
         || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
+        || DamageShieldWords.Read(words) is not null
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
         || PredefinedTokenWords.Read(words) is not null || QualifiedLibrarySearchObserver.Reads(words)
         || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null
@@ -128,6 +130,13 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
+        if (AttachmentTarget is not null)
+        {
+            var target = Assert.IsAssignableFrom<Permanent>(chosen);
+            var old = Assert.IsAssignableFrom<Permanent>(source!.AttachedTo);
+            return times => Assert.Same(times > 0 ? target : source.IsPresentOnBattlefield ? old : null, source.AttachedTo);
+        }
         if (CountedDamage is { } counted)
         {
             var hits = game.Record<DamageDealtEvent>();

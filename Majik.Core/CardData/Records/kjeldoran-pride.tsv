@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kjeldoran Pride	hash	b10cf7aeda1ab5c8	
+Kjeldoran Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Kjeldoran Pride	1	family:enchant-creature(creature)	Enchant creature
+Kjeldoran Pride	2	family:static-bonus(enchanted +1/+2)	Enchanted creature gets +1/+2.
+Kjeldoran Pride	3	family:simple-activation(attach-source;{2}{U}: Attach this Aura to target creature other than enchanted creature.)	{2}{U}: Attach this Aura to target creature other than enchanted creature.

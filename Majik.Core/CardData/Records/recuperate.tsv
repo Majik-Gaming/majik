@@ -1,0 +1,4 @@
+card	line	proved by	text
+Recuperate	hash	ac9e6964204fffe3	
+Recuperate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Recuperate	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~You gain 6 life|spell-instruction~Prevent the next 6 damage that would be dealt to target creature this turn)	Choose one — • You gain 6 life. • Prevent the next 6 damage that would be dealt to target creature this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kitsune Palliator	hash	881a9252236d89da	
+Kitsune Palliator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Fox Cleric 0/2
+Kitsune Palliator	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to each creature and each player this turn.)	{T}: Prevent the next 1 damage that would be dealt to each creature and each player this turn.

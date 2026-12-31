@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goldwarden's Helm	hash	ce865249e6019f90	
+Goldwarden's Helm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Equipment
+Goldwarden's Helm	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Goldwarden's Helm	2	family:equipped-creature-gets(+0/+1)	Equipped creature gets +0/+1.
+Goldwarden's Helm	3	family:equip({1}{W})	Equip {1}{W}

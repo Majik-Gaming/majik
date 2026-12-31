@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KitsunePalliator", "name": "Kitsune Palliator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Fox", "Cleric"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage",
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "amount": 1, "players": "Each"
+      }
+    }]
+  }]}
+}
