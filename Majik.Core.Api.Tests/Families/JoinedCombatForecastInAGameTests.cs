@@ -487,6 +487,49 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Contains(new CombatExchangeForecast.Hit(badger, attacker, 4, false), forecast.Hits);
     }
 
+    [Fact]
+    public async Task TreacherousLinkLeavesBindingAgonySilentAndLetsFynnSeeThePlayerHit()
+    {
+        using var game = Seats(4);
+        var attacker = Fixture(game, game.Bob, 4, 8, "Deathtouch");
+        var blocker = Fixture(game, game.Alice, 1, 5);
+        ((Permanent)game.Place(game.Bob, "Treacherous Link")).AttachTo(blocker);
+        ((Permanent)game.Place(game.Bob, "Binding Agony")).AttachTo(blocker);
+        game.Place(game.Bob, "Fynn, the Fangbearer");
+
+        var forecast = await Compare(game, attacker, game.Alice, new BlockPlan([new(blocker, attacker)]),
+            "Treacherous Link redirects the combat packet");
+
+        Assert.Contains(new CombatExchangeForecast.Hit(attacker, game.Alice, 4, false), forecast.Hits);
+        Assert.DoesNotContain(forecast.Hits, hit => hit.Recipient == blocker);
+        Assert.Equal(16, game.Alice.LifeTotal);
+        Assert.Equal(2, game.Alice.PoisonCounters);
+    }
+
+    [Fact]
+    public async Task RiteOfPassageCountersChangeTheLiveSecondStrike()
+    {
+        using var game = Seats(2);
+        var attacker = Fixture(game, game.Bob, 2, 4, "Double strike");
+        var blocker = Fixture(game, game.Alice, 1, 5, "First strike");
+        game.Place(game.Bob, "Rite of Passage");
+        var plan = new BlockPlan([new(blocker, attacker)]);
+        var forecast = CombatExchangeForecast.Play(game.Alice, [attacker], plan);
+        var hits = game.Record<CombatDamageDealtEvent>();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(plan);
+
+        await game.RunTurnAsync(game.Bob);
+
+        // CR 510.4 and 603.3. The counter resolves between damage steps. The forecast keeps
+        // the original power, while the live second strike uses the increased power.
+        Assert.Contains(new CombatExchangeForecast.Hit(attacker, blocker, 2, false), forecast.Hits);
+        Assert.DoesNotContain(blocker, forecast.Departures);
+        var secondStrike = Assert.Single(hits, hit => hit.SourceInstanceId == attacker.InstanceId && !hit.IsFirstStrike);
+        Assert.Equal(3, secondStrike.Amount);
+        Assert.False(blocker.IsPresentOnBattlefield);
+    }
+
     [Theory]
     [InlineData(2, true, false, false)]
     [InlineData(4, false, true, false)]
