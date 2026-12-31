@@ -1,7 +1,4 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -14,32 +11,19 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static class GroupDamageEffect
 {
-    private static readonly Regex Printed = new(@"\A~ deals (?<n>[1-9]\d*) damage to (?<to>each [^.,]+)\z",
-        RegexOptions.CultureInvariant);
-
     internal static EffectDef.DealDamage? Read(string text) =>
-        Printed.Match(text) is { Success: true } m
-        && int.TryParse(m.Groups["n"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
-        && GroupDamagePhrase.Read(m.Groups["to"].Value) is var (recipients, players)
-            ? new(recipients, QuantityDef.Of(amount)) { Players = players, PrintedSource = SelfReference.Mark }
+        SourceDamagePhrase.Read(text) is (SelfReference.Mark, QuantityDef.Fixed { Value: > 0 } amount, var words)
+        && GroupDamagePhrase.Read(words) is var (recipients, players)
+            ? new(recipients, amount) { Players = players, PrintedSource = SelfReference.Mark }
             : null;
 
     /// <summary>The words of an effect this reads, or null.</summary>
     internal static string? Print(EffectDef.DealDamage node)
     {
-        if (node is not { Recipient: Affected.Each { ManaValue: null, Filter: ZoneSelector selector } group,
-                Dealer: null, Amount: QuantityDef.Fixed { Value: > 0 } amount, PrintedSource: SelfReference.Mark,
-                TrampleExcessToController: false }
-            || group != new Affected.Each(group.Filter, distributive: true) || !GroupDamagePhrase.IsReadGroup(selector.Filter)
-            || AffectedGroupFamily.PrintSweepGroup(group) is not { } words) return null;
-        var players = node.Players switch
-        {
-            DamagedPlayers.None => "",
-            DamagedPlayers.Each => " and each player",
-            DamagedPlayers.Opponents => " and each opponent",
-            _ => null,
-        };
-        return players is null ? null
-            : $"{SelfReference.Mark} deals {DefinitionLiterals.Number(amount.Value)} damage to {words}{players}";
+        return node is { Recipient: Affected.Each group, Dealer: null, Amount: QuantityDef.Fixed { Value: > 0 } amount,
+            PrintedSource: SelfReference.Mark, TrampleExcessToController: false }
+            && GroupDamagePhrase.Print(group, node.Players) is { } words
+                ? SourceDamagePhrase.Print(SelfReference.Mark, amount, words)
+                : null;
     }
 }

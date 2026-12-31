@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RyuseiTheFallingStar", "name": "Ryusei, the Falling Star",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Spirit"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Ryusei"},
+        "effect": {"$type": "DealDamage", "amount": 5,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+            ]}},
+            "distributive": true
+          },
+          "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}

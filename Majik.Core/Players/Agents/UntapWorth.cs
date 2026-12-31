@@ -46,7 +46,7 @@ internal static class UntapWorth
                 return false;
             if (frame.Effect is EffectDef.DealDamage damage
                 && (!TargetedDamageActivationPolicy.WorthActivating(ability, game)
-                    || damage.HasInstructionValue && damage.InstructionValue(game, source, givesUp) <= 0))
+                    || damage.HasInstructionValue && damage.ActivationInstructionValue(game, source, ability, givesUp) <= 0))
                 return false;
             var spend = ManaSpendContext.ForAbilityCost(source);
             var total = ManaCost.Zero;
