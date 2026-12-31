@@ -22,7 +22,6 @@ public sealed class GrantAbilityToGroupLifecycle
     private readonly Func<IEnumerable<Permanent>>? _membershipProvider;
     private readonly TriggerManager? _triggers;
     private readonly Func<IReadOnlyList<object>>? _grantedFrom;
-    private readonly Func<bool>? _onlyWhile;
     private readonly Action<CardMovedEvent> _handler;
     private readonly Action<ZoneType, ZoneType> _zoneHandler;
     private DefinedStaticEffect? _registered;
@@ -36,7 +35,6 @@ public sealed class GrantAbilityToGroupLifecycle
     /// <param name="membershipProvider">The permanents to look at; null for every one of the game.</param>
     /// <param name="triggers">Where a granted triggered ability is registered; null for the bearer's game's.</param>
     /// <param name="grantedFrom">The objects the abilities are read from (CR 607.2a); a change makes them again.</param>
-    /// <param name="onlyWhile">A condition that is no fact of the board (a Class's level).</param>
     public GrantAbilityToGroupLifecycle(
         Permanent source,
         ContinuousEffectsService layers,
@@ -45,8 +43,7 @@ public sealed class GrantAbilityToGroupLifecycle
         GrantedAbility ability,
         Func<IEnumerable<Permanent>>? membershipProvider = null,
         TriggerManager? triggers = null,
-        Func<IReadOnlyList<object>>? grantedFrom = null,
-        Func<bool>? onlyWhile = null)
+        Func<IReadOnlyList<object>>? grantedFrom = null)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
         _effects = layers ?? throw new ArgumentNullException(nameof(layers));
@@ -56,7 +53,6 @@ public sealed class GrantAbilityToGroupLifecycle
         _membershipProvider = membershipProvider;
         _triggers = triggers;
         _grantedFrom = grantedFrom;
-        _onlyWhile = onlyWhile;
         _handler = OnEvent;
         _zoneHandler = (_, _) => Sync();
     }
@@ -126,8 +122,7 @@ public sealed class GrantAbilityToGroupLifecycle
         if (shouldBeActive && _registered == null)
         {
             _registered = AbilityEffects.PermanentsHave(
-                _source, _affected, _ability, _membershipProvider, _triggers, _grantedFrom,
-                _onlyWhile is { } whileTrue ? _ => whileTrue() : null);
+                _source, _affected, _ability, _membershipProvider, _triggers, _grantedFrom);
             if (_registered.Grant is { } grant) grant.ZoneMembershipInputs = ZoneMembershipInputs;
             _effects.Register(_registered);
             _registered.Sync();

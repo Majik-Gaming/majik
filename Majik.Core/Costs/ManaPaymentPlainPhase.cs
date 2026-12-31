@@ -386,19 +386,28 @@ public sealed partial class ManaPaymentResolver
         // Fewest sources first, so a class is only compared with those that
         // could cover it: among equal counts and prices the stronger comes first.
         var kept = new List<(PlainState State, int Found)>();
+        var strongestKept = int.MinValue;
         foreach (var candidate in states.Select((state, found) => (State: state, Found: found))
                      .OrderBy(c => c.State.Used).ThenBy(c => c.State.Taken).ThenBy(c => c.State.Energy).ThenBy(c => c.State.Spent)
                      .ThenByDescending(c => c.State.Class.Strength).ThenBy(c => c.State.Paid))
         {
+            // Covering a different class requires strictly more strength.
+            // Equal classes already compared their resource prices above.
+            var strength = candidate.State.Class.Strength;
             var covered = false;
-            foreach (var prior in kept)
+            if (strength < strongestKept)
             {
-                if (!canContinue()) return [];
-                if (!prior.State.NoWorseThan(candidate.State) || !prior.State.Class.Covers(candidate.State.Class)) continue;
-                covered = true;
-                break;
+                foreach (var prior in kept)
+                {
+                    if (!canContinue()) return [];
+                    if (!prior.State.NoWorseThan(candidate.State) || !prior.State.Class.Covers(candidate.State.Class)) continue;
+                    covered = true;
+                    break;
+                }
             }
-            if (!covered) kept.Add(candidate);
+            if (covered) continue;
+            kept.Add(candidate);
+            strongestKept = Math.Max(strongestKept, strength);
         }
         return kept.OrderBy(k => k.State.Used).ThenBy(k => k.State.Taken).ThenBy(k => k.State.Energy).ThenBy(k => k.State.Spent)
             .ThenBy(k => k.Found).Select(k => Steps(k.State)).ToList();

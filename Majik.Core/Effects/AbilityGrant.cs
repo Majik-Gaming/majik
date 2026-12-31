@@ -150,8 +150,8 @@ internal sealed class AbilityGrant
     /// of the cards exiled with it", CR 607.2a). A change makes them again.</summary>
     public Func<IReadOnlyList<object>>? BuiltFrom { get; init; }
 
-    /// <summary>A condition of the ability, asked of the permanent that has the
-    /// static ability, that is no fact of the board (a Class's level, CR 717).</summary>
+    /// <summary>A live callback asked of the permanent with the static ability.
+    /// Use the selector for conditions that can be read during payment.</summary>
     public Func<Permanent, bool>? While { get; init; }
 
     /// <summary>The mutations that can change what <see cref="While"/> answers: every one, unless the condition says.</summary>
@@ -162,7 +162,7 @@ internal sealed class AbilityGrant
     // permanents receive the grant, including counter and control changes.
     internal bool ZoneMembershipInputs { get; set; }
 
-    internal bool HasOpaquePaymentInputs => !DefinedStaticEffect.FixedGrantCondition(While)
+    internal bool HasOpaquePaymentInputs => While is not null
         || !ZoneMembershipInputs && (BuiltFrom is not null || Candidates is not null);
 
     /// <summary>The ability is one a copy effect gives (CR 707.2): a copiable
