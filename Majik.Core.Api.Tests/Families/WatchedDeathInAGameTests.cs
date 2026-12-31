@@ -57,6 +57,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Fact]
+    public Task AnExploreFiringDistinguishesYourCreatureFromAnOpponents() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));
+
     [Theory]
     [InlineData("When you control a creature with toughness 2 or less^ sacrifice ~.", "this creature")]
     [InlineData("When you control no other artifacts^ sacrifice ~.", "this creature")]
@@ -310,6 +315,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(printed)))
+            return EquipmentTokenInstructionGame.Fixture(game, printed, frame, sourceLeaves, doubled);
         if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
@@ -486,8 +493,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
-                or TriggerDef.ObjectLeaves { GraveyardOf: not null } or TriggerDef.DungeonCompleted
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
+                or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
@@ -516,6 +524,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
+        if (frame.When is TriggerDef.ActionCompleted)
+            words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
             const string condition = "if " + OwnerGraveyardDepartureEventGame.Condition;
@@ -738,6 +748,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     await AttachSourceInstructionGame.PlayCard(game, at, card, lines[i].Reading, attachment);
+                    continue;
+                }
+                if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(lines[i].Reading)))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await EquipmentTokenInstructionGame.PlayCard(game, at, card, lines[i].Reading);
                     continue;
                 }
                 if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(lines[i].Reading)) is { } joined)

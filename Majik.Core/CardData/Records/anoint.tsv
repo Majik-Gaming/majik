@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anoint	hash	4e24dff3984ff2f6	
+Anoint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Anoint	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Anoint	2	family:spell-instruction(prevent-damage;prevent the next 3 damage that would be dealt to target creature this turn)	Prevent the next 3 damage that would be dealt to target creature this turn.

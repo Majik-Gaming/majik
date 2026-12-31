@@ -1707,7 +1707,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var payer = game.Alice;
         var lands = Place(game, "Forest", 2);
         await game.EnterAsync(game.Bob, "Overabundance");
-        var shield = new PreventNextNDamageToAnyTargetShield(1);
+        var shield = new UnboundFinitePrevention(1);
         game.Services.Replacements.Register<DamageIntent>(shield);
         payer.LoseLife(payer.LifeTotal - 3);
         var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
@@ -1745,8 +1745,8 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         }
         else
         {
-            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
-            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register<DamageIntent>(new UnboundFinitePrevention(1));
+            game.Services.Replacements.Register<DamageIntent>(new UnboundFinitePrevention(1));
         }
 
         payer.LoseLife(payer.LifeTotal - life);

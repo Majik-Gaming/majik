@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argivian Blacksmith	hash	b2c1c5e4d28cff1e	
+Argivian Blacksmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Artificer 2/2
+Argivian Blacksmith	1	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.)	{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.

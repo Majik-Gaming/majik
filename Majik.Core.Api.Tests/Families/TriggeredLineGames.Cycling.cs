@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     internal static async Task PlayCycling(TestGame game, Player you, Player foe, TriggeredWords words, Card source,
-        bool sourceLeaves = false, bool copyTrigger = false)
+        bool sourceLeaves = false, bool copyTrigger = false, bool accepts = true)
     {
         var board = Board.Of(game, you, foe);
         if (words.Destroys && words.Subject.StartsWith("all ", StringComparison.Ordinal))
@@ -24,7 +24,7 @@ internal static partial class TriggeredLineGames
         var targets = Chosen(words, board, bearer, you);
         Target(game, you, words, targets, () => bearer);
         words.Own?.Arrange(game, you, words, () => bearer);
-        if (words.Optional) game.Script(you).QueueYesNo(true);
+        if (words.Optional) game.Script(you).QueueYesNo(accepts);
 
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
         {
@@ -54,7 +54,7 @@ internal static partial class TriggeredLineGames
 
         var moment = Look(game, words, source, you, targets, targets ?? [], board);
         await SelfCyclingInAGameTests.ResolveNext(game, you);
-        Compare(game, you, words, moment, Capture(game, words));
+        Compare(game, you, words, moment, Capture(game, words), firings: accepts ? 1 : 0);
 
         var top = you.Zones.Library.CardsView[0];
         var draws = game.Record<CardDrawnEvent>();

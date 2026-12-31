@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "GoblinLegionnaire", "name": "Goblin Legionnaire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{R}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

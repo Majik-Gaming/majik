@@ -24,8 +24,11 @@ internal sealed class ConniveKeywordCase : KeywordActionCase<KeywordActionKind.C
     internal override string Suffix => Plural;
     internal override string NumberedSuffix => Singular;
     internal override string CountedSuffix => Singular + Deaths;
-    internal override InstructionHost Hosts => InstructionHost.Trigger | InstructionHost.Activation;
-    internal override bool TakesTarget(string description) => description is "target creature you control" or "target Hero you control";
+    internal override InstructionHost Hosts => InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell;
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Spell;
+    internal override string JoinedSuffix => Singular;
+    internal override bool TakesTarget(string description) =>
+        description is "target creature you control" or "up to one target creature you control" or "target Hero you control";
     internal override bool DrawsForController(EffectDef.KeywordAction effect) =>
         effect.Subject is Affected.ThisObject or Affected.Target;
     internal override int CardsDrawn(EffectDef.KeywordAction effect, LibraryTakeProbe probe) =>

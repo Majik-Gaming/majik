@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ivory Charm	hash	01d3b069302d9940	
+Ivory Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Ivory Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~All creatures get -2/-0 until end of turn|spell-instruction~Tap target creature|spell-instruction~Prevent the next 1 damage that would be dealt to any target this turn)	Choose one — • All creatures get -2/-0 until end of turn. • Tap target creature. • Prevent the next 1 damage that would be dealt to any target this turn.

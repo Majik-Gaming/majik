@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Anchorite	hash	e450b07fd3c1bb4d	
+Loxodon Anchorite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Elephant Cleric 2/3
+Loxodon Anchorite	1	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to any target this turn.)	{T}: Prevent the next 2 damage that would be dealt to any target this turn.

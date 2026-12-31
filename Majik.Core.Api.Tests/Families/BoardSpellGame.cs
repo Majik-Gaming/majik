@@ -256,8 +256,8 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         var copies = countered ? game.Record<SpellCopiedEvent>() : null;
         // CR 608.2b, 707.10c: the copy destroys the shared target, so only the copy's shrink resolves.
         IReadOnlyList<Player> casters = [caster];
-        // CR 608.2b: the copy can counter the shared target before the original's conditional rider is reached.
-        var countersThenRider = lines is [(CounterSpellGame, _), (ConditionedSpellGame, _)];
+        // CR 608.2b: after the copy counters the shared target, the original cannot resolve its untargeted rider.
+        var countersThenRider = lines is [(CounterSpellGame, _), (ConditionedSpellGame or PredefinedTokensSpellGame, _)];
         if (variant == Variant.Copy) casters = destroysThenShrinks || countersThenRider ? [you] : [owner, you];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.

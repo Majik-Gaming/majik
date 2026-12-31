@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sunfire Balm	hash	6a19bd9032299237	
+Sunfire Balm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Sunfire Balm	1	family:spell-instruction(prevent-damage;prevent the next 4 damage that would be dealt to any target this turn)	Prevent the next 4 damage that would be dealt to any target this turn.
+Sunfire Balm	2	family:cycling({1}{W})	Cycling {1}{W}
+Sunfire Balm	3	family:triggered(watched-event;When you cycle this card^ you may prevent the next 1 damage that would be dealt to any target this turn.)	When you cycle this card, you may prevent the next 1 damage that would be dealt to any target this turn.

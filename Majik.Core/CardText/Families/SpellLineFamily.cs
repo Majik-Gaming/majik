@@ -197,8 +197,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell);
 
     // A spell whose citation would not read back as itself is never written: no record could cite it.
+    // CR 201.5. A joined instruction can keep its source name in one step and need it supplied in another.
     private bool Cites(SpellDef spell) =>
-        Render(spell, Fixture) is { } words && SpellOf(Reading(spell, words, SelfIn(spell, words), face: null)) == spell;
+        Render(spell, spell.Effect.SelfWords ?? Fixture) is { } words
+        && SpellOf(Reading(spell, words, SelfIn(spell, words), face: null)) == spell;
 
     /// <summary>Whether <paramref name="words"/> are words of <paramref name="spell"/>: the ones it is rendered as, or
     /// for a family that reads a second printed wording of the same instruction, that too.</summary>

@@ -143,7 +143,7 @@ public sealed partial class CreaturePowerDamageInAGameTests
         var recipient = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Trample"));
         game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Lifelink"));
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(recipient, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(recipient, 2));
         var hits = game.Record<DamageDealtEvent>();
         await ScenarioKit.Cast(game, game.Alice, RamThrough, "{1}{G}", dealer, recipient);
         await game.ResolveAsync();

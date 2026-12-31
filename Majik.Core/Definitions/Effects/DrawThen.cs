@@ -17,7 +17,8 @@ public abstract partial record EffectDef
             Drawing.EventAmountNeeds | (Then?.EventAmountNeeds ?? TriggerOffer.None) | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None);
         internal override IEnumerable<LinkDef> Links => (Then?.Links ?? []).Concat(Otherwise?.Links ?? []);
         internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
-        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true || Otherwise?.ContainsModalChoice == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Then, Otherwise);
+
         internal override bool ReadsAnnouncedX =>
             Drawing.ReadsAnnouncedX || Then?.ReadsAnnouncedX == true || Otherwise?.ReadsAnnouncedX == true;
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true || Otherwise?.ReadsCastSpellPower == true;

@@ -65,7 +65,7 @@ public sealed partial class DamageByControllerInAGameTests
     {
         using var game = FourSeats();
         var wurm = Wurm(game, game.Players[2]);
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wurm, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(wurm, 2));
         Damage(game, wurm, 5, Bears(game, game.Players[1]));
 
         await AssertDrawnAfterLeaving(game, wurm, [0, 3, 0, 0]);

@@ -72,7 +72,10 @@ internal readonly record struct LiveScope(
     internal Permanent? ProposedHost { get; init; }
 
     /// <summary>What the source is attached to: a proposed attachment, the given last known host (CR 608.2h), or the current host.</summary>
-    public Permanent? HostOfSource => ProposedHost ?? (AttachmentState is { } state ? state.CurrentHost : Source?.AttachedTo);
+    public Permanent? HostOfSource => ProposedHost ?? (AttachmentState is { } state ? state.CurrentHost
+        // CR 608.2b, 608.2h: target legality reads the source object of the ability on the stack.
+        : TargetSource is { } named && Source is { } source && ObjectViews.LastSeen(source, named) is { } last
+            ? last.Status.CurrentHost : Source?.AttachedTo);
 
     /// <summary>The players whose zones a count looks in.</summary>
     public IEnumerable<Player> Players =>

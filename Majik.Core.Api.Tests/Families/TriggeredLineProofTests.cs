@@ -188,7 +188,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var definition = words.EntersUntapped ? CardDefinition.Land("Fixture Source")
             : words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
-            : words.Subject is "equipped creature" or "enchanted creature"
+            : words.Subject is "equipped creature" or "enchanted creature" || TriggeredWords.ExcludesEnchantedCreature(words.Subject)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Creature("Fixture Source", mana, power, 8);
         if (ability is not null) definition.WithAbility(ability);
@@ -318,6 +318,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"\b(gains?) flying\b", "$1 trample");
         if (mutated != line) yield return With(mutated);
+        const string otherThanEnchanted = " other than enchanted creature";
+        if (line.Contains(otherThanEnchanted, StringComparison.Ordinal))
+        {
+            yield return With(line.Replace(otherThanEnchanted, "", StringComparison.Ordinal));
+            if (line.Contains("until end of turn", StringComparison.Ordinal))
+                yield return With(line.Replace("until end of turn", "for as long as you control this Aura", StringComparison.Ordinal));
+        }
         mutated = line.Contains("can't block", StringComparison.Ordinal)
             ? line.Replace("can't block", "can't be blocked", StringComparison.Ordinal)
             : line.Replace("can't be blocked", "can't block", StringComparison.Ordinal);
@@ -479,6 +486,40 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 [PlaysFamily(TriggeredLineFamily.FamilyName)]
 public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData("+2/+2", "+3/+2")]
+    [InlineData("vigilance", "flying")]
+    [InlineData(" other than enchanted creature", "")]
+    public async Task AuraEntryProofRejectsAChangedReading(string printedWords, string changedWords)
+    {
+        var printed = Family.LinesOf("Due Diligence").Single().Reading;
+        var mutant = printed with { Parameters = printed.Parameters.Replace(printedWords, changedWords, StringComparison.Ordinal) };
+        var proof = Proof();
+        using var scene = proof.NewScene();
+        proof.Arrange(printed, scene);
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => proof.Play(mutant, scene));
+    }
+
+    [Fact]
+    public async Task AuraEntryProofRejectsABoostThatOutlastsCleanup()
+    {
+        var printed = Family.LinesOf("Due Diligence").Single().Reading;
+        var frame = TriggeredLineFamily.Frame(printed)!;
+        var sequence = Assert.IsType<EffectDef.Sequence>(frame.Effect);
+        var pump = Assert.IsType<EffectDef.ModifyPt>(sequence.Steps[0]);
+        var grant = Assert.IsType<EffectDef.GrantKeywords>(sequence.Steps[1]);
+        var duration = new Majik.Core.Layers.DurationDef.Conditional(
+            [new(Majik.Core.Layers.DurationObject.Source, Majik.Core.Layers.DurationState.OnBattlefield)]);
+        using var scene = Proof().NewScene();
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => TriggeredLineProof.Play(scene.Game,
+            TriggeredWords.Of(TriggeredLineProof.Line(printed)), frame with
+            {
+                Effect = new EffectDef.Sequence(Seq.Of<EffectDef>(
+                    new EffectDef.ModifyPt(pump.Who, pump.Power, pump.Toughness, duration),
+                    new EffectDef.GrantKeywords(grant.Who, grant.Keywords, duration))),
+            }));
+    }
+
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
 
     private static bool IsOfTheProduct(FoundLine line) => Proof().PartitionOf(line.Reading) == WatchedEventPartition.Name;

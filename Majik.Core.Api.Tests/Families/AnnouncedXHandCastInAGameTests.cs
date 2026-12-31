@@ -77,7 +77,7 @@ public sealed partial class AnnouncedXHandCastInAGameTests
             game.Services.Zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Graveyard, game.Bob);
         }
         else
-            game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(3));
+            game.Services.Replacements.Register(new UnboundFinitePrevention(3));
         await game.ResolveAsync();
 
         offered.Should().Be(!removeTarget);

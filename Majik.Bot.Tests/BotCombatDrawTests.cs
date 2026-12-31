@@ -212,7 +212,7 @@ public sealed class BotCombatDrawTests
         using var game = Seated(seats, 9);
         var striker = Ready(game, "Professor Hulk");
         game.Services.Effects.Register(AbilityEffects.Grant(striker, "Double strike"));
-        game.Bob.Replacements!.Register(new PreventNextNDamageToAnyTargetShield(3));
+        game.Bob.Replacements!.Register(new FiniteDamageShield(game.Bob, 3));
         var attacks = game.Record<CreatureAttacksEvent>();
 
         await game.RunTurnAsync(game.Alice);

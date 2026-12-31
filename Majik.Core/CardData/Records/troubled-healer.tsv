@@ -1,0 +1,4 @@
+card	line	proved by	text
+Troubled Healer	hash	4c895005f29b19bf	
+Troubled Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/2
+Troubled Healer	1	family:simple-activation(prevent-damage;Sacrifice a land: Prevent the next 2 damage that would be dealt to any target this turn.)	Sacrifice a land: Prevent the next 2 damage that would be dealt to any target this turn.

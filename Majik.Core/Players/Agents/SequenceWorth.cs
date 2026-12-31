@@ -56,6 +56,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: Affected.Target, Players: DamagedPlayers.None }
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.Opponents }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
+        or EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
         or EffectDef.Destroy { Who: Affected.Target } || JoinedTargetWorth.SupportsStep(step);
 
     private readonly Player _you = game.Self;
@@ -227,6 +228,13 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     {
         if (step.Count is QuantityDef.Fixed look && (step.Operation != LibraryOperation.Surveil || _library > look.Value))
             _worth += Math.Min(look.Value, _library);
+    }
+
+    internal void Add(EffectDef.KeywordAction step)
+    {
+        if (step.Action is not KeywordActionKind.Proliferate replicate) return;
+        var count = replicate.ThenAgain ? 2 : (step.Amount as QuantityDef.Fixed)?.Value ?? 1;
+        _worth += count * ProliferatePolicy.Worth(game, givesUp);
     }
 
     internal void Add(EffectDef.Destroy step)

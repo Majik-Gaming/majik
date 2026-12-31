@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AmuletOfKroog", "name": "Amulet of Kroog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

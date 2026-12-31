@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron Monger, Sadistic Tycoon	hash	488a159dbadd1dfb	
+Iron Monger, Sadistic Tycoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Artifact Creature — Human Villain 2/2
+Iron Monger, Sadistic Tycoon	1	family:combat-keyword(flying)	Flying
+Iron Monger, Sadistic Tycoon	2	family:triggered(watched-event;Whenever a creature you control connives^ put a +1/+1 counter on each Villain you control.)	Whenever a creature you control connives, put a +1/+1 counter on each Villain you control.

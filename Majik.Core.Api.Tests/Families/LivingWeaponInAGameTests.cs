@@ -9,6 +9,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -25,15 +26,16 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("living-weapon")]
 public sealed partial class LivingWeaponInAGameTests
 {
+    private static readonly LivingWeaponFamily Family = new();
     private static readonly EquippedCreatureGetsFamily Bonus = new();
     private static readonly StaticBonusFamily BonusWithKeywords = new();
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1
+    public static bool Plays(CardEntity card, PrintedLine line) => Family.Read(card, line) is { } read
         && (card.Name == TangleweaveArmorInAGameTests.Armor || CountedGerms.ContainsKey(card.Name)
             || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-            && (EquippedStats(card) is not null || BasicLandBonus(card) is not null));
+            && (read.Parameters != "germ" || EquippedStats(card) is not null || BasicLandBonus(card) is not null));
 
     // A Germ with a counted bonus lives only if something is counted: what the board holds, and its size with that.
     internal static readonly IReadOnlyDictionary<string, (string[] Cards, ZoneType Zone, int Power, int Toughness)> CountedGerms =
@@ -48,7 +50,7 @@ public sealed partial class LivingWeaponInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => name == TangleweaveArmorInAGameTests.Armor
         ? TangleweaveArmorInAGameTests.CastAndReequip()
         : CountedGerms.ContainsKey(name) ? ACountedLivingWeaponIsOnItsGerm(name, 2)
-        : ACastLivingWeaponIsOnItsGerm(name));
+        : CastAndAttach(name));
 
     public static TheoryData<string> Cards() => [.. FamilyRegistry.LineFamily("living-weapon").PlayedCards()
         .Where(name => name != TangleweaveArmorInAGameTests.Armor && !CountedGerms.ContainsKey(name))];
@@ -85,7 +87,49 @@ public sealed partial class LivingWeaponInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task EveryFixedLivingWeaponIsOnItsGerm(string name) => ACastLivingWeaponIsOnItsGerm(name);
+    public Task EveryFixedEquipmentKeywordAttaches(string name) => CastAndAttach(name);
+
+    private static Task CastAndAttach(string name) =>
+        FamilyRegistry.LineFamily("living-weapon").LinesOf(name).Single().Parameters switch
+        {
+            EquipmentEntry.ForMirrodin => CastAndCheckToken(name, new(2, 2, Majik.Core.ValueObjects.ManaColor.Red, CardSubtype.Rebel, false)),
+            EquipmentEntry.JobSelect => CastAndCheckToken(name, new(1, 1, default, CardSubtype.Hero, false) { Colors = [] }),
+            _ => ACastLivingWeaponIsOnItsGerm(name),
+        };
+
+    private static async Task CastAndCheckToken(string name, TriggeredCreatureToken expected)
+    {
+        using var game = Table.New();
+        var you = Table.Of(game).You;
+        game.SetTurn(you);
+        var equipment = (Permanent)game.Place(you, name, ZoneType.Hand);
+        var moves = game.Record<CardMovedEvent>();
+        game.AddMana(you, equipment.ManaCost!);
+        Assert.True(await game.CastAsync(you, equipment));
+        await game.ResolveAsync();
+        var token = Assert.IsAssignableFrom<Permanent>(equipment.AttachedTo);
+        var printedBonus = EquippedStats(EmbeddedCardRepository.Shared.GetByName(name)!);
+        expected.Compare(you, moves.Where(move => move.ToZone == ZoneType.Battlefield)
+            .Select(move => move.Card).OfType<Permanent>().Where(card => card.IsToken), 1,
+            printedBonus is { } bonus ? (expected.Power + bonus.Power, expected.Toughness + bonus.Toughness) : null);
+        Assert.Contains(equipment, token.Attachments);
+    }
+
+    [Fact]
+    public async Task TheDeclaredJobSelectKeywordCreatesAndAttachesToAColorlessHero()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Monk's Fist")!;
+        var reading = Assert.Single(PrintedLines.Of(row).Select(line => Family.Read(row, line)).OfType<LineReading>());
+        var ability = Assert.Single(Family.Define(reading)!.Value);
+        using var game = Table.New(atLeast: 4);
+        var definition = CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment)
+            .WithAbility(ability).Build();
+        var source = (Permanent)await game.EnterAsync(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        await game.ResolveAsync();
+
+        var attached = Assert.IsAssignableFrom<Permanent>(source.AttachedTo);
+        new TriggeredCreatureToken(1, 1, default, CardSubtype.Hero, false) { Colors = [] }.Compare(game.Alice, [attached], 1);
+    }
 
     private static async Task ACastLivingWeaponIsOnItsGerm(string name)
     {

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "HYDRADisintegrator", "name": "HYDRA Disintegrator",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Villain"], "keywords": ["Menace"],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "Then"}
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

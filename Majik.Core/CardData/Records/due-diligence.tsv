@@ -1,0 +1,6 @@
+card	line	proved by	text
+Due Diligence	hash	6069b1bd1ff75e87	
+Due Diligence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Due Diligence	1	family:enchant-creature(creature)	Enchant creature
+Due Diligence	2	family:triggered(enters;When ~ enters^ target creature you control other than enchanted creature gets +2/+2 and gains vigilance until end of turn.)	When this Aura enters, target creature you control other than enchanted creature gets +2/+2 and gains vigilance until end of turn.
+Due Diligence	3	family:static-bonus(enchanted +2/+2 vigilance)	Enchanted creature gets +2/+2 and has vigilance.

@@ -148,7 +148,13 @@ public sealed class StaticBonusLinesInAGameTests
         else
             foreach (var line in groups) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
         foreach (var line in ordinary.Where(line => !IsOfAGroup(line)))
-            await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
+        {
+            var parts = StaticBonusFamily.Parse(line.Parameters)!;
+            // A group bonus can also reach the bearer (CR 611.3a, 613.4c).
+            if (groups.Length > 0 && parts.Equipment)
+                await StaticBearerGame.PlayCard(name, variant, [parts]);
+            else await PlayLine(name, variant, parts);
+        }
     }
 
     private static void PlayTurnHexproof(string name, Variant variant, StaticBonusFamily.Parts parts)

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OrimSamiteHealer", "name": "Orim, Samite Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 3},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

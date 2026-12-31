@@ -95,7 +95,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     {
         using var game = new TestGame();
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
-        var shield = new PreventNextNDamageToCreatureShield(wall, 1);
+        var shield = new FiniteDamageShield(wall, 1);
         var hits = game.Record<DamageDealtEvent>();
 
         await Cast(game, name, wall);
@@ -141,7 +141,7 @@ public sealed class TargetedDamageAdversarialGamesTests
     {
         using var game = new TestGame();
         var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-        var shield = new PreventNextNDamageToCreatureShield(bears, amount + 2);
+        var shield = new FiniteDamageShield(bears, amount + 2);
         game.Services.Replacements.Register(shield);
         var hits = game.Record<DamageDealtEvent>();
 
@@ -188,7 +188,7 @@ public sealed class TargetedDamageAdversarialGamesTests
             game.Place(game.Alice, "Furnace of Rath");
             var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
             EffectDef.GrantKeywords.GrantTo(wall, "indestructible"); // Scorching Shot's 8 is lethal to it
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 2));
+            game.Services.Replacements.Register(new FiniteDamageShield(wall, 2));
             game.Script(game.Bob).QueueReplacementOrder(pick);
 
             await Cast(game, name, wall);

@@ -132,7 +132,7 @@ public sealed partial class DragonlordAtarkaInAGameTests
             Assert.NotEqual(id, first.Ref);
         }
         else if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(first, game.Alice));
-        else game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(first, 1));
+        else game.Services.Replacements.Register(new FiniteDamageShield(first, 1));
         game.Services.Effects.Register(AbilityEffects.Grant(atarka, "Lifelink"));
         game.Leave(atarka, ZoneType.Exile);
         var hits = game.Record<DamageDealtEvent>();

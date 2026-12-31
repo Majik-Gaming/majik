@@ -96,10 +96,10 @@ public sealed class MonarchCombatTests
                 ReplaceDamage(table, source, intent => intent with { TargetPlayer = table.Carol });
                 break;
             case "prevent all":
-                table.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+                table.Services.Replacements.Register(new UnboundFinitePrevention(2));
                 break;
             case "prevent one":
-                table.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+                table.Services.Replacements.Register(new UnboundFinitePrevention(1));
                 break;
             case "noncombat":
                 using (table.Game.EnterScope())
@@ -147,7 +147,7 @@ public sealed class MonarchCombatTests
         var attack = Enumerable.Range(0, attackers)
             .Select(_ => new AttackerDeclaration(Attacker(table), table.Bob)).ToArray();
         var absorbed = prevent ? attackers : 0;
-        if (prevent) table.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(absorbed));
+        if (prevent) table.Services.Replacements.Register(new UnboundFinitePrevention(absorbed));
         var peakPending = 0;
         table.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
         {

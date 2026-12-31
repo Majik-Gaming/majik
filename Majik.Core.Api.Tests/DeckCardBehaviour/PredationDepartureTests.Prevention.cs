@@ -143,23 +143,23 @@ public sealed partial class PredationDepartureTests
         var baloth = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Leatherback Baloth");
         var bears = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Grizzly Bears");
         var bus = table.Facade.Game.Services.Replacements;
-        bus.Register(new PreventNextNDamageToCreatureShield(baloth, 1));
+        bus.Register(new FiniteDamageShield(baloth, 1));
         IFiniteDamagePrevention shield;
         Permanent? giant = null;
         if (creature)
         {
             giant = (Permanent)table.In(table.Alice, ZoneType.Battlefield, extra);
-            bus.Register(new PreventNextNDamageToCreatureShield(baloth, 4));
+            bus.Register(new FiniteDamageShield(baloth, 4));
             bus.Register(new LambdaReplacement<DamageIntent>(
                 (hit, _) => hit.TargetCreature is { IsToken: true } && (hit.Source == bears || hit.Source == baloth),
                 (hit, _) => hit with { TargetCreature = giant }));
-            var personal = new PreventNextNDamageToCreatureShield(giant, 4);
+            var personal = new FiniteDamageShield(giant, 4);
             bus.Register(personal);
             shield = personal;
         }
         else
         {
-            var shared = new PreventNextNDamageToAnyTargetShield(pool == Pool.SharedPartial ? 5 : 4);
+            var shared = new UnboundFinitePrevention(pool == Pool.SharedPartial ? 5 : 4);
             bus.Register(shared);
             shield = shared;
         }
@@ -178,8 +178,8 @@ public sealed partial class PredationDepartureTests
         var table = PreventionTable();
         var baloth = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Leatherback Baloth");
         var bus = table.Facade.Game.Services.Replacements;
-        bus.Register(new PreventNextNDamageToCreatureShield(baloth, 1));
-        bus.Register(new PreventNextNDamageToCreatureShield(baloth, 4));
+        bus.Register(new FiniteDamageShield(baloth, 1));
+        bus.Register(new FiniteDamageShield(baloth, 4));
         bus.Register(new LambdaReplacement<DamageIntent>(
             (hit, _) => hit.Source == baloth && hit.TargetCreature is { IsToken: true },
             (hit, _) => hit with { TargetCreature = null, TargetPlayer = table.Carol }));

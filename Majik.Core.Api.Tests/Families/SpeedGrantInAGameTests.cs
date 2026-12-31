@@ -86,7 +86,7 @@ public sealed class SpeedGrantInAGameTests
 
         game.SetTurn(game.Alice, turn: 3);
         var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         Fx.DealDamageAny(game.Bob, 1, attacker);
         game.Services.Triggers.PendingCount.Should().Be(0);
         game.Bob.LifeTotal.Should().Be(20);

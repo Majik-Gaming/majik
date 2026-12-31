@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LoxodonAnchorite", "name": "Loxodon Anchorite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

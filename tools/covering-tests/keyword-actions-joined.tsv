@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/JoinedInstructionSteps.cs	Majik.Core.Api.Tests	class	Families.JoinedKeywordActionGames	-	Joined actions resolve in printed order at two and four seats
+Majik.Core/CardText/Families/TriggeredRows/ActionCompletedRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Action completions combine with the shared trigger instructions
+Majik.Core/Definitions/Frames/TriggerDef.ActionCompleted.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Action completion triggers rebind to a game fork
+Majik.Core.Tests/Definitions/Cases/TriggerDefActionCompletedCase.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	Watched action tags round-trip through definition data
+Majik.Core/Primitives/Fx.cs	Majik.Core.Api.Tests	class	Families.JoinedKeywordActionGames	-	Each investigate receipt includes every token that entered

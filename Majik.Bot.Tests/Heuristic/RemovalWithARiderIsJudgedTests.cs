@@ -338,5 +338,6 @@ public sealed class RemovalWithARiderIsJudgedTests
         ? sequence.Steps.SelectMany(Targeted)
         : effect.DescribeRecipientChange() is { Who: Affected.Target } change ? [change] : [];
 
-    private static bool TakesAPermanent(EffectDef step) => step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage;
+    private static bool TakesAPermanent(EffectDef step) => step is EffectDef.Destroy { Who: Affected.Target }
+        or EffectDef.Exile or EffectDef.DealDamage { Recipient: Affected.Target };
 }

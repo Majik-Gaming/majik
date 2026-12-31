@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hypochondria	hash	8c4c5cd08c5d9522	
+Hypochondria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Hypochondria	1	family:simple-activation(prevent-damage;{W}%2C Discard a card: Prevent the next 3 damage that would be dealt to any target this turn.)	{W}, Discard a card: Prevent the next 3 damage that would be dealt to any target this turn.
+Hypochondria	2	family:simple-activation(prevent-damage;{W}%2C Sacrifice this enchantment: Prevent the next 3 damage that would be dealt to any target this turn.)	{W}, Sacrifice this enchantment: Prevent the next 3 damage that would be dealt to any target this turn.

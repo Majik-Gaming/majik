@@ -445,6 +445,8 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
+        if (requests.Count == 0 && (InstructionWorth.HoldsJoinedSelfCost(effect, card, game)
+            || effect?.ActsOnNothing(card, game) == true)) return true;
         if (effect is EffectDef.PutIntoLibrary move && requests is [var libraryTarget])
             return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;

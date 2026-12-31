@@ -1,6 +1,8 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -52,6 +54,30 @@ public sealed class CapturedDamageAndLifeThreeSeatTests
         DamageFunnel.Deal(maniac, 2, dealer);
         await game.ResolveAsync();
         Assert.Equal(new[] { 24, 18, 16 }, game.Players.Select(seat => seat.LifeTotal));
+    }
+
+    [Theory]
+    [ThreeSeatProof("Wall of Souls", 2, OpponentWordings.TargetOpponent)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task CombatDamageToAWallIsDealtToTheChosenOpponent(int chosen)
+    {
+        using var game = new TestGame(carol: new());
+        var wall = (Permanent)game.Place(game.Alice, "Wall of Souls");
+        var attacker = (Permanent)game.Place(game.Carol, "Hill Giant");
+        attacker.ClearSummoningSickness();
+        game.Place(game.Carol, "Mountain", ZoneType.Library);
+        game.Script(game.Carol).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(wall, attacker)]));
+        game.Script(game.Alice).QueueTargetChoice(request =>
+        {
+            Assert.DoesNotContain(game.Alice, request.LegalCandidates);
+            Assert.Contains(game.Bob, request.LegalCandidates);
+            Assert.Contains(game.Carol, request.LegalCandidates);
+            return [game.Players[chosen]];
+        });
+        await game.RunTurnAsync(game.Carol);
+        Assert.Equal(new[] { 20, chosen == 1 ? 17 : 20, chosen == 2 ? 17 : 20 }, game.Players.Select(seat => seat.LifeTotal));
     }
 
     [Fact]

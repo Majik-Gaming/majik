@@ -1,0 +1,5 @@
+card	line	proved by	text
+Necra Disciple	hash	2429f534414016ef	
+Necra Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Wizard 1/1
+Necra Disciple	1	family:pay-and-tap-for-mana({G};any color;tap;)	{G}, {T}: Add one mana of any color.
+Necra Disciple	2	family:simple-activation(prevent-damage;{W}%2C {T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{W}, {T}: Prevent the next 1 damage that would be dealt to any target this turn.

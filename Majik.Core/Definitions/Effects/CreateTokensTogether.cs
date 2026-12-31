@@ -35,6 +35,8 @@ public abstract partial record EffectDef
                 OpponentMultiplier: null, Count: not QuantityDef.OpponentsAttackedThisTurn }
             or CreatePredefinedTokens { Creator: null, ExplicitYou: false, Investigate: false };
 
+        internal override IEnumerable<EffectDef> InnerEffects => Parts;
+
         internal override bool ReadsAnnouncedX => Parts.Any(part => part.ReadsAnnouncedX);
 
         internal override TriggerOffer EventAmountNeeds =>
