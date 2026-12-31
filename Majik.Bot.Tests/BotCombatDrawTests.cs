@@ -193,7 +193,7 @@ public sealed class BotCombatDrawTests
         using var game = Seated(seats, (prevent ? 1 : 7) + 1);
         Ready(game, "Professor Hulk");
         game.Place(game.Bob, "Furnace of Rath");
-        if (prevent) game.Bob.Replacements!.Register(new PreventAllCombatDamageShield());
+        if (prevent) game.Bob.Replacements!.Register(new TurnDamageShield());
         var attacks = game.Record<CreatureAttacksEvent>();
         var hits = game.Record<CombatDamageDealtEvent>();
 

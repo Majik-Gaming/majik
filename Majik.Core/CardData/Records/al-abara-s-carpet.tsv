@@ -1,0 +1,4 @@
+card	line	proved by	text
+Al-abara's Carpet	hash	dbcb342bf5379a7f	
+Al-abara's Carpet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Al-abara's Carpet	1	family:simple-activation(prevent-combat-damage;{5}%2C {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without flying.)	{5}, {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without flying.

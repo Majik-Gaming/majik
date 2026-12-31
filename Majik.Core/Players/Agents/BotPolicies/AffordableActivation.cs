@@ -17,7 +17,7 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
                     Definition: Definitions.ActivatedAbilityDef
                     {
                         Effect: Definitions.EffectDef.PreventNextFromChosenSource or Definitions.EffectDef.CounterSpell
-                            or Definitions.EffectDef.PreventCombatDamageThisTurn or Definitions.EffectDef.LookAssignments
+                            or Definitions.EffectDef.PreventAllDamageThisTurn or Definitions.EffectDef.LookAssignments
                             or Definitions.EffectDef.ExileTopForPlay,
                     },
                 }

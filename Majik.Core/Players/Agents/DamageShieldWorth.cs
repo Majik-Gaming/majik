@@ -147,7 +147,7 @@ internal static class DamageShieldWorth
         amount is QuantityDef.X && entry is Spell spell ? spell.ChosenX ?? 0
             : AmountForecast.For(amount, entry.Controller, entry is Spell ? source : null, source as Permanent) ?? 0;
 
-    private static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
+    internal static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
     {
         if (effect is EffectDef.Sequence sequence) return sequence.Steps.Sum(step => ComingFrom(step, item, source, recipient));
         if (item is not IStackObject entry || effect is not EffectDef.DealDamage { Dealer: null } damage) return 0;

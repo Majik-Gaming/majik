@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warning	hash	04f1d65884297bf1	
+Warning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Warning	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt by target attacking creature this turn)	Prevent all combat damage that would be dealt by target attacking creature this turn.

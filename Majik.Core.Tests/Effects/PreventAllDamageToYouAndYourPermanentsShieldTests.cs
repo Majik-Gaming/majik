@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
-using Majik.Core.Players;
 using Xunit;
 using Majik.TestSupport;
 
@@ -16,7 +15,7 @@ public class PreventAllDamageToYouAndYourPermanentsShieldTests
     {
         var alice = _game.Alice;
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToYouAndYourPermanentsShield(alice));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPlayerAndPermanents(alice));
 
         var src = new Creature("src", "", 3, 3);
         bus.Apply(new DamageIntent(src, 3, TargetPlayer: alice))
@@ -28,9 +27,9 @@ public class PreventAllDamageToYouAndYourPermanentsShieldTests
     {
         var alice = _game.Alice;
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToYouAndYourPermanentsShield(alice));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPlayerAndPermanents(alice));
 
-        var myCreature = new Creature("mine", "", 2, 2) { Owner = alice, Controller = alice };
+        var myCreature = _game.Place(alice, new Creature("mine", "", 2, 2));
         var src = new Creature("src", "", 2, 2);
         bus.Apply(new DamageIntent(src, 2, TargetCreature: myCreature))
             .Should().BeNull("shield prevents damage to a creature you control");
@@ -42,10 +41,10 @@ public class PreventAllDamageToYouAndYourPermanentsShieldTests
         var alice = _game.Alice;
         var bob = _game.Bob;
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToYouAndYourPermanentsShield(alice));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPlayerAndPermanents(alice));
 
         var src = new Creature("src", "", 3, 3);
-        var bobsCreature = new Creature("bob's", "", 2, 2) { Owner = bob, Controller = bob };
+        var bobsCreature = _game.Place(bob, new Creature("bob's", "", 2, 2));
 
         // Damage to opponent — passes.
         var toBob = bus.Apply(new DamageIntent(src, 3, TargetPlayer: bob));
@@ -63,9 +62,9 @@ public class PreventAllDamageToYouAndYourPermanentsShieldTests
     {
         var alice = _game.Alice;
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToYouAndYourPermanentsShield(alice));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPlayerAndPermanents(alice));
 
-        var pw = new Planeswalker("Pw", "", 4) { Owner = alice, Controller = alice };
+        var pw = _game.Place(alice, new Planeswalker("Pw", "", 4));
         var src = new Creature("src", "", 2, 2);
         bus.Apply(new DamageIntent(src, 2, TargetPlaneswalker: pw))
             .Should().BeNull("shield prevents damage to a planeswalker you control");
@@ -76,7 +75,7 @@ public class PreventAllDamageToYouAndYourPermanentsShieldTests
     {
         var alice = _game.Alice;
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToYouAndYourPermanentsShield(alice));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPlayerAndPermanents(alice));
         bus.ExpireEndOfTurn();
 
         var src = new Creature("src", "", 3, 3);

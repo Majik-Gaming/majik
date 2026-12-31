@@ -119,7 +119,7 @@ public sealed partial class CreatureHitsAPlayerRulesTests
         using var game = Seats(4);
         Watcher(game, name);
         if (prevented)
-            using (game.Game.EnterScope()) game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+            using (game.Game.EnterScope()) game.Services.Replacements.Register(new TurnDamageShield());
 
         Assert.Equal(0, await Draws(game, game.Alice, (Make(game, game.Alice, power: prevented ? 3 : 0), Foe(game))));
     }

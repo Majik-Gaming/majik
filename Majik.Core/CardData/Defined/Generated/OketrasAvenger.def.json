@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "OketrasAvenger", "name": "Oketra's Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive",
+        "instruction": "prevent all combat damage that would be dealt to it this turn"
+      },
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Self"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast", "to": "It"}
+      }
+    }}]
+  }]}
+}

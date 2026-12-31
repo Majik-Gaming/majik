@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scarecrow	hash	38b4f56153e13891	
+Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Scarecrow 2/2
+Scarecrow	1	family:simple-activation(prevent-combat-damage;{6}%2C {T}: Prevent all damage that would be dealt to you this turn by creatures with flying.)	{6}, {T}: Prevent all damage that would be dealt to you this turn by creatures with flying.

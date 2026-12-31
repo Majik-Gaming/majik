@@ -802,6 +802,9 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
+        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
+            { Effect: EffectDef.PreventAllDamageThisTurn } shield
+            && shield.Targets.Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal))
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is

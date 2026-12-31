@@ -138,6 +138,8 @@ public abstract partial record EffectDef
 
         internal override bool IncludesDamage(Func<DealDamage, bool> includes) => Steps.Any(step => step.IncludesDamage(includes));
 
+        internal override bool IncludesTurnDamagePrevention() => Steps.Any(step => step.IncludesTurnDamagePrevention());
+
         public override bool TakesLife() => Steps.Any(step => step.TakesLife());
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>

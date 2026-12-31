@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hindervines	hash	f83c15646ff05e9e	
+Hindervines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Hindervines	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn by creatures with no +1/+1 counters on them)	Prevent all combat damage that would be dealt this turn by creatures with no +1/+1 counters on them.

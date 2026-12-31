@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eerie Interference	hash	cd28f651e283116d	
+Eerie Interference	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Eerie Interference	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt to you and creatures you control this turn by creatures)	Prevent all damage that would be dealt to you and creatures you control this turn by creatures.

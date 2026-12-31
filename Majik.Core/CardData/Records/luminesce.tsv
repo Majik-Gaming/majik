@@ -1,0 +1,4 @@
+card	line	proved by	text
+Luminesce	hash	60d272e82eb1a325	
+Luminesce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Luminesce	1	family:spell-instruction(prevent-combat-damage;prevent all damage that black sources and red sources would deal this turn)	Prevent all damage that black sources and red sources would deal this turn.

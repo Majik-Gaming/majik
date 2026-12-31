@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snag	hash	baec03315f7980b6	
+Snag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Snag	1	family:alternative-cast-price(You may discard a Forest card rather than pay this spell's mana cost.)	You may discard a Forest card rather than pay this spell's mana cost.
+Snag	2	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt by unblocked creatures this turn)	Prevent all combat damage that would be dealt by unblocked creatures this turn.

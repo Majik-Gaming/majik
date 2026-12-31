@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SafePassage", "name": "Safe Passage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Any"},
+        "to": {
+          "kind": "YouAndFiltered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }
+      },
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

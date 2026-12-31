@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ChameleonBlur", "name": "Chameleon Blur",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "to": {"kind": "Players"}
+      },
+      "wording": {"order": "ActiveThat"}
+    }}
+  }]}
+}

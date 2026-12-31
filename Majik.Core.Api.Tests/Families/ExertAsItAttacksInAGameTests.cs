@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -138,6 +139,10 @@ public sealed class ExertAsItAttacksInAGameTests
                 case "Hooded Brawler": Grown(5, 4, null); break;
                 case "Khenra Scrapper": Grown(4, 3, null); break;
                 case "Nef-Crop Entangler": Grown(3, 3, null); break;
+                case "Oketra's Avenger":
+                    Assert.Equal(exert ? 0 : 1, DamageFunnel.Deal(source, 1, theirs, combat: true));
+                    Assert.Equal(1, DamageFunnel.Deal(foe, 1, source, combat: true));
+                    break;
                 case "Rhet-Crop Spearmaster": Grown(4, 1, "First strike"); break;
                 case "Tah-Crop Elite":
                     Assert.Equal((2, 5), (mine.GetPower(), mine.GetToughness()));

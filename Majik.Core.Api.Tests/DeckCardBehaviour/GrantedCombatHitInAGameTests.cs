@@ -198,7 +198,7 @@ public sealed class GrantedCombatHitInAGameTests
         await table.RunAsync(table.InMain(() =>
         {
             var replacements = facade.Game.Services.Replacements;
-            if (preventCombat) replacements.Register(new PreventAllCombatDamageShield());
+            if (preventCombat) replacements.Register(new TurnDamageShield());
             else DamageFunnel.Deal(table.Bob, 1, memnite, bus: replacements, events: facade.EventBus);
             return null;
         }));

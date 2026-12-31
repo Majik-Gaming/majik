@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TerrifyingPresence", "name": "Terrifying Presence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {
+          "from": {"kind": "FilteredExceptTarget", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "to": {"kind": "Any"},
+          "kind": "Combat"
+        },
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

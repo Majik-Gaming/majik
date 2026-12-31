@@ -78,7 +78,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         var dealer = TriggerEventGame.Creature(game, game.Bob);
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         DamageFunnel.Deal(source, 0, dealer);
-        game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(source));
+        game.Services.Replacements.Register(TurnDamageShield.ToPermanent(source));
         await ScenarioKit.Cast(game, game.Bob, "Shock", "R", source);
         await game.ResolveAsync();
 
@@ -524,7 +524,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         pinger.ClearSummoningSickness();
         var fungus = PlaceGenerated(game, game.Alice, "Fungusaur");
         if (doubles) game.Place(game.Alice, "Gratuitous Violence");
-        if (prevented) game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(fungus));
+        if (prevented) game.Services.Replacements.Register(TurnDamageShield.ToPermanent(fungus));
         if (alreadyDamaged || doubles) fungus.MarkDamage(fungus.GetEffectiveToughness() - (doubles ? 2 : 1));
         var ping = Assert.Single(pinger.Abilities.OfType<ActivatedAbility>());
         var expectedReward = !doubles && !prevented && !alreadyDamaged;
@@ -563,7 +563,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         var attacker = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(
             CardDefinition.Creature("Fixture attacker", "", 1, 5).Build(), game.Bob));
         if (doubles) game.Place(game.Bob, "Gratuitous Violence");
-        if (prevented) game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(fungus));
+        if (prevented) game.Services.Replacements.Register(TurnDamageShield.ToPermanent(fungus));
         attacker.ClearSummoningSickness();
         game.SetAgent(game.Alice, Bot(game.Alice, client));
         game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));

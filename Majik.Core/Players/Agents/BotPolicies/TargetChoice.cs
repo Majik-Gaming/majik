@@ -41,7 +41,7 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
         CreatureSacrificeActivationPolicy.AimOf(action, game)
         ?? (activation ? TargetedDamageActivationPolicy.AimOf(action, game) : null)
         ?? (action is PriorityAction.ActivateAbility
-            { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage } } shield }
+            { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn } } shield }
             ? InstructionWorth.OfActivation(shield, game)?.Aim : null);
 
     internal static IEnumerable<Permanent> LostBeforeTargets(GameContext game, IActivatedAbility ability) =>

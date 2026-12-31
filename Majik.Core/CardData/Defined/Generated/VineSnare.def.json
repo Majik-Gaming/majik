@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VineSnare", "name": "Vine Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 4, "atLeast": false}
+        ]}
+      },
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
+  }]}
+}

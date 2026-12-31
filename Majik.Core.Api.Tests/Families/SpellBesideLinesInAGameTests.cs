@@ -248,7 +248,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
         await board.Then();
 
-        board.Observe().Should().Be(board.Expected, $"{row.Name} is convoked");
+        board.Observe().Should().Be(board.ExpectedResult(), $"{row.Name} is convoked");
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -273,7 +273,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
         await board.Then();
 
-        board.Observe().Should().Be(board.Expected, $"{row.Name} is cast from the graveyard");
+        board.Observe().Should().Be(board.ExpectedResult(), $"{row.Name} is cast from the graveyard");
         card.Zone.Should().Be(ZoneType.Exile);
     }
 

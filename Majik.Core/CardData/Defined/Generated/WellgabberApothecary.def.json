@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WellgabberApothecary", "name": "Wellgabber Apothecary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Merfolk", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target"}},
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target tapped Merfolk or Kithkin creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsTappedNow",
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Merfolk"},
+            {"$type": "HasCardSubtype", "subtype": "Kithkin"}
+          ]},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}
