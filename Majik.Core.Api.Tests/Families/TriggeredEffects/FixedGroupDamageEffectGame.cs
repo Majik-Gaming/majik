@@ -59,7 +59,12 @@ internal class FixedGroupDamageEffectGame : TriggeredEffectGame
         witness.Recipients = witness.Printed.Recipients(game, witness.Controller, source, witness.DamageSource);
         witness.Before = witness.Receipts.Count;
         foreach (var card in witness.Recipients.OfType<Permanent>())
+        {
             _changed.AddOrUpdate(card, witness);
+            // CR 704.5m, 704.5n: what is attached to a creature that dies of it does not stay as it was.
+            if (card.IsEffectivelyCreature() && witness.Printed.Amount >= card.GetEffectiveToughness())
+                foreach (var attached in card.Attachments.OfType<Permanent>()) _changed.AddOrUpdate(attached, witness);
+        }
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) => _changed.TryGetValue(permanent, out _);
@@ -70,7 +75,8 @@ internal class FixedGroupDamageEffectGame : TriggeredEffectGame
         var witness = _games.GetValue(game, _ => throw new InvalidOperationException("The damage game was not arranged."));
         var source = witness.Source();
         var hits = witness.Receipts.Skip(witness.Before)
-            .Where(hit => hit.DamageType == DamageType.Ability && hit.SourceCard == source).ToArray();
+            // A card that was cycled is no permanent: its words' hits are every ability hit.
+            .Where(hit => hit.DamageType == DamageType.Ability && (source is null || hit.SourceCard == source)).ToArray();
         witness.Printed.Check(hits, firings, witness.Recipients);
         for (var i = 0; i < game.Players.Count; i++)
         {

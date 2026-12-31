@@ -23,6 +23,9 @@ internal sealed partial class JoinedInstructionObservation
     [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player(?: or planeswalker)?|any target)$")]
     private static partial Regex Damage();
 
+    [GeneratedRegex(@"^.+ deals ([0-9]+) damage to each creature$")]
+    private static partial Regex Sweep();
+
     [GeneratedRegex(@"^put (a|two|three) (.+?) counters? on (.+)$")]
     private static partial Regex Counters();
 
@@ -80,6 +83,8 @@ internal sealed partial class JoinedInstructionObservation
             return new("back", Amount(back.Groups[1].Value));
         if (Damage().Match(words) is { Success: true } damage)
             return new("damage", Amount(damage.Groups[1].Value), damage.Groups[2].Value);
+        if (Sweep().Match(words) is { Success: true } sweep)
+            return new("sweep", Amount(sweep.Groups[1].Value));
         if (Counters().Match(words) is { Success: true } counter)
             return new("counter", Amount(counter.Groups[1].Value), counter.Groups[3].Value, counter.Groups[2].Value);
         if (ResourceToken().Match(words) is { Success: true } token)
@@ -152,6 +157,10 @@ internal sealed partial class JoinedInstructionObservation
             new TokenFactory.TokenSpec(2, 2, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var populated = new List<(KeywordActionEvent Event, bool ExiledFirst)>();
         var damageLoss = _parts.Any(part => part.Kind == "damage");
+        // A creature of each seat that lives through the sweep, so each hit is there to see (CR 120.4).
+        IReadOnlyList<ICard> swept = _parts.Any(part => part.Kind == "sweep")
+            ? game.Players.Select(seat => (ICard)game.Place(seat, "Craw Wurm")).ToArray() : [];
+        var hit = new List<ICard?>();
         if (_parts.Any(part => part.Kind is "gain" or "lose"))
             game.Services.EventBus.Subscribe<LifeChangedEvent>(change =>
             {
@@ -166,7 +175,13 @@ internal sealed partial class JoinedInstructionObservation
         });
         game.Services.EventBus.Subscribe<Core.Domain.DomainEvents.DamageDealtEvent>(damage =>
         {
-            if (damage.SourceCard == source) trace.Add(new("damage", damage.TargetPlayer, damage.Amount));
+            if (damage.SourceCard != source) return;
+            if (swept.Count > 0 && damage.TargetPlayer is null)
+            {
+                hit.Add(damage.TargetCard);
+                trace.Add(new("sweep", null, damage.Amount));
+            }
+            else trace.Add(new("damage", damage.TargetPlayer, damage.Amount));
         });
         game.Services.EventBus.Subscribe<CounterAddedEvent>(added =>
             trace.Add(new("counter", added.Target, added.Amount, added.CounterType.Name.ToLowerInvariant())));
@@ -232,6 +247,9 @@ internal sealed partial class JoinedInstructionObservation
                 case "destroy":
                     if (target is not null) expected.Add(new("destroy", target, 1));
                     break;
+                case "sweep":
+                    for (var i = 0; i < swept.Count; i++) expected.Add(new("sweep", null, part.Count));
+                    break;
                 case "token":
                     for (var i = 0; i < part.Count * tokenMultiplier; i++) expected.Add(new("token", you, 1));
                     break;
@@ -244,6 +262,7 @@ internal sealed partial class JoinedInstructionObservation
         return firings =>
         {
             Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
+            Assert.All(swept, card => Assert.Equal(firings, hit.Count(taken => ReferenceEquals(taken, card))));
             if (skipped > 0) Assert.Equal(beforeSkips + skipped * firings, turns.SkipsScheduledFor(you));
             Assert.All(buried, card => Assert.Equal(firings == 0 ? ZoneType.Graveyard : ZoneType.Exile, card.Zone));
             foreach (var (action, exiledFirst) in populated)
