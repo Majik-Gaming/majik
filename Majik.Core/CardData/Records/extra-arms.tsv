@@ -1,0 +1,5 @@
+card	line	proved by	text
+Extra Arms	hash	94d43b097fce0b4a	
+Extra Arms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment — Aura
+Extra Arms	1	WatchedAttachmentAttackInAGameTests.ExtraArmsEnchantsACreatureAndUsesItsLifelinkAndDeathtouch, family:enchant-creature(creature)	Enchant creature
+Extra Arms	2	WatchedAttachmentAttackInAGameTests.ExtraArmsEnchantsACreatureAndUsesItsLifelinkAndDeathtouch, family:triggered(watched-event;Whenever enchanted creature attacks^ it deals 2 damage to any target.)	Whenever enchanted creature attacks, it deals 2 damage to any target.

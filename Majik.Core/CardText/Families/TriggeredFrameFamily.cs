@@ -68,6 +68,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (!limited && word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
+                && !body.Contains(", look at the top X cards of your library, where X is ", StringComparison.Ordinal)
                 && !MayPayRow.MayBindX(body) && !PutIntoLibraryRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
                 && !body.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
                 && !body.Contains(", create X ", StringComparison.Ordinal)) return null;
@@ -89,6 +90,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
                 && !ReturnFromGraveyardRow.BindsX(read.Node) && !PutIntoLibraryRow.BindsX(read.Node.Effect)
                 && !AttackHistoryExileRow.Matches(read.Node)
+                && read.Node.Effect is not EffectDef.LookAssignments { Count: QuantityDef.InView or QuantityDef.Scaled { Inner: QuantityDef.InView } }
                 && !CreatureTokensRow.BindsCount(read.Node) && !TokensTogetherRow.BindsCount(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
                 && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))
@@ -346,9 +348,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
             && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
-            return null;
-        if (trigger is TriggerDef.ObjectAttacks && read is EffectDef.GrantKeywords
-            && !AttackingSubtypeDoubleStrikePartition.Matches(mandatory))
             return null;
         return (mandatory, targets);
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Search the Premises	hash	623197cd68e28944	
+Search the Premises	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Search the Premises	1	family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ investigate.)	Whenever a creature attacks you or a planeswalker you control, investigate.

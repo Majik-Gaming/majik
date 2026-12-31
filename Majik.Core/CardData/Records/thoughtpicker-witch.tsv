@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtpicker Witch	hash	159895da1f356776	
+Thoughtpicker Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Wizard 1/1
+Thoughtpicker Witch	1	family:simple-activation(reorder-library-top;{1}%2C Sacrifice a creature: Look at the top two cards of target opponent's library%2C then exile one of them.)	{1}, Sacrifice a creature: Look at the top two cards of target opponent's library, then exile one of them.

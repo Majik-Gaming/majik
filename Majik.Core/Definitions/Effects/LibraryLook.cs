@@ -37,6 +37,8 @@ public abstract partial record EffectDef
 
         public QuantityDef Count { get; }
 
+        internal bool SaysYou { get; init; }
+
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
@@ -49,7 +51,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Count.SourceIn(writer) is not { } count ? null
-                : writer.Using("Majik.Core.Effects", $"new EffectDef.LibraryLook(LibraryOperation.{Operation}, {count})");
+                : writer.Using("Majik.Core.Effects", $"new EffectDef.LibraryLook(LibraryOperation.{Operation}, {count})"
+                    + (SaysYou ? " { SaysYou = true }" : ""));
 
         internal override ValueTask Resolve(EffectContext context)
         {

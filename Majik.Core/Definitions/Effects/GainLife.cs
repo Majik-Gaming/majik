@@ -23,6 +23,10 @@ public abstract partial record EffectDef
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Amount is QuantityDef.Fixed { Value: > 0 } gain && worth.Recipient(Who) is { } recipient
+                ? LifeGainRiderPolicy.Worth(worth.Actor, recipient, gain.Value) : 0;
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override BotIntent Intent => BotIntent.Heal;

@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Bot.Heuristic;
 
@@ -40,7 +41,7 @@ internal static class YesNoPolicy
         {
             { Trade: { } trade } => SacrificeTradePolicy.AcceptsTrade(view, trade),
             { Intent: BotIntent.LibraryReorder } =>
-                ScrySurveilPolicy.ShouldShuffle(self, request.Candidates.FirstOrDefault() as ICard),
+                TopSelection.ShouldShuffle(self, request.Candidates.FirstOrDefault() as ICard),
             _ => Accepts(self, view, request.Description, request.Intent, sourceName: null),
         };
         if (!yes) return Array.Empty<object>();

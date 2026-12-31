@@ -15,4 +15,13 @@ public abstract partial record TriggerDef
         internal override Referent Referent => Referent.Source;
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new ThisSpellCast();
     }
+    /// <summary>One ability for the spell's cast and the permanent's declared attack (CR 113.6k, 508.3a, 603.2).</summary>
+    public sealed record CastOrAttacksSelf : TriggerDef
+    {
+        private static readonly EitherSelfEvent Condition = new(SelfEvent.Cast, SelfEvent.Attacks);
+
+        internal override string Words => "you cast this spell and whenever this creature attacks";
+        internal override Referent Referent => Referent.None;
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
+    }
 }

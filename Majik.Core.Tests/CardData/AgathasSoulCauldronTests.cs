@@ -621,14 +621,13 @@ public class AgathasSoulCauldronTests
         // battlefield bearer: the imprinted card is in EXILE, not the
         // bearer-controller's hand, so the DiscardSelfCost is unpayable and a
         // re-homed copy pointed at the bearer is nonsensical. Agatha's grant must
-        // therefore emit NOTHING for it — explicitly, not by the accident that
-        // the Waker factory leaves the ability RebindSafe=false.
+        // therefore emit NOTHING for it.
         var alice = _game.Alice;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
         // A REAL Waker of Waves in Alice's graveyard (so the Cauldron can exile +
-        // imprint it). Built via its named factory so it carries the actual
+        // imprint it). Built from its definition so it carries the actual
         // "{1}{U}, Discard this card:" ActivatedAbility with a DiscardSelfCost.
         var waker = (Creature)_game.Game.CreateCard(alice, "Waker of Waves");
         _game.Place(alice, waker, ZoneType.Graveyard);

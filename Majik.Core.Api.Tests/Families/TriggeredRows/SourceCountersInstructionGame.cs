@@ -20,7 +20,7 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         CapturedEventAmountInAGameTests.Counters when at is not (PlayerDiscardsEventGame or LifeGainEventGame) =>
             at.NoDamageAmount(head),
         Named => at.NoNamedPlayer(head),
-        Attacked when at is not SelfAttackEventGame => "CR 508.3a: the event does not name a direct defender.",
+        Attacked when at is not (SelfAttackEventGame or ObjectAttackEventGame) => "CR 508.3a: the event does not name a direct defender.",
         Active when at is not (EachStepEventGame or EachPlayerStepEventGame) => "CR 603.2: the event does not name the player beginning the step.",
         _ => null,
     });

@@ -119,6 +119,7 @@ internal static class GeneratedDataReview
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
+            or (EffectDef.LoseKeyword, nameof(EffectDef.LoseKeyword.Keyword))
             or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
@@ -169,7 +170,10 @@ internal static class GeneratedDataReview
         (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause)
-                .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put),
+                .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put)
+            || put.Blights && put.RequiredCastWords() is { } price && PrintedLines.Of(row).Any(line =>
+                line.Text.Contains(price + ".", StringComparison.OrdinalIgnoreCase)
+                || line.Text.Contains(price + ":", StringComparison.OrdinalIgnoreCase)),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceToughness or QuantityDef.SourceCounters
             or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters

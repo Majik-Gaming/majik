@@ -90,7 +90,7 @@ public sealed class TriggeredFrameFamilyTests
         var row = Creature("Atarka, World Render", "Legendary Creature — Dragon", AtarkaLine);
         var family = new TriggeredLineFamily();
         var reading = family.Read(row, AtarkaLine).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(AttackingSubtypeDoubleStrikePartition.Name + ";");
+        reading.Parameters.Should().StartWith(WatchedEventPartition.Name + ";");
         family.TryRender(reading).Should().Be(AtarkaLine);
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         OracleTriggeredAbilityBinder.InstallsFrame(row, AtarkaLine).Should().BeTrue();
@@ -104,13 +104,13 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Fact]
-    public void AtarkaPartitionRejectsAChangedFunctionalZoneOrEntryChoice()
+    public void WatchedAttackProofRejectsAChangedFunctionalZoneOrEntryChoice()
     {
         var row = Creature("Atarka, World Render", "Legendary Creature — Dragon", AtarkaLine);
         var family = new TriggeredLineFamily();
         var reading = Assert.IsType<LineReading>(family.Read(row, AtarkaLine));
         var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
-        var partition = new AttackingSubtypeDoubleStrikePartition();
+        var partition = new WatchedEventPartition();
         Assert.True(partition.Accepts(frame));
 
         foreach (var changed in new[]
@@ -119,7 +119,6 @@ public sealed class TriggeredFrameFamilyTests
             frame with { RequiredAnchor = EntryAnchor.Dragons },
         })
         {
-            Assert.True(partition.Owns(changed));
             Assert.False(partition.Accepts(changed));
             Assert.Null(((IAbilitySourceWriter)family).TryWriteAbility(changed, row.Name));
         }
@@ -148,9 +147,25 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("you control", "an opponent controls")]
     [InlineData("it gains", "target creature gains")]
     [InlineData("double strike", "first strike")]
-    [InlineData("end of turn", "end of combat")]
     [InlineData("it gains", "if you control a Dragon, it gains")]
-    public void AtarkaDoesNotClaimAnotherAttackGrant(string original, string replacement)
+    public void AttackerKeywordGrantsKeepTheirWholeWording(string original, string replacement)
+    {
+        var line = AtarkaLine.Replace(original, replacement, StringComparison.Ordinal);
+        var row = Creature(oracle: line);
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+
+        Assert.IsType<TriggerDef.ObjectAttacks>(frame.When);
+        Assert.IsType<EffectDef.GrantKeywords>(frame.Effect);
+        Assert.Equal(line, Render(frame));
+        Assert.True(OracleTriggeredAbilityBinder.InstallsFrame(row, line));
+    }
+
+    [Theory]
+    [InlineData("end of turn", "end of combat")]
+    [InlineData("it gains", "if you won the last game, it gains")]
+    public void UnsupportedAttackGrantHasNoWholeLineClaim(string original, string replacement)
     {
         var line = AtarkaLine.Replace(original, replacement, StringComparison.Ordinal);
         var row = Creature(oracle: line);

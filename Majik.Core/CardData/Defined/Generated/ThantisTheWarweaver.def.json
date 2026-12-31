@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ThantisTheWarweaver", "name": "Thantis, the Warweaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Spider"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "YouOrYourPlaneswalker"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Thantis"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

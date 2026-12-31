@@ -1,0 +1,6 @@
+card	line	proved by	text
+Slumbering Dragon	hash	9426558223933d1b	
+Slumbering Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Dragon 3/3
+Slumbering Dragon	1	family:combat-keyword(flying)	Flying
+Slumbering Dragon	2	WatchedAttackCohortInAGameTests.TheFifthCounterLetsTheDragonAttackAndBlock, family:conditional-combat-restriction(attack-block-unless;it has five or more +1/+1 counters on it)	This creature can't attack or block unless it has five or more +1/+1 counters on it.
+Slumbering Dragon	3	family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ put a +1/+1 counter on ~.)	Whenever a creature attacks you or a planeswalker you control, put a +1/+1 counter on this creature.

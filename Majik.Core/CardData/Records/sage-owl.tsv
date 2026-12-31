@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sage Owl	hash	4c42914d9a36d2bb	
+Sage Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Sage Owl	1	family:combat-keyword(flying)	Flying
+Sage Owl	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library^ then put them back in any order.)	When this creature enters, look at the top four cards of your library, then put them back in any order.

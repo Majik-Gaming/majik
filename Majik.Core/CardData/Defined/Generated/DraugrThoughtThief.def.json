@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DraugrThoughtThief", "name": "Draugr Thought-Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Rogue"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReorderLibraryTop", "count": 1,
+        "owner": {"$type": "Target", "slot": 0},
+        "pick": {"to": "Graveyard", "may": true}
+      },
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

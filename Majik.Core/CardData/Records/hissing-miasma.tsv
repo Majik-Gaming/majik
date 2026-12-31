@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hissing Miasma	hash	942d68734fd54ecf	
+Hissing Miasma	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Hissing Miasma	1	ObjectAttackInAGameTests.LifeLossFindsTheAttackerControllerAndEachPrintedSide, family:triggered(watched-event;Whenever a creature attacks you^ its controller loses 1 life.)	Whenever a creature attacks you, its controller loses 1 life.

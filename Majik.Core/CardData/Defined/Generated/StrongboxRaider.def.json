@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StrongboxRaider", "name": "Strongbox Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Orc", "Pirate"], "power": 5,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileTopForPlay", "count": 2, "chooseOne": true, "expiry": "EndOfYourNextTurn",
+        "words": {"pronoun": false, "durationElsewhere": false, "separateChoice": true}
+      },
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "word": "Raid"
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CalculatingLich", "name": "Calculating Lich",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Wizard"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "against": "Opponent"
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 1}
+      }
+    ]
+  }]}
+}

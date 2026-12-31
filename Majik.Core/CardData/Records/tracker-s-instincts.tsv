@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tracker's Instincts	hash	377695c65991dd5d	
+Tracker's Instincts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Tracker's Instincts	1	family:spell-instruction(look-assignments;reveal the top four cards of your library. Put a creature card from among them into your hand and the rest into your graveyard)	Reveal the top four cards of your library. Put a creature card from among them into your hand and the rest into your graveyard.
+Tracker's Instincts	2	family:flashback-keyword({2}{U})	Flashback {2}{U}

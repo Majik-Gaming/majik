@@ -1,0 +1,6 @@
+card	line	proved by	text
+Interdisciplinary Mascot	hash	f7b6bb969ed9727d	
+Interdisciplinary Mascot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Creature — Elemental Fractal 5/5
+Interdisciplinary Mascot	1	family:convoke(convoke)	Convoke
+Interdisciplinary Mascot	2	family:printed-mana-ward(Ward {3})	Ward {3}
+Interdisciplinary Mascot	3	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order.

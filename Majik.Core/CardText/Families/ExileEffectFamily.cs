@@ -34,6 +34,8 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         var text = SliceInfo.Lower(phrase.Text);
         if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
         var words = text[Verb.Length..];
+        if (words == "enchanted creature")
+            return new EffectDef.Exile(new Affected.AttachedHost(Attachment.Enchanted));
         if (words == ThatCreature)
             return phrase.Referent == Referent.TriggeringPermanent
                 ? new EffectDef.Exile(new Affected.TriggeringPermanent(ThatCreature)) : null;
@@ -66,6 +68,7 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
     private static string WhoWords(EffectDef.Exile node, IRenderer renderer) =>
         node.Who is Affected.Each group ? GroupWords(group, node)
         : node.Who is Affected.TriggeringPermanent { PrintedReference: ThatCreature } ? ThatCreature
+        : node.Who is Affected.AttachedHost { Attachment: Attachment.Enchanted, AnyPermanent: false } ? "enchanted creature"
         : RemovalPhrase.Write(node.Who, renderer).Text;
 
     private static string GroupWords(Affected.Each group, EffectDef.Exile node) =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fireglass Mentor	hash	8b0bda57391500b8	
+Fireglass Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Lizard Warlock 2/1
+Fireglass Mentor	1	family:triggered(watched-event;At the beginning of your second main phase^ if an opponent lost life this turn^ exile the top two cards of your library. Choose one of them. Until end of turn^ you may play that card.)	At the beginning of your second main phase, if an opponent lost life this turn, exile the top two cards of your library. Choose one of them. Until end of turn, you may play that card.

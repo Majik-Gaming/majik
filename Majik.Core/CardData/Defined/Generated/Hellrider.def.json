@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Hellrider", "name": "Hellrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": "AttackedByIt",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

@@ -29,6 +29,10 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Creator is null && Count is QuantityDef.Fixed { Value: > 0 } count
+                ? worth.ForController(PredefinedTokensWorth.Of(Token, count.Value, worth.Controller.Zones.Library.Count, givesUp: null)) : 0;
+
         internal override Cards.BotIntent Intent =>
             Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
 

@@ -9,6 +9,8 @@ namespace Majik.Core.Targeting;
 /// same check, with different printed positions for the quantity.</summary>
 internal sealed record GraveyardManaValueSelector(ZoneSelector Basis, QuantityDef Maximum, bool Inline = false) : Selector
 {
+    internal override string? SelfWords => Maximum.ObjectAmountSelf;
+
     public override IReadOnlyList<object> Select(SelectorView view) => Select(view, null);
 
     internal IReadOnlyList<object> Select(SelectorView view, int? eventAmount) =>

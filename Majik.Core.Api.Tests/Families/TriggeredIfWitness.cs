@@ -32,6 +32,7 @@ internal static partial class TriggeredIfWitness
 
     private const string Greatest = "you control the artifact with the greatest mana value or tied for the greatest mana value";
     private const string NoTappedLands = "you control no tapped lands";
+    private const string NoOtherCreatures = "you control no other creatures";
     private const string LandEntered = "you had a land enter the battlefield under your control this turn";
     private const string GainedLife = "you gained life this turn";
     private const string LostLife = "you lost life this turn";
@@ -57,7 +58,7 @@ internal static partial class TriggeredIfWitness
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
             or DungeonTurnConditionGame.Death or TurnActionConditionGame.Cast
-        || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered
+        || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered or NoOtherCreatures
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
@@ -176,6 +177,10 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
         else if (condition == LandEntered) game.Enter(you, "Forest");
+        else if (condition == NoOtherCreatures)
+            foreach (var creature in you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(card => card != source && card.IsEffectivelyCreature()).ToArray())
+                game.Leave(creature, ZoneType.Exile);
         else if (condition == HasInitiativeConditionGame.Words) new HasInitiativeConditionGame().Set(game, you, condition, true);
         else if (condition == CompletedDungeonConditionGame.Words) new CompletedDungeonConditionGame().Set(game, you, condition, true);
         else if (condition == Greatest) Place(game, you, Artifact(you, 16));
@@ -189,6 +194,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (condition == NoOtherCreatures)
+        {
+            Assert.Equal(ConditionPhrases.Condition(condition, card: null), frame.If);
+            return;
+        }
         if (condition == OlderSource)
         {
             var history = Assert.IsType<ConditionDef.SourceEnteredThisTurn>(frame.If);

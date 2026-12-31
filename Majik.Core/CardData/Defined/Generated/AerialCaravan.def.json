@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AerialCaravan", "name": "Aerial Caravan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}{U}"}],
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": false, "durationElsewhere": true}
+        }
+      }
+    ]
+  }]}
+}

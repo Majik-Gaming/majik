@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "ResentfulRevelation", "name": "Resentful Revelation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{6}{B}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard"}}
+  }]}
+}

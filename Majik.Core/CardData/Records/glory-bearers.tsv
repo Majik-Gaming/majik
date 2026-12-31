@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glory Bearers	hash	bd99c0a95d974927	
+Glory Bearers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment Creature — Human Cleric 3/4
+Glory Bearers	1	family:triggered(watched-event;Whenever another creature you control attacks^ it gets +0/+1 until end of turn.)	Whenever another creature you control attacks, it gets +0/+1 until end of turn.

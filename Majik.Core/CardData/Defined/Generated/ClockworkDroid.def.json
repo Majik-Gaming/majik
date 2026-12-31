@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ClockworkDroid", "name": "Clockwork Droid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Robot"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive", "instruction": "it can't be blocked this turn and you scry 1"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "restrictions": ["CannotBeBlocked"]
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1, "saysYou": true}, "join": "And"}
+      ]}
+    }}]
+  }]}
+}

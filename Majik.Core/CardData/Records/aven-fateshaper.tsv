@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aven Fateshaper	hash	6ed6e603fbf2315a	
+Aven Fateshaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Bird Wizard 4/5
+Aven Fateshaper	1	family:combat-keyword(flying)	Flying
+Aven Fateshaper	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library^ then put them back in any order.)	When this creature enters, look at the top four cards of your library, then put them back in any order.
+Aven Fateshaper	3	family:simple-activation(reorder-library-top;{4}{U}: Look at the top four cards of your library%2C then put them back in any order.)	{4}{U}: Look at the top four cards of your library, then put them back in any order.

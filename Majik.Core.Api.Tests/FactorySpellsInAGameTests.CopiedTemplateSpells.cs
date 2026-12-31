@@ -143,7 +143,7 @@ public partial class FactorySpellsInAGameTests
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name != "Forest").Should().Be(1, "the original searches Alice's library, once");
     }
 
-    // Library (LookAtTopPutKInHandSpell): "Look at the top four cards of your library. Put two of those
+    // Generated library selection: "Look at the top four cards of your library. Put two of those
     // cards into your hand and the rest into your graveyard."
     [Fact]
     public async Task ScatteredThoughts_CopiedByBob_LooksAtBobsLibrary()

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SageAven", "name": "Sage Aven",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Bird", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReorderLibraryTop", "count": 4}
+      }
+    ]
+  }]}
+}

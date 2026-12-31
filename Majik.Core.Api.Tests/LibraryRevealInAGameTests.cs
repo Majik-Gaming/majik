@@ -78,6 +78,8 @@ public sealed class LibraryRevealInAGameTests
         ["Augur of Bolas"] = Search(How.Enters, "Lightning Bolt"),
         ["Peer Through Depths"] = Search(How.Cast, "Lightning Bolt"),
         ["Glint-Nest Crane"] = Search(How.Enters, "Sol Ring"),
+        // X counts Forests, and no scripted table has one.
+        ["Nessian Game Warden"] = Search(How.Enters, "Grizzly Bears"),
         ["Lupinflower Village"] = Search(How.Activates, "Suntail Hawk"),
         ["Monumental Henge"] = Search(How.Activates, "Isamaru, Hound of Konda"),
         ["Recruitment Officer"] = Search(How.Activates, "Grizzly Bears"),
@@ -208,6 +210,7 @@ public sealed class LibraryRevealInAGameTests
         switch (how)
         {
             case How.Enters:
+                if (name == "Nessian Game Warden") game.Place(alice, "Forest");
                 await game.EnterAsync(alice, name);
                 break;
             case How.Cast:

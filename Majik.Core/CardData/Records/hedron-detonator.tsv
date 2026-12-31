@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hedron Detonator	hash	7e4261ea2966f428	
+Hedron Detonator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Artificer 2/3
+Hedron Detonator	1	family:triggered(watched-event;Whenever an artifact you control enters^ ~ deals 1 damage to target opponent.)	Whenever an artifact you control enters, this creature deals 1 damage to target opponent.
+Hedron Detonator	2	family:simple-activation(exile-top-choose-play;{T}%2C Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.)	{T}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.

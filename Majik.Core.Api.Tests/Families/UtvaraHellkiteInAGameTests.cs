@@ -110,9 +110,6 @@ internal static class AttackingSubtypeTokenGame
 public sealed class UtvaraHellkiteInAGameTests
 {
     internal const string Utvara = "Utvara Hellkite";
-    private const string Family = "line.triggered";
-    private const string Partition = TriggeredLineFamily.AttackingSubtypeTokens;
-
     [Theory]
     [InlineData("\"", "\"", 0)]
     [InlineData("“", "”", 0)]
@@ -175,7 +172,6 @@ public sealed class UtvaraHellkiteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public async Task TheThirdSeatReceivesBothTokensAfterAttackingTwoDifferentDefenders()
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
@@ -190,7 +186,6 @@ public sealed class UtvaraHellkiteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public async Task ItsControllerAtDeclarationCreatesTheTokenAfterBothPermanentsChangeControl()
     {
         using var game = Table.New(Variant.ControlChange, ScenarioKit.Library);
@@ -212,7 +207,6 @@ public sealed class UtvaraHellkiteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public async Task TheCopyCarriesTheAbilityAndCountsItsOwnAttack()
     {
         using var game = Table.New(Variant.Copy, ScenarioKit.Library);
@@ -225,7 +219,6 @@ public sealed class UtvaraHellkiteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Partition)]
     public async Task LeavingAndReenteringDoesNotChangeWhichAttackFiredOrWhoGetsTheToken()
     {
         using var game = Table.New(deck: ScenarioKit.Library);
@@ -250,7 +243,6 @@ public sealed class UtvaraHellkiteInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
     public async Task EachSeparateFiringUsesTokenCreationReplacements()
     {
         using var game = Table.New(deck: ScenarioKit.Library);

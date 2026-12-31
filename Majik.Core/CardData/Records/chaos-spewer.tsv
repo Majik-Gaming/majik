@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaos Spewer	hash	08c986b778c60705	
+Chaos Spewer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R} Creature — Goblin Warlock 5/4
+Chaos Spewer	1	family:triggered(watched-event;When ~ enters^ you may pay {2}. If you don't^ blight 2.)	When this creature enters, you may pay {2}. If you don't, blight 2.

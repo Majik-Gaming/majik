@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NaturalSelection", "name": "Natural Selection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReorderLibraryTop", "count": 3, "mayShuffle": true,
+        "owner": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

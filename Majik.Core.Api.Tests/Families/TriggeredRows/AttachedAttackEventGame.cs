@@ -17,6 +17,8 @@ internal sealed class AttachedAttackEventGame : TriggerEventGame
     internal override string? CannotChangeSource => "CR 301.5, 303.4: the source is the attachment, and these words refer to the creature.";
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
 
+    internal static Permanent NamedCreature(Permanent source) => Assert.IsAssignableFrom<Permanent>(source.AttachedTo);
+
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var host = Creature(game, you);

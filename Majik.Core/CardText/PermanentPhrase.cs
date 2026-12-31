@@ -28,7 +28,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
     /// you control"), or null when the words say more or less than a permanent phrase does. A phrase that names no controller is
     /// any player's (<see cref="TriggerPlayer.APlayer"/>).</summary>
     internal static PermanentPhrase? Read(string words, Majik.Core.CardData.CardEntity? card = null, bool plural = false,
-        bool departure = false, bool either = false)
+        bool departure = false, bool either = false, bool atAttack = false)
     {
         var tokens = words.Split(' ');
         var i = 0;
@@ -62,19 +62,20 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         var filter = noun.Count == 0 ? null
             // A token can enter or depart without a type in the printed phrase (CR 111.1, 603.6).
             : noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
-            : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
+            : atAttack && !plural && noun is ["commander"] ? new ObjectFilter.IsCommander()
+            : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, atAttack);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
-        if (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter)) return null;
+        if (!atAttack && (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter))) return null;
         var read = new PermanentPhrase(filter, whose, another);
-        return Print(read, plural, departure: departure, either: either) == words ? read : null;
+        return Print(read, plural, departure: departure, either: either, atAttack: atAttack) == words ? read : null;
     }
 
     /// <summary>The words of <paramref name="phrase"/>, or null when its filter is not one these words say. With
     /// <paramref name="controller"/> false the controller is left out, for a phrase that says it elsewhere ("enters under your
     /// control").</summary>
     internal static string? Print(PermanentPhrase phrase, bool plural = false, bool controller = true,
-        bool departure = false, bool either = false)
+        bool departure = false, bool either = false, bool atAttack = false)
     {
         if (plural && phrase.Another) return null;
         try
@@ -93,11 +94,13 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 toughness = " " + ToughnessWords(limit);
             }
 
-            var noun = (what is ObjectFilter.IsAToken
+            var noun = (atAttack && !plural && what is ObjectFilter.IsCommander
+                ? "commander" + (whose is null ? "" : " " + whose)
+                : what is ObjectFilter.IsAToken
                 ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
                 : either && !plural && EitherWords(what) is { } pair
                     ? pair + (whose is null ? "" : " " + whose)
-                    : AffectedGroupFamily.PrintEventNoun(what, plural, whose)) + toughness;
+                    : AffectedGroupFamily.PrintEventNoun(what, plural, whose, atAttack)) + toughness;
             if (plural) return noun;
             var article = phrase.Another ? "another" : Majik.Core.CardText.LineText.Article(noun);
             return $"{article} {noun}";

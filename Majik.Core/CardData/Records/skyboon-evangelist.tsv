@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyboon Evangelist	hash	2549329f7983b641	
+Skyboon Evangelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Advisor 3/3
+Skyboon Evangelist	1	family:combat-keyword(flying)	Flying
+Skyboon Evangelist	2	family:triggered(watched-event;When ~ enters^ support 6.)	When this creature enters, support 6.
+Skyboon Evangelist	3	family:triggered(watched-event;Whenever a creature with a counter on it attacks one of your opponents^ that creature gains flying until end of turn.)	Whenever a creature with a counter on it attacks one of your opponents, that creature gains flying until end of turn.

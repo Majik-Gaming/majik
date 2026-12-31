@@ -17,7 +17,7 @@ internal sealed class WatchedEntersOrAttacksEventGame : TriggerEventGame
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is CounterThenRevealFirstLandInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
-                or LookAndTakeInstructionGame
+                or LookAndTakeInstructionGame or LookAssignmentsInstructionGame
             || then is JoinedInstructionGame joined && joined.UsesOnlyController(words) ? null
             : "CR 603.2c, 608.2c: these games prove the ordered counter and reveal, optional top-card reveal, look at the top cards, and search.";
 

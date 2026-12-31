@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "TitansVanguard", "name": "Titans' Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef", "when": "CastOrAttacksSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "Or", "operands": [
+                {"$type": "HasColor", "color": "White"},
+                {"$type": "HasColor", "color": "Blue"},
+                {"$type": "HasColor", "color": "Black"},
+                {"$type": "HasColor", "color": "Red"},
+                {"$type": "HasColor", "color": "Green"}
+              ]}},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

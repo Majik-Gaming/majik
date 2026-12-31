@@ -74,7 +74,7 @@ internal abstract class TriggerEventGame : ITriggeredPartition
         Cause(game, you, source, head, watch);
 
     /// <summary>The player whose objects the head speaks of: "you", or the last of your opponents.</summary>
-    protected static Player Actor(TestGame game, Player you, string head) =>
+    internal static Player Actor(TestGame game, Player you, string head) =>
         head.Contains("an opponent controls", StringComparison.Ordinal) ? game.Players.Last(seat => seat != you) : you;
 
     internal static Permanent Creature(TestGame game, Player owner, ZoneType zone = ZoneType.Battlefield) =>

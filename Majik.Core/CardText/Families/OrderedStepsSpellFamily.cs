@@ -54,7 +54,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 || ShuffleSelfWords.Is(step)))
             return spell.Targets.Count == 0 && steps.Joins is [EffectDef.StepJoin.Sentence]
                 && steps.Steps is [EffectDef.SearchForLands { Searchers: LibrarySearchers.You }, var last]
-                && ShuffleSelfWords.Is(last);
+                && (ShuffleSelfWords.Is(last) || last is EffectDef.KeywordAction { Action: KeywordActionKind.Bolster });
         // These joined X spells have their own games. The damage and draw announce distinct slots (CR 601.2c).
         if (steps.ReadsAnnouncedX && !steps.Steps.Any(TokenBatchCount.IsVariableCreation))
             return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is
@@ -62,6 +62,9 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 || spell.Targets is [_] && steps.Steps is
                 [EffectDef.MayPay { Price: CostDef.CountedMana { Amount: QuantityDef.X }, Otherwise: EffectDef.CounterSpell },
                     EffectDef.LibraryLook or EffectDef.GainLife]
+                || spell.Targets.Count == 0 && steps.Steps is
+                    [EffectDef.LookAssignments { Count: QuantityDef.Scaled { Inner: QuantityDef.X, Multiplier: 2 }, Keep: QuantityDef.X },
+                        EffectDef.LoseLife { Amount: QuantityDef.X, Who: LifeLosers.You }]
                 || spell.Targets is [var damage, var player] && damage == TargetSpec.AnyTarget() && player == TargetSpec.Player()
                 && steps.Steps is
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },

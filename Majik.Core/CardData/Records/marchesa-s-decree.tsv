@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marchesa's Decree	hash	c2cafa5d91a6a886	
+Marchesa's Decree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Marchesa's Decree	1	WatchedAttackCohortInAGameTests.EntryEffectsLeaveTheMonarchAndTheChosenCreatureInPlace, family:triggered(watched-event;When ~ enters^ you become the monarch.)	When this enchantment enters, you become the monarch.
+Marchesa's Decree	2	family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ that creature's controller loses 1 life.)	Whenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circle of Flame	hash	0f53d5a7004ce363	
+Circle of Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Circle of Flame	1	ObjectAttackInAGameTests.FlyingAndGroundAttackersTriggerDifferentWatchers, family:triggered(watched-event;Whenever a creature without flying attacks you or a planeswalker you control^ ~ deals 1 damage to that creature.)	Whenever a creature without flying attacks you or a planeswalker you control, this enchantment deals 1 damage to that creature.

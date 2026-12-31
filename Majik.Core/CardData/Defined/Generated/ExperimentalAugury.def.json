@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ExperimentalAugury", "name": "Experimental Augury",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ChosenBottom"}},
+      {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

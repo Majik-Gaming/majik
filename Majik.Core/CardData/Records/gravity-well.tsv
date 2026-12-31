@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gravity Well	hash	3ea3579f50ac1ace	
+Gravity Well	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Gravity Well	1	family:triggered(watched-event;Whenever a creature with flying attacks^ it loses flying until end of turn.)	Whenever a creature with flying attacks, it loses flying until end of turn.

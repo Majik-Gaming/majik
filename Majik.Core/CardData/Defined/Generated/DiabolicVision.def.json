@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DiabolicVision", "name": "Diabolic Vision",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ReorderLibraryTop", "count": 5,
+      "pick": {"to": "Hand", "rest": "ChosenTop"}
+    }}
+  }]}
+}

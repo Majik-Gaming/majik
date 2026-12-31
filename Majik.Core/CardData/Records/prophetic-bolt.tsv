@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prophetic Bolt	hash	7db3584a7f8ca355	
+Prophetic Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Instant
+Prophetic Bolt	1	family:ordered-steps-spell(Prophetic Bolt deals 4 damage to any target. Look at the top four cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order)	Prophetic Bolt deals 4 damage to any target. Look at the top four cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order.

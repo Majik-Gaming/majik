@@ -1,0 +1,35 @@
+# Look privately at the top of a library and choose what happens to the cards.
+Architects of Will
+Aven Fateshaper
+Case the Joint
+Cruel Fate
+Crystal Seer
+Descendant of Soramaro
+Dewdrop Spy
+Diabolic Vision
+Discombobulate
+Draugr Thought-Thief
+Elemental Augury
+Eye Spy
+Gilt-Leaf Seer
+Gurmag Nightwatch
+Halimar Depths
+Information Dealer
+Inkfathom Divers
+Lurking Informant
+Merfolk Observer
+Mirri's Guile
+Natural Selection
+Orcish Spy
+Pondering Mage
+Precognition
+Rootwater Mystic
+Sage Aven
+Sage Owl
+Sage of Days
+Sage of Epityr
+Saheeli's Silverwing
+Spire Owl
+Thoughtpicker Witch
+Visions
+Wu Spy

@@ -1,7 +1,7 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
-using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -152,21 +152,26 @@ public sealed class TapUntappedPermanentsAdditionalCost : IAdditionalCost, ITapC
 }
 
 /// <summary>Place -1/-1 counters on one creature you control (CR 122.1, 701.68).</summary>
-public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, IChooseCardsCost
+public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, IChooseCardsCost, ICost
 {
-    private readonly int _count;
     public string Description { get; }
+    internal int Count { get; }
+    /// <summary>The payer blights (CR 701.68), and doesn't only place the counters. <see cref="Description"/> is what a player reads.</summary>
+    internal bool Blights { get; }
 
     public MinusCounterOnCreatureAdditionalCost() : this(1, "put a -1/-1 counter on a creature you control") { }
 
-    internal MinusCounterOnCreatureAdditionalCost(int count, string description)
+    internal MinusCounterOnCreatureAdditionalCost(int count, string description, bool blights = false)
     {
-        _count = count;
+        Count = count;
         Description = description;
+        Blights = blights;
     }
 
-    private CounterAddIntent Placement(Player payer, Permanent target) =>
-        new(target, CounterType.MinusOneMinusOne, _count) { PutBy = payer, ByEffect = false };
+    internal static MinusCounterOnCreatureAdditionalCost Blight(int count) => new(count, Keywords.CounterActions.BlightWords(count), blights: true);
+
+    internal MinusCounterOnCreatureAdditionalCost ForPayment() => new(Count, Description, Blights);
+
     public bool SpendsOtherPermanent(object source) => true;
     public Permanent? Countered { get; private set; }
 
@@ -175,10 +180,12 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
     public IReadOnlyList<ICard>? ChosenCards { get; private set; }
     public void ChooseCards(IReadOnlyList<ICard>? chosen) => ChosenCards = chosen;
 
-    public IReadOnlyList<ICard> EligibleCards(Player player) =>
-        Players.Agents.SacrificeTradePolicy.LeastValuableFirst(
-            Primitives.SacrificeChoice.Controlled(player).Creatures()
-                .Where(c => Services.CountersService.CanPut(Placement(player, c))));
+    public IReadOnlyList<ICard> EligibleCards(Player player)
+    {
+        var creatures = Keywords.CounterActions.BlightCandidates(player, Count, cost: true);
+        return Blights ? [.. creatures.OrderBy(creature => Players.Agents.BotPolicies.CounterActionPolicy.BlightLoss(creature, Count))]
+            : Players.Agents.SacrificeTradePolicy.LeastValuableFirst(creatures);
+    }
 
     public bool CanPay(Player caster) => caster != null && EligibleCards(caster).Count > 0;
 
@@ -186,9 +193,32 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
     {
         if (!CanPay(caster)) return false;
         var creature = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, caster).Single();
-        Services.CountersService.Add(Placement(caster, creature), replacements: null);
-        Countered = creature;
+        var subject = creature.Ref;
+        Services.CountersService.Add(Keywords.CounterActions.BlightPlacement(creature, caster, Count, cost: true), null);
+        RecordPayment(caster, creature, subject);
         return true;
+    }
+
+    internal async ValueTask<bool> PayOnResolutionAsync(Player payer, ResolutionContext resolution)
+    {
+        if (!CanPay(payer)) return false;
+        var creature = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, payer).Single();
+        var subject = creature.Ref;
+        await Services.CountersService.AddAsync(Keywords.CounterActions.BlightPlacement(creature, payer, Count, cost: true),
+            resolution).ConfigureAwait(false);
+        RecordPayment(payer, creature, subject);
+        return true;
+    }
+
+    private void RecordPayment(Player payer, Permanent creature, ObjectRef subject)
+    {
+        Countered = creature;
+        if (Blights) Keywords.CounterActions.Blighted(payer, Count, creature, subject);
+    }
+
+    void ICost.Pay(Player player)
+    {
+        if (!Pay(player)) throw new InvalidOperationException($"Cannot pay {Description}.");
     }
 }
 

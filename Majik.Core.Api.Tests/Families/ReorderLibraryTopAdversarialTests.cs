@@ -55,17 +55,13 @@ public sealed class ReorderLibraryTopAdversarialTests
         shuffled.Should().HaveCount(draws ? 1 : 0).And.OnlyContain(e => e.Player == you);
         drawn.Should().HaveCount(length == 0 || !draws ? 0 : 1);
         you.HasLost.Should().Be(draws && length == 0);
-        if (length != 1)
+        looked.Select(look => look.Card).Should().Equal(ordered);
+        foreach (var look in looked)
         {
-            looked.Should().BeEmpty();
-            return;
+            look.Viewers.Should().NotBeNull().And.Equal(you);
+            foreach (var viewer in game.Players.Skip(1))
+                EventPayloadBuilder.Build(look, viewer, null).GetRawText().Should().ContainEquivalentOf("\"hidden\":true");
         }
-
-        var look = looked.Should().ContainSingle().Which;
-        look.Card.Should().BeSameAs(ordered[0]);
-        look.Viewers.Should().NotBeNull().And.Equal(you);
-        foreach (var viewer in game.Players.Skip(1))
-            EventPayloadBuilder.Build(look, viewer, null).GetRawText().Should().ContainEquivalentOf("\"hidden\":true");
     }
 
     [Fact]

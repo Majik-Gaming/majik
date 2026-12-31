@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LeechingSliver", "name": "Leeching Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "effect": {"$type": "LoseLife", "who": "DefendingPlayer", "amount": 1}
+    }]
+  }]}
+}

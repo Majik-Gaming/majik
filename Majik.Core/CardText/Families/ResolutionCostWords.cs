@@ -8,6 +8,7 @@ internal static class ResolutionCostWords
 {
     internal static bool Matches(CostDef cost) => ActivationCostRows.IsFixedMana(cost)
         || cost is CostDef.TapPermanents { PowerCounts: false }
+        || cost is CostDef.PutCounters { Blights: true }
         || IsSacrifice(cost);
 
     internal static CostDef? Read(string cost, Phrase phrase, IGrammar grammar)
@@ -19,6 +20,8 @@ internal static class ResolutionCostWords
         }
 
         var words = phrase with { Text = SliceInfo.Sentence(cost) };
+        if (words.Text.StartsWith("Blight ", StringComparison.Ordinal))
+            return grammar.Read<CostDef.PutCounters>(NodeKind.Cost, words);
         if (words.Text.StartsWith("Sacrifice ", StringComparison.Ordinal))
             return grammar.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
                 ? sacrifice : grammar.Read<CostDef.SacrificeSelf>(NodeKind.Cost, words);

@@ -1320,7 +1320,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
-            Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
+            Attack = (e as Domain.DomainEvents.CreatureAttacksEvent)?.Attack,
         };
         // CR 603.2, 800.4i. The trigger has named its player. The attacked player is part of the attack (CR 508.1b).
         // Keep that player's last battlefield if they leave.
@@ -1584,6 +1584,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 return offered with { Question = offered.Question.Replace("that many creature tokens",
                     actual == 1 ? "1 creature token" : $"{actual} creature tokens", StringComparison.Ordinal) };
         }
+        if (frame.Effect is Definitions.EffectDef.ReorderLibraryTop { Owner: null, Pick: null } look
+            && Players.Agents.BotPolicies.TopSelection.Gain(controller, controller, look) == 0)
+            return offered with { Intent = BotIntent.NoBenefit };
         if (frame.Effect is Definitions.EffectDef.Mill mill)
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
