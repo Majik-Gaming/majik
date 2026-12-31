@@ -10,6 +10,7 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
@@ -40,6 +41,9 @@ public abstract partial record EffectDef
         : EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
+            worth.Benefit(departure.Watcher, 2);
 
         internal override double SurvivingSourceDamageReward(Player controller) => Count is QuantityDef.Fixed count
             && BodySize is null ? Players.Agents.BriefTokenPolicy.FiringWorth(this, controller, count.Value, Power, Toughness) : 0;

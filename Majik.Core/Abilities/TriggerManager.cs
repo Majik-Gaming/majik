@@ -1063,9 +1063,9 @@ public class TriggerManager
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
             var first = Matches(leaving, ref destination);
             var watcherSurvives = source != leaving && source != simultaneous;
-            if (first) value.Add(departure, effect, leaving, watcher, optional, watcherSurvives);
+            if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives));
             if (simultaneous is not null && !(first && departure.OneOrMore) && Matches(simultaneous, ref secondDestination))
-                value.Add(departure, effect, simultaneous, watcher, optional, watcherSurvives);
+                effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives));
 
             bool Matches(Permanent card, ref ZoneType? zone)
             {

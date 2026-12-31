@@ -7,6 +7,15 @@ using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents;
 
+internal readonly record struct DepartureForecast(TriggerDef.ObjectLeaves Trigger, Permanent Leaving, Player Watcher,
+    bool Optional, bool WatcherSurvives)
+{
+    internal Player? NamedPlayer => !Trigger.NamesPlayer ? null
+        : Trigger.GraveyardOf == TriggerPlayer.APlayer ? Leaving.Owner : Leaving.Controller;
+
+    internal int Amount(QuantityDef quantity) => Math.Max(0, quantity.ForecastFromDeparture(Leaving));
+}
+
 internal struct DepartureWatchValue(Player viewer, Player? controller)
 {
     private double _points;
@@ -57,61 +66,21 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
                     && effect.Damage > 0 && effect.Damage >= target.GetEffectiveToughness() - target.MarkedDamage))
             ? triggers.WatchedDeparture(target, viewer).Points : 0;
 
-    internal void Add(TriggerDef.ObjectLeaves departure, EffectDef effect, Permanent leaving, Player watcher, bool optional,
-        bool watcherSurvives)
+    internal void Draw(Player? player, int count)
     {
-        if (effect is EffectDef.ReturnFromGraveyard
-            { Who: Affected.ArrivedAfterDeparture, To: ReturnTo.Battlefield entry }
-            && !leaving.IsToken && leaving.Owner is { HasLost: false } owner && !leaving.IsFaceDown)
-            Benefit(entry.UnderOwnersControl ? owner : watcher, 2 + leaving.GetEffectiveManaValue());
-        else if (effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController, Amount: var damage })
-            Lose(leaving.Controller, Amount(damage, leaving), watcher, optional);
-        else if (effect is EffectDef.LoseLife { Who: var loser, Amount: var loss })
-            Lose(loser switch
-            {
-                LifeLosers.ItsController or LifeLosers.ThatCreaturesController => leaving.Controller,
-                LifeLosers.ThatPlayer when departure.NamesPlayer => departure.GraveyardOf == TriggerPlayer.APlayer
-                    ? leaving.Owner : leaving.Controller,
-                LifeLosers.You => watcher,
-                _ => null,
-            }, Amount(loss, leaving), watcher, optional);
-        else
-            switch (effect)
-            {
-                case EffectDef.Draw draw: Benefit(watcher, DrawValue(watcher, draw.Count, leaving)); break;
-                case EffectDef.PlayersDraw { Who: Drawers.ObjectController } draw:
-                    Benefit(leaving.Controller, DrawValue(leaving.Controller, draw.Count, leaving)); break;
-                case EffectDef.PlayersDraw { Who: Drawers.You } draw:
-                    Benefit(watcher, DrawValue(watcher, draw.Count, leaving)); break;
-                case EffectDef.GainLife { Who: null or Drawers.You } gain:
-                    Benefit(watcher, Math.Clamp(Amount(gain.Amount, leaving) * 0.25, 0, 2)); break;
-                case EffectDef.PutCounters { Who: Affected.ThisObject } when watcherSurvives:
-                    Benefit(watcher, 1); break;
-                case EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens: Benefit(watcher, 2); break;
-            }
+        if (player is not null) Benefit(player, 2 * Math.Min(player.Zones.Library.Count, count));
     }
-
-    private static double DrawValue(Player? player, QuantityDef count, Permanent leaving) =>
-        player is null ? 0 : 2 * Math.Min(player.Zones.Library.Count, Amount(count, leaving));
 
     private bool Opposed(Player? seat) => seat is not null && ContextOpponents.AreOpposed(viewer, seat);
 
-    private void Benefit(Player? seat, double value) => _points += seat == viewer ? value : Opposed(seat) ? -value : 0;
+    internal void Benefit(Player seat, double value) => _points += seat == viewer ? value : Opposed(seat) ? -value : 0;
 
-    private void Lose(Player? seat, int amount, Player watcher, bool optional)
+    internal void Lose(Player? seat, int amount, in DepartureForecast departure)
     {
-        if (seat is null || optional && !ContextOpponents.AreOpposed(watcher, seat)
+        if (seat is null || amount <= 0 || departure.Optional && !ContextOpponents.AreOpposed(departure.Watcher, seat)
             || seat.Replacements?.Prohibits(new Effects.LifeLossIntent(seat, amount)) == true) return;
         if (seat == viewer) LifeLost += amount;
         if (seat == controller) _controllerLoss += amount;
         Benefit(seat, -amount);
     }
-
-    private static int Amount(QuantityDef quantity, Permanent leaving) => quantity switch
-    {
-        QuantityDef.Fixed fixedAmount => fixedAmount.Value,
-        QuantityDef.TriggeringCreaturePower => Math.Max(0, leaving.GetEffectivePower()),
-        QuantityDef.TriggeringCreatureToughness => Math.Max(0, leaving.GetEffectiveToughness()),
-        _ => 0,
-    };
 }

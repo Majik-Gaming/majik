@@ -15,6 +15,13 @@ public abstract partial record EffectDef
     /// 401.4, 603.2c, 603.6a). A target is checked again at resolution (CR 608.2b).</summary>
     public sealed record ReturnFromGraveyard(Affected Who, ReturnTo To) : EffectDef
     {
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (Who is Affected.ArrivedAfterDeparture && To is ReturnTo.Battlefield entry
+                && departure.Leaving is { IsToken: false, IsFaceDown: false, Owner: { HasLost: false } owner } leaving)
+                worth.Benefit(entry.UnderOwnersControl ? owner : departure.Watcher, 2 + leaving.GetEffectiveManaValue());
+        }
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>

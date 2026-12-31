@@ -12,6 +12,7 @@ public abstract partial record QuantityDef
         internal override TriggerOffer ObjectAmountOffer => TriggerOffer.BattlefieldCreature;
 
         internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringObject?.BattlefieldBody.Toughness;
+        internal override int ForecastFromDeparture(Permanent leaving) => leaving.GetEffectiveToughness();
 
         internal override int Evaluate(EffectContext context) =>
             context.Resolution.TriggeringObject is { } creature ? ObjectViews.EntrantBodyOf(creature).Toughness ?? 0 : 0;

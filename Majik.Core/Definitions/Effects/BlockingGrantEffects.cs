@@ -17,6 +17,11 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (Who is Affected.ThisObject && departure.WatcherSurvives) worth.Benefit(departure.Watcher, 1);
+        }
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 

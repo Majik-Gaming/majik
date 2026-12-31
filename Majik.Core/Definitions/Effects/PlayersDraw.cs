@@ -3,6 +3,7 @@ using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Definitions;
@@ -30,6 +31,14 @@ public abstract partial record EffectDef
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
+            worth.Draw(Who switch
+            {
+                Drawers.ObjectController => departure.Leaving.Controller,
+                Drawers.You => departure.Watcher,
+                _ => null,
+            }, departure.Amount(Count));
 
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 

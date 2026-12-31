@@ -23,6 +23,11 @@ public abstract partial record EffectDef
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (Who is null or Drawers.You) worth.Benefit(departure.Watcher, Math.Min(2, departure.Amount(Amount) * 0.25));
+        }
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             Amount is QuantityDef.Fixed { Value: > 0 } gain && worth.Recipient(Who) is { } recipient
                 ? LifeGainRiderPolicy.Worth(worth.Actor, recipient, gain.Value) : 0;
