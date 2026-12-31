@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MartyrsOfKorlis", "name": "Martyrs of Korlis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human"], "power": 1, "toughness": 6
+    },
+    "abilities": [{"$type": "StaticDamageRedirectionDef",
+      "damage": {
+        "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "to": {"kind": "You"}
+      },
+      "destination": {"kind": "Self"},
+      "onlyUntapped": true
+    }]
+  }]}
+}

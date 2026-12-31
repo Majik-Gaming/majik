@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Chronatog", "name": "Chronatog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Atog"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{0}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "SkipTurns", "count": 1}, "join": "Sentence"}
+      ]},
+      "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+    }]
+  }]}
+}

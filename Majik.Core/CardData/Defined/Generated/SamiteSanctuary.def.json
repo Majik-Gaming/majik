@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SamiteSanctuary", "name": "Samite Sanctuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

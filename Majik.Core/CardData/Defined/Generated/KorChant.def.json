@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "KorChant", "name": "Kor Chant",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Target"}},
+        "destination": {"kind": "Target", "slot": 1},
+        "nextEvent": false,
+        "wording": {"order": "PassiveTurnFirst"}
+      },
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

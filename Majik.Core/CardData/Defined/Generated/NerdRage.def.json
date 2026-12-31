@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "NerdRage", "name": "Nerd Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Draw", "count": 2}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          "NoMaximumHandSizeDef",
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "it"},
+              "power": 10, "toughness": 10, "duration": "UntilEndOfTurnDuration"
+            },
+            "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "AtLeast",
+              "count": 10
+            }
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treacherous Link	hash	08e549f9008da7f7	
+Treacherous Link	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Treacherous Link	1	family:enchant-creature(creature)	Enchant creature
+Treacherous Link	2	family:static-damage-redirection(All damage that would be dealt to enchanted creature is dealt to its controller instead.)	All damage that would be dealt to enchanted creature is dealt to its controller instead.

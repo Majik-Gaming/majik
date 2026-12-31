@@ -106,8 +106,10 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     {
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
-        // These references name cards or a choice within this same printed paragraph (CR 608.2c).
-        return InstructionRows.MayRead(paragraph, InstructionHost.Spell)
+        // These references name cards, a choice or the two ends of a redirected hit within this same printed paragraph
+        // (CR 608.2c, 614.9).
+        return DamageRedirectWords.IsCandidate(paragraph)
+            || InstructionRows.MayRead(paragraph, InstructionHost.Spell)
             && (TopManyPhrase.Read(paragraph.TrimEnd('.')) is not null
                 || TopBattlefieldPhrase.Read(paragraph.TrimEnd('.'), TriggerAmountKind.None) is not null);
     }
@@ -154,7 +156,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     }
 
     private protected override bool Says(SpellDef spell, string self, string words) =>
-        spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words) : words);
+        spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words)
+            : spell.Effect is EffectDef.RedirectDamage ? words.TrimEnd() : words);
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
         // These clauses read back from the printed paragraphs. The spell record keeps the instructions, not the

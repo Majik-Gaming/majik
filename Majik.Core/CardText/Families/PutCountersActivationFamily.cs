@@ -126,8 +126,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         var timing = TimingDef.AnyTime;
         if (parts.Length == 4)
         {
-            if (!parts[3].StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal) || !parts[3].EndsWith('.')
-                || ActivationRestrictionText.Read(parts[3][ActivationRestrictionText.Prefix.Length..^1], host) is not { } restriction)
+            if (!parts[3].EndsWith('.')
+                || ActivationRestrictionText.ReadSentence(parts[3][..^1], host) is not { } restriction)
                 return null;
             timing = restriction;
         }

@@ -113,11 +113,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     private static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
+    private static readonly string[] OtherPermanentTypes = ["Artifact", "Battle", "Enchantment", "Land", "Planeswalker"];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null) return null;
         if (!StaticClause.MayHaveGuard(text)) return ReadUnguarded(text, card);
-        if (!CanRead(card)) return null;
+        var creature = CanRead(card);
+        if (!creature && (!LineText.HasOneFace(card) || card.Faces.Count != 0
+            || !OtherPermanentTypes.Any(type => LineText.IsA(card, type)) || !text.Contains(" has \"", StringComparison.Ordinal))) return null;
         var bare = LineText.Bare(text);
         if (!StaticClause.TryStripLabel(bare, out var line, out var word)) return null;
         LineReading? accepted = null;
@@ -128,6 +132,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
                 && body.EndsWith(" has hexproof.", StringComparison.Ordinal)) continue;
             if (StaticClause.Subject(body, card, pronoun: guard.Placement == StaticClause.Placement.First) is not var (self, grants)
                 || ReadGrants(guard, grants) is not { } parts
+                || !creature && (parts.Quote is null || parts.Size is not null || !parts.Keywords.IsEmpty
+                    || parts.Becomes is not null || parts.Combat.Length > 0)
                 || parts.Becomes is not null && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
                 continue;
             var condition = ReadCondition(guard.Words, card) ?? (parts.Combat.Length > 0 ? StaticClause.ReadDeclarationCounters(guard.Words, card) : null);
@@ -346,7 +352,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     }
 
     internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
-        StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
+        words == "you control a transformed permanent"
+            ? new ConditionDef.YouControl(new ObjectFilter.IsTransformed())
+            : StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
 
     private static ObjectFilter? FilterOf(ConditionDef condition, bool animates)
     {
@@ -362,8 +370,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     private static TriggeredAbilityDef? Quoted(string quote, CardEntity card) =>
         Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, card, out var session) is { } trigger
-        && session.Render(NodeKind.Ability, trigger) == quote
-            ? trigger : null;
+        && session.Render(NodeKind.Ability, trigger) == quote ? trigger : QuotedAbility.ReadLiveTrigger(quote, card);
 
     // A quoted activation that costs mana alone and pumps a group until end of turn: what the source writer can write.
     private static ActivatedAbilityDef? QuotedPump(string quote, CardEntity card) =>

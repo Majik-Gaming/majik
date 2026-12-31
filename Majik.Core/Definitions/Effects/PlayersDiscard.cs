@@ -64,6 +64,12 @@ public abstract partial record EffectDef
             HasInstructionValue && Who is Drawers.Target && candidate is Player player
                 ? CreatureSacrificeActivationPolicy.PointsPerCard * DiscardWorth.For(game.Self, player, EstimatedCount) : null;
 
+        internal override bool? PrefersTiedTarget(Player proposed, Player current, int value)
+        {
+            var difference = proposed.Zones.Hand.Count.CompareTo(current.Zones.Hand.Count);
+            return difference == 0 ? null : difference > 0;
+        }
+
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             CreatureSacrificeActivationPolicy.PointsPerCard
                 * (HasInstructionValue && Who is Drawers.Each each ? DiscardWorth.ForGroup(game, each.Group, EstimatedCount)

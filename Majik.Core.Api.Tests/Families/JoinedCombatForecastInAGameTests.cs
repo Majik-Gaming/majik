@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -17,6 +18,7 @@ using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Compares the bot combat forecast with real damage recipients, amounts, strike steps, and deaths.")]
 public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
 {
     [Fact]
@@ -412,9 +414,79 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         output.WriteLine($"Ordinary allocation {forecast.RequireClean()} bytes, {searches} replacement search for 100 identical warded packets.");
     }
 
-    private static async Task Compare(TestGame game, Permanent attacker, object side, BlockPlan plan, string description)
+    [Theory]
+    [InlineData("Pariah", false)]
+    [InlineData("Pariah", true)]
+    [InlineData("Palisade Giant", false)]
+    [InlineData("Veteran Bodyguard", false)]
+    public async Task RedirectedFirstStrikeMatchesTheRecipientsAndDeathsInAPlayedCombat(string name, bool attackingHost)
     {
-        var forecast = CombatExchangeForecast.Play(game.Alice, [attacker], plan, side);
+        using var game = Seats(2);
+        var attacker = Put(game, game.Bob, CardDefinition.Creature("Trampling striker", "", 7, 7)
+            .WithKeyword("First strike").WithKeyword("Trample").Build());
+        var badger = (Permanent)game.Place(game.Alice, "Giant Badger");
+        var replacement = (Permanent)game.Place(game.Alice, name);
+        var sink = replacement;
+        if (name == "Pariah")
+        {
+            sink = Fixture(game, attackingHost ? game.Bob : game.Alice, 0, 3);
+            replacement.AttachTo(sink);
+        }
+        var unblocked = name == "Veteran Bodyguard" ? Fixture(game, game.Bob, 5, 7, "First strike") : null;
+
+        var forecast = await Compare(game, attacker, game.Alice, new BlockPlan([new(badger, attacker)]), name, unblocked, sink);
+
+        Assert.Contains(sink, forecast.Departures.Take(forecast.EarlyDeaths));
+        Assert.Equal(name != "Palisade Giant", !badger.IsPresentOnBattlefield);
+        Assert.Equal(name == "Veteran Bodyguard" ? 3 : 0, forecast.Hits.Where(hit => hit.Recipient == game.Alice).Sum(hit => hit.Amount));
+        Assert.Equal(name switch { "Pariah" => 3, "Palisade Giant" => 7, _ => 5 },
+            forecast.Hits.Where(hit => hit.Recipient == sink && hit.FirstStrike).Sum(hit => hit.Amount));
+        Assert.Equal(name == "Palisade Giant" ? 4 : 0, forecast.Hits.Where(hit => hit.Source == badger).Sum(hit => hit.Amount));
+    }
+
+    [Fact]
+    public async Task ARedirectedBlockTriggerKillsPariahsHostBeforeFirstStrike()
+    {
+        using var game = Seats(2);
+        var attacker = Put(game, game.Bob, CardDefinition.Creature("Trampling striker", "", 7, 7)
+            .WithKeyword("First strike").WithKeyword("Trample").Build());
+        var badger = (Permanent)game.Place(game.Alice, "Giant Badger");
+        var sink = Fixture(game, game.Alice, 0, 1);
+        ((Permanent)game.Place(game.Alice, "Pariah")).AttachTo(sink);
+        game.Place(game.Bob, "Battle Strain");
+
+        var forecast = await Compare(game, attacker, game.Alice, new BlockPlan([new(badger, attacker)]), "Battle Strain",
+            witness: sink, priceBlocks: true);
+
+        Assert.Equal(0, forecast.BlockLifeCost);
+        Assert.Contains(sink, forecast.Departures.Take(forecast.EarlyDeaths));
+        Assert.Contains(new CombatExchangeForecast.Hit(attacker, game.Alice, 3, true), forecast.Hits);
+    }
+
+    [Fact]
+    public async Task ARedirectedBlockTriggerMakesFirstStrikeLethalToTheGiant()
+    {
+        using var game = Seats(2);
+        var attacker = Put(game, game.Bob, CardDefinition.Creature("Trampling striker", "", 5, 7)
+            .WithKeyword("First strike").WithKeyword("Trample").Build());
+        var badger = (Permanent)game.Place(game.Alice, "Giant Badger");
+        var giant = (Permanent)game.Place(game.Alice, "Palisade Giant");
+        game.Place(game.Bob, "Powerstone Minefield");
+
+        var forecast = await Compare(game, attacker, game.Alice, new BlockPlan([new(badger, attacker)]), "Powerstone Minefield",
+            witness: giant);
+
+        Assert.Contains(giant, forecast.Departures.Take(forecast.EarlyDeaths));
+        Assert.Contains(new CombatExchangeForecast.Hit(attacker, giant, 4, true), forecast.Hits);
+        Assert.Contains(new CombatExchangeForecast.Hit(attacker, giant, 1, true), forecast.Hits);
+        Assert.Contains(new CombatExchangeForecast.Hit(badger, attacker, 4, false), forecast.Hits);
+    }
+
+    private static async Task<CombatExchangeForecast.Outcome> Compare(TestGame game, Permanent attacker, object side,
+        BlockPlan plan, string description, Permanent? unblocked = null, Permanent? witness = null, bool priceBlocks = false)
+    {
+        Permanent[] attackers = unblocked is null ? [attacker] : [attacker, unblocked];
+        var forecast = CombatExchangeForecast.Play(game.Alice, attackers, plan, side, priceBlocks: priceBlocks);
         if (plan.Blockers.Count == 1 && !CombatAbilities.HasFirstOrDoubleStrike(attacker) && !CombatAbilities.HasTrample(attacker))
         {
             var blocker = plan.Blockers[0].Blocker;
@@ -429,7 +501,7 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
             }
         }
         var hits = game.Record<CombatDamageDealtEvent>();
-        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, side)]));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([.. attackers.Select(source => new AttackerDeclaration(source, side))]));
         game.Script(game.Alice).QueueBlockers(plan);
         await game.RunTurnAsync(game.Bob);
         var actual = hits.Select(hit => (hit.SourceInstanceId, hit.TargetInstanceId,
@@ -439,10 +511,12 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.True(expected.SequenceEqual(actual),
             $"{description}: expected {string.Join(", ", expected.Select(hit => (hit.Amount, hit.FirstStrike)))}, "
             + $"dealt {string.Join(", ", actual.Select(hit => (hit.Amount, hit.IsFirstStrike)))}");
-        var permanents = plan.Blockers.Select(block => block.Blocker).Append(attacker);
+        var permanents = plan.Blockers.Select(block => block.Blocker).Concat(attackers);
         if (side is Permanent permanent) permanents = permanents.Append(permanent);
+        if (witness is not null) permanents = permanents.Append(witness);
         foreach (var creature in permanents)
             Assert.Equal(forecast.Departures.Contains(creature), !creature.IsPresentOnBattlefield);
+        return forecast;
     }
 
     private static async Task<BlockPlan> Blocks(TestGame game, bool shipped, Permanent attacker, Permanent blocker)

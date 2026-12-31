@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Excavation", "name": "Excavation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1},
+      "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

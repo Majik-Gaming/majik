@@ -28,17 +28,24 @@ public sealed class StaticGrantGranterGuardTests
             {
                 if (family.Read(card, line) is not { } reading) continue;
                 read++;
-                var frame = family.DefineOn(card, reading)?.OfType<AbilityDef.Static>().Single().Effect.Parts
+                var frames = family.DefineOn(card, reading)!.OfType<AbilityDef.Static>().Single().Effect.Parts
                     .OfType<LayerPart.Abilities>().Select(p => p.Change).OfType<AbilityChange.AddAbilities>()
-                    .SelectMany(a => a.Added).OfType<FrameDef>().Single();
-                var namesGranter = frame switch
+                    .SelectMany(a => a.Added).OfType<FrameDef>().ToArray();
+                var parts = StaticGrantFamily.Parse(reading.Parameters)!;
+                string[] quotes = parts.SecondQuote is { } second ? [parts.Quote, second] : [parts.Quote];
+                frames.Should().HaveCount(quotes.Length, card.Name);
+                foreach (var (quote, frame) in quotes.Zip(frames))
                 {
-                    TriggeredAbilityDef trigger => trigger.NamesGranter,
-                    ActivatedAbilityDef activation => Affected.Granter.IsNamedBy(activation),
-                    _ => throw new InvalidOperationException($"Unexpected quoted ability on {card.Name}: {frame}"),
-                };
-                SelfReference.MarkNames(line, card, QuotedAbility.GranterMark)[line.IndexOf('"')..]
-                    .Contains(QuotedAbility.GranterMark, StringComparison.Ordinal).Should().Be(namesGranter, card.Name);
+                    var namesGranter = frame switch
+                    {
+                        TriggeredAbilityDef trigger => trigger.NamesGranter,
+                        ActivatedAbilityDef activation => Affected.Granter.IsNamedBy(activation),
+                        NoMaximumHandSizeDef => false,
+                        _ => throw new InvalidOperationException($"Unexpected quoted ability on {card.Name}: {frame}"),
+                    };
+                    SelfReference.MarkNames(quote, card, QuotedAbility.GranterMark)
+                        .Contains(QuotedAbility.GranterMark, StringComparison.Ordinal).Should().Be(namesGranter, card.Name);
+                }
             }
         }
         read.Should().BeGreaterThan(0);

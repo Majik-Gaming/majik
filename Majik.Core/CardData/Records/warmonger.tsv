@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warmonger	hash	094e8e9e7099e4e1	
+Warmonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur Monger 3/3
+Warmonger	1	family:simple-activation(damage;{2}: This creature deals 1 damage to each creature without flying and each player. Any player may activate this ability.)	{2}: This creature deals 1 damage to each creature without flying and each player. Any player may activate this ability.

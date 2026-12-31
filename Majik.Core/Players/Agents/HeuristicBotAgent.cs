@@ -122,6 +122,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
         if (!sorceryWindow && !instantWindow && !groupTapWindow && !attachmentCombatWindow)
         {
+            if (ctx.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw or StepStateType.DeclareAttackers or StepStateType.DeclareBlockers
+                && SharedActivation.IsOnBattlefield(ctx)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, sharedOnly: true)) is { } shared)
+                return Task.FromResult<PriorityAction>(shared);
+            if (ProposeActivation(ctx, SkipTurnWorth.LethalInCombat(ctx)) is { } lethal)
+                return Task.FromResult<PriorityAction>(lethal);
             if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
@@ -608,7 +614,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
-        bool banWindow = false)
+        bool banWindow = false, bool sharedOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -619,6 +625,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (!groupTapWindow && !attachmentCombatWindow && !banWindow
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
+        if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
@@ -1015,8 +1022,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => AmountForecast.ForTriggerOrdering(trigger) is not null)
+        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => AmountForecast.ForTriggerOrdering(trigger) is not null
+                || StandingGrantPolicy.ForUpkeepOrder(trigger) is not null)
             ? mine.OrderByDescending(AmountForecast.ExilesItsOwnGraveyardSource)
+                .ThenBy(StandingGrantPolicy.ForUpkeepOrder)
                 .ThenByDescending(trigger => AmountForecast.ForTriggerOrdering(trigger) ?? 0).ToList()
             : mine.ToList());
 
@@ -1064,7 +1073,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 615.1. A seat no attacker's damage reaches is attacked only when that is so of every seat.
         var standing = StandingDamageForecast.Active(ctx.Self);
         if (standing && targets.Exists(Reached)) targets.RemoveAll(rating => !Reached(rating));
-        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Arrives(attacker, rating.Opponent) > 0);
+        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Reaches(attacker, rating.Opponent));
+        static bool Reaches(Permanent attacker, object side) =>
+            Arrives(attacker, side) > 0 || StandingDamageForecast.RemovesRedirectedDefender(attacker, side);
         static int Arrives(Permanent attacker, object side) =>
             StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
@@ -1172,7 +1183,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
             if (standing && atk.CombatDamagePower() > 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
-                && (Arrives(atk, AimOf(atk)) == 0 || StoppedAlone(atk))) continue;
+                && (!Reaches(atk, AimOf(atk)) || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1303,6 +1314,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
+        plan = StandingDamageForecast.SpareChumpBlock(ctx, attackersAll, plan);
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);

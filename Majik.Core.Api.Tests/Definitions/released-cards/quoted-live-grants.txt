@@ -1,0 +1,28 @@
+# Backgrounds, Auras, and other permanents give abilities to the cards they name.
+Agent of the Iron Throne
+Aura Flux
+Clan Crafter
+Clash of Realities
+Clawing Torment
+Diviner's Wand
+Dormant Sliver
+Energy Flux
+Far Traveler
+Farmstead
+Flaming Fist
+Fungus Sliver
+Harmonic Sliver
+Hunting Grounds
+Invocation of Saint Traft
+Locutus of Borg
+Magus of the Tabernacle
+Nerd Rage
+Oculus Whelp
+Opaline Sliver
+Pendrell Mists
+Plague Sliver
+Relic Bane
+Relic Vial
+Shameless Charlatan
+Thornbite Staff
+Wolfhunter's Quiver

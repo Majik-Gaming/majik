@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shameless Charlatan	hash	3ee16b0937c548e7	
+Shameless Charlatan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Enchantment — Background
+Shameless Charlatan	1	family:static-grant(Commander creatures you own;;;{2}{U}: This creature becomes a copy of another target creature.)	Commander creatures you own have "{2}{U}: This creature becomes a copy of another target creature."

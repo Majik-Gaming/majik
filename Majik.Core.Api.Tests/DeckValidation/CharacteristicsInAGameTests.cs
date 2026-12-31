@@ -807,9 +807,9 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
-        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
-            { Effect: EffectDef.PreventAllDamageThisTurn } shield
-            && shield.Targets.Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal))
+        || NeedsUnblockedTarget(printed)
+        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell?.Targets
+            .Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal)) == true
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is
@@ -819,6 +819,10 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) is "target blocking creature" or "target blocked creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
+
+    private static bool NeedsUnblockedTarget(Printed printed) =>
+        NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell?.Targets
+            .Any(target => target.Description.StartsWith("target unblocked ", StringComparison.Ordinal)) == true;
 
     private static bool NeedsOwnBlocker(Printed printed) =>
         Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature you control gets ", StringComparison.Ordinal) == true;
@@ -847,7 +851,7 @@ public sealed partial class CharacteristicsInAGameTests
     ];
 
     private static bool AtCastStep(LiveTable table, Printed printed) =>
-        NeedsBlocker(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
+        NeedsBlocker(printed) || NeedsUnblockedTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
         : NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
 
     private static readonly Dictionary<string, string> InTheCastersGraveyard = new(StringComparer.Ordinal)
@@ -902,9 +906,12 @@ public sealed partial class CharacteristicsInAGameTests
         // An adventurer card's row has no text of its own: its faces have it.
         var text = card is { Layout: "adventure" } ? string.Join('\n', card.Faces.Select(f => f.OracleText)) : card?.OracleText ?? "";
         var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
-            && card is not null && PrintedLines.Of(card).Any(line =>
+            && card is not null && (PrintedLines.Of(card).Any(line =>
                 FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
-                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
+                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness)
+                || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.OfType<RuleEffects.StaticCombatRule>()
+                    .Any(rule => rule.Affects is AttachedToSelector && rule.Characteristics.Any(part =>
+                        part is LayerPart.PtModify { Delta.Toughness: Quantity.Constant { Value: < 0 } })) == true);
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.
