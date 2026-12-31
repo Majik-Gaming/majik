@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -19,14 +20,19 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private const string PowerAny = "it deals damage equal to its power to any target";
     private const string PowerOpponents = "it deals damage equal to its power to each opponent";
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
+    private static bool HitsOtherOpponents(string words) =>
+        words.EndsWith("that much damage to each other opponent", StringComparison.Ordinal);
 
     private enum Hit
     {
         LastOpponent,
         OpposingCreature,
+        OpposingPlaneswalker,
         You,
         ThatPlayer,
         AllOpponents,
+        AllPlayers,
+        AllOpposingCreatures,
     }
 
     // More than any event game triggers.
@@ -37,6 +43,12 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         ["this creature deals 1 damage to any target"] = (1, Hit.LastOpponent),
         // After the source's own event, "it" is the source (CR 603.2, 608.2h).
         ["it deals 2 damage to any target"] = (2, Hit.LastOpponent),
+        ["it deals that much damage to any target"] = (0, Hit.LastOpponent),
+        ["it deals that much damage to target opponent or planeswalker"] = (0, Hit.LastOpponent),
+        ["it deals that much damage to you"] = (0, Hit.You),
+        ["it deals that much damage to each player"] = (0, Hit.AllPlayers),
+        ["it deals that much damage to each creature that player controls"] = (0, Hit.AllOpposingCreatures),
+        ["you may have it deal that much damage to target creature that player controls"] = (0, Hit.OpposingCreature),
         [PowerAny] = (2, Hit.LastOpponent),
         [PowerOpponents] = (2, Hit.AllOpponents),
         ["this creature deals damage to any target equal to the number of Mountains you control"] = (2, Hit.LastOpponent),
@@ -62,13 +74,23 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     private readonly PerGame<Permanent[]> _victims = new();
     private readonly PerGame<int> _power = new();
+    private readonly PerGame<Permanent> _planeswalker = new();
 
     internal override string Id => "damage";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (words == EachOtherOpponent)
+        if (HitsOtherOpponents(words) || words.EndsWith("that player controls", StringComparison.Ordinal))
+        {
+            if (words.EndsWith("that player controls", StringComparison.Ordinal)
+                && at is WatchedCombatDamageEventGame)
+                return "CR 120.7, 603.2: this damage instruction needs the source's own hit or an attached dealer.";
             return at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head);
+        }
+        if (words.EndsWith("that much damage to each player", StringComparison.Ordinal))
+            return head == DamageReceivedSelfEventGame.Head ? null : "CR 120.4: this group reads damage received.";
+        if (words.Contains("that much damage to ", StringComparison.Ordinal) && at.NoDamageAmount(head) is { } noAmount)
+            return noAmount;
         if (words is PowerAny or PowerOpponents && at is SelfCastEventGame or SelfCyclesEventGame)
             return "CR 608.2h: this instruction needs the source on the battlefield or its last known state there.";
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
@@ -95,6 +117,25 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private static (int Amount, Hit On) Read(string words)
     {
         if (Wordings.TryGetValue(words, out var example)) return example;
+        if (words.Contains("that much damage to ", StringComparison.Ordinal))
+        {
+            if (words.EndsWith("target creature that player controls", StringComparison.Ordinal)) return (0, Hit.OpposingCreature);
+            if (words.EndsWith("target planeswalker that player controls", StringComparison.Ordinal)) return (0, Hit.OpposingPlaneswalker);
+            if (words.EndsWith("each creature that player controls", StringComparison.Ordinal)) return (0, Hit.AllOpposingCreatures);
+            if (words.EndsWith("each player", StringComparison.Ordinal)) return (0, Hit.AllPlayers);
+            if (words.EndsWith("you", StringComparison.Ordinal)) return (0, Hit.You);
+            if (words.EndsWith("to that player", StringComparison.Ordinal)) return (0, Hit.ThatPlayer);
+            if (words.EndsWith("to any target", StringComparison.Ordinal)
+                || words.EndsWith("to target player", StringComparison.Ordinal)
+                || words.EndsWith("to target opponent", StringComparison.Ordinal)
+                || words.EndsWith("to target player or planeswalker", StringComparison.Ordinal)
+                || words.EndsWith("to target opponent or planeswalker", StringComparison.Ordinal))
+                return (0, Hit.LastOpponent);
+            if (words.EndsWith("to target creature", StringComparison.Ordinal)
+                || words.EndsWith("to target creature an opponent controls", StringComparison.Ordinal))
+                return (0, Hit.OpposingCreature);
+            throw new NotSupportedException($"Unknown counted damage recipient in '{words}'.");
+        }
         if (words.Contains("damage equal to ", StringComparison.Ordinal))
         {
             if (words.EndsWith("to that player", StringComparison.Ordinal)) return (0, Hit.ThatPlayer);
@@ -128,7 +169,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
             group.Arrange(game, you, onlyFlyers: words == Group);
             return;
         }
-        if (words == EachOtherOpponent) return;
+        if (HitsOtherOpponents(words)) return;
         if (words.Contains("equal to its power", StringComparison.Ordinal))
             _power[game] = anotherDealer ? 1 : Math.Max(0, source.GetEffectivePower());
         if (words.Contains("equal to that creature's power", StringComparison.Ordinal))
@@ -159,6 +200,13 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
                         : request.LegalCandidates.Contains(friendly) ? [friendly] : [.. request.LegalCandidates.Take(request.MinTargets)];
                 });
         }
+        else if (on == Hit.OpposingPlaneswalker)
+        {
+            var definition = CardDefinition.Planeswalker("Fixture Planeswalker", "", 20).Build();
+            var walker = (Permanent)game.Place(foe, DefinitionBuild.Build(definition, foe));
+            _planeswalker[game] = walker;
+            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([walker]);
+        }
         else if (on == Hit.LastOpponent)
             for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([foe]);
     }
@@ -181,16 +229,21 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource)
     {
         if (FixedGroupDamageWords.Read(words) is { } group) return group.Watch(game, you, source);
-        if (words == EachOtherOpponent) return WatchHit(game, you, source);
+        if (HitsOtherOpponents(words)) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
         if (words.Contains("the number of Mountains you control", StringComparison.Ordinal))
             amount = you.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Mountain));
+        var captured = words.Contains("that much damage", StringComparison.Ordinal);
+        if (captured) amount = HitDamage(game, source);
         if (readsCurrentSource && words.Contains("equal to its power", StringComparison.Ordinal))
             amount = Math.Max(0, source.GetEffectivePower());
         else if (words.Contains("damage equal to ", StringComparison.Ordinal) && !words.Contains("the number of ", StringComparison.Ordinal))
             amount = _power[game];
         var foe = game.Players.Last(seat => seat != you);
         var victims = _victims[game];
+        var unhit = game.Players.Where(seat => seat != foe)
+            .SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Select(creature => (creature, creature.MarkedDamage)).ToArray();
         var lives = game.Players.Select(seat => (seat, seat.LifeTotal)).ToArray();
         var marked = victims.Select(victim => victim.MarkedDamage).ToArray();
         return times =>
@@ -201,11 +254,16 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
                 Hit.You => you,
                 _ => null,
             };
+            var expected = times == 0 ? 0 : captured ? amount : times * amount;
             // A combat head reads the board inside combat on one side of its damage, so only the ability's changes show.
             foreach (var (seat, life) in lives)
-                Assert.Equal(life - (seat == damaged || on == Hit.AllOpponents && seat != you ? times * amount : 0), seat.LifeTotal);
-            Assert.Equal(marked[0] + (on == Hit.OpposingCreature ? times * amount : 0), victims[0].MarkedDamage);
-            Assert.Equal(marked[1], victims[1].MarkedDamage);
+                Assert.Equal(life - (seat == damaged || on == Hit.AllPlayers || on == Hit.AllOpponents && seat != you ? expected : 0), seat.LifeTotal);
+            Assert.Equal(marked[0] + (on is Hit.OpposingCreature or Hit.AllOpposingCreatures ? expected : 0), victims[0].MarkedDamage);
+            Assert.Equal(marked[1] + (on == Hit.AllOpposingCreatures ? expected : 0), victims[1].MarkedDamage);
+            if (on == Hit.AllOpposingCreatures)
+                Assert.All(unhit, entry => Assert.Equal(entry.MarkedDamage, entry.creature.MarkedDamage));
+            if (on == Hit.OpposingPlaneswalker)
+                Assert.Equal(20 - expected, _planeswalker[game].Counters.Count(CounterType.Loyalty));
         };
     }
 

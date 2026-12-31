@@ -1,0 +1,5 @@
+card	line	proved by	text
+Necropolis Regent	hash	90950934f04d9421	
+Necropolis Regent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{B} Creature — Vampire 6/5
+Necropolis Regent	1	family:combat-keyword(flying)	Flying
+Necropolis Regent	2	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ put that many +1/+1 counters on it.)	Whenever a creature you control deals combat damage to a player, put that many +1/+1 counters on it.

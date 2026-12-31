@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>First strike</b> — wired via <see cref="KeywordAbility"/>("First
 ///   strike"); the combat damage sequencer reads the marker through
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/>
-///   (same posture as <see cref="BorosReckonerFactory"/>).
+///   (same posture as Boros Reckoner).
 /// - <b>ETB tutor (CR 603.6a / 701.19a)</b>: "When Thalia's Lancers
 ///   enters, you may search your library for a legendary card, reveal
 ///   it, put it into your hand, then shuffle." Trigger condition uses

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warrior Angel	hash	3f369217f855355f	
+Warrior Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel Warrior 3/4
+Warrior Angel	1	family:combat-keyword(flying)	Flying
+Warrior Angel	2	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.

@@ -14,6 +14,8 @@ public abstract partial record QuantityDef
 
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
 
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringAmount;
+
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.TriggeringCombatDamage()";
     }
 }

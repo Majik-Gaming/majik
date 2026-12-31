@@ -124,9 +124,12 @@ public abstract partial record EffectDef
             Dealer is null && Recipient is Affected.Target && targets is [{ Min: > 0 } aimed] ? aimed : null;
 
         // CR 603.5: "you may" before damage to a target; the target was chosen before.
-        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            Recipient is Affected.Target && Amount is QuantityDef.Fixed amount && targets is [var target]
-                ? $"deal {DefinitionLiterals.Number(amount.Value)} damage to {target.Description}" : null;
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)
+        {
+            if (Recipient is not Affected.Target || targets is not [var target]) return null;
+            if (Amount is QuantityDef.Fixed { Value: var amount }) return $"deal {DefinitionLiterals.Number(amount)} damage to {target.Description}";
+            return Amount is QuantityDef.TriggeringCombatDamage ? $"deal that much damage to {target.Description}" : null;
+        }
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
@@ -141,8 +144,8 @@ public abstract partial record EffectDef
             ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None || group.PicksAny(probe.Caster, probe.X ?? 0))
             : ReadsAnnouncedX ? Amount.AboveZero : null;
 
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) =>
-            Recipient is { } who && Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(who);
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
+            Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(this);
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
@@ -162,10 +165,14 @@ public abstract partial record EffectDef
                     && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower);
                 var hasController = Recipient is Affected.TriggeringPermanentController
                     && Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.Fixed;
-                return (hasTarget || hasController) && Players == DamagedPlayers.None
-                    && PrintedSource is null && Recipient?.SourceIn(writer) is { } recipient
+                var attached = Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.TriggeringCombatDamage
+                    && PrintedSource == "it" && Recipient is Affected.Target { JoinedSource: null, Distributive: false }
+                        or Affected.Each { Filter: TriggeringPlayerPermanentSelector };
+                return (hasTarget || hasController || attached) && Players == DamagedPlayers.None
+                    && (PrintedSource is null || attached) && Recipient?.SourceIn(writer) is { } recipient
                     && Amount.SourceIn(writer) is { } entrantAmount && Dealer.SourceIn(writer) is { } dealer
                     ? $"new EffectDef.DealDamage({recipient}, {entrantAmount}, {dealer})"
+                        + (attached ? $" {{ PrintedSource = {writer.Self(PrintedSource!)} }}" : "")
                     : null;
             }
 

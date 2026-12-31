@@ -207,7 +207,9 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => Abilities is [QuotedAbilityDef] ? BotIntent.Token : base.Intent;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
+            Count is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived }
+                ? "create that many creature tokens"
+                : Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {

@@ -54,6 +54,7 @@ public sealed class LifePaymentGateGuardTests
         "Players/Agents/DividedDamagePolicy.cs",                  // the bot ranks opponents by life and checks for lethal damage
         "Players/Agents/GraveyardExileTargetPolicy.cs",           // the exile's life loss would take an opponent's last life
         "Players/Agents/ModeJudge.cs",                             // a mode whose life loss would lose the game, not a payment
+        "Players/Agents/DamageEventCombatRisk.cs",                 // a damage forecast against a life total
         "Players/Agents/TollJudge.cs",                             // a damage forecast against a life total
         "Definitions/Costs/Discard.cs",                            // the bot's life floor, not a payment
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold

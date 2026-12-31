@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ceremonial Knife	hash	abb5757d4f75dfd4	
+Ceremonial Knife	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Ceremonial Knife	1	family:static-grant(Equipped creature;+1/+0;;Whenever this creature deals combat damage%2C create a Blood token.)	Equipped creature gets +1/+0 and has "Whenever this creature deals combat damage, create a Blood token."
+Ceremonial Knife	2	family:equip({2})	Equip {2}

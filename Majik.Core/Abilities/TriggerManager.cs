@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Decisions;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
@@ -453,7 +454,12 @@ public class TriggerManager
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
-        if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived++;
+        if (ability.Condition.EventType == typeof(DamageReceivedEvent))
+        {
+            _onDamageReceived++;
+            if (UsesDamageAmount(ability)) _onCountedDamageReceived++;
+        }
+        if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt++;
         if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed++;
     }
 
@@ -470,7 +476,12 @@ public class TriggerManager
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
-            if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived--;
+            if (ability.Condition.EventType == typeof(DamageReceivedEvent))
+            {
+                _onDamageReceived--;
+                if (UsesDamageAmount(ability)) _onCountedDamageReceived--;
+            }
+            if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt--;
             if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed--;
             return true;
         }
@@ -804,25 +815,34 @@ public class TriggerManager
     private int _onSpellManaPayment;
     private int _onTargetsChosen;
     private int _onDamageReceived;
+    private int _onDamageDealt;
+    private int _onCountedDamageReceived;
 
     internal bool HasDamageReceivedListeners => _onDamageReceived > 0;
+    internal bool HasDamageDealtListeners => _onDamageDealt > 0;
+    internal bool HasCountedDamageListeners => _onCountedDamageReceived > 0 || HasDamageDealtListeners;
+
+    private static bool UsesDamageAmount(ITriggeredAbility ability) =>
+        ability is TriggeredAbility { DefinedEffect.EventAmountNeeds: var needs } && needs.HasFlag(TriggerOffer.Amount);
 
     // CR 603.2, 113.7a: retain the bearer and its controller when damaged. Source-specific notices can
     // run before the simultaneous damage finishes and must not assign its firing to a later incarnation.
-    internal List<TriggerMatch>? CaptureDamageReceived(Permanent recipient, ObjectRef recipientObject)
+    internal List<TriggerMatch>? CaptureDamage(Permanent source, ObjectRef instance, bool receiving, bool combat)
     {
-        DamageReceivedEvent? occurrence = null;
+        var eventType = receiving ? typeof(DamageReceivedEvent) : typeof(DamageDealtBySourceEvent);
+        GameEvent? occurrence = null;
         List<TriggerMatch>? matches = null;
         foreach (var ability in AbilitiesSnapshot())
         {
-            if (!ReferenceEquals(ability.Source, recipient) || ability.Condition.EventType != typeof(DamageReceivedEvent)) continue;
-            occurrence ??= new DamageReceivedEvent(recipient, recipientObject);
+            if (!ReferenceEquals(ability.Source, source) || ability.Condition.EventType != eventType) continue;
+            occurrence ??= receiving ? new DamageReceivedEvent(source, instance, combat)
+                : new DamageDealtBySourceEvent(source, instance, combat);
             if (Match(ability, occurrence, null) is { } match) (matches ??= []).Add(match);
         }
         return matches;
     }
 
-    internal void PublishDamageReceived(List<TriggerMatch> matches, int total)
+    internal void PublishDamageAmount(List<TriggerMatch> matches, int total)
     {
         foreach (var match in matches)
         {
@@ -1776,6 +1796,8 @@ public class TriggerManager
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
         _onDamageReceived = 0;
+        _onDamageDealt = 0;
+        _onCountedDamageReceived = 0;
         _onLandPlayed = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();

@@ -237,12 +237,17 @@ public sealed partial class StaticGrantLinesInAGameTests
 
     private const int GrantedLifeGain = 3;
 
+    private const string ThatManyCounters = "that many +1/+1 counters";
+
+    // The combat damage that makes a quote trigger: more than one where "that many" counts it, so that it is not mistaken for "a".
+    private static int CombatDamage(string quote) => quote.Contains(ThatManyCounters, StringComparison.Ordinal) ? 2 : 1;
+
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
         int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
         int LibraryToGraveyard = 0, int Discarded = 0, bool DamagedCreatureExiled = false);
 
-    /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
+    /// <summary>What the printed quote says happens. A lifelink bearer also gains the damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
     internal static Outcome Expected(StaticGrantFamily.Parts parts)
     {
@@ -251,21 +256,23 @@ public sealed partial class StaticGrantLinesInAGameTests
         if (!StaticGrantFamily.IsTriggerQuote(quote))
             return CopyOutcome("Metallic Sliver", haste: Says("except it has haste"), tapped: Says("{T}"),
                 exiled: Says("Exile that token at the beginning of the next end step."));
-        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
+        var hits = quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
+        var linked = parts.Keywords.Contains("lifelink") && hits;
         // CR 701.22, 701.25: surveil takes the cards from the library; scry is seen only by the action.
         var look = System.Text.RegularExpressions.Regex.Match(quote, @"\b(scry|surveil) (\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var surveilled = look.Success && look.Groups[1].Value.Equals("surveil", StringComparison.OrdinalIgnoreCase)
             ? int.Parse(look.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-        var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
+        var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure" : Says("Blood token") ? "Blood"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : Says("Monster Role token") ? "Monster" : "";
         // The starting hand is empty. A loot or a connive draws the land on top and discards it.
         var loots = Says("draw a card, then discard a card") || Says("it connives.");
         var lands = Says(WhereXInstructionGame.DrawThenLand);
         var lifeGain = quote.StartsWith(LifeGainEventGame.Head + ",", StringComparison.Ordinal) ? GrantedLifeGain : 0;
-        var counters = Says("that many +1/+1 counters") ? lifeGain : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
+        // CR 608.2h: "that many" is the damage just dealt or the life just gained.
+        var counters = Says(ThatManyCounters) ? (hits ? CombatDamage(quote) : lifeGain) : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
         return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, counters,
-            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
+            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? CombatDamage(quote) : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
@@ -324,15 +331,23 @@ public sealed partial class StaticGrantLinesInAGameTests
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
         Permanent? damagedCreature = null;
-        if (Starts("Whenever this creature deals combat damage to a creature, "))
+        if (Starts("Whenever this creature deals combat damage, "))
         {
             damagedCreature = TriggerEventGame.Creature(game, foe);
-            DamageFunnel.Deal(damagedCreature, 1, bearer, combat: true, events: game.Services.EventBus);
+            var before = game.Services.Triggers.PendingCount;
+            DamageFunnel.Deal(damagedCreature, 1, bearer, events: game.Services.EventBus);
+            game.Services.Triggers.PendingCount.Should().Be(before, "noncombat damage does not trigger the grant (CR 510.2)");
+            DamageFunnel.Deal(damagedCreature, CombatDamage(quote), bearer, combat: true, events: game.Services.EventBus);
+        }
+        else if (Starts("Whenever this creature deals combat damage to a creature, "))
+        {
+            damagedCreature = TriggerEventGame.Creature(game, foe);
+            DamageFunnel.Deal(damagedCreature, CombatDamage(quote), bearer, combat: true, events: game.Services.EventBus);
         }
         else if (Starts("Whenever this creature deals combat damage"))
         {
             game.Script(you).QueueYesNo(true);
-            DamageFunnel.Deal(foe, 1, bearer, combat: true, events: game.Services.EventBus);
+            DamageFunnel.Deal(foe, CombatDamage(quote), bearer, combat: true, events: game.Services.EventBus);
         }
         else if (Starts("Whenever this creature attacks"))
         {
