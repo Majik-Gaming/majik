@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
@@ -160,5 +161,82 @@ public sealed class PreventionAndDepartureReleaseRulesTests
         game.Leave(game.Place(you, "Grizzly Bears"), ZoneType.Graveyard);
         await game.ResolveAsync();
         Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.HasSubtype(CardSubtype.Inkling));
+    }
+
+    /// <summary>Rules 603.6c, 701.21a: the bearer sacrificed to its own ability takes the Aura to the graveyard and so to
+    /// hand; an Aura that is exiled was never put into a graveyard.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FallenIdealReturnsFromTheGraveyardAndNotFromExile(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        using var scope = game.Game.EnterScope();
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var host = (Permanent)game.Place(foe, "Grizzly Bears");
+        var aura = await ScenarioKit.Cast(game, you, "Fallen Ideal", "2B", host);
+        await game.ResolveAsync();
+        game.Script(foe).QueueChoice(_ => [host]);
+        Assert.True(await game.ActivateAsync(foe, Assert.Single(host.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, aura.Zone);
+        Assert.Same(you, aura.Owner);
+
+        game.AddMana(you, "2B");
+        Assert.True(await game.CastAsync(you, aura, game.Place(foe, "Grizzly Bears")));
+        await game.ResolveAsync();
+        game.Leave(aura, ZoneType.Exile);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, aura.Zone);
+    }
+
+    /// <summary>Rules 603.10a, 400.7: the Aura sees its host die beside it, and finds only the card that death made.</summary>
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task ShadesFormReturnsTheCreatureThatDiedBesideItUnderItsController(int seats, bool cardIsGone)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        using var scope = game.Game.EnterScope();
+        var foe = game.Players[^1];
+        var host = (Permanent)game.Place(foe, "Hill Giant");
+        await ScenarioKit.Cast(game, game.Alice, "Shade's Form", "1BB", host);
+        await game.ResolveAsync();
+        if (cardIsGone)
+        {
+            game.Leave(host, ZoneType.Graveyard);
+            game.Services.Zones.MoveCard(host, ZoneType.Graveyard, ZoneType.Exile);
+        }
+        else await ScenarioKit.Cast(game, game.Alice, "Planar Cleansing", "3WWW");
+        await game.ResolveAsync();
+
+        Assert.Equal(cardIsGone ? ZoneType.Exile : ZoneType.Battlefield, host.Zone);
+        Assert.Same(foe, host.Owner);
+        if (!cardIsGone) Assert.Same(game.Alice, host.Controller);
+    }
+
+    /// <summary>Rules 601.2f-h: the counters are the mana paid, after what raises and lowers the cost.</summary>
+    [Theory]
+    [InlineData("", 3, "3GG", 5)]
+    [InlineData("", 0, "GG", 2)]
+    [InlineData("Sphere of Resistance", 3, "4GG", 6)]
+    [InlineData("Emerald Medallion", 3, "2GG", 4)]
+    public async Task KurbisCountsTheManaThatWasPaid(string changesTheCost, int x, string mana, int counters)
+    {
+        foreach (var seats in (int[])[2, 4])
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+            using var scope = game.Game.EnterScope();
+            if (changesTheCost != "") game.Place(game.Alice, changesTheCost);
+            var kurbis = (Permanent)game.Place(game.Alice, "Kurbis, Harvest Celebrant", ZoneType.Hand);
+            await ScenarioKit.CastForX(game, game.Alice, kurbis, x, mana);
+            await game.ResolveAsync();
+
+            Assert.Equal(0, game.Alice.ManaPool.Total);
+            Assert.Equal(counters, kurbis.Counters.Count(CounterType.PlusOnePlusOne));
+        }
     }
 }

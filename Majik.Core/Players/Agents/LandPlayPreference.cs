@@ -5,6 +5,7 @@ using Majik.Core.Game;
 using Majik.Core.StateMachine;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.ValueObjects;
@@ -26,25 +27,34 @@ public static class LandPlayPreference
         _ => null,
     };
 
-    /// <summary>Leaves an unaffordable entry price for a later turn (CR 118.12a) and saves a land with no mana ability
-    /// when the hand has a land that develops mana and can stay on the battlefield.</summary>
-    internal static bool Survives(ICard land, GameContext game)
+    /// <summary>Whether the bot plays <paramref name="land"/> now: one that stays in play, and none that waits for another
+    /// land of the hand.</summary>
+    internal static bool PlaysNow(ICard land, GameContext game) => Survives(land, game) && !Waits(land, game);
+
+    // One land a turn (CR 305.2). With lands enough, or an attack on the board that kills, the drop goes to a land that takes
+    // an attacker out of combat. While the seat is short of lands, it goes to one that makes mana.
+    private static bool Waits(ICard land, GameContext game)
     {
-        if (land.Zone == ZoneType.Hand && !CanDevelopMana(land))
+        if (land.Zone != ZoneType.Hand) return false;
+        var player = game.Self;
+        var shortOfLands = ObjectCostActivationPolicy.IsShortOfLands(player);
+        if ((!shortOfLands || SacrificeSituation.FacesALethalAttack(player, game.AllPlayers)) && InHand(StopsAnAttacker))
+            return !StopsAnAttacker(land);
+        return shortOfLands && !CanDevelopMana(land, player) && InHand(other => CanDevelopMana(other, player));
+
+        bool InHand(Func<ICard, bool> wanted)
         {
-            var hand = game.Self.Zones.Hand.CardsView;
+            var hand = player.Zones.Hand.CardsView;
             for (var i = 0; i < hand.Count; i++)
-            {
-                var other = hand[i];
-                if (CurrentCharacteristics.HasType(other, CardType.Land)
-                    && CanDevelopMana(other) && WillSurvive(other, game) && SparesCreatures(other, game.Self))
-                    return false;
-            }
+                if (CurrentCharacteristics.HasType(hand[i], CardType.Land) && wanted(hand[i])
+                    && Survives(hand[i], game) && SparesCreatures(hand[i], player)) return true;
+            return false;
         }
-        return WillSurvive(land, game);
     }
 
-    private static bool WillSurvive(ICard land, GameContext game)
+    /// <summary>False for a land the bot would lose at once: its entry price can't be paid (CR 118.12a), or it is given up
+    /// this turn for less than it brings.</summary>
+    private static bool Survives(ICard land, GameContext game)
     {
         var player = game.Self;
         var abilities = land.Abilities;
@@ -140,7 +150,8 @@ public static class LandPlayPreference
         _ => 3,
     });
 
-    private static bool CanDevelopMana(ICard land)
+    // Its own mana ability, a land it finds, a basic land type it gives (CR 305.6) or the land in play it enters as.
+    private static bool CanDevelopMana(ICard land, Player player)
     {
         var abilities = land.Abilities;
         for (var i = 0; i < abilities.Count; i++)
@@ -150,6 +161,24 @@ public static class LandPlayPreference
                 or TriggeredAbility { Definition: { Effect: EffectDef.SearchForLands
                     { To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped } } })
                 return true;
+        if (land is not Card { Definition.Faces: [var face, ..] }) return false;
+        foreach (var ability in face.Abilities)
+            if (ability is AbilityDef.Static { Effect: { } standing } && standing.Parts.Any(static part =>
+                    part is LayerPart.Type { Change: TypeChange.AddTypes { Subtypes: var added } }
+                    && added.Any(BasicLandManaColors.Map.ContainsKey))
+                || ability is EntersAsCopyDef && player.Game?.Players.Any(static seat => seat.Zones.Battlefield.CardsView.Any(
+                    static other => CurrentCharacteristics.HasType(other, CardType.Land)
+                        && other.Abilities.Any(static own => own is IManaAbility))) == true)
+                return true;
+        return false;
+    }
+
+    private static bool StopsAnAttacker(ICard land)
+    {
+        var abilities = land.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: { } effect, Targets.Count: > 0 } }
+                && effect.IncludesTurnDamagePrevention()) return true;
         return false;
     }
 }

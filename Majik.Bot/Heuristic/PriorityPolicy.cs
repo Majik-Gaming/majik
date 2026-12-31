@@ -5,6 +5,7 @@ using Majik.Bot.Strategies;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -209,6 +210,19 @@ public class PriorityPolicy
             {
                 if (!CastSetup.Any(ClientBotPolicies.CastSetupList.Client, ctx, action, followUp)
                     && !CastJudge.SetsUpTurnWatcher(ctx, action, followUp)) continue;
+                best = action;
+                bestScore = projected;
+                break;
+            }
+        }
+
+        // CR 702.29a: a shield that saves something now is cast, not cycled.
+        if (best is PriorityAction.ActivateAbility { Ability: ActivatedAbility { Definition: CyclingDef, Source: Card shield } }
+            && shield.Definition is { Faces: [{ Spell.Effect: { } prevents }, ..] } && prevents.IncludesTurnDamagePrevention())
+        {
+            foreach (var (action, projected, _) in candidates)
+            {
+                if (action is not PriorityAction.CastSpell cast || !ReferenceEquals(cast.Card, shield)) continue;
                 best = action;
                 bestScore = projected;
                 break;
@@ -448,8 +462,9 @@ public class PriorityPolicy
     private double BodyFromEntryCounters(ICard card, Player controller, int x, IAlternativeCost? alternative)
     {
         if (CastJudge.EntryCounterGrowth(card, controller, x,
-                () => Majik.Bot.Search.PayableColors.Count(controller, card, x),
-                () => CostReduction.TotalCost(card, controller, controller.Game?.Players, alternative, xValue: x).CheapestTotal) is { } growth)
+                // CR 702.62a: the cast from exile pays no mana; the suspend cost isn't a cast's.
+                () => alternative is SuspendAlternativeCost ? 0 : Majik.Bot.Search.PayableColors.Count(controller, card, x),
+                () => alternative is SuspendAlternativeCost ? 0 : CostReduction.TotalCost(card, controller, controller.Game?.Players, alternative, xValue: x).CheapestTotal) is { } growth)
             return (_weights.BoardPower + _weights.BoardToughness) * growth
                 + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
         if (card is not Creature { Toughness: <= 0 } || x <= 0) return 0;
