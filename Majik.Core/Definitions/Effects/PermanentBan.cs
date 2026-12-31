@@ -16,6 +16,8 @@ public abstract partial record EffectDef
 
         internal override Affected PermanentForFollowingStep() => Who;
 
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Ban(this);
+
         internal override string? PermanentStepWords(string subject, bool continues) =>
             continues && subject == "it" ? OrderedSteps.PermanentBanWords(this) : null;
 

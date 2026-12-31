@@ -59,7 +59,7 @@ internal sealed class DetainKeywordCase : KeywordActionCase<KeywordActionKind.De
             : SubjectWords(effect.Subject, renderer));
 
     internal override int? TargetValue(EffectDef.KeywordAction effect, GameContext game, object candidate) =>
-        candidate is Permanent permanent ? PermanentBanWorth.Detain(game.Self, permanent) : null;
+        candidate is Permanent permanent ? PermanentBanWorth.Lasting(game.Self, permanent, EffectDef.PermanentBan.Detained) : null;
 
     internal override ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context)
     {

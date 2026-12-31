@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 
@@ -11,12 +10,13 @@ internal sealed class PermanentBanTargets() : TargetChoice(82, 59, 62, 62)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
-        if (effect is EffectDef.Instructions steps && !TurnProhibitionActivationFamily.IsTapBan(steps))
-            effect = steps.Steps.FirstOrDefault(step => IsBanAt(step, slot));
-        if (effect is null || !IsBanAt(effect, slot)) return null;
+        var ban = effect is EffectDef.Instructions joined ? joined.Steps.FirstOrDefault(step => IsBanAt(step, slot)) : effect;
+        if (ban is null || !IsBanAt(ban, slot)) return null;
+        // A joined ban is worth what its other steps make of it; a keyword action beside other steps is judged alone.
+        if (ban is not EffectDef.PermanentBan) effect = ban;
 
         return request.LegalCandidates.OfType<Permanent>()
-            .Select(permanent => (Permanent: permanent, Value: effect.InstructionTargetValue(game, permanent) ?? 0))
+            .Select(permanent => (Permanent: permanent, Value: effect!.InstructionTargetValue(game, permanent) ?? 0))
             .OrderByDescending(row => row.Value)
             .Where((row, index) => row.Value > 0 || index < request.MinTargets)
             .Take(request.MaxTargets).Select(row => (object)row.Permanent).ToArray();
@@ -25,5 +25,5 @@ internal sealed class PermanentBanTargets() : TargetChoice(82, 59, 62, 62)
     private static bool IsBanAt(EffectDef effect, int slot) =>
         effect is EffectDef.KeywordAction { Action: KeywordActionKind.Detain, Subject: Affected.Target target }
             && target.Slot == slot
-        || slot == 0 && TurnProhibitionActivationFamily.IsTapBan(effect);
+        || effect is EffectDef.PermanentBan { Who: Affected.Target banned } && banned.Slot == slot;
 }

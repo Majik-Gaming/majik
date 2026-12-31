@@ -142,8 +142,9 @@ public static class PriorityLegalActions
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
                 if (card is not Permanent permanent) continue;
-                var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities, fallback: Array.Empty<IAbility>());
                 var controls = ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self);
+                if (!controls && !ActivationPermission.MayInviteOthers(permanent)) continue;
+                var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities, fallback: Array.Empty<IAbility>());
                 var manaPosition = CollectAbilities(permanent, list, dry, abilities, unavailable, controls);
                 if (!controls) continue;
                 if (includeStandaloneMana) OfferMana(permanent, manaPosition);

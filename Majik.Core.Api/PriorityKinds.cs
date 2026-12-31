@@ -158,7 +158,8 @@ public static class PriorityKinds
         foreach (var card in player.Zones.Battlefield.CardsView)
         {
             if (card is not Permanent { IsPresentOnBattlefield: true }
-                || ReferenceEquals(ActivationPermission.DefaultActivator(card), ctx.Self)) continue;
+                || ReferenceEquals(ActivationPermission.DefaultActivator(card), ctx.Self)
+                || !ActivationPermission.MayInviteOthers(card)) continue;
             foreach (var ability in card.Abilities)
                 if (ability is ActivatedAbility { AnyPlayerMayActivate: true } shared
                     && AbilityPlausiblyUsable(card, shared) && ActivationPermission.WhyNot(shared, ctx.Self) is null)

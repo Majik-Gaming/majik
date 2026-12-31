@@ -117,7 +117,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (!sorceryWindow && !instantWindow && !groupTapWindow)
         {
             if (PermanentBanWorth.HasCombatWindow(ctx)
-                && ProposeActivation(ctx, PickActivatedAbility(ctx, tapBanOnly: true)) is { } use)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, banOnly: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
                 ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
@@ -601,7 +601,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool tapBanOnly = false)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -609,12 +609,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (!groupTapOnly && !tapBanOnly
+        if (!groupTapOnly && !banOnly
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
-        if (tapBanOnly) abilities = abilities.Where(PermanentBanWorth.IsTapBan);
+        if (banOnly) abilities = abilities.Where(PermanentBanWorth.BansThisTurn);
         if (groupTapOnly)
-            abilities = abilities.Where(static a => PermanentBanWorth.IsTapBan(a)
+            abilities = abilities.Where(static a => PermanentBanWorth.BansThisTurn(a)
                 || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame } && GroupTapPolicy.IsGroup(frame.Effect));
         var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities

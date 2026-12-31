@@ -14,6 +14,18 @@ internal static class ActivationPermission
     internal static Player? DefaultActivator(ICard card) =>
         card.Zone is ZoneType.Battlefield or ZoneType.Stack ? card.Controller ?? card.Owner : card.Owner;
 
+    /// <summary>CR 602.2 — whether an ability attached to this card may let a player who doesn't control it activate it.
+    /// Every prompt asks this of every other player's permanent, so it reads the attached abilities as they are, before
+    /// any effect applies; <see cref="WhyNot(IActivatedAbility, Player)"/> decides.</summary>
+    internal static bool MayInviteOthers(ICard source)
+    {
+        if (source is not Card card) return false;
+        var abilities = card.AbilitiesOfEveryFace;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is ActivatedAbility { AnyPlayerMayActivate: true }) return true;
+        return false;
+    }
+
     internal static ValidationResult? WhyNot(IActivatedAbility ability, Player player)
     {
         if (ability.Source is not Card card)

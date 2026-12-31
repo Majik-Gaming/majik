@@ -1,11 +1,14 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game.Activating;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -115,6 +118,42 @@ public sealed class PermanentBanInAGameTests
             : name == "Bonesplitter"
                 ? game.ActivateAsync(game.Bob, ordinary, creature)
                 : game.ActivateAsync(game.Bob, ordinary);
+    }
+
+    [Fact]
+    public void BotsRateABanByWhatItStopsAndWhenItEnds()
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var elves = (Permanent)game.Place(game.Bob, "Llanowar Elves");
+        elves.ClearSummoningSickness();
+        var target = new Affected.Target(0);
+        EffectDef.PermanentBan Ban(DurationDef duration, params RuleChange[] rules) => new(target, Seq.Of(rules), duration);
+        EffectDef.Instructions Joined(EffectDef first, EffectDef.PermanentBan ban) => new(Seq.Of(first, ban))
+        {
+            Joins = Seq.Of(EffectDef.StepJoin.Sentence),
+            Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.It),
+        };
+        int Worth(EffectDef.Instructions joined, Player active, StepStateType step)
+        {
+            game.SetTurn(active, step);
+            return BoundStepWorth.For(joined, game.Context(game.Alice), elves, source: false);
+        }
+
+        var tap = new EffectDef.Tap(target);
+        var untap = new EffectDef.Untap(target);
+        var locked = new RuleChange.CantActivate(false);
+        var brief = DurationDef.UntilEndOfTurn;
+        // Over at cleanup: worth something only before an attack that it stops, by tapping or by its own words.
+        Assert.True(Worth(Joined(tap, Ban(brief, locked)), game.Bob, StepStateType.BeginningOfCombat) > 0);
+        Assert.True(Worth(Joined(untap, Ban(brief, new RuleChange.CantAttack(), locked)), game.Bob, StepStateType.BeginningOfCombat) > 0);
+        Assert.Equal(0, Worth(Joined(untap, Ban(brief, locked)), game.Bob, StepStateType.BeginningOfCombat));
+        Assert.Equal(0, Worth(Joined(tap, Ban(brief, locked)), game.Alice, StepStateType.PreCombatMain));
+        // Until the bot's next turn: worth the mana, the attack and the block it takes, at any time.
+        var next = Worth(Joined(tap, Ban(DurationDef.UntilYourNextTurn, new RuleChange.CantAttack(), new RuleChange.CantBlock(), locked)),
+            game.Alice, StepStateType.PreCombatMain);
+        var manaOnly = Worth(Joined(tap, Ban(DurationDef.UntilYourNextTurn, locked)), game.Alice, StepStateType.PreCombatMain);
+        Assert.True(next > manaOnly && manaOnly > 0, $"{next} for the whole ban, {manaOnly} for the activations.");
     }
 
     [Theory]
