@@ -29,8 +29,8 @@ public sealed class OpenApiContractDriftTests : IClassFixture<WebApplicationFact
     // Resolved relative to the source file so the snapshot is read from the
     // repo working tree (not the copy under bin/), keeping "regenerate" an
     // in-place write.
-    private static readonly string SnapshotFolder = Path.Combine(
-        SourceDirectory(), "Snapshots", "openapi");
+    private const string SnapshotPath = "Majik.Server.Tests/Snapshots/openapi";
+    private static readonly string SnapshotFolder = Path.Combine(SourceDirectory(), "Snapshots", "openapi");
 
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -53,8 +53,8 @@ public sealed class OpenApiContractDriftTests : IClassFixture<WebApplicationFact
         }
 
         var differences = FolderSnapshot.Differences(SnapshotFolder, emitted);
-        differences.Should().BeEmpty(
-            $"the server's emitted OpenAPI contract drifted from {SnapshotFolder}. If the change is intended, " +
+        differences.Select(difference => $"{SnapshotPath}/{difference}").Should().BeEmpty(
+            "the server's emitted OpenAPI contract drifted. If the change is intended, " +
             "regenerate with `MAJIK_REGEN_OPENAPI=1 tools/test-slot.sh -- dotnet test Majik.Server.Tests --filter " +
             "\"FullyQualifiedName~OpenApiContractDriftTests\"` and review the diff");
     }
