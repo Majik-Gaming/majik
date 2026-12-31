@@ -14,6 +14,7 @@ namespace Majik.Core.Rules;
 /// in a replay.</param>
 public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAlternativeCost? Cost)
 {
+    internal Definitions.CastWayDef? PrintedWay { get; init; }
     internal bool GrantsCastHaste { get; init; }
     internal bool SpendAsAnyColor { get; init; }
     internal bool SpendAsAnyType { get; init; }
@@ -196,37 +197,30 @@ public static class PlayPermissions
             if (concrete.PrintedMayhem is { } mayhem && concrete.WasDiscardedForMayhemOn(turnNumber))
                 yield return new PermittedCast(card, ZoneType.Graveyard, "mayhem", mayhem);
 
-            var ways = new List<PermittedCast>();
+            List<PermittedCast>? ways = null;
             if (concrete.RuntimeGraveyardCastCost is not null)
             {
-                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null));
+                (ways ??= []).Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null));
             }
             else if (concrete.Abilities.Any(a => a is Definitions.GraveyardCastPermissionDef.GraveyardCastPermission))
             {
-                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null)
+                (ways ??= []).Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null)
                 {
                     GraveyardTerms = new GraveyardCastAlternativeCost($"Cast {card.Name} from your graveyard",
                         concrete.ManaCostValue, new PrintedPermissionUse()),
                 });
             }
-            if (concrete.PrintedGraveyardCastCost is { } printed)
+            if (OwnPrintedGraveyardWay(concrete) is { } printed) (ways ??= []).Add(printed);
+            foreach (var grant in standing)
             {
-                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardPrintedWayId, Cost: null)
-                {
-                    GraveyardTerms = new GraveyardCastAlternativeCost(
-                        $"Cast {card.Name} from your graveyard ({printed})", concrete.ManaCostValue)
-                    { PaysPrintedCost = true },
-                });
-            }
-            foreach (var grant in standing.Where(g => asCast ? g.Permission.AllowsSpell(card, player)
-                : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face, player))))
-            {
+                if (!(asCast ? grant.Permission.AllowsSpell(card, player)
+                    : CastFaces.AnyFaceMeets(card, player, face => grant.Permission.AllowsSpell(face, player)))) continue;
                 var life = grant.Permission.AdditionalLife;
                 var added = grant.Permission.AdditionalCost;
                 var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (added is not null ? "-cost" : "")
                     + (grant.Permission.OnceEachTurn ? "-once" : "");
-                if (ways.Any(w => w.Id == id)) continue;
-                ways.Add(new PermittedCast(card, ZoneType.Graveyard, id, Cost: null)
+                if (ways?.Any(w => w.Id == id) == true) continue;
+                (ways ??= []).Add(new PermittedCast(card, ZoneType.Graveyard, id, Cost: null)
                 {
                     GraveyardTerms = new GraveyardCastAlternativeCost($"Cast {card.Name} from your graveyard",
                         concrete.ManaCostValue, new StandingPermissionUse(grant, turnNumber), life) { AdditionalCost = added },
@@ -234,6 +228,7 @@ public static class PlayPermissions
             }
             // A way with no life and no limit makes the limited ones pointless, but
             // not one that discards a card: the player may want it in the graveyard.
+            if (ways is null) continue;
             var free = ways.Any(w => w.Id == GraveyardWayId);
             foreach (var way in ways)
             {
@@ -242,6 +237,22 @@ public static class PlayPermissions
             }
 
         }
+    }
+
+    // CR 601.3. Added prices accompany the player's choice of mana or an alternative cost.
+    internal static PermittedCast? OwnPrintedGraveyardWay(Card card)
+    {
+        if (card.PrintedGraveyardCastCost is null) return null;
+        var way = Definitions.CastWayDef.GraveyardOf(card);
+        var instead = way?.InsteadOfMana;
+        var price = new GraveyardCastAlternativeCost(
+            $"Cast {card.Name} from your graveyard", instead is null ? card.ManaCostValue : ValueObjects.ManaCost.Parse(instead))
+        { PaysPrintedCost = true, ReplacesManaCost = instead is not null };
+        return new(card, ZoneType.Graveyard, GraveyardPrintedWayId, Cost: instead is null ? null : price)
+        {
+            GraveyardTerms = instead is null ? price : null,
+            PrintedWay = way,
+        };
     }
 
     // "You may cast that card" names a player, not a zone owner (Tinybones).

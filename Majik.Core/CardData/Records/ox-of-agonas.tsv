@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ox of Agonas	hash	54f8065a491830ff	
+Ox of Agonas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Ox 4/2
+Ox of Agonas	1	family:triggered(watched-event;When ~ enters^ discard your hand^ then draw three cards.)	When this creature enters, discard your hand, then draw three cards.
+Ox of Agonas	2	family:escape-keyword({R}{R};8)	Escape—{R}{R}, Exile eight other cards from your graveyard.
+Ox of Agonas	3	family:escaped-entry-counters(a +1/+1 counter)	This creature escapes with a +1/+1 counter on it.
