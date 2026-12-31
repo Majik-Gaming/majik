@@ -61,6 +61,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         var dear = Candidate(you, Mana(maximum + 1), noun);
         var foe = game.Players.First(seat => seat != you);
         Card[] others = [Candidate(foe, "", noun), Candidate(you, "", noun == "creature" ? "artifact" : "creature"),
+            .. noun is "Hero creature" or "Spacecraft" or "land" ? [Candidate(you, "", "artifact")] : Array.Empty<Card>(),
             .. bounded ? [dear] : Array.Empty<Card>()];
         var scene = new Scene(bounded ? cheap : [.. cheap, dear], others, []);
         _scenes[game] = scene;

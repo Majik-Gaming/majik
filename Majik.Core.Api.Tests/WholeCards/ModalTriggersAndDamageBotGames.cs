@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -188,6 +189,75 @@ public sealed class ModalTriggersAndDamageBotGames
             await game.ResolveAsync();
             Assert.True(recipient.IsPresentOnBattlefield);
             Assert.Equal(life - 2 * price, you.LifeTotal);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task AnotherCreatureDoesNotTakeTheManaOfOneThatWaitsForTheAttack(bool desktop, int seats)
+    {
+        foreach (var enoughForBoth in new[] { false, true })
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+            var you = game.Alice;
+            var spy = game.Place(you, "Storm Fleet Spy", ZoneType.Hand);
+            var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+            game.Place(you, "Hill Giant");
+            game.Place(you, "Forest");
+            for (var i = 0; i < (enoughForBoth ? 4 : 2); i++) game.Place(you, "Island");
+            game.SetAgent(you, desktop
+                ? new BotPlayerAgent(you, new BotConfig("Release", RandomSeed: 7550, Strategy: "heuristic"))
+                : new HeuristicBotAgent());
+            var casts = new List<(ICard, StepStateType?)>();
+            game.Services.EventBus.Subscribe<SpellCastEvent>(cast => casts.Add((cast.Spell.Card, game.Game.CurrentStep)));
+
+            await game.RunTurnAsync(you);
+
+            Assert.Contains((spy, StepStateType.PostCombatMain), casts);
+            Assert.Equal(enoughForBoth, casts.Contains((bears, StepStateType.PreCombatMain)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task LifePaidShieldsLeaveEnoughLifeForTheRestOfTheAttack(bool desktop, int seats)
+    {
+        foreach (var name in new[] { "Ethereal Champion", "Martyrs' Tomb" })
+        foreach (var attackerAtYou in new[] { "Hill Giant", "Grizzly Bears" })
+        foreach (var enoughLife in new[] { false, true })
+        {
+            var price = name == "Ethereal Champion" ? 1 : 2;
+            var damage = attackerAtYou == "Hill Giant" ? 3 : 2;
+            var life = damage + price + (enoughLife ? 1 : 0);
+            var deck = new TestSeat(Deck: ScenarioKit.Library);
+            var extra = seats == 4 ? deck : null;
+            using var game = new TestGame(deck with { Life = life }, deck, extra, 7550, dave: extra);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            var source = (Permanent)game.Place(you, name);
+            var blocker = name == "Ethereal Champion" ? source : (Permanent)game.Place(you, "Hill Giant");
+            var blocked = (Permanent)game.Place(foe, "Hill Giant");
+            var free = (Permanent)game.Place(foe, attackerAtYou);
+            blocker.MarkDamage(blocker.GetEffectiveToughness() - 3);
+            blocked.ClearSummoningSickness();
+            free.ClearSummoningSickness();
+            game.Script(foe).QueueAttackers(new CombatPlan([new(blocked, you), new(free, you)]));
+            game.Script(you).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, blocked)]));
+            game.Services.EventBus.Subscribe<BlockersDeclaredEvent>(_ => game.SetAgent(you, desktop
+                ? new BotPlayerAgent(you, new BotConfig("Release", RandomSeed: 7550, Strategy: "heuristic"))
+                : new HeuristicBotAgent()));
+
+            await game.RunTurnAsync(foe).WaitAsync(HangGuard.Bound);
+
+            Assert.False(you.HasLost, $"{name} against {attackerAtYou} at {life} life");
+            Assert.Equal(enoughLife, blocker.IsPresentOnBattlefield);
+            Assert.Equal(enoughLife ? 1 : price, you.LifeTotal);
         }
     }
 

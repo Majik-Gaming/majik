@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -46,8 +47,8 @@ public sealed class ModalEntryReleaseRulesTests
     public async Task TheLandModeDependsOnHowItEntered(int seats)
     {
         var names = ModalTriggersAndDamageBotGames.Names.Where(name =>
-            NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability =>
-                ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf { Untapped: true }, Effect: EffectDef.Modal }) == true);
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText?.Contains("When this land enters untapped, ", StringComparison.Ordinal) == true).ToArray();
+        Assert.NotEmpty(names);
         foreach (var name in names)
         foreach (var test in new (int Lands, bool Copy, string Rule)[] { (1, true, ""), (1, false, "Amulet of Vigor"),
                      (0, false, "Spelunking"), (2, false, ""), (2, false, "Archon of Emeria") })
@@ -357,5 +358,36 @@ public sealed class ModalEntryReleaseRulesTests
         await game.RunTurnAsync(you, turn: 3);
         Assert.Contains(you.Zones.Battlefield.CardsView, card => card.Name == PredefinedToken.Treasure.TokenName);
         Assert.Equal(3, recipient.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task TheStunModeTapsAnUntappedCreatureOrChoosesNothing(int seats, bool chooseTarget)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var giant = (Permanent)game.Place(foe, "Hill Giant");
+        game.Script(you).QueueMode(1);
+        game.Script(you).QueueTargets(chooseTarget ? [giant] : []);
+
+        var source = (Permanent)await game.EnterAsync(you, "Subcommander T'Pol");
+        await game.ResolveAsync();
+
+        Assert.Equal(chooseTarget, giant.IsTapped);
+        Assert.Equal(chooseTarget ? 1 : 0, giant.Counters.Count(CounterType.Stun));
+        Assert.False(source.IsTapped);
+        Assert.Equal(0, source.Counters.Count(CounterType.Stun));
+        if (!chooseTarget) return;
+
+        // CR 122.1d: the counter replaces the first untap only.
+        await game.RunTurnAsync(foe, turn: 2);
+        Assert.True(giant.IsTapped);
+        Assert.Equal(0, giant.Counters.Count(CounterType.Stun));
+        await game.RunTurnAsync(foe, turn: 3);
+        Assert.False(giant.IsTapped);
     }
 }

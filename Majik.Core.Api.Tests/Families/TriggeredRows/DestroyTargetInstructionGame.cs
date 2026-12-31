@@ -48,9 +48,16 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
             : words.Contains("target enchantment", StringComparison.Ordinal)
                 ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), owner))
                 : Trinket(game, owner)).ToArray();
-        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request => chosen.All(request.LegalCandidates.Contains)
-            && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
-                ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)]);
+        List<Permanent> excluded = [];
+        if (words.Contains("noncreature", StringComparison.Ordinal)) excluded.Add(TriggerEventGame.Creature(game, owner));
+        if (words.Contains("nonland", StringComparison.Ordinal)) excluded.Add((Permanent)game.Place(owner, "Forest"));
+        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request =>
+        {
+            Assert.All(excluded, permanent => Assert.DoesNotContain(permanent, request.LegalCandidates));
+            return chosen.All(request.LegalCandidates.Contains)
+                && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
+                    ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)];
+        });
         return victims;
     }
 

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -15,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.WholeCards;
 
+[Trait("NotAGuard", "plays the raid cohort's printed rules in games")]
 public sealed class RaidAndAttackReleaseRulesTests
 {
     [Theory]
@@ -205,11 +207,13 @@ public sealed class RaidAndAttackReleaseRulesTests
     [InlineData(4, "previous turn")]
     [InlineData(2, "opponent")]
     [InlineData(4, "opponent")]
+    [InlineData(2, "opponent this turn")]
+    [InlineData(4, "opponent this turn")]
     public async Task RaidCountsOnlyYourDeclarationsThisTurn(int seats, string history)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         var you = game.Alice;
-        var attackerSeat = history == "opponent" ? game.Bob : you;
+        var attackerSeat = history.StartsWith("opponent", StringComparison.Ordinal) ? game.Bob : you;
         var attackedSeat = attackerSeat == you ? game.Players[^1] : you;
         game.SetTurn(attackerSeat);
         var attacker = (Permanent)game.Place(attackerSeat, "Grizzly Bears");
@@ -225,13 +229,41 @@ public sealed class RaidAndAttackReleaseRulesTests
         ScenarioKit.Leave(game, attacker);
         var followingTurn = history is "previous turn" or "opponent";
         if (followingTurn) await game.RunTurnAsync(you, turn: 2);
-        game.SetTurn(you, StepStateType.PostCombatMain, turn: followingTurn ? 2 : 1);
+        game.SetTurn(history == "opponent this turn" ? attackerSeat : you, StepStateType.PostCombatMain, turn: followingTurn ? 2 : 1);
         var draws = game.Record<CardDrawnEvent>();
 
-        await ScenarioKit.Cast(game, you, "Storm Fleet Spy", "CCU");
+        if (history == "opponent this turn") await game.EnterAsync(you, "Storm Fleet Spy");
+        else await ScenarioKit.Cast(game, you, "Storm Fleet Spy", "CCU");
         await game.ResolveAsync();
 
         Assert.Equal(history == "declared" ? 1 : 0, draws.Count(draw => draw.Player == you));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EveryRaidCreatureNeedsAnAttackToTrigger(int seats)
+    {
+        const string cohort = "Majik.Core.Api.Tests/Definitions/released-cards/raid-and-attack-triggers.txt";
+        var names = Ratchet.Rows(Ratchet.Working.Read(cohort)).Select(row => row[0]).Where(name =>
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText?.Contains("When this creature enters, if you attacked this turn, ", StringComparison.Ordinal) == true).ToArray();
+        Assert.NotEmpty(names);
+        foreach (var name in names)
+        foreach (var attacked in new[] { false, true })
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+            var you = game.Alice;
+            game.SetTurn(you);
+            var attacker = (Permanent)game.Place(you, "Grizzly Bears");
+            attacker.ClearSummoningSickness();
+            if (attacked) await DefendingPlayerDamageInAGameTests.Declare(game, you, (attacker, game.Players[^1]));
+            var source = game.Place(you, name, ZoneType.Hand);
+            var pending = game.Services.Triggers.PendingCount;
+
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+
+            Assert.Equal(attacked ? 1 : 0, game.Services.Triggers.QueuedSince(pending).Count(firing => firing.Source == source));
+        }
     }
 
     [Theory]
