@@ -14,7 +14,7 @@ namespace Majik.Core.Players.Agents;
 internal static class OutsideCardPolicy
 {
     // With fewer lands than this and none in hand, the next land is worth more than a spell.
-    private const int ShortOfLands = 3;
+    internal const int ShortOfLands = 3;
 
     internal static IReadOnlyList<object>? Choose(ChoiceRequest request)
     {

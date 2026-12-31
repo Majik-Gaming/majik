@@ -1535,6 +1535,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+            : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
             : ctx?.LibraryDistribution?.ToHandFromTop == true
             ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
@@ -1602,6 +1603,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
+        if (TopSelection.OrderTop(ctx?.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
@@ -1615,7 +1617,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
         // CR 508.7 — where an attack is moved to: the policy shared by both bots.
-        if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
+        if (ctx is not null && AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
             return Task.FromResult(entryDefender);
         if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
             return Task.FromResult(reselected);
@@ -1648,6 +1650,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(playerAnswer);
         if (req.Kind == ChoiceKind.YesNo)
         {
+            if (req.Intent == BotIntent.LibraryReorder && ctx is not null)
+                return Task.FromResult<IReadOnlyList<object>>(TopSelection.ShouldShuffle(ctx.Self, candidates.FirstOrDefault() as ICard)
+                    ? [candidates[0]] : []);
             return YesNoAsync();
 
             async Task<IReadOnlyList<object>> YesNoAsync() =>
@@ -1697,7 +1702,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(true);
         }
         // Hard decline on pure-downside intents.
-        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent))
+        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent | BotIntent.NoBenefit))
         {
             return Task.FromResult(false);
         }

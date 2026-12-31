@@ -62,6 +62,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
             Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));
 
+    [Fact]
+    public Task APrivateLookAndOptionalMoveDetectsLineRemoval() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";When ~ enters^ look at the top card of target player's library. You may put that card into their graveyard.",
+            "this creature"));
+
     [Theory]
     [InlineData("When you control a creature with toughness 2 or less^ sacrifice ~.", "this creature")]
     [InlineData("When you control no other artifacts^ sacrifice ~.", "this creature")]

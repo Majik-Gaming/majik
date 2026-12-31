@@ -377,6 +377,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await SearchThenInvestigate(name, seats);
             return;
         }
+        if (TopOrderJoinedSpells.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TopOrderJoinedSpells.Play(name, printed, seats);
+            return;
+        }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
@@ -475,6 +480,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
                 {
                     await PlayBolsterSteps(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (TopOrderJoinedSpells.Reads(printed.Text))
+                {
+                    await TopOrderJoinedSpells.Play(row.Name, printed.Text, seats);
                     continue;
                 }
                 if (LookAssignmentsObserver.Reads(printed.Text))

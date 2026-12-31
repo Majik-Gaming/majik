@@ -36,18 +36,6 @@ public class ScrySurveilPolicyTests
         var decision = ScrySurveilPolicy.Scry(s.Context, s.Self, peeked);
         decision.ToBottom.Should().Contain(c => c.Name == "Mountain");
     }
-    // #5212 — "put them back in any order" (CR 401.4) is no scry: every card
-    // stays on top; the ones the scry heuristic keeps go first.
-    [Fact]
-    public void ReorderOwnTop_PutsWantedCardsFirst_AndKeepsEveryCard()
-    {
-        var s = new BotTestScenario();
-        for (var i = 0; i < 6; i++) s.AddLandToBattlefield(s.Self, $"Mountain{i}");
-        var land = new Land("Mountain");
-        var goblin = new Creature("Goblin", "", 1, 1);
-        var order = ScrySurveilPolicy.ReorderOwnTop(s.Self, new ICard[] { land, goblin });
-        order.Should().Equal(goblin, land);
-    }
 
     [Fact]
     public async Task BotAgent_OrdersItsOwnLibraryTop_ByTheReorderPolicy()

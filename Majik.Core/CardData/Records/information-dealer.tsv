@@ -1,0 +1,4 @@
+card	line	proved by	text
+Information Dealer	hash	f676a049dc43956f	
+Information Dealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/1
+Information Dealer	1	family:simple-activation(reorder-library-top;{T}: Look at the top X cards of your library%2C where X is the number of Wizards on the battlefield%2C then put them back in any order.)	{T}: Look at the top X cards of your library, where X is the number of Wizards on the battlefield, then put them back in any order.

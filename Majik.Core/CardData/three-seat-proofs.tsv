@@ -156,6 +156,7 @@ Caligo Skin-Witch	2	each opponent	ThreeSeatPlayerDiscardTests.ASpellKickedDiscar
 Canopy Surge	2	each player	KickedAmountCardTests.TheSweepDamagesAllThreePlayers	Canopy Surge deals 1 damage to each creature with flying and each player. If this spell was kicked, it deals 4 damage to each creature with flying and each player instead.
 Captivating Unicorn	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.
 Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
+Case the Joint	1	each player	TopOrderThreeSeatTests.CaseTheJointLooksAtAllThreeLibrariesAfterDrawing	Draw two cards, then look at the top card of each player's library.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Castigate	1	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand, ThreeSeatTargetOpponentTests.ARevealSpell_ExilesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a nonland card from it and exile that card.
 Cauldron Familiar	1	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses 1 life and you gain 1 life.
@@ -212,6 +213,7 @@ Crime // Punishment	1	an opponent	-	Put target creature or enchantment card from
 Criminal Enterprise	2	each opponent	ThreeSeatJoinedInstructionGames.DeathChangesOnlyThePrintedSeats	Whenever a Villain you control dies, this enchantment deals 1 damage to each opponent and you gain 1 life.
 Crown-Hunter Hireling	2	defending player	ThreeSeatAttackRestrictionTests.TheHirelingCanAttackOnlyTheOpponentWhoTookTheCrown	This creature can't attack unless defending player is the monarch.
 Cruel Celebrant	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
+Cruel Fate	1	target opponent	TopOrderThreeSeatTests.CruelFateMovesOneAndOrdersOnlyTheThirdSeatsLibrary	Look at the top five cards of target opponent's library. Put one of those cards into that player's graveyard and the rest on top of their library in any order.
 Crusading Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each Swamp your opponents control.
 Crushing Disappointment	1	each player	ThreeSeatLifeRecipientTests.ASpellChangesEachPlayersLifeAndDrawsForItsCaster	Each player loses 2 life. You draw two cards.
 Cryptborn Horror	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with X +1/+1 counters on it, where X is the total life lost by your opponents this turn.
@@ -750,6 +752,7 @@ Poison-Tip Archer	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_Reach
 Popular Egotist	2	target opponent	SacrificeTriggerThreeSeatTests.TheEgotistsOwnSacrificeDrainsOnlyTheChosenThirdSeat	Whenever you sacrifice a permanent, target opponent loses 1 life and you gain 1 life.
 Portable Hole	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target nonland permanent an opponent controls with mana value 2 or less until this artifact leaves the battlefield.
 Prayer of Binding	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
+Precognition	1	target opponent	TopOrderThreeSeatTests.PrecognitionCanBottomTheThirdSeatsTopCard	At the beginning of your upkeep, you may look at the top card of target opponent's library. If you do, you may put that card on the bottom of that player's library.
 Price of Freedom	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Destroy target artifact or land an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
 Princess Irulan Corrino	2	an opponent	PairedDrawThreeSeatTests.OnlyTheOpponentWhoDrewTwiceLosesLife	Whenever an opponent draws their second card each turn, they lose 2 life.
 Princess Irulan Corrino	3	target opponent	PairedDrawThreeSeatTests.TheThirdSeatCanBeTheOnlyOpponentWhoDraws	{T}: You and target opponent each draw two cards.
@@ -829,6 +832,7 @@ Runed Servitor	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThre
 Ruthless Cullblade	1	an opponent	StaticPlayerFactsThreeSeatTests.TheThirdSeatsLifeCanGiveTheBonus	This creature gets +2/+1 as long as an opponent has 10 or less life.
 S.S. Botany Bay	1	each opponent	LinkedGraveyardExileThreeSeatTests.BothOpponentsChooseBeforeTheControllerCanStoreACard	{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.
 Sabotender	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
+Saheeli's Silverwing	2	target opponent	TopOrderThreeSeatTests.SilverwingLooksWithoutMovingTheThirdSeatsTopCard	When this creature enters, look at the top card of target opponent's library.
 Sam Kirk, Xenoanthropologist	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a creature spell, investigate.
 Sanctuary Lockdown	2	an opponent	OpposingCreaturesThreeSeatTests.TapHumansToTapAnOpposingCreature	{2}, Tap two untapped Humans you control: Tap target creature an opponent controls.
 Sanguine Bond	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
@@ -1022,6 +1026,7 @@ Thought Erasure	1	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesF
 Thought-Knot Seer	1	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand, ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a nonland card from it and exile that card.
 Thought-Knot Seer	2	target opponent	ThreeSeatTargetOpponentTests.ThoughtKnotSeer_WhenItLeaves_TheTargetedOpponentDraws	When this creature leaves the battlefield, target opponent draws a card.
 Thoughtleech	1	an opponent	ThreeSeatLifeRecipientTests.TappingTheThirdSeatsIslandOffersLife	Whenever an Island an opponent controls becomes tapped, you may gain 1 life.
+Thoughtpicker Witch	1	target opponent	TopOrderThreeSeatTests.ThoughtpickerWitchExilesFromTheThirdSeatsLibrary	{1}, Sacrifice a creature: Look at the top two cards of target opponent's library, then exile one of them.
 Thoughtrender Lamia	1	each opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	Constellation — Whenever this creature or another enchantment you control enters, each opponent discards a card.
 Thoughtweft Gambit	1	an opponent	TapGroupThreeSeatTests.TheSpellTapsBothOpponentsBoardsAndUntapsItsControllers	Tap all creatures your opponents control and untap all creatures you control.
 Thrashing Wumpus	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{B}: This creature deals 1 damage to each creature and each player.

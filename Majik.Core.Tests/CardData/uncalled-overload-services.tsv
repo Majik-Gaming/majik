@@ -25,7 +25,6 @@ Arcbound Stinger	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Stinger	TriggerManager	Factory:owner/name/args	-	-
 Arcbound Worker	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Worker	TriggerManager	Factory:owner/name/args	-	-
-Architects of Will	TriggerManager	Factory:owner/name/args	-	-
 Archon of Cruelty	TriggerManager	Factory:owner/name/args	GrixisReanimator	-
 Artist's Talent	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Ashiok, Dream Render	ContinuousEffectsService	Factory:owner/name/args	-	-

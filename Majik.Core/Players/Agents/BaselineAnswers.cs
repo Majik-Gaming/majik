@@ -320,7 +320,7 @@ public static class BaselineAnswers
         if (intent.HasAny(BotIntent.LoseLife
                           | BotIntent.DiscardCost
                           | BotIntent.CostToDecline
-                          | BotIntent.BenefitsOpponent | BotIntent.CommanderToHand))
+                          | BotIntent.BenefitsOpponent | BotIntent.CommanderToHand | BotIntent.NoBenefit))
         {
             return false;
         }

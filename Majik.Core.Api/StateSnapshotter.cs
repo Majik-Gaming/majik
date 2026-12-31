@@ -211,7 +211,7 @@ public static class StateSnapshotter
     }
 
     /// <summary>The library count and, when a standing effect lets the recipient see it, the top card (CR 401.2–5).
-    /// Temporary looks and searches belong to the decision that grants them.</summary>
+    /// A privately known order belongs to the seat that looked. Temporary searches belong to their decisions.</summary>
     private static ZoneDto SnapshotLibrary(IZone library, Player? viewer)
     {
         var cards = library.CardsView;
@@ -220,7 +220,8 @@ public static class StateSnapshotter
         {
             var card = cards[i];
             var sight = i == 0 ? SeatCardView.StandingLibrarySight(card, viewer) : LibraryTopVisibility.Hidden;
-            snapshot.Add(sight == LibraryTopVisibility.Hidden ? HiddenCard(card)
+            var known = viewer is not null && HiddenZoneReveals.KnowsLibraryOrder(card, viewer);
+            snapshot.Add(sight == LibraryTopVisibility.Hidden && !known ? HiddenCard(card)
                 : SnapshotCard(card, viewer) with { IsRevealed = sight == LibraryTopVisibility.Public });
         }
         return new(snapshot);
