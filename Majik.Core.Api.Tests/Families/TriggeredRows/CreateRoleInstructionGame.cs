@@ -25,7 +25,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     [
         "becomes-tapped", "enters-or-watched", "entry", "first-attack", "self-attack",
         "self-attack-with-another-bearer", "self-attacks-or-blocks", "self-becomes-target", "self-blocks-creature",
-        "self-cast", "self-combat-damage", "self-damage-received", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
+        "self-cast", "self-combat-damage", "self-damage-dealt", "self-damage-received", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
         "your-first-main-phase",
     ];
 

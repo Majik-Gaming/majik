@@ -16,7 +16,7 @@ internal abstract class FixedKeywordActionEffectGame : TriggeredEffectGame
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
         FixedKeywordWords.Read(effect) is { } action && (action.Target is not null) == Aims
-        && action.Game.TriggerWords.Count > 0
+        && action.Game.TriggerWords.Count > 0 && action.Game is not (VentureKeywordGame or InitiativeKeywordGame)
         ? new(trigger, action.Target is { } target ? "target " + target : "~", 0, 0, [], null, 0, [])
             { Own = this, OwnWords = effect }
         : null;

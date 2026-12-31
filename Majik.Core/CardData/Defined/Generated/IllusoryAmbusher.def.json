@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IllusoryAmbusher", "name": "Illusory Ambusher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Cat", "Illusion"], "power": 4, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"}}
+      }
+    ]
+  }]}
+}

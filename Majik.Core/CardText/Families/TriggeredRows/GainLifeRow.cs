@@ -14,13 +14,21 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger,
         ["you gain ", .. GainLifeEffectFamily.Players.Prefixes], RequiredText: " life");
 
+    private const string Both = "you and that player each gain that much life";
+    private const string Opponents = "each opponent gains that much life";
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: > 0 } };
-    internal override bool MatchesExposed(EffectDef effect) => Matches(effect) || effect is EffectDef.GainLife
-        { Who: Drawers.Target or Drawers.Each, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: > 0 } }
+        || effect is EffectDef.GainLife { Amount: var amount } && QuantityDef.TriggeringEventAmount.IsDamage(amount);
+    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
+        { Who: null or Drawers.You or Drawers.Target or Drawers.Each, Amount: QuantityDef.Fixed { Value: > 0 } };
 
-    internal override bool MayBeOptional(EffectDef effect) => Matches(effect);
+    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds
+        | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
+            ? TriggerOffer.Player : TriggerOffer.None);
+
+    internal override bool MayBeOptional(EffectDef effect) => Matches(effect) && effect is EffectDef.GainLife { Who: null or Drawers.You };
     internal override string OptionalWords(string words) => words["you ".Length..];
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
@@ -31,6 +39,23 @@ internal sealed class GainLifeRow : TriggerInstructionRow
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         GainLifeEffectFamily.ReadFixed(SliceInfo.Lower(phrase.Text), session, optional: false);
 
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        if (QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is not { } amount) return null;
+        return phrase.Text switch
+        {
+            Both when amount is QuantityDef.TriggeringCombatDamage =>
+                new EffectDef.GainLife(amount, new Drawers.YouAnd(new Drawers.TriggeringPlayer())),
+            Opponents => new EffectDef.GainLife(amount, new Drawers.Each(DamagedPlayers.Opponents)),
+            "you gain that much life" => session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase),
+            _ => null,
+        };
+    }
+
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer },
+            Amount: QuantityDef.TriggeringCombatDamage } ? Both :
+        effect is EffectDef.GainLife { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Amount: var amount }
+            && QuantityDef.TriggeringEventAmount.IsDamage(amount) ? Opponents :
         MatchesExposed(effect) ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;
 }

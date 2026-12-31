@@ -73,7 +73,8 @@ public sealed class CombatPolicy
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null));
+            var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null)
+                && !DamageEventCombatRisk.BlockLoses(defender, candidate, att));
             var projected = DamageReceivedWorth.CanMatter(defender)
                 ? legal.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, att, PriorDamage(blocker)))
                 : null;

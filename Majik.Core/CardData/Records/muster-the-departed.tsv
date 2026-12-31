@@ -1,0 +1,5 @@
+card	line	proved by	text
+Muster the Departed	hash	c050b2b6122f2409	
+Muster the Departed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Muster the Departed	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Spirit creature token with flying.)	When this enchantment enters, create a 1/1 white Spirit creature token with flying.
+Muster the Departed	2	family:triggered(watched-event;Morbid — At the beginning of your end step^ if a creature died this turn^ populate.)	Morbid — At the beginning of your end step, if a creature died this turn, populate.

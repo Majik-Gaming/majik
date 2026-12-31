@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dungeon Descent	hash	5e60a1d62351ce39	
+Dungeon Descent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dungeon Descent	1	family:enters-tapped(this)	This land enters tapped.
+Dungeon Descent	2	family:tap-for-mana(C)	{T}: Add {C}.
+Dungeon Descent	3	family:simple-activation(keyword-action;{4}%2C {T}%2C Tap an untapped legendary creature you control: Venture into the dungeon. Activate only as a sorcery.)	{4}, {T}, Tap an untapped legendary creature you control: Venture into the dungeon. Activate only as a sorcery.

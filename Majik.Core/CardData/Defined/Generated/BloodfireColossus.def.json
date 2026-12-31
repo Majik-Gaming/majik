@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BloodfireColossus", "name": "Bloodfire Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{R}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "DealDamage", "amount": 6,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "players": "Each", "printedSource": "it"
+      }
+    }]
+  }]}
+}

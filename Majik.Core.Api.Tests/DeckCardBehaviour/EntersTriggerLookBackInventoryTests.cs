@@ -249,6 +249,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var damageByPower = triggers.Any(frame => frame is
             { When: TriggerDef.EntersSelf, Effect: EffectDef.DealDamage { Amount: QuantityDef.SourcePower } });
+        var damagesGroup = triggers.Any(frame => frame is
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.DealDamage { Recipient: Affected.Each } });
         var bonusByPower = triggers.Any(frame => frame is
             { When: TriggerDef.EntersSelf, Effect: EffectDef.WhereX { Amount: QuantityDef.SourcePower } });
         var needsFlier = damageByPower && oracle.Contains("target creature with flying", StringComparison.Ordinal);
@@ -337,7 +339,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
-        var trackCreatureState = kicked || pumpsAndGrants || damageByPower || bonusByPower;
+        var trackCreatureState = kicked || pumpsAndGrants || damageByPower || damagesGroup || bonusByPower;
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (simpleDiscard)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);

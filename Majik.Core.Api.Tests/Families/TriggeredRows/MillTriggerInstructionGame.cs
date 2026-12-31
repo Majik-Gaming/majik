@@ -9,16 +9,19 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
     internal override string Id => "players-mill";
     internal override IReadOnlyList<string> Words =>
         ["mill two cards", "each player mills a card", "each opponent mills two cards", "target player mills two cards",
-            "target opponent mills a card", "that player mills a card", "defending player mills a card"];
+            "target opponent mills a card", "that player mills a card", "defending player mills a card", EventCount];
+
+    private const string EventCount = "that player mills that many cards";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
+        words == EventCount ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head)
+        : words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
         : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame)
             ? "CR 508.5: this event does not identify a defending player." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (MillInstructionGame.Read(words)!.Targets) MillInstructionGame.Aim(game, you);
+        if (words != EventCount && MillInstructionGame.Read(words)!.Targets) MillInstructionGame.Aim(game, you);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
@@ -26,5 +29,18 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words) =>
-        MillInstructionGame.Read(words)!.Watch(game, you, MillInstructionGame.EventRecipient(game, you, head));
+        words == EventCount ? WatchCount(game, you, source, head)
+            : MillInstructionGame.Read(words)!.Watch(game, you, MillInstructionGame.EventRecipient(game, you, head));
+
+    private static Action<int> WatchCount(TestGame game, Player you, Permanent source, string head)
+    {
+        var recipient = MillInstructionGame.EventRecipient(game, you, head);
+        var amount = HitDamage(game, source);
+        var before = game.Players.Select(seat => (seat, count: seat.Zones.Library.GetCards().Count())).ToArray();
+        return times =>
+        {
+            foreach (var (seat, count) in before)
+                Xunit.Assert.Equal(count - (times > 0 && seat == recipient ? amount : 0), seat.Zones.Library.GetCards().Count());
+        };
+    }
 }

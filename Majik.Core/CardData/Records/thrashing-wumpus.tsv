@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thrashing Wumpus	hash	5edcae59efa10659	
+Thrashing Wumpus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Beast 3/3
+Thrashing Wumpus	1	family:simple-activation(damage;{B}: This creature deals 1 damage to each creature and each player.)	{B}: This creature deals 1 damage to each creature and each player.

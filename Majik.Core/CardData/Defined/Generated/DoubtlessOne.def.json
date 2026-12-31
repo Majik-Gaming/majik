@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DoubtlessOne", "name": "Doubtless One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Cleric", "Avatar"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Cleric"
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Cleric"
+        }}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+      }
+    ]
+  }]}
+}

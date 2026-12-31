@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 
@@ -10,8 +12,7 @@ internal sealed class ObjectDamageTargets() : TargetChoice(83, 63, 63, 63)
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request is ObjectDamageAmountTargetRequest counted)
-            return CountedDamageWorth.Best(self, counted.Dealer, counted.Amount, request.LegalCandidates,
-                sourceInfo: counted.Traits) is { } target ? [target] : request.MinTargets == 0 ? [] : null;
+            return PickCounted(game, self, counted);
         if (request is not ObjectDamageTargetRequest damage) return null;
         if (damage.Dealer is { } picked)
             return CountedDamageWorth.Best(self, picked, picked.GetEffectivePower(), request.LegalCandidates) is { } hit
@@ -20,6 +21,31 @@ internal sealed class ObjectDamageTargets() : TargetChoice(83, 63, 63, 63)
         return ObjectAmountWorth.BestDealer(self, request.LegalCandidates, damage.Recipients, damage.MustBeAnother)
             is { } dealer ? [dealer] : null;
     }
+
+    private static IReadOnlyList<object>? PickCounted(GameContext game, Player self, ObjectDamageAmountTargetRequest request)
+    {
+        var canRepeat = request.Effect is EffectDef.DealDamage
+            { Amount: QuantityDef.TriggeringEventAmount { Kind: CardText.Families.TriggerAmountKind.DamageReceived } };
+        if (CountedDamageWorth.Best(self, request.Dealer, request.Amount, request.LegalCandidates,
+                sourceInfo: request.Traits) is { } target) return [target];
+        if (request.MinTargets == 0) return [];
+        if (!canRepeat) return null;
+
+        // Sending damage to a nonrepeating permanent ends the chain without costing life (CR 733.3).
+        foreach (var opponent in OpponentThreat.Rank(game, self))
+            if (request.LegalCandidates.Contains(opponent.Opponent)) return [opponent.Opponent];
+        foreach (var candidate in request.LegalCandidates)
+            if (candidate is Permanent permanent && !ReferenceEquals(permanent, request.Dealer)
+                && !permanent.EffectiveAbilities.OfType<TriggeredAbility>().Any(RepeatsOnNoncombatDamage))
+                return [permanent];
+        if (request.LegalCandidates.Contains(self)) return [self];
+        return request.LegalCandidates.FirstOrDefault(candidate => !ReferenceEquals(candidate, request.Dealer)) is { } other
+            ? [other] : null;
+    }
+
+    private static bool RepeatsOnNoncombatDamage(TriggeredAbility ability) => ability.Definition is
+        { When: TriggerDef.DamageReceivedSelf { CombatOnly: false }, Effect: var effect }
+        && effect.IncludesDamage(static _ => true);
 }
 
 internal sealed record ObjectDamageAmountTargetRequest : TargetRequest

@@ -13,15 +13,18 @@ namespace Majik.Core.Players.Agents;
 /// <summary>A public observation before a choice. A null result means the amount is not available from this view.</summary>
 internal static class AmountForecast
 {
+    internal static int? OnFiring(QuantityDef amount, TriggeredAbility firing) =>
+        amount.ForecastFromFiring(firing);
+
     internal static double? ForTriggerOrdering(ITriggeredAbility trigger)
     {
         if (trigger is TriggeredAbility { DefinedEffect: EffectDef.PutCountedCounters
-            { Who: Affected.ThisObject, Counter: var counter, Count: QuantityDef.TriggeringEventAmount } } firing
+            { Who: Affected.ThisObject, Counter: var counter, Count: QuantityDef.TriggeringEventAmount amount } } firing
             && counter == CounterType.PlusOnePlusOne)
         {
             if (firing.Source is not Permanent { IsPresentOnBattlefield: true } source || source.Ref != firing.SourceObject)
                 return 0;
-            var count = firing.TriggeringAmount ?? 0;
+            var count = OnFiring(amount, firing) ?? 0;
             return ContextOpponents.AreOpposed(firing.Controller, source.Controller) ? -count : count;
         }
         return ExilesItsOwnGraveyardSource(trigger) ? -1 : TokenTriggerValue.Of(trigger);

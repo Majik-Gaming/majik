@@ -121,6 +121,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         yield return With("{1}, " + line);
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
+        var restriction = effect.IndexOf(" Activate only ", StringComparison.Ordinal);
+        var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
         if (partition != CounterInstructionRow.Partition)
@@ -277,11 +279,17 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? sentence.Replace(" tapped.", ".", StringComparison.Ordinal) : sentence[..^1] + " tapped.";
             yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
         }
-        else if (partition == "damage" && CountDamageWords.Read(effect[2..]) is { } damage)
+        else if (partition == "damage" && CountDamageWords.Read(instruction) is { } damage)
         {
             var noun = damage.Count.Noun;
             yield return With(costs + effect.Replace(noun,
                 noun == "creatures you control" ? "artifacts you control" : "creatures you control", StringComparison.Ordinal));
+        }
+        else if (partition == "damage" && FixedGroupDamageWords.Read(instruction) is { } fixedDamage)
+        {
+            yield return With(costs + effect.Replace($" {fixedDamage.Amount} damage", $" {fixedDamage.Amount + 1} damage", StringComparison.Ordinal));
+            var another = fixedDamage.Group == "each planeswalker" ? "each creature" : "each planeswalker";
+            yield return With(costs + effect.Replace(fixedDamage.Group, another, StringComparison.Ordinal));
         }
         else if (partition is SimpleInstructionRows.GainLife or "lose-life" or "opponent-damage")
         {
@@ -341,6 +349,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate twice.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate twice.", ": Proliferate.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect.StartsWith(": Venture into the dungeon.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Venture into the dungeon.", ": You take the initiative.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect.StartsWith(": You take the initiative.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": You take the initiative.", ": Venture into the dungeon.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.Contains(" connives X,", StringComparison.Ordinal))

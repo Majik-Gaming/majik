@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SkirkFireMarshal", "name": "Skirk Fire Marshal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Goblins", "count": 5}],
+        "effect": {"$type": "DealDamage", "amount": 10,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "players": "Each", "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

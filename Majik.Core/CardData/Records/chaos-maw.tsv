@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaos Maw	hash	72ab9ac6210ee0ea	
+Chaos Maw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Hellion 6/6
+Chaos Maw	1	family:triggered(watched-event;When ~ enters^ it deals 3 damage to each other creature.)	When this creature enters, it deals 3 damage to each other creature.

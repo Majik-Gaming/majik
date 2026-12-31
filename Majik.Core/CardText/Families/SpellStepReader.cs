@@ -160,6 +160,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         || effect is EffectDef.Destroy
         or EffectDef.Exile
         or EffectDef.ReturnToOwnersHand
+        or EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, Who: Affected.Target { Slot: 0 } }
         or EffectDef.ModifyPt { Power: QuantityDef.Fixed or QuantityDef.Negated, Toughness: QuantityDef.Fixed or QuantityDef.Negated }
         or EffectDef.GrantKeywords
         or EffectDef.PutCounters

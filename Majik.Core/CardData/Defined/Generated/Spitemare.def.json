@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Spitemare", "name": "Spitemare",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R/W}{R/W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

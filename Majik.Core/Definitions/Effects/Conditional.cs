@@ -27,7 +27,7 @@ public abstract partial record EffectDef
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
         internal override IEnumerable<LinkDef> Links => Then.Links;
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) => Then.DealsDamageTo(includes);
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) => Then.IncludesDamage(includes);
 
         public override bool TakesLife() => Then.TakesLife();
 

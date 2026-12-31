@@ -16,12 +16,17 @@ namespace Majik.Core.Api.Tests.Families;
 /// and the check runs once every ability has resolved.</summary>
 internal static class CombatDamageHits
 {
-    internal static Permanent Attacker(TestGame game, Player you, string head)
+    internal static Permanent Attacker(TestGame game, Player you, string head, int power = 1)
     {
-        var card = CardDefinition.Creature("Fixture Raider", "", 1, 4);
+        var card = CardDefinition.Creature("Fixture Raider", "", power, 4);
         if (head.Contains("artifact", StringComparison.Ordinal)) card = card.WithType(CardType.Artifact);
         if (head.Contains("flying", StringComparison.Ordinal)) card = card.WithKeyword("Flying");
-        if (head.StartsWith("Whenever a Saproling ", StringComparison.Ordinal)) card = card.WithSubtype(CardSubtype.Saproling);
+        if (head.Contains("with deathtouch", StringComparison.Ordinal)) card.WithKeyword("Deathtouch");
+        const string prefix = "Whenever a ";
+        var subjectEnd = head.IndexOf(" you control deals ", StringComparison.Ordinal);
+        if (head.StartsWith(prefix, StringComparison.Ordinal) && subjectEnd > prefix.Length
+            && Enum.TryParse<CardSubtype>(head.AsSpan(prefix.Length, subjectEnd - prefix.Length), out var subtype))
+            card.WithSubtype(subtype);
         var raider = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(card.Build(), you), ZoneType.Battlefield);
         raider.ClearSummoningSickness();
         return raider;

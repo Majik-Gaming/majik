@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ThoroughInvestigation", "name": "Thorough Investigation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Clue"}},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      }
+    ]
+  }]}
+}

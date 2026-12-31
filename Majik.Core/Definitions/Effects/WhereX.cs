@@ -74,7 +74,7 @@ public abstract partial record EffectDef
             IsTurnChange || CountedDamage() is not null ? 0
                 : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) => Then.DealsDamageTo(includes);
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) => Then.IncludesDamage(includes);
 
         public override bool TakesLife() => Then.TakesLife();
 
@@ -99,9 +99,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Math.Max(0, Amount.Evaluate(context));
-            return Then is DealDamage { Amount: QuantityDef.X } damage && AmountPlacement is not null
-                ? damage.Resolve(context, amount, trackDepartures: true)
-                : Then.Resolve(context.WithX(amount));
+            return Then.Resolve(context.WithX(amount));
         }
     }
 }

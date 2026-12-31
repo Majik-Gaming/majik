@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raging Swordtooth	hash	e5fe89e8e19774c3	
+Raging Swordtooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Dinosaur 5/5
+Raging Swordtooth	1	family:combat-keyword(trample)	Trample
+Raging Swordtooth	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to each other creature.)	When this creature enters, it deals 1 damage to each other creature.

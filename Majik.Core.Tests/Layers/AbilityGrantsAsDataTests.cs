@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Dungeons;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -308,6 +309,10 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
                     BlessTheSourceController, () => lord.ChangeController(_game.Bob)),
                 GrantMutation.Monarch => (ObjectFilter.YouAreTheMonarch,
                     () => _game.Game.BecomeMonarch(alice), () => _game.Game.BecomeMonarch(_game.Bob)),
+                GrantMutation.Dungeon => (ObjectFilter.YouHaveCompletedDungeon,
+                    CompleteDungeon, () => lord.ChangeController(_game.Bob)),
+                GrantMutation.Initiative => (ObjectFilter.YouHaveTheInitiative,
+                    () => _game.Game.TakeInitiative(alice), () => _game.Game.TakeInitiative(_game.Bob)),
                 _ => throw new InvalidOperationException($"Exercise the new grant input {input} at its mutator."),
             };
             var grant = AbilityEffects.PermanentsHave(lord, ObjectFilter.Named("Bearer") & mutation.Filter, Mana());
@@ -318,7 +323,7 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
             mutation.Leave();
             bearer.Abilities.OfType<ManaAbility>().Should().BeEmpty(input.ToString());
             effects.Unregister(grant);
-            if (input == GrantMutation.Blessing) lord.ChangeController(alice);
+            if (input is GrantMutation.Blessing or GrantMutation.Dungeon) lord.ChangeController(alice);
         }
 
         static ObjectFilter PlayerTotal(ConditionDef.CountSubject subject, ConditionDef.CountMeasure measure, int minimum) =>
@@ -330,6 +335,15 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
             alice.ResetTurnTrackers();
             turn.Reset();
             effects.BeginTurn(_game.Bob, effects.CurrentTurnNumber + 1);
+        }
+
+        void CompleteDungeon()
+        {
+            // CR 309.7. Completion stays with Alice when the source changes controller.
+            var dungeon = new Dungeon(DungeonCatalog.LostMine, alice);
+            dungeon.MoveTo(dungeon.Definition.Rooms.Count - 1);
+            alice.Venture.Current = dungeon;
+            _game.Game.CompleteDungeon(alice, dungeon);
         }
 
         void BlessTheSourceController()

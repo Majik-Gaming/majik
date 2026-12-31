@@ -5,6 +5,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
@@ -24,9 +25,24 @@ public sealed class CapturedEventAmountInAGameTests
     [InlineData("When this creature enters")]
     [InlineData("Whenever you discard a card")]
     [InlineData("Whenever any player discards one or more cards")]
-    [InlineData("Whenever this creature deals combat damage to a player")]
-    public void SourceCountersRequireADiscardBatchOrLifeGain(string head) =>
+    [InlineData("Whenever this creature attacks")]
+    public void SourceCountersNeedAnEventWithAnAmount(string head) =>
         Assert.Null(TriggerProductGame.TryFrame(head, Counters));
+
+    [Fact]
+    public async Task CombatDamageToAPlayerSuppliesSourceCounters()
+    {
+        const string head = "Whenever this creature deals combat damage to a player";
+        using var game = new TestGame();
+        var frame = TriggerProductGame.Frame(head, Counters);
+        var fixture = CardDefinition.Creature("Fixture Source", "", 5, 8).WithAbility(frame).Build();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture, game.Alice));
+
+        DamageFunnel.Deal(game.Bob, 5, source, combat: true);
+        await game.ResolveAsync();
+
+        Assert.Equal(5, source.Counters.Count(CounterType.PlusOnePlusOne));
+    }
 
     [Fact]
     public void ADiscardCountCannotBeUsedOnAGainOrTheReverse()

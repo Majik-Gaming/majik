@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WanderingTroubadour", "name": "Wandering Troubadour",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Dragon", "Bard"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "KeywordAction", "action": "Venture"},
+      "if": "LandEnteredUnderYourControl"
+    }]
+  }]}
+}

@@ -16,18 +16,27 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
 
     internal override string? NoCombatDamageAmount(string head) =>
         head == HitsYou
+        || head.StartsWith("Whenever an artifact creature you control deals combat damage to ", StringComparison.Ordinal)
         || head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
+        || head.StartsWith("Whenever a creature you control with flying deals combat damage to ", StringComparison.Ordinal)
         || head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             ? null : base.NoCombatDamageAmount(head);
 
     internal override IReadOnlyList<string> Heads =>
     [
         "Whenever an artifact creature you control deals combat damage to a player",
+        "Whenever a creature you control deals combat damage to a player",
         "Whenever a creature you control deals combat damage to an opponent",
         HitsYou,
         "Whenever a creature you control with flying deals combat damage to a player",
         "Whenever a Saproling you control deals combat damage to a player",
     ];
+
+    internal override bool PlaysPrintedHead(string head) => base.PlaysPrintedHead(head)
+        || head.StartsWith("Whenever a creature you control with deathtouch deals combat damage to ", StringComparison.Ordinal)
+        || head.StartsWith("Whenever a ", StringComparison.Ordinal)
+            && head.IndexOf(" you control deals combat damage to ", StringComparison.Ordinal) is > 11 and var end
+            && Enum.TryParse<Majik.Core.Cards.Types.CardSubtype>(head.AsSpan(11, end - 11), out _);
 
     // Two creatures the words name hit one player: one firing for each (CR 510.2, 603.2c). A third, which the words
     // of a narrower head do not name, gives none.
@@ -36,8 +45,8 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
         var toYou = head == HitsYou;
         var attacker = toYou ? game.Players.Last(seat => seat != you) : you;
         var narrow = !toYou && !head.Contains("a creature you control deals", StringComparison.Ordinal);
-        var first = CombatDamageHits.Attacker(game, attacker, head);
-        var second = CombatDamageHits.Attacker(game, attacker, head);
+        var first = CombatDamageHits.Attacker(game, attacker, head, toYou ? 1 : 2);
+        var second = CombatDamageHits.Attacker(game, attacker, head, toYou ? 1 : 3);
         Permanent[] attackers = narrow ? [first, second, CombatDamageHits.Attacker(game, you, "")] : [first, second];
         if (!toYou) return CombatDamageHits.Attack(game, attacker, attackers, 2, watch);
 

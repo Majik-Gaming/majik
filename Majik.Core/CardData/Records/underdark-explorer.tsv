@@ -1,0 +1,5 @@
+card	line	proved by	text
+Underdark Explorer	hash	c9543fde43f82aa8	
+Underdark Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Lizard Warrior 5/3
+Underdark Explorer	1	family:combat-keyword(menace)	Menace
+Underdark Explorer	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
