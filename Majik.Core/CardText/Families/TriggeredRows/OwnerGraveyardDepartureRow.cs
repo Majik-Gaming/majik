@@ -11,7 +11,8 @@ internal sealed class OwnerGraveyardDepartureRow : TriggerEventRow
     internal override ZoneType FunctionsIn => ZoneType.Graveyard;
     internal override bool LooksBack => true;
     internal override bool ReservesRecords => true;
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.ObjectLeaves { GraveyardOf: not null };
+    internal override bool Matches(TriggerDef trigger) =>
+        trigger is TriggerDef.ObjectLeaves { GraveyardOf: not null, WatchFromBattlefield: false };
     // CR 113.6b, 603.4: the condition supplies the words that let the source function in this zone.
     internal override bool AcceptsCondition(ConditionDef? condition) =>
         condition is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard };

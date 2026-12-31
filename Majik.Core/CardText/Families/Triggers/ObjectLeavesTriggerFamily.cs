@@ -34,21 +34,23 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
         if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
         var rest = text[(saysWhen ? When.Length : Whenever.Length)..];
 
-        if (rest.EndsWith(" graveyard from the battlefield", StringComparison.Ordinal)
-            && ReadGraveyardDestination(rest, phrase, saysWhen) is { } destination) return destination;
-
         var plural = rest.StartsWith(ObjectLeavesWords.OneOrMore, StringComparison.Ordinal);
         if (plural) rest = rest[ObjectLeavesWords.OneOrMore.Length..];
+        if (!plural && rest.EndsWith(" graveyard from the battlefield", StringComparison.Ordinal)
+            && ReadGraveyardDestination(rest, phrase, saysWhen) is { } destination) return destination;
+
+        if (!plural && saysWhen && rest == "enchanted artifact is put into a graveyard")
+            return Host(CardType.Artifact, Attachment.Enchanted, DepartureEvent.PutIntoGraveyard, saysWhen);
+
         foreach (var to in Enum.GetValues<DepartureEvent>())
         {
             var verb = ObjectLeavesWords.Verb(to, plural);
             if (!rest.EndsWith(verb, StringComparison.Ordinal) || rest.Length <= verb.Length) continue;
             var subject = rest[..^verb.Length];
-            if (ObjectLeavesWords.AttachmentOf(subject) is not null)
-                return !plural && grammar.Read<Affected.AttachedHost>(NodeKind.Filter, new Phrase(subject, phrase.Card)) is { } host
-                    ? new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature), to)
-                        { Host = host, SaysWhen = saysWhen }
-                    : null;
+            if (!plural && subject == "enchanted permanent" && to == DepartureEvent.GraveyardOrExile)
+                return Host(null, Attachment.Enchanted, to, saysWhen);
+            if (ObjectLeavesWords.AttachmentOf(subject) is { } attachment)
+                return !plural ? Host(CardType.Creature, attachment, to, saysWhen) : null;
             if (saysWhen) return null;
             return plural ? ReadGroup(subject, to, phrase) : ReadOne(subject, to, phrase);
         }
@@ -56,10 +58,17 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
         return null;
     }
 
+    private static TriggerDef.ObjectLeaves Host(CardType? type, Attachment attachment, DepartureEvent to, bool saysWhen) =>
+        new(TriggerPlayer.APlayer, type is { } named ? ObjectFilter.Is(named) : ObjectFilter.Any, to)
+        {
+            Host = new Affected.AttachedHost(attachment),
+            SaysWhen = saysWhen,
+        };
+
     private static TriggerDef.ObjectLeaves? ReadGraveyardDestination(string rest, Phrase phrase, bool saysWhen)
     {
         const DepartureEvent to = DepartureEvent.PutIntoGraveyard;
-        foreach (var whose in new[] { TriggerPlayer.You, TriggerPlayer.AnOpponent })
+        foreach (var whose in new[] { TriggerPlayer.You, TriggerPlayer.AnOpponent, TriggerPlayer.APlayer })
         {
             var verb = ObjectLeavesWords.Verb(to, plural: false, whose);
             if (!rest.EndsWith(verb, StringComparison.Ordinal)) continue;
@@ -121,9 +130,13 @@ internal static class ObjectLeavesWords
         {
             TriggerPlayer.You => "your",
             TriggerPlayer.AnOpponent => "an opponent's",
+            TriggerPlayer.APlayer => "a player's",
             _ => "a",
         }) + " graveyard from the battlefield",
         DepartureEvent.ReturnsToHand => plural ? " are returned to hand" : " is returned to hand",
+        DepartureEvent.Exiled => plural ? " are exiled from the battlefield" : " is exiled from the battlefield",
+        DepartureEvent.GraveyardOrExile => plural ? " die or are put into exile" : " dies or is put into exile",
+        DepartureEvent.LeavesWithoutDying => plural ? " leave the battlefield without dying" : " leaves the battlefield without dying",
         _ => plural ? " leave the battlefield" : " leaves the battlefield",
     };
 
@@ -146,6 +159,8 @@ internal static class ObjectLeavesWords
         if (trigger is { Host.Attachment: Attachment.Enchanted, What: ObjectFilter.HasCardType { Type: CardType.Artifact or CardType.Land } other })
             return "enchanted " + SliceInfo.Lower(other.Type.ToString())
                 + (trigger.To == DepartureEvent.PutIntoGraveyard ? " is put into a graveyard" : verb);
+        if (trigger is { Host.Attachment: Attachment.Enchanted, What: ObjectFilter.AnyObject, To: DepartureEvent.GraveyardOrExile })
+            return "enchanted permanent" + verb;
         if (trigger.Host is { } host)
             return trigger is { Whose: TriggerPlayer.APlayer, Another: false, OrSelf: false, OneOrMore: false,
                     PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }

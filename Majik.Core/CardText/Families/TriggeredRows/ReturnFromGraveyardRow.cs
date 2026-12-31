@@ -18,7 +18,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.ReturnFromGraveyard
-        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource };
+        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource or Affected.ArrivedAfterDeparture };
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
@@ -36,6 +36,18 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
         if (effect is not EffectDef.ReturnFromGraveyard returned) return true;
+        if (returned.Who is Affected.ArrivedAfterDeparture)
+            return trigger is TriggerDef.ObjectLeaves { OneOrMore: false } departure
+                && (returned.To switch
+                {
+                    ReturnTo.Battlefield => departure.To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard
+                        or DepartureEvent.GraveyardOrExile or DepartureEvent.Exiled,
+                    ReturnTo.LibraryTop => departure.To == DepartureEvent.PutIntoGraveyard
+                        && departure.GraveyardOf == TriggerPlayer.You,
+                    ReturnTo.Hand => departure.Host is null
+                        && departure.To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard,
+                    _ => false,
+                });
         if (returned.Who is Affected.GraveyardSource)
             return TriggerProduct.EventOf(trigger)?.ZoneFor(effect) == ZoneType.Graveyard;
 
@@ -44,7 +56,9 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     }
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
+        effect is EffectDef.ReturnFromGraveyard { Who: Affected.ArrivedAfterDeparture, MayReturn: false, OpponentChoosesOne: false }
+            ? targets.Count == 0
+        : effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
             ? effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, MayReturn: false } && targets.Count == 0
             : targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
@@ -68,12 +82,46 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         words == ReturnSource ? new EffectDef.ReturnFromGraveyard(new Affected.GraveyardSource(), new ReturnTo.Hand()) : null;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        ReadArrival(phrase.Text) ??
+        (
         phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
             && session.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase with { Text = phrase.Text[May.Length..] }) is { } back
-            ? back with { MayReturn = true } : null;
+            ? back with { MayReturn = true } : null);
+
+    private static EffectDef? ReadArrival(string words)
+    {
+        if (words == "put that card on top of your library")
+            return new EffectDef.ReturnFromGraveyard(new Affected.ArrivedAfterDeparture(), new ReturnTo.LibraryTop());
+        const string card = "return that card ";
+        const string it = "return it ";
+        var saysIt = words.StartsWith(it, StringComparison.Ordinal);
+        if (!saysIt && !words.StartsWith(card, StringComparison.Ordinal)) return null;
+        var destination = words[(saysIt ? it.Length : card.Length)..];
+        ReturnTo? to = destination switch
+        {
+            "to its owner's hand" => new ReturnTo.Hand(),
+            "to the battlefield under your control" => new ReturnTo.Battlefield(),
+            "to the battlefield under its owner's control" => new ReturnTo.Battlefield { UnderOwnersControl = true },
+            "to the battlefield tapped under its owner's control" => new ReturnTo.Battlefield(Tapped: true) { UnderOwnersControl = true },
+            _ => null,
+        };
+        return to is null ? null : new EffectDef.ReturnFromGraveyard(new Affected.ArrivedAfterDeparture(saysIt), to);
+    }
+
+    private static string? RenderArrival(Affected.ArrivedAfterDeparture card, ReturnTo to) =>
+        to is ReturnTo.LibraryTop ? "put that card on top of your library" : (card.SaysIt ? "return it " : "return that card ")
+            + (to switch
+            {
+                ReturnTo.Hand => "to its owner's hand",
+                ReturnTo.Battlefield { UnderOwnersControl: true, Tapped: true } => "to the battlefield tapped under its owner's control",
+                ReturnTo.Battlefield { UnderOwnersControl: true } => "to the battlefield under its owner's control",
+                _ => "to the battlefield under your control",
+            });
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource, To: ReturnTo.Hand, MayReturn: false }
+        effect is EffectDef.ReturnFromGraveyard { Who: Affected.ArrivedAfterDeparture card, To: var to, MayReturn: false }
+            ? RenderArrival(card, to)
+        : effect is EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource, To: ReturnTo.Hand, MayReturn: false }
             ? ReturnSource
             : effect is EffectDef.ReturnFromGraveyard { MayReturn: true } back
                 ? May + renderer.Render(NodeKind.Effect, back with { MayReturn = false })
@@ -81,5 +129,5 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
     internal override bool MayBeOptional(EffectDef effect) =>
-        effect is not EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource };
+        effect is not EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.ArrivedAfterDeparture };
 }

@@ -185,6 +185,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
+        if (trigger is TriggerDef.ObjectLeaves { GraveyardOf: not null } departure
+            && condition is not ConditionDef.SourceInZone { Zone: Zones.ZoneType.Graveyard })
+            trigger = departure with { WatchFromBattlefield = true };
         // Casts are a row of the product. Older owners retain their proof partitions.
         if (trigger is TriggerDef.SpellCast spellCast)
         {

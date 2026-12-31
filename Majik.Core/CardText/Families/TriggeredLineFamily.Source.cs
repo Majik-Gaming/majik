@@ -154,6 +154,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         var init = new List<string>(2);
         if (t.Host is { } host) init.Add($"Host = new Affected.AttachedHost(Attachment.{host.Attachment})");
         if (t.GraveyardOf is { } whose) init.Add($"GraveyardOf = TriggerPlayer.{whose}");
+        if (t.WatchFromBattlefield) init.Add("WatchFromBattlefield = true");
         if (t.SaysWhen) init.Add("SaysWhen = true");
         var wording = init.Count == 0 ? "" : $" {{ {string.Join(", ", init)} }}";
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";

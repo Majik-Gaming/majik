@@ -1088,11 +1088,11 @@ public class TriggerManager
         {
             if (first.Moved.Matches is { } matches)
                 for (var i = 0; i < matches.Count; i++)
+                {
+                    KeepCommittedArrival(matches, i, first);
                     if (matches[i].Ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility)
-                    {
-                        KeepCommittedArrival(matches, i, first);
                         RemoveAbility(matches[i].Ability);
-                    }
+                }
             return;
         }
         Dictionary<DelayedTriggeredAbility, List<(CardMovedEvent Move, TriggerMatch Match)>>? choices = null;
@@ -1102,9 +1102,9 @@ public class TriggerManager
             if (move.Matches is not { } matches) continue;
             for (var i = 0; i < matches.Count; i++)
             {
+                KeepCommittedArrival(matches, i, announcement);
                 if (matches[i].Ability is not DelayedTriggeredAbility delayed || delayed is RepeatingDelayedTriggeredAbility)
                     continue;
-                KeepCommittedArrival(matches, i, announcement);
                 choices ??= [];
                 if (!choices.TryGetValue(delayed, out var occurrences)) choices.Add(delayed, occurrences = []);
                 occurrences.Add((move, matches[i]));
@@ -1127,9 +1127,12 @@ public class TriggerManager
     private static void KeepCommittedArrival(List<TriggerMatch> matches, int index, ZoneService.Announcement announcement)
     {
         var match = matches[index];
-        if (match.Ability.Condition is INamesCommittedArrival && announcement.Result is { } arrived
-            && announcement.Moved.ArrivedCard is Card card)
-            matches[index] = match with { Values = match.Values with { Object = new TriggeringObject(card, arrived) } };
+        if (match.Values.Object is not TriggeringObject.Departure
+            && match.Ability.Condition is not INamesCommittedArrival) return;
+        if (announcement.Result is not { } arrived || announcement.Moved.ArrivedCard is not Card card) return;
+        var arrival = new TriggeringObject(card, arrived);
+        var named = match.Values.Object is TriggeringObject.Departure departed ? departed with { Arrival = arrival } : arrival;
+        matches[index] = match with { Values = match.Values with { Object = named } };
     }
 
     // CR 603.3b — registered abilities whose trigger condition is another

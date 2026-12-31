@@ -63,7 +63,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
             // A token can enter or depart without a type in the printed phrase (CR 111.1, 603.6).
             : noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
             : atAttack && !plural && noun is ["commander"] ? new ObjectFilter.IsCommander()
-            : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, atAttack);
+            : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, atAttack || departure);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
         if (!atAttack && (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter))) return null;
@@ -100,7 +100,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
                 : either && !plural && EitherWords(what) is { } pair
                     ? pair + (whose is null ? "" : " " + whose)
-                    : AffectedGroupFamily.PrintEventNoun(what, plural, whose, atAttack)) + toughness;
+                    : AffectedGroupFamily.PrintEventNoun(what, plural, whose, atAttack || departure)) + toughness;
             if (plural) return noun;
             var article = phrase.Another ? "another" : Majik.Core.CardText.LineText.Article(noun);
             return $"{article} {noun}";
@@ -138,9 +138,11 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
     {
         ObjectFilter.And f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
         ObjectFilter.Or f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
-        ObjectFilter.Not f => f.A is ObjectFilter.IsAToken,
-        ObjectFilter.WithCounters c => c.AtLeast == 1 && c.Kind == CounterType.PlusOnePlusOne,
+        ObjectFilter.Not f => f.A is ObjectFilter.IsAToken or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype,
+        ObjectFilter.WithCounters c => c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken
+            or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.WithKeyword
+            or ObjectFilter.IsAttackingNow or ObjectFilter.IsModified or ObjectFilter.WithAttached
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared => true,
         _ => false,
     };
