@@ -311,6 +311,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
             return;
         }
+        if (GroupDamageAmongSteps().Match(printed) is { Success: true } groupDamage)
+        {
+            foreach (var seats in new[] { 2, 4 }) await DealsGroupDamageAmongItsSteps(name, seats, groupDamage);
+            return;
+        }
         if (SweepThenScry().Match(printed) is { Success: true } sweep)
         {
             foreach (var seats in new[] { 2, 4 }) await ShrinksTheTableBeforeScrying(name, seats, sweep);

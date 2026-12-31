@@ -1250,7 +1250,9 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is not { } instruction || FixedGroupDamageWords.Read(instruction.Words) is not { } group)
             return;
         var dealer = Majik.Core.Effects.DamageSourceInfo.Of(_source, _sourceBeforePayment);
-        _observeInstruction = group.Watch(_game, _you, _source, dealer);
+        // CR 107.3a: an X in the words is the announced one.
+        _observeInstruction = (group with { Amount = group.Amount == 0 ? AnnouncedX : group.Amount })
+            .Watch(_game, _you, _source, dealer);
     }
 
     internal void SourceChangedController(Player controller)
