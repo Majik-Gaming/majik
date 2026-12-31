@@ -48,6 +48,10 @@ public sealed class StaticGrantFamilyTests
 
     [Theory]
     [InlineData("All creatures have " + Draws)]
+    [InlineData("All Slivers have \"{T}: Add {C}.\"")]
+    [InlineData("All Slivers have \"Sacrifice this permanent: Add {B}.\"")]
+    [InlineData("Creatures you control have \"{T}, Sacrifice Fixture Overseer: Draw a card.\"")]
+    [InlineData("Creatures you control with vigilance have \"{T}: Draw a card.\"")]
     [InlineData("Each creature you control has " + Draws)]
     [InlineData("Commander creatures you own have " + Draws)]
     [InlineData("During your turn, creatures you control have " + Draws)]

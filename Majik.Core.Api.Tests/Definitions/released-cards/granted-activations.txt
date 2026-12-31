@@ -19,6 +19,7 @@ Ephara's Radiance
 Epiphany Storm
 Evanescent Intellect
 Firewake Sliver
+Flowering Field
 Footfall Crater
 Forbidden Lore
 Foul Presence
@@ -59,6 +60,7 @@ Savage Silhouette
 Screaming Shield
 Screeching Sliver
 Scuttling Sliver
+Security Blockade
 Singing Bell Strike
 Sinstriker's Will
 Siren Song Lyre
@@ -74,6 +76,7 @@ The Odd Acorn Gang
 Tin Street Market
 Titan of Eternal Fire
 Trollhide
+Underworld Connections
 Verdant Field
 Victual Sliver
 Viridian Longbow

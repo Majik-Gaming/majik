@@ -1,0 +1,5 @@
+card	line	proved by	text
+Underworld Connections	hash	1d4c6f38aec6fcb1	
+Underworld Connections	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Underworld Connections	1	family:enchant-creature(land)	Enchant land
+Underworld Connections	2	family:static-grant(Enchanted land;;;{T}%2C Pay 1 life: Draw a card.)	Enchanted land has "{T}, Pay 1 life: Draw a card."

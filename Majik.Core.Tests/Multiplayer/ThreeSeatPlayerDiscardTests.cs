@@ -162,6 +162,22 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
         Discarded(0, count, count);
     }
 
+    [Fact, ThreeSeatProof("Mindlash Sliver", 1, Each)]
+    [Trait("ReleaseCohort", "check")]
+    public async Task MindlashSliverLetsAnotherSliverMakeEverySeatDiscard()
+    {
+        var giver = (Permanent)_game.Place(_game.Alice, "Mindlash Sliver");
+        var sliver = (Permanent)_game.Place(_game.Bob, "Metallic Sliver");
+        _game.AddMana(_game.Bob, "1");
+
+        Assert.True(await _game.ActivateAsync(_game.Bob, Assert.Single(sliver.Abilities.OfType<ActivatedAbility>())));
+        Assert.Equal(ZoneType.Graveyard, sliver.Zone);
+        Assert.True(giver.IsPresentOnBattlefield);
+        await _game.ResolveAsync();
+
+        Discarded(1, 1, 1);
+    }
+
     [Theory]
     [ThreeSeatCase("Liliana's Steward", 1, Target, "", false)]
     [ThreeSeatCase("Rix Maadi, Dungeon Palace", 2, Each, "1BR", true)]

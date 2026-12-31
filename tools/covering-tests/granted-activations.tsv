@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	The granted instruction is played on group members and current attachment hosts
+Majik.Core/CardText/Families/StaticRuleSubject.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Group and attachment selection in real games
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Quoted activations give the bearer their printed costs and instructions
+Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	The current bearer controller pays and controls the activation
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Granted activations apply in layer six
+Majik.Core/Players/Agents/StaticBearerPolicy.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Both bots choose a usable bearer for a granted tap ability
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Static grants and near misses at the reader

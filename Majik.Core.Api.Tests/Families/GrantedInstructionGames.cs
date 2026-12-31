@@ -1,13 +1,18 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Services;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Tokens;
+using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -17,6 +22,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "Plays individual grant interactions in real games.")]
+[OwnCardRows("The bearer changes controllers, and the activator must pay with the new controller's resources.")]
 public sealed class GrantedInstructionGames
 {
     [Theory]
@@ -45,13 +52,295 @@ public sealed class GrantedInstructionGames
         }
         game.AddMana(game.Bob, "{R}{R}");
         var life = game.Alice.LifeTotal;
+        var damage = game.Record<DamageDealtEvent>();
         Assert.True(await game.ActivateAsync(game.Bob, granted, game.Alice));
         Assert.Equal(ZoneType.Graveyard, bearer.Zone);
         Assert.True(granter.IsPresentOnBattlefield);
         game.Leave(granter, ZoneType.Graveyard);
         await game.ResolveAsync();
         Assert.Equal(life - 2, game.Alice.LifeTotal);
+        Assert.Same(bearer, Assert.Single(damage).SourceCard);
     }
+
+    [Fact]
+    public async Task ASliverCanSacrificeItselfAndEndItsGrantBeforeDamageResolves()
+    {
+        using var game = Table.New(atLeast: 4);
+        const string quote = "{2}, Sacrifice this permanent: This permanent deals 2 damage to any target.";
+        var giver = (Permanent)game.Place(game.Alice, "Acidic Sliver");
+        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        Assert.Single(Grants(bearer, quote));
+        var life = game.Bob.LifeTotal;
+        var damage = game.Record<DamageDealtEvent>();
+        game.AddMana(game.Alice, "{R}{R}");
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(Grants(giver, quote)), game.Bob));
+
+        Assert.Equal(ZoneType.Graveyard, giver.Zone);
+        Assert.Empty(Grants(bearer, quote));
+        await game.ResolveAsync();
+        Assert.Equal(life - 2, game.Bob.LifeTotal);
+        Assert.Same(giver, Assert.Single(damage).SourceCard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AChangedSliverKeepsItsDamageQualitiesAfterSacrifice(bool protection)
+    {
+        using var game = Table.New(atLeast: 4);
+        const string quote = "{2}, Sacrifice this permanent: This permanent deals 2 damage to any target.";
+        game.Place(game.Alice, "Acidic Sliver");
+        var bearer = (Permanent)game.Place(game.Bob, "Vampire Nighthawk");
+        var target = (Permanent)game.Place(game.Alice, "Hill Giant");
+        Assert.Empty(Grants(bearer, quote));
+
+        game.Services.Effects.Register(TypeEffects.AddSubtype(bearer, CardSubtype.Sliver));
+        game.CheckStateBasedActions();
+        var life = game.Bob.LifeTotal;
+        game.AddMana(game.Bob, "{R}{R}");
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(Grants(bearer, quote)), target));
+        Assert.Equal(ZoneType.Graveyard, bearer.Zone);
+        if (protection)
+            game.Services.Effects.Register(AbilityEffects.Gains(target, GrantedAbility.Protection("black")));
+        await game.ResolveAsync();
+
+        Assert.Equal(life + (protection ? 0 : 2), game.Bob.LifeTotal);
+        Assert.Equal(protection ? ZoneType.Battlefield : ZoneType.Graveyard, target.Zone);
+    }
+
+    [Fact]
+    public async Task ARegenerationShieldSurvivesTheLossOfItsGrant()
+    {
+        using var game = Table.New(atLeast: 4);
+        var giver = (Permanent)game.Place(game.Alice, "Clot Sliver");
+        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        const string quote = "{2}: Regenerate this permanent.";
+        game.AddMana(game.Bob, "{R}{R}");
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(Grants(bearer, quote))));
+        await game.ResolveAsync();
+
+        game.Leave(giver, ZoneType.Graveyard);
+
+        Assert.Empty(Grants(bearer, quote));
+        Assert.Equal(1, bearer.RegenerationShieldCount);
+        game.Place(game.Alice, "Island", ZoneType.Library);
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
+        Assert.False(bearer.HasRegenerationShield);
+    }
+
+    [Fact]
+    public async Task ARestrictionOnTheBearerStopsItsGrantedActivation()
+    {
+        using var game = Table.New(atLeast: 4);
+        game.Place(game.Alice, "Clot Sliver");
+        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        const string quote = "{2}: Regenerate this permanent.";
+        var aura = (Permanent)game.Place(game.Alice, "Bound in Gold", ZoneType.Hand);
+        game.AddMana(game.Alice, "{W}{W}{W}");
+        Assert.True(await game.CastAsync(game.Alice, aura, bearer));
+        await game.ResolveAsync();
+        Assert.Same(bearer, aura.AttachedTo);
+
+        game.AddMana(game.Bob, "{R}{R}");
+        Assert.False(await game.ActivateAsync(game.Bob, Assert.Single(Grants(bearer, quote))));
+        game.Leave(aura, ZoneType.Graveyard);
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(Grants(bearer, quote))));
+        await game.ResolveAsync();
+        Assert.Equal(1, bearer.RegenerationShieldCount);
+    }
+
+    [Theory]
+    [InlineData("Hibernation Sliver", 2)]
+    [InlineData("Hibernation Sliver", 4)]
+    [InlineData("Underworld Connections", 2)]
+    [InlineData("Underworld Connections", 4)]
+    [InlineData("Epiphany Storm", 2)]
+    [InlineData("Epiphany Storm", 4)]
+    [InlineData("Consecrated by Blood", 2)]
+    [InlineData("Consecrated by Blood", 4)]
+    public async Task AStolenBearerUsesTheNewControllersResources(string name, int seats)
+    {
+        using var game = Table.New(atLeast: seats);
+        var line = StaticGrantLinesInAGameTests.Family.LinesOf(name).Single();
+        var parts = StaticGrantFamily.Parse(line.Parameters)!;
+        var bearer = Bearer(game, game.Bob, StaticGrantFamily.IsAttached(parts.Subject) ? parts.Subject : "Sliver");
+        if (StaticGrantFamily.IsAttached(parts.Subject))
+        {
+            var aura = game.Place(game.Bob, name, ZoneType.Hand);
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Bob,
+                auraEntry: AuraEntry.AttachedTo(bearer));
+        }
+        else game.Place(game.Bob, name);
+        game.CheckStateBasedActions();
+        var granted = Assert.Single(Grants(bearer, parts.Quote));
+
+        bearer.ChangeController(game.Alice);
+        game.CheckStateBasedActions();
+
+        Assert.Same(granted, Assert.Single(Grants(bearer, parts.Quote)));
+        await PlayQuote(game, bearer, parts.Quote);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TwoGiversGiveSeparateActivationsAndOnlyTheBearerTaps(int seats)
+    {
+        using var game = Table.New(atLeast: seats);
+        const string quote = "{T}: You gain 1 life.";
+        var bearer = Bearer(game, game.Alice, "White creatures you control", entersNow: true);
+        var older = (Permanent)game.Place(game.Alice, "Resplendent Mentor");
+        var newer = (Permanent)game.Place(game.Alice, "Resplendent Mentor");
+        game.CheckStateBasedActions();
+        var grants = Grants(bearer, quote).ToArray();
+        Assert.Equal(2, grants.Length);
+
+        var life = game.Alice.LifeTotal;
+        Assert.False(await game.ActivateAsync(game.Alice, grants[0]));
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(bearer, "Haste"));
+        Assert.True(await game.ActivateAsync(game.Alice, grants[0]));
+        Assert.True(bearer.IsTapped);
+        Assert.False(older.IsTapped);
+        Assert.False(newer.IsTapped);
+        game.Leave(older, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        Assert.Single(Grants(bearer, quote));
+        await game.ResolveAsync();
+        Assert.Equal(life + 1, game.Alice.LifeTotal);
+        Assert.False(await game.ActivateAsync(game.Alice, Assert.Single(Grants(bearer, quote))));
+        bearer.Untap();
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(Grants(bearer, quote))));
+        await game.ResolveAsync();
+        Assert.Equal(life + 2, game.Alice.LifeTotal);
+    }
+
+    [Fact]
+    public async Task EachGiverProvidesItsOwnOncePerTurnActivation()
+    {
+        using var game = Table.New(atLeast: 4);
+        const string quote = "{1}: You gain 1 life. Activate only once each turn.";
+        var line = $"All Slivers have \"{quote}\"";
+        var row = new CardEntity { Name = "Fixture Limited Grant", TypeLine = "Enchantment", OracleText = line };
+        var family = new StaticGrantFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        var builder = CardDefinition.Enchantment(row.Name, "{2}");
+        foreach (var ability in Assert.IsType<Seq<AbilityDef>>(family.DefineOn(row, reading)))
+            builder.WithAbility(ability);
+        var definition = builder.Build();
+        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        var grants = Grants(bearer, quote).ToArray();
+        Assert.Equal(2, grants.Length);
+        game.AddMana(game.Bob, "{R}{R}{R}");
+        var life = game.Bob.LifeTotal;
+
+        foreach (var grant in grants)
+        {
+            Assert.True(await game.ActivateAsync(game.Bob, grant));
+            await game.ResolveAsync();
+            Assert.False(await game.ActivateAsync(game.Bob, grant));
+        }
+
+        Assert.Equal(life + 2, game.Bob.LifeTotal);
+    }
+
+    [Fact]
+    public async Task AKindredArtifactCanPayItsTapCostOnEntry()
+    {
+        using var game = Table.New(atLeast: 4);
+        var artifact = CardDefinition.Artifact("Fixture Kindred Sliver", "{1}")
+            .WithType(CardType.Kindred).WithSubtype(CardSubtype.Sliver).Build();
+        var bearer = game.Enter(game.Bob, (Permanent)DefinitionBuild.Build(artifact, game.Bob));
+        var giver = (Permanent)game.Place(game.Alice, "Telekinetic Sliver");
+        game.CheckStateBasedActions();
+
+        var granted = Assert.Single(Grants(bearer, "{T}: Tap target permanent."));
+        Assert.True(await game.ActivateAsync(game.Bob, granted, giver));
+        Assert.True(bearer.IsTapped);
+        Assert.False(giver.IsTapped);
+        await game.ResolveAsync();
+        Assert.True(giver.IsTapped);
+    }
+
+    [Fact]
+    public void AYoungerAbilityLossHidesTheGrantAndAYoungerGrantReturnsIt()
+    {
+        using var game = Table.New();
+        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        const string quote = "{2}: Regenerate this permanent.";
+        game.Place(game.Alice, "Clot Sliver");
+        Assert.Single(Grants(bearer, quote));
+
+        var witness = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var loss = new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardSubtype.Sliver) & ObjectFilter.YouControl),
+                new LayerPart.Abilities(new AbilityChange.RemoveAllAbilities())),
+            Layer.Abilities, witness);
+        game.Services.Effects.Register(loss);
+        Assert.Empty(Grants(bearer, quote));
+
+        var later = (Permanent)game.Place(game.Alice, "Clot Sliver");
+        game.CheckStateBasedActions();
+        Assert.Single(Grants(bearer, quote));
+
+        game.Leave(later, ZoneType.Graveyard);
+        game.Services.Effects.Unregister(loss);
+        Assert.Single(Grants(bearer, quote));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BotsPutAGrantOnTheirBearerThatCanUseIt(bool desktopBot, bool equipment)
+    {
+        using var game = Table.New(atLeast: 4);
+        var sick = (Permanent)game.Enter(game.Alice, "Grizzly Bears");
+        var ready = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        ready.ClearSummoningSickness();
+        foreach (var opponent in game.Players.Where(seat => seat != game.Alice))
+            game.Place(opponent, "Hill Giant");
+        var attachment = (Permanent)(equipment ? game.Place(game.Alice, "Viridian Longbow")
+            : game.Place(game.Alice, "Power of Fire", ZoneType.Hand));
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, equipment ? "{R}{R}{R}" : "{R}{R}");
+        game.SetAgent(game.Alice, Bot(game, desktopBot));
+
+        if (equipment)
+            Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(attachment.Abilities.OfType<EquipActivatedAbility>())));
+        else Assert.True(await game.CastAsync(game.Alice, attachment));
+        await game.ResolveAsync();
+
+        Assert.Same(ready, attachment.AttachedTo);
+        Assert.Empty(Grants(sick, "{T}: This creature deals 1 damage to any target."));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsPassWhenFourGrantsOfferOnlyUnnecessaryUntaps(bool desktopBot)
+    {
+        using var game = Table.New(atLeast: 4);
+        for (var i = 0; i < 4; i++)
+        {
+            game.Place(game.Alice, "Scuttling Sliver");
+            game.Place(game.Alice, "Metallic Sliver");
+        }
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{R}{R}{R}{R}");
+        var bot = Bot(game, desktopBot);
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        Assert.IsType<PriorityAction.PassAction>(action);
+    }
+
+    private static IPlayerAgent Bot(TestGame game, bool desktopBot) => desktopBot
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 17))
+        : new HeuristicBotAgent();
 
     internal static async Task PlayCard(string name, Variant variant, StaticGrantFamily.Parts parts)
     {
@@ -177,7 +466,7 @@ public sealed class GrantedInstructionGames
     internal static IEnumerable<ActivatedAbility> Grants(Permanent bearer, string quote) =>
         bearer.Abilities.OfType<ActivatedAbility>().Where(a => a.Label == quote);
 
-    private static Permanent Bearer(TestGame game, Player owner, string subject)
+    private static Permanent Bearer(TestGame game, Player owner, string subject, bool entersNow = false)
     {
         if (subject == "Enchanted land" || subject.StartsWith("Lands ", StringComparison.Ordinal))
             return (Permanent)game.Place(owner, "Forest");
@@ -186,11 +475,12 @@ public sealed class GrantedInstructionGames
         var color = subject.Contains("blue", StringComparison.OrdinalIgnoreCase) ? "{U}"
             : subject.Contains("white", StringComparison.OrdinalIgnoreCase) ? "{W}" : "{2}";
         var definition = CardDefinition.Creature("Fixture Bearer", color, 2, 8);
-        foreach (var subtype in Enum.GetValues<CardSubtype>().Where(type =>
-            subject.Split(' ').Any(word => word.Equals(type.ToString(), StringComparison.OrdinalIgnoreCase)
-                || word.Equals(AffectedGroupFamily.Plural(type), StringComparison.OrdinalIgnoreCase))))
-            definition.WithSubtype(subtype);
-        return game.Place(owner, (Permanent)DefinitionBuild.Build(definition.Build(), owner));
+        foreach (var word in subject.Split(' '))
+            if ((Enum.TryParse<CardSubtype>(word, ignoreCase: true, out var type)
+                ? type : AffectedGroupFamily.SubtypeByPlural(word)) is { } subtype)
+                definition.WithSubtype(subtype);
+        var bearer = (Permanent)DefinitionBuild.Build(definition.Build(), owner);
+        return entersNow ? game.Enter(owner, bearer) : game.Place(owner, bearer);
     }
 
     private static async Task PlayQuote(TestGame game, Permanent host, string quote)

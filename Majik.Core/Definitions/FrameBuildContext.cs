@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -381,25 +382,33 @@ public sealed class FrameBuildContext
     {
         var layer = LayerOf(ability);
         // LayerOf has verified what is added: at most one quoted ability, beside the objects an attachment gives.
-        var grants = ability.Effect.Parts.OfType<LayerPart.Abilities>()
-            .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
-            .SelectMany(change => change.Added)
-            .Select(added => added switch
+        GrantedAbility? granted = null;
+        List<GrantedAbility>? grants = null;
+        foreach (var part in ability.Effect.Parts)
+        {
+            if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities add }) continue;
+            foreach (var added in add.Added)
             {
-                // A trigger that names its granter cannot be built without one: it is made per source below.
-                TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
-                ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
-                AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
-                    GrantedAbility.Keyword(keyword.Name),
-                AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 and var amount } =>
-                    GrantedAbility.Ward(amount),
-                ProtectionGrantDef protection => GrantedAbility.Protection(protection.Quality, protection.Text),
-                _ => null,
-            })
-            .OfType<GrantedAbility>().ToArray();
+                var next = added switch
+                {
+                    // A trigger that names its granter is built for that source by StaticEffectBuild.For.
+                    TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
+                    ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation, _card),
+                    AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
+                        GrantedAbility.Keyword(keyword.Name),
+                    AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 and var amount } =>
+                        GrantedAbility.Ward(amount),
+                    ProtectionGrantDef protection => GrantedAbility.Protection(protection.Quality, protection.Text),
+                    _ => null,
+                };
+                if (next is null) continue;
+                if (granted is null) granted = next;
+                else (grants ??= [granted]).Add(next);
+            }
+        }
         // CR 613.1f. Several objects of one effect have one source and timestamp, so one grant makes them all.
-        var granted = grants.Length <= 1 ? grants.SingleOrDefault()
-            : new GrantedAbility(grants[0].Def, bearer => [.. grants.SelectMany(grant => grant.Build(bearer))]);
+        if (grants is { } combined)
+            granted = new GrantedAbility(combined[0].Def, bearer => [.. combined.SelectMany(grant => grant.Build(bearer))]);
         // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
         var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
         return new(ability.Effect, layer, zone, granted, naming, ownSymbolEffect);
@@ -523,7 +532,7 @@ public sealed class FrameBuildContext
         if (givesAbilities > 0)
         {
             var animatesGroup = changesType && !onItself;
-            // The permanents a group or an attachment names each get their own trigger (CR 611.3a, 613.1f).
+            // The permanents a group or an attachment names each get their own ability (CR 611.3a, 613.1f).
             var grantsToOthers = !changesType && !onItself
                 && ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Battlefield } or AttachedToSelector;
             // A group "with flying" that is itself given flying re-enters the layer pass (CR 613.8, #3890).
@@ -534,7 +543,8 @@ public sealed class FrameBuildContext
             {
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && (a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)))
+                        && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)
+                            || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
                         && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)

@@ -142,12 +142,11 @@ internal static class QuotedAbility
     // CR 113.8, 602.1. Use the reader of the same ability on a permanent that has it printed.
     internal static ActivatedAbilityDef? ReadActivation(string quote, string bearerType) =>
         ReadPermanentLine(new CardEntity { TypeLine = bearerType, OracleText = quote }, quote)?.Abilities is [ActivatedAbilityDef activation]
-        && IsBattlefieldActivation(activation)
-        && activation.Effect is not (EffectDef.AddMana or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor)
-            ? activation : null;
+        && IsBattlefieldActivation(activation) ? activation : null;
 
     internal static bool IsBattlefieldActivation(ActivatedAbilityDef activation) =>
         activation is { ActivatedFrom: null, Boast: false, MaxSpeed: false }
+        && activation.Effect is not (EffectDef.AddMana or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor)
         && !activation.Reads.Any();
 
     internal static TapManaDef? ReadTapMana(string quote, string bearerType)

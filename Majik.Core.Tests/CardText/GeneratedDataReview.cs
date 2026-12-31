@@ -14,6 +14,7 @@ using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using static Majik.Core.Tests.CardText.GeneratedBuilderLiterals;
 
 namespace Majik.Core.Tests.CardText;
@@ -24,7 +25,7 @@ internal static class GeneratedDataReview
     private static readonly ZoneKeywordFamily ZoneKeywords = new();
 
     [Flags]
-    private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2 }
+    private enum ReferenceScope { Card = 0, Continuous = 1, Bearer = 2 }
 
     internal static IReadOnlyList<string> Problems(CardEntity row, CardDefinition definition)
     {
@@ -63,9 +64,9 @@ internal static class GeneratedDataReview
                 var name = shape.Members[i].Name;
                 var child = value switch
                 {
-                    ContinuousEffectDef continuous when continuous.Affects == Selector.AttachedTo
-                        && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
-                    AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
+                    ContinuousEffectDef { Affects: AttachedToSelector or ZoneSelector { Zone: ZoneType.Battlefield } }
+                        when name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Continuous,
+                    AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Continuous) =>
                         scope | ReferenceScope.Bearer,
                     // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
                     EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => scope | ReferenceScope.Bearer,
@@ -186,7 +187,7 @@ internal static class GeneratedDataReview
 
     private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
         token is not null && IsTokenSelfReference(row, text, token.Named)
-        || scope.HasFlag(ReferenceScope.Bearer) && text is "this creature" or "This creature"
+        || scope.HasFlag(ReferenceScope.Bearer) && IsGrantedBearerReference(text)
         || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
             || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));
 
