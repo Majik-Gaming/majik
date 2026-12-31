@@ -14,11 +14,6 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
     private const string BottomThird = ", and one on the bottom of your library";
     private const string GraveyardSecond = ", one into your graveyard";
     private const string TopSecond = ", one on top of your library";
-    private const string OfLibrary = " of your library. Put ";
-    private const string ToHand = " of them into your hand";
-    private const string BottomRest = " and the rest on the bottom of your library";
-    private const string ChosenOrder = " in any order";
-    private const string RandomOrder = " in a random order";
     private const string BottomThenExile =
         ", put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn";
 
@@ -42,22 +37,15 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
         var phrase => ReadBottomRest(phrase),
     };
 
-    private static EffectDef.LookAndDistribute? ReadBottomRest(string phrase)
-    {
-        var rest = phrase.AsSpan(Start.Length);
-        var split = rest.IndexOf(OfLibrary, StringComparison.Ordinal);
-        if (split < 0 || CardCount.Read(rest[..split], extended: true) is not { } count) return null;
-        rest = rest[(split + OfLibrary.Length)..];
-        var hand = rest.IndexOf(ToHand, StringComparison.Ordinal);
-        if (hand < 0) return null;
-        var picks = rest[..hand] is "one" ? 1 : CardCount.Read(string.Concat(rest[..hand], " cards"), extended: true);
-        if (picks is not { } take || take >= count) return null;
-        var suffix = rest[(hand + ToHand.Length)..];
-        var remainder = suffix is BottomRest + ChosenOrder ? ChosenBottom
-            : suffix is BottomRest + RandomOrder ? RandomBottom : Stay;
-        return remainder == Stay ? null : new(count, new Seq<EffectDef.LookDestination>(Enumerable.Repeat(HandDestination, take)))
-            { Remainder = remainder };
-    }
+    private static EffectDef.LookAndDistribute? ReadBottomRest(string phrase) =>
+        LookAssignmentsPhrase.Read(new Phrase(phrase)) is
+        {
+            Count: QuantityDef.Fixed { Value: var count }, Keep: QuantityDef.Fixed { Value: var take },
+            Remainder: ChosenBottom or RandomBottom, Wording: EffectDef.AssignmentWording.Default, UpTo: false, Kind: null,
+            Domain: false, Reveal: false,
+        } look && take < count
+            ? new(count, new Seq<EffectDef.LookDestination>(Enumerable.Repeat(HandDestination, take))) { Remainder = look.Remainder }
+            : null;
 
     private const EffectDef.LookDestination HandDestination = EffectDef.LookDestination.Hand;
 
@@ -69,8 +57,7 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
     internal override string Canonical(string words) => words.Replace(Other, Hand, StringComparison.Ordinal);
 
     private static string? WordsFor(EffectDef.LookAndDistribute distribution) =>
-        distribution.MayDecline ? null
-        : (distribution.Count, distribution.Destinations, distribution.Remainder) switch
+        (distribution.Count, distribution.Destinations, distribution.Remainder) switch
         {
             (2, [EffectDef.LookDestination.Hand, Bottom], Stay) => Start + "two" + Hand + BottomPair,
             (3, [EffectDef.LookDestination.Hand, Graveyard, Bottom], Stay) =>
@@ -81,10 +68,8 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
                 Start + "three" + Hand + BottomThenExile,
             var (count, destinations, order) when (order is ChosenBottom or RandomBottom)
                 && destinations.Count > 0 && destinations.Count < count && destinations.All(pick => pick == HandDestination)
-                && CardCount.Words(count, extended: true) is { } looked
-                && CardCount.Words(destinations.Count, extended: true) is { } kept
-                => Start + looked + OfLibrary + (destinations.Count == 1 ? "one" : kept[..^" cards".Length])
-                    + ToHand + BottomRest + (order == ChosenBottom ? ChosenOrder : RandomOrder),
+                => LookAssignmentsPhrase.Print(new(new QuantityDef.Fixed(count), new QuantityDef.Fixed(destinations.Count), order))
+                    is { } words ? SliceInfo.Lower(words) : null,
             _ => null,
         };
 }

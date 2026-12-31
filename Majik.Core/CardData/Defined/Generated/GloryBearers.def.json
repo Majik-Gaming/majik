@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GloryBearers", "name": "Glory Bearers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Human", "Cleric"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 0, "toughness": 1,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

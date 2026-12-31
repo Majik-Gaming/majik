@@ -69,7 +69,8 @@ public sealed partial class AttackedPlayerRewardsInAGameTests
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is [var face]
         && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>()
             .Any(enchant => enchant.Allowed is EnchantCreatureFamily.Host.Player or EnchantCreatureFamily.Host.Opponent)
-        && face.Abilities.OfType<TriggeredAbilityDef>().Any(trigger => trigger.Effect is EffectDef.AttackedPlayerRewards);
+        && face.Abilities.OfType<TriggeredAbilityDef>().Any(trigger => trigger.Effect is EffectDef.AttackedPlayerRewards
+            || trigger.When is TriggerDef.ObjectAttacks { Against: TriggerDef.AttackedSide.EnchantedPlayer });
 
     internal static async Task PlayEnchantLine(string card)
     {

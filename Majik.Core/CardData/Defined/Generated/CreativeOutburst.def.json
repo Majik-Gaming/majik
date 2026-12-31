@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CreativeOutburst", "name": "Creative Outburst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/R}{U/R}"}, "DiscardSelf"],
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "activatedFrom": "Hand"
+    }],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom"},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

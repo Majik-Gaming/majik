@@ -38,11 +38,13 @@ public sealed class AdditionalLandPlaySpellInAGameTests
     public static TheoryData<string> Cards() => Family.Cards();
 
     private const string TargetExplores = "Target creature you control explores.";
+    internal const string ExtraLand = "You may play an additional land this turn.";
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         PrintedLines.Of(card).Where(printed => printed.Number > 0).ToArray() is [var first, var second]
         && (first.Number == line.Number && FixedDraw.Read(second.RecordText) == 1
-            || second.Number == line.Number && first.RecordText == TargetExplores);
+            || second.Number == line.Number && (first.RecordText == TargetExplores
+                || TimedTopPlayObserver.Reads(first.Text)));
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -53,6 +55,14 @@ public sealed class AdditionalLandPlaySpellInAGameTests
 
     internal static async Task PlayPermission(string name)
     {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (PrintedLines.Of(row).Where(line => line.Number > 0).Select(line => line.Text).ToArray()
+            is [var exile, ExtraLand] && TimedTopPlayObserver.Reads(exile))
+        {
+            await PlayAfterExile(name, row, exile);
+            return;
+        }
+
         using var game = new TestGame(new(Deck: ["Mountain", "Plains"]));
         var player = game.Alice;
         var normal = game.Place(player, "Forest", ZoneType.Hand);
@@ -61,7 +71,6 @@ public sealed class AdditionalLandPlaySpellInAGameTests
         var draws = game.Record<CardDrawnEvent>();
         var explores = game.Record<CreatureExploredEvent>();
         var drops = game.Services.LandDrops;
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var explorer = PrintedLines.Of(row).Any(line => line.RecordText == TargetExplores)
             ? game.Place(player, "Grizzly Bears") : null;
         var landPlaysAtExplore = -1;
@@ -91,6 +100,34 @@ public sealed class AdditionalLandPlaySpellInAGameTests
         (await Play(game, player, refused)).Should().BeFalse();
         drops.DropsUsedThisTurn(player).Should().Be(2);
         drops.MaxLandDropsThisTurn(game.Bob).Should().Be(1);
+    }
+
+    internal static async Task PlayAfterExile(string name, CardEntity row, string exile)
+    {
+        using var game = new TestGame(new(Deck: ["Forest", "Memnite", "Memnite", "Memnite", "Memnite"]));
+        var you = game.Alice;
+        var first = game.Place(you, "Mountain", ZoneType.Hand);
+        var second = game.Place(you, "Forest", ZoneType.Hand);
+        var land = you.Zones.Library.CardsView[0];
+        var allowanceDuringExile = new List<int>();
+        var drops = game.Services.LandDrops;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile)
+                allowanceDuringExile.Add(drops.MaxLandDropsThisTurn(you));
+        });
+        (await Play(game, you, first)).Should().BeTrue();
+        (await Play(game, you, second)).Should().BeFalse();
+
+        var check = new TimedTopPlayObserver(game, you, exile).Watch();
+        await ScenarioKit.Cast(game, you, name, FaceCast.PoolMana(row.ManaCost!));
+        await game.ResolveAsync();
+
+        check(1);
+        allowanceDuringExile.Should().NotBeEmpty().And.OnlyContain(allowance => allowance == 1);
+        drops.MaxLandDropsThisTurn(you).Should().Be(2);
+        (await Play(game, you, land)).Should().BeTrue();
+        (await Play(game, you, second)).Should().BeFalse();
     }
 
     [Theory]

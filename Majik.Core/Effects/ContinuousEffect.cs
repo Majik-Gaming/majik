@@ -406,9 +406,11 @@ public abstract class ContinuousEffect : IHoldsObjects
     public bool IsLive() => IsActive() && HasCurrentObjectsAndAbility()
         && this is not StaticAbilityEffect { StaticSource.IsPhasedOut: true };
 
+    // CR 613.8. The removal order decides which layer-six removals retain their source.
+    // Checking the already-filtered ability here would ask for that same order again.
     internal bool HasCurrentObjectsAndAbility() => TrackedObjectsPresent()
         && (RequiredAbility is { } requirement
-            ? Layer < Layer.Abilities && StaticAbilityOf is not null
+            ? StaticAbilityOf is not null && (Layer < Layer.Abilities || this is DefinedStaticEffect { TakesAllAbilities: true })
                 ? requirement.Card.HasAbilityOnShownFace(requirement.Ability)
                 : requirement.Card.HasAttachedAbility(requirement.Ability)
             : Given || StaticAbilityOf is not { IsFaceDown: true });

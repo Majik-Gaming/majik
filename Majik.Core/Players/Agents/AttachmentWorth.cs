@@ -19,6 +19,7 @@ internal static class AttachmentWorth
     {
         if (!AttachmentMove.CanAttach(source, bearer)) return int.MinValue;
         if (source.AttachedTo == bearer) return 0;
+        if (Transform(you, source) is { } transform) return (int)transform.Score(bearer);
         var harmful = HarmsBearer(source);
         var bonus = Bonus(you, source, harmful);
         return Gain(Host(you, bearer, harmful, bonus), CurrentHost(you, source, harmful, bonus), harmful);
@@ -29,6 +30,7 @@ internal static class AttachmentWorth
     {
         Permanent? best = null;
         var gain = int.MinValue;
+        var transform = Transform(you, source);
         var harmful = HarmsBearer(source);
         var bonus = Bonus(you, source, harmful);
         var current = source.AttachedTo;
@@ -36,7 +38,8 @@ internal static class AttachmentWorth
         foreach (var candidate in candidates)
         {
             if (candidate is not Permanent bearer || !alreadyLegal && !AttachmentMove.CanAttach(source, bearer)) continue;
-            var score = bearer == current ? 0
+            var score = transform is not null ? (int)transform.Score(bearer)
+                : bearer == current ? 0
                 : Gain(Host(you, bearer, harmful, bonus), oldScore ??= CurrentHost(you, source, harmful, bonus), harmful);
             if (score <= gain) continue;
             (best, gain) = (bearer, score);
@@ -62,6 +65,12 @@ internal static class AttachmentWorth
             attachment += (controller == payer ? -1 : 1) * bonus.ValueAt(old);
         return body + attachment / 4d >= price;
     }
+
+    // An Aura that transforms helps one creature and harms another. An Equipment helps its bearer, so of two
+    // creatures that get the same from it the better attacker carries it, as with any other bonus.
+    private static StaticBearerPolicy? Transform(Player you, Permanent source) =>
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
+        && StaticBearerPolicy.Of(source, you) is { Transforms: true } transform ? transform : null;
 
     private static bool HarmsBearer(Permanent source) => CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
         && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful;

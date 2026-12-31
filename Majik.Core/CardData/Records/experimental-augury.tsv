@@ -1,0 +1,4 @@
+card	line	proved by	text
+Experimental Augury	hash	21c7a8af6766d498	
+Experimental Augury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Experimental Augury	1	family:ordered-steps-spell(look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate)	Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate.

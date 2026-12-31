@@ -15,6 +15,8 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values rewards from visible abilities that trigger when creatures attack (CR 508.3, 508.6).</summary>
 public static class AttackRewardPolicy
 {
+    internal static WatchedCombatForecast? WatchDeclaration(Player attacker) => WatchedCombatForecast.For(attacker);
+
     /// <summary>One reward per ability on a directly attacked player, regardless of the number of attackers.</summary>
     public static IReadOnlyDictionary<Player, double>? ByDefender(GameContext ctx, Player attacker, AttackRequest? declaration = null)
     {

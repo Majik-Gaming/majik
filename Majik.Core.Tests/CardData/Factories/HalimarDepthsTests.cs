@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="HalimarDepthsFactory"/> (Worldwake).
+/// Unit tests for the generated card (Worldwake).
 ///
 /// Land. Oracle text (verified against Scryfall):
 ///   "This land enters tapped.

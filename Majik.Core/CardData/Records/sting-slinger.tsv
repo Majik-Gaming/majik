@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sting-Slinger	hash	0b729c8c95786abf	
+Sting-Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 3/3
+Sting-Slinger	1	family:simple-activation(opponent-damage;{1}{R}%2C {T}%2C Blight 1: This creature deals 2 damage to each opponent.)	{1}{R}, {T}, Blight 1: This creature deals 2 damage to each opponent.

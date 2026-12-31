@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WiccanYoungAvenger", "name": "Wiccan, Young Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Mutant", "Warlock", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "UntilYourNextEndStep"}
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tall as a Beanstalk	hash	6b92782f3d97d028	
+Tall as a Beanstalk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Tall as a Beanstalk	1	family:enchant-creature(creature)	Enchant creature
+Tall as a Beanstalk	2	family:attached-layer-transformation(Enchanted creature gets +3/+3%2C has reach%2C and is a Giant in addition to its other types.)	Enchanted creature gets +3/+3, has reach, and is a Giant in addition to its other types.

@@ -108,6 +108,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     public FamilyInfo Info { get; protected set; }
 
+    internal virtual bool ReferencesStayInParagraph(Definitions.SpellDef spell) => false;
+
     /// <summary>The reading of a whole line, or null when the line is not this family's.</summary>
     protected virtual LineReading? ReadLine(string text, CardEntity? card) => null;
 

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilicateSurveyor", "name": "Silicate Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Tholian", "Scout"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"}
+      }
+    ]
+  }]}
+}

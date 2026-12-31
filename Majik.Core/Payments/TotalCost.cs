@@ -216,7 +216,12 @@ public sealed record TotalCost
             }
             else
             {
-                parts.Add(cost is AddCounterCost placement ? placement.ForPayment() : cost);
+                parts.Add(cost switch
+                {
+                    AddCounterCost placement => placement.ForPayment(),
+                    MinusCounterOnCreatureAdditionalCost blight => blight.ForPayment(),
+                    _ => cost,
+                });
             }
         }
 

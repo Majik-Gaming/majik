@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gahiji, Honored One	hash	20689b5145522b41	
+Gahiji, Honored One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G}{W} Legendary Creature — Beast 4/4
+Gahiji, Honored One	1	family:triggered(watched-event;Whenever a creature attacks one of your opponents or a planeswalker an opponent controls^ that creature gets +2/+0 until end of turn.)	Whenever a creature attacks one of your opponents or a planeswalker an opponent controls, that creature gets +2/+0 until end of turn.

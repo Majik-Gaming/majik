@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ScatteredThoughts", "name": "Scattered Thoughts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 2, "remainder": "ToGraveyard",
+      "wording": "ThoseCards"
+    }}
+  }]}
+}

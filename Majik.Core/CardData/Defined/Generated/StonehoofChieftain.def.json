@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StonehoofChieftain", "name": "Stonehoof Chieftain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 8,
+      "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Trample"}, {"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

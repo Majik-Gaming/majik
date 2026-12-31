@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clockwork Percussionist	hash	3a3e379b951fde7e	
+Clockwork Percussionist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact Creature — Monkey Toy 1/1
+Clockwork Percussionist	1	family:combat-keyword(haste)	Haste
+Clockwork Percussionist	2	family:triggered(watched-event;When ~ dies^ exile the top card of your library. You may play it until the end of your next turn.)	When this creature dies, exile the top card of your library. You may play it until the end of your next turn.

@@ -1290,10 +1290,13 @@ public sealed partial class ContinuousEffectsService
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
         // CR 613.6. A local attachment can continue in layer 5 or 7b without an ordered type pass.
-        if (applicable.Exists(static e => ContinuesInColor(e) || e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }))
+        if (applicable.Exists(static e => e is DefinedStaticEffect effect
+            && (effect.HasLaterColor || effect.HasLaterBasePowerAndToughness || effect.HasLaterPowerAndToughnessBonus)))
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
-                .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
+                    .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)))
+                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true })
+                    .Select(e => (Layer: (int)Layer.PT_Modify, Effect: e)));
         var byLayer = steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
 
         // CR 613.4a — the object's own characteristic-defining P/T applies in

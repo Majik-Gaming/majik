@@ -85,6 +85,7 @@ internal sealed class ControlledCreatureGroupCountersRow : TriggerInstructionRow
             or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource
             or ObjectFilter.HasName or ObjectFilter.IsAttackingNow or ObjectFilter.HasColor => true,
         ObjectFilter.HasCardSubtype subtype => SubtypeClasses.Creatures.Contains(subtype.Subtype),
+        ObjectFilter.Not when filter == TargetPhraseFamily.Colorless => true,
         ObjectFilter.WithCounters { Kind: var kind, AtLeast: 1 } => kind == CounterType.PlusOnePlusOne,
         ObjectFilter.And and => Modifier(and.A) && Modifier(and.B),
         _ => false,

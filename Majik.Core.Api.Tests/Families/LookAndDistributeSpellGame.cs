@@ -22,7 +22,7 @@ internal sealed class LookAndDistributeSpellGame : BoardSpellGame
         "look at the top three cards of your library. Put one of those cards into your hand, one into exile, and one on the bottom of your library",
         "look at the top three cards of your library. Put one of those cards into your hand, one into your graveyard, and one on the top of your library",
         "look at the top three cards of your library. Put one of those cards into your hand, one into your graveyard, and one on the bottom of your library. draw a card",
-        "look at the top five cards of your library. Put five of them into your hand and the rest on the bottom of your library in any order",
+        "look at the top five cards of your library. Put five of them into your hand and the rest on the bottom of your library in any order. Then shuffle",
         "look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library",
         "look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may cast the exiled card this turn",
         "look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card until your next turn",
@@ -49,15 +49,13 @@ internal sealed class LookAndDistributeSpellGame : BoardSpellGame
             var cards = caster.Zones.Library.CardsView.ToArray();
             var shown = cards.Take(count).ToArray();
             var hand = shown.TakeLast(keep).ToArray();
-            for (var i = 0; i < keep; i++)
+            if (keep > 1)
+                game.Script(caster).QueueChoice(options => options.TakeLast(keep).ToArray());
+            if (keep == 1) game.Script(caster).QueueLibraryPick(options =>
             {
-                var expectedOffer = shown.Take(shown.Length - i).ToArray();
-                game.Script(caster).QueueLibraryPick(options =>
-                {
-                    options.Should().Equal(expectedOffer);
-                    return expectedOffer[^1];
-                });
-            }
+                options.Should().Equal(shown);
+                return shown[^1];
+            });
             if (chosen) game.Script(caster).QueueChoice(options =>
             {
                 options.Should().Equal(shown.Take(count - keep));

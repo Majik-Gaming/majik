@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Frogify", "name": "Frogify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "CreatureForm", "subtype": "Frog"}},
+          {"$type": "Color", "change": {"$type": "SetColors", "colors": ["Blue"]}},
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 1, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

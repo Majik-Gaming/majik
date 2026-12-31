@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SeaGateOracle", "name": "Sea Gate Oracle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ChosenBottom",
+        "wording": "Other"
+      }
+    }]
+  }]}
+}

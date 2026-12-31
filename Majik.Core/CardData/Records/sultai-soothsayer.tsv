@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sultai Soothsayer	hash	43606b5b997a9750	
+Sultai Soothsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G}{U} Creature — Snake Shaman 2/5
+Sultai Soothsayer	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard.)	When this creature enters, look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard.

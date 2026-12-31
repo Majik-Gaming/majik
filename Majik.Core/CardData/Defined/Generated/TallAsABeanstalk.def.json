@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TallAsABeanstalk", "name": "Tall as a Beanstalk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Giant"],
+            "supertypes": []
+          }},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Reach"
+          }]}},
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Precognition	hash	060db17fa65ffb43	
+Precognition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment
+Precognition	1	family:triggered(watched-event;At the beginning of your upkeep^ you may look at the top card of target opponent's library. If you do^ you may put that card on the bottom of that player's library.)	At the beginning of your upkeep, you may look at the top card of target opponent's library. If you do, you may put that card on the bottom of that player's library.

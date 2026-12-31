@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SinkholeSurveyor", "name": "Sinkhole Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Bird", "Scout"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+          {
+            "effect": {"$type": "KeywordAction", "action": "Endure",
+              "subject": {"$type": "ThisObject", "printedReference": "this creature"},
+              "amount": 1
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

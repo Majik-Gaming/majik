@@ -12,7 +12,7 @@ internal sealed class TargetLifeLossEffectGame : TriggeredEffectGame
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
         InstructionGame.Read(effect) is { } instruction
-        && (instruction.TargetsPlayer || instruction.IsEachLoss || instruction.IsGain)
+        && (instruction.IsTargetLoss || instruction.IsEachLoss || instruction.IsGain)
         && !effect.StartsWith("you may gain ", StringComparison.Ordinal)
             ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect } : null;
 

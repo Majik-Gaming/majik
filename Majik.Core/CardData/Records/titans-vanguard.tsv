@@ -1,0 +1,6 @@
+card	line	proved by	text
+Titans' Vanguard	hash	a7a022e0ba7ded3d	
+Titans' Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Eldrazi 5/5
+Titans' Vanguard	1	family:devoid(devoid)	Devoid
+Titans' Vanguard	2	WatchedAttackCohortInAGameTests.VanguardCountersResolveOnACastEvenIfTheSpellIsCountered, family:triggered(watched-event;When you cast this spell and whenever ~ attacks^ put a +1/+1 counter on each colorless creature you control.)	When you cast this spell and whenever this creature attacks, put a +1/+1 counter on each colorless creature you control.
+Titans' Vanguard	3	family:combat-keyword(trample)	Trample

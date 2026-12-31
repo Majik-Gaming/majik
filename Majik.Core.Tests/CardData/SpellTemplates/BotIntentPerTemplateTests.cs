@@ -320,10 +320,6 @@ public class BotIntentPerTemplateTests
             IntentOf(new LookAtTopPutOneInHandTemplate()).Should().Be(BotIntent.Cantrip);
 
         [Fact]
-        public void LookAtTopPutKInHand_Cantrip() =>
-            IntentOf(new LookAtTopPutKInHandTemplate()).Should().Be(BotIntent.Cantrip);
-
-        [Fact]
         public void ImpulseMayRevealFilter_TutorCantrip() =>
             IntentOf(new ImpulseMayRevealFilterTemplate()).Should().Be(BotIntent.Tutor | BotIntent.Cantrip);
 

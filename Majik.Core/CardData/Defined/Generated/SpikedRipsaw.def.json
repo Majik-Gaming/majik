@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SpikedRipsaw", "name": "Spiked Ripsaw",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+            "count": 1, "noun": "a Forest"
+          },
+          "then": {"$type": "GrantKeywords",
+            "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

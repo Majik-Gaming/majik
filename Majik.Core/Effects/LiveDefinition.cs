@@ -102,7 +102,7 @@ internal static partial class LiveDefinition
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
-            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
             or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed
@@ -149,7 +149,8 @@ internal static partial class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
-            or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
+            or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared
+            or ObjectFilter.PowerEqualsToughness or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.HasChosenColor
@@ -277,6 +278,8 @@ internal static partial class LiveDefinition
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
+        ObjectFilter.PowerEqualsToughness => obj is Permanent balanced && balanced.IsEffectivelyCreature()
+            && balanced.GetEffectivePower() == balanced.GetEffectiveToughness(),
         ObjectFilter.ToughnessCompared f => obj is Permanent tough && tough.IsEffectivelyCreature() // CR 208.3
             && (f.AtLeast ? tough.GetEffectiveToughness() >= f.Value : tough.GetEffectiveToughness() <= f.Value),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()

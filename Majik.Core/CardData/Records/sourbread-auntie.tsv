@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sourbread Auntie	hash	e4f354cdd98f1c78	
+Sourbread Auntie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin Warrior 4/3
+Sourbread Auntie	1	family:triggered(watched-event;When ~ enters^ you may blight 2. If you do^ create two 1/1 black and red Goblin creature tokens.)	When this creature enters, you may blight 2. If you do, create two 1/1 black and red Goblin creature tokens.

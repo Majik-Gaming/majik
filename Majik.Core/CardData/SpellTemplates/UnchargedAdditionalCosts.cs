@@ -59,7 +59,7 @@ public static class UnchargedAdditionalCosts
         [@"Nahiri's Sacrifice"] = new(@"sacrifice an artifact or creature with mana value X", "a sacrifice whose mana value sets X is not modelled"),
         [@"Necrotic Fumes"] = new(@"exile a creature you control", "exiling a creature you control as a cost is not modelled (its wording is shared with Fear of Abduction, which must return it)"),
         [@"Processor Assault"] = new(@"put a card an opponent owns from exile into that player's graveyard", "moving an opponent's exiled card is not modelled"),
-        [@"Soul Immolation"] = new(@"blight X", "blight is not modelled"),
+        [@"Soul Immolation"] = new(@"blight X", "a variable blight cost is not modelled"),
         [@"Soulblast"] = new(@"sacrifice all creatures you control", "sacrificing all creatures, which the effect counts, is not modelled"),
         [@"Treacherous Greed"] = new(@"sacrifice a creature that dealt damage this turn", "a creature that dealt damage this turn is not tracked for costs"),
         [@"Urgent Necropsy"] = new(@"collect evidence X, where X is the total mana value of the permanents this spell targets", "collect evidence X is not modelled"),

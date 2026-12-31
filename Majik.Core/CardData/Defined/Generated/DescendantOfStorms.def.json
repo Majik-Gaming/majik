@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DescendantOfStorms", "name": "Descendant of Storms",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{W}"},
+        "then": {"$type": "KeywordAction", "action": "Endure",
+          "subject": {"$type": "ThisObject", "printedReference": "it"},
+          "amount": 1
+        }
+      }
+    }]
+  }]}
+}

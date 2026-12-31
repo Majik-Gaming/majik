@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PonderingMage", "name": "Pondering Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReorderLibraryTop", "count": 3, "mayShuffle": true}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+      ]}
+    }]
+  }]}
+}

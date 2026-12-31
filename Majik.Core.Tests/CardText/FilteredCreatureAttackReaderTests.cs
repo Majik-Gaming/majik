@@ -64,17 +64,49 @@ public sealed class FilteredCreatureAttackReaderTests
     }
 
     [Theory]
-    [InlineData("Whenever a Dragon attacks, create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever a Dragon an opponent controls attacks, create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever another Dragon you control attacks, create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever a Dragon you control attacks, if you control a Mountain, create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever a Dragon you control attacks, you may create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever a Dragon you control attacks, it gains double strike and flying until end of turn.")]
-    [InlineData("Whenever a Dragon you control attacks, create two 6/6 red Dragon creature tokens with flying.")]
-    [InlineData("Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying and draw a card.")]
-    public void UnsupportedConditionsAndEffectsHaveNoWholeLineClaim(string text)
+    [InlineData("a Dragon", TriggerPlayer.APlayer, false)]
+    [InlineData("a Dragon an opponent controls", TriggerPlayer.AnOpponent, false)]
+    [InlineData("another Dragon you control", TriggerPlayer.You, true)]
+    public void TheSharedAttackRowReadsTheNamedDragon(string noun, TriggerPlayer whose, bool another)
     {
-        var row = new CardEntity { Name = "Zz Fixture Dragon", TypeLine = "Creature — Dragon", OracleText = text };
+        var line = $"Whenever {noun} attacks, create a 6/6 red Dragon creature token with flying.";
+        var card = new CardEntity { Name = "Fixture Dragon", TypeLine = "Creature — Dragon", OracleText = line };
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(card, line).Should().BeOfType<LineReading>().Which;
+        var frame = family.Define(reading)!.Value.Single().Should().BeOfType<TriggeredAbilityDef>().Subject;
+
+        frame.When.Should().Be(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon), whose) { Another = another });
+        frame.Effect.Should().BeOfType<EffectDef.CreateCreatureTokens>().Subject.Subtypes.Should().Equal(CardSubtype.Dragon);
+        family.TryRender(reading).Should().Be(line);
+        OracleTriggeredAbilityBinder.InstallsFrame(card, line).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("if you control a Mountain, create a 6/6 red Dragon creature token with flying")]
+    [InlineData("it gains double strike and flying until end of turn")]
+    [InlineData("create two 6/6 red Dragon creature tokens with flying")]
+    [InlineData("create a 6/6 red Dragon creature token with flying and draw a card")]
+    public void TheSharedRowsCanReadSupportedInstructionsAfterADragonAttacks(string instruction)
+    {
+        var text = $"Whenever a Dragon you control attacks, {instruction}.";
+        var card = new CardEntity { Name = "Fixture Dragon", TypeLine = "Creature — Dragon", OracleText = text };
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(card, text).Should().BeOfType<LineReading>().Which;
+        var frame = family.Define(reading)!.Value.Single().Should().BeOfType<TriggeredAbilityDef>().Subject;
+
+        frame.When.Should().Be(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)));
+        family.TryRender(reading).Should().Be(text);
+        OracleTriggeredAbilityBinder.InstallsFrame(card, text).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("if you won the last game, create a 6/6 red Dragon creature token with flying")]
+    [InlineData("it gains an extra turn until end of turn")]
+    [InlineData("you may create a 6/6 red Dragon creature token with flying")]
+    public void UnsupportedConditionsAndEffectsHaveNoWholeLineClaim(string instruction)
+    {
+        var text = $"Whenever a Dragon you control attacks, {instruction}.";
+        var row = new CardEntity { Name = "Fixture Dragon", TypeLine = "Creature — Dragon", OracleText = text };
 
         DefinitionGenerator.Readers.Where(family => family.Read(row, text) is not null).Should().BeEmpty();
         OracleTriggeredAbilityBinder.InstallsFrame(row, text).Should().BeFalse();

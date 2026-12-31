@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark-Dweller Oracle	hash	0eb774e14203a19a	
+Dark-Dweller Oracle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Shaman 2/2
+Dark-Dweller Oracle	1	family:simple-activation(exile-top-choose-play;{1}%2C Sacrifice a creature: Exile the top card of your library. You may play that card this turn.)	{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn.

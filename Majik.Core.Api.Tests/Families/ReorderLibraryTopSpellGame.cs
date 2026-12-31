@@ -14,15 +14,41 @@ internal sealed class ReorderLibraryTopSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
     [
         "look at the top x cards of your library, then put them back in any order",
-        "look at the top five cards of target player's library, then put them back in any order",
+        "look at the top five cards of target player's library, then put them back in reverse order",
         "look at the top five cards of your library, then put them on the bottom in any order",
         "look at the top five cards of your library, then put them back in any order. shuffle your library",
         "look at the top five cards of your library, then put them back in any order. draw a card",
         "you may look at the top five cards of your library, then put them back in any order",
     ];
 
+    internal override bool TargetsAnOpponent(string words) => TopOrderObserver.TargetsOpponent(words);
+
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (TopOrderObserver.TargetsPlayer(words) || words.Contains("put one of them into your hand", StringComparison.OrdinalIgnoreCase))
+        {
+            var target = TopOrderObserver.TargetsPlayer(words) ? foe : null;
+            var stocked = false;
+            var watchers = casters.Select(caster =>
+            {
+                var observer = new TopOrderObserver(game, caster, words, target, target is not null && casters.Count > 1);
+                if (!stocked || target is null) observer.Stock();
+                stocked = true;
+                observer.Queue();
+                return observer.Watch();
+            }).ToArray();
+            return new(() =>
+            {
+                foreach (var watch in watchers.Reverse()) watch(1);
+                return "looked";
+            }, "looked")
+            {
+                Chosen = target is null ? [] : [target],
+                Named = TopOrderObserver.TargetsPlayer(words)
+                    ? [.. game.Players.Where(seat => !TopOrderObserver.TargetsOpponent(words) || seat != casters[0])] : null,
+            };
+        }
+
         var count = words.Split(' ')[4] switch
         {
             "two" => 2,

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -130,7 +131,7 @@ public class FerventChampionFactoryTests
         _alice.Zones.Battlefield.AddCard(champ);
 
         // Colossus Hammer prints Equip {8}; targeting Fervent Champion → {5}.
-        var hammer = ColossusHammerFactory.Create(_alice);
+        var hammer = (Artifact)NamedCardFactory.Create("Colossus Hammer", _alice);
         hammer.Zone = ZoneType.Battlefield;
         _alice.Zones.Battlefield.AddCard(hammer);
 

@@ -149,6 +149,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             game.Script(you).QueueYesNo(true);
             return;
         }
+        if (JoinedInstructionObservation.Read(words) is { AddsTargetCreatureCountersThenCreatesTokens: true })
+        {
+            var target = (Permanent)game.Place(you, "Grizzly Bears");
+            _victims[game] = [target];
+            for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([target]);
+            return;
+        }
         if (words == ThatPlayerAndYou) return;
         // A card to discard before anything is drawn.
         if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
@@ -201,6 +208,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                     Assert.Equal(seats[seat].Hand.Count + times * delta.Draws, player.Zones.Hand.Count);
                 }
             };
+        }
+        if (JoinedInstructionObservation.Read(words) is { AddsTargetCreatureCountersThenCreatesTokens: true } counters)
+        {
+            var multiplier = TokenAndCounterMultiplier(you);
+            return counters.WatchFirings(game, you, source, Assert.Single(_victims[game]), multiplier, multiplier);
         }
         if (JoinedInstructionObservation.Read(words) is { AddsSourceCountersThenDamagesOpponents: true } damage)
             return damage.WatchFirings(game, you, source, target: null, counterMultiplier: TokenAndCounterMultiplier(you));

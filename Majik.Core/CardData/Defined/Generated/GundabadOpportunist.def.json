@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GundabadOpportunist", "name": "Gundabad Opportunist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"}
+    }]
+  }]}
+}

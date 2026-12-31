@@ -12,7 +12,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
-        : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
+        : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame)
             && !(at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head))
             ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
 
@@ -35,14 +35,15 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => words.StartsWith("that creature", StringComparison.Ordinal)
-        ? Watch(game, you, source, words, at switch
+        string head, string words) => Watch(game, you, source, words,
+        words.StartsWith("that creature", StringComparison.Ordinal) ? at switch
         {
             SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
+            AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
+            ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
             ActionCompletedEventGame completed => completed.Subject(game),
             _ => null,
-        })
-        : Watch(game, you, source, words);
+        } : null);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         Watch(game, you, source, words, null);

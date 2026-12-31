@@ -279,9 +279,52 @@ public sealed class LookAndDistributePromptTests
         }
     }
 
+    [Fact]
+    public async Task TheTwoCardChoiceIsPrivateAndUsesTheExistingChoiceCommand()
+    {
+        const string name = "Scattered Thoughts";
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var facade = Position(name: name).Facade;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var spell = facade.Alice.Zones.Hand.CardsView.Single();
+        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+        var offer = await Next(prompts);
+        for (var step = 0; offer.ChoiceView?.Kind != "PickN" && step < 60; step++)
+        {
+            var command = spell.Zone == ZoneType.Hand && offer.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
+                ? LiveTable.Cast(spell)
+                : offer.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(facade, offer);
+            await Submit(facade, offer, command);
+            offer = await Next(prompts);
+        }
+
+        offer.PlayerId.Should().Be(facade.Alice.Id);
+        offer.ChoiceView!.Kind.Should().Be("PickN");
+        var top = facade.Alice.Zones.Library.CardsView.Take(4).ToArray();
+        var picks = top.Skip(2).Select(card => card.InstanceId).ToArray();
+        offer.ChoiceOptions!.Select(option => option.Id).Should().Equal(top.Select(card => card.InstanceId));
+        foreach (var opponent in facade.Seats.Skip(1).Append(facade.Game.Spectator!))
+            top.Should().OnlyContain(card => !HiddenZoneReveals.GrantsSight(card, opponent));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(facade, offer,
+            new ChoiceCommand("PickN", [picks[0]])));
+
+        var moves = new List<CardMovedEvent>();
+        facade.EventBus.Subscribe<CardMovedEvent>(moves.Add);
+        await Submit(facade, offer, new ChoiceCommand("PickN", picks));
+        (await Next(prompts)).ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
+        moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand)
+            .Select(move => move.ArrivedCard.InstanceId).Should().BeEquivalentTo(picks);
+        foreach (var move in moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand))
+            foreach (var opponent in facade.Seats.Skip(1).Append(facade.Game.Spectator!))
+                EventPayloadBuilder.Build(move, opponent, null).TryGetProperty("cardName", out _).Should().BeFalse();
+    }
+
     private static LiveTable Position(int seats = 4, string name = Name)
     {
-        var caster = new Seat(Hand: [name], Battlefield: [name == "Seek the Wilds" ? "Forest" : "Island", "Island"],
+        var caster = new Seat(Hand: [name], Battlefield: name == "Scattered Thoughts" ? ["Island", "Island", "Island", "Island"]
+            : [name == "Seek the Wilds" ? "Forest" : "Island", "Island"],
             Library: ScenarioKit.Library);
         return seats == 3 ? LiveTable.Create(caster, new Seat(), new Seat())
             : LiveTable.Create(caster, new Seat(), new Seat(), new Seat());

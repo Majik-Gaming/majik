@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.ValueObjects;
@@ -320,7 +321,7 @@ public static class BaselineAnswers
         if (intent.HasAny(BotIntent.LoseLife
                           | BotIntent.DiscardCost
                           | BotIntent.CostToDecline
-                          | BotIntent.BenefitsOpponent | BotIntent.CommanderToHand))
+                          | BotIntent.BenefitsOpponent | BotIntent.CommanderToHand | BotIntent.NoBenefit))
         {
             return false;
         }
@@ -556,6 +557,8 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromRevealedAsync(
         IPlayerAgent agent, GameContext? ctx, IReadOnlyList<ICard> revealed, IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution is { ToTimedExile: true } timed && agent.Kind == SeatKind.Bot)
+            return BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed);
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return BotPolicies.TopSelection.Pick(ctx.Self, eligible);
 

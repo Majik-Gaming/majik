@@ -1,0 +1,4 @@
+card	line	proved by	text
+Testament Bearer	hash	e0d52937e1149a08	
+Testament Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Warrior 4/1
+Testament Bearer	1	family:triggered(watched-event;When ~ dies^ look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.)	When this creature dies, look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.

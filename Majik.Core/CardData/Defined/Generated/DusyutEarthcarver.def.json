@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DusyutEarthcarver", "name": "Dusyut Earthcarver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Elephant", "Druid"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Endure",
+          "subject": {"$type": "ThisObject", "printedReference": "it"},
+          "amount": 3
+        }
+      }
+    ]
+  }]}
+}

@@ -19,7 +19,7 @@ internal sealed class EachStepEventGame : TriggerEventGame
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         head != Combat || then is ShareKeywordsInstructionGame or ThatPlayerDrawInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
-                or LookAndTakeInstructionGame
+                or LookAndTakeInstructionGame or LookAssignmentsInstructionGame
             || words == SourceCountersInstructionGame.Active
             || then is JoinedInstructionGame && JoinedInstructionGame.OnlyController(words)
             || then is (PlayersDiscardInstructionGame or MillTriggerInstructionGame) && words.StartsWith("that player ", StringComparison.Ordinal)

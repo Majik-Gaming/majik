@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firja, Judge of Valor	hash	bfd956aa6c4841c8	
+Firja, Judge of Valor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B}{B} Legendary Creature — Angel Cleric 2/4
+Firja, Judge of Valor	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Firja, Judge of Valor	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.)	Whenever you cast your second spell each turn, look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.

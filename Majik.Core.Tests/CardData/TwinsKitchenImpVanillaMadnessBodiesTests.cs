@@ -1,21 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
-using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 using Xunit;
-using Majik.Core.Payments;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
@@ -40,21 +31,7 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class TwinsKitchenImpVanillaMadnessBodiesTests
 {
-    private readonly EventBus _bus = new();
-    private readonly Majik.Core.Stack.Stack _stack;
-    private readonly SpellCastFlow _flow;
-    private readonly ZoneService _zones;
-    private readonly StackResolver _resolver;
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-
-    public TwinsKitchenImpVanillaMadnessBodiesTests()
-    {
-        _stack = new Majik.Core.Stack.Stack(_bus);
-        _zones = new ZoneService(_bus);
-        _flow = new SpellCastFlow(_stack, _zones, _bus);
-        _resolver = new StackResolver(_bus, _zones);
-    }
 
     // -----------------------------------------------------------------------
     // Madness intrinsic — every card stays catalogued (CR 702.35)
@@ -183,45 +160,4 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         c.ManaCost.Should().Be("{1}{U}");
         c.HasType(CardType.Sorcery).Should().BeTrue();
     }
-
-    [Fact]
-    public async Task NaggingThoughts_OneToHand_OtherToGraveyard()
-    {
-        var top1 = new Sorcery("Lava Spike", "{R}") { Owner = _alice, Controller = _alice };
-        var top2 = new Sorcery("Rift Bolt", "{2}{R}") { Owner = _alice, Controller = _alice };
-        top1.SetZone(ZoneType.Library);
-        top2.SetZone(ZoneType.Library);
-        _alice.Zones.Library.AddCard(top1);
-        _alice.Zones.Library.AddCard(top2);
-
-        var card = NaggingThoughtsFactory.Create(_alice);
-        card.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(card);
-
-        var agent = new ScriptedAgent();
-        agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
-
-        await _flow.CastAsync(_alice, card, NaggingThoughtsFactory.BuildDefinition(), agent, ctx, alternativeCost: null);
-        _resolver.ResolveTop(_stack);
-
-        // Exactly one of the looked-at cards is in hand, the other in graveyard
-        // (CR 608.2d — controller's choice; agentless harness auto-picks the
-        // first eligible card). Net: hand +1, graveyard +1, none left on library.
-        var inHand = new[] { top1, top2 }.Count(c => c.Zone == ZoneType.Hand);
-        var inGrave = new[] { top1, top2 }.Count(c => c.Zone == ZoneType.Graveyard);
-        inHand.Should().Be(1, "exactly one of the top two goes to hand");
-        inGrave.Should().Be(1, "the other goes to the graveyard");
-        _alice.Zones.Library.GetCards().Should().NotContain(top1).And.NotContain(top2);
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    /// <summary>
-    /// Resolve a non-zone-moving target spell (the -3/-3 pump) directly: build
-    /// the SpellDefinition's effects for a hand-supplied creature target and run
-    /// them. Mirrors LastGaspTests.Resolve.
-    /// </summary>
 }

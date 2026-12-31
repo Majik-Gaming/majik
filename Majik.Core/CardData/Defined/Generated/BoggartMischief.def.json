@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "BoggartMischief", "name": "Boggart Mischief",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment", "Kindred"], "subtypes": ["Goblin"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "PutCounters",
+            "counter": {"name": "-1/-1"},
+            "count": 1, "recipient": "ControlledCreature", "printedReference": ""
+          },
+          "then": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["Black", "Red"], "subtypes": ["Goblin"], "keywords": []
+          }
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Goblin"}
+          ]},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

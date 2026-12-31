@@ -269,6 +269,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);
             return;
         }
+        if (printed.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var seats in new[] { 2, 4 }) await PlayBolsterSteps(name, printed, seats);
+            return;
+        }
+        if (LookAssignmentsObserver.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await LookAssignmentsSpellGame.PlayJoined(name, printed, seats);
+            return;
+        }
         if (EarlierCreature().Match(printed) is { Success: true } earlier)
         {
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
@@ -362,9 +372,40 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (TimedTopPlaySpellSteps.ReturnsThenExiles(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var (choose, remove) in new[] { (true, false), (true, true), (false, false) })
+                {
+                    using var game = NewGame(seats);
+                    var card = game.Place(game.Alice, name, ZoneType.Hand);
+                    game.AddMana(game.Alice, Mana);
+                    await TimedTopPlaySpellSteps.ReturnAndExile(game, card, choose, remove);
+                }
+            return;
+        }
+
+        if (TimedTopPlaySpellSteps.PumpsThenExiles(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var remove in new[] { false, true })
+                {
+                    using var game = NewGame(seats);
+                    var card = game.Place(game.Alice, name, ZoneType.Hand);
+                    game.AddMana(game.Alice, Mana);
+                    await TimedTopPlaySpellSteps.PumpAndExile(game, card, remove);
+                }
+            return;
+        }
+
         if (printed == SearchInvestigate)
         {
             foreach (var seats in new[] { 2, 4 }) await SearchThenInvestigate(name, seats);
+            return;
+        }
+        if (TopOrderJoinedSpells.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TopOrderJoinedSpells.Play(name, printed, seats);
             return;
         }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
@@ -462,6 +503,21 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
                     continue;
                 }
+                if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
+                {
+                    await PlayBolsterSteps(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (TopOrderJoinedSpells.Reads(printed.Text))
+                {
+                    await TopOrderJoinedSpells.Play(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (LookAssignmentsObserver.Reads(printed.Text))
+                {
+                    await LookAssignmentsSpellGame.PlayJoined(row.Name, printed.Text, seats);
+                    continue;
+                }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))
                 {
                     await DungeonRulesInAGameTests.PlaySpellRider(row.Name, printed.Text, seats);
@@ -512,6 +568,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     Assert.True(await game.CastAsync(game.Alice, fixture), line);
                     await game.ResolveAsync();
                     scene.Check();
+                    continue;
+                }
+                if (TimedTopPlaySpellSteps.ReturnsThenExiles(line))
+                {
+                    await TimedTopPlaySpellSteps.ReturnAndExile(game, PrintedInstructionFixture(game, row, printed),
+                        choose: true, remove: false);
+                    continue;
+                }
+                if (TimedTopPlaySpellSteps.PumpsThenExiles(line))
+                {
+                    await TimedTopPlaySpellSteps.PumpAndExile(game, PrintedInstructionFixture(game, row, printed), remove: false);
                     continue;
                 }
                 var untap = LiveHoldBoard(game, line);

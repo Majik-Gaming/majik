@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NaggingThoughts", "name": "Nagging Thoughts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{U}"}}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ToGraveyard",
+      "wording": "Other"
+    }}
+  }]}
+}

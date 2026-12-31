@@ -304,15 +304,10 @@ public sealed class TotalCostKeywordsInAGameTests
         var toBottom = viewed.Except(toHand).Reverse().ToArray();
         game.AddMana(caster, mana);
         if (delved != 0) game.Script(caster).QueueChoice(_ => fuel);
-        game.Script(caster).QueueLibraryPick(options =>
+        game.Script(caster).QueueChoice(options =>
         {
             options.Should().Equal(viewed);
-            return toHand[0];
-        });
-        game.Script(caster).QueueLibraryPick(options =>
-        {
-            options.Should().Equal(viewed.Except([toHand[0]]));
-            return toHand[1];
+            return toHand;
         });
         game.Script(caster).QueueChoice(options =>
         {

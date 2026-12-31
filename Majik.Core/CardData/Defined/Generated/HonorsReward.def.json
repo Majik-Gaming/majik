@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HonorsReward", "name": "Honor's Reward",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 4}},
+      {"effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

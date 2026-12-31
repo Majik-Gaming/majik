@@ -1,0 +1,26 @@
+# Play cards from exile during the time printed on the card.
+Aerial Caravan
+Alania's Pathmaker
+Armory Paladin
+Campus Renovation
+Chase Stein, Runaway
+Cleon, Merry Champion
+Clockwork Percussionist
+Crimson Operative
+Dark-Dweller Oracle
+Diversion Specialist
+Equilibrium Adept
+Escape to the Wilds
+Fireglass Mentor
+Grotag Night-Runner
+Gundabad Opportunist
+Haste Magic
+Hedron Detonator
+Kulrath Zealot
+Prophetic Flamespeaker
+Scion of Opulence
+Silicate Surveyor
+Sizzling Changeling
+Strongbox Raider
+Warehouse Thief
+Wiccan, Young Avenger

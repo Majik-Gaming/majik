@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CavalcadeOfCalamity", "name": "Cavalcade of Calamity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 1, "atLeast": false}
+      ]}},
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "AttackedByIt", "saysThatCreature": true},
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

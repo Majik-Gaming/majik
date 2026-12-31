@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ShortCircuit", "name": "Short Circuit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [
+          {"$type": "Abilities", "change": {"$type": "RemoveKeywordAbility", "keyword": "Flying"}},
+          {"$type": "PtModify", "delta": {"power": -3, "toughness": 0}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

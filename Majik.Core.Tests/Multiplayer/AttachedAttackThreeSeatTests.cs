@@ -54,4 +54,41 @@ public sealed class AttachedAttackThreeSeatTests
         Assert.Equal(ZoneType.Battlefield, survivor.Zone);
         Assert.Equal(ZoneType.Battlefield, mine.Zone);
     }
+    [Theory]
+    [ThreeSeatCase("Captain America's Shield", 3, OpponentWordings.DefendingPlayer, false)]
+    [ThreeSeatCase("Heart-Piercer Bow", 1, OpponentWordings.DefendingPlayer, true)]
+    [ThreeSeatCase("Thunder Lasso", 3, OpponentWordings.DefendingPlayer, false)]
+    public async Task TheHostAttackingTheThirdSeatOnlyOffersThatSeatsCreatures(string card, bool damage)
+    {
+        using var game = new TestGame(new(Deck: ["Forest"]), carol: new());
+        var source = (Permanent)game.Place(game.Alice, card);
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var nondefender = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var defender = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        source.AttachTo(host);
+        var choices = 0;
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            choices++;
+            Assert.Same(defender, Assert.Single(request.LegalCandidates));
+            return [defender];
+        };
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(host, game.Carol), new(other, game.Bob)]));
+        var checkedInCombat = false;
+        game.Script(game.Alice).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareBlockers, _ =>
+        {
+            Assert.Equal(damage ? 1 : 0, defender.MarkedDamage);
+            Assert.Equal(!damage, defender.IsTapped);
+            Assert.False(nondefender.IsTapped);
+            Assert.Equal(0, nondefender.MarkedDamage);
+            checkedInCombat = true;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(1, choices);
+        Assert.True(checkedInCombat);
+    }
+
 }

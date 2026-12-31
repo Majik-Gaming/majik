@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "TheCrowdGoesWild", "name": "The Crowd Goes Wild",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Assist"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1, "isSupport": true
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+              ]}},
+              "distributive": true
+            },
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "up to X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "maximumQuantity": "X"
+      }]
+    }
+  }]}
+}
