@@ -74,6 +74,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 Using("Majik.Core.Definitions", $"new ObjectFilter.TurnCountAtLeast({count}, {DefinitionLiterals.Number(turn.Minimum)})"),
             ObjectFilter.YouHoldTheCrown => "ObjectFilter.YouAreTheMonarch",
             ObjectFilter.YouHoldTheBlessing => "ObjectFilter.YouHaveTheCitysBlessing",
+            ObjectFilter.YouCompletedDungeon => "ObjectFilter.YouHaveCompletedDungeon",
+            ObjectFilter.YouHoldInitiative => "ObjectFilter.YouHaveTheInitiative",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
@@ -142,6 +144,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.CitysBlessing => "new ConditionDef.CitysBlessing()",
+            ConditionDef.CompletedDungeon => "new ConditionDef.CompletedDungeon()",
+            ConditionDef.HasInitiative => "new ConditionDef.HasInitiative()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
             ConditionDef.SourceInZone inZone => Using("Majik.Core.Zones", $"new ConditionDef.SourceInZone(ZoneType.{inZone.Zone})"),
             ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>

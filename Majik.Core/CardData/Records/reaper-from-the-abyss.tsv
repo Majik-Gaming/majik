@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reaper from the Abyss	hash	fd9acd876977c027	
+Reaper from the Abyss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{B} Creature — Demon 6/6
+Reaper from the Abyss	1	family:combat-keyword(flying)	Flying
+Reaper from the Abyss	2	family:triggered(watched-event;Morbid — At the beginning of each end step^ if a creature died this turn^ destroy target non-Demon creature.)	Morbid — At the beginning of each end step, if a creature died this turn, destroy target non-Demon creature.

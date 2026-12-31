@@ -31,6 +31,8 @@ internal static class StaticPlayerPolicy
         ObjectFilter.TurnCountAtLeast { CanProject: true } or ObjectFilter.NoSpellCastByYouThisTurn => GrantMutation.SpellsCast,
         ObjectFilter.YouHoldTheBlessing => GrantMutation.Blessing,
         ObjectFilter.YouHoldTheCrown => GrantMutation.Monarch,
+        ObjectFilter.YouCompletedDungeon => GrantMutation.Dungeon,
+        ObjectFilter.YouHoldInitiative => GrantMutation.Initiative,
         _ => GrantMutation.None,
     };
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathreap Ritual	hash	3fb139d04cfe48bf	
+Deathreap Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Enchantment
+Deathreap Ritual	1	family:triggered(watched-event;Morbid — At the beginning of each end step^ if a creature died this turn^ you may draw a card.)	Morbid — At the beginning of each end step, if a creature died this turn, you may draw a card.

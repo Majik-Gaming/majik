@@ -162,6 +162,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
             or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing
+            or ObjectFilter.YouCompletedDungeon or ObjectFilter.YouHoldInitiative
             or ObjectFilter.NonlandEntriesForYou => true,
         _ => false,
     };
@@ -227,6 +228,8 @@ internal static partial class LiveDefinition
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
+        ObjectFilter.YouCompletedDungeon => scope.You is { } adventurer && Abilities.DungeonConditions.CompletedAny(adventurer),
+        ObjectFilter.YouHoldInitiative => scope.You is { } venturer && Abilities.InitiativeConditions.Holds(venturer),
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.AnyOpponentWith condition => AnyOpponentWith(condition.Condition, scope, obj),

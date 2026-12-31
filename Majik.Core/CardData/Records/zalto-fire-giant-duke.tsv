@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zalto, Fire Giant Duke	hash	9364bf0bb59811c4	
+Zalto, Fire Giant Duke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Giant Barbarian 7/3
+Zalto, Fire Giant Duke	1	family:combat-keyword(trample)	Trample
+Zalto, Fire Giant Duke	2	family:triggered(watched-event;Whenever ~ is dealt damage^ venture into the dungeon.)	Whenever Zalto is dealt damage, venture into the dungeon.

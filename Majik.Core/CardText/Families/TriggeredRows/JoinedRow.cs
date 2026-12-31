@@ -101,7 +101,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
                     : JoinsWithoutARow(step)));
 
     private static bool JoinsRow(TriggerInstructionRow row, EffectDef local, bool legacyOnly) =>
-        row.Joins(local) || !legacyOnly && (row.JoinedHosts & InstructionHost.Trigger) != 0 && row.MatchesJoined(local);
+        row.Joins(local) || !legacyOnly && (row.JoinedHosts & InstructionHost.Trigger) != 0 && row.MatchesJoined(local, InstructionHost.Trigger);
 
     // Discard, mill and source markers have other readers for their standalone lines.
     private static bool JoinsWithoutARow(EffectDef step) =>

@@ -21,6 +21,7 @@ internal static class StaticPlayerConditionGame
     {
         ObjectFilter.PlayerCount { Condition.Who: ConditionDef.CountSubject.You or ConditionDef.CountSubject.AnOpponent }
             or ObjectFilter.YouHoldTheBlessing or ObjectFilter.YouHoldTheCrown
+            or ObjectFilter.YouCompletedDungeon or ObjectFilter.YouHoldInitiative
             or ObjectFilter.TurnCountAtLeast { CanProject: true }
             or ObjectFilter.Not(ObjectFilter.TurnCountAtLeast { CanProject: true }) => true,
         ObjectFilter.And(var a, var b) => Handles(a) && Handles(b),
@@ -90,6 +91,12 @@ internal static class StaticPlayerConditionGame
                 player.HasCitysBlessing.Should().BeTrue();
                 game.Leave(witness, ZoneType.Exile);
                 return Undo(() => game.Services.Effects.Register(ControlEffects.Gain(source, Other(game, player))));
+            case ObjectFilter.YouCompletedDungeon:
+                await DungeonGameBoard.Finish(game, player);
+                return Undo(() => game.Services.Effects.Register(ControlEffects.Gain(source, Other(game, player))));
+            case ObjectFilter.YouHoldInitiative:
+                new HasInitiativeConditionGame().Set(game, player, HasInitiativeConditionGame.Words, true);
+                return Undo(() => new HasInitiativeConditionGame().Set(game, player, HasInitiativeConditionGame.Words, false));
             case ObjectFilter.YouHoldTheCrown:
                 game.Game.BecomeMonarch(player);
                 return Undo(() => game.Game.BecomeMonarch(Other(game, player)));

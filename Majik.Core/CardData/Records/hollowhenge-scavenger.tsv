@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hollowhenge Scavenger	hash	c56949fdd44f68ff	
+Hollowhenge Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elemental 4/5
+Hollowhenge Scavenger	1	family:triggered(watched-event;Morbid — When ~ enters^ if a creature died this turn^ you gain 5 life.)	Morbid — When this creature enters, if a creature died this turn, you gain 5 life.
