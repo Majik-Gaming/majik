@@ -468,6 +468,28 @@ public sealed class EventAmountGames
         Assert.Equal(20, game.Bob.LifeTotal);
     }
 
+    [Fact]
+    public async Task BalefireDragonBurnsOnlyTheCreaturesOfThePlayerItHit()
+    {
+        using var game = Table(3);
+        var dragon = (Permanent)game.Place(game.Alice, "Balefire Dragon");
+        dragon.ClearSummoningSickness();
+        var own = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+        var hit = new[] { "Colossal Dreadmaw", "Colossal Dreadmaw" }.Select(name => (Permanent)game.Place(game.Bob, name)).ToArray();
+        var bystander = (Permanent)game.Place(game.Carol, "Colossal Dreadmaw");
+        using (game.Game.EnterScope()) dragon.Counters.Add(Majik.Core.Counters.CounterType.MinusOneMinusOne, 1);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(dragon, game.Bob)]));
+        List<int> burned = [];
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ => burned.AddRange(hit.Select(creature => creature.MarkedDamage)));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(15, game.Bob.LifeTotal);
+        Assert.Equal([5, 5], burned);
+        Assert.Equal(20, game.Carol.LifeTotal);
+        Assert.All(new[] { own, bystander }, creature => Assert.Equal(0, creature.MarkedDamage));
+    }
+
     [Theory]
     [InlineData("you have seven or more cards in hand", "you gain 7 life")]
     [InlineData("there are four or more card types among cards in your graveyard", "exile target creature an opponent controls")]
