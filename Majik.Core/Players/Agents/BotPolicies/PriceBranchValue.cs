@@ -17,6 +17,9 @@ internal static class PriceBranchValue
 {
     private const int Unacceptable = 1000;
 
+    // More than any card or permanent, less than losing at once.
+    private const int Reckless = 100;
+
     internal static CostOption Choose(CastPriceChoice choice, IReadOnlyList<CostOption> options) =>
         Best(choice, options, choice.Spell is { } spell ? choice.Game.Stack.FindCast(spell)?.Alternative : null)!;
 
@@ -88,6 +91,7 @@ internal static class PriceBranchValue
             BeholdAdditionalCost behold when behold.EligibleCards(self).Any(card => card.IsPresentOnBattlefield) => 0,
             RevealACardAdditionalCost or BeholdAdditionalCost => 1,
             PayLifeAdditionalCost life => Rules.LifePayment.IsLethal(self, life.Amount) ? Unacceptable
+                : SacrificeSituation.LifeOpensALethalAttack(self, choice.Game.AllPlayers, life.Amount, Answered()) ? Reckless
                 : self.LifeTotal - life.Amount <= 5 ? 8 : 2,
             ISacrificeChoiceCost sacrifice => KeepBlockers(sacrifice.EligiblePermanents(self)
                 .OrderBy(PermanentValue).Take(sacrifice.SacrificeCount), PermanentValue),
@@ -102,6 +106,10 @@ internal static class PriceBranchValue
             ExileGraveyardCardsAdditionalCost or ExileCardsFromGraveyardAdditionalCost => 2,
             _ => 3,
         };
+
+        // A spell with a target deals with one attacker (CR 601.2c: it isn't named yet).
+        int Answered() => choice.Spell is { } spell
+            && choice.Game.SpellDefinitions?.Invoke(spell, self) is { TargetRequests.Count: > 0 } ? 1 : 0;
 
         int CardValue(ICard card) => DiscardCostPolicy.IsSurplusLand(self, card) ? 2 : 6;
 

@@ -335,10 +335,12 @@ public sealed class ChooseCastPriceInAGameTests
             game.SetAgent(player, client ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed))
                 : new HeuristicBotAgent());
         var casts = game.Record<SpellCastEvent>();
+        var reversed = game.Record<CastReversedEvent>();
 
         var result = await game.PlayFromStartAsync(turns: 160).WaitAsync(HangGuard.Bound);
 
         Assert.NotNull(result.Winner);
         Assert.Contains(casts, cast => cast.Spell is StackSpell spell && spells.Contains(spell.Card.Name));
+        Assert.Empty(reversed);
     }
 }

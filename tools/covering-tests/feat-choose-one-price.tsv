@@ -1,1 +1,2 @@
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	Families.ChooseCastPriceInAGameTests	-	CR 601.2b and 701.20a: branch payment and public reveal
+Majik.Core/Costs/**	Majik.Core.Api.Tests	class	Families.ChooseCastPriceInteractionsInAGameTests	-	CR 601.2b, 601.2h and 707.10: branch payment beside taxes, free casts, copies and lost objects

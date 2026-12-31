@@ -93,6 +93,19 @@ public sealed class CostOptionChoiceGuardTests
         alice.Zones.Hand.GetCards().Should().ContainSingle("nothing was discarded");
     }
 
+    // CR 601.2h: a chosen way that can't be paid any more fails. The other way isn't paid in its place.
+    [Fact]
+    public void OneOf_AChosenOptionThatIsGone_IsNotReplacedByTheOther()
+    {
+        var alice = Alice();
+        var cost = (OneOfAdditionalCost)AdditionalCostSentence.Parse("sacrifice a creature or discard a card", null)!.Single();
+        cost.ChooseOption(0);
+        alice.Zones.Battlefield.RemoveCard(alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Grizzly Bears"));
+        cost.CanPay(alice).Should().BeFalse();
+        cost.Pay(alice).Should().BeFalse();
+        alice.Zones.Hand.GetCards().Should().ContainSingle("nothing was discarded");
+    }
+
     [Fact]
     public void Bots_KeepTheOldOrder_TheFirstOptionThatIsNotMana()
     {
