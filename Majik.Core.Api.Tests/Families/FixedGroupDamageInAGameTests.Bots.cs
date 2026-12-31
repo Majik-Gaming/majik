@@ -111,7 +111,7 @@ public sealed partial class FixedGroupDamageInAGameTests
         var hits = game.Record<DamageDealtEvent>();
 
         var resolution = game.ResolveAsync();
-        await waiting.Asked.Task.WaitAsync(HangGuard.Bound);
+        Assert.Same(waiting.Asked.Task, await Task.WhenAny(waiting.Asked.Task, resolution).WaitAsync(HangGuard.Bound));
         Assert.Empty(hits);
         var leaver = who == "asked" ? asked : who == "other" ? other : game.Alice;
         var departure = game.Game.ConcedeWhenNextChecked(leaver);
