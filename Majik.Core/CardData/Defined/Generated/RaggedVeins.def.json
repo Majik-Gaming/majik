@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "RaggedVeins", "name": "Ragged Veins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "LoseLife", "who": "ItsController",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"}
+        }
+      }
+    ]
+  }]}
+}

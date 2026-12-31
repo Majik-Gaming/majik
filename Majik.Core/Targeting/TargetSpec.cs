@@ -129,6 +129,13 @@ public sealed record TargetSpec(
     public static TargetSpec CreatureAnOpponentControls() => Target("target creature an opponent controls");
     /// <summary>"any target" (CR 115.4: a creature, a player, a planeswalker or a battle).</summary>
     public static TargetSpec AnyTarget() => Target("any target");
+
+    /// <summary>A damageable target with one creature type excluded (CR 115.4, 205.3m, 608.2b).</summary>
+    internal static TargetSpec AnyTargetExcept(CardSubtype subtype)
+    {
+        var selector = new DamageTargetExceptSelector(subtype);
+        return new(selector, 1, 1, TargetRules.None) { Description = selector.Description };
+    }
     /// <summary>"target player".</summary>
     public static TargetSpec Player() => Target("target player");
     /// <summary>"up to one target player" (CR 115.1).</summary>

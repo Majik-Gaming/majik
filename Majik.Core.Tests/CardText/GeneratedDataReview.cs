@@ -174,6 +174,7 @@ internal static class GeneratedDataReview
         (TriggerDef.Reflexive, nameof(TriggerDef.Reflexive.Instruction)) =>
             PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
         (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
+        (DamageSubject { Kind: DamageSubjectKind.Self }, nameof(DamageSubject.Self)) => Source(row, text, scope, token),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause)
                 .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put)
@@ -236,6 +237,7 @@ internal static class GeneratedDataReview
         if (text.Length == 0 || CountIndependentTargets.Contains(target with { Min = 1, Max = 1 }) || FixedTargets.Contains(target))
             return true;
         if (GraveyardTargetPhrase.Print(target) == text || GraveyardTargetPhrase.PrintForLibrary(target) == text || GraveyardTargetPhrase.PrintForExile(target) == text
+            || target.Filter is DamageTargetExceptSelector damage && damage.Description == text
             || StackTargetPhrase.Print(target) == text
             || SpellOrPermanentTargetPhrase.Print(target) == text) return true;
         try { return TargetPhraseFamily.Print(target) == text; }

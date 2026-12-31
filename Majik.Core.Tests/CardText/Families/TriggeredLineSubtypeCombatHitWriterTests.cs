@@ -33,8 +33,6 @@ public sealed class TriggeredLineSubtypeCombatHitWriterTests
     [Theory]
     [InlineData("Whenever another Dinosaur you control deals combat damage to a player, draw a card.")]
     [InlineData("Whenever a Dinosaur an opponent controls deals combat damage to a player, draw a card.")]
-    [InlineData("Whenever a Dinosaur you control deals damage to a player, draw a card.")]
-    [InlineData("Whenever a Dinosaur you control deals combat damage to a creature, draw a card.")]
     [InlineData("Whenever another creature you control deals combat damage to a player, draw a card.")]
     [InlineData("Whenever one or more other creatures you control deal combat damage to a player, draw a card.")]
     [InlineData("Whenever a creature deals combat damage to a player, draw a card.")]
@@ -47,6 +45,17 @@ public sealed class TriggeredLineSubtypeCombatHitWriterTests
     [InlineData("Whenever a creature you control deals combat damage to a player, you gain twice that much life.")]
     public void UnprovedTriggerOrEffectShapesHaveNoWholeLineClaim(string text) =>
         Family.Read(Row("Fixture", "Creature — Dinosaur", text), text).Should().BeNull();
+
+    [Theory]
+    [InlineData("Whenever a Dinosaur you control deals damage to a player, draw a card.")]
+    [InlineData("Whenever a Dinosaur you control deals combat damage to a creature, draw a card.")]
+    public void OtherRecipientsAndKindsOfDamageUseTheSharedWatcher(string text)
+    {
+        var reading = Family.Read(Row("Fixture", "Creature — Dinosaur", text), text);
+        reading.Should().NotBeNull();
+        Family.TryRender(reading!).Should().Be(text);
+        TriggeredLineFamily.Frame(reading!)!.When.Should().BeOfType<TriggerDef.WatchedDamage>();
+    }
 
     [Fact]
     public void TheLifeGainUsesTheAmountOfTheCombatHit()

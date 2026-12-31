@@ -51,6 +51,11 @@ public abstract partial record EffectDef
         }
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+        internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+            Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount
+            && (Recipient is Affected.TriggeringPermanentController && player == namedController
+                || Recipient is Affected.TriggeringPlayer && player == namedPlayer) ? damage : 0;
+
 
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
 
@@ -175,11 +180,15 @@ public abstract partial record EffectDef
                 var attached = Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.TriggeringCombatDamage
                     && PrintedSource == "it" && Recipient is Affected.Target { JoinedSource: null, Distributive: false }
                         or Affected.Each { Filter: TriggeringPlayerPermanentSelector };
-                return (hasTarget || hasController || attached) && Players == DamagedPlayers.None
-                    && (PrintedSource is null || attached) && Recipient?.SourceIn(writer) is { } recipient
+                var watchedDamage = Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.TriggeringEventAmount
+                    && PrintedSource == "it" && Recipient is Affected.Target { JoinedSource: null, Distributive: false }
+                        or Affected.TriggeringPermanentController;
+                var namesDealer = attached || watchedDamage;
+                return (hasTarget || hasController || namesDealer) && Players == DamagedPlayers.None
+                    && (PrintedSource is null || namesDealer) && Recipient?.SourceIn(writer) is { } recipient
                     && Amount.SourceIn(writer) is { } entrantAmount && Dealer.SourceIn(writer) is { } dealer
                     ? $"new EffectDef.DealDamage({recipient}, {entrantAmount}, {dealer})"
-                        + (attached ? $" {{ PrintedSource = {writer.Self(PrintedSource!)} }}" : "")
+                        + (namesDealer ? $" {{ PrintedSource = {writer.Self(PrintedSource!)} }}" : "")
                     : null;
             }
 

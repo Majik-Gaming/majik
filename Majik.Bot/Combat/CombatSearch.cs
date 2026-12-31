@@ -488,7 +488,8 @@ internal static class CombatSearch
     {
         var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
-        var standing = StandingDamageForecast.Active(defender);
+        var watched = defender.Game?.Services.Triggers.HasWatchedDamage == true;
+        var standing = StandingDamageForecast.Active(defender, includeSpendable: watched);
         var printedChanges = attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
         List<BlockerDeclaration>? projectedBlocks = standing || printedChanges || memo.Combat is not null ? [] : null;
 
@@ -511,8 +512,15 @@ internal static class CombatSearch
                                .OrderByDescending(outgoing).FirstOrDefault();
             if (blocker == null)
             {
+                if (projectedBlocks is not null) continue;
                 oppLifeLost += damage;
-                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, damage);
+                if (att.Controller is { } seat)
+                {
+                    var cost = DamageEventCombatRisk.ForecastOpenAttack(seat, att, damage, defender);
+                    botLifeLost += cost.Life;
+                    botPowerKilled += cost.Board;
+                    if (cost.DestroysDealer) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
+                }
                 continue;
             }
             avail.Remove(blocker);
@@ -522,17 +530,20 @@ internal static class CombatSearch
                 continue;
             }
             if (att.Controller is { } controller)
-                botLifeLost += DamageEventCombatRisk.ForHit(controller, att, blocker, damage)
-                    + DamageEventCombatRisk.ForHit(controller, blocker, att, BlockKeywordForecast.BlockerDamage(blocker, att));
-            if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
-            if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
+                botLifeLost += DamageEventCombatRisk.ForHit(controller, att, blocker, damage, attacking: att)
+                    + DamageEventCombatRisk.ForHit(controller, blocker, att, BlockKeywordForecast.BlockerDamage(blocker, att), attacking: att);
+            if (blocker.CombatDamagePower() >= toughness || WatchedDamageValue.DestroysDamaged(blocker, att, blocker.CombatDamagePower()))
+                botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
+            if (damage >= blocker.GetEffectiveToughness() || WatchedDamageValue.DestroysDamaged(att, blocker, damage))
+                oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
 
             bool Survives(Permanent candidate)
             {
                 var duel = BlockKeywordForecast.ForPair(att, candidate);
                 var left = duel.BlockToughness(candidate) - candidate.MarkedDamage;
                 var hit = duel.AttackDamage(att, boosted is null ? null : damage, toughness);
-                return left > 0 && (CombatAbilities.HasIndestructible(candidate)
+                return !WatchedDamageValue.DestroysAfterDamage(att, candidate, hit)
+                    && left > 0 && (CombatAbilities.HasIndestructible(candidate)
                     || hit < left && (hit == 0 || !CombatAbilities.HasDeathtouch(att)));
             }
 
@@ -540,7 +551,8 @@ internal static class CombatSearch
             {
                 var duel = BlockKeywordForecast.ForPair(att, candidate);
                 var hit = duel.BlockDamage(candidate);
-                return duel.AttackToughness(att, toughness) <= 0 || !CombatAbilities.HasIndestructible(att)
+                return WatchedDamageValue.DestroysAfterDamage(candidate, att, hit)
+                    || duel.AttackToughness(att, toughness) <= 0 || !CombatAbilities.HasIndestructible(att)
                     && (hit >= duel.AttackToughness(att, toughness) - att.MarkedDamage
                         || hit > 0 && CombatAbilities.HasDeathtouch(candidate));
             }
@@ -558,19 +570,18 @@ internal static class CombatSearch
     {
         var plan = new BlockPlan(blocks);
         var projection = combat?.WithBlocks(plan);
-        if (attackers.Count > 0 && attackers[0].Controller is { } active && DamageEventCombatRisk.CanMatter(active))
-        {
-            var cost = 0;
-            var forecast = BlockCombatEval.ProjectDamage(plan, attackers, abilities: abilities, boosted: boosted,
-                combat: projection, defendingPlayer: defender, recordDamage: Record);
-            return (cost, forecast.Through, forecast.AttackersLost, forecast.BlockersLost);
-
-            void Record(Permanent source, object target, int amount) =>
-                cost += DamageEventCombatRisk.ForArrival(active, source, target, amount);
-        }
+        var life = 0;
+        var board = 0.0;
+        Action<WatchedDamageValue.Cost>? record = null;
+        if (defender.Game?.Services.Triggers.HasWatchedDamage == true)
+            record = cost => { life += cost.Life; board += cost.Board; };
+        var active = attackers.FirstOrDefault()?.Controller;
+        Action<Permanent, object, int>? arrived = active is not null && DamageEventCombatRisk.CanMatter(active)
+            ? (source, target, amount) => life += DamageEventCombatRisk.ForArrival(active, source, target, amount) : null;
         var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
-            abilities: abilities, boosted: boosted, combat: projection, defendingPlayer: defender);
-        return (0, through, attackersLost, blockersLost);
+            abilities: abilities, boosted: boosted, combat: projection, defendingPlayer: defender,
+            recordDamage: arrived, recordWatchedCost: record);
+        return (life, through, attackersLost + board, blockersLost);
     }
 
     /// <summary>
@@ -588,7 +599,8 @@ internal static class CombatSearch
             IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
             StaticCombatPolicy.Projection? combat, Player defender)
     {
-        if (combat is not null || StandingDamageForecast.Active(defender)
+        if (combat is not null || StandingDamageForecast.Active(defender,
+                includeSpendable: defender.Game?.Services.Triggers.HasWatchedDamage == true)
             || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]))
         {
             var blocks = new List<BlockerDeclaration>();
@@ -619,13 +631,21 @@ internal static class CombatSearch
             {
                 var hit = boosted?[att].Damage ?? att.CombatDamagePower();
                 oppLifeLost += hit;
-                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, hit);
+                if (att.Controller is { } seat)
+                {
+                    var cost = DamageEventCombatRisk.ForecastOpenAttack(seat, att, hit, defender);
+                    botLifeLost += cost.Life;
+                    botPowerKilled += cost.Board;
+                    if (cost.DestroysDealer) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
+                }
                 continue;
             }
 
             // Sum blocker damage → does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
-            if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness()))
+            if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness())
+                || blockersForThis.Any(blocker => WatchedDamageValue.DestroysDamaged(blocker, att,
+                    BlockKeywordForecast.BlockerDamage(blocker, att))))
                 botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
 
             // Bot allocates the attacker's damage across blockers; pick blockers in
@@ -634,14 +654,13 @@ internal static class CombatSearch
             foreach (var blk in blockersForThis.OrderBy(b => b.GetEffectiveToughness()))
             {
                 if (att.Controller is { } seat)
-                    botLifeLost += DamageEventCombatRisk.ForHit(seat, att, blk, Math.Min(remaining, blk.GetEffectiveToughness()))
-                        + DamageEventCombatRisk.ForHit(seat, blk, att, BlockKeywordForecast.BlockerDamage(blk, att));
-                if (remaining >= blk.GetEffectiveToughness())
-                {
+                    botLifeLost += DamageEventCombatRisk.ForHit(seat, att, blk, Math.Min(remaining, blk.GetEffectiveToughness()), attacking: att)
+                        + DamageEventCombatRisk.ForHit(seat, blk, att, BlockKeywordForecast.BlockerDamage(blk, att), attacking: att);
+                var toughness = blk.GetEffectiveToughness();
+                if (remaining >= toughness || WatchedDamageValue.DestroysDamaged(att, blk, remaining))
                     oppPowerKilled += PermanentWorth.CombatLoss(blk, abilities);
-                    remaining -= blk.GetEffectiveToughness();
-                }
-                else break;
+                if (remaining < toughness) break;
+                remaining -= toughness;
             }
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);

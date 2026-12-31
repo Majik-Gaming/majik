@@ -384,7 +384,7 @@ public readonly record struct TargetEffect(
     internal static TargetPolarity PermanentAuraPolarity(ICard aura) =>
         AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
-            if (AttackProtectionPolicy.AttachedRule(card) is not null) return TargetPolarity.Harmful;
+            if (AttackProtectionPolicy.AttachedRule(card) is not null || WatchedDamageTargets.HarmsHost(card)) return TargetPolarity.Harmful;
             if (card is Card { Definition.Faces: [var face, ..] }
                 && (DepartureAuraTargets.Of(face) ?? OfStatics(face) ?? OfHostActivations(face) ?? BlockWatchTargets.Of(face)) is { } defined) return defined;
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");

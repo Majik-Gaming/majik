@@ -128,7 +128,7 @@ internal static class TableAttacks
         foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
         {
             // Finishing one opponent at the table leaves damage triggers to resolve (CR 510.3a).
-            if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, attack, blockers)) continue;
+            if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, attack, blockers, defender)) continue;
             if (watched is not null)
             {
                 var value = watched.ForAttack(attacker, defender);

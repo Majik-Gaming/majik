@@ -125,6 +125,8 @@ public sealed class CombatPolicy
 
             bool Survives(Permanent candidate)
             {
+                if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
+                if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
                 if (projected is not null) return projected[candidate].HasValue;
                 if (incoming?.ContainsKey(candidate) == true && BlockKeywordForecast.HasPrintedChanges(att))
                     return BlockKeywordForecast.SurvivesSharedBlock(candidate, att, blockers);
@@ -154,7 +156,8 @@ public sealed class CombatPolicy
         foreach (var blocker in available)
         {
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
-            if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
+            if (payoff == 0 && !WatchedDamageValue.DestroysAfterDamage(blocker, attacker, BlockHit(blocker, attacker))
+                || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
                 || StrikesFirst(blocker) != StrikesFirst(attacker) || DamageEventCombatRisk.BlockLoses(defender, blocker, attacker)
                 || DepartureWatchValue.BlockLoses(defender, blocker, attacker)
@@ -173,7 +176,9 @@ public sealed class CombatPolicy
     {
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
         var toughness = duel.BlockToughness(blocker);
-        return toughness <= 0 || CanKill(attacker, duel.AttackDamage(attacker), blocker, toughness);
+        var hit = duel.AttackDamage(attacker);
+        return toughness <= 0 || CanKill(attacker, hit, blocker, toughness)
+            || WatchedDamageValue.DestroysAfterDamage(attacker, blocker, hit);
     }
 
     private static int AttackHit(Permanent attacker, Permanent blocker) =>
@@ -182,7 +187,9 @@ public sealed class CombatPolicy
     private static bool KillsAttacker(Permanent blocker, Permanent attacker)
     {
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
-        return CanKill(blocker, duel.BlockDamage(blocker), attacker, duel.AttackToughness(attacker));
+        var hit = duel.BlockDamage(blocker);
+        return CanKill(blocker, hit, attacker, duel.AttackToughness(attacker))
+            || WatchedDamageValue.DestroysAfterDamage(blocker, attacker, hit);
     }
 
     private static bool CanKill(Permanent source, int damage, Permanent target, int toughness) => damage > 0

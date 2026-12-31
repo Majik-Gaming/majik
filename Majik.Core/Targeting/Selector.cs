@@ -374,6 +374,18 @@ internal sealed record DescribedSelector(string Description) : Selector
             : TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
 }
 
+/// <summary>CR 115.4, 608.2b: any damage target without the excluded current creature type.</summary>
+internal sealed record DamageTargetExceptSelector(Cards.Types.CardSubtype Excluded) : Selector
+{
+    internal string Description => "any target that isn't a " + Cards.Types.SubtypeNames.Printed(Excluded);
+
+    internal bool Matches(object target) => DamageTargeting.IsAnyTarget(target)
+        && (target is not Permanent permanent || !CurrentCharacteristics.HasSubtype(permanent, Excluded));
+
+    public override IReadOnlyList<object> Select(SelectorView view) =>
+        [.. TargetCandidateService.GatherCandidates("any target", view.AsViewer, view.Viewer).Where(Matches)];
+}
+
 [DefinitionRuntimeOnly("Objects of a game that were already selected.")]
 internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
 {

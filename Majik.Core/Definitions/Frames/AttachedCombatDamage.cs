@@ -16,6 +16,9 @@ public enum DealtDamage
 
     /// <summary>"... deals damage ...": combat damage and any other.</summary>
     Any,
+
+    /// <summary>Damage dealt outside the combat damage step.</summary>
+    Noncombat,
 }
 
 public abstract partial record TriggerDef

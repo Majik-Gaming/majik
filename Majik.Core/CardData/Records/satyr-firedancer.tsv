@@ -1,0 +1,4 @@
+card	line	proved by	text
+Satyr Firedancer	hash	d6743023b7f608f3	
+Satyr Firedancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment Creature — Satyr 1/1
+Satyr Firedancer	1	family:triggered(watched-event;Whenever an instant or sorcery spell you control deals damage to an opponent^ ~ deals that much damage to target creature that player controls.)	Whenever an instant or sorcery spell you control deals damage to an opponent, this creature deals that much damage to target creature that player controls.

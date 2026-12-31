@@ -40,9 +40,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     private static bool IsEventDraw(EffectDef effect) => effect is EffectDef.PlayersDraw
     {
-        Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer }, Count: QuantityDef.TriggeringCombatDamage,
+        Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer }, Count: var count,
         CountedByDrawer: false, Additional: false,
-    };
+    } && QuantityDef.TriggeringEventAmount.IsCombatDamage(count);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.PlayersDraw { Who: Drawers.ObjectController } ? TriggerOffer.ObjectController
@@ -63,8 +63,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
-        if (text == Both && phrase.EventAmount == TriggerAmountKind.CombatDamage)
-            return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), new QuantityDef.TriggeringCombatDamage());
+        if (text == Both && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } count
+            && QuantityDef.TriggeringEventAmount.IsCombatDamage(count))
+            return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), count);
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
         var controller = text.StartsWith(CreatureController, StringComparison.Ordinal) ? CreatureController

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noble Purpose	hash	47319d5ee495c202	
+Noble Purpose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Noble Purpose	1	WatchedDamageCardsInAGameTests.CombatAndNoncreatureWatchersRecognizeDifferentSources, family:triggered(watched-event;Whenever a creature you control deals combat damage^ you gain that much life.)	Whenever a creature you control deals combat damage, you gain that much life.

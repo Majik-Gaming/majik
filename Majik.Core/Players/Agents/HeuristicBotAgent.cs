@@ -1175,7 +1175,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (standing && atk.CombatDamagePower() > 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
                 && (!Reaches(atk, AimOf(atk)) || StoppedAlone(atk))) continue;
-            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures, AimOf(atk) as Player)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1295,7 +1295,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         attackDamage = duel.AttackDamage(atk, attackDamage, toughness);
         toughness = duel.AttackToughness(atk, toughness);
         var atkKillsBlocker = blockerToughness <= 0
-            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
+            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness)
+            || WatchedDamageValue.DestroysAfterDamage(atk, blocker, attackDamage);
+        // A trigger that destroys whatever is dealt damage lets a small creature trade with a big one.
+        if (WatchedDamageValue.DestroysAfterDamage(blocker, atk, blockDamage))
+            return !atkKillsBlocker || CombatLoss(blocker) < CombatLoss(atk)
+                && (!StrikesFirst(atk) || StrikesFirst(blocker));
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
@@ -1361,8 +1366,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
 
-            bool Survives(Permanent blocker) => projected is null
-                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue;
+            bool Survives(Permanent blocker) => (projected is null
+                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue)
+                && !WatchedDamageValue.DestroysAfterDamage(atk, blocker, BlockKeywordForecast.ForPair(atk, blocker).AttackDamage(atk));
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker
@@ -1507,6 +1513,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static int Cmc(Permanent c) => ManaCost.Parse(c.ManaCost ?? "").TotalValue;
 
+    private static bool StrikesFirst(Permanent creature) =>
+        CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature);
+
     private static double CombatLoss(Permanent creature) => Cmc(creature) - TokenTriggerValue.DeathBatchPoints(creature) / 2;
 
     private static bool WorthKilling(Permanent creature)
@@ -1559,12 +1568,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var attackDamage = duel.AttackDamage(attacker);
             var atkDealsLethal = attackDamage > 0 && (attackerDeathtouch || CombatAbilities.HasDeathtouch(attacker))
                 || attackDamage >= duel.BlockToughness(blocker);
-            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
+            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)
+                || WatchedDamageValue.DestroysAfterDamage(attacker, blocker, attackDamage)) return false;
         }
 
         var blockDamage = duel.BlockDamage(blocker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= duel.AttackToughness(attacker));
+            || blockDamage >= duel.AttackToughness(attacker)
+            || WatchedDamageValue.DestroysAfterDamage(blocker, attacker, blockDamage));
     }
 
     private static int BlockHit(Permanent blocker, Permanent attacker) =>
