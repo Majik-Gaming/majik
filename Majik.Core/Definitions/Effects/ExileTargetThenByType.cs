@@ -21,10 +21,8 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => IfType.EventAmountNeeds | (Otherwise?.EventAmountNeeds ?? default);
         internal override IEnumerable<LinkDef> Links => IfType.Links.Concat(Otherwise?.Links ?? []);
         internal override string? SelfWords => Otherwise?.SelfWords ?? IfType.SelfWords;
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            IfType.CausesWatchedAction(trigger) || Otherwise?.CausesWatchedAction(trigger) == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(IfType, Otherwise);
 
-        internal override bool ContainsModalChoice => IfType.ContainsModalChoice || Otherwise?.ContainsModalChoice == true;
         public override bool TakesLife() => IfType.TakesLife() || Otherwise?.TakesLife() == true;
         public override bool DrawsAnnouncedX() => IfType.DrawsAnnouncedX() || Otherwise?.DrawsAnnouncedX() == true;
         internal override bool ReadsAnnouncedX => IfType.ReadsAnnouncedX || Otherwise?.ReadsAnnouncedX == true;

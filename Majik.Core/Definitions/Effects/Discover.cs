@@ -41,10 +41,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true;
 
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Then?.CausesWatchedAction(trigger) == true;
-
-        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Then);
 
         internal override IEnumerable<LinkDef> Links => Then?.Links ?? [];
 

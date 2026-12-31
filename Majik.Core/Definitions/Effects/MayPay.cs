@@ -28,8 +28,7 @@ public abstract partial record EffectDef
     /// 118.12a). The ability's controller stays fixed even when a different player pays (CR 603.3a).</summary>
     public sealed record MayPay : EffectDef
     {
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Then?.CausesWatchedAction(trigger) == true || Otherwise?.CausesWatchedAction(trigger) == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Then, Otherwise);
 
         public MayPay(CostDef price, EffectDef then) : this(price, then, null, null, PaymentForm.IfPaid) { }
 
@@ -95,8 +94,6 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => (Then?.EventAmountNeeds ?? TriggerOffer.None)
             | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None)
             | ((Price as CostDef.CountedMana)?.Amount.EventAmountOffer ?? TriggerOffer.None);
-
-        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true || Otherwise?.ContainsModalChoice == true;
 
         public override bool DrawsAnnouncedX() =>
             (!ChoosesX && Then?.DrawsAnnouncedX() == true) || Otherwise?.DrawsAnnouncedX() == true;

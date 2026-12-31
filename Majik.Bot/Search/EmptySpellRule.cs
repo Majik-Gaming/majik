@@ -238,8 +238,8 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
-            if (effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate })
-                return ProliferatePolicy.Worth(Ctx, null) > 0 ? Impact.CouldHelp : Impact.Empty;
+            if (effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate or KeywordActionKind.Populate })
+                return InstructionWorth.ActsOnNothing(effect, Card, Ctx) ? Impact.Empty : Impact.CouldHelp;
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.

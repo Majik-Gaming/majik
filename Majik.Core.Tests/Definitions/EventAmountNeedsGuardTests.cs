@@ -35,7 +35,7 @@ public sealed class EventAmountNeedsGuardTests
         new EffectDef.AtNextMainPhase(new EffectDef.GainLife(new QuantityDef.TriggeringCastManaSpent())));
 
     [Fact]
-    public void EveryInstructionWithAChildChecksItForWatchedActions()
+    public void EveryInstructionWithAChildNamesItAmongItsInnerEffects()
     {
         var holders = typeof(EffectDef).Assembly.GetTypes().Where(static type => !type.IsAbstract
             && type.IsSubclassOf(typeof(EffectDef)) && type.GetProperties(Instance).Any(static property =>
@@ -44,7 +44,7 @@ public sealed class EventAmountNeedsGuardTests
                     || property.PropertyType.IsGenericType && property.PropertyType.GetGenericArguments().Any(IsInstruction))));
 
         var silent = holders.Where(static type =>
-            type.GetMethod(nameof(EffectDef.CausesWatchedAction), Instance)!.DeclaringType == typeof(EffectDef));
+            type.GetProperty(nameof(EffectDef.InnerEffects), Instance)!.DeclaringType == typeof(EffectDef));
         Assert.True(!silent.Any(), string.Join(", ", silent.Select(static type => type.Name)));
     }
 
@@ -58,10 +58,10 @@ public sealed class EventAmountNeedsGuardTests
             .CausesWatchedAction(trigger));
     }
 
-    // Abstract slots can hold any matching instruction. A concrete leaf such as Draw cannot cause a watched action.
+    // Abstract slots can hold any matching instruction. A concrete leaf such as Draw holds none.
     private static bool IsInstruction(Type type) => type == typeof(ModeDef) || type == typeof(TriggeredAbilityDef)
         || type == typeof(WatchDeathsThisTurn) || type.IsAssignableTo(typeof(EffectDef))
-            && (type.IsAbstract || type.GetMethod(nameof(EffectDef.CausesWatchedAction), Instance)!.DeclaringType != typeof(EffectDef));
+            && (type.IsAbstract || type.GetProperty(nameof(EffectDef.InnerEffects), Instance)!.DeclaringType != typeof(EffectDef));
 
     // A view of the part that the base declares is no part of its own.
     private static bool Holds(Type type) => type.GetProperties(Instance).Any(static property =>

@@ -21,7 +21,14 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual Payments.PaymentPreference? PaymentWish => null;
 
     /// <summary>Whether the instruction can perform the same action that caused the ability to trigger (CR 603.2).</summary>
-    internal virtual bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) => false;
+    internal virtual bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+        InnerEffects.Any(inner => inner.CausesWatchedAction(trigger));
+
+    /// <summary>The instructions this one can follow, directly or in an ability it creates. A question about the whole
+    /// instruction walks these; an instruction that holds another overrides it.</summary>
+    internal virtual IEnumerable<EffectDef> InnerEffects => [];
+
+    private static IEnumerable<EffectDef> Present(params EffectDef?[] inner) => inner.OfType<EffectDef>();
 
     private protected EffectDef() { }
 
@@ -144,7 +151,7 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual QuantityDef? PlayerAmount => null;
 
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
-    internal virtual bool ContainsModalChoice => false;
+    internal virtual bool ContainsModalChoice => InnerEffects.Any(static inner => inner.ContainsModalChoice);
 
     /// <summary>A known effect on a target or group, as seen by the recipient's controller. <c>Destroys</c>: an indestructible
     /// one stays (CR 702.12b). <c>Returns</c>: its owner has the card again (CR 400.3). <c>Holds</c>: it stays tapped through

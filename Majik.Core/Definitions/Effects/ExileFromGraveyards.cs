@@ -52,10 +52,8 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Then?.SelfWords;
         internal override bool ReadsAnnouncedX => Then?.ReadsAnnouncedX == true;
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true;
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Then?.CausesWatchedAction(trigger) == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Then);
 
-        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true;
         internal override bool HasChapterGame => GraveyardExileCountFamily.Reads(this);
         internal override bool ExilesGraveyardTarget(int slot) => What is GraveyardCards.Target target && target.Slot == slot;
         public override bool DrawsAnnouncedX() => Then?.DrawsAnnouncedX() == true;

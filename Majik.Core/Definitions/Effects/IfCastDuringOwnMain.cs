@@ -11,8 +11,7 @@ public abstract partial record EffectDef
     /// The other branch is optional. Any targets of either branch are announced by the spell.</summary>
     public sealed record IfCastDuringOwnMain(EffectDef DuringMain, EffectDef? Otherwise = null) : EffectDef
     {
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            DuringMain.CausesWatchedAction(trigger) || Otherwise?.CausesWatchedAction(trigger) == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(DuringMain, Otherwise);
 
         internal override BotIntent Intent => DuringMain.Intent | (Otherwise?.Intent ?? BotIntent.None);
 

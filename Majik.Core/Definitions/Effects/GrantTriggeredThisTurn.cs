@@ -18,8 +18,7 @@ public abstract partial record EffectDef
         public Affected.Target? Target { get; } = Target is null or { Slot: >= 0, Distributive: false, JoinedSource: null, NoEach: false }
             ? Target : throw new ArgumentException("A resolving grant names a single target.", nameof(Target));
 
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Ability.Effect.CausesWatchedAction(trigger);
+        internal override IEnumerable<EffectDef> InnerEffects => [Ability.Effect];
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             TriggeredLineFamily.SourceOf(Ability, writer) is { } source

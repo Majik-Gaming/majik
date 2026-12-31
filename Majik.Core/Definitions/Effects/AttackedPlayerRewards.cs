@@ -21,8 +21,7 @@ public abstract partial record EffectDef
     {
         private static readonly Affected.OpponentsAttackingThatPlayer Attackers = new();
 
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Creation.CausesWatchedAction(trigger);
+        internal override IEnumerable<EffectDef> InnerEffects => [Creation];
 
         internal override BotIntent Intent => BotIntent.Token;
         internal override TriggerOffer EventAmountNeeds => Creation.EventAmountNeeds;

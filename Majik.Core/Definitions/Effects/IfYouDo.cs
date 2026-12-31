@@ -12,8 +12,7 @@ public abstract partial record EffectDef
     /// exiled and nothing follows.</summary>
     public sealed record IfYouDo(Exile Act, EffectDef Then) : EffectDef
     {
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Then.CausesWatchedAction(trigger);
+        internal override IEnumerable<EffectDef> InnerEffects => [Then];
 
         internal override TriggerOffer EventAmountNeeds => Act.EventAmountNeeds | Then.EventAmountNeeds;
 

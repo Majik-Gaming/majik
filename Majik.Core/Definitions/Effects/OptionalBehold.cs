@@ -17,10 +17,7 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Then.SelfWords;
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Then.CausesWatchedAction(trigger);
-
-        internal override bool ContainsModalChoice => Then.ContainsModalChoice;
+        internal override IEnumerable<EffectDef> InnerEffects => [Then];
 
         internal override async ValueTask Resolve(EffectContext context)
         {

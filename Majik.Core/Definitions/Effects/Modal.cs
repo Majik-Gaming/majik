@@ -183,8 +183,7 @@ public abstract partial record EffectDef
             return $"Seq.Of({string.Join(", ", sources)})";
         }
 
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Modes.Any(mode => mode.Effect.CausesWatchedAction(trigger));
+        internal override IEnumerable<EffectDef> InnerEffects => Modes.Select(static mode => mode.Effect);
 
         internal override bool ContainsModalChoice => true;
 

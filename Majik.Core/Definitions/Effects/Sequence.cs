@@ -16,8 +16,7 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
-        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
-            Steps.Any(step => step.CausesWatchedAction(trigger));
+        internal override IEnumerable<EffectDef> InnerEffects => Steps;
 
         internal override bool ExilesGraveyardTarget(int slot) => Steps.Any(step => step.ExilesGraveyardTarget(slot));
 
@@ -193,8 +192,6 @@ public abstract partial record EffectDef
                 return needs;
             }
         }
-
-        internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 
         internal override bool HelpsEachWithCounters(int slot) => Steps.Any(step => step.HelpsEachWithCounters(slot));
 
