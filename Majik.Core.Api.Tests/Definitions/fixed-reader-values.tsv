@@ -1,7 +1,4 @@
 # Reader, kind, printed values, reason. New readers take the value as a parameter.
-attached-layer-transformation	color	green	template
-attached-layer-transformation	creature type	Elk	template
-attached-layer-transformation	number	3/3	template
 attacker-count-tokens-and-prevention	color	green	token
 attacker-count-tokens-and-prevention	creature type	Spider	token
 attacker-count-tokens-and-prevention	number	1/2	token

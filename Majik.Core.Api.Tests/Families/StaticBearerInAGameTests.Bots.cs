@@ -116,6 +116,31 @@ public sealed partial class StaticBearerInAGameTests
     }
 
     [Theory]
+    [InlineData("Almost Perfect", "CCCCGW", false)]
+    [InlineData("Almost Perfect", "CCCCGW", true)]
+    [InlineData("Illusory Wrappings", "CCU", false)]
+    [InlineData("Illusory Wrappings", "CCU", true)]
+    public async Task BothBotsPreferTheCreatureMostChangedByTheNewBaseSize(string name, string mana, bool client)
+    {
+        using var game = Table(4);
+        using var scope = game.Game.EnterScope();
+        var gift = name == "Almost Perfect";
+        var controller = gift ? game.Alice : game.Bob;
+        game.Place(controller, new Creature("Same size", "{1}", gift ? 9 : 0, gift ? 10 : 2));
+        var changed = game.Place(controller, new Creature("Different size", "{1}", gift ? 2 : 7, gift ? 2 : 7));
+        game.Place(gift ? game.Bob : game.Alice, new Creature("Other side", "{1}", 4, 4));
+        var aura = Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = AttachmentBot(game, client);
+        var cast = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.AttachedTo.Should().BeSameAs(changed);
+    }
+
+    [Theory]
     [InlineData("Evil Presence", false)]
     [InlineData("Evil Presence", true)]
     [InlineData("Spreading Seas", false)]

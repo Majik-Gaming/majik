@@ -149,6 +149,7 @@ internal static class DefinedEffects
     /// <summary>CR 613.1f — whether the effect is a "loses all abilities".</summary>
     public static bool RemovesAllAbilities(ContinuousEffect effect)
     {
+        if (effect is DefinedStaticEffect standing) return standing.TakesAllAbilities;
         if (effect is not IDefinedEffect data) return false;
         foreach (var part in data.Def.Parts)
             if (part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities }) return true;
@@ -161,7 +162,7 @@ internal static class DefinedEffects
         layer != Layer.Abilities && def.Parts.Any(static p => p is LayerPart.Abilities);
 
     /// <summary>The parts of <paramref name="layer"/>, or all of them. A type-layer
-    /// carrier can continue in layers 5, 6, and 7b (CR 613.6).</summary>
+    /// carrier can continue in layers 5, 6, and 7 (CR 613.6).</summary>
     public static void Apply(
         IDefinedEffect effect, ContinuousEffectsService effects, PermanentCharacteristics row, Layer? layer = null)
     {
@@ -174,6 +175,7 @@ internal static class DefinedEffects
                 LayerPart.Color => Layer.Color,
                 LayerPart.Abilities => Layer.Abilities,
                 LayerPart.PtSet => Layer.PT_SetBase,
+                LayerPart.PtModify => Layer.PT_Modify,
                 _ => own,
             };
             if (layer is { } now && now != partLayer) continue;
@@ -521,8 +523,10 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         _bearer = bearer ?? throw new ArgumentNullException(nameof(bearer));
         _namesSource = namesSource;
         _groupCount = GroupCount.For(def.Affects, layer);
+        TakesAllAbilities = def.Parts.Any(part => part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities });
         HasLaterColor = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.Color);
-        HasLaterBasePowerAndToughness = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.PtSet);
+        HasLaterBasePowerAndToughness = layer < Layer.PT_SetBase && def.Parts.Any(part => part is LayerPart.PtSet);
+        HasLaterPowerAndToughnessBonus = layer < Layer.PT_Modify && def.Parts.Any(part => part is LayerPart.PtModify);
         // A group adding just a creature type still depends on animations in the same layer (CR 613.8a).
         AddsCreatureSubtypes = layer == Layer.Type && def.Affects is ZoneSelector
             && def.Parts is [LayerPart.Type { Change: TypeChange.AddTypes([], var subtypes, []) }, ..]
@@ -568,11 +572,13 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     public override Layer Layer => _layer;
 
+    internal bool TakesAllAbilities { get; }
     internal bool HasLaterBasePowerAndToughness { get; }
+    internal bool HasLaterPowerAndToughnessBonus { get; }
     internal bool AddsCreatureSubtypes { get; }
     // CR 613.6, 613.8. An unfiltered attachment always selects its host. A type change cannot
     // change that relationship, so it needs no battlefield pass to carry its recipient into 7b.
-    internal bool NeedsOrderedTypes => AddsCreatureSubtypes || HasLaterBasePowerAndToughness && Def.Affects != Selector.AttachedTo;
+    internal bool NeedsOrderedTypes => AddsCreatureSubtypes || _layer == Layer.Type && HasLaterBasePowerAndToughness && Def.Affects != Selector.AttachedTo;
     internal bool HasLaterColor { get; }
 
     /// <summary>Null for an attached boost and for an effect on the rules,

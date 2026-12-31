@@ -1,0 +1,6 @@
+card	line	proved by	text
+Short Circuit	hash	34597ab9d77bdcc0	
+Short Circuit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Short Circuit	1	family:flash(this)	Flash
+Short Circuit	2	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Short Circuit	3	family:attached-layer-transformation(As long as enchanted permanent is a creature, it gets -3/-0 and loses flying.)	As long as enchanted permanent is a creature, it gets -3/-0 and loses flying.

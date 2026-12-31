@@ -1,0 +1,7 @@
+card	line	proved by	text
+Amphibian Downpour	hash	5a83b8a4112e803a	
+Amphibian Downpour	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Amphibian Downpour	1	family:flash(this)	Flash
+Amphibian Downpour	2	family:storm(1)	Storm
+Amphibian Downpour	3	family:enchant-creature(creature)	Enchant creature
+Amphibian Downpour	4	family:attached-layer-transformation(Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.)	Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.

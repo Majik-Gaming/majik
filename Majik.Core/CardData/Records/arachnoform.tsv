@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arachnoform	hash	45b04c94979c5885	
+Arachnoform	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Arachnoform	1	family:enchant-creature(creature)	Enchant creature
+Arachnoform	2	family:attached-layer-transformation(Enchanted creature gets +2/+2, has reach, and is every creature type.)	Enchanted creature gets +2/+2, has reach, and is every creature type.

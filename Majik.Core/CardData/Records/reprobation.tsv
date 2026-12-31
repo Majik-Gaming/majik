@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reprobation	hash	5cc995ae13132e45	
+Reprobation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Reprobation	1	family:enchant-creature(creature)	Enchant creature
+Reprobation	2	family:attached-layer-transformation(Enchanted creature loses all abilities and is a Coward creature with base power and toughness 0/1.)	Enchanted creature loses all abilities and is a Coward creature with base power and toughness 0/1.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+On Serra's Wings	hash	4f1612ef0316c5c5	
+On Serra's Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Enchantment — Aura
+On Serra's Wings	1	family:enchant-creature(creature)	Enchant creature
+On Serra's Wings	2	family:attached-layer-transformation(Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink.)	Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reduce in Stature	hash	62c6f9b5920213ce	
+Reduce in Stature	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Reduce in Stature	1	family:enchant-creature(creature)	Enchant creature
+Reduce in Stature	2	family:attached-layer-transformation(Enchanted creature has base power and toughness 0/2.)	Enchanted creature has base power and toughness 0/2.

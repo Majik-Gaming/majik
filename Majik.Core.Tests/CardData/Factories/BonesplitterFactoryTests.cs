@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "Equip {1}."
 ///
 /// Identical mechanical shape to <see cref="BoneSawFactory"/> /
-/// <see cref="ColossusHammerFactory"/> (flat +X/+0 equip), differing only
+/// <c>Colossus Hammer</c> (flat equip bonus), differing
 /// in the boost magnitude (+2/+0) and equip cost ({1}).
 /// </summary>
 [Trait("Color", "C")]

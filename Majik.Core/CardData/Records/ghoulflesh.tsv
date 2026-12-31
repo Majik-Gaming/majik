@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghoulflesh	hash	0267bd934ad04eba	
+Ghoulflesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Ghoulflesh	1	family:enchant-creature(creature)	Enchant creature
+Ghoulflesh	2	family:attached-layer-transformation(Enchanted creature gets -1/-1 and is a black Zombie in addition to its other colors and types.)	Enchanted creature gets -1/-1 and is a black Zombie in addition to its other colors and types.

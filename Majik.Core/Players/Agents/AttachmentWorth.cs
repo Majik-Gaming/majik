@@ -19,6 +19,8 @@ internal static class AttachmentWorth
     {
         if (!AttachmentMove.CanAttach(source, bearer)) return int.MinValue;
         if (source.AttachedTo == bearer) return 0;
+        if (StaticBearerPolicy.Of(source, you) is { Transforms: true } transform)
+            return (int)transform.Score(bearer);
         var harmful = HarmsBearer(source);
         var bonus = Bonus(you, source, harmful);
         return Gain(Host(you, bearer, harmful, bonus), CurrentHost(you, source, harmful, bonus), harmful);
@@ -29,6 +31,7 @@ internal static class AttachmentWorth
     {
         Permanent? best = null;
         var gain = int.MinValue;
+        var transform = StaticBearerPolicy.Of(source, you);
         var harmful = HarmsBearer(source);
         var bonus = Bonus(you, source, harmful);
         var current = source.AttachedTo;
@@ -36,7 +39,8 @@ internal static class AttachmentWorth
         foreach (var candidate in candidates)
         {
             if (candidate is not Permanent bearer || !AttachmentMove.CanAttach(source, bearer)) continue;
-            var score = bearer == current ? 0
+            var score = transform is { Transforms: true } ? (int)transform.Score(bearer)
+                : bearer == current ? 0
                 : Gain(Host(you, bearer, harmful, bonus), oldScore ??= CurrentHost(you, source, harmful, bonus), harmful);
             if (score <= gain) continue;
             (best, gain) = (bearer, score);

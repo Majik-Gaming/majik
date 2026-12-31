@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eaten by Piranhas	hash	199987c8d16aab8e	
+Eaten by Piranhas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Eaten by Piranhas	1	family:flash(this)	Flash
+Eaten by Piranhas	2	family:enchant-creature(creature)	Enchant creature
+Eaten by Piranhas	3	family:attached-layer-transformation(Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1.)	Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1.

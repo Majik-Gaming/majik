@@ -19,6 +19,11 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     private readonly (ContinuousEffectDef Effect, Selector InAttack)[] _arms = [.. effects.Select(effect =>
         (effect, (Selector)Selector.AttachedToMatching(InAttack(((AttachedToSelector)effect.Affects).Filter))))];
 
+    private readonly StaticTransformPolicy? _transform = effects.Any(StaticTransformPolicy.Scores)
+        ? new(source, you, effects) : null;
+
+    internal bool Transforms => _transform is not null;
+
     internal static StaticBearerPolicy? For(GameContext game, TargetRequest? request)
     {
         if (request is null || request.CopyRetarget is not null) return null;
@@ -34,7 +39,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             if (face.Abilities[i] is StaticAttachedBonuses
                 || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
                 || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } } bonus
-                    && Scored(bonus))
+                    && Scored(bonus)
+                || face.Abilities[i] is AbilityDef.Static transform && StaticTransformPolicy.Scores(transform.Effect))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
                     [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
         return null;
@@ -48,7 +54,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         _ => [],
     };
 
-    internal bool CanShrink => effects.Any(effect => effect.Parts.Any(part => part is LayerPart.PtModify
+    internal bool CanShrink => Transforms || effects.Any(effect => effect.Parts.Any(part => part is LayerPart.PtModify
         { Delta.Toughness: Quantity.Constant { Value: < 0 } }));
 
     /// <summary>Whether the score knows all the card does once it is attached. An ability it doesn't know can be the reason to play it.</summary>
@@ -65,15 +71,18 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         rule.Affects is AttachedToSelector && rule.Changes.All(StaticDeclarationPolicy.ScoresAttachmentChange);
 
     private static bool Scored(AbilityDef.Static bonus) => bonus.Effect.Affects is AttachedToSelector
-        && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
+        && (StaticTransformPolicy.Scores(bonus.Effect) || bonus.Effect.Parts.All(part => part is LayerPart.PtModify
             { Delta: { Power: Quantity.Constant, Toughness: Quantity.Constant } }
             || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
-                && grant.Added.All(ability => ability is AbilityDef.Keyword));
+                && grant.Added.All(ability => ability is AbilityDef.Keyword)));
 
     /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
     internal int ValueAt(Permanent bearer)
     {
         if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
+        if (_transform?.Compare(bearer, attached: false, out var detached) == true)
+            return detached.Dies ? -Death(bearer) : Weight(detached.Power, detached.Toughness, detached.Skills)
+                + RuleValue(bearer, detached.Power, detached.Toughness, alreadyAttached: true);
         var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
         // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
         return Dies(bearer, -toughness) ? -Death(bearer)
@@ -102,6 +111,9 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
 
     private int ValueOn(Permanent bearer, bool opposed)
     {
+        if (_transform?.Compare(bearer, attached: true, out var attached) == true)
+            return attached.Dies ? Death(bearer) : Weight(attached.Power, attached.Toughness, attached.Skills)
+                + RuleValue(bearer, attached.Power, attached.Toughness, alreadyAttached: false);
         // Outside combat it has to live with the bonus as it is now (CR 704.5f, 704.5g).
         if (Dies(bearer, BonusAt(bearer, attacking: false).Toughness)) return Death(bearer);
         var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
