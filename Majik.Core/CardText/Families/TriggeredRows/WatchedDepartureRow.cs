@@ -12,6 +12,12 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
 
     internal override bool LooksBack => true;
 
+    internal static TriggerDef WithSourceZone(TriggerDef trigger, ConditionDef? condition) =>
+        trigger is TriggerDef.ObjectLeaves { GraveyardOf: not null } departure
+        && condition is not ConditionDef.SourceInZone { Zone: ZoneType.Graveyard }
+            ? departure with { WatchFromBattlefield = true }
+            : trigger;
+
     // CR 704.5m: the Aura whose enchanted permanent left is in the graveyard as the ability resolves, so it is no permanent to
     // change (CR 400.7). An Equipment stays on the battlefield.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Once | TriggerOffer.NewToken

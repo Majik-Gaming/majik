@@ -141,7 +141,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ObjectFilter.Not f => f.A is ObjectFilter.IsAToken or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype,
         ObjectFilter.WithCounters c => c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken
-            or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.WithKeyword
+            or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject or ObjectFilter.WithKeyword
             or ObjectFilter.IsAttackingNow or ObjectFilter.IsModified or ObjectFilter.WithAttached
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared => true,
         _ => false,

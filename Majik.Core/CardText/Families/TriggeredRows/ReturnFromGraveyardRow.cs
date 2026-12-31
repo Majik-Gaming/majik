@@ -37,17 +37,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     {
         if (effect is not EffectDef.ReturnFromGraveyard returned) return true;
         if (returned.Who is Affected.ArrivedAfterDeparture)
-            return trigger is TriggerDef.ObjectLeaves { OneOrMore: false } departure
-                && (returned.To switch
-                {
-                    ReturnTo.Battlefield => departure.To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard
-                        or DepartureEvent.GraveyardOrExile or DepartureEvent.Exiled,
-                    ReturnTo.LibraryTop => departure.To == DepartureEvent.PutIntoGraveyard
-                        && departure.GraveyardOf == TriggerPlayer.You,
-                    ReturnTo.Hand => departure.Host is null
-                        && departure.To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard,
-                    _ => false,
-                });
+            return trigger is TriggerDef.ObjectLeaves departure && departure.CanReturnArrival(returned.To);
         if (returned.Who is Affected.GraveyardSource)
             return TriggerProduct.EventOf(trigger)?.ZoneFor(effect) == ZoneType.Graveyard;
 

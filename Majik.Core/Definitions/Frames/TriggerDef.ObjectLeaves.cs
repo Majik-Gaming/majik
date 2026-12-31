@@ -77,6 +77,15 @@ public abstract partial record TriggerDef
 
         internal bool NamesPlayer => GraveyardOf == TriggerPlayer.APlayer || Whose == TriggerPlayer.AnOpponent;
 
+        internal bool CanReturnArrival(ReturnTo destination) => !OneOrMore && destination switch
+        {
+            ReturnTo.Battlefield => To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard
+                or DepartureEvent.GraveyardOrExile or DepartureEvent.Exiled,
+            ReturnTo.LibraryTop => To == DepartureEvent.PutIntoGraveyard && GraveyardOf == TriggerPlayer.You,
+            ReturnTo.Hand => Host is null && To is DepartureEvent.Dies or DepartureEvent.PutIntoGraveyard,
+            _ => false,
+        };
+
         internal bool NamesControllerAs(string words) => !OneOrMore && !OrSelf && words switch
         {
             "that artifact's controller" => OnlyType(What, CardType.Artifact),

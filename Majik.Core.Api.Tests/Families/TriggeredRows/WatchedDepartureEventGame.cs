@@ -11,15 +11,18 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class WatchedDepartureEventGame : TriggerEventGame
 {
     private const string ReturnHead = "Whenever one or more noncreature permanents are returned to hand";
+    private const string OpponentDeath = "Whenever a creature an opponent controls dies";
     internal override string Id => "departure";
 
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control dies", "Whenever another creature you control leaves the battlefield",
-        "Whenever a creature an opponent controls dies",
+        OpponentDeath,
         ReturnHead,
     ];
 
     internal static bool WatchesReturnsToHand(string head) => head == ReturnHead;
+
+    internal override bool NamesPlayer(string head) => head == OpponentDeath;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         WatchesReturnsToHand(head) && (then is ReturnSpellInstructionGame or ReturnGroupInstructionGame
