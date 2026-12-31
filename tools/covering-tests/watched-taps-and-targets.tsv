@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Frames/TriggerDef.BecomesTapped.cs	Majik.Core.Api.Tests	class	Families.WatchedTapHostInAGameTests	-	CR 603.2e: a real tap and its original host
+Majik.Core/Players/Agents/StateChangeTargets.cs	Majik.Core.Api.Tests	class	Families.WatchedTapHostInAGameTests	-	Both bots choose the opposing land that produces more mana

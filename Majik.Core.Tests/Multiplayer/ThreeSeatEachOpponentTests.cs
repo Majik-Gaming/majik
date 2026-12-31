@@ -67,6 +67,28 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Hawkeye's Bow", 2, Each)]
+    public async Task HawkeyesBowUsesTheTappingCreatureAsTheDamageSource()
+    {
+        var bow = (Permanent)_game.Place(Alice, "Hawkeye's Bow");
+        var creature = (Permanent)_game.Place(Alice, "Grizzly Bears");
+        bow.AttachTo(creature);
+        var hits = _game.Record<DamageDealtEvent>();
+
+        using (_game.Game.EnterScope())
+        {
+            creature.ChangeController(Bob);
+            Assert.True(Fx.Tap(creature, Bob));
+        }
+        await _game.ResolveAsync();
+
+        Alice.LifeTotal.Should().Be(20);
+        BothOpponentsAreAt(19);
+        hits.Select(hit => hit.TargetPlayer).Should().BeEquivalentTo(new[] { Bob, Carol });
+        hits.Should().OnlyContain(hit => hit.SourceCard == creature && hit.Amount == 1);
+    }
+
+    [Fact]
     [ThreeSeatProof("Dismantling Wave", 1, Each)]
     public async Task DismantlingWaveChoosesOnePermanentFromEachOpponent()
     {

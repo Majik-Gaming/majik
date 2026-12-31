@@ -73,6 +73,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     public Task DeclaredAttackReadingsDistinguishTheirPrintedWords(LineReading reading) =>
         EveryReadingTriggersOnTheDeathsItsWordsName(reading);
 
+    public static TheoryData<LineReading> TapHostReadings()
+    {
+        var data = new TheoryData<LineReading>();
+        foreach (var reading in Readings())
+            if (WatchedTapPrintedGame.Knows(TriggeredLineProof.Line(reading))) data.Add(reading);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(TapHostReadings))]
+    public Task TapHostReadingsDistinguishTheirPrintedWords(LineReading reading) =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+
     [Fact]
     public Task CaughtInTheBrightsReadsItsVehicleAttack() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
@@ -323,6 +336,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
     {
+        var line = TriggeredLineProof.Line(reading);
+        if (WatchedTapPrintedGame.Knows(line))
+        {
+            await WatchedTapPrintedGame.PlayReading(game, line, TriggeredLineFamily.Frame(reading),
+                sourceLeaves: false, doubled: true);
+            return;
+        }
         if (IsReturningAura(reading))
         {
             await PlayReturningAuraFixture(game, TriggeredLineFamily.Frame(reading), replace: true);
@@ -407,6 +427,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return BlockChangePrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
+        if (WatchedTapPrintedGame.Knows(watchedLine))
+            return WatchedTapPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))
         {
             var head = watchedLine[..watchedLine.IndexOf(", ", StringComparison.Ordinal)];
@@ -944,6 +966,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await WatchedAttachmentPrintedGame.PlayCard(game, at, card, line);
                     continue;
                 }
+                if (WatchedTapPrintedGame.Knows(line))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await WatchedTapPrintedGame.PlayCard(game, at, card, line);
+                    continue;
+                }
                 if (WantedWatchedAttack(lines[i].Reading, line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
@@ -994,7 +1023,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    var host = (Permanent)game.Place(at.You, "Grizzly Bears");
+                    var hostClause = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText);
+                    var host = (Permanent)game.Place(at.You,
+                        hostClause is "Plains" or "Island" or "Swamp" or "Mountain" or "Forest" ? hostClause : "Grizzly Bears");
                     var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
                     await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, aura);
                     continue;
@@ -1166,6 +1197,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("tapped ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
                 line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),
+                line.Replace("its controller mills three cards", "its controller mills two cards", StringComparison.Ordinal),
+                line.Replace("a -0/-2 counter on it", "two -0/-2 counters on it", StringComparison.Ordinal),
                 Regex.Replace(line, @"discover (\d+)", m => $"discover {int.Parse(m.Groups[1].Value) - 1}"),
                 line.Replace("you may destroy ", "destroy ", StringComparison.Ordinal),
                 line.Replace("destroy all artifacts and enchantments", "destroy all artifacts", StringComparison.Ordinal),

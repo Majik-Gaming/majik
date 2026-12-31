@@ -98,6 +98,15 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Illusionary Armor"] = "the Aura's controller",
         ["Sleeping Potion"] = "the Aura's controller",
         ["Spectral Prison"] = "the Aura's controller",
+        // WatchedTapHostInAGameTests changes the land's controller after the tap (CR 608.2h).
+        ["Blight"] = "the land that became tapped",
+        ["Chronic Flooding"] = "the tapped land's controller mills cards",
+        ["Contaminated Ground"] = "the tapped land's controller loses life",
+        ["Insolence"] = "the tapped creature's controller takes damage",
+        ["Lust for War"] = "the tapped creature's controller takes damage",
+        ["Psychic Venom"] = "the tapped land's controller takes damage",
+        ["Spirit Shackle"] = "the creature that became tapped gets the counter",
+        ["Spreading Algae"] = "the land that became tapped",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
         ["Dawn's Reflection"] = "the enchanted land's controller",

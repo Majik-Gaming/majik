@@ -1780,10 +1780,7 @@ public sealed partial class ContinuousEffectsService
     private static void ApplyCounterPostlude(PermanentCharacteristics chars, Permanent permanent)
     {
         if (chars is not CreatureCharacteristics cc) return;
-        var plus = permanent.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
-        var minus = permanent.Counters.Count(Majik.Core.Counters.CounterType.MinusOneMinusOne);
-        var minusZeroMinusOne = permanent.Counters.Count(Majik.Core.Counters.CounterType.MinusZeroMinusOne);
-        var (power, toughness) = (plus - minus, plus - minus - minusZeroMinusOne);
+        var (power, toughness) = permanent.Counters.PowerToughnessShift();
         // CR 613.4c-d — counters apply in 7c, before a switch in 7d: on a row
         // that was switched, what a counter does to power lands on toughness.
         if (cc.Switched) (power, toughness) = (toughness, power);

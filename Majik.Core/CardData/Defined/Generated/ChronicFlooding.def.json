@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ChronicFlooding", "name": "Chronic Flooding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "attached": "enchanted land"
+        },
+        "effect": {"$type": "Mill", "who": "ObjectController", "count": 3}
+      }
+    ]
+  }]}
+}

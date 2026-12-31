@@ -28,7 +28,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         : effect is EffectDef.PutCountedCounters counted
             ? (counted.Who is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : Changes(counted.Who))
                 | counted.EventAmountNeeds
-        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.WatchedEntryOrAttack
+        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } put
+            ? put.Counter == CounterType.MinusZeroMinusTwo ? TriggerOffer.BattlefieldCreature : TriggerOffer.WatchedEntryOrAttack
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
@@ -37,6 +38,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject or Affected.TriggeringPermanent, Count: > 0 } put
             && put.Counter == CounterType.PlusOnePlusOne
+        || effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent { PrintedReference: null }, Count: > 0 } watched
+            && watched.Counter == CounterType.MinusZeroMinusTwo
         || IsMarkerPlacement(effect)
         || effect is EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage }
         || effect is EffectDef.PutCountedCounters
@@ -48,7 +51,9 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         IsMarkerPlacement(effect) ? TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedSubject)
             || condition is ConditionDef.EntrantComparedWithSource
-        : effect is not EffectDef.PutCountedCounters || condition is null;
+        : effect is EffectDef.PutCounters placement && placement.Counter == CounterType.MinusZeroMinusTwo
+            ? trigger is TriggerDef.BecomesTapped { Attached: "enchanted creature" }
+            : effect is not EffectDef.PutCountedCounters || condition is null;
 
     internal override bool MayBeOptional(EffectDef effect) => IsMarkerPlacement(effect);
 

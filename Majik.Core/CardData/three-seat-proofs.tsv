@@ -88,8 +88,8 @@ Bat'leth	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAP
 Beastie Beatdown	1	an opponent	ThreeSeatAnOpponentControlsTests.BeastieBeatdown_FightsACreatureOfEitherOpponent	Choose target creature you control and target creature an opponent controls.
 Beastie Beatdown	3	an opponent	ThreeSeatAnOpponentControlsTests.BeastieBeatdown_FightsACreatureOfEitherOpponent	The creature you control deals damage equal to its power to the creature an opponent controls.
 Beasts of Bogardan	2	an opponent	StaticControlThreeSeatTests.EitherOpponentCanChangeTheBonus	This creature gets +1/+1 as long as an opponent controls a nontoken white permanent.
-Betrayal	1	an opponent	ReleasedPermanentThreeSeatTests.AnOpponentOnlyAuraFallsOffWhenItsThirdSeatCreatureChangesSides	Enchant creature an opponent controls
 Bedeck // Bedazzle	2	target opponent	ThreeSeatTargetOpponentTests.BedazzleDestroysALandAndCanDamageTheThirdSeat	Destroy target nonbasic land. Bedazzle deals 2 damage to target opponent or planeswalker.
+Betrayal	1	an opponent	ReleasedPermanentThreeSeatTests.AnOpponentOnlyAuraFallsOffWhenItsThirdSeatCreatureChangesSides	Enchant creature an opponent controls
 Beza, the Bounding Spring	1	an opponent	ThreeSeatAnOpponentTests.Beza_TheThirdSeatAloneHasMoreLands	When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.
 Bhaal's Invoker	1	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	Scorching Ray — {8}: This creature deals 4 damage to each opponent.
 Bigfin Bouncer	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
@@ -501,6 +501,7 @@ Harsh Scrutiny	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_Take
 Haunted Library	1	an opponent	ThreeSeatMayPayTests.HauntedLibrary_SeesEitherOpponentsCreatureDie	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
 Haunter of Nightveil	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Havoc	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, they lose 2 life.
+Hawkeye's Bow	2	each opponent	ThreeSeatEachOpponentTests.HawkeyesBowUsesTheTappingCreatureAsTheDamageSource	Whenever equipped creature becomes tapped, it deals 1 damage to each opponent.
 Hazel's Nocturne	1	each opponent	ThreeSeatJoinedTargetGames.ReturningOneCardStillDrainsBothOpponentsAndGainsLifeOnce	Return up to two target creature cards from your graveyard to your hand. Each opponent loses 2 life and you gain 2 life.
 Hazoret the Fervent	3	each opponent	ThreeSeatEachOpponentTests.Hazoret_DiscardACard_DealsTwoToEachOpponent	{2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
 Hazy Homunculus	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't be blocked as long as defending player controls an untapped land.

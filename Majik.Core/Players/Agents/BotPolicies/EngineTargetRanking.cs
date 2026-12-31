@@ -63,8 +63,9 @@ internal static class EngineTargetRanking
         // prefer caster-side targets.
         // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate, whoever gathered the pool.
         var attachment = StaticBearerPolicy.For(ctx, request);
+        var watchedLand = StateChangeTargets.IsLandAura(ctx, request);
         if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null
-            || request.PreviewedDamage is not null || TargetEffect.IsCombatWardCast(ctx, request)))
+            || watchedLand || request.PreviewedDamage is not null || TargetEffect.IsCombatWardCast(ctx, request)))
         {
             // Vanilla-shell graceful degrade: notice any unimplemented card
             // in the candidate pool so the operator hears about it. We still
@@ -86,6 +87,8 @@ internal static class EngineTargetRanking
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
+            if (watchedLand)
+                ordered = ordered.OrderByDescending(c => StateChangeTargets.LandAuraScore(c, ctx.Self));
             if (untaps)
                 ordered = ordered.OrderByDescending(c => c is Permanent { IsTapped: true } own && ReferenceEquals(own.Controller, ctx.Self));
             // CR 701.26a: a tap does nothing to a tapped permanent.
