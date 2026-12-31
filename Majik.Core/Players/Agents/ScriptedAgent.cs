@@ -56,8 +56,8 @@ public sealed class ScriptedAgent : IPlayerAgent
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<Func<TargetRequest, IReadOnlyList<object>>> _targets = new();
     private readonly Queue<int> _xValues = new();
-    private readonly Queue<Func<IReadOnlyList<string>, int>> _modes = new();
-    private readonly Queue<Func<IReadOnlyList<string>, IReadOnlyList<int>>> _modeSets = new();
+    private readonly Queue<int> _modes = new();
+    private readonly Queue<IReadOnlyList<int>> _modeSets = new();
     private readonly Queue<Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>> _triggerOrders = new();
     private readonly Queue<Func<Majik.Core.Payments.PaymentRequest, Majik.Core.Payments.PaymentAnswer>> _manaPayments = new();
     private readonly Queue<Func<IReadOnlyList<Permanent>, CombatPlan>> _attackPlans = new();
@@ -121,18 +121,12 @@ public sealed class ScriptedAgent : IPlayerAgent
         _fromBattlefieldChoices.Clear();
         _fromHandChoices.Clear();
     }
-    public void QueueMode(int m) => QueueMode(_ => m);
-    public void QueueMode(Func<IReadOnlyList<string>, int> choose) => _modes.Enqueue(choose);
+    public void QueueMode(int m) => _modes.Enqueue(m);
     /// <summary>Pre-queue the chosen mode SET for a "choose one or more"
     /// modal spell (CR 700.2d). Consumed FIFO by
     /// <see cref="ChooseModesAsync"/>. The order is preserved (the first
     /// entry is the free mode; the rest pay escalate per CR 702.121).</summary>
-    public void QueueModes(params int[] modes)
-    {
-        var answers = modes.ToList();
-        QueueModes(_ => answers);
-    }
-    public void QueueModes(Func<IReadOnlyList<string>, IReadOnlyList<int>> choose) => _modeSets.Enqueue(choose);
+    public void QueueModes(params int[] modes) => _modeSets.Enqueue(modes.ToList());
     public void QueueTriggerOrder(IReadOnlyList<ITriggeredAbility> order) => _triggerOrders.Enqueue(_ => order);
     /// <summary>The order is made from the abilities waiting when it is asked for.</summary>
     public void QueueTriggerOrder(Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>> order) =>
@@ -340,7 +334,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         CancellationToken ct = default)
         => Task.FromResult(_modes.Count == 0
             && (OtherMode ?? (ReferenceEquals(modes, LibrarySearch.ZoneChoices) ? (int?)0 : null)) is { } answer
-                ? answer : Pop(_modes, "mode")(modes));
+                ? answer : Pop(_modes, "mode"));
 
     public Task<IReadOnlyList<int>> ChooseModesAsync(
         GameContext ctx,
@@ -349,7 +343,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => Task.FromResult(Pop(_modeSets, "modes")(modes));
+        => Task.FromResult(Pop(_modeSets, "modes"));
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
         => Task.FromResult(PopOr(_triggerOrders, "trigger order", () => waiting => waiting)(mine));

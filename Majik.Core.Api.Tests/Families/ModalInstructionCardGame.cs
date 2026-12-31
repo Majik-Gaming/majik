@@ -46,17 +46,10 @@ internal static class ModalInstructionCardGame
                     var source = (Permanent)game.Place(you, name, occurrence.StartsIn(half));
                     var words = SliceInfo.Lower(mode.Text.TrimEnd('.'));
                     observer.ArrangeFor(occurrence, game, you, source, head, words);
-                    var offeredMode = true;
-                    int Choose(IReadOnlyList<string> options)
-                    {
-                        var answer = Array.IndexOf(options.ToArray(), mode.Text);
-                        offeredMode &= answer >= 0;
-                        return Math.Max(0, answer);
-                    }
                     var agent = game.Script(you);
                     for (var i = 0; i < 16; i++)
-                        if (modal.Min == 0) agent.QueueModes(options => [Choose(options)]);
-                        else agent.QueueMode(Choose);
+                        if (modal.Min == 0) agent.QueueModes(index);
+                        else agent.QueueMode(index);
                     var checks = 0;
                     await occurrence.CauseHalf(half, game, you, source, head, () =>
                     {
@@ -68,7 +61,6 @@ internal static class ModalInstructionCardGame
                             checks++;
                         };
                     });
-                    Assert.True(offeredMode, $"The trigger did not offer {mode.Text}");
                     Assert.Equal(1, checks);
                     await observer.Finish(game, you);
                 }

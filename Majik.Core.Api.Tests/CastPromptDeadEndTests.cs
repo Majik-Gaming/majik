@@ -321,7 +321,7 @@ public class CastPromptDeadEndTests
     }
 
     [Fact]
-    public async Task AModalTrigger_OffersOnlyLegalChoices_AndAcceptsTheirDisplayedIndexes()
+    public async Task AModalTrigger_ShipsEachModesAvailability_LikeAModalSpell()
     {
         // CR 700.2 / 603.3c — Knight of Autumn's ETB: "destroy target artifact
         // or enchantment" can't be chosen with none on the battlefield; the
@@ -335,11 +335,13 @@ public class CastPromptDeadEndTests
         {
             if (p.ModeOptions == null) return null;
             modes ??= p;
-            return new ChooseModeCommand(1);
+            return new ChooseModeCommand(2);
         });
 
         modes.Should().NotBeNull("the ETB trigger asks for its mode");
-        modes!.ModeOptions!.Select(m => m.IsChoosable).Should().Equal(true, true);
-        facade.Alice.LifeTotal.Should().Be(24, "the second offered mode is the third printed mode");
+        modes!.ModeOptions!.Select(m => m.Index).Should().Equal(0, 1, 2);
+        modes.ModeOptions!.Select(m => m.IsChoosable).Should().Equal(true, false, true);
+        modes.ModeOptions![1].UnavailableReason.Should().Contain("artifact or enchantment");
+        facade.Alice.LifeTotal.Should().Be(24);
     }
 }

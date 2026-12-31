@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -27,6 +28,28 @@ public sealed class TargetlessTriggerModesTests
     private static Permanent Bearer(TestGame game) => game.Place(game.Alice,
         (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), ChooseOne())).Build(), game.Alice));
+
+    [Fact]
+    public async Task TwoRequiredAndTwoLegalModesAnnounceWithoutAQuestion()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]));
+        var both = new EffectDef.Modal(2, 2, ChooseOne().Modes);
+        var source = game.Place(game.Alice,
+            (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), both)).Build(), game.Alice));
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+
+        game.Leave(source, ZoneType.Graveyard);
+        await Announce(game);
+
+        var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+        var trigger = Assert.IsType<TriggeredAbility>(entry.Object);
+        trigger.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(0, 1);
+        log.Entries.Select(record => record.Decision).OfType<ChooseOption>().Should().BeEmpty();
+        await game.ResolveAsync();
+        Outcome(game.Alice).Should().Be((23, 1));
+    }
 
     [Theory]
     [InlineData(false)]

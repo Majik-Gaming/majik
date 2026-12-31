@@ -1748,29 +1748,22 @@ public class TriggerManager
         GameContext ctx, bool canRetry, CancellationToken ct)
     {
         var offered = Enumerable.Range(0, req.Modes.Count).Where(i => unavailable[i] is null).ToArray();
-        // Existing once-per-turn prompts retain the printed indexes and their recorded history on replay (CR 700.2).
-        var hasHistory = trigger.Definition?.EachModeOncePerTurn == true;
-        if (!hasHistory && req.MinModes == 1 && offered.Length == 1) return offered;
+        if (offered.Length == req.MinModes) return offered;
         try
         {
-            Majik.Core.Decisions.DecisionContext context = hasHistory
-                ? new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Modes) { View = ctx }
-                : new TriggerModePolicy.Offer(trigger, offered) { View = ctx.AsSeenBy(chooser) };
-            var picked = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
+            return await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
                 new Majik.Core.Decisions.ChooseOption(
                     chooser,
-                    context,
-                    hasHistory ? req.Modes : offered.Select(i => req.Modes[i]).ToArray(),
+                    new TriggerModePolicy.Offer(trigger) { View = ctx.AsSeenBy(chooser) },
+                    req.Modes,
                     req.MinModes,
-                    hasHistory ? req.MaxModes : Math.Min(req.MaxModes, offered.Length))
+                    req.MaxModes)
                 {
-                    Unavailable = hasHistory ? unavailable : null,
-                    Intents = hasHistory ? req.ModeIntents : req.ModeIntents is { Count: > 0 } intents
-                        ? offered.Select(i => intents[i]).ToArray() : null,
+                    Unavailable = unavailable,
+                    Intents = req.ModeIntents,
                     RetryAt = canRetry ? DepartureBoundary.Trigger : default,
                 },
                 ct).ConfigureAwait(false);
-            return hasHistory ? picked : picked.Select(i => offered[i]).ToArray();
         }
         catch (Exception ex) when (ex is not (DecisionInterrupted or OperationCanceledException))
         {

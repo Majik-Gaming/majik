@@ -142,18 +142,30 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             ability.SetTriggeringPlayer(game.Bob);
             // CR 700.2e: a mode whose required target is absent cannot be announced.
             var unavailable = capturedTarget.ModeIndex!.Value;
-            agent.QueueMode(unavailable);
+            if (modes.Length - 1 > ability.ModeRequest.MinModes) agent.QueueMode(unavailable);
             var declined = await Announce();
             declined.Trigger.ModeOfEntry(declined.Entry.EntryId)!.Value.Choice.Should().NotContain(unavailable, because);
             stack.Remove(declined.Entry).Should().BeTrue(because);
             artifact = game.Place(game.Bob, "Darksteel Relic");
         }
 
+        List<Card> fixtures = ability.TargetRequests.Count == 0 || capturedTarget is not null ? [] :
+        [
+            game.Place(game.Alice, "Grizzly Bears"),
+            game.Place(game.Alice, "Young Wolf"),
+            game.Place(game.Bob, "Hill Giant"),
+            game.Place(game.Alice, "Darksteel Relic"),
+            game.Place(game.Bob, "Sol Ring"),
+            game.Place(game.Bob, "Glorious Anthem"),
+            game.Place(game.Alice, "Sol Ring", ZoneType.Graveyard),
+            game.Place(game.Alice, "Glorious Anthem", ZoneType.Graveyard),
+        ];
         var context = game.Context(game.Alice);
         var chooser = new TargetChooser(game.Alice, ability.Source) { ThatPlayer = ability.TriggeringPlayer };
         foreach (var mode in modes)
         {
-            agent.QueueMode(mode);
+            if (ability.ModeRequest.MinModes == 0) agent.QueueModes(mode);
+            else agent.QueueMode(mode);
             var expectedSlots = new List<IReadOnlyList<object>>();
             if (ability.TargetRequests.Count > 0)
                 foreach (var slotMode in modes)
@@ -192,6 +204,8 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             stack.Remove(entry).Should().BeTrue(because);
         }
         if (artifact is not null) game.Leave(artifact, ZoneType.Graveyard);
+        foreach (var fixture in fixtures)
+            game.Services.Zones.MoveCard(fixture, fixture.Zone, ZoneType.Exile, fixture.Owner);
 
         async Task<(StackEntry Entry, TriggeredAbility Trigger)> Announce()
         {

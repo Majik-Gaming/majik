@@ -283,10 +283,8 @@ public sealed class TargetAnnouncementDepartureTests
         await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
-        var modes = table.Prompts.Where(p => p.ModeOptions is not null).ToList();
-        modes.Should().HaveCount(2);
-        modes[0].ModeOptions![0].IsChoosable.Should().BeTrue();
-        modes[1].ModeOptions![0].IsChoosable.Should().BeFalse();
+        var offer = table.Prompts.Single(p => p.ModeOptions is not null);
+        offer.ModeOptions![0].IsChoosable.Should().BeTrue();
         chosen.Should().Equal(1);
         facade.Log.Actions.Should().NotContain(e => e.Command is ChooseTargetsCommand);
     }

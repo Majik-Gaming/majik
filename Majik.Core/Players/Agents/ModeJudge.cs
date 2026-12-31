@@ -175,9 +175,9 @@ public static class ModeJudge
         if (trigger is not { Source: ICard card, Definition.Effect: EffectDef.Modal modal }) return null;
         var chooser = TargetChooser.ForTrigger(trigger);
         var scores = new List<Score>(offered.Count);
-        for (var option = 0; option < offered.Count; option++)
-            scores.Add(AbilityValue(view, card, modal.Modes[offered[option]], chooser, option));
-        return SelectScores(scores, chooser.Controller, min, max)?.Modes;
+        foreach (var index in offered)
+            scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index));
+        return SelectScores(scores, chooser.Controller, min, max, keepLastCard: true)?.Modes;
     }
 
     internal static double EntryModeWorth(GameContext view, ICard card, EffectDef.Modal modal)
@@ -188,7 +188,7 @@ public static class ModeJudge
             if (ModeCanBeAnnounced(view, modal.Modes[index], chooser))
                 scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index));
         // CR 603.3d: a trigger that has too few legal modes never enters the stack.
-        return SelectScores(scores, view.Self, modal.Min, modal.Max)?.Worth ?? 0;
+        return SelectScores(scores, view.Self, modal.Min, modal.Max, keepLastCard: true)?.Worth ?? 0;
     }
 
     internal static bool MaySurviveEntryMode(GameContext view, ICard card, EffectDef.Modal modal) =>
@@ -221,10 +221,11 @@ public static class ModeJudge
             && pools.Count <= 1)
             worth = pools.Count == 0 ? SequenceWorth.Of(joined, view, card, null)
                 : pools[0].Select(target => SequenceWorth.Of(joined, view, card, target)).DefaultIfEmpty(0).Max();
-        return new(option, worth + draws + life * 0.05, draws, Math.Min(0, life));
+        return new(option, worth + life * 0.05, draws, Math.Min(0, life));
     }
 
-    private static (IReadOnlyList<int> Modes, double Worth)? SelectScores(List<Score> remaining, Player self, int min, int max)
+    private static (IReadOnlyList<int> Modes, double Worth)? SelectScores(
+        List<Score> remaining, Player self, int min, int max, bool keepLastCard = false)
     {
         if (remaining.Count < min) return null;
         var chosen = new List<int>(max);
@@ -237,7 +238,7 @@ public static class ModeJudge
             for (var i = 0; i < remaining.Count; i++)
             {
                 var candidate = remaining[i];
-                var increment = Increment(candidate, removed, self, draws, life);
+                var increment = Increment(candidate, removed, self, draws, life, keepLastCard);
                 if (increment <= bestWorth) continue;
                 (bestIndex, bestWorth) = (i, increment);
             }
@@ -254,10 +255,14 @@ public static class ModeJudge
         return (chosen, worth);
     }
 
-    private static double Increment(Score score, HashSet<Permanent> removed, Player self, int draws, int life)
+    private static double Increment(Score score, HashSet<Permanent> removed, Player self, int draws, int life, bool keepLastCard)
     {
-        if (score.Worth <= Never || score.Draws + draws > self.Zones.Library.Count
+        var library = self.Zones.Library.Count;
+        var taken = score.Draws + draws;
+        if (score.Worth <= Never || taken > library
             || self.LifeTotal + life + score.Life <= 0) return Never;
+        // CR 704.5b: drawing the last card survives this resolution, but leaves the next draw empty.
+        if (keepLastCard && score.Draws > 0 && taken == library) return Never + 1;
         var worth = score.Worth;
         // A permanent that two chosen group removals would take leaves during the first one in printed order (CR 608.2c).
         if (score.Removed is { } swept)
