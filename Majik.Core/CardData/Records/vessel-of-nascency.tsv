@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vessel of Nascency	hash	8167fb538326b6ea	
+Vessel of Nascency	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Vessel of Nascency	1	family:simple-activation(look-and-take;{1}{G}%2C Sacrifice this enchantment: Reveal the top four cards of your library. You may put an artifact%2C creature%2C enchantment%2C land%2C or planeswalker card from among them into your hand. Put the rest into your graveyard.)	{1}{G}, Sacrifice this enchantment: Reveal the top four cards of your library. You may put an artifact, creature, enchantment, land, or planeswalker card from among them into your hand. Put the rest into your graveyard.

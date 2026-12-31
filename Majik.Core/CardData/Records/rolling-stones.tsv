@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rolling Stones	hash	da2d0d5b95c54775	
+Rolling Stones	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Rolling Stones	1	family:static-combat-restriction(declaration Wall creatures can attack as though they didn't have defender.)	Wall creatures can attack as though they didn't have defender.

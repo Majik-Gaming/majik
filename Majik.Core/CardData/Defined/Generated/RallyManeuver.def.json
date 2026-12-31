@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "RallyManeuver", "name": "Rally Maneuver",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "First strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}},
+        {
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 1},
+              "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 1},
+              "keywords": [{"name": "Lifelink"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          ]},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

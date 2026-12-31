@@ -364,6 +364,8 @@ public static class CombatDeclarationRules
         return $"{BlockRefusal.Seen(attacker)} can't attack {Name(defender)}: {source} forbids this attack{requirement} (CR 508.1c, 802.3a).";
     }
 
+    private const string ItsOwnWords = "the condition it prints is met";
+
     // The condition as a sentence about "you", or about the defending player (CR 508.5) under a ReadAs.
     private static string AttackCondition(ObjectFilter filter, bool defending)
     {
@@ -373,7 +375,8 @@ public static class CombatDeclarationRules
         {
             ObjectFilter.ReadAs { Who: var seat, Condition: var theirs } when seat == PlayerRef.DefendingPlayer =>
                 AttackCondition(theirs, defending: true),
-            ObjectFilter.Not not => $"it is not true that {AttackCondition(not.A, defending)}",
+            ObjectFilter.Not not => AttackCondition(not.A, defending) is var inner && inner == ItsOwnWords ? inner
+                : $"it is not true that {inner}",
             ObjectFilter.And and => $"{AttackCondition(and.A, defending)} and {AttackCondition(and.B, defending)}",
             ObjectFilter.Or or => $"{AttackCondition(or.A, defending)} or {AttackCondition(or.B, defending)}",
             ObjectFilter.YouControlOne one => $"{who} control{verb} {APermanent(one.Matching)}",
@@ -389,7 +392,12 @@ public static class CombatDeclarationRules
             ObjectFilter.YouHavePoison => $"{who} {(defending ? "is" : "are")} poisoned",
             ObjectFilter.YouHoldTheCrown => $"{who} {(defending ? "is" : "are")} the monarch",
             ObjectFilter.YouAreAtMaxSpeed => $"{who} {(defending ? "has" : "have")} max speed",
-            _ => $"the creature {BlockRefusal.Clause(filter)}",
+            ObjectFilter.DeclarationBattlefieldCount count =>
+                $"there are {count.Minimum} or more permanents on the battlefield that each {BlockRefusal.Clause(count.Matching)}",
+            ObjectFilter.ControlsMoreThanCombatOpponent more =>
+                $"you control more {more.Type.ToString().ToLowerInvariant()}s than the defending player",
+            _ when BlockRefusal.Clause(filter) is var clause && clause != BlockRefusal.Unworded => $"the creature {clause}",
+            _ => ItsOwnWords,
         };
     }
 

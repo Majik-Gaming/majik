@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AncientStirrings", "name": "Ancient Stirrings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Color", "value": "Colorless"},
+      "anyOrder": true, "then": true
+    }}
+  }]}
+}

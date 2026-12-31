@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WydwenTheBitingGale", "name": "Wydwen, the Biting Gale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Faerie", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}{B}"}, {"$type": "Life", "amount": 1}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "Wydwen"}
+      }
+    ]
+  }]}
+}

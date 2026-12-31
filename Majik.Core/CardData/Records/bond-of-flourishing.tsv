@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bond of Flourishing	hash	c9b9bce92a02a13f	
+Bond of Flourishing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Bond of Flourishing	1	family:ordered-steps-spell(look at the top three cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in any order. You gain 3 life)	Look at the top three cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in any order. You gain 3 life.

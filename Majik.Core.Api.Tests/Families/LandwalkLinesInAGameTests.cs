@@ -88,6 +88,11 @@ public sealed class LandwalkProof : WholeLineProof<LandwalkFamily>
         }
 
         // A matching land on the other side of the table can never stop this defender's blocker.
+        // Its own attack condition needs five Islands. Supply them at the attacking seat to
+        // leave the landwalk witness the only Island on the defending side.
+        if (EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!
+            .Contains("can't attack unless there are five or more Islands on the battlefield", StringComparison.Ordinal))
+            for (var i = 0; i < 5; i++) game.Place(table.You, "Island");
         var land = (Permanent)game.Place(matching ? defender : table.You, LandFor(marker));
         land.Tap();
         if (removeLand) ScenarioKit.Leave(game, land);

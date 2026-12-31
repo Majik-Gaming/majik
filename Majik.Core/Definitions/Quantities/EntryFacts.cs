@@ -13,7 +13,7 @@ public abstract partial record QuantityDef
     internal enum TurnFact
     {
         CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
-        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost,
+        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost, CreatureSpellsCast, HistoricSpellsCast,
     }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
@@ -40,6 +40,8 @@ public abstract partial record QuantityDef
                 TurnFact.CardsDiscarded => turn.DiscardsByPlayer(you),
                 TurnFact.InstantOrSorcerySpellsCast => turn.InstantOrSorcerySpellsCastByPlayer(you),
                 TurnFact.NoncreatureSpellsCast => turn.NoncreatureSpellsCastByPlayer(you),
+                TurnFact.CreatureSpellsCast => turn.SpellsCastByPlayer(you) - turn.NoncreatureSpellsCastByPlayer(you),
+                TurnFact.HistoricSpellsCast => turn.HistoricSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
                 TurnFact.YourLifeLost => you.LifeLostThisTurn,

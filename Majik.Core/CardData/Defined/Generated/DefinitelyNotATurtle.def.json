@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DefinitelyNotATurtle", "name": "Definitely Not a Turtle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature"], "subtypes": ["Mutant", "Ninja", "Turtle"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 6,
+        "what": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Land"},
+          "right": {"$type": "Both",
+            "left": {"$type": "Supertype", "value": "Legendary"},
+            "right": {"$type": "Subtype", "value": "Turtle"}
+          },
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

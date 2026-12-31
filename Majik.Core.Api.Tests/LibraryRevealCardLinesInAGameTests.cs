@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests;
 /// player chooses, what enters together, and what an emblem, a chapter or a second trigger does.
 /// </summary>
 [Trait("NotAGuard", "plays named cards")]
+[OwnCardRows("checks bottom order and the other printed lines beside the reveal")]
 public sealed class LibraryRevealCardLinesInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";

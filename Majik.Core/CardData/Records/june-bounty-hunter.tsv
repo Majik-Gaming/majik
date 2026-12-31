@@ -1,0 +1,5 @@
+card	line	proved by	text
+June, Bounty Hunter	hash	0e4101e52d6dbfa5	
+June, Bounty Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Mercenary 2/2
+June, Bounty Hunter	1	family:conditional-combat-restriction(unblockable-while;you've drawn two or more cards this turn)	June can't be blocked as long as you've drawn two or more cards this turn.
+June, Bounty Hunter	2	family:simple-activation(predefined-tokens;{1}%2C Sacrifice another creature: Create a Clue token. Activate only during your turn.)	{1}, Sacrifice another creature: Create a Clue token. Activate only during your turn.

@@ -34,7 +34,7 @@ public static class EntryReturnPolicy
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
         return CastJudge.OwnEntryCountersAreWorthCasting(ctx, card, free)
-            && WorthEntry(card, self, ctx.AllPlayers) && CastJudge.RecurringDrawHasAim(ctx, card, free);
+            && WorthEntry(card, self, ctx.AllPlayers, ctx) && CastJudge.RecurringDrawHasAim(ctx, card, free);
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
@@ -97,13 +97,14 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
-    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
+    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players, GameContext? casting = null)
     {
         if (EntrySizePolicy.DiesAsItEnters(card, self)) return false;
         foreach (var ability in card.Abilities)
         {
             if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability) is { } sweep && Asks(sweep, card, self)
-                && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)) return false;
+                && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)
+                && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,

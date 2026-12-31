@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DirectorNickFury", "name": "Director Nick Fury",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Hero"}
+      },
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "LookAndTakeToHand", "count": 4,
+          "what": {"$type": "Subtype", "value": "Hero"},
+          "thatCard": true
+        }
+      }
+    ]
+  }]}
+}

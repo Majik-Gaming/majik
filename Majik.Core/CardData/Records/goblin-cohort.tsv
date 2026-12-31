@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Cohort	hash	cf1385f175bc09de	
+Goblin Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 2/2
+Goblin Cohort	1	family:conditional-combat-restriction(attack-unless;you've cast a creature spell this turn)	This creature can't attack unless you've cast a creature spell this turn.

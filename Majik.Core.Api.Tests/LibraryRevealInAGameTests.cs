@@ -106,7 +106,8 @@ public sealed class LibraryRevealInAGameTests
     };
 
     internal static bool Proves(string card) => Rows.ContainsKey(card)
-        || Families.QualifiedSearchInAGameTests.ProvesLibraryReveal(card);
+        || Families.QualifiedSearchInAGameTests.ProvesLibraryReveal(card)
+        || Families.TopTakeObserver.ProvesLibraryReveal(card);
 
     private static string[] TenForests => Enumerable.Repeat("Forest", 10).ToArray();
 

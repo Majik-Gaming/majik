@@ -1,0 +1,6 @@
+card	line	proved by	text
+Detective of the Month	hash	663d3a1b01790dc9	
+Detective of the Month	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Detective 2/3
+Detective of the Month	1	family:permanent-ascend(this)	Ascend
+Detective of the Month	2	family:static-combat-restriction(declaration As long as you have the city's blessing%2C Detectives you control can't be blocked.)	As long as you have the city's blessing, Detectives you control can't be blocked.
+Detective of the Month	3	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 2/2 white and blue Detective creature token.)	Whenever you draw your second card each turn, create a 2/2 white and blue Detective creature token.

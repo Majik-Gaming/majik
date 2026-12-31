@@ -1,84 +1,65 @@
 using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText;
 
-/// <summary>The effect "look at the top N cards of your library. You may reveal a &lt;kind&gt; card from among them and
-/// put it into your hand. Put the rest on the bottom of your library in a random order" (CR 401.4, 701.20), apart from
-/// the ability it stands in, so that any frame can read it. The sentence carries no final period. A kind is a card type,
-/// a subtype, or two of those joined by "or"; "Dragon card" is the subtype alone (CR 205.3).</summary>
+/// <summary>The fixed top-of-library instruction shared by spells, triggers and activations (CR 401.4, 701.20).</summary>
 internal static class LookAndTakePhrase
 {
-    private const string Start = "Look at the top ";
-    private const string Middle = " cards of your library. You may reveal ";
-    private const string End = " card from among them and put it into your hand. "
-        + "Put the rest on the bottom of your library in a random order";
+    private const string Look = "Look at the top ";
+    private const string Reveal = "Reveal the top ";
+    private const string Library = " of your library. You may ";
+    private const string From = " card from among them";
+    private const string Bottom = "put the rest on the bottom of your library in ";
+    private const string Graveyard = "put the rest into your graveyard";
+    private const string AnyOrder = "any order";
+    private const string RandomOrder = "a random order";
 
-    private const string RevealStart = "Reveal the top ";
-    private const string RevealMiddle = " cards of your library. You may put ";
-    private const string RevealEnd = " card from among them into your hand. Put the rest into your graveyard";
-
-    private static readonly string[] Numbers = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-
-    /// <summary>The effect of <paramref name="text"/>, or null when it is not wholly this instruction.</summary>
     internal static EffectDef.LookAndTakeToHand? Read(string text)
     {
-        if (text.StartsWith(RevealStart, StringComparison.Ordinal)) return ReadRevealed(text);
-        if (!text.StartsWith(Start, StringComparison.Ordinal) || !text.EndsWith(End, StringComparison.Ordinal)) return null;
-        var middle = text.IndexOf(Middle, Start.Length, StringComparison.Ordinal);
-        if (middle < 0 || middle + Middle.Length >= text.Length - End.Length) return null;
-        var number = Array.IndexOf(Numbers, text[Start.Length..middle]);
-        var kind = text[(middle + Middle.Length)..^End.Length];
-        var space = kind.IndexOf(' ');
-        if (number < 0 || space < 0 || Effect(number + 2, kind[(space + 1)..]) is not { } effect) return null;
+        var reveals = text.StartsWith(Reveal, StringComparison.Ordinal);
+        if (!reveals && !text.StartsWith(Look, StringComparison.Ordinal)) return null;
+        var start = reveals ? Reveal.Length : Look.Length;
+        var end = text.IndexOf(Library, start, StringComparison.Ordinal);
+        if (end < 0 || CardCount.Read(text.AsSpan(start, end - start), extended: true) is not int count || count is < 2 or > 10) return null;
+
+        var take = reveals ? "put " : "reveal ";
+        var instruction = text.AsSpan(end + Library.Length);
+        if (!instruction.StartsWith(take, StringComparison.Ordinal)) return null;
+        var kindEnd = instruction.IndexOf(From, StringComparison.Ordinal);
+        if (kindEnd <= take.Length || CardKindPhrase.Read(instruction[take.Length..kindEnd].ToString()) is not { } kind
+            || !CardKindPhrase.CanWrite(kind)) return null;
+
+        var tail = instruction[(kindEnd + From.Length)..];
+        var thatCard = !reveals && tail.StartsWith(" and put that card", StringComparison.Ordinal);
+        var hand = reveals ? " into your hand. " : $" and put {(thatCard ? "that card" : "it")} into your hand. ";
+        if (!tail.StartsWith(hand, StringComparison.Ordinal)) return null;
+        tail = tail[hand.Length..];
+        var then = tail.StartsWith("Then ", StringComparison.Ordinal);
+        if (then) tail = tail["Then ".Length..];
+        var anyOrder = !reveals && tail.EndsWith(AnyOrder, StringComparison.Ordinal);
+        var effect = new EffectDef.LookAndTakeToHand(count, kind)
+            { Reveals = reveals, AnyOrder = anyOrder, Then = then, ThatCard = thatCard };
         return Print(effect) == text ? effect : null;
     }
 
-    // "Reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest
-    // into your graveyard": every card is shown and what is not taken is put into the graveyard.
-    private static EffectDef.LookAndTakeToHand? ReadRevealed(string text)
-    {
-        if (!text.EndsWith(RevealEnd, StringComparison.Ordinal)) return null;
-        var middle = text.IndexOf(RevealMiddle, RevealStart.Length, StringComparison.Ordinal);
-        if (middle < 0 || middle + RevealMiddle.Length >= text.Length - RevealEnd.Length) return null;
-        var number = Array.IndexOf(Numbers, text[RevealStart.Length..middle]);
-        if (number < 0 || CardKindPhrase.Read(text[(middle + RevealMiddle.Length)..^RevealEnd.Length]) is not { } what)
-            return null;
-        var effect = new EffectDef.LookAndTakeToHand(number + 2, what) { Reveals = true };
-        return Print(effect) == text ? effect : null;
-    }
-
-    /// <summary>The effect that looks at <paramref name="count"/> cards for a kind printed as <paramref name="words"/>,
-    /// or null when this phrase does not write it.</summary>
-    internal static EffectDef.LookAndTakeToHand? Effect(int count, string words) =>
-        Filter(words) is { } what && new EffectDef.LookAndTakeToHand(count, what) is var effect && Print(effect) is not null
-        && Words(what) == words ? effect : null;
-
-    /// <summary>The sentence of <paramref name="effect"/>, or null when this phrase does not write it.</summary>
     internal static string? Print(EffectDef.LookAndTakeToHand effect)
     {
-        if (effect.Count < 2 || effect.Count - 2 >= Numbers.Length) return null;
-        if (effect.Reveals)
-            return $"{RevealStart}{Numbers[effect.Count - 2]}{RevealMiddle}{CardKindPhrase.Print(effect.What)}{RevealEnd}";
-        if (!Supported(effect.What)) return null;
-        return $"{Start}{Numbers[effect.Count - 2]}{Middle}{Kind(effect.What)}{End}";
+        if (effect.Count is < 2 or > 10 || !CardKindPhrase.CanWrite(effect.What)
+            || effect.Reveals && (effect.AnyOrder || effect.ThatCard)) return null;
+        var kind = CardKindPhrase.Print(effect.What);
+        var take = effect.Reveals ? $"put {kind}{From}"
+            : $"reveal {kind}{From} and put {(effect.ThatCard ? "that card" : "it")}";
+        var rest = effect.Reveals ? Graveyard : Bottom + (effect.AnyOrder ? AnyOrder : RandomOrder);
+        var join = effect.Then ? $"Then {rest}" : SliceInfo.Sentence(rest);
+        return $"{(effect.Reveals ? Reveal : Look)}{CardCount.Words(effect.Count, extended: true)}{Library}{take} into your hand. {join}";
     }
 
-    /// <summary>The words of a kind, as the card prints them ("Dragon", "creature or land").</summary>
-    internal static string Words(CostSpellFilter filter) => CostModifierFamily.Print(filter);
+    // The old activation citation stores just the cost, count and kind rather than the full sentence.
+    internal static bool HasLegacyKind(CostSpellFilter kind) => kind is CostSpellFilter.Type or CostSpellFilter.Subtype
+        || kind is CostSpellFilter.Either { UsesAnd: false, Left: CostSpellFilter.Type or CostSpellFilter.Subtype } either
+            && HasLegacyKind(either.Right);
 
-    /// <summary>The kind with its article ("a Dragon", "an artifact").</summary>
-    internal static string Kind(CostSpellFilter filter) => $"{LineText.Article(Words(filter))} {Words(filter)}";
-
-    private static CostSpellFilter? Filter(string words) =>
-        CostModifierFamily.ReadFilterWords(words, eachSpell: false) is { } filter && Supported(filter) ? filter : null;
-
-    // A color, a negation or two words about one card are other wordings, not read yet.
-    private static bool Supported(CostSpellFilter filter) => filter switch
-    {
-        CostSpellFilter.Type or CostSpellFilter.Subtype => true,
-        CostSpellFilter.Either { UsesAnd: false } either =>
-            either.Left is CostSpellFilter.Type or CostSpellFilter.Subtype && Supported(either.Right),
-        _ => false,
-    };
+    internal static string LegacyWords(CostSpellFilter filter) => CostModifierFamily.Print(filter);
 }

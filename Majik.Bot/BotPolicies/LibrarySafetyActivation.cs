@@ -11,7 +11,7 @@ namespace Majik.Bot.BotPolicies;
 internal sealed class LibrarySafetyActivation() : ActivationCheck(0, 60)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability)
-        => !DrawRule.RefusesActivation(game, self, ability)
+        => TopSelection.Allows(game, ability) && !DrawRule.RefusesActivation(game, self, ability)
             && (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.Mill } }
                 || InstructionWorth.ActivationGain(ability, game) is null or > 0);
 }

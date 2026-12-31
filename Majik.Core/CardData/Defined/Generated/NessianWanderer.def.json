@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NessianWanderer", "name": "Nessian Wanderer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Satyr", "Scout"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"}
+      },
+      "effect": {"$type": "LookAndTakeToHand", "count": 3,
+        "what": {"$type": "Type", "value": "Land"},
+        "thatCard": true
+      },
+      "word": "Constellation"
+    }]
+  }]}
+}

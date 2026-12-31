@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MonumentalHenge", "name": "Monumental Henge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "HasCardSubtype", "subtype": "Plains"}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}{W}"}, "TapSelf"],
+        "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": "Historic"}
+      }
+    ]
+  }]}
+}
