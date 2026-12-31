@@ -1146,11 +1146,13 @@ public static class StateSnapshotter
             ? snapshot with { Power = size.Power ?? snapshot.Power, Toughness = size.Toughness ?? snapshot.Toughness }
             : snapshot;
 
-    internal static string SpellDescription(ISpell spell, string name)
+    internal static string? KickerAnnouncement(ISpell? spell, Player? viewer)
     {
-        if (spell is not Majik.Core.Spells.Spell { WasKicked: true } kicked) return name;
-        if (spell.Card is not Card { PrintedKickers.IsEmpty: false } source)
-            return $"{name} (kicked ×{kicked.TimesKicked})";
+        if (spell is not Majik.Core.Spells.Spell { WasKicked: true } kicked
+            || spell.Card is not { } card || IsFaceDown(card) || IsExiledFaceDown(card) || IsHiddenFrom(card, viewer))
+            return null;
+        if (card is not Card { PrintedKickers.IsEmpty: false } source)
+            return $"Kicked ×{kicked.TimesKicked}";
         var payments = new List<string>();
         for (var index = 0; index < source.PrintedKickers.Length; index++)
         {
@@ -1159,7 +1161,7 @@ public static class StateSnapshotter
             var price = source.PrintedKickers[index];
             payments.Add($"{price.KeywordName} {price.ManaText}" + (times > 1 ? $" ×{times}" : ""));
         }
-        return payments.Count > 0 ? $"{name} ({string.Join(", ", payments)})" : name;
+        return payments.Count > 0 ? string.Join(", ", payments) : null;
     }
 
     internal static StackObjectDto SnapshotStackObjectCore(IStackObject obj, Player? viewer) => obj switch
@@ -1169,20 +1171,26 @@ public static class StateSnapshotter
         Majik.Core.Stack.StackEntry entry => SnapshotStackObjectCore(entry.Object, viewer) with { Id = entry.EntryId },
         Majik.Core.Spells.Spell { IsCopy: true, CopiedAppearance: CardObservation observation } copy
             when observation.For(viewer) is { } captured => new StackObjectDto(copy.Id, "Spell", copy.Controller.Id,
-                SpellDescription(copy, captured.Name), Card: WithLiveCopiedSize(copy, captured with
+                captured.Name, Card: WithLiveCopiedSize(copy, captured with
                 {
                     InstanceId = copy.Id,
                     ManaValue = captured.IsFaceDown ? 0 : Rules.SpellManaValue.Of(copy),
                     IsToken = false, // CR 111.12 — a permanent spell copy becomes a token only as it resolves.
-                })),
+                }))
+            {
+                KickerAnnouncement = captured.IsFaceDown ? null : KickerAnnouncement(copy, viewer),
+            },
         ISpell spell => new StackObjectDto(
             Id: spell.Id,
             Kind: "Spell",
             ControllerId: spell.Controller.Id,
-            Description: SpellDescription(spell, DisplayName(spell.Card, viewer)),
+            Description: DisplayName(spell.Card, viewer),
             // #4118 — the spell's card, with its characteristics on the stack
             // (a face-down spell's are the face-down 2/2's, CR 708.4).
-            Card: SnapshotSpellCard(spell, viewer)),
+            Card: SnapshotSpellCard(spell, viewer))
+        {
+            KickerAnnouncement = KickerAnnouncement(spell, viewer),
+        },
         ITriggeredAbility t => new StackObjectDto(
             Id: t.Id,
             Kind: "TriggeredAbility",

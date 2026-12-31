@@ -377,22 +377,20 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     }
 
     // The printed cost and the kicker go in apart: their digits do not add up as one string.
-    private static void Pay(TestGame game, Player caster, Card card, bool kicked)
+    private static ICard? Pay(TestGame game, Player caster, Card card, bool kicked)
     {
         game.AddMana(caster, SpellLines.Mana(card.ManaCost));
         if (kicked)
         {
             var printed = Assert.Single(card.PrintedKickers);
-            if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" }])
-            {
-                game.Place(caster, "Grizzly Bears");
-                return;
-            }
+            if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" or "an artifact or creature" }])
+                return game.Place(caster, "Ornithopter");
             var price = printed.Mana!.ToBraceString();
             // CR 702.33a: what is paid is what the card prints.
             if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
             game.AddMana(caster, SpellLines.Mana(price));
         }
+        return null;
     }
 
     private static CardDefinition FixtureOf(SpellDef? spell)

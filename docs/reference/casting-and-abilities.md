@@ -286,8 +286,8 @@ Kicker adds the selected prices to the underlying cast, including a cast for
 an alternative cost or without paying its mana cost (CR 118.9d, 702.33).
 Each of two linked prices can be chosen separately or together. Multikicker
 uses the number prompt to announce how many times to pay its price. The
-chosen prices and counts appear in the public spell description and the
-payment uses one total (CR 601.2b–h). A spell copy keeps the announced
+chosen prices and counts appear in the public stack and cast event
+`KickerAnnouncement` field. The payment uses one total (CR 601.2b–h). A spell copy keeps the announced
 counts, and a resolving permanent uses them for its linked entry effects
 (CR 400.7d, 702.33e–f, 707.10).
 

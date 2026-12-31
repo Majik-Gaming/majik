@@ -182,7 +182,7 @@ public class BotCastsEveryCreatureThatDoesSomethingGuardTests
     ];
 
     // Unkicked, or cast at sorcery speed, these are only their size.
-    private static readonly string[] OnlyHowTheyAreCast = ["Duskwalker", "Faerie Squadron", "Zealous Guardian"];
+    private static readonly string[] OnlyHowTheyAreCast = ["Arctic Merfolk", "Cetavolver", "Duskwalker", "Faerie Squadron", "Zealous Guardian"];
 
     [Fact]
     public void NoPlayableCreatureThatDoesSomething_IsWorthLessCastThanKept()

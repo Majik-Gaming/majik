@@ -90,9 +90,10 @@ internal sealed partial class KickedSpellGame
             return;
         }
 
+        ICard? offeredSacrifice = null;
         async Task Cast(bool kick)
         {
-            Pay(game, caster, spell, kick);
+            offeredSacrifice = Pay(game, caster, spell, kick);
             if (targeted) game.Script(caster).QueueTargets([wall]);
             (await CastIt(game, caster, table.Owner, spell, kick)).Should().BeTrue($"{name}, kicked {kick}");
             caster.ManaPool.IsEmpty.Should().BeTrue();
@@ -111,6 +112,7 @@ internal sealed partial class KickedSpellGame
         if (targeted)
         {
             object[] legal = amount.Kind == Action.Any ? [wall, bears, flyer, .. game.Players] : [wall, bears, flyer];
+            if (offeredSacrifice is not null) legal = [.. legal, offeredSacrifice];
             requests[^1].LegalCandidates.Should().BeEquivalentTo(legal);
         }
 

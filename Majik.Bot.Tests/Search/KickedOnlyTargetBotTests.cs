@@ -67,6 +67,25 @@ public sealed class KickedOnlyTargetBotTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EachBotCastsCetavolverKickedWithManaToSpare(bool client)
+    {
+        using var game = new TestGame(playersGame: true);
+        var player = game.Alice;
+        var card = game.Place(player, "Cetavolver", ZoneType.Hand);
+        game.AddMana(player, "{3}{U}{R}{G}");
+        IPlayerAgent bot = client
+            ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
+            : new HeuristicBotAgent();
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+        Assert.Same(card, cast.Card);
+        Assert.True(await game.ActAsync(player, cast));
+        Assert.True(Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).WasKicked);
+    }
+
+    [Theory]
     [InlineData("Apex Hawks", 309, true)]
     [InlineData("Thornscape Battlemage", 727, false)]
     public async Task BothBotsFinishAFourSeatGameWithKickers(string name, int seed, bool clientCasts)

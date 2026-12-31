@@ -1,7 +1,9 @@
+# Pay one or both kickers, including sacrifice costs, or choose how many times to pay Multikicker.
 Apex Hawks
 Archangel of Wrath
 Arctic Merfolk
 Cetavolver
+Eject the Warp Core
 Enclave Elite
 Gnarlid Pack
 Nightscape Battlemage
@@ -12,3 +14,5 @@ Skitter of Lizards
 Sunscape Battlemage
 Thornscape Battlemage
 Thunderscape Battlemage
+Vayne's Treachery
+Vicious Offering

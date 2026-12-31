@@ -406,10 +406,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         {
             var kickedCondition = TriggeredLineFamily.Frame(printed)?.If as ConditionDef.SourceWasKicked;
             if (frame is not null) Assert.Equal(kickedCondition, frame.If);
+            // The real card may still be refused by the player's offer. The fixture proves the
+            // selected line independently of the other abilities on that card.
+            var fixtureName = kickedCondition is { KickerIndex: not null } or { ExactCount: 2 }
+                ? "Kicked Entry Fixture" : printed.Rest!;
             var fixture = words.Own is TapHostEffectGame
-                ? CardDefinition.Enchantment(printed.Rest!, "{1}").WithSubtype(CardSubtype.Aura)
+                ? CardDefinition.Enchantment(fixtureName, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : CardDefinition.Creature(printed.Rest!, "{1}", 3, 8);
+                : CardDefinition.Creature(fixtureName, "{1}", 3, 8);
             if (kickedCondition is { KickerIndex: 0, KickerPrice: { } first })
                 fixture.WithAbility(new KickerDef(first)).WithAbility(new KickerDef("{1}"));
             else if (kickedCondition is { KickerIndex: 1, KickerPrice: { } second })
@@ -419,7 +423,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 fixture.WithAbility(new KickerDef("{1}"));
                 if (kickedCondition is { ExactCount: 2 }) fixture.WithAbility(new KickerDef("{2}"));
             }
-            if (frame is not null) fixture.WithAbility(frame);
+            if (frame is not null)
+                fixture.WithAbility(fixtureName == printed.Rest ? frame
+                    : frame with { If = kickedCondition! with { LinkedCardName = fixtureName } });
             var kicked = (Card)DefinitionBuild.Build(fixture.Build(), you);
             return TriggeredLineGames.Play(game, you, game.Bob, words, null, null, sourceLeaves,
                 castEntry: () => KickedConditionGame.Enter(game, you, game.Place(you, kicked, ZoneType.Hand),
