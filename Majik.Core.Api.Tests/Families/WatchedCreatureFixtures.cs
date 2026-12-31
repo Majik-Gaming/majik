@@ -20,7 +20,7 @@ internal static partial class WatchedCreatureFixtures
         CardSubtype? Type = null, string? Keyword = null, CounterType? Counter = null,
         Attachment? Attachment = null, bool Token = false, bool Commander = false, bool Legendary = false)
     {
-        internal Permanent Place(TestGame game, Player owner)
+        internal Permanent Place(TestGame game, Player owner, TriggeredAbilityDef? frame = null)
         {
             var name = Legendary || Commander ? $"Fixture Witness {owner.Zones.Battlefield.CardsView.Count}" : "Fixture Witness";
             var body = CardDefinition.Creature(name, Mana, Power, Toughness);
@@ -31,6 +31,7 @@ internal static partial class WatchedCreatureFixtures
                 if (keyword == "Toxic") body.WithAbility(new AbilityDef.Keyword(keyword) { Value = 1 });
                 else body.WithKeyword(keyword);
             }
+            if (frame is not null) body.WithAbility(frame);
             var result = game.Place(owner, (Permanent)DefinitionBuild.Build(body.Build(), owner));
             if (Token)
             {

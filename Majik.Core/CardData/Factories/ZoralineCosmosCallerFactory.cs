@@ -13,6 +13,10 @@ using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
+using EffectDef = Majik.Core.Definitions.EffectDef;
+using QuantityDef = Majik.Core.Definitions.QuantityDef;
+using TriggerDef = Majik.Core.Definitions.TriggerDef;
+using TriggeredAbilityDef = Majik.Core.Definitions.TriggeredAbilityDef;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -43,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// <list type="bullet">
 ///   <item><b>Ability 2 — Bat-attack lifegain (CR 508.1f / 603.6a)</b>:
 ///   wired over <see cref="CreatureAttacksEvent"/> matching any attacker
-///   that (a) the owner controls and (b) has the <see cref="CardSubtype.Bat"/>
+///   that (a) Zoraline’s controller controls and (b) has the <see cref="CardSubtype.Bat"/>
 ///   subtype. Zoraline herself is a Bat, so her own attack also fires this
 ///   (CR 508.1f — one event per declared attacker). Effect:
 ///   <see cref="Player.GainLife"/>(1).</item>
@@ -153,22 +157,10 @@ public static class ZoralineCosmosCallerFactory
 
         // ----------------------------------------------------------------
         // Ability 2 — "Whenever a Bat you control attacks, you gain 1 life."
-        // CR 508.1f / 603.6a. One CreatureAttacksEvent per declared
-        // attacker; filter to Bat-subtyped attackers the owner controls.
-        // Zoraline herself is a Bat, so her own attack fires this too.
-        // ----------------------------------------------------------------
-        var batLifegainEffect = new Effect(
-            $"{CardName}: you gain 1 life (a Bat you control attacked)",
-            () => Fx.GainLife(owner, 1));
-
-        var batAttackTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: new EventTriggerCondition<CreatureAttacksEvent>((e, _) =>
-                CurrentCharacteristics.HasSubtype(e.Attacker, CardSubtype.Bat)
-                && ReferenceEquals(e.Attacker.Controller, owner)),
-            effects: new IEffect[] { batLifegainEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+        // CR 508.3a, 603.2, 603.3a. Zoraline herself is a Bat, and the trigger follows her controller.
+        var batAttackTrigger = (TriggeredAbility)new TriggeredAbilityDef(
+            new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature) & new ObjectFilter.HasCardSubtype(CardSubtype.Bat)),
+            new EffectDef.GainLife(new QuantityDef.Fixed(1))).Build(card, owner);
 
         card.AddAbility(batAttackTrigger);
         triggers?.RegisterTriggeredAbility(batAttackTrigger);

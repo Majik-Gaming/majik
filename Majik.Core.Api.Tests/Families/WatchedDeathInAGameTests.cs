@@ -315,8 +315,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false)
     {
         var watchedLine = TriggeredLineProof.Line(printed);
+        if (WatchedAttachmentPrintedGame.Knows(watchedLine))
+            return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))
         {
+            var head = watchedLine[..watchedLine.IndexOf(", ", StringComparison.Ordinal)];
+            if (head.Contains("another ", StringComparison.Ordinal))
+            {
+                var matchingSource = WatchedCreatureFixtures.For(head).First(witness => witness.Fits).Body;
+                return WatchedAttackPrintedGame.Play(game, matchingSource.Place(game, game.Alice, frame),
+                    watchedLine, sourceLeaves, doubled);
+            }
             var fixture = watchedLine.Contains("attacks enchanted player", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
@@ -763,18 +772,31 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await joined.Play(game, at.You, () => at.Put(card), () => TriggeredLineProofTests.Entry(game, at, card));
                     continue;
                 }
-                if (WantedWatchedAttack(lines[i].Reading, TriggeredLineProof.Line(lines[i].Reading)))
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    await WatchedAttackPrintedGame.Play(game, at.Put(card), TriggeredLineProof.Line(lines[i].Reading));
+                    await WatchedAttachmentPrintedGame.PlayCard(game, at, card, line);
+                    continue;
+                }
+                if (WantedWatchedAttack(lines[i].Reading, line))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await WatchedAttackPrintedGame.Play(game, at.Put(card), line);
                     continue;
                 }
                 if (ProductLine(lines[i].Reading) is { } product)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (product.Event.SourceStartsIn == ZoneType.Hand)
+                    if (product.Event is SelfCastOrAttackEventGame)
+                    {
+                        var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
+                        await PlayProductLine(game, at.You, spell, product);
+                    }
+                    else if (product.Event.SourceStartsIn == ZoneType.Hand)
                     {
                         var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));
@@ -799,7 +821,6 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         await PlayProductLine(game, at.You, at.Put(card), product);
                     continue;
                 }
-                var line = TriggeredLineProof.Line(lines[i].Reading);
                 if (DungeonRulesInAGameTests.IsGraveyardCompletion(line))
                 {
                     await DungeonRulesInAGameTests.PlayGraveyardReturn(game, at.Owner, card, accepts: true);

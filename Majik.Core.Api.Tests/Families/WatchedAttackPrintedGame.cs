@@ -18,6 +18,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class WatchedAttackPrintedGame
 {
     private const string TapAndHold = "tap target nonland permanent an opponent controls. That permanent doesn't untap during its controller's next untap step.";
+    private const string TapDefenders = "tap target creature defending player controls.";
+    private const string OptionalTapDefenders = "you may " + TapDefenders;
     private const string DoubleCounters = "double the number of +1/+1 counters on it.";
     private const string AttackerController = "that creature's controller";
     private const string GainEnergy = "you get {E} .";
@@ -29,6 +31,9 @@ internal static partial class WatchedAttackPrintedGame
     [GeneratedRegex(@"gains? (\d+) life", RegexOptions.CultureInvariant)]
     private static partial Regex LifeGain();
 
+    [GeneratedRegex(@"\blife\b", RegexOptions.CultureInvariant)]
+    private static partial Regex LifeWord();
+
     internal static bool Knows(string line)
     {
         var comma = AfterAttack(line);
@@ -36,13 +41,13 @@ internal static partial class WatchedAttackPrintedGame
         var words = line[(comma + 2)..];
         return words.Contains(" damage ", StringComparison.Ordinal)
             || words.Contains(" counter ", StringComparison.Ordinal)
-            || words.Contains(" life", StringComparison.Ordinal)
+            || LifeWord().IsMatch(words)
             || MillOf(words) is not null
             || TriggeredCreatureToken.Read(words.TrimEnd('.')) is not null
             || ChangesAttacker(words) || ChangesGroup(words) || LostKeyword(words) is not null
             || words is "you may draw a card." or "draw a card." or "you draw a card." or "investigate."
                 or "create a tapped Treasure token." or "create a Treasure token." or "create a Junk token."
-                or TapAndHold or DoubleCounters or GainEnergy or "it connives."
+                or TapAndHold or TapDefenders or OptionalTapDefenders or DoubleCounters or GainEnergy or "it connives."
             || words.StartsWith("sacrifice ~", StringComparison.Ordinal);
     }
 
@@ -150,6 +155,12 @@ internal static partial class WatchedAttackPrintedGame
             .ToDictionary(subject => subject, subject => subject.Counters.Count(CounterType.PlusOnePlusOne));
         var held = words == TapAndHold ? TapVictims.Arrange(game, you, head, words[..words.IndexOf('.')], expected.Count + 1,
             chooseFromLegalTargets: true) : [];
+        var tapTargets = words is TapDefenders or OptionalTapDefenders
+            ? game.Players.ToDictionary(seat => seat, seat => new WatchedCreatureFixtures.Creature().Place(game, seat))
+            : null;
+        if (tapTargets is not null)
+            game.Script(you).OtherTargets = request => request.LegalCandidates.Where(candidate =>
+                candidate is Permanent permanent && tapTargets.ContainsValue(permanent)).Take(1).ToArray();
         var mill = MillOf(words);
         var millTarget = mill?.Subject == AttackerController ? actor : foe;
         if (mill?.Targets == true) MillInstructionGame.Aim(game, you);
@@ -196,7 +207,7 @@ internal static partial class WatchedAttackPrintedGame
                 Assert.Equal(count + triggers * (doubled && subject.Controller == you ? 2 : 1), subject.Counters.Count(CounterType.PlusOnePlusOne));
             }
         }
-        else if (words.Contains(" life", StringComparison.Ordinal))
+        else if (LifeWord().IsMatch(words))
         {
             var gain = LifeGain().Match(words) is { Success: true } life
                 ? int.Parse(life.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
@@ -266,6 +277,9 @@ internal static partial class WatchedAttackPrintedGame
                 Assert.Equal(index < expected.Count, held[index].IsTapped);
                 Assert.Equal(index < expected.Count, UntapStepRestrictions.ShouldSkipUntap(held[index], held[index].Controller!));
             }
+        else if (tapTargets is not null)
+            foreach (var (seat, target) in tapTargets)
+                Assert.Equal(expected.Any(pair => CreatureAttacksEvent.DefendingPlayerOf(pair.Defender) == seat), target.IsTapped);
         else if (words.StartsWith("sacrifice ~", StringComparison.Ordinal))
             Assert.Equal(sourceLeaves || expected.Count != 0, !source.IsPresentOnBattlefield);
         else
