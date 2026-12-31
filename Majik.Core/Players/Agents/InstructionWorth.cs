@@ -23,11 +23,11 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
-    /// <summary>Whether a joined library look and self-damage would spend more than its caster gains (CR 704.5a).</summary>
-    public static bool HoldsLibraryLookWithSelfDamage(EffectDef? effect, ICard source, GameContext game) =>
+    /// <summary>Whether the caster's own damage or life loss makes a joined cast undesirable (CR 704.5a).</summary>
+    internal static bool HoldsJoinedSelfCost(EffectDef? effect, ICard source, GameContext game) =>
         effect is EffectDef.Instructions { Steps.Count: >= 2 } joined
-        && joined.Steps[0] is EffectDef.LibraryLook
-        && joined.Steps[^1] is EffectDef.DealDamage { Players: DamagedPlayers.You }
+        && joined.Steps.Any(static step => step is EffectDef.DealDamage { Players: DamagedPlayers.You }
+            or EffectDef.LoseLife { Who: LifeLosers.You })
         && SequenceWorth.Supports(joined)
         && SequenceWorth.Of(joined, game, source, null) <= 0;
 

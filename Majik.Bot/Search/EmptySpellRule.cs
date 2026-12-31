@@ -130,7 +130,7 @@ internal static class EmptySpellRule
             return CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
                 pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser));
         if (definition is { TargetRequests.Count: 0, Modes.Count: 0 }
-            && InstructionWorth.HoldsLibraryLookWithSelfDamage(definition.Effect, card, ctx)) return true;
+            && InstructionWorth.HoldsJoinedSelfCost(definition.Effect, card, ctx)) return true;
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
         // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.

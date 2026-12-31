@@ -1,0 +1,5 @@
+card	line	proved by	text
+Copy Catchers	hash	b4793e0c4256a9c4	
+Copy Catchers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie 2/1
+Copy Catchers	1	JoinedKeywordActionCardGames.CatchersCanDeclineAndMadeCopiesWatchTheNextSurveil, family:combat-keyword(flying)	Flying
+Copy Catchers	2	JoinedKeywordActionCardGames.CatchersCanDeclineAndMadeCopiesWatchTheNextSurveil, family:triggered(watched-event;Whenever you surveil^ you may pay {1}{U}. If you do^ create a token that's a copy of ~.)	Whenever you surveil, you may pay {1}{U}. If you do, create a token that's a copy of this creature.

@@ -57,6 +57,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Fact]
+    public Task AnExploreFiringDistinguishesYourCreatureFromAnOpponents() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));
+
     [Theory]
     [InlineData("When you control a creature with toughness 2 or less^ sacrifice ~.", "this creature")]
     [InlineData("When you control no other artifacts^ sacrifice ~.", "this creature")]

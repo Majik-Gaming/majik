@@ -21,6 +21,9 @@ public abstract partial record EffectDef
         /// <summary>CR 603.7b. Register this instruction for the objects that actually fought.</summary>
         public WatchDeathsThisTurn? DeathWatch { get; init; }
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            DeathWatch?.Instruction.CausesWatchedAction(trigger) == true;
+
         internal override BotIntent Intent => BotIntent.Removal;
         internal override IEnumerable<LinkDef> Links => DeathWatch?.Instruction.Links ?? [];
         internal override bool ReadsAnnouncedX => DeathWatch?.Instruction.ReadsAnnouncedX == true;

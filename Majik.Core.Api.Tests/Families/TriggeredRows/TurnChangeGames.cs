@@ -146,7 +146,14 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
         var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(i => legendary
             ? TurnChangeWords.Put(game, owner, $"Fixture Legend {i}", legendary: true)
             : TurnChangeWords.Put(game, owner))];
-        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
+        // CR 603.3d: a mutated target restriction still needs a legal answer.
+        var other = owner == you ? Opponents(game, you)[0] : you;
+        var alternates = Enumerable.Range(0, picks).Select(i => legendary
+            ? TurnChangeWords.Put(game, other, $"Fixture Other Legend {i}", legendary: true)
+            : TurnChangeWords.Put(game, other)).ToArray();
+        foreach (var chosen in victims.Chunk(picks))
+            game.Script(you).QueueTargetChoice(offer => [.. chosen.Concat(alternates)
+                .Where(offer.LegalCandidates.Contains).Take(picks)]);
     }
 
     private static bool TargetsAttacker(string words) => words.Contains("target attacking creature ", StringComparison.Ordinal);

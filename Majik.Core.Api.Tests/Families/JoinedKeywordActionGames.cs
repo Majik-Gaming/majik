@@ -306,6 +306,38 @@ public sealed class JoinedKeywordActionGames
         else Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EitherBotOnlyCastsSelfCostSpellsAtSurvivableLife(bool client)
+    {
+        (string Name, int Cost)[] cards =
+        [
+            ("Ambition's Cost", 3), ("Ancient Craving", 3), ("Cruel Truths", 2), ("Demon's Due", 2),
+            ("Diresight", 2), ("Night's Whisper", 2), ("Notion Rain", 2), ("Read the Bones", 2),
+            ("Risky Research", 2), ("Succumb to Temptation", 2), ("Visions of Villainy", 2),
+        ];
+        foreach (var (name, cost) in cards)
+        {
+            for (var life = 1; life <= 3; life++)
+            {
+                using var game = new TestGame(seed: 113, carol: new(), dave: new());
+                var you = game.Alice;
+                IPlayerAgent bot = client ? BotSeat.Create(you, "Default", 113, "heuristic") : new HeuristicBotAgent();
+                for (var i = 0; i < 8; i++) game.Place(you, "Forest", ZoneType.Library);
+                var spell = game.Place(you, name, ZoneType.Hand);
+                you.LifeTotal = life;
+                game.SetTurn(you);
+                game.AddMana(you, "4BBUU");
+
+                var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+
+                var casts = action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, spell);
+                Assert.True(casts == (life > cost), $"{name} at {life}: {action}");
+            }
+        }
+    }
+
     private static ICard InHand(TestGame game, string name) =>
         game.Place(game.Alice, DefinitionBuild.Build(Definition(name), game.Alice), ZoneType.Hand);
 

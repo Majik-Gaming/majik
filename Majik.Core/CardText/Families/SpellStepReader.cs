@@ -64,7 +64,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
         if (JoinedInstructionSteps.Spell.ReadJoined(words, grammar) is { } shared) return shared;
-        // The counter-placement node supports -1/-1 counters, while the standalone spell family covers +1/+1.
+        // The standalone spell proof still assumes +1/+1 counters, including the replacement witness.
+        // https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352461831
         if (words.Text == "put a -1/-1 counter on target creature")
             return grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words);
         if (Claim(words.Text, words.Card) is not { } spell) return null;
@@ -92,10 +93,6 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             if (renderer.Target(target.Slot) == TargetSpec.Opponent()) return OpponentDrawsSpellRow.Print(draw.Count);
         }
         if (step is EffectDef.DivideDamage damage) return FixedDividedDamageSpellRow.RenderStep(damage, renderer, face);
-        if (step is EffectDef.Destroy { Who: Affected.Target { Distributive: false, JoinedSource: null } victim,
-                CantBeRegenerated: false, OnlyWithManaValue: null }
-            && renderer.Target(victim.Slot) == TargetSpec.NonlandPermanent())
-            return "destroy target nonland permanent";
         if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
             return renderer.Render(NodeKind.Effect, step);
         if (JoinedInstructionSteps.Spell.Row(step)?.Render(step, renderer) is { } shared) return shared;

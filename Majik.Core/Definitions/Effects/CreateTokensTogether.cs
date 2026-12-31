@@ -35,6 +35,9 @@ public abstract partial record EffectDef
                 OpponentMultiplier: null, Count: not QuantityDef.OpponentsAttackedThisTurn }
             or CreatePredefinedTokens { Creator: null, ExplicitYou: false, Investigate: false };
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Parts.Any(part => part.CausesWatchedAction(trigger));
+
         internal override bool ReadsAnnouncedX => Parts.Any(part => part.ReadsAnnouncedX);
 
         internal override TriggerOffer EventAmountNeeds =>

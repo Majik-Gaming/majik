@@ -183,6 +183,9 @@ public abstract partial record EffectDef
             return $"Seq.Of({string.Join(", ", sources)})";
         }
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Modes.Any(mode => mode.Effect.CausesWatchedAction(trigger));
+
         internal override bool ContainsModalChoice => true;
 
         // Before the modes are chosen: some mode would change something (CR 700.2). One that can't say counts as yes.

@@ -89,6 +89,10 @@ public abstract partial record EffectDef
         /// <summary>Other instructions that finish before the printed reflexive clause is created (CR 608.2c).</summary>
         public EffectDef? Continuation { get; }
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Action.CausesWatchedAction(trigger) || Continuation?.CausesWatchedAction(trigger) == true
+            || Then.Effect.CausesWatchedAction(trigger);
+
         internal override string? SelfWords => Then.Effect.SelfWords ?? Continuation?.SelfWords ?? Action.SelfWords;
 
         internal override TriggerOffer EventAmountNeeds => Action.EventAmountNeeds

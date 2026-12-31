@@ -27,6 +27,9 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Effect.Links;
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Effect.CausesWatchedAction(trigger);
+
         internal override bool ContainsModalChoice => Effect.ContainsModalChoice;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>

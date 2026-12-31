@@ -57,10 +57,12 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
         {
             if (words.StartsWith("this creature", StringComparison.Ordinal))
             {
-                change(times);
+                // CR 400.7, 608.2h: a source that left can't receive the change or restriction.
+                var applied = times > 0 && source.IsPresentOnBattlefield;
+                change(applied ? times : 0);
                 var evades = words.Contains("be blocked", StringComparison.Ordinal);
-                Assert.Equal(evades, effects.HasRestriction(source, CombatRestriction.CannotBeBlocked));
-                Assert.Equal(!evades, effects.HasRestriction(source, CombatRestriction.CannotBlock));
+                Assert.Equal(applied && evades, effects.HasRestriction(source, CombatRestriction.CannotBeBlocked));
+                Assert.Equal(applied && !evades, effects.HasRestriction(source, CombatRestriction.CannotBlock));
                 return;
             }
             var blocked = Board().Where(p => effects.HasRestriction(p, CombatRestriction.CannotBlock)).ToArray();

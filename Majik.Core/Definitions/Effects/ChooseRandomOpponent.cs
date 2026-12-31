@@ -62,6 +62,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Branches.Any(step => step.ReadsCastSpellPower);
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Branches.Any(step => step.CausesWatchedAction(trigger));
+
         internal override bool ContainsModalChoice => Branches.Any(step => step.ContainsModalChoice);
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>

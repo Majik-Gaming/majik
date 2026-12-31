@@ -118,7 +118,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
-    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature\.", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
@@ -326,7 +326,12 @@ public sealed class EntersTriggerLookBackInventoryTests
                 },
             } && card.Name == name);
         t.KeepOpeningHands = witness is not null;
-        if (Regex.IsMatch(oracle, EntersSelf + @"(?: or dies)?, proliferate\.", EntersSelf.Options))
+        // CR 701.34a and 608.2c. Seed a recipient so the snapshot records proliferate in both
+        // games, including when it follows another instruction of the same ability.
+        if (triggers.Any(frame => frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrDiesSelf
+            && (frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
+                || frame.Effect is EffectDef.Instructions steps
+                    && steps.Steps.Any(step => step is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }))))
         {
             var recipient = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
             recipient.Counters.Add(CounterType.PlusOnePlusOne);

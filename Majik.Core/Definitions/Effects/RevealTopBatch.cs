@@ -32,6 +32,9 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Then.Links;
         internal override Cards.BotIntent Intent => Then.Intent;
         internal override string? SelfWords => Then.SelfWords;
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Then.CausesWatchedAction(trigger);
+
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;

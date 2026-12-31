@@ -56,7 +56,7 @@ internal static partial class TriggeredIfWitness
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
-            or TurnActionConditionGame.Death or TurnActionConditionGame.Cast
+            or DungeonTurnConditionGame.Death or TurnActionConditionGame.Cast
         || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
@@ -155,7 +155,9 @@ internal static partial class TriggeredIfWitness
             GraveyardCountArrangement.Enable(game, you, graveyard);
         else if (condition == OpponentLostLifeConditionGame.Text)
             new OpponentLostLifeConditionGame().Set(game, you, condition, met: true);
-        else if (condition is TurnActionConditionGame.Death or TurnActionConditionGame.Cast)
+        else if (condition == DungeonTurnConditionGame.Death)
+            new DungeonTurnConditionGame().Set(game, you, condition, met: true);
+        else if (condition == TurnActionConditionGame.Cast)
             new TurnActionConditionGame().Set(game, you, condition, met: true);
         else if (condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife)
         {
@@ -213,9 +215,9 @@ internal static partial class TriggeredIfWitness
             Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), 1), frame.If);
             return;
         }
-        if (condition is TurnActionConditionGame.Death or TurnActionConditionGame.Cast)
+        if (condition is DungeonTurnConditionGame.Death or TurnActionConditionGame.Cast)
         {
-            var fact = condition == TurnActionConditionGame.Death
+            var fact = condition == DungeonTurnConditionGame.Death
                 ? QuantityDef.TurnFact.CreatureDeaths : QuantityDef.TurnFact.NoncreatureSpellsCast;
             Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(fact), 1), frame.If);
             return;
