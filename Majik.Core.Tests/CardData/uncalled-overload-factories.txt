@@ -401,7 +401,6 @@ MuckDrubbFactory
 MurasaSproutlingFactory
 MurmuringMysticFactory
 MutableExplorerFactory
-MuxusGoblinGrandeeFactory
 MyrBattlesphereFactory
 MysticSanctuaryFactory
 NaduWingedWisdomFactory

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "GenesisWave", "name": "Genesis Wave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": "X", "keep": null, "remainder": "ToGraveyard",
+      "destination": "Battlefield", "fromAmong": true, "kind": "PermanentCard", "manaValueUsesX": true,
+      "remainderIncludesFailedEntries": true, "reveal": true, "separateRemainder": true, "take": "Any",
+      "upTo": true
+    }}
+  }]}
+}

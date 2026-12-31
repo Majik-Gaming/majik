@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SpittingImage", "name": "Spitting Image",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G/U}{G/U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+      "from": "Graveyard", "castKeyword": "Retrace"
+    }],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

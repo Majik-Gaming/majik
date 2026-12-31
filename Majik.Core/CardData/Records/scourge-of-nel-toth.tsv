@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scourge of Nel Toth	hash	a088b58a8580bcad	
+Scourge of Nel Toth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Zombie Dragon 6/6
+Scourge of Nel Toth	1	family:combat-keyword(flying)	Flying
+Scourge of Nel Toth	2	family:priced-graveyard-cast(You may cast this creature from your graveyard by paying {B}{B} and sacrificing two creatures rather than paying its mana cost.)	You may cast this creature from your graveyard by paying {B}{B} and sacrificing two creatures rather than paying its mana cost.

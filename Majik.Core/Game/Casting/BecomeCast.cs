@@ -40,7 +40,7 @@ internal sealed class BecomeCast : ICastStage
         {
             context.Zones.CommitLibraryCast(card, caster);
         }
-        else if (proposal.From != ZoneType.Hand)
+        else if (card.Zone != ZoneType.Stack)
         {
             context.Zones.MoveCard(card, card.Zone, ZoneType.Stack, controller: caster);
         }
@@ -55,6 +55,7 @@ internal sealed class BecomeCast : ICastStage
                 ? proposal.TargetSeats?.PositionOf(division.TargetSlotIndex) ?? division.TargetSlotIndex : null,
             ChosenDamageDivision = proposal.Division,
             PaidObjects = proposal.PaidObjects,
+            ExileWhenLeavesStack = proposal.Permission?.PrintedWay?.ExileOnExit == true,
             SquadPaid = card is Card { PrintedSquad.IsEmpty: false }
                 ? [.. additional.OfType<SquadAdditionalCost>().Select(static cost => cost.Payment)] : [],
         };
@@ -178,9 +179,8 @@ internal sealed class BecomeCast : ICastStage
         caster.RecordManaSpentOnSpell(spent);
         if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);
 
-        // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a
-        // FlashbackAlternativeCost) exiles the card on any exit from the stack;
-        // so does harmonize (CR 702.180a).
+        // Flashback and harmonize exile the card on any exit from the stack (CR 702.34a, 702.180a).
+        // Jump-start's chosen permission supplies the same replacement (CR 702.133a).
         if (alternativeCost?.PermissionCost is FlashbackAlternativeCost or HarmonizeAlternativeCost)
         {
             spell.ExileWhenLeavesStack = true;

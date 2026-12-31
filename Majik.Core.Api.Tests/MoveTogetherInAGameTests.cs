@@ -47,8 +47,7 @@ public sealed class MoveTogetherInAGameTests
     public async Task CollectedCompany_TheTwoCreaturesSeeEachOtherEnter(int seats)
     {
         using var game = Table(Library("Soul Warden", "Soul Warden"), seats);
-        game.Script(game.Alice).QueueLibraryPick(found => found[0]);
-        game.Script(game.Alice).QueueLibraryPick(found => found[0]);
+        game.Script(game.Alice).QueueChoice(cards => cards.ToArray());
 
         (await game.CastAsync(game.Alice, game.Place(game.Alice, "Collected Company", ZoneType.Hand))).Should().BeTrue();
         await game.ResolveAsync();

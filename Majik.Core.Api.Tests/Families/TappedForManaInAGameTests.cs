@@ -47,7 +47,7 @@ public sealed class TappedForManaInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         "Badgermole Cub", "Roxanne, Starfall Savant", "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
-        "Heartbeat of Spring", "Keeper of Progenitus", "Lavaleaper", "Leyline of Abundance", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
+        "Heartbeat of Spring", "Keeper of Progenitus", "Kinnan, Bonder Prodigy", "Lavaleaper", "Leyline of Abundance", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
         "Zendikar Resurgent", "Zhur-Taa Ancient", "Caged Sun", "Dawn's Reflection", "Market Festival", "Overabundance", "Utopia Sprawl",
         "Wild Growth");
 

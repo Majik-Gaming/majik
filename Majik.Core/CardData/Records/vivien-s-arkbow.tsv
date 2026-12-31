@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vivien's Arkbow	hash	80a89e69b7414f01	
+Vivien's Arkbow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Artifact
+Vivien's Arkbow	1	family:simple-activation(look-assignments;{X}%2C {T}%2C Discard a card: Look at the top X cards of your library. You may put a creature card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.)	{X}, {T}, Discard a card: Look at the top X cards of your library. You may put a creature card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

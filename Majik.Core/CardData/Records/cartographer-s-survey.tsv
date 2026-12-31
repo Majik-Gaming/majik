@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cartographer's Survey	hash	7fdf3933cb59fe5f	
+Cartographer's Survey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Cartographer's Survey	1	family:spell-instruction(look-assignments;look at the top seven cards of your library. Put up to two land cards from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order)	Look at the top seven cards of your library. Put up to two land cards from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.

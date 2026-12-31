@@ -95,7 +95,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/CliffhavenVampireTests.
 new Player	CardData/CliffhavenVampireTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/CodexShredderTests.cs	6
 new Player	CardData/CodexShredderTests.cs	2
-new Player	CardData/CollectedCompanyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ColossalSkyturtleTests.cs	10
 new Player	CardData/ColossalSkyturtleTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	10
@@ -4162,8 +4161,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GemstoneCavernsTests.cs
 new Player	CardData/GemstoneCavernsTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GemstoneMineTests.cs	3
 new Player	CardData/GemstoneMineTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GenesisWaveTests.cs	3
-new Player	CardData/GenesisWaveTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GhirapurAetherGridFactoryTests.cs	4
 new Player	CardData/GhirapurAetherGridFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GhostQuarterTests.cs	14
@@ -4782,12 +4779,6 @@ new Stack	CardData/MurktideRegentTests.cs	1
 new StackResolver	CardData/MurktideRegentTests.cs	1
 new TriggerManager	CardData/MurktideRegentTests.cs	1
 new ZoneService	CardData/MurktideRegentTests.cs	1
-Card.Zone.set	CardData/MuxusGoblinGrandeeFactoryTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MuxusGoblinGrandeeFactoryTests.cs	3
-new ContinuousEffectsService	CardData/MuxusGoblinGrandeeFactoryTests.cs	4
-new EventBus	CardData/MuxusGoblinGrandeeFactoryTests.cs	3
-new Player	CardData/MuxusGoblinGrandeeFactoryTests.cs	2
-new ZoneService	CardData/MuxusGoblinGrandeeFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MysticSanctuaryTests.cs	7
 new EventBus	CardData/MysticSanctuaryTests.cs	1
 new Player	CardData/MysticSanctuaryTests.cs	1
@@ -5395,7 +5386,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpellTemplates/Template
 new Player	CardData/SpellTemplates/Templates/Bespoke/ConvergeExileTemplateTests.cs	2
 Card.Zone.set	CardData/SpellTemplates/Templates/Bespoke/MassDamageFromSourcePowerTemplateTests.cs	5
 new Player	CardData/SpellTemplates/Templates/Bespoke/MassDamageFromSourcePowerTemplateTests.cs	8
-new Player	CardData/SpellTemplates/Templates/Bespoke/RevealNPutAnyNumberOntoBattlefieldTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Bespoke/RevealNPutOneCreatureOntoBattlefieldTemplateTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpellTemplates/Templates/Bespoke/StaticDischargeTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Bespoke/StaticDischargeTemplateTests.cs	5
