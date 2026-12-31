@@ -1,0 +1,5 @@
+card	line	proved by	text
+Araña, Heart of the Spider	hash	36a3749d589bef7d	
+Araña, Heart of the Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Spider Human Hero 3/3
+Araña, Heart of the Spider	1	family:triggered(watched-event;Whenever you attack^ put a +1/+1 counter on target attacking creature.)	Whenever you attack, put a +1/+1 counter on target attacking creature.
+Araña, Heart of the Spider	2	family:triggered(watched-event;Whenever a modified creature you control deals combat damage to a player^ exile the top card of your library. You may play that card this turn.)	Whenever a modified creature you control deals combat damage to a player, exile the top card of your library. You may play that card this turn.

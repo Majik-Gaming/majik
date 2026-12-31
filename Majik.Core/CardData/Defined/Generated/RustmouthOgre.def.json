@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RustmouthOgre", "name": "Rustmouth Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Ogre"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact that player controls",
+        "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Artifact"}
+      }],
+      "optional": true
+    }]
+  }]}
+}

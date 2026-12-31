@@ -14,6 +14,7 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers.
     private const int Spares = 4;
+    internal const string DamagedPlayersArtifact = "you may destroy target artifact that player controls";
 
     private readonly PerGame<Permanent[]> _victims = new();
 
