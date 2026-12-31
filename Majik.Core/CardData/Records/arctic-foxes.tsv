@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arctic Foxes	hash	51c79fc84f3239ab	
+Arctic Foxes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Fox 1/1
+Arctic Foxes	1	family:conditional-combat-restriction(pair;creatures with power 2 or greater;defending player controls a snow land)	This creature can't be blocked by creatures with power 2 or greater as long as defending player controls a snow land.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyblinder Staff	hash	e564a0acdc5050dd	
+Skyblinder Staff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Skyblinder Staff	1	family:static-combat-restriction(declaration Equipped creature gets +1/+0 and can't be blocked by creatures with flying.)	Equipped creature gets +1/+0 and can't be blocked by creatures with flying.
+Skyblinder Staff	2	family:equip({3})	Equip {3}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chief Warg's Company	hash	d0763d60d4c25fba	
+Chief Warg's Company	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Wolf 5/3
+Chief Warg's Company	1	family:combat-keyword(trample)	Trample
+Chief Warg's Company	2	family:conditional-combat-restriction(attack-unless;you control two or more other Wolves)	This creature can't attack unless you control two or more other Wolves.
+Chief Warg's Company	3	family:triggered(watched-event;At the beginning of your upkeep^ create a 2/2 green Wolf creature token.)	At the beginning of your upkeep, create a 2/2 green Wolf creature token.

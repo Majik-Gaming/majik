@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DemonWall", "name": "Demon Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Demon", "Wall"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters", "kind": null}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{B}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treetop Bracers	hash	bebd0b153121b5ad	
+Treetop Bracers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Treetop Bracers	1	family:enchant-creature(creature)	Enchant creature
+Treetop Bracers	2	family:static-combat-restriction(declaration Enchanted creature gets +1/+1 and can't be blocked except by creatures with flying.)	Enchanted creature gets +1/+1 and can't be blocked except by creatures with flying.
