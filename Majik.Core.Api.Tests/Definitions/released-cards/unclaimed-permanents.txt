@@ -17,6 +17,8 @@ Dawn's Reflection
 Elder Mastery
 Escape Velocity
 Flamekin Village
+Fleshformer
+Force of Virtue
 Fortified Beachhead
 Gene Pollinator
 Gravebreaker Lamia
@@ -31,12 +33,14 @@ Lavabelly Sliver
 Light of Promise
 Mask of Riddles
 Mistcutter Hydra
+Mogis's Favor
 Necromantic Thirst
 Oakhollow Village
 Ophidian Eye
 Phyrexian Awakening
 Primal Beyond
 Purple Pentapus
+Putrid Warrior
 Scrabbling Claws
 Sculpted Perfection
 Seedcradle Witch
@@ -52,3 +56,4 @@ Stormscape Master
 Tippy-Toe, Terrific Partner
 Vile Entomber
 Wanderwine Hub
+Wild Growth

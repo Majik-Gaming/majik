@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleshformer	hash	79969c5a0f04231b	
+Fleshformer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Wizard 2/2
+Fleshformer	1	family:joined-activation(;{W}{U}{B}{R}{G}: This creature gets +2/+2 and gains fear until end of turn. Target creature gets -2/-2 until end of turn. Activate only during your turn.)	{W}{U}{B}{R}{G}: This creature gets +2/+2 and gains fear until end of turn. Target creature gets -2/-2 until end of turn. Activate only during your turn.

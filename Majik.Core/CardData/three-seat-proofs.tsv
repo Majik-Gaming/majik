@@ -791,6 +791,7 @@ Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_Ea
 Psychotic Haze	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Psychotic Haze deals 1 damage to each creature and each player.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+Putrid Warrior	1	each player	ReleasedPermanentThreeSeatTests.EachModeReachesTheThirdSeat	Whenever this creature deals damage, choose one — • Each player loses 1 life. • Each player gains 1 life.
 Quarrel	1	an opponent	ObjectAmountThreeSeatTests.CreatureYouControlHitsTheChosenOpponentsCreature	Target creature you control deals damage equal to its power to target creature an opponent controls.
 Queen Brahne	2	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.

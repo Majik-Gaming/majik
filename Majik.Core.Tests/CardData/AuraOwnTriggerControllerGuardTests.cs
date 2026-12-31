@@ -85,6 +85,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Market Festival"] = "the enchanted land's controller",
         ["Overgrowth"] = "the enchanted land's controller",
         ["Utopia Sprawl"] = "the enchanted land's controller",
+        ["Wild Growth"] = "the enchanted land's controller",
     };
 
     private static readonly Regex OwnEnchantedTrigger = new(@"\bWhen(ever)? enchanted\b", RegexOptions.Compiled);

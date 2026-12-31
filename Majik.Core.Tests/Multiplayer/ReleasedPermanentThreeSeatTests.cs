@@ -174,4 +174,18 @@ public sealed class ReleasedPermanentThreeSeatTests
         await game.ResolveAsync();
         Assert.Equal(new[] { 21, 19, 19 }, game.Players.Select(seat => seat.LifeTotal));
     }
+
+    [Theory]
+    [ThreeSeatCase("Putrid Warrior", 1, OpponentWordings.EachPlayer, 0, -1, ModeArgument = 0)]
+    [ThreeSeatCase("Putrid Warrior", 1, OpponentWordings.EachPlayer, 1, 1, ModeArgument = 0)]
+    public async Task EachModeReachesTheThirdSeat(string name, int mode, int change)
+    {
+        using var game = new TestGame(carol: new());
+        var warrior = (Permanent)game.Place(game.Alice, name);
+        game.Script(game.Alice).QueueMode(mode);
+        using (game.Game.EnterScope()) DamageFunnel.Deal(game.Carol, 1, warrior);
+        await game.ResolveAsync();
+        // Carol also took the 1 damage that triggered it (CR 603.2).
+        Assert.Equal(new[] { 20 + change, 20 + change, 19 + change }, game.Players.Select(seat => seat.LifeTotal));
+    }
 }
