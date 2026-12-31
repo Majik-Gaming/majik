@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
@@ -73,6 +74,51 @@ public sealed class SkippedTurnsInAGameTests
         Assert.Equal(1, game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
         Assert.True(elemental.IsPresentOnBattlefield);
         if (other is not null) Assert.Equal(ZoneType.Hand, other.Zone);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TwoSourcesInTheirControllersOwnTurnSkipTwoLaterTurnsAndALeavingPlayersSkipsStopNoOne(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var chronatog = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Chronatog"));
+        var meditate = game.Place(game.Alice, "Meditate", ZoneType.Hand);
+        var bobs = Assert.IsAssignableFrom<Permanent>(game.Place(game.Bob, "Chronatog"));
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2U");
+        Assert.True(await game.CastAsync(game.Alice, meditate));
+        await game.ResolveAsync();
+        foreach (var (player, source) in new[] { (game.Alice, chronatog), (game.Bob, bobs) })
+        {
+            Assert.True(await game.ActivateAsync(player, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+            await game.ResolveAsync();
+        }
+        Assert.Equal(2, game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
+        Assert.Equal(1, game.Services.ExtraTurns.SkipsScheduledFor(game.Bob));
+        game.Game.Leave(game.Bob, LeaveReason.Conceded);
+
+        // CR 614.10a: the turn that has begun goes on, and each effect replaces a turn of its own.
+        var starts = game.Record<TurnStartedEvent>();
+        var others = game.Players.Skip(2).ToArray();
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 2 + 3 * others.Length);
+        Assert.Equal(others.Concat(others).Concat(others).Append(game.Alice), starts.Select(start => start.Player));
+        Assert.Equal(0, game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
+    }
+
+    [Fact]
+    public async Task AnUnkickedWaterspoutElementalReturnsNothingAndSkipsNothing()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 2);
+        var other = game.Place(game.Bob, "Grizzly Bears");
+        var elemental = game.Place(game.Alice, "Waterspout Elemental", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "3UU");
+        Assert.True(await game.CastAsync(game.Alice, elemental));
+        await game.ResolveAsync();
+        Assert.True(elemental.IsPresentOnBattlefield);
+        Assert.True(other.IsPresentOnBattlefield);
+        Assert.Equal(0, game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
     }
 
     [Theory]

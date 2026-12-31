@@ -59,7 +59,7 @@ internal static class SourceActionActivation
     }
 
     // The same ability of the same object waits on the stack: a second price buys nothing.
-    private static bool IsPending(ActivatedAbility ability, Permanent source, GameContext game)
+    internal static bool IsPending(ActivatedAbility ability, Permanent source, GameContext game)
     {
         foreach (var item in game.Stack.ObjectsTopFirst)
             if (item is ActivatedAbility pending && pending.Source == source

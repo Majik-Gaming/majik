@@ -142,6 +142,7 @@ public static class EntryReturnPolicy
             }
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
+            if (frame.Effect is EffectDef.SkipTurns skip && SkipTurnWorth.LosesTheGame(self, players, skip.Count, card as Permanent)) return false;
             if (LosesItselfToItsPrice(frame.Effect, card, self)) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;

@@ -528,6 +528,8 @@ public static partial class CastJudge
         // A bonus that ends at cleanup is paid for only when someone can use it this turn.
         if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
 
+        if (SkipTurnWorth.WorthRemoving(frame.Effect, card as Permanent, game) is { } removes) return removes;
+
         var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
         if (frame.Effect.EmptiesLibrary(probe, game.Self)) return false;
 

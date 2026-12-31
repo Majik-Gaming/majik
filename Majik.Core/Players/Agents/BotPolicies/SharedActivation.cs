@@ -55,7 +55,12 @@ internal sealed class SharedActivation() : ActivationCheck(224, 124)
     internal override bool Reconsiders(IActivatedAbility ability) => ability is ActivatedAbility
     {
         Definition: ActivatedAbilityDef { Timing: { AnyPlayerMayActivate: true, Window: ActivationWindow.YourDrawStep },
-            Effect: EffectDef.Draw },
+            Effect: EffectDef.Draw }
+            or ActivatedAbilityDef
+            {
+                Timing.AnyPlayerMayActivate: true, Effect: EffectDef.ModifyPt
+                { Who: Affected.ThisObject, Power: QuantityDef.Fixed { Value: < 0 }, Toughness: not QuantityDef.Fixed { Value: < 0 } },
+            },
     };
 
     internal static bool? Worth(IActivatedAbility ability, GameContext game)
@@ -74,9 +79,19 @@ internal sealed class SharedActivation() : ActivationCheck(224, 124)
                 && !PaymentOfferPolicy.ManaIsWantedForACard(self, cost, cost.CheapestTotal, protectCheaperSpells: true);
         }
 
+        // Every seat may answer the same position, so an effect that another seat already paid for is not bought again.
+        if (frame.Effect is EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand or EffectDef.ModifyPt
+            && ContextOpponents.AreOpposed(self, source.Controller)
+            && SourceActionActivation.IsPending((ActivatedAbility)ability, source, game)) return false;
+
         if (frame.Effect is EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand { Who: Affected.ThisObject })
             return ContextOpponents.AreOpposed(self, source.Controller) ? CanRemoveBlocker(source, game)
                 : ReturnToHandActivationPolicy.WorthActivating((ActivatedAbility)ability, self, game);
+
+        if (frame.Effect is EffectDef.ModifyPt { Who: Affected.ThisObject, Power: QuantityDef.Fixed { Value: < 0 } weaker }
+            && ContextOpponents.AreOpposed(self, source.Controller)
+            && SavesTheGame(source, weaker.Value * (frame.Costs is [CostDef.Discard] ? self.Zones.Hand.Count : 1), game))
+            return true;
 
         if (frame.Effect is EffectDef.ModifyPt
             {
@@ -99,6 +114,22 @@ internal sealed class SharedActivation() : ActivationCheck(224, 124)
                 && BlockLegality.CanBlock(source, attacker, game.Self.Game?.Services.Effects))
                 return true;
         return false;
+    }
+
+    // CR 510.1c. The unblocked attackers would take the bot's last life now, and wouldn't with this one that much weaker.
+    private static bool SavesTheGame(Permanent source, int change, GameContext game)
+    {
+        if (game.CurrentPhase != StepStateType.DeclareBlockers || game.Combat is not { CombatDamageDealt: false } combat) return false;
+        var (now, after, attacks) = (new OpponentThreat.Harm(), new OpponentThreat.Harm(), false);
+        foreach (var attacker in combat.AttackingCreatures())
+        {
+            if (combat.IsBlocked(attacker) || !ReferenceEquals(combat.DefenderOf(attacker), game.Self)) continue;
+            var damage = OpponentThreat.AttackDamage(attacker);
+            now += OpponentThreat.HarmOf(attacker, damage);
+            attacks |= attacker == source;
+            after += OpponentThreat.HarmOf(attacker, attacker == source ? Math.Max(0, damage + change) : damage);
+        }
+        return attacks && now.Kills(game.Self) && !after.Kills(game.Self);
     }
 
     private static bool WouldKillWithShrink(Permanent source, int change, GameContext game)
