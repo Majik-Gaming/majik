@@ -208,6 +208,15 @@ internal sealed partial record PrintedActivation(
     internal bool Detains { get; init; }
     internal StepStateType? RequiredStep { get; init; }
 
+    // A period inside a quoted ability a permanent gains ends no sentence of this line (CR 113.2c).
+    private static int EndOfFirstSentence(string effect)
+    {
+        var (open, close) = (effect.IndexOf('"', StringComparison.Ordinal), effect.LastIndexOf('"'));
+        if (close <= open || !effect[..open].Contains(" gain", StringComparison.Ordinal)) return effect.IndexOf('.');
+        var end = effect.IndexOf('.', close);
+        return end >= 0 ? end : close + 1;
+    }
+
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
@@ -221,7 +230,7 @@ internal sealed partial record PrintedActivation(
             endOfInstruction = effect.IndexOf(". Any player may activate this ability", StringComparison.Ordinal);
         var instruction = TopTakeObserver.Reads(effect) || TopOrderObserver.Reads(effect) || LookAssignmentsObserver.Reads(effect)
             ? effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.')
-            : effect[..effect.IndexOf('.')];
+            : effect[..EndOfFirstSentence(effect)];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
             ? int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture) : 0;

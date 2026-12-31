@@ -33,7 +33,7 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
     public EffectDef.Sequence? Read(Phrase phrase, IGrammar grammar)
     {
         if (phrase.Text.Contains('"', StringComparison.Ordinal))
-            return QuotedTurnChange.Read(phrase, grammar) as EffectDef.Sequence;
+            return QuotedTurnChange.Read(phrase, grammar, joined: true) as EffectDef.Sequence;
         if (phrase.Text.EndsWith(AndAttack, StringComparison.Ordinal))
             return grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = phrase.Text[..^AndAttack.Length] })
                 is { } pump && CanAppendPermission(pump)

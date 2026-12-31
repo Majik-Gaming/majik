@@ -14,9 +14,10 @@ namespace Majik.Bot.Tests.Search;
 [Trait("Category", "Guard")]
 public sealed class LibraryTakeGuardTests
 {
-    // Offered ("you may"), so judged when asked; or a gift to the opponent it was promised to.
+    // Offered ("you may"), so judged when asked; a gift to the opponent it was promised to; or it gives an ability and
+    // resolving it carries out none of that ability's instructions (CR 113.2c).
     private static readonly HashSet<string> Unread =
-        ["OptionalDiscardDraw", "OptionalHandRedraw", "OptionalBehold", "GivePromisedCardGift"];
+        ["OptionalDiscardDraw", "OptionalHandRedraw", "OptionalBehold", "GivePromisedCardGift", "GrantQuotedThisTurn"];
 
     private static bool CarriesInstructions(Type type) =>
         type == typeof(EffectDef) || type.IsSubclassOf(typeof(EffectDef))

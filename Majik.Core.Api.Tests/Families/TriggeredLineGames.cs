@@ -178,6 +178,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 words = words with
                 {
                     Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
+                    Gives = step.Gives,
                 };
                 continue;
             }
@@ -370,6 +371,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // its false side is TriggerConditionsOnCardsInAGameTests'.
         if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
             return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
+        if (QuotedGrant().Match(effect) is { Success: true } lent)
+        {
+            var lasting = TurnChangeWords.Unquote(lent.Groups["rest"].Value) + " until end of turn";
+            var read = Of($"{trigger}, {lasting}.");
+            return read with { Keywords = TurnChangeWords.Named([.. read.Keywords]), Gives = true };
+        }
         if (InterpretBoost(trigger, effect) is { } boost) return boost;
         // A later instruction can name the entrants. The creation itself is no permanent subject.
         if (effect.StartsWith("create ", StringComparison.Ordinal)
@@ -544,6 +551,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
+    // A change that gives a quoted ability, the duration before it or behind.
+    [GeneratedRegex("^(?:until end of turn, )?(?<rest>[^.\"]+? gains? (?:[^.\"]*and )?\"[^\"]*\")(?: until end of turn)?$")]
+    private static partial Regex QuotedGrant();
+
+    /// <summary>Whether the words give a quoted ability (CR 113.2c).</summary>
+    public bool Gives { get; init; }
+
     [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
@@ -632,7 +646,7 @@ internal static partial class TriggeredLineGames
     }
 
     private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
-        int Marked, object Ref);
+        int Marked, object Ref, int Given);
 
     // The line's keywords, and those a changed reading could give instead.
     private static IEnumerable<string> Watched(TriggeredWords words) =>
@@ -643,7 +657,7 @@ internal static partial class TriggeredLineGames
         string.Join(",", Watched(words).Select(k => CombatAbilities.HasKeyword(p, k))),
         words.Counter is { } counter ? p.Counters.Count(counter) : 0,
         string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))),
-        game.Services.Effects.CanIgnoreDefender(p), p.MarkedDamage, p.Ref);
+        game.Services.Effects.CanIgnoreDefender(p), p.MarkedDamage, p.Ref, words.Gives ? TurnChangeWords.Held(p) : 0);
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
     private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked,
@@ -880,7 +894,8 @@ internal static partial class TriggeredLineGames
         }
         if (targets is null) return;
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
-        var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
+        var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Gives
+                || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
         var boundedCounters = words.Counter is not null && words.Subject.StartsWith("each of up to ", StringComparison.Ordinal);
         if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
@@ -1009,7 +1024,7 @@ internal static partial class TriggeredLineGames
         var stillPresent = permanentSource is not null && states.ContainsKey(permanentSource);
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys && words.Power == 0 && words.Toughness == 0
-                && words.Counter is null && words.Keywords.Count == 0
+                && words.Counter is null && words.Keywords.Count == 0 && !words.Gives
                 && words.Restrictions.Count == 0 && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? stillPresent ? [permanentSource!] : []
@@ -1143,7 +1158,7 @@ internal static partial class TriggeredLineGames
             await game.ResolveAsync();
             Compare(game, you, words, before, Capture(game, words), firings);
             if (excludesHost && !words.WhileSource && chosen is not null
-                && (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0))
+                && (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Gives))
             {
                 // CR 514.2: the boost and keyword grant must both end in cleanup.
                 game.Services.Effects.ExpireEndOfTurn();
@@ -1151,8 +1166,8 @@ internal static partial class TriggeredLineGames
                 {
                     var restored = Read(game, target, words);
                     var original = before.States[target];
-                    (restored.Power, restored.Toughness, restored.Keywords).Should()
-                        .Be((original.Power, original.Toughness, original.Keywords));
+                    (restored.Power, restored.Toughness, restored.Keywords, restored.Given).Should()
+                        .Be((original.Power, original.Toughness, original.Keywords, original.Given));
                 }
             }
             // A source that has left is there to attack no more.
@@ -1903,6 +1918,7 @@ internal static partial class TriggeredLineGames
                 .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase)
                     || gained.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
             now.Counters.Should().Be(was.Counters + counters, label);
+            if (words.Gives) now.Given.Should().Be(was.Given + firings, label);
             now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
             now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);
         }

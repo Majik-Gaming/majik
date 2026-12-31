@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -15,13 +16,35 @@ namespace Majik.Core.Api.Tests.Families;
 /// once for each time (CR 613.1f, 613.4c).</summary>
 internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywords)
 {
-    internal static TurnChangeWords Of(string words)
+    private const string QuotedWord = "quoted";
+
+    /// <summary>The abilities the words give with a quoted ability each time (CR 113.2c).</summary>
+    internal int Gives { get; init; }
+
+    // The engine holds "one mana of any color" as one mana ability for each colour (CR 605.1a, 105.4).
+    internal static int Given(string words) => !words.Contains('"', StringComparison.Ordinal) ? 0
+        : words.Contains("mana of any color", StringComparison.Ordinal) ? 5 : 1;
+
+    /// <summary>The words with what stands in quotation marks taken for one item of the list: nothing in it names who
+    /// changes or by how much.</summary>
+    internal static string Unquote(string words) => Regex.Replace(words, "\"[^\"]*\"", QuotedWord);
+
+    /// <summary>The abilities a permanent has that a quoted sentence can give.</summary>
+    internal static int Held(Permanent permanent) =>
+        permanent.Abilities.Count(ability => ability is ActivatedAbility or TriggeredAbility or ManaAbility);
+
+    /// <summary>Takes the quoted item out of a list of keywords.</summary>
+    internal static string[] Named(string[] list) => [.. list.Where(k => !k.Equals(QuotedWord, StringComparison.OrdinalIgnoreCase))];
+
+    internal static TurnChangeWords Of(string printed)
     {
+        var words = Unquote(printed);
         var pt = Regex.Match(words, @"([+-]\d+)/([+-]\d+)");
         var kw = Regex.Match(words, @"\bgains? (.+?) until end of turn");
         return new(pt.Success ? int.Parse(pt.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
             pt.Success ? int.Parse(pt.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
-            kw.Success ? Regex.Split(kw.Groups[1].Value, ", and |, | and ") : []);
+            kw.Success ? Named(Regex.Split(kw.Groups[1].Value, ", and |, | and ")) : [])
+            { Gives = Given(printed) };
     }
 
     /// <summary>Reads the creature now; the returned check asserts that it has the change this many times since.</summary>
@@ -29,8 +52,10 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
     {
         var (power, toughness) = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
         var had = Keywords.Select(k => CombatAbilities.HasKeyword(creature, k)).ToArray();
+        var held = Held(creature);
         return times =>
         {
+            if (Gives > 0) Assert.Equal(held + Gives * times, Held(creature));
             Assert.Equal((power + Power * times, toughness + Toughness * times),
                 (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
             for (var i = 0; i < Keywords.Length; i++)

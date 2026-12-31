@@ -27,7 +27,7 @@ public sealed class GrantQuotedEffectFamily : INodeFamily<EffectDef.GrantQuotedT
     };
 
     EffectDef.GrantQuotedThisTurn? INodeFamily<EffectDef.GrantQuotedThisTurn>.Read(Phrase phrase, IGrammar grammar) =>
-        QuotedTurnChange.Read(phrase, grammar) as EffectDef.GrantQuotedThisTurn;
+        QuotedTurnChange.Read(phrase, grammar, joined: false) as EffectDef.GrantQuotedThisTurn;
 
     string INodeFamily<EffectDef.GrantQuotedThisTurn>.Render(EffectDef.GrantQuotedThisTurn node, IRenderer renderer) =>
         QuotedTurnChange.Render(null, [], node, renderer);
@@ -45,7 +45,9 @@ internal static class QuotedTurnChange
     private const string Lasts = " until end of turn";
     private const string Leading = "until end of turn, ";
 
-    internal static EffectDef? Read(Phrase phrase, IGrammar grammar)
+    // Both families are asked every sentence, and reading a quote is dear: each turns the other's shape away first.
+    // joined: something stands before the quote's own "gain", a change of size or a list of keywords.
+    internal static EffectDef? Read(Phrase phrase, IGrammar grammar, bool joined)
     {
         // Every effect of the pool is asked: a sentence without a quotation mark costs one search.
         var text = phrase.Text;
@@ -62,10 +64,12 @@ internal static class QuotedTurnChange
         if (quote.Contains('"', StringComparison.Ordinal) || (!first && quote.EndsWith('.'))) return null;
         if (!first) quote += ".";
         var head = text[..open];
+        var verb = Verb(head);
+        if (joined != (verb is null || head.AsSpan(0, head.Length - verb.Length - 2).EndsWith(" and"))) return null;
 
         EffectDef? before;
         Affected who;
-        if (Verb(head) is { } bare)
+        if (verb is { } bare)
         {
             var subject = head[..^(bare.Length + 2)];
             if (subject.EndsWith(" and", StringComparison.Ordinal))
