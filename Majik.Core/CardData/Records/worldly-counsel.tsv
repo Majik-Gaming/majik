@@ -1,0 +1,4 @@
+card	line	proved by	text
+Worldly Counsel	hash	45870f0681f2c316	
+Worldly Counsel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Worldly Counsel	1	family:spell-instruction(look-assignments;domain — Look at the top X cards of your library%2C where X is the number of basic land types among lands you control. Put one of those cards into your hand and the rest on the bottom of your library in any order)	Domain — Look at the top X cards of your library, where X is the number of basic land types among lands you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.

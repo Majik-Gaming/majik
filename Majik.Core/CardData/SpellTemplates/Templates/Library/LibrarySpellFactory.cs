@@ -255,27 +255,4 @@ internal static class LibrarySpellFactory
                 sourceTag: $"impulse-{n}").ConfigureAwait(false);
         }) });
 
-    /// <summary>
-    /// Generalization of <see cref="LookAtTopPutOneInHandSpell"/> — keep K of
-    /// the top N for the hand instead of 1. v1 stub keeps the topmost K
-    /// deterministically; rest goes to the indicated destination.
-    /// </summary>
-    internal static SpellDefinition LookAtTopPutKInHandSpell(
-        Player caster, int n, int k, ZoneType restDestination) => new(
-        Modes: Array.Empty<string>(), HasVariableX: false,
-        TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"impulse {k}/{n} -> {restDestination}", rc =>
-        {
-            var you = rc.YouOf(caster);
-            var library = you.Zones.Library.GetCards().Take(n).ToList();
-            if (library.Count == 0) return;
-            using var showing = Majik.Core.Zones.RevealAndChoose.ShowLibraryCards(you, library, "impulse", reveals: false);
-            var kept = Math.Min(k, library.Count);
-            Majik.Core.Services.ZoneService.MoveNonbattlefieldCards([.. library
-                .Select((c, i) => (Card: c, To: i < kept ? ZoneType.Hand : restDestination))
-                .Where(move => move.To != ZoneType.Library)
-                .Select(move => new Majik.Core.Services.ZoneMove(move.Card, move.To))]);
-            if (restDestination != ZoneType.Graveyard)
-                Majik.Core.Zones.LibraryBottom.PutInRandomOrder(you, library.Skip(kept), showing);
-        }) });
 }

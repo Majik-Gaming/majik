@@ -69,6 +69,12 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         var row = PartitionOf(node);
         yield return node with { Parameters = "zz" + node.Parameters[row.Length..] };
         yield return node with { Parameters = row };
+        if (row == LookAssignmentsSpellGame.Key)
+        {
+            foreach (var changed in LookAssignmentsObserver.Mutations(Words(node)))
+                yield return node with { Parameters = $"{row};{changed}" };
+            yield break;
+        }
         if (row == TopTakeSpellGame.Key)
         {
             foreach (var changed in TopTakeObserver.Mutations(Words(node)))

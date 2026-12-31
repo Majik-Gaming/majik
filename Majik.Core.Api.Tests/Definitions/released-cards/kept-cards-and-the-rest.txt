@@ -1,0 +1,45 @@
+# Choose the printed number of cards from a library look and move the rest together.
+Ancestral Memories
+Bitter Revelation
+Blood Price
+Browse
+Commune with Evil
+Creative Outburst
+Dragonlord Ojutai
+Firja, Judge of Valor
+Fomori Vault
+Forbidden Alchemy
+Glimpse the Future
+Interdisciplinary Mascot
+Keskit, the Flesh Sculptor
+Lone Revenant
+Machinate
+Memory Deluge
+Nagging Thoughts
+Nessian Game Warden
+Orazca Puzzle-Door
+Organ Hoarder
+Prophetic Bolt
+Rakshasa's Bargain
+Ral's Outburst
+Ransack the Lab
+Raven Familiar
+Resentful Revelation
+Scattered Thoughts
+Sea Gate Oracle
+Seismic Sense
+Shadow Prophecy
+Sibsig Appraiser
+Stargaze
+Stirring Honormancer
+Strategic Planning
+Sultai Soothsayer
+Talas Lookout
+Tapping at the Window
+Testament Bearer
+Tower Geist
+Tracker's Instincts
+Vineshaper Prodigy
+Visionary's Dance
+Waker of Waves
+Worldly Counsel

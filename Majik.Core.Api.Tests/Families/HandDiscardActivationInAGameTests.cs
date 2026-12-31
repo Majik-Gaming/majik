@@ -8,6 +8,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -29,6 +30,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("round-trips the hybrid discard cost and checks that the card's spell and hand ability generate together")]
 public sealed class HandDiscardActivationInAGameTests
 {
     internal const string Masterpiece = "Elemental Masterpiece";
@@ -55,8 +57,24 @@ public sealed class HandDiscardActivationInAGameTests
         frame.Effect.Should().BeOfType<EffectDef.CreatePredefinedTokens>();
         AbilitySource.PrintedLine(frame, out _).Should().Be(line.RecordText);
         var generated = DefinitionGenerator.Generate(row);
-        if (name is Masterpiece or DividedSpellStepsInAGameTests.Opus) generated.Refusals.Should().BeEmpty();
-        else generated.Refusals.Should().NotBeEmpty().And.OnlyContain(reason => reason.StartsWith("line 1", StringComparison.Ordinal));
+        generated.Refusals.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Visionary's Dance", "{2}")]
+    [InlineData("Waker of Waves", "{1}{U}")]
+    public void ThePrintedLookDefinesAHandActivation(string name, string mana)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var family = new ZoneAbilityFamily();
+        var line = PrintedLines.Of(row).Single(l => family.Read(row, l) is not null);
+
+        var frame = Assert.IsType<ActivatedAbilityDef>(family.Define(family.Read(row, line)!)?.Single());
+        frame.ActivatedFrom.Should().Be(ZoneType.Hand);
+        frame.Costs.Should().Equal(new CostDef.Mana(mana), new CostDef.DiscardSelf());
+        frame.Effect.Should().BeOfType<EffectDef.LookAssignments>().Which.Remainder.Should().Be(EffectDef.LookRemainder.ToGraveyard);
+        AbilitySource.PrintedLine(frame, out _).Should().Be(line.RecordText);
+        DefinitionGenerator.Generate(row).Refusals.Should().BeEmpty();
     }
 
     [Theory]
@@ -66,6 +84,9 @@ public sealed class HandDiscardActivationInAGameTests
     [InlineData("{U}, Discard a card: Create a Treasure token.")]
     [InlineData("{U}, Discard this card: Draw a card.")]
     [InlineData("{U}, Discard this card: Create two Treasure tokens.")]
+    [InlineData("{2}, Discard this card: Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.")]
+    [InlineData("{2}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.")]
+    [InlineData("{2}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard. Activate only as a sorcery.")]
     public void NeighboringLinesAreNotDefined(string text) =>
         ZoneAbilityFamily.HandDiscardFrame(text).Should().BeNull();
 

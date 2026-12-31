@@ -38,8 +38,8 @@ internal static class EngineXChoice
             }
         }
 
-        // Otherwise just spend everything we have on X (within sanity cap).
-        return LargestX(ctx, source, alternative, upTo: 10);
+        // Otherwise spend everything we have on X (within sanity cap), but not the last life (CR 704.5a).
+        return LifeLossRule.CapX(ctx, ctx.Self, source, definition, LargestX(ctx, source, alternative, upTo: 10));
     }
 
     // The largest X whose TOTAL (X added, then every tax, reduction and minimum such as Trinisphere) the untapped sources

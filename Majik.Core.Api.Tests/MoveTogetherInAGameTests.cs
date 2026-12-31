@@ -107,8 +107,7 @@ public sealed class MoveTogetherInAGameTests
         using var game = Table(Library("Grizzly Bears", "Elvish Mystic", "Goblin Piker", "Raging Goblin"));
         var script = game.Script(game.Alice);
         script.QueueX(2);
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Goblin Piker"));
-        script.QueueLibraryPick(found => found.Single(c => c.Name == "Raging Goblin"));
+        script.QueueChoice(found => found.OfType<ICard>().Where(card => card.Name is "Goblin Piker" or "Raging Goblin").ToArray());
         var moved = WatchFirst(game, ZoneType.Graveyard, ["Grizzly Bears", "Elvish Mystic"]);
 
         (await game.CastAsync(game.Alice, game.Place(game.Alice, "Stargaze", ZoneType.Hand))).Should().BeTrue();
@@ -187,8 +186,7 @@ public sealed class MoveTogetherInAGameTests
         {
             names = ["Grizzly Bears", "Elvish Mystic"];
             script.QueueX(2);
-            script.QueueLibraryPick(found => found.Single(c => c.Name == "Goblin Piker"));
-            script.QueueLibraryPick(found => found.Single(c => c.Name == "Raging Goblin"));
+            script.QueueChoice(found => found.OfType<ICard>().Where(card => card.Name is "Goblin Piker" or "Raging Goblin").ToArray());
         }
 
         (await game.CastAsync(game.Alice, game.Place(game.Alice, card, ZoneType.Hand))).Should().BeTrue();

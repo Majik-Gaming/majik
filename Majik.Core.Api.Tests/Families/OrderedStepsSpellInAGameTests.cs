@@ -274,6 +274,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await PlayBolsterSteps(name, printed, seats);
             return;
         }
+        if (LookAssignmentsObserver.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await LookAssignmentsSpellGame.PlayJoined(name, printed, seats);
+            return;
+        }
         if (EarlierCreature().Match(printed) is { Success: true } earlier)
         {
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
@@ -470,6 +475,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
                 {
                     await PlayBolsterSteps(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (LookAssignmentsObserver.Reads(printed.Text))
+                {
+                    await LookAssignmentsSpellGame.PlayJoined(row.Name, printed.Text, seats);
                     continue;
                 }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))

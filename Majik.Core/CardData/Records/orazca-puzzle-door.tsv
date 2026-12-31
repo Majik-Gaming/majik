@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orazca Puzzle-Door	hash	cd36b3c17b3b468e	
+Orazca Puzzle-Door	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Artifact
+Orazca Puzzle-Door	1	family:simple-activation(look-assignments;{1}%2C {T}%2C Sacrifice this artifact: Look at the top two cards of your library. Put one of those cards into your hand and the other into your graveyard.)	{1}, {T}, Sacrifice this artifact: Look at the top two cards of your library. Put one of those cards into your hand and the other into your graveyard.

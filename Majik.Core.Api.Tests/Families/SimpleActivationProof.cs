@@ -192,6 +192,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (drawAt >= 0)
                 yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
         }
+        else if (partition == LookAssignmentsSpellGame.Key)
+        {
+            foreach (var changed in LookAssignmentsObserver.Mutations(line)) yield return With(changed);
+        }
         else if (partition == TopTakeSpellGame.Key)
         {
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);

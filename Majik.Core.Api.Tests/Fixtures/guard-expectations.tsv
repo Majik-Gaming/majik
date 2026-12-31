@@ -525,5 +525,4 @@ tap.mana	Survivors' Encampment	[["Memnite"],[],"Battlefield",false,30]
 tap.mana	Urza, Lord High Artificer	[["Memnite"],[],"Battlefield",false,50]
 unbuilt.read	Bone Dragon: without "other"	null	the cost never offers the card itself (ExileGraveyardCardsCost's "another"): ACardIsNotExiledForItsOwnReturn
 unproven.cast	Cabal Therapy	null	#4795
-unproven.cast	Memory Deluge	null	#4076
 unproven.deck	["Generous Ent","Forestcycling"]	null	#4990

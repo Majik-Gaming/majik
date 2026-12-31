@@ -13,7 +13,7 @@ internal sealed class SelfAttackWithAnotherBearerEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
     internal override IReadOnlyList<string> Heads => [Head];
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words == Effect || then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame or LookAndTakeInstructionGame
+        words == Effect || then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame or LookAndTakeInstructionGame or LookAssignmentsInstructionGame
             || then is JoinedInstructionGame joined && joined.UsesOnlyController(words) ? null
             : "The qualified attack is paired with making the source unblockable, revealing the top card, looking at the top cards, or searching the library.";
 

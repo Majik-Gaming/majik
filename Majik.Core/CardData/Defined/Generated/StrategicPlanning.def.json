@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "StrategicPlanning", "name": "Strategic Planning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard"}}
+  }]}
+}

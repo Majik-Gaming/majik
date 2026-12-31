@@ -4,6 +4,8 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.CardData;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Tokens;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -22,7 +24,8 @@ namespace Majik.Core.Api.Tests;
 [OwnCardRows("each card asks for an order and the resulting library follows the answer")]
 public sealed class AnyOrderInAGameTests
 {
-    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw, TargetsSource, CastsAnother, SacrificesFood }
+    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw, TargetsSource, CastsAnother, SacrificesFood, HitsPlayer,
+        CastKicked }
 
     /// <param name="Top">The cards on top of the library, top first.</param>
     /// <param name="Pick">The cards taken from the looked-at ones.</param>
@@ -43,23 +46,32 @@ public sealed class AnyOrderInAGameTests
         ["Anticipate"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Architects of Will"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
         ["Augur of Bolas"] = new(How.Enters, ["Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Blood Price"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock", "Forest"], 2),
         ["Collected Company"] = new(How.Cast, ["Elvish Mystic", "Shock", "Forest", "Island", "Swamp", "Plains"],
             ["Elvish Mystic"], 5),
         ["Dig Through Time"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp", "Plains", "Opt", "Mountain"],
             ["Shock", "Forest"], 5),
+        ["Dragonlord Ojutai"] = new(How.HitsPlayer, ["Swamp", "Shock", "Forest", "Island"], ["Shock"], 2),
         ["Glint-Nest Crane"] = new(How.Enters, ["Sol Ring", "Shock", "Forest", "Island"], ["Sol Ring"], 3),
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),
         ["Halimar Depths"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
         ["Impulse"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
         ["Index"] = new(How.Cast, Five, [], 5, OnTop: true),
+        ["Lone Revenant"] = new(How.HitsPlayer, ["Mountain", "Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
+        ["Machinate"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Nessian Game Warden"] = new(How.Enters, ["Grizzly Bears", "Shock", "Island"], ["Grizzly Bears"], 2),
         ["Omen"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
         ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),
         ["Ponder"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
+        ["Prophetic Bolt"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
+        ["Raven Familiar"] = new(How.Enters, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
         ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
+        ["Vineshaper Prodigy"] = new(How.CastKicked, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Worldly Counsel"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
     };
 
     internal static readonly Dictionary<string, Row> Rows = AllRows();
@@ -118,8 +130,11 @@ public sealed class AnyOrderInAGameTests
         using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
         var script = game.Script(game.Alice);
         if (row.DeclinePick) script.QueueLibraryPick(_ => null);
-        foreach (var name in row.Pick)
-            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        if (row.Pick.Length > 1)
+            script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
+        else
+            foreach (var name in row.Pick)
+                script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var below = game.Alice.Zones.Library.CardsView.Skip(row.Ordered).ToArray();
         List<ICard>? offered = null;
         // The order is the choice whose candidates are cards, more than one; a clash asks other things.
@@ -167,8 +182,11 @@ public sealed class AnyOrderInAGameTests
         var row = Rows[card];
         using var game = Table(whole, 2);
         var script = game.Script(game.Alice);
-        foreach (var name in row.Pick)
-            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        if (row.Pick.Length > 1 && whole.Length > row.Pick.Length)
+            script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
+        else
+            foreach (var name in row.Pick)
+                script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var asked = false;
         script.QueueChoice(cards => { asked = true; return cards; });
 
@@ -249,12 +267,30 @@ public sealed class AnyOrderInAGameTests
         switch (how)
         {
             case How.Enters:
+                if (name == "Nessian Game Warden")
+                    for (var i = 0; i < 3; i++) game.Place(alice, "Forest");
                 await game.EnterAsync(alice, name);
                 break;
             case How.Cast:
                 if (name == "Recross the Paths") game.Place(game.Bob, "Mountain", ZoneType.Library);
+                if (name == "Machinate")
+                    for (var i = 0; i < 3; i++) game.Place(alice, "Sol Ring");
+                if (name == "Worldly Counsel")
+                    foreach (var land in new[] { "Island", "Swamp" }) game.Place(alice, land);
                 (await game.CastAsync(alice, game.Place(alice, name, ZoneType.Hand))).Should().BeTrue();
                 break;
+            case How.CastKicked:
+                var kicked = game.Place(alice, name, ZoneType.Hand);
+                game.AddMana(alice, "GGUU");
+                (await game.ActAsync(alice, new PriorityAction.CastSpell(kicked, [],
+                    AdditionalCosts: [PrintedCastCosts.Kicker(kicked)!]))).Should().BeTrue();
+                break;
+            case How.HitsPlayer:
+                var attacker = (Permanent)game.Place(alice, name);
+                attacker.ClearSummoningSickness();
+                script.QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+                await game.RunTurnAsync(alice);
+                return;
             case How.ReplacesDraw:
                 await DrawReplacementInAGameTests.CastThenRevealForDraw(game, name);
                 return;
