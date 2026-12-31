@@ -488,7 +488,8 @@ internal static class CombatSearch
     {
         var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
-        List<BlockerDeclaration>? projectedBlocks = memo.Combat is null ? null : [];
+        var printedChanges = attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
+        List<BlockerDeclaration>? projectedBlocks = memo.Combat is not null || printedChanges ? [] : null;
 
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -499,10 +500,12 @@ internal static class CombatSearch
             var damage = boosted?[att].Damage ?? att.CombatDamagePower();
             var toughness = boosted?[att].Toughness ?? att.GetEffectiveToughness();
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > damage)
+            var blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges
+                ? Survives(b) : b.GetEffectiveToughness() > damage))
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null)
-                blocker = avail.Where(b => memo.CanBlock(b, att) && b.CombatDamagePower() >= toughness)
+                blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges
+                    ? Kills(b) : b.CombatDamagePower() >= toughness))
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null)
             {
@@ -521,6 +524,18 @@ internal static class CombatSearch
                     + DamageEventCombatRisk.ForHit(controller, blocker, att, BlockKeywordForecast.BlockerDamage(blocker, att));
             if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
             if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
+
+            bool Survives(Permanent candidate)
+            {
+                var duel = BlockKeywordForecast.ForPair(att, candidate);
+                return duel.BlockToughness(candidate) > duel.AttackDamage(att, damage);
+            }
+
+            bool Kills(Permanent candidate)
+            {
+                var duel = BlockKeywordForecast.ForPair(att, candidate);
+                return duel.BlockDamage(candidate) >= toughness + duel.Attacker.Toughness;
+            }
         }
         return projectedBlocks is not null
             ? ProjectConditionalDamage(attackers, projectedBlocks, abilities, boosted, memo.Combat!, defender)
@@ -529,11 +544,11 @@ internal static class CombatSearch
 
     private static (int, int, double, double) ProjectConditionalDamage(IReadOnlyList<Permanent> attackers,
         IReadOnlyList<BlockerDeclaration> blocks, double abilities,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted, StaticCombatPolicy.Projection combat, Player defender)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted, StaticCombatPolicy.Projection? combat, Player defender)
     {
         var plan = new BlockPlan(blocks);
         var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
-            abilities: abilities, boosted: boosted, combat: combat.WithBlocks(plan), defendingPlayer: defender);
+            abilities: abilities, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: defender);
         return (0, through, attackersLost, blockersLost);
     }
 
@@ -552,7 +567,7 @@ internal static class CombatSearch
             IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
             StaticCombatPolicy.Projection? combat, Player defender)
     {
-        if (combat is not null)
+        if (combat is not null || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]))
         {
             var blocks = new List<BlockerDeclaration>();
             for (var i = 0; i < assignment.Length; i++)

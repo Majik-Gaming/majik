@@ -54,18 +54,23 @@ internal static class SurvivalBlocks
     {
         var blockers = 0;
         var soaked = 0;
+        var changes = BlockKeywordForecast.HasPrintedChanges(attacker) ? BlockKeywordForecast.ForPlan(blocks) : null;
         foreach (var block in blocks)
         {
             if (!ReferenceEquals(block.Attacker, attacker)) continue;
             blockers++;
-            soaked += Math.Max(0, BlockKeywordForecast.BlockerToughness(block.Blocker, attacker));
+            soaked += Math.Max(0, block.Blocker.GetEffectiveToughness()
+                + (changes is null ? -BlockKeywordForecast.FlankingLoss(attacker, block.Blocker)
+                    : changes.GetValueOrDefault(block.Blocker).Toughness));
         }
 
         var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);
         if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return damage;
         if (!CombatAbilities.HasTrample(attacker)) return 0;
-        var rampage = (long)BlockKeywordForecast.RampageBonus(attacker, blockers) * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
-        return (int)Math.Clamp(damage + rampage - soaked, 0, int.MaxValue);
+        var increase = changes is null ? BlockKeywordForecast.RampageBonus(attacker, blockers)
+            : changes.GetValueOrDefault(attacker).DamageOf(attacker);
+        var acrossStrikes = (long)increase * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        return (int)Math.Clamp(damage + acrossStrikes - soaked, 0, int.MaxValue);
     }
 
     /// <summary>The life and poison counters <paramref name="attackers"/>

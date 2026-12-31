@@ -26,6 +26,10 @@ internal sealed class BlockChangeEventGame : TriggerEventGame
     internal static IReadOnlyList<Permanent> NamedCreatures(TestGame game, Permanent source, string head) =>
         head == WatchBlocker ? game.Game.Combat!.BlockingCreatures() : game.Game.Combat!.BlockersOf(source);
 
+    internal static IReadOnlyList<Permanent> PronounSubjects(TestGame game, Permanent source, string head, string words) =>
+        head == WatchBlocker || head == WatchPair && words.StartsWith("that creature", StringComparison.Ordinal)
+            ? NamedCreatures(game, source, head) : [source];
+
     internal static bool NamesDefender(string head) => head != WatchBlocker;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

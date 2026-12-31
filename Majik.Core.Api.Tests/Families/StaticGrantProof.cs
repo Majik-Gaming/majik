@@ -34,7 +34,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         $"Creatures you control;+1/+1;flying;{Draws}");
 
     private sealed record Seen((int, int, string) Mine, int Triggers, (int, int, string) Theirs, int TheirTriggers, int Drawn,
-        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died, int Discarded, int Ventures);
+        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died, int Discarded, int Ventures, (int Power, int Toughness, int Firings) Block);
 
     public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Fixture];
 
@@ -96,7 +96,10 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         // An attached reading's subject mutant brings its "you may" quote here.
         if (parts.Quote.Contains("you may ", StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);
-        if (StaticGrantLinesInAGameTests.IsSelfTap(parts.Quote)) Fx.Tap(mine, game.Bob).Should().BeTrue();
+        var block = default((int Power, int Toughness, int Firings));
+        if (StaticGrantLinesInAGameTests.IsBlockedQuote(parts.Quote))
+            block = await StaticGrantLinesInAGameTests.ResolveBlockedQuote(game, you, game.Bob, mine);
+        else if (StaticGrantLinesInAGameTests.IsSelfTap(parts.Quote)) Fx.Tap(mine, game.Bob).Should().BeTrue();
         else DamageFunnel.Deal(game.Bob, 1, mine, combat: true, events: game.Services.EventBus);
         await game.ResolveAsync();
         var (drawn, countered) = (draws.Count(e => e.Player == you), mine.Counters.Count(CounterType.PlusOnePlusOne) - counters);
@@ -114,7 +117,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Seen(seen, triggers, theirsSeen, theirTriggers, drawn, countered, exiled,
             theirs.Abilities.OfType<ITriggeredAbility>().Count() + (died ? 0 : mine.Abilities.OfType<ITriggeredAbility>().Count()),
-            fought, died, discards.Count(e => e.Player == you), ventures.Count(e => e.Player == you));
+            fought, died, discards.Count(e => e.Player == you), ventures.Count(e => e.Player == you), block);
     }
 
     private static (int, int, string) Read(Permanent card)
@@ -190,6 +193,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         seen.TheirTriggers.Should().Be(yoursOnly ? 0 : 1);
         seen.TriggersAfter.Should().Be(0, "the grant ends with its source (CR 611.3a)");
         var quote = parts.Quote;
+        seen.Block.Should().Be(StaticGrantLinesInAGameTests.IsBlockedQuote(quote) ? (2, 2, 2) : (0, 0, 0));
         (seen.Drawn, seen.Countered, seen.Exiled, seen.Discarded).Should().Be(
             (quote.Contains("draw a card", StringComparison.Ordinal) ? 1 : quote.Contains("draw two", StringComparison.Ordinal) ? 2 : 0,
                 quote.Contains("+1/+1 counter", StringComparison.Ordinal) ? 1 : 0,
@@ -212,7 +216,12 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         if (!activated) yield return With(0, attached ? "Creatures you control" : "Goblin creatures you control");
         yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
-        if (!attached) yield return With(3, terms[3] == Counters ? Draws : Counters);
+        if (!attached)
+        {
+            yield return With(3, terms[3] == Counters ? Draws : Counters);
+            if (StaticGrantLinesInAGameTests.IsBlockedQuote(terms[3]))
+                yield return With(3, terms[3].Replace("+1/+1", "+2/+1", StringComparison.Ordinal));
+        }
         else if (activated)
         {
             // CR 602.2b, 603.7, 701.13a. Vary the cost, action and timing independently.

@@ -748,12 +748,23 @@ public sealed class TriggeredFrameFamilyTests
         new TriggeredLineFamily().Read(Creature(oracle: line), line).Should().BeNull();
     }
 
+    [Fact]
+    public void ACreatureBlockingCanPumpItself()
+    {
+        const string line = "Whenever this creature blocks, it gets +2/+0 until end of turn.";
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line));
+        Assert.Equal(new TriggerDef.BlockChange(TriggerDef.BlockEventKind.Blocks,
+            ObjectFilter.Is(CardType.Creature), PrintedReference: "this creature"), frame.When);
+        Assert.Equal(new EffectDef.ModifyPt(new Affected.ThisObject("it"), new QuantityDef.Fixed(2),
+            new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn), frame.Effect);
+        Assert.Equal(line, Render(frame));
+    }
+
     [Theory]
     // CR 603.5: "may" and payments.
     [InlineData("Whenever this creature attacks, you may put X +1/+1 counters on target creature.")]
     [InlineData("Whenever this creature attacks, you may pay {X}. If you do, it gets +2/+0 until end of turn.")]
-    // Events no record types.
-    [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
+    // Events that have no record types.
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
     [InlineData("When this creature changes its name, target creature gets +1/+1 until end of turn.")]
     [InlineData("At the beginning of your third main phase, target creature gets +1/+1 until end of turn.")]

@@ -133,6 +133,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);
             else if (quote.StartsWith("Whenever this creature attacks, ", StringComparison.Ordinal))
                 await AttacksAndDoesAsPrinted(game, table.You, table.Foe, mine, quote);
+            else if (IsBlockedQuote(quote))
+                Assert.Equal((2, 2, 2), await ResolveBlockedQuote(game, table.You, table.Foe, mine));
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
 
             if (card.IsPresentOnBattlefield) game.Leave(card, ZoneType.Graveyard);

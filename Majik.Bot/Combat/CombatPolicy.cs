@@ -97,9 +97,14 @@ public sealed class CombatPolicy
             else
                 incoming![blocker] = incoming.GetValueOrDefault(blocker) + att.CombatDamagePower();
 
-            bool Survives(Permanent candidate) => projected is null
-                ? BlockKeywordForecast.BlockerToughness(candidate, att) > att.CombatDamagePower() + PriorDamage(candidate)
-                : projected[candidate].HasValue;
+            bool Survives(Permanent candidate)
+            {
+                if (projected is not null) return projected[candidate].HasValue;
+                if (incoming?.ContainsKey(candidate) == true && BlockKeywordForecast.HasPrintedChanges(att))
+                    return BlockKeywordForecast.SurvivesSharedBlock(candidate, att, blockers);
+                var duel = BlockKeywordForecast.ForPair(att, candidate);
+                return duel.BlockToughness(candidate) > duel.AttackDamage(att) + PriorDamage(candidate);
+            }
 
             int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
         }
@@ -132,12 +137,16 @@ public sealed class CombatPolicy
     // CR 702.25a, 704.5f: flanking has resolved before damage is dealt, and no toughness left is no destruction.
     private static bool KillsBlocker(Permanent attacker, Permanent blocker)
     {
-        var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
-        return toughness <= 0 || CanKill(attacker, attacker.CombatDamagePower(), blocker, toughness);
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        var toughness = duel.BlockToughness(blocker);
+        return toughness <= 0 || CanKill(attacker, duel.AttackDamage(attacker), blocker, toughness);
     }
 
-    private static bool KillsAttacker(Permanent blocker, Permanent attacker) =>
-        CanKill(blocker, BlockKeywordForecast.BlockerDamage(blocker, attacker), attacker, attacker.GetEffectiveToughness());
+    private static bool KillsAttacker(Permanent blocker, Permanent attacker)
+    {
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        return CanKill(blocker, duel.BlockDamage(blocker), attacker, attacker.GetEffectiveToughness() + duel.Attacker.Toughness);
+    }
 
     private static bool CanKill(Permanent source, int damage, Permanent target, int toughness) => damage > 0
         && !CombatAbilities.HasIndestructible(target)

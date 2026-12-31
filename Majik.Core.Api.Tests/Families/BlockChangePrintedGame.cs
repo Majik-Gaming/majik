@@ -20,17 +20,29 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal static class BlockChangePrintedGame
 {
-    internal static Task PlayReading(TestGame game, string line, TriggeredAbilityDef? frame, bool sourceLeaves)
+    internal static async Task PlayReading(TestGame game, string line, TriggeredAbilityDef? frame, bool sourceLeaves, bool doubled = false)
     {
-        var you = game.Alice;
-        var fixture = line.Contains("enchanted creature", StringComparison.Ordinal)
-            ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
-                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-            : CardDefinition.Creature("Fixture Source", "", 2, 9).WithKeyword("Reach");
-        if (line.Contains("blocking creatures with flying get ", StringComparison.Ordinal)) fixture.WithKeyword("Flying");
-        if (frame is not null) fixture.WithAbility(frame);
-        var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture.Build(), you));
-        return Play(game, source, line, sourceLeaves);
+        await PlayOnBoard(game, false);
+        if (line.Contains("one or more colorless creatures", StringComparison.Ordinal))
+        {
+            using var near = WatchedAttackCohortInAGameTests.Seats(game.Players.Count);
+            await PlayOnBoard(near, true);
+        }
+
+        Task PlayOnBoard(TestGame scenario, bool noMatch)
+        {
+            var you = scenario.Alice;
+            var fixture = line.StartsWith("Whenever enchanted creature ", StringComparison.Ordinal)
+                ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                : line.StartsWith("Whenever equipped creature ", StringComparison.Ordinal)
+                    ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+                    : CardDefinition.Creature("Fixture Source", "", 2, 9).WithKeyword("Reach");
+            if (line.Contains("blocking creatures with flying get ", StringComparison.Ordinal)) fixture.WithKeyword("Flying");
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = (Permanent)scenario.Place(you, DefinitionBuild.Build(fixture.Build(), you));
+            return Play(scenario, source, line, sourceLeaves, noMatch: noMatch, doubled: doubled);
+        }
     }
 
     internal static async Task<bool?> Asked(CardEntity card, string line)
@@ -58,7 +70,7 @@ internal static class BlockChangePrintedGame
         return Play(game, source, line);
     }
 
-    internal static async Task Play(TestGame game, Permanent source, string line, bool sourceLeaves = false, bool asAttacker = false)
+    internal static async Task Play(TestGame game, Permanent source, string line, bool sourceLeaves = false, bool asAttacker = false, bool noMatch = false, bool doubled = false)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
         var (head, instruction) = (line[..comma], line[(comma + 2)..]);
@@ -91,9 +103,11 @@ internal static class BlockChangePrintedGame
             game.Place(foe, "Island");
         }
 
-        var partners = Fixtures(opposite).Select(f => (Permanent: Adapt(f.Body).Place(game, asBlocker ? attacks : defends), f.Fits)).ToList();
+        var witnesses = Fixtures(opposite);
+        if (noMatch) witnesses = witnesses.Where(witness => !witness.Fits).ToArray();
+        var partners = witnesses.Select(f => (Permanent: Adapt(f.Body).Place(game, asBlocker ? attacks : defends), f.Fits)).ToList();
         if (partners.Count == 1)
-            partners.Add((Adapt(Fixtures(opposite)[0].Body).Place(game, asBlocker ? attacks : defends), true));
+            partners.Add((Adapt(witnesses[0].Body).Place(game, asBlocker ? attacks : defends), witnesses[0].Fits));
         var spareAttacker = new WatchedCreatureFixtures.Creature().Place(game, attacks);
         var spareBlocker = new WatchedCreatureFixtures.Creature().Place(game, defends);
         var attackPlan = asBlocker ? partners.Select(pair => (pair.Permanent, (object)defends)).ToArray()
@@ -108,16 +122,22 @@ internal static class BlockChangePrintedGame
         Assert.Null(request.Check(block));
         var change = TurnChangeWords.Of(instruction);
         var subjectChange = change.Watch(subject);
-        var partnerChanges = partners.Select(pair => (pair.Fits, Check: change.Watch(pair.Permanent))).ToArray();
+        var partnerChanges = partners.Select(pair => (pair.Fits, pair.Permanent, Check: change.Watch(pair.Permanent))).ToArray();
+        var doubledCounters = doubled && Regex.IsMatch(instruction, @" counters? on ");
         var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
         var hand = you.Zones.Hand.CardsView.Count;
         var discards = instruction.Contains(" discards ", StringComparison.Ordinal);
         var discarded = discards ? game.Place(defends, "Forest", ZoneType.Hand) : null;
         if (discarded is not null) game.Script(defends).QueueChoice(_ => [discarded]);
         var library = defends.Zones.Library.CardsView.Count;
+        var colorlessGroup = opposite == "one or more colorless creatures";
+        var firings = colorlessGroup ? game.Record<TriggeredAbilityTriggeredEvent>() : null;
         var damage = game.Record<DamageDealtEvent>();
         var moves = game.Record<CardMovedEvent>();
-        var target = instruction.Contains("any target", StringComparison.Ordinal) ? spareBlocker : null;
+        var energy = you.EnergyCounters;
+        var shields = subject.RegenerationShieldCount;
+        var target = instruction.Contains("target attacking creature", StringComparison.Ordinal) ? partners[0].Permanent
+            : instruction.Contains("any target", StringComparison.Ordinal) ? spareBlocker : null;
         if (target is not null)
             for (var i = 0; i < pairs.Length; i++) game.Script(you).QueueTargets([target]);
 
@@ -131,13 +151,20 @@ internal static class BlockChangePrintedGame
         await game.ResolveAsync();
 
         var pairCounts = opposite.Length > 0 && !opposite.StartsWith("one or more ", StringComparison.Ordinal);
-        var times = pairCounts ? partners.Count(pair => pair.Fits) : 1;
-        if (instruction.Contains("for each creature blocking it", StringComparison.Ordinal)) times *= partners.Count;
+        var times = pairCounts ? partners.Count(pair => pair.Fits) : noMatch ? 0 : 1;
+        if (instruction.Contains("for each creature blocking it", StringComparison.Ordinal)
+            || instruction.Contains("for each creature it's blocking", StringComparison.Ordinal))
+        {
+            var beyondFirst = instruction.Contains("beyond the first", StringComparison.Ordinal);
+            times *= beyondFirst ? Math.Max(0, partners.Count - 1) : partners.Count;
+        }
+        if (firings is not null) Assert.Equal(noMatch ? 0 : 1, firings.Count(entry => entry.Ability.Source == source));
         if (change.Power != 0 || change.Toughness != 0 || change.Keywords.Length != 0)
         {
             var each = instruction.StartsWith("that creature ", StringComparison.Ordinal) && (self || equipment);
-            foreach (var partner in partnerChanges) partner.Check(each && partner.Fits ? 1 : 0);
-            subjectChange(each || sourceLeaves && self ? 0 : times);
+            foreach (var partner in partnerChanges)
+                partner.Check(each && partner.Fits ? CounterMultiplier(partner.Permanent) : 0);
+            subjectChange(each || sourceLeaves && self ? 0 : times * CounterMultiplier(subject));
         }
         else if (instruction.Contains(" draw ", StringComparison.Ordinal) || instruction.StartsWith("draw ", StringComparison.Ordinal))
             Assert.Equal(hand + times * (instruction.Contains("two cards", StringComparison.Ordinal) ? 2 : 1), you.Zones.Hand.CardsView.Count);
@@ -150,6 +177,24 @@ internal static class BlockChangePrintedGame
             if (self && sourceLeaves) Assert.Equal(ZoneType.Exile, subject.Zone);
             else Assert.False(subject.IsTapped);
         }
+        else if (instruction.StartsWith("regenerate ", StringComparison.Ordinal))
+        {
+            Assert.Equal(shields + (sourceLeaves ? 0 : times), subject.RegenerationShieldCount);
+            Assert.All(partners, partner => Assert.Equal(0, partner.Permanent.RegenerationShieldCount));
+        }
+        else if (instruction.StartsWith("you get {E}", StringComparison.Ordinal))
+            Assert.Equal(energy + times, you.EnergyCounters);
+        else if (instruction.StartsWith("that creature doesn't untap", StringComparison.Ordinal))
+        {
+            foreach (var (partner, fits) in partners)
+                Assert.Equal(fits, UntapStepRestrictions.ShouldSkipUntap(partner, attacks));
+            Assert.False(UntapStepRestrictions.ShouldSkipUntap(subject, defends));
+            Assert.False(UntapStepRestrictions.ShouldSkipUntap(spareAttacker, attacks));
+            await game.RunTurnAsync(attacks, turn: 2);
+            Assert.All(partners, partner => Assert.Equal(partner.Fits, partner.Permanent.IsTapped));
+            await game.RunTurnAsync(attacks, turn: 3);
+            Assert.All(partners, partner => Assert.False(partner.Permanent.IsTapped));
+        }
         else if (instruction.StartsWith("prevent all combat damage", StringComparison.OrdinalIgnoreCase))
         {
             Assert.Equal(100, DamageShieldWords.Prevented(game, defends, combat: true));
@@ -157,7 +202,8 @@ internal static class BlockChangePrintedGame
         }
         else if (instruction.Contains("each attacking creature and each blocking creature", StringComparison.Ordinal))
         {
-            var inCombat = attackPlan.Select(pair => pair.Item1).Concat(pairs.Select(pair => pair.Blocker)).Distinct();
+            var inCombat = attackPlan.Select(pair => pair.Item1).Concat(pairs.Select(pair => pair.Blocker))
+                .Where(creature => creature.IsPresentOnBattlefield).Distinct();
             var hits = damage.Where(hit => hit.SourceCard == source).ToArray();
             Assert.Equal(inCombat.Select(creature => creature.InstanceId).Order(), hits.Select(hit => hit.TargetInstanceId).Order());
             Assert.All(hits, hit => Assert.Equal(2, hit.Amount));
@@ -186,12 +232,19 @@ internal static class BlockChangePrintedGame
             Assert.Equal(Amount(instruction, "damage") * times, subject.MarkedDamage);
         else
         {
-            var gain = instruction.Contains("gain ", StringComparison.Ordinal);
+            var gains = Regex.Match(instruction, @"(?:^| )gain(?:s)? (\d+) life");
+            var loss = Regex.Match(instruction, @"(?:loses?|takes?) (\d+) life|(\d+) damage");
+            Assert.True(gains.Success || loss.Success, instruction);
+            var gained = gains.Success ? int.Parse(gains.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+            var lost = loss.Success ? int.Parse(loss.Groups[1].Success ? loss.Groups[1].Value : loss.Groups[2].Value,
+                CultureInfo.InvariantCulture) : 0;
             var each = instruction.StartsWith("that creature's controller loses ", StringComparison.Ordinal) && self;
-            var seat = gain ? you : each ? foe : subject.Controller;
-            var delta = (gain ? 1 : -1) * Amount(instruction, instruction.Contains(" damage ", StringComparison.Ordinal) ? "damage" : "life");
-            foreach (var player in game.Players) Assert.Equal(life[player] + (player == seat ? delta * times : 0), player.LifeTotal);
+            var harmed = each ? foe : subject.Controller;
+            foreach (var player in game.Players)
+                Assert.Equal(life[player] + ((player == you ? gained : 0) - (player == harmed ? lost : 0)) * times, player.LifeTotal);
         }
+
+        int CounterMultiplier(Permanent creature) => doubledCounters && creature.Controller == you ? 2 : 1;
 
         WatchedCreatureFixtures.Creature Adapt(WatchedCreatureFixtures.Creature body) =>
             body with { Power = 0, Toughness = 12,
@@ -212,6 +265,8 @@ internal static class BlockChangePrintedGame
         if (singular.Contains("black or red creature", StringComparison.Ordinal))
             return [(witnesses[0].Body with { Mana = "{B}" }, true), (witnesses[0].Body with { Mana = "{R}" }, true),
                 (witnesses[0].Body, false)];
+        if (noun == "one or more colorless creatures")
+            return [(new(), true), (new(Mana: "{2}"), true), (new(Mana: "{U}"), false)];
         if (noun == "one or more black creatures")
             return [(witnesses[0].Body with { Mana = "{B}" }, true), (witnesses[0].Body with { Mana = "{B}" }, true),
                 (witnesses[0].Body, false)];

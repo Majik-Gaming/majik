@@ -327,7 +327,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         var watchedLine = TriggeredLineProof.Line(printed);
         if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.BlockChange)
-            return BlockChangePrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves);
+            return BlockChangePrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))

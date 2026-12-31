@@ -230,17 +230,29 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return IsTokenSelfReference(CardAt(literal), value, name?.Token.ValueText);
     }
 
-    // CR 201.5a: an ability an Aura or Equipment gives the object it is attached to calls that object "this creature".
+    // A granted ability calls the creature that receives it "this creature."
     private static bool BearerReference(LiteralExpressionSyntax literal, string value) =>
         value == "this creature" && literal.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
             call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ContinuousEffectDef.Of) } of
             && NamesType(of.Expression, typeof(ContinuousEffectDef))
             && call.ArgumentList.Arguments is [var affected, ..]
-            && affected.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.AttachedTo) } selector
-            && NamesType(selector.Expression, typeof(Selector))
+            && IsBearerSelector(affected.Expression, literal)
             && literal.Ancestors().OfType<InvocationExpressionSyntax>().TakeWhile(inner => inner != call).Any(inner =>
                 inner.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(AbilityChange.Add) } add
                 && NamesType(add.Expression, typeof(AbilityChange))));
+
+    private static bool IsBearerSelector(ExpressionSyntax expression, LiteralExpressionSyntax literal) => expression switch
+    {
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.AttachedTo) } attached =>
+            NamesType(attached.Expression, typeof(Selector)),
+        InvocationExpressionSyntax
+        {
+            Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.Permanents) } group
+        } => NamesType(group.Expression, typeof(Selector))
+            && literal.Ancestors().OfType<ObjectCreationExpressionSyntax>()
+                .Any(owner => NamesType(owner.Type, typeof(TriggeredAbilityDef))),
+        _ => false,
+    };
 
     // A multi-face factory's first argument names the card. Each following argument builds one face in order.
     private static int? FaceOrdinal(LiteralExpressionSyntax literal)

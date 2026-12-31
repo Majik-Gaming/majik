@@ -42,8 +42,10 @@ public class TriggerManager
     private List<TriggeredAbility>? _combatForecastTriggers;
     private int _watchedCombatCount;
     private int _blockChangeListeners;
+    private int _blockSizeListeners;
 
     internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
+    internal bool HasBlockSizeListeners => _blockSizeListeners != 0;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
 
@@ -453,6 +455,7 @@ public class TriggerManager
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
+            if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners++;
             if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount++;
         }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
@@ -481,8 +484,11 @@ public class TriggerManager
         {
             if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners--;
             _abilitiesDirty = true;
-            if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
-                && trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
+            if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
+            {
+                if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
+                if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners--;
+            }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
@@ -1798,6 +1804,7 @@ public class TriggerManager
         _combatForecastTriggers?.Clear();
         _watchedCombatCount = 0;
         _blockChangeListeners = 0;
+        _blockSizeListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;

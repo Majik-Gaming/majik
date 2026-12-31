@@ -21,6 +21,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
         if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
+        if (at is BlockChangeEventGame && (words.EndsWith("of it", StringComparison.Ordinal)
+            || words.EndsWith("of that creature", StringComparison.Ordinal) && BlockChangeEventGame.NamesOtherCreature(head))) return null;
         if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
@@ -78,6 +80,15 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 ? named.Controller : you;
             return Watch(game, you, source, words, expectedController, named);
         }
+        if (at is BlockChangeEventGame
+            && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
+        {
+            var named = BlockChangeEventGame.PronounSubjects(game, source, head,
+                words.EndsWith("of that creature", StringComparison.Ordinal) ? "that creature" : "it");
+            var original = named[0];
+            var controller = words.StartsWith("that creature's controller ", StringComparison.Ordinal) ? original.Controller : you;
+            return Watch(game, you, source, words, controller, original, exactCount: true);
+        }
         Player? namedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
             ? at switch
             {
@@ -93,7 +104,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         Watch(game, you, source, words, null);
 
     private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController,
-        Permanent? named = null)
+        Permanent? named = null, bool exactCount = false)
     {
         var each = Number(words);
         var original = source.Name;
@@ -133,7 +144,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 {
                     var expected = times * each * TokenAndCounterMultiplier(creator);
                     var count = made.Count(token => token.Controller == creator);
-                    if (eachOpponent || targetOpponent || made.All(token => token.Name == "Fixture Grunt"))
+                    if (exactCount || eachOpponent || targetOpponent || made.All(token => token.Name == "Fixture Grunt"))
                         Assert.Equal(expected, count);
                     else
                         Assert.True(count >= expected, $"{count} tokens for {times} triggers");

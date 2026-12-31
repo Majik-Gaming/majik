@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Javelineer	hash	ef83bea063fa7f69	
+Elite Javelineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Elite Javelineer	1	family:triggered(watched-event;Whenever ~ blocks^ it deals 1 damage to target attacking creature.)	Whenever this creature blocks, it deals 1 damage to target attacking creature.

@@ -32,6 +32,11 @@ public abstract partial record TriggerDef
         internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.BlockChangeValue.Instance;
         internal WatchedSubject Subject => new(What, Whose, Another, Host);
 
+        // Most attachment instructions name their bearer. This form instead holds the paired attacker.
+        internal bool NamesPartner(EffectDef? effect) => PrintedReference is not null
+            || Host is not null && effect is EffectDef.DoesNotUntapNextStep
+            { Who: Affected.TriggeringPermanent { PrintedReference: "that creature" } };
+
         internal bool Includes(BlockEventKind kind) => Kind == kind
             || Kind == BlockEventKind.Either && kind is BlockEventKind.Blocks or BlockEventKind.BecomesBlocked
             || Kind == BlockEventKind.AttacksOrBlocks && kind == BlockEventKind.Blocks;
@@ -74,7 +79,7 @@ public abstract partial record TriggerDef
             {
                 // A self trigger can name the other creature explicitly. “It” in the ordinary self
                 // instruction still names the source (CR 201.5), and an aggregate names no arbitrary partner.
-                fired.SetTriggeringObject(words.PrintedReference is not null && block.Partner is { } partner
+                fired.SetTriggeringObject(words.NamesPartner(fired.Definition?.Effect) && block.Partner is { } partner
                     ? partner : block.NamedSubject);
             }
             return true;

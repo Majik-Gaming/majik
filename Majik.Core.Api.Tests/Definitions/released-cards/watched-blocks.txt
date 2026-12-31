@@ -17,8 +17,10 @@ Deeproot Warrior
 Deepwood Tantiv
 Deepwood Wolverine
 Dromosaur
+Duskworker
 Dwarven Berserker
 Dwarven Soldier
+Elite Javelineer
 Elvish Berserker
 Escaped Null
 Ezuri's Archers
@@ -31,12 +33,17 @@ Gang of Elk
 General Marhault Elsdragon
 Ghost Hounds
 Giant Badger
+Gloom Sower
 Goblin Elite Infantry
 Goblin Swine-Rider
+Guardian of the Gateless
 Heat of Battle
+Hedron Blade
 High-Rise Sawjack
 Ichorclaw Myr
+Johtull Wurm
 Jukai Trainee
+Jungle Wurm
 Kangee, Sky Warden
 Leery Fogbeast
 Luminous Wake
@@ -52,11 +59,13 @@ Rabid Wolverines
 Raging Gorilla
 Rashka the Slayer
 Razorclaw Bear
+Retaliation
 Root Spider
 Royal Trooper
 Sacred Prey
 Saprazzan Raider
 Serra Inquisitors
+Shield of the Righteous
 Shu Defender
 Silkenfist Fighter
 Silkenfist Order

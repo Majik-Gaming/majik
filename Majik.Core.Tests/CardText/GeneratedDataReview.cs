@@ -14,6 +14,7 @@ using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using static Majik.Core.Tests.CardText.GeneratedBuilderLiterals;
 
 namespace Majik.Core.Tests.CardText;
@@ -24,7 +25,7 @@ internal static class GeneratedDataReview
     private static readonly ZoneKeywordFamily ZoneKeywords = new();
 
     [Flags]
-    private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2 }
+    private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2, PermanentGroup = 4 }
 
     internal static IReadOnlyList<string> Problems(CardEntity row, CardDefinition definition)
     {
@@ -58,6 +59,8 @@ internal static class GeneratedDataReview
             }
             var shape = DefinitionSchema.Shared.Get(type);
             var parts = shape.TakeApart(value);
+            if (value is TriggeredAbilityDef && owner is AbilityChange.AddAbilities && scope.HasFlag(ReferenceScope.PermanentGroup))
+                scope |= ReferenceScope.Bearer;
             for (var i = 0; i < parts.Length; i++)
             {
                 var name = shape.Members[i].Name;
@@ -65,6 +68,8 @@ internal static class GeneratedDataReview
                 {
                     ContinuousEffectDef continuous when continuous.Affects == Selector.AttachedTo
                         && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
+                    ContinuousEffectDef { Affects: ZoneSelector { Zone: ZoneType.Battlefield } }
+                        when name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.PermanentGroup,
                     AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
                         scope | ReferenceScope.Bearer,
                     // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
