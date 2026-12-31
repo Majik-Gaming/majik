@@ -234,6 +234,10 @@ public abstract partial record EffectDef
             if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
                 || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)
                 return BotIntent.None;
+            // Damage to a group also hits the payer's own side, so the board decides what it buys.
+            if (Players.Agents.GroupDamageWorth.ShapeOf(then) is { } sweep && context.SourceCard is { } dealer
+                && context.Resolution.Game?.AsSeenBy(payer) is { } view)
+                return Players.Agents.GroupDamageWorth.ForResolution(sweep, view, dealer) > 0 ? BotIntent.Removal : BotIntent.None;
             if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {
                 // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).

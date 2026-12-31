@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oros, the Avenger	hash	ee49bec8d12dd0cf	
+Oros, the Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W}{B} Legendary Creature — Dragon 6/6
+Oros, the Avenger	1	family:combat-keyword(flying)	Flying
+Oros, the Avenger	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may pay {2}{W}. If you do^ ~ deals 3 damage to each nonwhite creature.)	Whenever Oros deals combat damage to a player, you may pay {2}{W}. If you do, Oros deals 3 damage to each nonwhite creature.

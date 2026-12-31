@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tibor and Lumia	hash	358d01aaadbe868b	
+Tibor and Lumia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Human Wizard 3/3
+Tibor and Lumia	1	family:triggered(watched-event;Whenever you cast a blue spell^ target creature gains flying until end of turn.)	Whenever you cast a blue spell, target creature gains flying until end of turn.
+Tibor and Lumia	2	family:triggered(watched-event;Whenever you cast a red spell^ ~ deals 1 damage to each creature without flying.)	Whenever you cast a red spell, Tibor and Lumia deals 1 damage to each creature without flying.

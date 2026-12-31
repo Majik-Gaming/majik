@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leonin Bladetrap	hash	16502fe871888a40	
+Leonin Bladetrap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Leonin Bladetrap	1	family:flash(this)	Flash
+Leonin Bladetrap	2	family:simple-activation(damage;{2}%2C Sacrifice this artifact: It deals 2 damage to each attacking creature without flying.)	{2}, Sacrifice this artifact: It deals 2 damage to each attacking creature without flying.

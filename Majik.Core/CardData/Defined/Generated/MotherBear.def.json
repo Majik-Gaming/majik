@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MotherBear", "name": "Mother Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{3}{G}{G}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2, "colors": ["Green"],
+        "subtypes": ["Bear"], "keywords": []
+      },
+      "timing": {"window": "Sorcery", "limit": "None"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

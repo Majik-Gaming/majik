@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonback Assault	hash	34da226bd96e6526	
+Dragonback Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U}{R} Enchantment
+Dragonback Assault	1	family:triggered(watched-event;When ~ enters^ it deals 3 damage to each creature and each planeswalker.)	When this enchantment enters, it deals 3 damage to each creature and each planeswalker.
+Dragonback Assault	2	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 4/4 red Dragon creature token with flying.)	Landfall — Whenever a land you control enters, create a 4/4 red Dragon creature token with flying.

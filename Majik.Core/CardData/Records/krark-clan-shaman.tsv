@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krark-Clan Shaman	hash	5ac473c7319a3b50	
+Krark-Clan Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 1/1
+Krark-Clan Shaman	1	family:simple-activation(damage;Sacrifice an artifact: This creature deals 1 damage to each creature without flying.)	Sacrifice an artifact: This creature deals 1 damage to each creature without flying.

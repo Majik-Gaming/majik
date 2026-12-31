@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -89,8 +90,11 @@ public sealed class GroupDamageLinesInAGameTests
         ["1 damage to each creature without flying and each player."] = new(1, (e, _) => Walker(e), Players: true),
         ["1 damage to each creature without flying."] = new(1, (e, _) => Walker(e)),
         ["1 damage to each creature your opponents control."] = new(1, (e, opposing) => Creature(e) && opposing),
+        ["1 damage to each white and/or blue creature."] = new(1, (e, _) => Creature(e)
+            && CurrentCharacteristics.Colors(e.Permanent).Overlaps([ManaColor.White, ManaColor.Blue])),
         ["1 damage to each creature."] = new(1, (e, _) => Creature(e)),
         ["13 damage to each creature."] = new(13, (e, _) => Creature(e)),
+        ["2 damage to each creature except for creatures you control with flying."] = new(2, (e, opposing) => Creature(e) && (opposing || !Flier(e))),
         ["2 damage to each creature and each player."] = new(2, (e, _) => Creature(e), Players: true),
         ["2 damage to each creature with flying."] = new(2, (e, _) => Flier(e)),
         ["2 damage to each creature with shadow."] = new(2, (e, _) => Creature(e) && e.Member.With("shadow")),
@@ -108,6 +112,7 @@ public sealed class GroupDamageLinesInAGameTests
         ["4 damage to each creature and each planeswalker."] = new(4, (e, _) => Creature(e) || e.Member.Planeswalker),
         ["4 damage to each creature with flying."] = new(4, (e, _) => Flier(e)),
         ["5 damage to each creature with flying."] = new(5, (e, _) => Flier(e)),
+        ["6 damage to each untapped creature."] = new(6, (e, _) => Creature(e) && !e.Permanent.IsTapped),
         ["6 damage to each creature and each player."] = new(6, (e, _) => Creature(e), Players: true),
         ["X damage to each creature with flying and each player."] = new(0, (e, _) => Flier(e), Players: true),
         ["X damage to each creature with flying."] = new(0, (e, _) => Flier(e)),
@@ -147,6 +152,19 @@ public sealed class GroupDamageLinesInAGameTests
         {
             foreach (var member in Board) board.Add(new Entry(seat, member, await Arrive(game, seat, member)));
         }
+        if (words.Contains("untapped", StringComparison.Ordinal))
+            foreach (var seat in game.Players) Find(board, seat, "Hill Giant").Permanent.Tap();
+        if (words.Contains("white and/or blue", StringComparison.Ordinal))
+            foreach (var seat in game.Players)
+            {
+                var dual = new Member("Fixture White-Blue", "creature", "white blue");
+                var twin = CardDefinition.Creature(dual.Name, "{W}{U}", 2, 2).Build();
+                board.Add(new Entry(seat, dual, (Permanent)game.Place(seat, DefinitionBuild.Build(twin, seat))));
+                var blue = new Member("Fixture Blue", "creature", "blue");
+                var flyer = CardDefinition.Creature(blue.Name, "{U}", 2, 2).Build();
+                board.Add(new Entry(seat, blue, (Permanent)game.Place(seat, DefinitionBuild.Build(flyer, seat))));
+            }
+
         if (combat)
         {
             game.SetTurn(game.Bob, StepStateType.DeclareBlockers);

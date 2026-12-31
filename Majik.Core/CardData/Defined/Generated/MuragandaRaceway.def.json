@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MuragandaRaceway", "name": "Muraganda Raceway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}],
+        "sourceParagraph": {"number": 3, "text": "Max speed — {T}: Add {C}{C}."}
+      }
+    ]
+  }]}
+}

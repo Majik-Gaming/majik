@@ -1,0 +1,6 @@
+card	line	proved by	text
+Amonkhet Raceway	hash	cc293ab00c3e1080	
+Amonkhet Raceway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Amonkhet Raceway	1	family:start-your-engines(start)	Start your engines!
+Amonkhet Raceway	2	family:tap-for-mana(C)	{T}: Add {C}.
+Amonkhet Raceway	3	family:max-speed(%7BT%7D%3A%20Target%20creature%20gains%20haste%20until%20end%20of%20turn.)	Max speed — {T}: Target creature gains haste until end of turn.

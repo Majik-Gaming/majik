@@ -19,11 +19,14 @@ internal readonly record struct DamageToDeal(object Recipient, int Amount, objec
 internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
 {
     // CR 800.4a. A spell or ability that leaves the stack while a replacement asks cannot deal its batch.
-    internal static DamageValidity ForResolution(ResolutionContext context)
+    internal static DamageValidity? ForResolution(ResolutionContext context)
     {
+        // A controller-free effect cannot lose its controller. Protection alone never suspends damage.
+        if (context.Controller is not { } controller || controller.Replacements?.Has<DamageIntent>() != true)
+            return null;
         var stack = ResolvingGame.Stack(context, built: null);
         var resolving = stack?.ResolvingStillOnStack;
-        return new(_ => context.Controller is not { HasLost: true }
+        return new(_ => !controller.HasLost
             && (resolving is null || ReferenceEquals(resolving, stack!.ResolvingStillOnStack)), static () => { });
     }
 }
@@ -216,6 +219,7 @@ public static class DamageFunnel
                 var intent = IntentFor(target, amount, source, combat, info!);
                 if (intent is not null)
                 {
+                    if (bus.PreparingDamage is { } enclosing) intent = intent with { Enclosing = enclosing };
                     var replaced = bus.Apply(intent);
                     if (replaced is null || replaced.Amount <= 0) return default;
                     amount = replaced.Amount;
@@ -354,26 +358,29 @@ public static class DamageFunnel
         var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
         var ordered = InApnapOrder(hits, context);
-        for (var order = 0; order < ordered.Count;)
+        using (judged.EnterPreparation(replacements ?? BusFor(context.Controller)))
         {
-            var hit = ordered[order];
-            // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (hit.CanStillBeDealt && judged.Includes(hit.Index))
+            for (var order = 0; order < ordered.Count;)
             {
-                judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
-                if (await PrepareHitAsync(hit, judged, context, replacements, combat).ConfigureAwait(false) is { } next
-                    && judged.Includes(hit.Index))
+                var hit = ordered[order];
+                // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
+                if (hit.CanStillBeDealt && judged.Includes(hit.Index))
                 {
-                    judged.Expect(next.Recipient, next.Amount, next.Info);
-                    ready.Add(next);
+                    judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
+                    if (await PrepareHitAsync(hit, judged, context, replacements, combat).ConfigureAwait(false) is { } next
+                        && judged.Includes(hit.Index))
+                    {
+                        judged.Expect(next.Recipient, next.Amount, next.Info);
+                        ready.Add(next);
+                    }
                 }
+                if (judged.Rewind() is { } rewind)
+                {
+                    ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
+                    order = rewind.Order;
+                }
+                else order++;
             }
-            if (judged.Rewind() is { } rewind)
-            {
-                ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
-                order = rewind.Order;
-            }
-            else order++;
         }
 
         if (combat)
@@ -769,7 +776,7 @@ public static class DamageFunnel
         bus?.RegisterSuppressor(new DamageCantBePreventedThisTurn());
     }
 
-    private static ReplacementBus? BusFor(object target)
+    private static ReplacementBus? BusFor(object? target)
     {
         var player = target switch
         {

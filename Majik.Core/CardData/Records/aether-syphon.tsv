@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aether Syphon	hash	9d2fd4579cc8aebc	
+Aether Syphon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Artifact
+Aether Syphon	1	family:start-your-engines(start)	Start your engines!
+Aether Syphon	2	family:simple-activation(draw;{2}%2C {T}: Draw a card.)	{2}, {T}: Draw a card.
+Aether Syphon	3	family:max-speed(Whenever%20you%20draw%20a%20card%2C%20each%20opponent%20mills%20two%20cards.)	Max speed — Whenever you draw a card, each opponent mills two cards.

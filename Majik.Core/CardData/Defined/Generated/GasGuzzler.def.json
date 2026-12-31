@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "GasGuzzler", "name": "Gas Guzzler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      "EntersTappedDef",
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{B}"},
+            {"$type": "Sacrifice",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+                ]},
+                "NotTheSource"
+              ]},
+              "count": 1, "noun": "another creature or Vehicle"
+            }
+          ],
+          "effect": {"$type": "Draw", "count": 1}
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {B}, Sacrifice another creature or Vehicle: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

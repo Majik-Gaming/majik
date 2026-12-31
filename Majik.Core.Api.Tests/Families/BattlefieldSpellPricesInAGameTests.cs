@@ -25,12 +25,15 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         bool SecondSpell = false, bool OpponentsTurn = false, bool Tapped = false, string[]? Graveyard = null);
 
     [Fact]
-    public void RacersScoreboardRemainsUnreadUntilItsSpeedConditionIsSupported()
+    public void RacersScoreboardWrapsThePrintedDiscountInAGrant()
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Racers' Scoreboard");
         Assert.NotNull(card);
         var line = Assert.Single(PrintedLines.Of(card), line => line.RecordText.StartsWith("Max speed — ", StringComparison.Ordinal));
-        Assert.Null(new BattlefieldSpellPriceFamily().Read(card, line.RecordText));
+        var grant = new MaxSpeedGrantFamily();
+        var reading = Assert.IsType<LineReading>(grant.Read(card, line.RecordText));
+        var frame = Assert.IsType<MaxSpeedDef>(Assert.Single(grant.DefineOn(card, reading)!.Value));
+        Assert.IsType<CostModifierDef>(Assert.Single(frame.Abilities));
     }
 
     [Theory]

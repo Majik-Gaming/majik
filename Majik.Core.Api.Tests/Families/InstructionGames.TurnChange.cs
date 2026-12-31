@@ -22,6 +22,7 @@ internal sealed partial record InstructionGame
 
     internal static InstructionGame? ReadActivation(string words) => Read(words)
         ?? (IsSourceUntap(words) || IsTurnChange(words)
+            || FixedGroupDamageWords.Read(words) is not null
             || MillInstructionGame.Read(words) is { Subject: "target player" or "target opponent" or "each opponent" }
             ? new InstructionGame(words) : null);
 

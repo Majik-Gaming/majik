@@ -904,8 +904,12 @@ public partial class Card : ICard
     }
 
     // CR 704.5d: ceasing to exist ends a token's zone registrations without performing a zone move.
-    internal void EndZoneRegistrations() =>
+    internal void EndZoneRegistrations()
+    {
+        if (_selfGrants is { Count: > 0 } && this is Permanent permanent && SelfGrantService(permanent) is { } effects)
+            foreach (var grant in _selfGrants) effects.UpdateSelfGrant(permanent, grant, removing: true);
         _battlefieldRegistrations?.OnZoneChanged(this, _zone, ZoneType.None, BattlefieldFaceOrdinal);
+    }
 
     [NotCopied(CopyRule.ItsOwn, "Registrations and their undo hooks are installed against the copy (#4441, #5604, #5605).")]
     private BattlefieldRegistrations? _battlefieldRegistrations;

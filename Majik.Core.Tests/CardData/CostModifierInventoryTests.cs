@@ -8,6 +8,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -186,8 +187,10 @@ public sealed class CostModifierInventoryTests
             using var game = new TestGame();
             var owner = game.Alice;
             var card = game.Game.CreateCard(owner, name);
-            // Every ability of the card, a Class level's too (CR 717.2a): gated is still registered.
-            if ((card is Card built ? built.AbilitiesOfEveryFace : card.Abilities).Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
+            // CR 702.178a, 717.2a: a price is registered even while its printed grant is inactive.
+            if ((card is Card built ? built.AbilitiesOfEveryFace : card.Abilities)
+                .Select(ability => ability is ConditionalSelfGrant grant ? grant.Ability : ability)
+                .Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
                     or SpellCostReductionAbility or SpellCostMinimumAbility))
                 return "yes";
             // A reduction paid for with an additional cost (a March's exiled

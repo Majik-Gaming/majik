@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EternalStudent", "name": "Eternal Student",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Warlock"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{B}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+        "colors": ["White", "Black"], "subtypes": ["Inkling"], "keywords": ["Flying"]
+      },
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

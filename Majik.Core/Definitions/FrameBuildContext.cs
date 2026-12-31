@@ -77,7 +77,7 @@ public sealed class FrameBuildContext
         if (atMaxSpeed && _condition is not null)
             throw new NotSupportedException($"{_card.Name}: an ability cannot be under two conditions yet.");
         var condition = atMaxSpeed ? Keywords.SpeedRules.Condition : _condition;
-        if (condition is not null) ability = condition.Grant(ability, SourceParagraph?.Text);
+        if (condition is not null) ability = condition.Grant(ability, (SourceParagraph ?? _conditionParagraph)?.Text);
         if (_gate is { } gate) _card.GateAbility(ability, gate);
         if (_host is not null) _host.Add(ability);
         else _card.AddFaceAbility(FaceOrdinal, ability, SourceParagraph ?? _conditionParagraph);
@@ -350,7 +350,7 @@ public sealed class FrameBuildContext
     internal void AddStatic(AbilityDef.Static ability)
     {
         var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
-        var build = BuildStatic(ability, zone);
+        var build = BuildStatic(ability, zone, ownSymbolEffect: _condition is not null && ability.Effect.Affects is SourceSelector);
         var requirement = Add(new StaticAbility());
         WhileInZone(zone, Effects(source => [build.For(source)], requirement));
     }
@@ -369,15 +369,15 @@ public sealed class FrameBuildContext
     }
 
     private readonly record struct StaticEffectBuild(ContinuousEffectDef Effect, Layer Layer, ZoneType Zone,
-        GrantedAbility? Granted, TriggeredAbilityDef? NamesGranter)
+        GrantedAbility? Granted, TriggeredAbilityDef? NamesGranter, bool OwnSymbolEffect)
     {
         internal DefinedStaticEffect For(Permanent source) => new(Effect, Layer, source,
             grant: Granted is null ? null
                 : new AbilityGrant(NamesGranter is null ? Granted : GrantedAbility.Triggered(NamesGranter, source)),
-            zone: Zone);
+            zone: Zone) { IsOwnSymbolEffect = OwnSymbolEffect };
     }
 
-    private StaticEffectBuild BuildStatic(AbilityDef.Static ability, ZoneType zone)
+    private StaticEffectBuild BuildStatic(AbilityDef.Static ability, ZoneType zone, bool ownSymbolEffect = false)
     {
         var layer = LayerOf(ability);
         // LayerOf has verified what is added: at most one quoted ability, beside the objects an attachment gives.
@@ -402,7 +402,7 @@ public sealed class FrameBuildContext
             : new GrantedAbility(grants[0].Def, bearer => [.. grants.SelectMany(grant => grant.Build(bearer))]);
         // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
         var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
-        return new(ability.Effect, layer, zone, granted, naming);
+        return new(ability.Effect, layer, zone, granted, naming, ownSymbolEffect);
     }
 
     // A group can add creature types in layer 4, set a fixed base in 7b, or do both (CR 613.1d, 613.4b).

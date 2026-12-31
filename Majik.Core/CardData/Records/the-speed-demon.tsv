@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Speed Demon	hash	0c34b361b0407751	
+The Speed Demon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Demon 5/5
+The Speed Demon	1	family:combat-keyword(flying;trample)	Flying, trample
+The Speed Demon	2	family:start-your-engines(start)	Start your engines!
+The Speed Demon	3	family:triggered(watched-event;At the beginning of your end step^ you draw X cards and lose X life^ where X is your speed.)	At the beginning of your end step, you draw X cards and lose X life, where X is your speed.

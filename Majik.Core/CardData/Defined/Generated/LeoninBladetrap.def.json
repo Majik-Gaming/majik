@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "LeoninBladetrap", "name": "Leonin Bladetrap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsAttackingNow",
+              {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+            ]}},
+            "distributive": true
+          },
+          "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}
