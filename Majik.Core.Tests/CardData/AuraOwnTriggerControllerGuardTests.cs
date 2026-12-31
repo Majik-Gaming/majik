@@ -71,6 +71,14 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Illusionary Armor"] = "the Aura's controller",
         ["Sleeping Potion"] = "the Aura's controller",
         ["Spectral Prison"] = "the Aura's controller",
+        // WatchedDamageCardsInAGameTests plays these with a host controlled by another player.
+        ["Armadillo Cloak"] = "the Aura's controller gains the life",
+        ["Soul Link"] = "the Aura's controller gains the life",
+        ["Spirit Link"] = "the Aura's controller gains the life",
+        ["Vampiric Link"] = "the Aura's controller gains the life",
+        ["Cryoshatter"] = "the enchanted creature is destroyed",
+        ["Mire Blight"] = "the enchanted creature is destroyed",
+        ["Mortal Wound"] = "the enchanted creature is destroyed",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
         ["Market Festival"] = "the enchanted land's controller",
