@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -84,7 +85,7 @@ public sealed class LegendRuleCheck : IStateBasedActionCheck
         foreach (var (type, n) in p.Counters.All)
         {
             if (type == CounterType.Loyalty) continue;
-            score += type == CounterType.MinusOneMinusOne || type == CounterType.MinusZeroMinusOne ? -n : n;
+            score += CounterWording.Preference(type, n);
         }
         score += p.GetEffectiveLoyalty() ?? 0;
         return score;

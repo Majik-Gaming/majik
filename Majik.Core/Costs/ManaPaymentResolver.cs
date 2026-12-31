@@ -203,22 +203,24 @@ public sealed partial class ManaPaymentResolver
         ability.ExtraCost is null && !ability.HasAdditionalCost && !ability.CostSacrificesOrDiscards;
 
     /// <summary>Whether <paramref name="ability"/> costs its controller nothing:
-    /// it is free, and tapping its source deals them no damage
-    /// (<see cref="ManaAbilityCosts.TapDamage"/>). What auto-pay prefers;
+    /// it is free, and tapping its source neither costs them life nor destroys it
+    /// (<see cref="ManaAbilityCosts.TapDamage"/>, <see cref="ManaAbilityCosts.TapDestroys"/>). What auto-pay prefers;
     /// <see cref="IsFree"/> is what the payment itself takes.</summary>
-    internal static bool CostsNothing(IManaAbility ability) => IsFree(ability) && ManaAbilityCosts.TapDamage(ability) == 0;
+    internal static bool CostsNothing(IManaAbility ability) => IsFree(ability) && ManaAbilityCosts.TapDamage(ability) == 0
+        && !ManaAbilityCosts.TapDestroys(ability);
 
     /// <summary>
     /// #4075 — the order in which auto-pay spends costs, cheapest first; the
     /// one place it is stated. 0: free (tapping only). 1: mana from the pool
     /// (a Signet's {1}). Then life (Sunbaked Canyon, Mana Confluence, a
     /// Talisman's coloured mana), less before more; then damage to you (a
-    /// painland, or City of Brass by its trigger), less before more; then any other declared
-    /// cost. An undeclared additional cost ranks last. Sacrifices and discards
+    /// painland, or City of Brass by its trigger), less before more; then a source an Aura destroys
+    /// as it is tapped (Blight); then any other declared cost. An undeclared additional cost ranks last. Sacrifices and discards
     /// are never auto-paid (the player names them).
     /// </summary>
     internal static int CostRank(IManaAbility ability) =>
-        IsFree(ability) ? ManaAbilityCosts.TapDamage(ability) is > 0 and var dealt ? 200 + dealt : 0
+        IsFree(ability) ? ManaAbilityCosts.TapDestroys(ability) ? 290
+            : ManaAbilityCosts.TapDamage(ability) is > 0 and var dealt ? 200 + dealt : 0
         : ability.ExtraCost switch
         {
             { Mana: not null, Life: 0, Other: null } => 1,

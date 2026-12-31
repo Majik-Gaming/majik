@@ -88,7 +88,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             && damage.Amount is QuantityDef.TriggeringEventAmount) needs |= TriggerOffer.BattlefieldCreature;
         if (damage.Recipient is Affected.TriggeringPermanent)
             needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject;
-        if (damage is { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed })
+        if (damage is { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None })
             needs |= TriggerOffer.WatchedSubject;
         if (damage.Recipient is Affected.AttackedByIt) needs |= TriggerOffer.Attack;
         if (damage.Players == DamagedPlayers.DefendingPlayer
@@ -106,6 +106,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         Amount: QuantityDef.TriggeringCreaturePower,
         Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, PrintedSource: null,
         Players: DamagedPlayers.None, TrampleExcessToController: false,
+    } || effect is EffectDef.DealDamage
+    {
+        Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed, Recipient: null, PrintedSource: null,
+        Players: DamagedPlayers.Opponents, TrampleExcessToController: false,
     } || effect is EffectDef.DealDamage
     {
         Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed,
@@ -166,6 +170,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             || trigger is TriggerDef.WatchedDamage
                 || trigger is TriggerDef.BlockChange && reference == "that creature's controller"
                 && effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed }
+            || trigger is TriggerDef.BecomesTapped tap && tap.NamesControllerAs(reference)
+                && effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed }
             || trigger is TriggerDef.ObjectLeaves { OneOrMore: false } leaves && leaves.NamesControllerAs(reference)
                 && (effect is not EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower or QuantityDef.TriggeringCreatureToughness }
                     || TriggerDef.ObjectLeaves.OnlyType(leaves.What, Cards.Types.CardType.Creature)))
@@ -173,6 +179,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             || trigger is TriggerDef.WatchedDamage && damage.Amount is QuantityDef.TriggeringEventAmount
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.CombatDamageAmount)
                 == (damage.Amount is QuantityDef.TriggeringCombatDamage))
+        && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent, Players: DamagedPlayers.Opponents }
+            || trigger is TriggerDef.BecomesTapped { Attached: "equipped creature" })
         && (effect is not EffectDef.DealDamage { Recipient: Affected.AttackedByIt { SaysThatCreature: false } }
             || trigger.Referent == Referent.Source || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedSubject))
         && (effect is not EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness }
@@ -229,6 +237,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             && amount is QuantityDef.Fixed && recipient == "any target")
             return new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(TargetSpec.AnyTarget())),
                 amount, new Affected.TriggeringPermanent());
+
+        if (!have && source == "it" && phrase.Referent == Referent.TriggeringPermanent
+            && amount is QuantityDef.Fixed && recipient == "each opponent")
+            return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount, new Affected.TriggeringPermanent());
 
         // "He" and "she" deal a counted amount or damage to a whole group.
         var pronoun = source == "it" || source is "he" or "she"

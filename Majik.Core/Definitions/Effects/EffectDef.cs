@@ -93,6 +93,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>The life this takes from the controller of a permanent when its Aura sees it become tapped (CR 603.2e).</summary>
+    internal virtual int LifeTakenFromTappedHostsController => 0;
+
     /// <summary>A size change whose amount a bot can project from a block declaration.</summary>
     internal virtual (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() => null;
 

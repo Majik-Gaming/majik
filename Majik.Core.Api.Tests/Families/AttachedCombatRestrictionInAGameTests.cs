@@ -95,14 +95,16 @@ public sealed class AttachedCombatRestrictionInAGameTests
         && PrintedLines.Of(row).Any(line => line.Text.StartsWith("When this Aura enters, support ", StringComparison.Ordinal));
 
     private const string EnchantForest = "Enchant Forest";
+    private const string EnchantSwamp = "Enchant Swamp";
 
     internal static bool EnchantsALand(CardEntity card) => NamedCardFactory.DefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => line.Text is "Enchant land" or EnchantForest);
+        && PrintedLines.Of(card).Any(line => line.Text is "Enchant land" or EnchantForest or EnchantSwamp);
 
-    [Theory]
+    [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Utopia Sprawl")]
     [InlineData("Market Festival")]
+    [InlineData("Spreading Algae")]
     public Task ALandAura_EnchantsItsLandAndNothingElse(string name) =>
         PlayLandAura(EmbeddedCardRepository.Shared.GetByName(name)!);
 
@@ -117,19 +119,21 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var swamp = (Permanent)game.Place(you, "Swamp");
         var bear = (Permanent)game.Place(you, "Grizzly Bears");
         var aura = (Permanent)game.Place(you, row.Name, ZoneType.Hand);
-        var forestOnly = PrintedLines.Of(row).Any(line => line.Text == EnchantForest);
-        Assert.Equal(!forestOnly, AuraEnchant.CanEnchant(aura, swamp));
+        var clause = PrintedLines.Of(row).First(line => line.Text is "Enchant land" or EnchantForest or EnchantSwamp).Text;
+        Assert.Equal(clause != EnchantForest, AuraEnchant.CanEnchant(aura, swamp));
+        Assert.Equal(clause != EnchantSwamp, AuraEnchant.CanEnchant(aura, forest));
         Assert.False(AuraEnchant.CanEnchant(aura, bear));
+        var host = clause == EnchantSwamp ? swamp : forest;
 
         game.AddMana(you, row.ManaCost!.Replace("{", "").Replace("}", ""));
-        game.Script(you).QueueTargets([forest]);
+        game.Script(you).QueueTargets([host]);
         game.Script(you).QueueChoice(_ => [ManaColor.Green]);
         game.Script(you).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
-        Assert.True(await game.CastAsync(you, aura));
+        Assert.True(await game.CastAsync(you, aura), string.Join(", ", game.Script(you).ActionsReversed));
         await game.ResolveAsync();
-        Assert.Same(forest, aura.AttachedTo);
+        Assert.Same(host, aura.AttachedTo);
 
-        game.Leave(forest, ZoneType.Graveyard);
+        game.Leave(host, ZoneType.Graveyard);
         game.CheckStateBasedActions();
         Assert.Equal(ZoneType.Graveyard, aura.Zone);
     }
