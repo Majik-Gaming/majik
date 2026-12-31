@@ -2,6 +2,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using BlockKind = Majik.Core.Definitions.TriggerDef.BlockEventKind;
 
 namespace Majik.Core.CardText.Families;
@@ -16,10 +17,18 @@ internal sealed class BlockChangeRow : WatchedTriggerEventRow<TriggerDef.BlockCh
     internal override TriggerOffer Offers(TriggerDef trigger)
     {
         var block = (TriggerDef.BlockChange)trigger;
-        return TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.BattlefieldCreature
-            | TriggerOffer.ObjectController | TriggerOffer.WatchedSubject | TriggerOffer.DamageDealer | TriggerOffer.NewToken
-            | (block.Kind is BlockKind.BecomesBlocked or BlockKind.Unblocked ? TriggerOffer.Attack | TriggerOffer.DefendingPlayer : TriggerOffer.None);
+        var offers = TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.ObjectController
+            | TriggerOffer.NewToken | TriggerOffer.Once;
+        if (block.PrintedReference is null || block.PerPair)
+            offers |= TriggerOffer.Object | TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject;
+        if (block.Kind is BlockKind.BecomesBlocked or BlockKind.Unblocked)
+            offers |= TriggerOffer.DefendingPlayer;
+        return offers;
     }
+
+    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
+        trigger is not TriggerDef.BlockChange { Kind: BlockKind.AttacksOrBlocks }
+        || effect is EffectDef.DealDamage or EffectDef.GainLife or EffectDef.LoseLife;
 
     internal override string? PrintedReference(TriggerDef trigger) => ((TriggerDef.BlockChange)trigger).PrintedReference;
     internal override string SourceReferenceParameter => nameof(TriggerDef.BlockChange.PrintedReference);
@@ -28,7 +37,6 @@ internal sealed class BlockChangeRow : WatchedTriggerEventRow<TriggerDef.BlockCh
     {
         if (writer.Filter(trigger.What) is not { } what) return null;
         var options = new List<string>();
-        if (trigger.PrintedReference is { } self) options.Add($"PrintedReference = {writer.Self(self)}");
         if (trigger.Host is { } host) options.Add($"Host = {host.SourceIn(writer)}");
         if (trigger.Opposite is { } filter)
         {
@@ -38,7 +46,8 @@ internal sealed class BlockChangeRow : WatchedTriggerEventRow<TriggerDef.BlockCh
         if (trigger.PerPair) options.Add("PerPair = true");
         if (trigger.Another) options.Add("Another = true");
         if (trigger.SaysWhen) options.Add("SaysWhen = true");
-        var create = $"new TriggerDef.BlockChange(TriggerDef.BlockEventKind.{trigger.Kind}, {what}, TriggerPlayer.{trigger.Whose})";
+        var self = trigger.PrintedReference is { } printed ? $", PrintedReference: {writer.Self(printed)}" : "";
+        var create = $"new TriggerDef.BlockChange(TriggerDef.BlockEventKind.{trigger.Kind}, {what}, TriggerPlayer.{trigger.Whose}{self})";
         return options.Count == 0 ? create : create + $" {{ {string.Join(", ", options)} }}";
     }
 }
@@ -50,6 +59,8 @@ public sealed class BlockChangeTriggerFamily : INodeFamily<TriggerDef.BlockChang
     private const string When = "When ";
     private const string Group = "one or more ";
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
+    private static readonly ObjectFilter BlueOrBlack = Creature & (ObjectFilter.Is(ManaColor.Blue) | ObjectFilter.Is(ManaColor.Black));
+    private static readonly ObjectFilter BlackOrRed = Creature & (ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Red));
 
     public string Id => "trigger.block-change";
     public NodeKind Kind => NodeKind.Trigger;
@@ -65,14 +76,14 @@ public sealed class BlockChangeTriggerFamily : INodeFamily<TriggerDef.BlockChang
         var index = text.IndexOf(" block", StringComparison.Ordinal);
         var becomes = text.IndexOf(" becomes blocked", StringComparison.Ordinal);
         var attacks = text.IndexOf(" attacks", StringComparison.Ordinal);
-        if (attacks >= 0 && attacks < index || index < 0 && attacks >= 0) index = attacks;
+        if (attacks >= 0 && (index < 0 || attacks < index)) index = attacks;
         if (becomes >= 0 && (index < 0 || becomes < index)) index = becomes;
-        if (index <= 0) return null;
+        if (index <= 0 || ReadVerb(text[index..], out var opposite) is not { } kind) return null;
         var noun = text[..index].ToString();
-        if (ReadVerb(text[index..], out var opposite) is not { } kind) return null;
         var self = noun != WholeLineFamily.OwnName && SelfReference.IsWholeReference(noun, phrase.Card);
         // The older self rows retain their existing card definitions and proofs (CR 509.3a-b).
-        if (self && (kind == BlockKind.AttacksOrBlocks || kind == BlockKind.Blocks && opposite.SequenceEqual("a creature"))) return null;
+        if (self && (kind == BlockKind.AttacksOrBlocks || kind == BlockKind.Blocks
+            && (opposite.SequenceEqual("a creature") || saysWhen && opposite.IsEmpty))) return null;
         TriggerDef.BlockChange? read = self ? new(kind, Creature) { PrintedReference = noun }
             : noun is "enchanted creature" or "equipped creature"
                 && grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = noun }) is { } host
@@ -83,8 +94,13 @@ public sealed class BlockChangeTriggerFamily : INodeFamily<TriggerDef.BlockChang
         if (!opposite.IsEmpty)
         {
             var group = opposite.StartsWith(Group, StringComparison.Ordinal);
-            var qualified = PermanentPhrase.Read((group ? opposite[Group.Length..] : opposite).ToString(), phrase.Card,
-                plural: group, either: true, atAttack: true);
+            var nounWords = (group ? opposite[Group.Length..] : opposite).ToString();
+            var qualified = nounWords switch
+            {
+                "blue and/or black creatures" when group => new PermanentPhrase(BlueOrBlack, TriggerPlayer.APlayer, false),
+                "a black or red creature" when !group => new PermanentPhrase(BlackOrRed, TriggerPlayer.APlayer, false),
+                _ => PermanentPhrase.Read(nounWords, phrase.Card, plural: group, either: true, atAttack: true),
+            };
             if (qualified is not { Whose: TriggerPlayer.APlayer, Another: false } other || !IsCombatant(other.What)) return null;
             read = read with { Opposite = other.What, PerPair = !group };
         }
@@ -141,9 +157,10 @@ public sealed class BlockChangeTriggerFamily : INodeFamily<TriggerDef.BlockChang
         };
         if (noun is null) throw new InvalidOperationException("The block event has no printed subject.");
         if (node.Opposite is null) return noun + verb;
-        var opposite = PermanentPhrase.Print(new(node.Opposite, TriggerPlayer.APlayer, false),
-            plural: !node.PerPair, either: true, atAttack: true)
-            ?? throw new InvalidOperationException("The block event has no printed opposite creature.");
+        var opposite = !node.PerPair && node.Opposite == BlueOrBlack ? "blue and/or black creatures"
+            : node.PerPair && node.Opposite == BlackOrRed ? "a black or red creature"
+            : PermanentPhrase.Print(new(node.Opposite, TriggerPlayer.APlayer, false), plural: !node.PerPair, either: true, atAttack: true)
+                ?? throw new InvalidOperationException("The block event has no printed opposite creature.");
         return noun + verb + (node.Kind == BlockKind.Blocks ? " " : " by ") + (node.PerPair ? "" : Group) + opposite;
     }
 

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "EscapedNull", "name": "Escaped Null",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Berserker"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Either",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 5, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

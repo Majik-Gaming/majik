@@ -1,0 +1,79 @@
+# Block declarations, blocked attackers and unblocked attackers.
+Abyssal Nightstalker
+Alley Grifters
+Amphibious Kavu
+Battle Strain
+Berserk Murlodont
+Brushwagg
+Carnage Gladiator
+Cave Tiger
+Chambered Nautilus
+Chub Toad
+Close Quarters
+Contaminated Bond
+Corrupt Official
+Crimson Roc
+Deeproot Warrior
+Deepwood Tantiv
+Deepwood Wolverine
+Dromosaur
+Dwarven Berserker
+Dwarven Soldier
+Elvish Berserker
+Escaped Null
+Ezuri's Archers
+Favor of the Woods
+Flailing Drake
+Flint Golem
+Folk of An-Havva
+Fortress Cyclops
+Gang of Elk
+General Marhault Elsdragon
+Ghost Hounds
+Giant Badger
+Goblin Elite Infantry
+Goblin Swine-Rider
+Heat of Battle
+High-Rise Sawjack
+Ichorclaw Myr
+Jukai Trainee
+Kangee, Sky Warden
+Leery Fogbeast
+Luminous Wake
+Merchant Ship
+Netcaster Spider
+Noble Stand
+Norwood Warrior
+Perimeter Captain
+Powerstone Minefield
+Pygmy Troll
+Rabid Elephant
+Rabid Wolverines
+Raging Gorilla
+Rashka the Slayer
+Razorclaw Bear
+Root Spider
+Royal Trooper
+Sacred Prey
+Saprazzan Raider
+Serra Inquisitors
+Shu Defender
+Silkenfist Fighter
+Silkenfist Order
+Sinister Possession
+Skystinger
+Slashing Tiger
+Snarespinner
+Snorting Gahr
+Somberwald Alpha
+Sparring Golem
+Spined Sliver
+Sustainer of the Realm
+Tattered Ratter
+Tel-Jilad Wolf
+Town Sentry
+Trained Cheetah
+Viashino Weaponsmith
+Vicious Battlerager
+Woolly Spider
+Zhao Zilong, Tiger General

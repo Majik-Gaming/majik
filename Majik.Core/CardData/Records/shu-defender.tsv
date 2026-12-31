@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shu Defender	hash	99d44ddc24b0b336	
+Shu Defender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Shu Defender	1	family:triggered(watched-event;Whenever ~ blocks^ it gets +0/+2 until end of turn.)	Whenever this creature blocks, it gets +0/+2 until end of turn.

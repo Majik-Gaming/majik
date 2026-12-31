@@ -7,6 +7,18 @@ namespace Majik.Core.Combat;
 
 public sealed partial class CombatState
 {
+    /// <summary>CR 509.1h, 509.3c-d. An effect can make an attacker blocked without a blocking creature.</summary>
+    internal void MakeBlocked(Permanent attacker)
+    {
+        if (AttackOf(attacker) is not { } attack || WasBlocked(attack.Attacker)) return;
+        Current = _data with { Blocked = _data.Blocked.Add(attack.Attacker) };
+        if (!_data.BlockersDeclared) return;
+        var triggers = Game.Services.Triggers;
+        if (triggers.HasBlockChangeListeners)
+            triggers.EvaluateTriggers(new BlockChangeEvent(Kind.BecomesBlocked, attacker, AttackWatched(attack)));
+        triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(attack.Attacker));
+    }
+
     private void WatchBlockDeclaration(List<(Permanent Blocker, Permanent Attacker)> added)
     {
         var triggers = Game.Services.Triggers;
@@ -57,8 +69,9 @@ public sealed partial class CombatState
 
     private TriggeringAttack? AttackWatched(Attack record)
     {
-        var attacked = Resolve(record.Target);
-        return attacked is null ? null : new TriggeringAttack(DefendingPlayerOf(record.Attacker), attacked,
+        var defender = DefendingPlayerOf(record.Attacker);
+        var attacked = Resolve(record.Target) ?? defender;
+        return attacked is null ? null : new TriggeringAttack(defender, attacked,
             record.Target.Permanent) { Attacker = record.Attacker };
     }
 }

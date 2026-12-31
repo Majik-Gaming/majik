@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sinister Possession	hash	5bfe5f8e29019c12	
+Sinister Possession	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Sinister Possession	1	family:enchant-creature(creature)	Enchant creature
+Sinister Possession	2	family:triggered(watched-event;Whenever enchanted creature attacks or blocks^ its controller loses 2 life.)	Whenever enchanted creature attacks or blocks, its controller loses 2 life.

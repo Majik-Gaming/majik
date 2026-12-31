@@ -1,0 +1,5 @@
+card	line	proved by	text
+Carnage Gladiator	hash	86d32cd420f5c49b	
+Carnage Gladiator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Skeleton Warrior 4/2
+Carnage Gladiator	1	family:triggered(watched-event;Whenever a creature blocks^ that creature's controller loses 1 life.)	Whenever a creature blocks, that creature's controller loses 1 life.
+Carnage Gladiator	2	family:regenerate-self({1}{B}{R})	{1}{B}{R}: Regenerate this creature.

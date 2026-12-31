@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chambered Nautilus	hash	f23c001b3ddab913	
+Chambered Nautilus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Nautilus Beast 2/2
+Chambered Nautilus	1	family:triggered(watched-event;Whenever ~ becomes blocked^ you may draw a card.)	Whenever this creature becomes blocked, you may draw a card.

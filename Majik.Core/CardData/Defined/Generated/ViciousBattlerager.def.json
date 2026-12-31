@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ViciousBattlerager", "name": "Vicious Battlerager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Dwarf", "Barbarian"], "power": 1,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "HasCardType", "type": "Creature"},
+          "perPair": true
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatCreaturesController", "amount": 5},
+        "word": "Spiked Retribution"
+      }
+    ]
+  }]}
+}

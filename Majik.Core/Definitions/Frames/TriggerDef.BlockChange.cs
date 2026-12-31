@@ -14,9 +14,9 @@ public abstract partial record TriggerDef
     public enum BlockEventKind { Blocks, BecomesBlocked, Either, AttacksOrBlocks, Unblocked }
 
     /// <summary>CR 509.3a-g. A combatant, optionally qualified by one or more creatures on the other side of its block.</summary>
-    public sealed record BlockChange(BlockEventKind Kind, ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.APlayer) : TriggerDef
+    public sealed record BlockChange(BlockEventKind Kind, ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.APlayer,
+        string? PrintedReference = null) : TriggerDef
     {
-        public string? PrintedReference { get; init; }
         public Affected.AttachedHost? Host { get; init; }
         public ObjectFilter? Opposite { get; init; }
         public bool PerPair { get; init; }
@@ -29,6 +29,7 @@ public abstract partial record TriggerDef
             PerPair && PrintedReference is not null && words.StartsWith("that creature", StringComparison.Ordinal)
                 ? Referent.TriggeringPermanent : Referent;
 
+        internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.BlockChangeValue.Instance;
         internal WatchedSubject Subject => new(What, Whose, Another, Host);
 
         internal bool Includes(BlockEventKind kind) => Kind == kind

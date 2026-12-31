@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Berserker	hash	c7692cc1a55f6fc3	
+Elvish Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Berserker 1/1
+Elvish Berserker	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +1/+1 until end of turn for each creature blocking it.)	Whenever this creature becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.

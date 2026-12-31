@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DwarvenSoldier", "name": "Dwarven Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "HasCardSubtype", "subtype": "Orc"}
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

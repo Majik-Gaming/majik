@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SaprazzanRaider", "name": "Saprazzan Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature", "saysWhen": true
+      },
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "it"}
+    }]
+  }]}
+}

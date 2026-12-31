@@ -326,6 +326,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false)
     {
         var watchedLine = TriggeredLineProof.Line(printed);
+        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.BlockChange)
+            return BlockChangePrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves);
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))
@@ -817,6 +819,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.When is TriggerDef.BlockChange)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await BlockChangePrintedGame.Play(game, at.Put(card), line);
+                    continue;
+                }
                 if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

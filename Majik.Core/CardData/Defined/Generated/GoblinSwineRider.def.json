@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GoblinSwineRider", "name": "Goblin Swine-Rider",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAttackingNow"]},
+            {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "Blocking"]}
+          ]}},
+          "distributive": true
+        },
+        "printedSource": "it"
+      }
+    }]
+  }]}
+}

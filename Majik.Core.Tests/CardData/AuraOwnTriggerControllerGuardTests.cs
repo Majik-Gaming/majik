@@ -53,6 +53,11 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
+        // BlockChangeInAGameTests plays the Aura on an opposing combatant (CR 109.5, 603.3a).
+        ["Contaminated Bond"] = "the enchanted creature's controller loses life",
+        ["Favor of the Woods"] = "the Aura's controller gains life",
+        ["Luminous Wake"] = "the Aura's controller gains life",
+        ["Sinister Possession"] = "the enchanted creature's controller loses life",
         // The departure games change the Aura's controller and leave the host's controller in place.
         ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",

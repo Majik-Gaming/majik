@@ -58,6 +58,8 @@ public sealed class CombatPolicy
         plan = ctx.BlockDeclaration is null
             ? LegalBlocks.Ensure(plan, attackers, eligible)
             : LegalBlocks.Ensure(ctx, plan);
+        if (self.Game?.Services.Triggers.HasBlockChangeListeners == true)
+            plan = BlockChangeValue.Choose(ctx, ctx.BlockDeclaration ?? new Majik.Core.Combat.BlockRequest(self, attackers, eligible), plan);
         EmitDecision(ctx, self, attackers, eligible, plan);
         return plan;
     }

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BattleStrain", "name": "Battle Strain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Blocks",
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "TriggeringPermanentController", "saysThatCreature": true},
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

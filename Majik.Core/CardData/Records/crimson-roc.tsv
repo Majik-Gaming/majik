@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crimson Roc	hash	e4669998fbcc5677	
+Crimson Roc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Bird 2/2
+Crimson Roc	1	family:combat-keyword(flying)	Flying
+Crimson Roc	2	family:triggered(watched-event;Whenever ~ blocks a creature without flying^ ~ gets +1/+0 and gains first strike until end of turn.)	Whenever this creature blocks a creature without flying, this creature gets +1/+0 and gains first strike until end of turn.

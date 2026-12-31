@@ -1,0 +1,4 @@
+card	line	proved by	text
+General Marhault Elsdragon	hash	25df7cd7e376621f	
+General Marhault Elsdragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Elf Warrior 4/4
+General Marhault Elsdragon	1	family:triggered(watched-event;Whenever a creature you control becomes blocked^ it gets +3/+3 until end of turn for each creature blocking it.)	Whenever a creature you control becomes blocked, it gets +3/+3 until end of turn for each creature blocking it.

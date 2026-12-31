@@ -1252,7 +1252,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        if (request.Check(plan) is not null) plan = request.Repair(plan);
+        return Task.FromResult(BlockChangeValue.Choose(ctx, request, plan));
     }
 
     internal static BlockPlan ProposeBlocks(GameContext ctx, IReadOnlyList<Permanent> attackersAll,

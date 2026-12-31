@@ -1,0 +1,5 @@
+card	line	proved by	text
+Escaped Null	hash	fa95cc39f4f1b398	
+Escaped Null	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Berserker 1/2
+Escaped Null	1	family:combat-keyword(lifelink)	Lifelink
+Escaped Null	2	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets +5/+0 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets +5/+0 until end of turn.
