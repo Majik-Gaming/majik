@@ -29,6 +29,7 @@ internal sealed partial class LookAssignmentsObserver
     private readonly bool _upTo;
     private readonly bool _filtered;
     private readonly int _keep;
+    private readonly PrintedTake? _many;
 
     [GeneratedRegex(@"(?:look at|reveal) (?:the top (?<count>\w+) cards of your library|(?<count>twice X|that many) cards from the top of your library)", RegexOptions.IgnoreCase)]
     private static partial Regex Look();
@@ -37,7 +38,8 @@ internal sealed partial class LookAssignmentsObserver
     private static partial Regex Picks();
 
     internal static bool Reads(string words) => Look().IsMatch(words) && words.Contains(" into your hand", StringComparison.Ordinal)
-        && (Picks().IsMatch(words) || words.Contains(" card from among them", StringComparison.Ordinal))
+        && (Picks().IsMatch(words) || words.Contains(" card from among them", StringComparison.Ordinal)
+            || TypedPicks().IsMatch(words) || words.Contains(" cards of the chosen type revealed this way", StringComparison.Ordinal))
         && !TopTakeObserver.Reads(words);
 
     internal static IEnumerable<string> Mutations(string words)
@@ -63,6 +65,11 @@ internal sealed partial class LookAssignmentsObserver
 
         var library = (Zone)you.Zones.Library;
         var others = library.CardsView.ToArray();
+        if (PrintedTake.Of(words) is { } many)
+        {
+            library.ReorderLibraryTop([.. many.Stock(game, you, words), .. others]);
+            return;
+        }
         var stock = new[] { "Opt", "Forest", "Grizzly Bears", "Shock", "Plains", "Hill Giant", "Island", "Memnite" };
         var cards = Enumerable.Range(0, 4).SelectMany(_ => stock)
             .Select(name => game.Place(you, name, ZoneType.Library)).ToArray();
@@ -79,18 +86,21 @@ internal sealed partial class LookAssignmentsObserver
         _moves = game.Record<CardMovedEvent>();
         _bottom = words.Contains(" on the bottom of your library", StringComparison.Ordinal);
         _chosen = words.Contains(" in any order", StringComparison.Ordinal);
-        _public = words.StartsWith("reveal ", StringComparison.OrdinalIgnoreCase);
+        _many = PrintedTake.Of(words);
+        _public = words.StartsWith("reveal ", StringComparison.OrdinalIgnoreCase) || _many?.Prechoice is not null;
         _filtered = _public || words.Contains("You may reveal ", StringComparison.Ordinal);
         var picks = Picks().Match(words);
-        _upTo = picks.Groups["up"].Success || !_public && _filtered;
+        _upTo = _many?.Optional ?? (picks.Groups["up"].Success || !_public && _filtered);
         var all = you.Zones.Library.CardsView.ToArray();
         var looked = count ?? Count(you, words, x);
-        _keep = picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
+        _keep = _many is { } many ? many.All || many.Any ? looked : many.Slots ? many.Kinds.Length : many.Cap ?? 1
+            : picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
         _prefix = all.Take(looked).ToArray();
         _outside = all.Skip(looked).ToArray();
-        _eligible = _filtered ? _prefix.Where(card => card.HasType(CardType.Creature)
-            || words.Contains("creature or land", StringComparison.Ordinal) && card.HasType(CardType.Land)).ToArray() : _prefix;
-        _kept = _eligible.TakeLast(_keep).ToArray();
+        _eligible = _many is { } printed ? _prefix.Where(printed.Qualifies).ToArray()
+            : _filtered ? _prefix.Where(card => card.HasType(CardType.Creature)
+                || words.Contains("creature or land", StringComparison.Ordinal) && card.HasType(CardType.Land)).ToArray() : _prefix;
+        _kept = _many?.Select(_eligible, _keep) ?? _eligible.TakeLast(_keep).ToArray();
         _remainder = _prefix.Except(_kept).ToArray();
     }
 
@@ -99,10 +109,18 @@ internal sealed partial class LookAssignmentsObserver
     internal void Queue()
     {
         var script = _game.Script(_you);
-        if (_public) script.QueueFromRevealed((_, offered) => offered.LastOrDefault());
+        if (_many?.Prechoice is { } want) script.QueueChoice(offered => [offered.Single(option => Equals(option, want))]);
+        if (_many?.All == true || _many is not null && _eligible.Length == 0)
+        {
+            // The mandatory set, or an empty eligible set, never asks which cards to take.
+        }
+        else if (_public && _keep == 1)
+        {
+            if (_upTo || _eligible.Length > 1) script.QueueFromRevealed((_, offered) => offered.LastOrDefault());
+        }
         else if (_keep == 1 && (_upTo || _eligible.Length > 1)) script.QueueLibraryPick(offered => offered.LastOrDefault());
         else if (_keep > 1 && (_upTo || _eligible.Length > _keep))
-            script.QueueChoice(offered => offered.TakeLast(Math.Min(_keep, offered.Count)).ToArray());
+            script.QueueChoice(offered => _many is null ? offered.TakeLast(Math.Min(_keep, offered.Count)).ToArray() : _kept);
         if (_chosen && _remainder.Length > 1) script.QueueChoice(offered => offered.Reverse().ToArray());
     }
 
@@ -118,7 +136,8 @@ internal sealed partial class LookAssignmentsObserver
             return;
         }
 
-        if (_keep == 0 || !_upTo && _eligible.Length <= _keep || _eligible.Length == 0 && !_filtered)
+        if (_many?.All == true || _keep == 0 || !_upTo && _eligible.Length <= _keep
+            || _eligible.Length == 0 && (!_filtered || _many is not null))
             Assert.Empty(decisions);
         else if (_keep == 1)
         {
@@ -132,7 +151,8 @@ internal sealed partial class LookAssignmentsObserver
             var decision = Assert.IsType<ChooseSome<ICard>>(Assert.Single(decisions));
             Assert.Equal(_eligible, decision.Options);
             Assert.Equal(_upTo ? 0 : _keep, decision.AtLeast);
-            Assert.Equal(Math.Min(_keep, _eligible.Length), decision.AtMost);
+            Assert.Equal(_many?.Slots == true ? _kept.Length : Math.Min(_keep, _eligible.Length), decision.AtMost);
+            if (_many is not null) Assert.Equal(_prefix, decision.Shown);
         }
 
         Assert.All(_kept, card => Assert.Equal(ZoneType.Hand, card.Zone));
@@ -143,7 +163,16 @@ internal sealed partial class LookAssignmentsObserver
         Assert.All(_remainder, card => Assert.Equal(destination, card.Zone));
         Assert.Equal(_outside, _you.Zones.Library.CardsView.Take(_outside.Length));
         if (_bottom && _chosen)
+        {
             Assert.Equal(_remainder.Reverse(), _you.Zones.Library.CardsView.Skip(_outside.Length));
+            if (_many is not null)
+            {
+                var order = _questions.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>()
+                    .Where(decision => decision.For == _you && decision.Context.Reason == DecisionReason.ReorderLibrary);
+                if (_remainder.Length > 1) Assert.Equal(_remainder, Assert.Single(order).Items);
+                else Assert.Empty(order);
+            }
+        }
         if (_bottom && !_chosen)
             Assert.Equal(_remainder.Select(card => card.InstanceId).Order(),
                 _you.Zones.Library.CardsView.Skip(_outside.Length).Select(card => card.InstanceId).Order());

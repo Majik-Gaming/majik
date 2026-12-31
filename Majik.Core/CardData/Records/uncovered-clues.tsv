@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uncovered Clues	hash	dbbdcd5513bdf390	
+Uncovered Clues	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Uncovered Clues	1	family:spell-instruction(look-assignments;look at the top four cards of your library. You may reveal up to two instant and/or sorcery cards from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order)	Look at the top four cards of your library. You may reveal up to two instant and/or sorcery cards from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order.

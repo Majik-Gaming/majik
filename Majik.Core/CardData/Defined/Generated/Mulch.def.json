@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Mulch", "name": "Mulch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ToGraveyard",
+      "kind": {"$type": "Type", "value": "Land"},
+      "reveal": true, "take": "All"
+    }}
+  }]}
+}

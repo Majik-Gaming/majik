@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "GiftOfTheGargantuan", "name": "Gift of the Gargantuan",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 2, "remainder": "ChosenBottom",
+      "handReference": "RevealedCards",
+      "kinds": [{"$type": "Type", "value": "Creature"}, {"$type": "Type", "value": "Land"}],
+      "separateRemainder": true, "take": "Slots"
+    }}
+  }]}
+}

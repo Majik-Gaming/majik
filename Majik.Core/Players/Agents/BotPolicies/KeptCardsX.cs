@@ -10,8 +10,9 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 /// the cast with.</summary>
 internal sealed class KeptCardsX() : XChoice(13, 13)
 {
-    internal override int? Choose(in XQuestion question) => question.Definition is { Effect: { } effect } spell
-        && LookOf(effect) is { ReadsAnnouncedX: true }
+    internal override int? Choose(in XQuestion question) => question.Activation is { } activation
+        ? TopSelection.ActivationX(question.Game, activation)
+        : question.Definition is { Effect: { } effect } spell && LookOf(effect) is { ReadsAnnouncedX: true }
             ? WorthwhileX(question.Game, question.Source, spell, question.Alternative, null) : null;
 
     internal static int WorthwhileX(GameContext game, ICard card, SpellDefinition spell, IAlternativeCost? alternative,

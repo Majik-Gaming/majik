@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinRingleader", "name": "Goblin Ringleader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ChosenBottom",
+          "kind": {"$type": "Subtype", "value": "Goblin"},
+          "reveal": true, "take": "All"
+        }
+      }
+    ]
+  }]}
+}

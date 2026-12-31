@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MerfolkWayfinder", "name": "Merfolk Wayfinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ChosenBottom",
+          "kind": {"$type": "Subtype", "value": "Island"},
+          "reveal": true, "take": "All"
+        }
+      }
+    ]
+  }]}
+}

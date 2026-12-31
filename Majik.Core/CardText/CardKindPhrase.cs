@@ -27,6 +27,33 @@ internal static class CardKindPhrase
         return $"{LineText.Article(words)} {words}";
     }
 
+    internal static CostSpellFilter? ReadWords(string words) =>
+        CostModifierFamily.ReadCardWords(words.Replace(" and/or ", " or ", StringComparison.Ordinal)
+            .Replace(" and ", " or ", StringComparison.Ordinal));
+
+    internal static CostSpellFilter? ReadTopNoun(string text)
+    {
+        if (Read(text) is { } kind) return kind;
+        var comma = text.IndexOf(", ", StringComparison.Ordinal);
+        var first = text.IndexOf(" non", StringComparison.Ordinal);
+        return first >= 0 && comma > first && text.AsSpan(comma + 2).StartsWith("non", StringComparison.Ordinal)
+            && ReadWords(text[(first + 4)..comma]) is CostSpellFilter.Type left
+            && ReadWords(text[(comma + 5)..]) is CostSpellFilter.Type right
+            ? new CostSpellFilter.Both(new CostSpellFilter.Except(left), new CostSpellFilter.Except(right)) : null;
+    }
+
+    internal static string PrintBare(CostSpellFilter filter) => CostModifierFamily.Print(filter);
+
+    internal static string PrintWords(CostSpellFilter filter, EffectDef.TopTake take) => (filter, take) switch
+    {
+        (CostSpellFilter.Both { Left: CostSpellFilter.Except left, Right: CostSpellFilter.Except right }, _) =>
+            $"a {PrintBare(left)}, {PrintBare(right)}",
+        (_, EffectDef.TopTake.Optional or EffectDef.TopTake.Required) => Print(filter),
+        (CostSpellFilter.Either pair, _) =>
+            $"{PrintBare(pair.Left)} {(take == EffectDef.TopTake.All ? "and" : "and/or")} {PrintBare(pair.Right)}",
+        _ => PrintBare(filter),
+    };
+
     internal static bool Matches(CostSpellFilter filter, ICard card)
     {
         IReadOnlySet<ManaColor>? colors = null;
@@ -52,6 +79,8 @@ internal static class CardKindPhrase
         CostSpellFilter.Color color =>
             writer.Using("Majik.Core.ValueObjects", $"new CostSpellFilter.Color(ManaColor.{color.Value})"),
         CostSpellFilter.Historic => "new CostSpellFilter.Historic()",
+        CostSpellFilter.Except except when SourceIn(except.Filter, writer) is { } inner =>
+            $"new CostSpellFilter.Except({inner})",
         CostSpellFilter.Both both
             when SourceIn(both.Left, writer) is { } left && SourceIn(both.Right, writer) is { } right =>
             $"new CostSpellFilter.Both({left}, {right})",

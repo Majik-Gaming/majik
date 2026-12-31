@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tidal Courier	hash	af6873ba425edc87	
+Tidal Courier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk 1/2
+Tidal Courier	1	family:triggered(watched-event;When ~ enters^ reveal the top four cards of your library. Put all Merfolk cards revealed this way into your hand and the rest on the bottom of your library in any order.)	When this creature enters, reveal the top four cards of your library. Put all Merfolk cards revealed this way into your hand and the rest on the bottom of your library in any order.
+Tidal Courier	2	family:self-keyword-grant({3}{U};Flying)	{3}{U}: This creature gains flying until end of turn.

@@ -30,7 +30,7 @@ internal sealed partial class TopTakeObserver
     }
     private static string[] Kinds(Match printed) => printed.Groups["kind"].Value.Split([", or ", ", ", " or "], StringSplitOptions.None);
 
-    private static string? Witness(string kind) => kind switch
+    internal static string? Witness(string kind) => kind switch
     {
         "artifact" or "historic" or "colorless" => "Memnite",
         "permanent" or "creature" or "green" => "Grizzly Bears",

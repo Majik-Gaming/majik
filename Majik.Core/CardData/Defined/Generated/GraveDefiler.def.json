@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GraveDefiler", "name": "Grave Defiler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ChosenBottom",
+          "kind": {"$type": "Subtype", "value": "Zombie"},
+          "reveal": true, "take": "All"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

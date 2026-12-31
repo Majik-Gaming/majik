@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ElderPineOfJukai", "name": "Elder Pine of Jukai",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Spirit"},
+            "right": {"$type": "Subtype", "value": "Arcane"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ChosenBottom",
+          "kind": {"$type": "Type", "value": "Land"},
+          "reveal": true, "take": "All"
+        }
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 2}
+    ]
+  }]}
+}

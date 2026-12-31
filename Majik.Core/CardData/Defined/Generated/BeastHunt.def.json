@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BeastHunt", "name": "Beast Hunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard",
+      "kind": {"$type": "Type", "value": "Creature"},
+      "reveal": true, "take": "All"
+    }}
+  }]}
+}

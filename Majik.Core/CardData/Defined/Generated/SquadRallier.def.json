@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SquadRallier", "name": "Squad Rallier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+      "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "RandomBottom",
+        "kind": {"$type": "Type", "value": "Creature"},
+        "maximumPower": 2, "separateRemainder": true, "take": "Optional"
+      }
+    }]
+  }]}
+}

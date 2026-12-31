@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squad Rallier	hash	9e1da7dbd033c955	
+Squad Rallier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Scout 3/4
+Squad Rallier	1	family:simple-activation(look-assignments;{2}{W}: Look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	{2}{W}: Look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

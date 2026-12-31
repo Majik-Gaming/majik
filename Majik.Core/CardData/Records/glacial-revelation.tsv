@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glacial Revelation	hash	3b6a5140c4e858ce	
+Glacial Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Glacial Revelation	1	family:spell-instruction(look-assignments;reveal the top six cards of your library. You may put any number of snow permanent cards from among them into your hand. Put the rest into your graveyard)	Reveal the top six cards of your library. You may put any number of snow permanent cards from among them into your hand. Put the rest into your graveyard.

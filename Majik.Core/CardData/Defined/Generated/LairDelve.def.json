@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LairDelve", "name": "Lair Delve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ChosenBottom",
+      "kind": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Creature"},
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "reveal": true, "take": "All"
+    }}
+  }]}
+}

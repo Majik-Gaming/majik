@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elder Pine of Jukai	hash	4f82a265480bc0cc	
+Elder Pine of Jukai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spirit 2/1
+Elder Pine of Jukai	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ reveal the top three cards of your library. Put all land cards revealed this way into your hand and the rest on the bottom of your library in any order.)	Whenever you cast a Spirit or Arcane spell, reveal the top three cards of your library. Put all land cards revealed this way into your hand and the rest on the bottom of your library in any order.
+Elder Pine of Jukai	2	family:soulshift(2)	Soulshift 2
