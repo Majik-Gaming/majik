@@ -11,6 +11,8 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     private const string EachPlayer = "each player draws ";
     private const string EachOpponent = "each opponent draws a card";
     private const string Both = "you and that player each draw that many cards";
+    private const string ItsController = "its controller ";
+    private const string CreatureController = "that creature's controller ";
 
     internal override string Id => "players-draw";
     private static readonly OpponentDrawsSpellRow OpponentDraw = new();
@@ -33,7 +35,8 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || IsPaired(effect) || IsEventDraw(effect) || effect is EffectDef.PlayersDraw
     {
         Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
-    } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1);
+    } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1)
+        || effect is EffectDef.PlayersDraw { Who: Drawers.ObjectController, Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false };
 
     private static bool IsEventDraw(EffectDef effect) => effect is EffectDef.PlayersDraw
     {
@@ -42,7 +45,13 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        IsEventDraw(effect) ? TriggerOffer.Player | effect.EventAmountNeeds : TriggerOffer.None;
+        effect is EffectDef.PlayersDraw { Who: Drawers.ObjectController } ? TriggerOffer.ObjectController
+            : IsEventDraw(effect) ? TriggerOffer.Player | effect.EventAmountNeeds : TriggerOffer.None;
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.PlayersDraw { Who: Drawers.ObjectController }
+        || trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false } leaves
+            && TriggerDef.ObjectLeaves.OnlyType(leaves.What, Cards.Types.CardType.Creature);
 
     private static bool IsPaired(EffectDef effect) => effect is EffectDef.PlayersDraw { Additional: false }
         && PairedDrawPhrase.Render(effect, slot: 0) is not null;
@@ -58,6 +67,19 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
             return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), new QuantityDef.TriggeringCombatDamage());
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
+        var controller = text.StartsWith(CreatureController, StringComparison.Ordinal) ? CreatureController
+            : text.StartsWith(ItsController, StringComparison.Ordinal) ? ItsController : null;
+        if (controller is not null)
+        {
+            var rest = text[controller.Length..];
+            const string draws = "draws ";
+            const string mayDraw = "may draw ";
+            var optional = rest.StartsWith(mayDraw, StringComparison.Ordinal);
+            var verb = optional ? mayDraw : draws;
+            return rest.StartsWith(verb, StringComparison.Ordinal) && DrawnCards.Read(rest.AsSpan(verb.Length)) is QuantityDef.Fixed count
+                ? new EffectDef.PlayersDraw(new Drawers.ObjectController(controller == CreatureController), count) { MayDraw = optional }
+                : null;
+        }
         return ReadEach(text) ?? OpponentDraw.Read(phrase, session) ?? PairedDrawPhrase.Read(phrase, session);
     }
 
@@ -72,6 +94,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         if (IsEventDraw(draw)) return Both;
         if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
         if (draw.Who is Drawers.YouAnd) return PairedDrawPhrase.Render(draw, slot: 0);
+        if (draw.Who is Drawers.ObjectController controller)
+            return (controller.SaysThatCreature ? CreatureController : ItsController)
+                + (draw.MayDraw ? "may draw " : "draws ") + DrawnCards.Words(draw.Count);
         return draw.Who is Drawers.Each { Group: DamagedPlayers.Opponents }
             ? EachOpponent : EachPlayer + DrawnCards.Words(draw.Count);
     }

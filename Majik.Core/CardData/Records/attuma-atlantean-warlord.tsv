@@ -1,0 +1,5 @@
+card	line	proved by	text
+Attuma, Atlantean Warlord	hash	11cf5915a17df610	
+Attuma, Atlantean Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Merfolk Warrior Villain 3/4
+Attuma, Atlantean Warlord	1	family:static-bonus(group-pt-other Merfolk +1/+1)	Other Merfolk you control get +1/+1.
+Attuma, Atlantean Warlord	2	family:triggered(watched-event;Whenever one or more Merfolk you control attack a player^ draw a card.)	Whenever one or more Merfolk you control attack a player, draw a card.

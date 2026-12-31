@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unhallowed Pact	hash	578a32f4692a20b4	
+Unhallowed Pact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Unhallowed Pact	1	family:enchant-creature(creature)	Enchant creature
+Unhallowed Pact	2	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield under your control.)	When enchanted creature dies, return that card to the battlefield under your control.

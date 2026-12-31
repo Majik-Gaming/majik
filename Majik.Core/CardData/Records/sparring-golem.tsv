@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sparring Golem	hash	fabb8263e937df50	
+Sparring Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 2/2
+Sparring Golem	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +1/+1 until end of turn for each creature blocking it.)	Whenever this creature becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.

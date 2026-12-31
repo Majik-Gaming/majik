@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stone Haven Outfitter	hash	d78c466a2df8a720	
+Stone Haven Outfitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Artificer Ally 2/2
+Stone Haven Outfitter	1	family:static-bonus(group-clause Equipped creatures you control get +1/+1.)	Equipped creatures you control get +1/+1.
+Stone Haven Outfitter	2	family:triggered(watched-event;Whenever an equipped creature you control dies^ draw a card.)	Whenever an equipped creature you control dies, draw a card.

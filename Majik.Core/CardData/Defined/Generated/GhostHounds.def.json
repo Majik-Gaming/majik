@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GhostHounds", "name": "Ghost Hounds",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Dog", "Spirit"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Either",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasColor", "color": "White"}
+          ]},
+          "perPair": true
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

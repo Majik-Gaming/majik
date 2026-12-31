@@ -10,8 +10,6 @@ public sealed partial class AttackedPlayerRewardsInAGameTests
 {
     [Theory]
     [InlineData("Curse of Bounty")]
-    [InlineData("Curse of Verbosity")]
-    [InlineData("Curse of Vitality")]
     public void OtherRepeatedActionsStillRequireTheirOwnInstruction(string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
@@ -19,6 +17,8 @@ public sealed partial class AttackedPlayerRewardsInAGameTests
     }
 
     [Theory]
+    [InlineData("you draw a card")]
+    [InlineData("you gain 2 life")]
     [InlineData(AttackedPlayerRewardsInstructionGame.Gold)]
     [InlineData(AttackedPlayerRewardsInstructionGame.Zombie)]
     public void RepetitionNeedsTheAttackedPlayerAndExactWording(string creation)

@@ -101,7 +101,9 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (words.EndsWith("damage to them", StringComparison.Ordinal))
             return head == EachStepEventGame.EachPlayersUpkeep ? null
                 : "CR 503.1a, 603.2: this pronoun is bound to each player beginning their upkeep.";
-        if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame))
+        if (words.EndsWith("defending player", StringComparison.Ordinal)
+            && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+            && !(at is BlockChangeEventGame && BlockChangeEventGame.NamesDefender(head)))
             return "CR 508.5: the instruction needs a defending player.";
         return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not (SelfAttackEventGame or FirstAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
             ? "CR 508.7a: the instruction needs one attacking creature." : null;

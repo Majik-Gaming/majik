@@ -16,7 +16,9 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words == EventCount ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head)
         : words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
-        : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+        : words.StartsWith("defending player ", StringComparison.Ordinal)
+            && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+            && !(at is BlockChangeEventGame && BlockChangeEventGame.NamesDefender(head))
             ? "CR 508.5: this event does not identify a defending player." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

@@ -13,6 +13,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
         : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame)
+            && !(at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head))
             && !(at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head))
             ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
 
@@ -35,20 +36,26 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => Watch(game, you, source, words,
-        words.StartsWith("that creature", StringComparison.Ordinal) ? at switch
-        {
-            SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
-            AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
-            ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
-            ActionCompletedEventGame completed => completed.Subject(game),
-            _ => null,
-        } : null);
+        string head, string words)
+    {
+        IReadOnlyList<Permanent>? named = null;
+        if (words.StartsWith("that creature", StringComparison.Ordinal))
+            named = at switch
+            {
+                SelfMeetsCreatureInCombatEventGame => [SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)],
+                AttachedAttackEventGame => [AttachedAttackEventGame.NamedCreature(source)],
+                ObjectAttackEventGame => [ObjectAttackEventGame.MatchingAttacker(game, you, head)],
+                ActionCompletedEventGame completed => [completed.Subject(game)],
+                BlockChangeEventGame => BlockChangeEventGame.NamedCreatures(game, source, head),
+                _ => null,
+            };
+        return Watch(game, you, source, words, named);
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         Watch(game, you, source, words, null);
 
-    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Permanent? named)
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, IReadOnlyList<Permanent>? named)
     {
         var change = TurnChangeWords.Of(words).Watch(source);
         IEnumerable<Permanent> Board() => game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
@@ -71,7 +78,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
             Assert.Equal(entrant ? times : Number(words), blocked.Length);
             Assert.All(blocked, card =>
             {
-                if (named is not null) Assert.Same(named, card);
+                if (named is not null) Assert.Contains(card, named);
                 else if (entrant) Assert.DoesNotContain(card, before);
                 else Assert.Same(Opponents(game, you)[^1], card.Controller);
                 Assert.Equal(words.Contains("attack", StringComparison.Ordinal), effects.HasRestriction(card, CombatRestriction.CannotAttack));

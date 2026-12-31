@@ -77,6 +77,8 @@ public sealed class ExaltedLinesInAGameTests
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var (you, foe) = (table.You, table.Foe);
+        game.Services.Triggers.AddAbilitySuppression(game, ability => ability is TriggeredAbility
+            { Definition.When: Majik.Core.Definitions.TriggerDef.AttacksAlone });
         var card = table.Put(name);
         var attacker = (Creature)game.Place(you, Attacker);
         var instances = InstancesOf(name);

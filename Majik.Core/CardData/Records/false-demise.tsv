@@ -1,0 +1,5 @@
+card	line	proved by	text
+False Demise	hash	363387c74ec69772	
+False Demise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+False Demise	1	family:enchant-creature(creature)	Enchant creature
+False Demise	2	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield under your control.)	When enchanted creature dies, return that card to the battlefield under your control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Creature Bond	hash	2b1dee0565a4a675	
+Creature Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Creature Bond	1	family:enchant-creature(creature)	Enchant creature
+Creature Bond	2	family:triggered(watched-event;When enchanted creature dies^ ~ deals damage equal to that creature's toughness to the creature's controller.)	When enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.

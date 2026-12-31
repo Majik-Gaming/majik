@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CorruptOfficial", "name": "Corrupt Official",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Minion"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "PlayersDiscard", "who": "DefendingPlayer", "count": 1, "atRandom": true}
+      }
+    ]
+  }]}
+}

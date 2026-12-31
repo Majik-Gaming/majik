@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snarespinner	hash	17cfb3f2c6dec59b	
+Snarespinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Spider 1/3
+Snarespinner	1	family:combat-keyword(reach)	Reach
+Snarespinner	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +2/+0 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.

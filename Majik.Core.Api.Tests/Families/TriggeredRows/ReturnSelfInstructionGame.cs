@@ -14,7 +14,7 @@ internal sealed class ReturnSelfInstructionGame : TriggerInstructionGame
     internal override string Id => "return-self";
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        words == ReturnIt && at is SelfDeathEventGame ? [] : base.HeadsFor(at, words);
+        words == ReturnIt && at is SelfDeathEventGame or WatchedDepartureEventGame ? [] : base.HeadsFor(at, words);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource
         ?? (words == ReturnIt && !at.ItNamesSourceFor(head) ? "CR 201.5: this event does not name the source as 'it'." : null);

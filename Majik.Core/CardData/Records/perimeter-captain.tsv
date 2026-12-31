@@ -1,0 +1,5 @@
+card	line	proved by	text
+Perimeter Captain	hash	330aace67779fbcd	
+Perimeter Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 0/4
+Perimeter Captain	1	family:combat-keyword(defender)	Defender
+Perimeter Captain	2	family:triggered(watched-event;Whenever a creature you control with defender blocks^ you may gain 2 life.)	Whenever a creature you control with defender blocks, you may gain 2 life.

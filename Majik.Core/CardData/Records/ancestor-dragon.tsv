@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancestor Dragon	hash	820adfc57ea084d7	
+Ancestor Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Dragon 5/6
+Ancestor Dragon	1	family:combat-keyword(flying)	Flying
+Ancestor Dragon	2	family:triggered(watched-event;Whenever one or more creatures you control attack^ you gain 1 life for each attacking creature.)	Whenever one or more creatures you control attack, you gain 1 life for each attacking creature.

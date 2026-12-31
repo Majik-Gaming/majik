@@ -319,30 +319,35 @@ internal sealed class StaticCombatPolicy
         internal bool DefenderWinsTrade(Permanent attacker, Permanent blocker, int attackDamage, int attackToughness)
         {
             var blocking = policy._readsBlocking ? WithBlocks(new BlockPlan([new(blocker, attacker)])) : this;
-            // CR 702.25a: flanking has resolved before damage. A blocker it leaves without toughness is gone and deals none.
-            var flanking = BlockKeywordForecast.FlankingLoss(attacker, blocker);
-            var blockDamage = Math.Max(0, blocking.Damage(blocker) - flanking);
-            var blockToughness = blocker.GetEffectiveToughness() + blocking.SizeDelta(blocker).Toughness - flanking;
-            var attackFirst = blocking.Has(attacker, "First strike") || blocking.Has(attacker, "Double strike");
-            var blockFirst = blocking.Has(blocker, "First strike") || blocking.Has(blocker, "Double strike");
-            var firstIn = blockFirst ? blockDamage : 0;
-            var firstOut = attackFirst ? attackDamage : 0;
+            var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+            var baseAttackToughness = attackToughness;
+            var baseBlockToughness = blocker.GetEffectiveToughness() + blocking.SizeDelta(blocker).Toughness;
+            var baseBlockDamage = blocking.Damage(blocker);
+            attackToughness = duel.AttackToughness(attacker, baseAttackToughness);
+            var blockToughness = duel.BlockToughness(blocker, baseBlockToughness);
+            var attackFirst = duel.Attacker.FirstStrike || blocking.Has(attacker, "First strike") || blocking.Has(attacker, "Double strike");
+            var blockFirst = duel.Blocker.FirstStrike || blocking.Has(blocker, "First strike") || blocking.Has(blocker, "Double strike");
+            var firstIn = blockFirst ? duel.BlockDamage(blocker, baseAttackToughness, baseBlockDamage, baseBlockToughness) : 0;
+            var firstOut = attackFirst ? duel.AttackDamage(attacker, attackDamage, baseAttackToughness, baseBlockToughness) : 0;
             var next = blocking;
             if ((firstIn > 0 || firstOut > 0) && blocking.TrackPlayerDamage() is { } facts)
             {
                 facts.Add(blocker.Controller, null, firstIn, blocking.Has(blocker, "Lifelink"), infect: false);
                 facts.Add(attacker.Controller, null, firstOut, blocking.Has(attacker, "Lifelink"), infect: false);
                 next = blocking.AfterDamage(facts);
-                attackToughness += next.SizeDelta(attacker).Toughness - blocking.SizeDelta(attacker).Toughness;
-                blockToughness += next.SizeDelta(blocker).Toughness - blocking.SizeDelta(blocker).Toughness;
+                baseAttackToughness += next.SizeDelta(attacker).Toughness - blocking.SizeDelta(attacker).Toughness;
+                baseBlockToughness += next.SizeDelta(blocker).Toughness - blocking.SizeDelta(blocker).Toughness;
+                attackToughness = duel.AttackToughness(attacker, baseAttackToughness);
+                blockToughness = duel.BlockToughness(blocker, baseBlockToughness);
             }
             var attackerDies = next.Kills(blocker, attacker, firstIn, attackToughness);
             var blockerDies = next.Kills(attacker, blocker, firstOut, blockToughness);
             if (attackerDies || blockerDies) return attackerDies && !blockerDies;
             var regularIn = !blockFirst || next.Has(blocker, "Double strike")
-                ? Math.Max(0, blockDamage + next.Damage(blocker) - blocking.Damage(blocker)) : 0;
+                ? duel.BlockDamage(blocker, baseAttackToughness, next.Damage(blocker), baseBlockToughness) : 0;
             var regularOut = !attackFirst || next.Has(attacker, "Double strike")
-                ? Math.Max(0, attackDamage + next.Damage(attacker) - blocking.Damage(attacker)) : 0;
+                ? duel.AttackDamage(attacker, attackDamage + next.Damage(attacker) - blocking.Damage(attacker),
+                    baseAttackToughness, baseBlockToughness) : 0;
             return next.Kills(blocker, attacker, firstIn + regularIn, attackToughness)
                 && !next.Kills(attacker, blocker, firstOut + regularOut, blockToughness);
         }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battle Strain	hash	fb02891a4be5bd76	
+Battle Strain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Battle Strain	1	BlockChangeInAGameTests.OneCreatureBlockingTwoAttackersCostsOneLife, family:triggered(watched-event;Whenever a creature blocks^ ~ deals 1 damage to that creature's controller.)	Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dingus Egg	hash	47fa5fed78c9d375	
+Dingus Egg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Dingus Egg	1	family:triggered(watched-event;Whenever a land is put into a graveyard from the battlefield^ ~ deals 2 damage to that land's controller.)	Whenever a land is put into a graveyard from the battlefield, this artifact deals 2 damage to that land's controller.

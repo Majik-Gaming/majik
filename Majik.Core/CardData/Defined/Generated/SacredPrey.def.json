@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SacredPrey", "name": "Sacred Prey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Horse"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

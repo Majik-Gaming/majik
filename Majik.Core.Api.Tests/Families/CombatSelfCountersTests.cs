@@ -46,12 +46,12 @@ public sealed class CombatSelfCountersTests
         string[] completed =
         [
             "Bloodcrazed Neonate", "Bloodmad Vampire", "Erdwal Ripper", "Falkenrath Marauders", "Guild Thief", "Havengul Vampire", "Heirs of Stromkirk", Blademaster,
-            "Slith Ascendant", "Slith Bloodletter", "Slith Firewalker", "Slith Predator", "Stromkirk Noble", Patrol,
+            "Slith Ascendant", "Slith Bloodletter", "Slith Firewalker", "Slith Predator", "Slith Strider", "Stromkirk Noble", Patrol,
         ];
         string[] unfinished =
         [
             "Arcbound Slith", "Basim Ibn Ishaq", "Falkenrath Exterminator",
-            "Hexgold Slith", "Skullbriar, the Walking Grave", "Slith Strider", "Tenacious Tosk",
+            "Hexgold Slith", "Skullbriar, the Walking Grave", "Tenacious Tosk",
         ];
         var pool = EmbeddedCardRepository.Shared;
 

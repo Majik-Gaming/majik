@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacred Prey	hash	53e54f28495b18cb	
+Sacred Prey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Horse 1/1
+Sacred Prey	1	family:triggered(watched-event;Whenever ~ becomes blocked^ you gain 1 life.)	Whenever this creature becomes blocked, you gain 1 life.

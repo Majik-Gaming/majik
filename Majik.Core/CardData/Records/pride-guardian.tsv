@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pride Guardian	hash	a6362305bdc19966	
+Pride Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat Monk 0/3
+Pride Guardian	1	family:combat-keyword(defender)	Defender
+Pride Guardian	2	family:triggered(watched-event;Whenever ~ blocks^ you gain 3 life.)	Whenever this creature blocks, you gain 3 life.

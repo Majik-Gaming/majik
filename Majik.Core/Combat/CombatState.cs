@@ -116,7 +116,7 @@ public sealed record Block(ObjectRef Blocker, ObjectRef Attacker, bool Declared)
 /// record (<see cref="Majik.Core.Game.GameBuilder.BuildCopy"/>), which is how
 /// a copy made in the middle of a combat is in that combat.</para>
 /// </summary>
-public sealed class CombatState
+public sealed partial class CombatState
 {
     internal enum DamageProgress { Starting, FirstStrike, BetweenStrikes, Regular, Dealt }
 
@@ -660,13 +660,16 @@ public sealed class CombatState
             if (AttackTarget.From(declaration.DefendingPlayerOrPlaneswalker) is { } target)
                 combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
         var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
-        return [.. plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
+        var declared = new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers), plan.Attackers);
+        var individuals = plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
+                    DeclaredCount = plan.Attackers.Count,
                     DeclaredPowerTotal = power,
-                }),
-            new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers))];
+                });
+        if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];
+        return [.. individuals, declared, .. AttackedTargetEvent.Of(declared, plan.Attackers)];
     }
 
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the
@@ -758,6 +761,7 @@ public sealed class CombatState
             DeclaredBlockers = blockers?.ToImmutable() ?? _data.EverBlocking,
             NewlyBlockedAttackers = newlyBlocked?.ToImmutable() ?? _data.Blocked,
         };
+        WatchBlockDeclaration(added);
         foreach (var (blocker, attacker) in added)
             Game.Services.Triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: false));
     }
@@ -769,6 +773,7 @@ public sealed class CombatState
     {
         if (!AddBlock(blocker, attacker, declared: false, out var becameBlocked)) return;
         var triggers = Game.Services.Triggers;
+        WatchPutBlocking(attacker, blocker, becameBlocked);
         triggers.EvaluateTriggers(new AttackerBlockedByCreature(attacker, blocker, putBlocking: true));
         if (becameBlocked && _data.BlockersDeclared)
             triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(attacker.Ref));

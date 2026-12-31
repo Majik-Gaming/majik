@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eiganjo Exemplar	hash	f5b9f30d7aac0498	
+Eiganjo Exemplar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment Creature — Human Samurai 2/1
+Eiganjo Exemplar	1	family:triggered(watched-event;Whenever a Samurai or Warrior you control attacks alone^ it gets +1/+1 until end of turn.)	Whenever a Samurai or Warrior you control attacks alone, it gets +1/+1 until end of turn.

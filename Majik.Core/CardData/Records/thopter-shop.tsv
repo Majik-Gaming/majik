@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thopter Shop	hash	a5d71a7d4e05faad	
+Thopter Shop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Thopter Shop	1	family:triggered(watched-event;Whenever one or more artifact creatures you control die^ draw a card. This ability triggers only once each turn.)	Whenever one or more artifact creatures you control die, draw a card. This ability triggers only once each turn.
+Thopter Shop	2	family:simple-activation(creature-token;{2}{W}%2C {T}: Create a 1/1 colorless Thopter artifact creature token with flying.)	{2}{W}, {T}: Create a 1/1 colorless Thopter artifact creature token with flying.

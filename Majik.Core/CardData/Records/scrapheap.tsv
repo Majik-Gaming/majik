@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrapheap	hash	f243645db7f11c66	
+Scrapheap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Scrapheap	1	family:triggered(watched-event;Whenever an artifact or enchantment is put into your graveyard from the battlefield^ you gain 1 life.)	Whenever an artifact or enchantment is put into your graveyard from the battlefield, you gain 1 life.

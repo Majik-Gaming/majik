@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fecundity	hash	a564316265cb293b	
+Fecundity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Fecundity	1	family:triggered(watched-event;Whenever a creature dies^ that creature's controller may draw a card.)	Whenever a creature dies, that creature's controller may draw a card.

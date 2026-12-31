@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rabid Elephant	hash	3b6ed0e87a6c6543	
+Rabid Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elephant 3/4
+Rabid Elephant	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +2/+2 until end of turn for each creature blocking it.)	Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.

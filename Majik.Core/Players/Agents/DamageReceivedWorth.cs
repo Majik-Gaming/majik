@@ -13,8 +13,8 @@ internal static class DamageReceivedWorth
 
     internal static double? OfSafeBlock(Permanent blocker, Permanent attacker, int incoming = 0)
     {
-        var reward = Forecast(blocker, attacker, attacker.CombatDamagePower(),
-            BlockKeywordForecast.BlockerToughness(blocker, attacker) - incoming, combat: true);
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        var reward = Forecast(blocker, attacker, duel.AttackAssigned(attacker), duel.BlockToughness(blocker) - incoming, combat: true);
         return reward is { } value && blocker.Controller is { } you && DamageEventCombatRisk.CanMatter(you)
             ? value - DamageEventCombatRisk.ForBlock(you, blocker, attacker) : reward;
     }

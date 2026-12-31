@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oath of Kaya	hash	fc8c12c5f5125749	
+Oath of Kaya	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Legendary Enchantment
+Oath of Kaya	1	family:triggered(watched-event;When ~ enters^ it deals 3 damage to any target and you gain 3 life.)	When Oath of Kaya enters, it deals 3 damage to any target and you gain 3 life.
+Oath of Kaya	2	family:triggered(watched-event;Whenever an opponent attacks a planeswalker you control with one or more creatures^ ~ deals 2 damage to that player and you gain 2 life.)	Whenever an opponent attacks a planeswalker you control with one or more creatures, Oath of Kaya deals 2 damage to that player and you gain 2 life.
