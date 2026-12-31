@@ -71,7 +71,7 @@ public sealed class TriggerProductInAGameTests
             var instructionReason = then.Excludes(at, head, words);
             var eventReason = at switch
             {
-                ControlStateEventGame or SelfCombatDeclarationEventGame => at.Excludes(then, head, words),
+                ControlStateEventGame or SelfCombatDeclarationEventGame or SelfCastOrAttackEventGame => at.Excludes(then, head, words),
                 _ => then.ExcludedByEvent(at, head, words),
             };
             var pair = $"{at.Id}/{then.Id}: {head}, {words}";

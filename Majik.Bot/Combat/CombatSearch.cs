@@ -78,8 +78,9 @@ internal static class CombatSearch
             if (offers.Count > 0 && (committedReturns is null || offers.Any(offer => !committedReturns.Contains(offer.Card))))
                 (returns ??= []).Add(attacker, offers);
         }
-        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0
-            || watched?.ForAttack(c, opp).DefenderPressure > 0).ToList() : eligible.ToList();
+        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
+        if (pump is null && watched is not null)
+            usable.AddRange(eligible.Where(c => c.CombatDamagePower() <= 0 && watched.ForAttack(c, opp).DefenderPressure > 0));
         if (returns is not null && pump is null)
             foreach (var creature in returns.Keys)
                 if (creature.CombatDamagePower() <= 0 && !(watched?.ForAttack(creature, opp).DefenderPressure > 0))
@@ -197,15 +198,17 @@ internal static class CombatSearch
             {
                 var loss = 0;
                 var pressure = 0;
+                var opponentReward = 0;
                 if (watched is not null)
                     foreach (var attacker in attackers)
                     {
                         var value = watched.ForAttack(attacker, defender);
                         loss += value.LifeCost;
                         pressure += value.DefenderPressure;
+                        opponentReward += value.OpponentReward;
                     }
                 if (loss > 0 && loss >= life) return double.MinValue;
-                var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0) + pressure - loss;
+                var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0) + pressure - loss - opponentReward;
                 if (pressure > 0 && pressure >= defender.LifeTotal) worth += 100;
                 var canAdvanceSpeed = speedHits is { Count: > 0 };
                 reserved?.Clear();

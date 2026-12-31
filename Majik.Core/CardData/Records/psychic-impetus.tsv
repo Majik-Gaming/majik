@@ -1,0 +1,6 @@
+card	line	proved by	text
+Psychic Impetus	hash	1dc4ad0dddec47f6	
+Psychic Impetus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Psychic Impetus	1	WatchedAttachmentAttackInAGameTests.ImpetusUsesTheAuraControllerAndTheAttackersResolvingController, family:enchant-creature(creature)	Enchant creature
+Psychic Impetus	2	WatchedAttachmentAttackInAGameTests.ImpetusUsesTheAuraControllerAndTheAttackersResolvingController, family:static-goad(Enchanted creature;+2/+2)	Enchanted creature gets +2/+2 and is goaded.
+Psychic Impetus	3	WatchedAttachmentAttackInAGameTests.ImpetusUsesTheAuraControllerAndTheAttackersResolvingController, family:triggered(watched-event;Whenever enchanted creature attacks^ you scry 2.)	Whenever enchanted creature attacks, you scry 2.

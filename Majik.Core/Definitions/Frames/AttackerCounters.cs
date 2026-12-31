@@ -37,7 +37,7 @@ internal static class AttackerCounters
 
     private static bool NamesTheAttacker(TriggerDef when) => when
         is TriggerDef.AttacksSelf { While: null } or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksOrBlocksSelf
-        or TriggerDef.ObjectAttacks { Host: null, Whose: TriggerPlayer.You, Goaded: false, Against: TriggerDef.AttackedSide.Any }
+        or TriggerDef.ObjectAttacks { Goaded: false, Against: TriggerDef.AttackedSide.Any }
         or TriggerDef.WatchedEntersOrAttacks { Whose: TriggerPlayer.You };
 
     // "It" is the attacker of a watched event, and the source where the source itself attacks.

@@ -163,7 +163,7 @@ public abstract partial record EffectDef
             if (Dealer is not null)
             {
                 var hasTarget = Recipient is Affected.Target { JoinedSource: null, Distributive: false }
-                    && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower);
+                    && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower or QuantityDef.Fixed);
                 var hasController = Recipient is Affected.TriggeringPermanentController
                     && Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.Fixed;
                 var attached = Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.TriggeringCombatDamage

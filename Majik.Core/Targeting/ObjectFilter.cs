@@ -541,6 +541,15 @@ public abstract partial record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Toughness;
     }
 
+    internal sealed record PowerEqualsToughness : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            now.Types.Contains(CardType.Creature) && now.Power is { } power && now.Toughness == power;
+
+        // CR 208.1, 208.3: the comparison uses the creature's current power and toughness.
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power | CharacteristicSet.Toughness;
+    }
+
     internal sealed record LowerPowerThanSource : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>

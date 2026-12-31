@@ -33,7 +33,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
     internal const string QualifiedAttackStun = "qualified-attack-stun";
-    internal const string AttackingSubtypeTokens = "attacking-subtype-tokens";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -80,7 +79,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
     private static readonly string[] Proved =
     [
-        Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters,
+        Enters, Dies, Attacks, EntersOrAttacks, LandEnters,
         ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter, CreatureCastPump,
@@ -103,7 +102,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);
-        if (frame.When is TriggerDef.ObjectAttacks attack) return attack.Host is null && IsAttackingSubtypeToken(frame);
+        if (frame.When is TriggerDef.ObjectAttacks) return false;
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
         // Rows with their own routing and casts with an ordinal or announced target test use the trigger product.
@@ -206,14 +205,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
         Optional: false, If: null, Word: null or "Enrage", Targets.Count: 0,
     };
-
-    private static bool IsAttackingSubtypeToken(TriggeredAbilityDef frame) => frame is
-    {
-        When: TriggerDef.ObjectAttacks attack,
-        Effect: EffectDef.CreateCreatureTokens tokens,
-        Targets.Count: 0, Word: null, Optional: false, If: null,
-    } && attack.IsSimpleControlled
-        && ObjectAttacksTriggerFamily.IsCreatureSubtype(attack.What) && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     internal static bool IsSubtypeCombatHitDraw(TriggeredAbilityDef frame) => frame is
     {
@@ -635,7 +626,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerDef.DiesSelf => Dies,
         TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
-        TriggerDef.ObjectAttacks attack => attack.Host is null ? AttackingSubtypeTokens : WatchedEventPartition.Name,
+        TriggerDef.ObjectAttacks => WatchedEventPartition.Name,
         // Only the watched-event partition claims a departure; no other effect of one is proved.
         TriggerDef.ObjectLeaves => "object-leaves",
         TriggerDef.PlayerAttacks => "player-attacks",

@@ -19,10 +19,10 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You or Drawers.ObjectController, Amount: QuantityDef.Fixed { Value: > 0 } }
+        { Who: null or Drawers.You or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
         || effect is EffectDef.GainLife { Amount: var amount } && QuantityDef.TriggeringEventAmount.IsDamage(amount);
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
 
     internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
@@ -41,7 +41,13 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is not { } amount) return null;
+        if (QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is not { } amount)
+            return phrase.Text.StartsWith("its controller gains ", StringComparison.Ordinal)
+                || phrase.Text.StartsWith("that creature's controller gains ", StringComparison.Ordinal)
+                || phrase.Text.StartsWith("defending player gains ", StringComparison.Ordinal)
+                || phrase.Text.StartsWith("that player gains ", StringComparison.Ordinal)
+                ? GainLifeEffectFamily.ReadFixed(phrase.Text, session, optional: false, eventPlayer: true)
+                : null;
         return phrase.Text switch
         {
             Both when amount is QuantityDef.TriggeringCombatDamage =>

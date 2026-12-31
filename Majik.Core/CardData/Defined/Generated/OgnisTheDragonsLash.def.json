@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OgnisTheDragonsLash", "name": "Ognis, the Dragon's Lash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/R}{R}{R/G}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "haste"}
+        ]}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "tapped": true}
+      }
+    ]
+  }]}
+}

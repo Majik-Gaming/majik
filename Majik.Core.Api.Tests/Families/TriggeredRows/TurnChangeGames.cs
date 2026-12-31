@@ -58,7 +58,7 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     internal override string GameFile => "TurnChangeGames.cs";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame ? null
+        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
     internal override IReadOnlyList<string> Words =>
@@ -72,6 +72,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     {
         if (at is SelfMeetsCreatureInCombatEventGame)
             return TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source));
+        if (at is AttachedAttackEventGame)
+            return TurnChangeWords.Of(words).Watch(AttachedAttackEventGame.NamedCreature(source));
         if (at is not ObjectAttackEventGame) return Watch(game, you, source, words);
         var change = TurnChangeWords.Of(words);
         var checks = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
@@ -80,8 +82,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
                     || CombatStatus.Of(creature)?.DefendingPlayerOf(creature) == you)).ToArray();
         return times =>
         {
-            Assert.Equal(times, checks.Count(check => check.Matches));
-            foreach (var check in checks) check.Check(check.Matches ? 1 : 0);
+            if (times != 0) Assert.Equal(times, checks.Count(check => check.Matches));
+            foreach (var check in checks) check.Check(check.Matches && times != 0 ? 1 : 0);
         };
     }
 

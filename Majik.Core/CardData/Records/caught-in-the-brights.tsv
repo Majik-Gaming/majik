@@ -1,0 +1,6 @@
+card	line	proved by	text
+Caught in the Brights	hash	f0dc0049c8fae6e0	
+Caught in the Brights	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Caught in the Brights	1	WatchedAttachmentAttackInAGameTests.CaughtInTheBrightsRemembersItsHostAfterTheAuraLeaves, family:enchant-creature(creature)	Enchant creature
+Caught in the Brights	2	WatchedAttachmentAttackInAGameTests.CaughtInTheBrightsRemembersItsHostAfterTheAuraLeaves, family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Caught in the Brights	3	WatchedAttachmentAttackInAGameTests.CaughtInTheBrightsRemembersItsHostAfterTheAuraLeaves, family:triggered(watched-event;When a Vehicle you control attacks^ exile enchanted creature.)	When a Vehicle you control attacks, exile enchanted creature.

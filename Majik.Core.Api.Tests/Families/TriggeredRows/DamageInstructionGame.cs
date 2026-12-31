@@ -94,7 +94,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (words is PowerAny or PowerOpponents && at is SelfCastEventGame or SelfCyclesEventGame)
             return "CR 608.2h: this instruction needs the source on the battlefield or its last known state there.";
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
-            && !(words == PowerAny && NamesAnotherDealer(at, head)))
+            && !(words == PowerAny && NamesAnotherDealer(at, head))
+            && !(words == "it deals 2 damage to any target" && at is AttachedAttackEventGame or ObjectAttackEventGame))
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
         if (words.EndsWith("damage to them", StringComparison.Ordinal))
@@ -102,7 +103,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
                 : "CR 503.1a, 603.2: this pronoun is bound to each player beginning their upkeep.";
         if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame))
             return "CR 508.5: the instruction needs a defending player.";
-        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not SelfAttackEventGame
+        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not (SelfAttackEventGame or FirstAttackEventGame)
             && !(at is ObjectAttackEventGame && head == ObjectAttackEventGame.Yours)
             ? "CR 508.7a: the instruction needs the source's own attack." : null;
     }
@@ -110,7 +111,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, Group, EachOtherOpponent];
 
     private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
-        at is WatchedEntryEventGame or ObjectAttackEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
+        at is WatchedEntryEventGame or ObjectAttackEventGame or AttachedAttackEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
 
     [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();

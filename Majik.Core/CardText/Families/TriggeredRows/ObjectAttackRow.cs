@@ -1,5 +1,4 @@
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -11,12 +10,8 @@ internal sealed class ObjectAttackRow : TriggerEventRow
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectAttacks { Host: null, Goaded: false };
 
-    // A named subtype's token line belongs to the controlled-subtype partition.
-    // Qualified life gain needs its own whole-card route and a board with that subtype.
     internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
-        CounterThenRevealFirstLandRow.CounterOf(effect) is null
-        && (trigger is not TriggerDef.ObjectAttacks { What: ObjectFilter.HasCardSubtype }
-            || effect is not (EffectDef.CreateCreatureTokens or EffectDef.GainLife));
+        CounterThenRevealFirstLandRow.CounterOf(effect) is null;
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken

@@ -23,7 +23,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     /// as the source and use its bearer only to match the hit (CR 301.5f, 303.4m).</summary>
     private static readonly string[] NamesACreature =
     [
-        "becomes-tapped", "enters-or-watched", "entry", "first-attack", "self-attack",
+        "attached-attack", "becomes-tapped", "enters-or-watched", "entry", "first-attack", "object-attack", "self-attack",
         "self-attack-with-another-bearer", "self-attacks-or-blocks", "self-becomes-target", "self-blocks-creature",
         "self-cast", "self-combat-damage", "self-damage-dealt", "self-damage-received", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
         "your-first-main-phase",
@@ -46,9 +46,15 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
         string head, string words)
     {
         var check = Watch(game, you, source, words);
-        if (at is not SelfMeetsCreatureInCombatEventGame || !words.EndsWith("attached to it", StringComparison.Ordinal))
-            return check;
-        var named = SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source);
+        if (!words.EndsWith("attached to it", StringComparison.Ordinal)) return check;
+        var named = at switch
+        {
+            SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
+            AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
+            ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
+            _ => null,
+        };
+        if (named is null) return check;
         return times =>
         {
             check(times);

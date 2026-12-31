@@ -49,9 +49,10 @@ public class TriggerManager
         (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
-        ability.Definition is { Optional: false, FunctionsIn: ZoneType.Battlefield } frame
+        ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
         && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
-        && ability.OptionalPrompt is null
+        && (!frame.Optional && ability.OptionalPrompt is null
+            || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true)
         && (frame.When.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
 
     // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).

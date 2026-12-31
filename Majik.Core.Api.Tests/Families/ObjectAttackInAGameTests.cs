@@ -261,6 +261,62 @@ public sealed class ObjectAttackInAGameTests
         Assert.Equal(!caltrops, declared.Any(attack => attack.Attacker == hawk));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BothBotsOnlyGiveIsperiaACardWhenTheAttackPays(bool client, bool lethal)
+    {
+        using var game = Seats(2);
+        if (lethal)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Bob.LoseLife(19);
+        }
+        game.Script(game.Bob).QueueYesNo(true);
+        var watcher = (Permanent)game.Place(game.Bob, "Isperia, Supreme Judge");
+        watcher.Tap();
+        var hawk = (Permanent)game.Place(game.Alice, "Suntail Hawk");
+        var bot = client ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 1123))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        game.SetTurn(game.Alice);
+        var declared = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(lethal, declared.Any(attack => attack.Attacker == hawk));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsCountTheMinotaursPowerFromItsOwnAttack(int seats, bool client)
+    {
+        using var game = Seats(seats);
+        using (game.Game.EnterScope())
+            foreach (var foe in game.Players.Skip(1)) foe.LoseLife(16);
+        var warcaller = (Permanent)game.Place(game.Alice, "Kragma Warcaller");
+        var minotaur = (Permanent)game.Place(game.Alice, "Hurloon Minotaur");
+        var bear = Bear(game, game.Alice);
+        var bot = client ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 1123))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        game.SetTurn(game.Alice);
+        warcaller.Tap();
+        var forecast = Assert.IsType<AttackerPumpForecast>(AttackerPumpForecast.For(game.Alice));
+        Assert.Equal(4, forecast.UnblockedDamage([minotaur]));
+        Assert.Equal(2, forecast.UnblockedDamage([bear]));
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Contains(hits, hit => hit.SourceCard == minotaur && hit.Amount == 4);
+    }
+
     [Fact]
     public void PreviewingAnAttackDoesNotAdvanceTheGameClock()
     {

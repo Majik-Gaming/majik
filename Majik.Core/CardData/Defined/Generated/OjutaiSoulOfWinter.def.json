@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "OjutaiSoulOfWinter", "name": "Ojutai, Soul of Winter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{U}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}},
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "Target", "slot": 0},
+          "subject": "that permanent", "tapFirst": true
+        },
+        "targets": [{
+          "description": "target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

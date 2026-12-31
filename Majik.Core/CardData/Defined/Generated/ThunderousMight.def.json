@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ThunderousMight", "name": "Thunderous Might",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "DevotionCount", "color": "Red"},
+          "then": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": "X", "toughness": 0,
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

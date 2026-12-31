@@ -23,7 +23,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (at is SelfMeetsCreatureInCombatEventGame) return null;
+        if (at is SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame) return null;
         if (words.StartsWith("it ", StringComparison.Ordinal))
             return at is WatchedEntryEventGame ? null
                 : !at.ItNamesSource ? "CR 603.2: 'it' needs an event that refers to the source or entrant." : at.CannotChangeSource;
@@ -63,9 +63,15 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (at is not SelfMeetsCreatureInCombatEventGame || Chosen(words) is not null)
-            return Watch(game, you, source, words);
-        var named = SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source);
+        if (Chosen(words) is not null) return Watch(game, you, source, words);
+        var named = at switch
+        {
+            SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
+            AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
+            ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
+            _ => null,
+        };
+        if (named is null) return Watch(game, you, source, words);
         var wasTapped = named.IsTapped;
         return times =>
         {

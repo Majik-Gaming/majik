@@ -1133,6 +1133,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { OpponentReward: > 0 } risk
+                && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure <= risk.OpponentReward)
+                continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can

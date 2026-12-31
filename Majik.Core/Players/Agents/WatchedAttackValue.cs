@@ -15,6 +15,8 @@ internal sealed class WatchedAttackValue : CombatForecastRule
 {
     internal static WatchedAttackValue Instance { get; } = new();
 
+    internal override bool IncludesOptional(EffectDef effect) => effect is EffectDef.Draw;
+
     internal override void Project(Permanent attacker, object attacked, TriggeredAbility trigger, Player actor,
         ref WatchedSubjectMatches matches, ref CombatForecastTally tally)
     {
@@ -29,6 +31,12 @@ internal sealed class WatchedAttackValue : CombatForecastRule
             if (effect is EffectDef.Sequence sequence && sequence.GetType() == typeof(EffectDef.Sequence))
             {
                 foreach (var step in sequence.Steps) Add(step, ref value);
+                return;
+            }
+            if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } draw }
+                && ContextOpponents.AreOpposed(actor, controller))
+            {
+                value.OpponentReward += SequenceWorth.DrawValue(controller, draw.Value);
                 return;
             }
             if (effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } loss } lose)

@@ -20,7 +20,7 @@ public abstract partial record TriggerDef
         public AttackedSide Against { get; init; }
 
         internal override string Words => ObjectAttacksTriggerFamily.Body(this);
-        internal override Referent Referent => Host is null ? Referent.TriggeringPermanent : Referent.None;
+        internal override Referent Referent => Referent.TriggeringPermanent;
 
         internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.WatchedAttackValue.Instance;
 
@@ -62,7 +62,7 @@ public abstract partial record TriggerDef
                 var bearer = ability.Source as Permanent;
                 var you = Triggers.You(ability, builtFor);
                 if (!Matches(attack, bearer, you)) return false;
-                if (Host is null && ability is TriggeredAbility firing)
+                if (ability is TriggeredAbility firing)
                     firing.SetWatchedEvent(attack.Snapshot, Against == AttackedSide.Opponent);
                 return true;
             });

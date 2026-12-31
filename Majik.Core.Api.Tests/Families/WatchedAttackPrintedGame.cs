@@ -26,13 +26,7 @@ internal static partial class WatchedAttackPrintedGame
     [GeneratedRegex(@"\b(\d+) (?:damage|life)\b", RegexOptions.CultureInvariant)]
     private static partial Regex Points();
 
-    [GeneratedRegex(@"with power (\d+) or (less|greater)", RegexOptions.CultureInvariant)]
-    private static partial Regex PowerBound();
-
-    [GeneratedRegex(@"(?:a|an|another) ([A-Z][a-z]+) ", RegexOptions.CultureInvariant)]
-    private static partial Regex CreatureKind();
-
-    [GeneratedRegex(@"gain (\d+) life", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"gains? (\d+) life", RegexOptions.CultureInvariant)]
     private static partial Regex LifeGain();
 
     internal static bool Knows(string line)
@@ -44,7 +38,8 @@ internal static partial class WatchedAttackPrintedGame
             || words.Contains(" counter ", StringComparison.Ordinal)
             || words.Contains(" life", StringComparison.Ordinal)
             || MillOf(words) is not null
-            || ChangesAttacker(words) || ChangesGroup(words)
+            || TriggeredCreatureToken.Read(words.TrimEnd('.')) is not null
+            || ChangesAttacker(words) || ChangesGroup(words) || LostKeyword(words) is not null
             || words is "you may draw a card." or "draw a card." or "you draw a card." or "investigate."
                 or "create a tapped Treasure token." or "create a Treasure token." or "create a Junk token."
                 or TapAndHold or DoubleCounters or GainEnergy or "it connives."
@@ -62,6 +57,14 @@ internal static partial class WatchedAttackPrintedGame
         && (words.StartsWith("it gets ", StringComparison.Ordinal) || words.StartsWith("it gains ", StringComparison.Ordinal)
             || words.StartsWith("that creature gets ", StringComparison.Ordinal)
             || words.StartsWith("that creature gains ", StringComparison.Ordinal));
+
+    private static string? LostKeyword(string words)
+    {
+        const string prefix = "it loses ";
+        const string suffix = " until end of turn.";
+        return words.StartsWith(prefix, StringComparison.Ordinal) && words.EndsWith(suffix, StringComparison.Ordinal)
+            ? SliceInfo.Sentence(words[prefix.Length..^suffix.Length]) : null;
+    }
 
     private static bool ChangesGroup(string words) => (words.StartsWith("creatures you control get ", StringComparison.Ordinal)
             || words.StartsWith("creatures defending player controls get ", StringComparison.Ordinal))
@@ -87,119 +90,41 @@ internal static partial class WatchedAttackPrintedGame
         var atEnchanted = head.EndsWith("attacks enchanted player", StringComparison.Ordinal);
         var atWalker = head.EndsWith("planeswalker you control", StringComparison.Ordinal);
         var atOpponent = head.Contains("attacks one of your opponents", StringComparison.Ordinal);
-        var actor = owns || atOpponent ? you : foe;
-        var defender = actor == you ? foe : you;
+        var additionalOpponent = game.Players.FirstOrDefault(seat => seat != you && seat != foe);
+        var actor = owns || atOpponent && additionalOpponent is null ? you : foe;
+        var defender = actor == you ? foe : atOpponent ? additionalOpponent! : you;
         if (atEnchanted) source.AttachAura(defender);
         var watcher = game.Place(defender, (Permanent)DefinitionBuild.Build(
             CardDefinition.Planeswalker("Fixture Walker", "", 8).Build(), defender));
         game.SetTurn(actor, StepStateType.DeclareAttackers);
 
-        var ground = (Permanent)game.Place(actor, "Grizzly Bears");
-        var flying = (Permanent)game.Place(actor, "Storm Crow");
-        var walkerAttacker = (Permanent)game.Place(actor, "Grizzly Bears");
-        var declarations = new List<(Permanent Attacker, object Defender)>
-        {
-            (ground, defender), (flying, defender), (walkerAttacker, watcher),
-        };
-        if (game.Players.FirstOrDefault(seat => seat != you && seat != foe) is { } another)
-            declarations.Add(((Permanent)game.Place(actor, "Storm Crow"), another));
-        var othersOnly = head.Contains("another creature", StringComparison.Ordinal);
-        if (othersOnly && source.Controller == actor && CurrentCharacteristics.IsCreatureOnBattlefield(source))
-        {
-            source.ClearSummoningSickness();
+        var declarations = new List<(Permanent Attacker, object Defender)>();
+        var expected = new List<(Permanent Attacker, object Defender)>();
+        var witnesses = WatchedCreatureFixtures.For(head);
+        var lost = LostKeyword(words);
+        AddDefender(defender);
+        AddDefender(watcher);
+        if (game.Players.FirstOrDefault(seat => seat != actor && seat != defender) is { } another)
+            AddDefender(another);
+        if (head.Contains("another ", StringComparison.Ordinal) && source.Controller == actor
+            && CurrentCharacteristics.IsCreatureOnBattlefield(source))
             declarations.Add((source, defender));
-        }
-        var bound = PowerBound().Match(head);
-        if (bound.Success) declarations.Add((Make("Fixture Strong Attacker", 5), defender));
-        var kind = CreatureKind().Match(head);
-        var qualified = new HashSet<Permanent>();
-        if (kind.Success && Enum.TryParse<CardSubtype>(kind.Groups[1].Value, out var subtype))
+
+        void AddDefender(object attacked)
         {
-            var matching = Make("Fixture Matching Attacker", 2, subtype: subtype);
-            qualified.Add(matching);
-            declarations.Add((matching, defender));
-        }
-        if (head.Contains("a Mount or Vehicle", StringComparison.Ordinal))
-        {
-            var vehicle = Make("Fixture Vehicle Attacker", 2, subtype: CardSubtype.Vehicle);
-            qualified.Add(vehicle);
-            declarations.Add((vehicle, defender));
-        }
-        if (head.Contains("Insect, Leech, Slug, or Worm", StringComparison.Ordinal))
-        {
-            foreach (var type in new[] { CardSubtype.Insect, CardSubtype.Leech, CardSubtype.Slug, CardSubtype.Worm })
+            var rightSide = (!atYou || attacked == you || atWalker && attacked == watcher)
+                && (!atEnchanted || attacked == defender)
+                && (!atOpponent || attacked != you && (attacked is Majik.Core.Players.Player
+                    || head.Contains("an opponent controls", StringComparison.Ordinal)));
+            foreach (var (body, fits) in witnesses)
             {
-                var matching = Make("Fixture Matching Attacker", 2, subtype: type);
-                qualified.Add(matching);
-                declarations.Add((matching, defender));
+                var witness = lost is "Flanking" ? body with { Keyword = lost } : body;
+                var declaration = (witness.Place(game, actor), attacked);
+                declarations.Add(declaration);
+                if (fits && rightSide) expected.Add(declaration);
             }
         }
-        if (head.Contains("equipped creature", StringComparison.Ordinal) || head.Contains("enchanted or equipped", StringComparison.Ordinal))
-        {
-            var matching = Make("Fixture Equipped Attacker", 2);
-            var equipment = CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment);
-            var bearer = (Permanent)game.Place(actor, DefinitionBuild.Build(equipment.Build(), actor));
-            bearer.AttachTo(matching);
-            qualified.Add(matching);
-            declarations.Add((matching, defender));
-        }
-        if (head.Contains("an enchanted creature", StringComparison.Ordinal) || head.Contains("enchanted or equipped", StringComparison.Ordinal))
-        {
-            var matching = Make("Fixture Enchanted Attacker", 2);
-            var aura = CardDefinition.Enchantment("Fixture Aura", "").WithSubtype(CardSubtype.Aura)
-                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
-            var enchantment = (Permanent)game.Place(actor, DefinitionBuild.Build(aura.Build(), actor));
-            enchantment.AttachAura(matching);
-            qualified.Add(matching);
-            declarations.Add((matching, defender));
-        }
-        if (head.Contains("a white creature", StringComparison.Ordinal))
-        {
-            var white = Make("Fixture White Attacker", 2, mana: "{W}");
-            qualified.Add(white);
-            declarations.Add((white, defender));
-        }
-        if (head.Contains("a commander", StringComparison.Ordinal))
-        {
-            var commander = Make("Fixture Commander", 2);
-            game.Game.Commanders.Designate(commander, actor, null);
-            qualified.Add(commander);
-            declarations.Add((commander, defender));
-        }
-        if (head.Contains("+1/+1 counter on it attacks", StringComparison.Ordinal)
-            || head.Contains("with a counter on it attacks", StringComparison.Ordinal))
-        {
-            var bearing = Make("Fixture Bearer", 2);
-            bearing.Counters.Add(CounterType.PlusOnePlusOne, 2);
-            qualified.Add(bearing);
-            declarations.Add((bearing, defender));
-        }
-        foreach (var keyword in new[] { "deathtouch", "haste", "menace", "trample" })
-        {
-            if (!head.Contains("with " + keyword, StringComparison.Ordinal)) continue;
-            var matching = Make("Fixture Keyword Attacker", 2, keyword: keyword);
-            qualified.Add(matching);
-            declarations.Add((matching, defender));
-        }
-        var power = bound.Success ? int.Parse(bound.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-        var expected = declarations.Where(pair =>
-            (!othersOnly || pair.Attacker != source)
-            && (!atYou || pair.Defender == defender || atWalker && pair.Defender == watcher)
-            && (!atEnchanted || pair.Defender == defender)
-            && (!atOpponent || pair.Defender is Majik.Core.Players.Player || head.Contains("an opponent controls", StringComparison.Ordinal))
-            && (qualified.Count == 0 || qualified.Contains(pair.Attacker))
-            && (!head.Contains("without flying", StringComparison.Ordinal) || pair.Attacker.Name != "Storm Crow")
-            && (!head.Contains("with flying", StringComparison.Ordinal) || pair.Attacker.Name == "Storm Crow")
-            && (!bound.Success || (bound.Groups[2].Value == "less"
-                ? pair.Attacker.GetEffectivePower() <= power : pair.Attacker.GetEffectivePower() >= power))).ToArray();
 
-        Permanent Make(string name, int strength, CardSubtype? subtype = null, string mana = "", string? keyword = null)
-        {
-            var builder = CardDefinition.Creature(name, mana, strength, 4);
-            if (subtype is { } type) builder.WithSubtype(type);
-            if (keyword is not null) builder.WithKeyword(keyword);
-            return (Permanent)game.Place(actor, DefinitionBuild.Build(builder.Build(), actor));
-        }
         var discards = words == "it connives." ? expected.Select(_ => game.Place(you, "Grizzly Bears", Majik.Core.Zones.ZoneType.Hand)).ToArray() : [];
         foreach (var card in discards) game.Script(you).QueueFromHand(card);
         var before = game.Players.ToDictionary(seat => seat, seat => (seat.LifeTotal, seat.Zones.Library.Count));
@@ -207,10 +132,15 @@ internal static partial class WatchedAttackPrintedGame
         var energy = you.EnergyCounters;
         int Tokens(CardSubtype type) => you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card =>
             card.IsToken && card.HasSubtype(type));
+        static bool IsTreasure(Permanent card) => card.IsToken && card.HasSubtype(CardSubtype.Treasure);
         var clues = Tokens(CardSubtype.Clue);
-        var treasures = Tokens(CardSubtype.Treasure);
+        var treasures = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(IsTreasure).ToHashSet();
+        var createdCreatures = TriggeredCreatureToken.Read(words.TrimEnd('.'));
+        var otherTokens = createdCreatures is null ? [] : you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsToken).ToHashSet();
         var junk = Tokens(CardSubtype.Junk);
         var hits = game.Record<DamageDealtEvent>();
+        var hadKeyword = lost is null ? [] : declarations.Where(pair => pair.Attacker.HasEffectiveKeyword(lost)).ToArray();
         var changes = ChangesAttacker(words) ? declarations.Where(pair => !sourceLeaves || pair.Attacker != source)
             .Select(pair => (pair.Attacker, Check: TurnChangeWords.Of(words).Watch(pair.Attacker))).ToArray() : [];
         var groupChanges = ChangesGroup(words) ? game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
@@ -218,7 +148,7 @@ internal static partial class WatchedAttackPrintedGame
             .Select(subject => (subject.Controller, Check: TurnChangeWords.Of(words).Watch(subject))).ToArray() : [];
         var counters = declarations.Select(pair => pair.Attacker).Append(source).Distinct()
             .ToDictionary(subject => subject, subject => subject.Counters.Count(CounterType.PlusOnePlusOne));
-        var held = words == TapAndHold ? TapVictims.Arrange(game, you, head, words[..words.IndexOf('.')], expected.Length + 1,
+        var held = words == TapAndHold ? TapVictims.Arrange(game, you, head, words[..words.IndexOf('.')], expected.Count + 1,
             chooseFromLegalTargets: true) : [];
         var mill = MillOf(words);
         var millTarget = mill?.Subject == AttackerController ? actor : foe;
@@ -227,7 +157,7 @@ internal static partial class WatchedAttackPrintedGame
             foreach (var _ in expected) game.Script(you).QueueYesNo(true);
         await DefendingPlayerDamageInAGameTests.Declare(game, actor, [.. declarations]);
         await DefendingPlayerDamageInAGameTests.Announce(game, actor);
-        Assert.Equal(expected.Length, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(ability => ability.Source == source));
+        Assert.Equal(expected.Count, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(ability => ability.Source == source));
         if (sourceLeaves) game.Leave(source, Majik.Core.Zones.ZoneType.Exile);
         await game.ResolveAsync();
 
@@ -261,7 +191,7 @@ internal static partial class WatchedAttackPrintedGame
                 && !words.EndsWith(" on that creature.", StringComparison.Ordinal);
             foreach (var (subject, count) in counters)
             {
-                var triggers = toSource ? subject == source && !sourceLeaves ? expected.Length : 0
+                var triggers = toSource ? subject == source && !sourceLeaves ? expected.Count : 0
                     : expected.Count(pair => pair.Attacker == subject);
                 Assert.Equal(count + triggers * (doubled && subject.Controller == you ? 2 : 1), subject.Counters.Count(CounterType.PlusOnePlusOne));
             }
@@ -279,10 +209,17 @@ internal static partial class WatchedAttackPrintedGame
             {
                 var losses = expected.Count(pair => (defend || thatPlayer) && seat == CreatureAttacksEvent.DefendingPlayerOf(pair.Defender)
                     || controller && seat == actor || opponents && seat != you || youLose && seat == you);
-                Assert.Equal(before[seat].LifeTotal - losses * amount + (seat == you ? gain * expected.Length : 0), seat.LifeTotal);
+                var gains = words.StartsWith("its controller gains ", StringComparison.Ordinal)
+                    ? (seat == actor ? expected.Count : 0) : seat == you ? expected.Count : 0;
+                Assert.Equal(before[seat].LifeTotal - losses * amount + gain * gains, seat.LifeTotal);
             }
             if (words.StartsWith("you draw a card ", StringComparison.Ordinal))
-                Assert.Equal(hand + expected.Length, you.Zones.Hand.CardsView.Count);
+                Assert.Equal(hand + expected.Count, you.Zones.Hand.CardsView.Count);
+        }
+        else if (lost is not null)
+        {
+            foreach (var pair in declarations)
+                Assert.Equal(hadKeyword.Contains(pair) && !expected.Contains(pair), pair.Attacker.HasEffectiveKeyword(lost));
         }
         else if (ChangesAttacker(words))
         {
@@ -291,16 +228,16 @@ internal static partial class WatchedAttackPrintedGame
         else if (ChangesGroup(words))
         {
             foreach (var (controller, check) in groupChanges)
-                check(words.StartsWith("creatures you control", StringComparison.Ordinal) ? controller == you ? expected.Length : 0
+                check(words.StartsWith("creatures you control", StringComparison.Ordinal) ? controller == you ? expected.Count : 0
                     : expected.Count(pair => CreatureAttacksEvent.DefendingPlayerOf(pair.Defender) == controller));
         }
         else if (words is "you may draw a card." or "draw a card." or "you draw a card.")
-            Assert.Equal(hand + expected.Length, you.Zones.Hand.CardsView.Count);
+            Assert.Equal(hand + expected.Count, you.Zones.Hand.CardsView.Count);
         else if (words == GainEnergy)
-            Assert.Equal(energy + expected.Length, you.EnergyCounters);
+            Assert.Equal(energy + expected.Count, you.EnergyCounters);
         else if (words == "it connives.")
         {
-            Assert.Equal(before[you].Count - expected.Length, you.Zones.Library.Count);
+            Assert.Equal(before[you].Count - expected.Count, you.Zones.Library.Count);
             Assert.Equal(hand, you.Zones.Hand.CardsView.Count);
             Assert.All(discards, card => Assert.Equal(Majik.Core.Zones.ZoneType.Graveyard, card.Zone));
             foreach (var (subject, count) in counters)
@@ -309,20 +246,28 @@ internal static partial class WatchedAttackPrintedGame
                 Assert.Equal(count + gain, subject.Counters.Count(CounterType.PlusOnePlusOne));
             }
         }
+        else if (createdCreatures is { } token)
+            token.Compare(you, you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(card => card.IsToken && !otherTokens.Contains(card)), expected.Count * token.Count * (doubled ? 2 : 1));
         else if (words == "investigate.")
-            Assert.Equal(clues + expected.Length * (doubled ? 2 : 1), Tokens(CardSubtype.Clue));
+            Assert.Equal(clues + expected.Count * (doubled ? 2 : 1), Tokens(CardSubtype.Clue));
         else if (words is "create a tapped Treasure token." or "create a Treasure token.")
-            Assert.Equal(treasures + expected.Length * (doubled ? 2 : 1), Tokens(CardSubtype.Treasure));
+        {
+            var created = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(card => IsTreasure(card) && !treasures.Contains(card)).ToArray();
+            Assert.Equal(expected.Count * (doubled ? 2 : 1), created.Length);
+            Assert.All(created, card => Assert.Equal(words == "create a tapped Treasure token.", card.IsTapped));
+        }
         else if (words == "create a Junk token.")
-            Assert.Equal(junk + expected.Length * (doubled ? 2 : 1), Tokens(CardSubtype.Junk));
+            Assert.Equal(junk + expected.Count * (doubled ? 2 : 1), Tokens(CardSubtype.Junk));
         else if (words == TapAndHold)
             for (var index = 0; index < held.Length; index++)
             {
-                Assert.Equal(index < expected.Length, held[index].IsTapped);
-                Assert.Equal(index < expected.Length, UntapStepRestrictions.ShouldSkipUntap(held[index], held[index].Controller!));
+                Assert.Equal(index < expected.Count, held[index].IsTapped);
+                Assert.Equal(index < expected.Count, UntapStepRestrictions.ShouldSkipUntap(held[index], held[index].Controller!));
             }
         else if (words.StartsWith("sacrifice ~", StringComparison.Ordinal))
-            Assert.Equal(sourceLeaves || expected.Length != 0, !source.IsPresentOnBattlefield);
+            Assert.Equal(sourceLeaves || expected.Count != 0, !source.IsPresentOnBattlefield);
         else
         {
             Assert.NotNull(mill);
@@ -330,7 +275,7 @@ internal static partial class WatchedAttackPrintedGame
             {
                 var times = mill.Subject == "defending player"
                     ? expected.Count(pair => CreatureAttacksEvent.DefendingPlayerOf(pair.Defender) == seat)
-                    : mill.Names(seat, you, millTarget) ? expected.Length : 0;
+                    : mill.Names(seat, you, millTarget) ? expected.Count : 0;
                 Assert.Equal(Math.Max(0, before[seat].Count - mill.Count * times), seat.Zones.Library.Count);
             }
         }

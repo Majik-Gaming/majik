@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of the Forsaken	hash	257b553cd8f395d1	
+Curse of the Forsaken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura Curse
+Curse of the Forsaken	1	WatchedAttackCohortInAGameTests.CursesCanEnchantAnOpponentAndKeepTheirDifferentRecipients	Enchant player
+Curse of the Forsaken	2	family:triggered(watched-event;Whenever a creature attacks enchanted player^ its controller gains 1 life.)	Whenever a creature attacks enchanted player, its controller gains 1 life.

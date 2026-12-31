@@ -916,7 +916,12 @@ public sealed record TriggeredAbilityDef : FrameDef
             targets: null,
             effects: [body],
             interveningIf: null,
-            activeZones: When is TriggerDef.SelfCycles ? [] : [FunctionsIn],
+            activeZones: When switch
+            {
+                TriggerDef.SelfCycles => [],
+                TriggerDef.CastOrAttacksSelf => [ZoneType.Stack, ZoneType.Battlefield],
+                _ => [FunctionsIn],
+            },
             targetRequests: targetRequests,
             activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),

@@ -18,6 +18,7 @@ internal sealed class LibraryLookRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("scry ", StringComparison.Ordinal) || phrase.Text.StartsWith("surveil ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith("you scry ", StringComparison.Ordinal) || phrase.Text.StartsWith("you surveil ", StringComparison.Ordinal)
             ? session.Read<EffectDef.LibraryLook>(NodeKind.Effect, phrase with { AsStep = true })
             : null;
 }

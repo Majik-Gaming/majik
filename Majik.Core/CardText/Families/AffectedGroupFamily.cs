@@ -734,18 +734,34 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         var filter = nontoken ? member.Filter & !ObjectFilter.Token : member.Filter;
         if (i == words.Length) return filter;
         var tail = string.Join(' ', words[i..]);
-        var qualifier = atAttack && tail == "that's enchanted or equipped" ? Enchanted | Equipped
-            : atAttack && tail.StartsWith("without ", StringComparison.Ordinal) ? SweepQualifier(tail, each, phrase)
-            : Qualifier(tail, member, each, phrase, Grammar.Engine.Start(), declaration: false);
+        var qualifier = atAttack ? tail switch
+        {
+            "that's enchanted or equipped" => Enchanted | Equipped,
+            "with power equal to its toughness" => new ObjectFilter.PowerEqualsToughness(),
+            "with toxic" => ObjectFilter.HasKeyword("Toxic"),
+            _ when tail.StartsWith("without ", StringComparison.Ordinal) => SweepQualifier(tail, each, phrase),
+            _ => Qualifier(tail, member, each, phrase, Grammar.Engine.Start(), declaration: false),
+        } : Qualifier(tail, member, each, phrase, Grammar.Engine.Start(), declaration: false);
         return qualifier is not null ? filter & qualifier : null;
     }
 
     /// <summary>The words <see cref="ReadEventNoun"/> reads as this filter, with the words of the controller between the noun and
     /// its qualifier. Throws when the filter is not a noun these words say.</summary>
-    internal static string PrintEventNoun(ObjectFilter what, bool plural, string? controllerWords, bool atAttack = false) =>
-        atAttack && what is ObjectFilter.And { B: ObjectFilter.Or(var a, var b) } joined && a == Enchanted && b == Equipped
-            ? PrintEventNoun(joined.A, plural, controllerWords, atAttack) + " that's enchanted or equipped"
-            : Phrased(Terms(what), each: !plural, whole: true, sweep: true, controllerWords: controllerWords, counted: atAttack);
+    internal static string PrintEventNoun(ObjectFilter what, bool plural, string? controllerWords, bool atAttack = false)
+    {
+        if (atAttack && what is ObjectFilter.And(var noun, var qualifier))
+        {
+            var words = qualifier switch
+            {
+                ObjectFilter.Or(var a, var b) when a == Enchanted && b == Equipped => "that's enchanted or equipped",
+                ObjectFilter.PowerEqualsToughness => "with power equal to its toughness",
+                ObjectFilter.WithKeyword { Keyword: "Toxic" } => "with toxic",
+                _ => null,
+            };
+            if (words is not null) return PrintEventNoun(noun, plural, controllerWords, atAttack) + " " + words;
+        }
+        return Phrased(Terms(what), each: !plural, whole: true, sweep: true, controllerWords: controllerWords, counted: atAttack);
+    }
 
     /// <summary>An "or" of two groups, not of two types or of two keywords.</summary>
     private static bool IsUnion(ObjectFilter.Or or) =>

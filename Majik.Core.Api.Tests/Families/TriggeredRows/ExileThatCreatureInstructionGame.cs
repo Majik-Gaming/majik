@@ -19,7 +19,7 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
         at is BecomesTappedEventGame ? [.. at.Heads, BecomesTappedEventGame.AnotherCreature] : base.HeadsFor(at, words);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or WatchedCombatDamageEventGame or ObjectAttackEventGame
+        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or WatchedCombatDamageEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || head == BecomesTappedEventGame.AnotherCreature ? null
             : "CR 400.7, 608.2c: the event must name one creature on the battlefield.";
 
