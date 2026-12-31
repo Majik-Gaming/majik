@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildfire Elemental	hash	232e2664ad8ee373	
+Wildfire Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Elemental 3/3
+Wildfire Elemental	1	WatchedDamageCardsInAGameTests.OneOrMoreOpponentsIsOneEventRatherThanOnePerPlayer, family:triggered(watched-event;Whenever an opponent is dealt noncombat damage^ creatures you control get +1/+0 until end of turn.)	Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.

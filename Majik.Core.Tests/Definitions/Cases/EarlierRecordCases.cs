@@ -456,6 +456,8 @@ internal static class EarlierRecordCases
             Make() with { Filter = ObjectFilter.Is(CardType.Sorcery), MinimumManaValue = 3 },
             Make() with { LookFirst = false, Before = new EffectDef.LibraryLook(LibraryOperation.Surveil, QuantityDef.Of(2)) },
             Make() with { Otherwise = new EffectDef.Draw(QuantityDef.Of(1)) },
+            Make() with { MayLook = true },
+            Make() with { SharesCreatureType = true },
         ];
     }
 

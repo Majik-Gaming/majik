@@ -122,6 +122,10 @@ internal enum TriggerOffer : long
     /// hands this, and no instruction row changes.</summary>
     WatchedSubject = 1L << 42,
 
+    /// <summary>The player who controlled the source or spell when it dealt damage (CR 120.7, 609.7a).</summary>
+    DamageSourceController = 1L << 43,
+    DamageSpellController = 1L << 44,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -426,10 +430,14 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger, ConditionDef? condition = null)
     {
         var offers = OffersOf(trigger);
+        // "You create" keeps the watched-damage context even for a fixed number of tokens.
+        var namesTokenCreator = trigger.NamesTokenCreator
+            && words.StartsWith(CreatureTokenEffectFamily.YouCreate, StringComparison.Ordinal);
         return new(words, card, EffectReferent(trigger, condition, words))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much", StringComparison.Ordinal)
+                || namesTokenCreator
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,

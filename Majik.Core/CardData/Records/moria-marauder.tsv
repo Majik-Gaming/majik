@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moria Marauder	hash	5a3fd40f7ba783d3	
+Moria Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Goblin Warrior 1/1
+Moria Marauder	1	family:combat-keyword(double strike)	Double strike
+Moria Marauder	2	family:triggered(watched-event;Whenever a Goblin or Orc you control deals combat damage to a player^ exile the top card of your library. You may play that card this turn.)	Whenever a Goblin or Orc you control deals combat damage to a player, exile the top card of your library. You may play that card this turn.

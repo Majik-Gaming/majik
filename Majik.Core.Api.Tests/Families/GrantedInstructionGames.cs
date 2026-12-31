@@ -318,7 +318,9 @@ public sealed class GrantedInstructionGames
         var attached = StaticGrantFamily.IsAttached(parts.Subject);
         var equipment = parts.Subject == "Equipped creature";
         var yours = parts.Subject.EndsWith("you control", StringComparison.Ordinal);
-        var owner = attached && !equipment ? table.Foe : table.You;
+        var enchantsOwnCreature = attached && !equipment
+            && PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Any(line => line.Text == "Enchant creature you control");
+        var owner = attached && !equipment && !enchantsOwnCreature ? table.Foe : table.You;
         var host = Bearer(game, owner, parts.Subject);
         var otherSide = game.Players.Where(p => p != owner)
             .Select(player => Bearer(game, player, parts.Subject)).ToArray();
@@ -331,8 +333,9 @@ public sealed class GrantedInstructionGames
             foreach (var seat in game.Players)
                 for (var i = 0; i < 3; i++) game.Place(seat, "Island", ZoneType.Library);
             var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+            var firstHost = enchantsOwnCreature && table.Owner != owner ? Bearer(game, table.Owner, parts.Subject) : host;
             game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner,
-                auraEntry: AuraEntry.AttachedTo(host));
+                auraEntry: AuraEntry.AttachedTo(firstHost));
             if (variant == Variant.Copy)
             {
                 giver = TokenFactory.CreateCopies(aura, table.You, 1, game.Services.Zones,
@@ -342,7 +345,11 @@ public sealed class GrantedInstructionGames
             else
             {
                 giver = aura;
-                if (variant == Variant.ControlChange) aura.ChangeController(table.You);
+                if (variant == Variant.ControlChange)
+                {
+                    aura.ChangeController(table.You);
+                    if (!ReferenceEquals(firstHost, host)) aura.AttachTo(host);
+                }
             }
         }
         else

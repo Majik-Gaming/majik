@@ -19,6 +19,8 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
         if (spec == TargetSpec.CreatureThatPlayerControls) return "TargetSpec.CreatureThatPlayerControls";
         if (spec == TargetSpec.CreatureDefendingPlayerControls) return "TargetSpec.CreatureDefendingPlayerControls";
+        if (spec == TargetSpec.ArtifactThatPlayerControls) return "TargetSpec.ArtifactThatPlayerControls";
+        if (spec == TargetSpec.EquipmentThatPlayerControls) return "TargetSpec.EquipmentThatPlayerControls";
         if (spec == TargetSpec.ArtifactThatOpponentControls) return "TargetSpec.ArtifactThatOpponentControls";
         if (spec == TargetSpec.OpposingNonlandPermanentWithinCastManaValue)
             return "TargetSpec.OpposingNonlandPermanentWithinCastManaValue";
@@ -28,6 +30,11 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.Permanent()) return "TargetSpec.Permanent()";
         if (spec == TargetSpec.NonlandPermanent()) return "TargetSpec.NonlandPermanent()";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
+        if (spec.Filter is DamageTargetExceptSelector(var excluded) && spec == TargetSpec.AnyTargetExcept(excluded))
+        {
+            filters?.Namespaces.Add("Majik.Core.Cards.Types");
+            return $"TargetSpec.AnyTargetExcept(CardSubtype.{excluded})";
+        }
         if (spec.Min == 0 && spec.Max > 0 && spec == (TargetSpec.AnyTarget() with { Min = 0, Max = spec.Max }))
             return $"TargetSpec.AnyTarget() with {{ Min = 0, Max = {DefinitionLiterals.Number(spec.Max)} }}";
         if (spec == TargetSpec.AnyNumberOfPlayers) return "TargetSpec.AnyNumberOfPlayers";

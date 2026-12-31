@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wardens of the Cycle	hash	2c17835fb9acee78	
+Wardens of the Cycle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G}{G} Creature — Elf Warlock 3/4
+Wardens of the Cycle	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Morbid — At the beginning of your end step%2C if a creature died this turn%2C choose one — • You gain 2 life. • You draw a card and you lose 1 life.)	Morbid — At the beginning of your end step, if a creature died this turn, choose one — • You gain 2 life. • You draw a card and you lose 1 life.

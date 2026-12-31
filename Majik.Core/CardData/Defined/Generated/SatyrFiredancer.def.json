@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SatyrFiredancer", "name": "Satyr Firedancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature", "Enchantment"], "subtypes": ["Satyr"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "InstantOrSorcery", "whose": "You"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"},
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{
+        "description": "target creature that player controls",
+        "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Creature"}
+      }]
+    }]
+  }]}
+}

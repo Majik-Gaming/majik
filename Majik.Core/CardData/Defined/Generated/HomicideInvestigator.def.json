@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HomicideInvestigator", "name": "Homicide Investigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Detective"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "Dies", "oneOrMore": true
+      },
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+      "onceEachTurn": true
+    }]
+  }]}
+}

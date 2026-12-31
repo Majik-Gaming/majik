@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampiric Link	hash	3cd14ecef3432d22	
+Vampiric Link	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Vampiric Link	1	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:enchant-creature(creature)	Enchant creature
+Vampiric Link	2	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:triggered(watched-event;Whenever enchanted creature deals damage^ you gain that much life.)	Whenever enchanted creature deals damage, you gain that much life.

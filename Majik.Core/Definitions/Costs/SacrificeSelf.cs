@@ -27,10 +27,11 @@ public abstract partial record CostDef
 
         internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.SacrificeTradePolicy.GiveUpValue(source);
 
-        // A land sacrificed for tokens is one the bot can spare.
+        // A land sacrificed for tokens is one the bot can spare, and so is an Aura that adds to a land's mana, whatever it buys.
         internal override bool BotKeeps(Players.Agents.BotCostQuestion question) =>
             question.Effect is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens
-            && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question.Source, question.Self);
+                && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question.Source, question.Self)
+            || Players.Agents.ObjectCostActivationPolicy.NeedsTheLandAura(question.Source, question.Self);
 
         internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (true, null);
 

@@ -142,11 +142,11 @@ public static class OpponentThreat
     /// toxic value on top each time it deals damage (CR 702.164c). A double
     /// striker deals it twice when more than one strike's assignment gets through.
     /// </summary>
-    public static Harm HarmOf(Permanent attacker, int through)
+    public static Harm HarmOf(Permanent attacker, int through, bool singleHit = false)
     {
         if (through <= 0) return default;
         var asPoison = CombatAbilities.DealsPlayerDamageAsPoison(attacker);
-        var hits = CombatAbilities.HasDoubleStrike(attacker) && through > attacker.CombatDamagePower() ? 2 : 1;
+        var hits = !singleHit && CombatAbilities.HasDoubleStrike(attacker) && through > attacker.CombatDamagePower() ? 2 : 1;
         var toxic = CombatAbilities.GetToxic(attacker) * hits;
         return asPoison ? new Harm(0, through + toxic) : new Harm(through, toxic);
     }

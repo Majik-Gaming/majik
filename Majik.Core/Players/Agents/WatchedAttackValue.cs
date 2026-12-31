@@ -38,7 +38,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
     internal static void Weigh(EffectDef frame, in AttackInstructionWorth instructionWorth, Permanent source,
         Permanent attacker, object attacked, ref CombatForecastTally tally)
     {
-        var (actor, controller, _, defends, namedPlayer, _) = instructionWorth;
+        var (actor, controller, _, defends, namedPlayer, _, _) = instructionWorth;
         var worth = instructionWorth;
         Add(frame, ref tally);
 

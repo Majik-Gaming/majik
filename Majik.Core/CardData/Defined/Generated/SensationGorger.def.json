@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SensationGorger", "name": "Sensation Gorger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "Sequence", "steps": [
+          {"$type": "PlayersDiscard",
+            "who": {"$type": "Each", "group": "Each"},
+            "count": 1, "amount": "Hand"
+          },
+          {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 4}
+        ]},
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

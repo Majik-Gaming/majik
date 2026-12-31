@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SynapseSliver", "name": "Synapse Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer",
+        "what": {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "whose": "APlayer"
+      },
+      "effect": {"$type": "PlayersDraw", "who": "ObjectController", "count": 1, "mayDraw": true}
+    }]
+  }]}
+}

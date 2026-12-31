@@ -27,6 +27,10 @@ internal sealed class AttachedDamageEventGame : TriggerEventGame
     internal override string? NoCombatDamageAmount(string head) => null;
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted, AnOpponent, CombatToAnOpponent];
 
+    internal override bool PlaysPrintedHead(string head) => base.PlaysPrintedHead(head)
+        || head == "Whenever enchanted creature deals combat damage to an opponent";
+
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
-        AttachedCombatDamageEventGame.Hit(game, you, source, watch);
+        AttachedCombatDamageEventGame.Hit(game, you, source, watch,
+            noncombatAlsoTriggers: !head.Contains("combat damage", StringComparison.Ordinal));
 }
