@@ -38,7 +38,7 @@ public sealed class CounterActionReplayTests
         Assert.Equal((2, 0), Counters(table.Facade));
         Assert.NotNull(saved);
         using var replay = await GameFacade.FromSnapshot(saved, () => Build().Facade).WaitAsync(HangGuard.Bound);
-        Assert.Single(replay.LiveStack);
+        Assert.Equal(1, replay.LiveStack.Count);
         Assert.Equal((0, 0), Counters(replay));
         while (replay.LiveStack.Count > 0)
         {
