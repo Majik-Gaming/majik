@@ -8,6 +8,8 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Xunit;
@@ -42,7 +44,7 @@ internal static partial class WatchedAttackPrintedGame
         return words.Contains(" damage ", StringComparison.Ordinal)
             || words.Contains(" counter ", StringComparison.Ordinal)
             || LifeWord().IsMatch(words)
-            || MillOf(words) is not null
+            || MillOf(words) is not null || Bolster(words) is not null || TimedTopPlayObserver.Reads(words)
             || TriggeredCreatureToken.Read(words.TrimEnd('.')) is not null
             || ChangesAttacker(words) || ChangesGroup(words) || LostKeyword(words) is not null
             || words is "you may draw a card." or "draw a card." or "you draw a card." or "investigate."
@@ -55,6 +57,37 @@ internal static partial class WatchedAttackPrintedGame
     {
         var attack = line.IndexOf(" attacks", StringComparison.Ordinal);
         return attack < 0 ? -1 : line.IndexOf(", ", attack, StringComparison.Ordinal);
+    }
+
+    private static FixedKeywordWords? Bolster(string words) =>
+        words.StartsWith("bolster ", StringComparison.Ordinal) &&
+        FixedKeywordWords.Read(words.TrimEnd('.')) is { Game: BolsterKeywordGame } action ? action : null;
+
+    // CR 701.39a. Start with a unique minimum, then replay the actual placements in order.
+    // A previous firing (including any replacement) can change which creatures are tied.
+    private static Action<int> WatchBolster(TestGame game, Player you, FixedKeywordWords action, bool doubled)
+    {
+        action.Arrange(game, you);
+        var check = action.Watch(game, you, null, null);
+        var toughness = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(card => card.Controller == you && CurrentCharacteristics.IsCreatureOnBattlefield(card))
+            .ToDictionary(card => card, card => card.GetEffectiveToughness());
+        var placements = game.Record<CounterAddedEvent>();
+        return times =>
+        {
+            check(times);
+            var growth = placements.Where(p => p.CounterType == CounterType.PlusOnePlusOne).ToArray();
+            Assert.Equal(times, growth.Length);
+            foreach (var placement in growth)
+            {
+                Assert.Same(you, placement.Controller);
+                Assert.Equal(action.Count * (doubled ? 2 : 1), placement.Amount);
+                Assert.Equal(toughness.Values.Min(), toughness[placement.Target]);
+                toughness[placement.Target] += placement.Amount;
+            }
+            foreach (var (creature, expected) in toughness)
+                Assert.Equal(expected, creature.GetEffectiveToughness());
+        };
     }
 
     private static bool ChangesAttacker(string words) =>
@@ -170,6 +203,18 @@ internal static partial class WatchedAttackPrintedGame
         await DefendingPlayerDamageInAGameTests.Announce(game, actor);
         Assert.Equal(expected.Count, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(ability => ability.Source == source));
         if (sourceLeaves) game.Leave(source, Majik.Core.Zones.ZoneType.Exile);
+        if (Bolster(words) is { } bolster)
+        {
+            var check = WatchBolster(game, you, bolster, doubled);
+            await game.ResolveAsync();
+            check(expected.Count);
+            return;
+        }
+        if (TimedTopPlayObserver.Reads(words))
+        {
+            await new TimedTopPlayObserver(game, you, words).ResolveFirings(expected.Count);
+            return;
+        }
         await game.ResolveAsync();
 
         var amount = Points().Match(words) is { Success: true } value

@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -35,6 +36,29 @@ internal sealed partial class TimedTopPlayObserver(TestGame game, Player you, st
         if (!ChoosesOne) return;
         for (var i = 0; i < 6; i++)
             game.Script(you).QueueFromRevealed((_, choices) => choices.LastOrDefault());
+    }
+
+    // CR 611.2a, 514.2. Each firing starts at the new top. Cleanup ends a this-turn
+    // permission even when the permanent that granted it left before resolution.
+    internal async Task ResolveFirings(int times)
+    {
+        LookAndTakeEffectGame.Stock(game, you, ["Memnite"]);
+        var library = you.Zones.Library.CardsView.Cast<Card>().ToArray();
+        var top = library.Take(times * Count).ToArray();
+        Queue();
+        var check = Watch();
+        await game.ResolveAsync();
+        check(times);
+        Assert.Equal(library.Skip(top.Length), you.Zones.Library.CardsView);
+        Assert.All(top, card => Assert.Equal(ZoneType.Exile, card.Zone));
+        if (Deadline != ExilePlayExpiry.EndOfTurn) return;
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        Assert.All(top, card =>
+        {
+            Assert.Equal(ZoneType.Exile, card.Zone);
+            Assert.Null(card.RuntimeExileCastAllowedCaster);
+            Assert.Null(card.RuntimeExileLandPlayAllowedPlayer);
+        });
     }
 
     internal Action<int> Watch()
