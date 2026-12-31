@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EvanescentIntellect", "name": "Evanescent Intellect",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{U}"}, "TapSelf"],
+          "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+          "targets": [{"description": "target player"}]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

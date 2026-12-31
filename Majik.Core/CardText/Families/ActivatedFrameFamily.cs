@@ -69,7 +69,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         Read(phrase, grammar, static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
 
     internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect,
-        bool fromGraveyard = false)
+        bool fromGraveyard = false, bool allowEnergy = false)
     {
         var text = phrase.Text;
         if (!ReadReduction(ref text, out var reduction)) return null;
@@ -92,7 +92,9 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var costs = new List<CostDef>();
         foreach (var part in SplitCosts(m.Groups["cost"].Value, phrase.Card?.Name))
         {
-            if (grammar.Read<CostDef>(NodeKind.Cost, phrase with { Text = part }) is not { } cost) return null;
+            var cost = allowEnergy && part.StartsWith("Pay {E}", StringComparison.Ordinal) ? FixedManaActivation.ReadResource(part)
+                : grammar.Read<CostDef>(NodeKind.Cost, phrase with { Text = part });
+            if (cost is null) return null;
             costs.Add(cost);
         }
 
@@ -155,7 +157,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (node.ActivatedFrom is not null || (node.Boast && node.Timing != TimingDef.AnyTime))
             throw new InvalidOperationException("The frame does not read zone clauses or restrictions on boast.");
         renderer.UseTargets([.. node.Targets]);
-        var costs = string.Join(", ", node.Costs.Select(c => renderer.Render(NodeKind.Cost, c)));
+        var costs = string.Join(", ", node.Costs.Select(cost => cost is CostDef.Energy ? cost.ResourcePrice()!.Value.Words : renderer.Render(NodeKind.Cost, cost)));
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
         var restriction = ActivationRestrictionText.Print(node.Timing, renderer);
         var reduction = node.CostsLess is { } less ? PrintReduction(less) : "";

@@ -73,7 +73,7 @@ public static class AbilityPresence
     /// kinds <see cref="CastOptions"/> lists; these are never among them.</summary>
     private static readonly HashSet<string> CastTimeWays = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Multikicker", "Dash", "Blitz", "Overload", "Surge",
+        "Dash", "Blitz", "Overload", "Surge",
         "Emerge", "Bestow", "Foretell", "Plot", "Disturb", "Mutate", "Entwine", "Escalate", "Replicate", "Splice",
         "Buyback", "Retrace", "Jump-start", "Megamorph", "Morph", "Disguise", "Cleave", "Squad",
         "Bargain", "Casualty", "Prototype", "Miracle", "Awaken", "Freerunning", "Prowl", "Aftermath", "Fuse",
@@ -262,9 +262,10 @@ public static class AbilityPresence
         }
         // CR 702.33a / 702.74a — kicker and evoke are offered as cast options
         // when the deck card carries the printed cost (read from its text).
-        if (string.Equals(k, "Kicker", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(k, "Kicker", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(k, "Multikicker", StringComparison.OrdinalIgnoreCase))
         {
-            return card is Card { PrintedKickerCost: not null } || castOptionKinds.Contains("Kicked")
+            return card is Card { PrintedKickers.IsEmpty: false } || castOptionKinds.Contains("Kicked")
                 ? new LineVerdict(l, Presence.Present, "kicked cast option")
                 : new LineVerdict(l, Presence.Absent, "Kicker: this kicker cost is never offered to a player seat");
         }

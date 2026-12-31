@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SecureDetention", "name": "Secure Detention",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack", "CantBlock", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

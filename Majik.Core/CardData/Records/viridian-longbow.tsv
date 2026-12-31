@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viridian Longbow	hash	08b95e60a239584f	
+Viridian Longbow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Viridian Longbow	1	family:static-grant(Equipped creature;;;{T}: This creature deals 1 damage to any target.)	Equipped creature has "{T}: This creature deals 1 damage to any target."
+Viridian Longbow	2	family:equip({3})	Equip {3}

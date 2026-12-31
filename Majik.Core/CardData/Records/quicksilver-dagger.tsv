@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quicksilver Dagger	hash	16cc4201241040d3	
+Quicksilver Dagger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Enchantment — Aura
+Quicksilver Dagger	1	family:enchant-creature(creature)	Enchant creature
+Quicksilver Dagger	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to target player or planeswalker. You draw a card.)	Enchanted creature has "{T}: This creature deals 1 damage to target player or planeswalker. You draw a card."

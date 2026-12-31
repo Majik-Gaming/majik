@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lawmage's Binding	hash	4646b29f6131fa0e	
+Lawmage's Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Enchantment — Aura
+Lawmage's Binding	1	family:flash(this)	Flash
+Lawmage's Binding	2	family:enchant-creature(creature)	Enchant creature
+Lawmage's Binding	3	family:static-combat-restriction(declaration Enchanted creature can't attack or block%2C and its activated abilities can't be activated.)	Enchanted creature can't attack or block, and its activated abilities can't be activated.

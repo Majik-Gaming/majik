@@ -20,20 +20,27 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
 
     public ConditionDef.SourceWasKicked? Read(Phrase phrase, IGrammar grammar)
     {
-        if (phrase.Text != Printed || phrase.Card is not { Name.Length: > 0, Faces.Count: 0 } card) return null;
+        if (phrase.Card is not { Name.Length: > 0, Faces.Count: 0 } card) return null;
+        if (phrase.Text != Printed && !phrase.Text.StartsWith(Printed + " ", StringComparison.Ordinal)) return null;
+        var kickers = PrintedLines.Of(card).Where(line => LineText.IsUnconditional(line) && line.Face is null)
+            .SelectMany(line => KickerKeywordFamily.ReadKickers(line.RecordText)).ToArray();
+        if (kickers.Length == 0) return null;
+        var condition = new ConditionDef.SourceWasKicked(card.Name);
+        if (phrase.Text == Printed) return condition;
+        if (phrase.Text == Printed + " twice" && (kickers.Length > 1 || kickers[0].Repeatable))
+            return condition with { ExactCount = 2 };
 
-        var hasKicker = false;
-        foreach (var line in PrintedLines.Of(card))
-        {
-            if (!LineText.IsUnconditional(line) || line.Face is not null) continue;
-            if (line.RecordText.StartsWith("Multikicker", StringComparison.Ordinal)) return null;
-            if (!line.RecordText.StartsWith("Kicker", StringComparison.Ordinal)) continue;
-            if (hasKicker || KickerKeywordFamily.Cost(line.RecordText) is null) return null;
-            hasKicker = true;
-        }
-
-        return hasKicker ? new ConditionDef.SourceWasKicked(card.Name) : null;
+        const string linked = Printed + " with its ";
+        const string suffix = " kicker";
+        if (kickers.Length != 2 || !phrase.Text.StartsWith(linked, StringComparison.Ordinal)
+            || !phrase.Text.EndsWith(suffix, StringComparison.Ordinal)) return null;
+        var price = phrase.Text[linked.Length..^suffix.Length];
+        var index = Array.FindIndex(kickers, kicker => kicker.ManaText == price);
+        return index >= 0 && Array.FindLastIndex(kickers, kicker => kicker.ManaText == price) == index
+            ? condition with { KickerIndex = index, KickerPrice = price } : null;
     }
 
-    public string Render(ConditionDef.SourceWasKicked node, IRenderer renderer) => Printed;
+    public string Render(ConditionDef.SourceWasKicked node, IRenderer renderer) => node.KickerPrice is { } price
+        ? $"{Printed} with its {price} kicker"
+        : node.ExactCount == 2 ? Printed + " twice" : Printed;
 }

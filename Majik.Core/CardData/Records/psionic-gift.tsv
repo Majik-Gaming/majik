@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psionic Gift	hash	e84bd31e929300d6	
+Psionic Gift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Psionic Gift	1	family:enchant-creature(creature)	Enchant creature
+Psionic Gift	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to any target.)	Enchanted creature has "{T}: This creature deals 1 damage to any target."

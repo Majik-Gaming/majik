@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Jilt", "name": "Jilt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{R}"}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 1}},
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [
+          {
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          },
+          {
+            "description": "another target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "rules": {"distinctFromRequest": 0}
+          }
+        ]
+      }
+    }
+  }]}
+}

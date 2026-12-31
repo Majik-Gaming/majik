@@ -1,0 +1,6 @@
+card	line	proved by	text
+Footfall Crater	hash	24ff35943c2231d1	
+Footfall Crater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Footfall Crater	1	family:enchant-creature(land)	Enchant land
+Footfall Crater	2	family:static-grant(Enchanted land;;;{T}: Target creature gains trample and haste until end of turn.)	Enchanted land has "{T}: Target creature gains trample and haste until end of turn."
+Footfall Crater	3	family:cycling({1})	Cycling {1}

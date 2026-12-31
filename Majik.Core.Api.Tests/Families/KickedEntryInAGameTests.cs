@@ -272,31 +272,30 @@ public sealed class KickedEntryInAGameTests
     [Theory]
     [InlineData(0)]
     [InlineData(2)]
-    public async Task UnofferedMultikickerRemainsRefused(int times)
+    public async Task AMultikickerPriceCanBeAnnouncedByCount(int times)
     {
         using var game = Seats(2);
         var source = (Card)game.Place(game.Alice, "Everflowing Chalice", ZoneType.Hand);
-        var cost = new MultikickerAltCostProbe().BuildAdditionalCost(source, times)!;
         game.AddMana(game.Alice, $"{{{2 * times}}}");
-        // The engine refuses this cast through its regular entry point before it can pay the rider (#4859).
-        Assert.False(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(source, [], AdditionalCosts: [cost])));
-        Assert.Equal(ZoneType.Hand, source.Zone);
-        Assert.False(source.WasKicked);
-        Assert.Equal(0, source.TimesKicked);
+        if (times > 0) game.Script(game.Alice).QueueX(times);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(source, [])));
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Equal(times, spell.TimesKicked);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
     }
 
     [Theory]
-    [InlineData("Kicker {1}", "When this creature dies, if it was kicked, draw two cards.")]
-    [InlineData("Kicker {1}", "Whenever another creature enters, if it was kicked, draw two cards.")]
-    [InlineData("Multikicker {1}", "When this creature enters, if it was kicked, draw two cards.")]
-    [InlineData("Kicker {U} and/or {B}", "When this creature enters, if it was kicked with its {U} kicker, draw two cards.")]
-    [InlineData("Kicker {U} and/or {B}", "When this creature enters, if it was kicked, draw two cards.")]
-    [InlineData("Kicker {X}", "When this creature enters, if it was kicked, draw two cards.")]
-    [InlineData("Flying", "When this creature enters, if it was kicked, draw two cards.")]
-    public void OtherEventsOrCostsStayUnread(string cost, string line)
+    [InlineData("Kicker {1}", "When this creature dies, if it was kicked, draw two cards.", false)]
+    [InlineData("Kicker {1}", "Whenever another creature enters, if it was kicked, draw two cards.", false)]
+    [InlineData("Multikicker {1}", "When this creature enters, if it was kicked, draw two cards.", true)]
+    [InlineData("Kicker {U} and/or {B}", "When this creature enters, if it was kicked with its {U} kicker, draw two cards.", true)]
+    [InlineData("Kicker {U} and/or {B}", "When this creature enters, if it was kicked, draw two cards.", true)]
+    [InlineData("Kicker {X}", "When this creature enters, if it was kicked, draw two cards.", false)]
+    [InlineData("Flying", "When this creature enters, if it was kicked, draw two cards.", false)]
+    public void OnlySupportedEventsAndCostsAreRead(string cost, string line, bool recognized)
     {
         var row = new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = cost + "\n" + line };
-        Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, row, out _));
+        Assert.Equal(recognized, Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, row, out _) is not null);
     }
 
     [Theory]

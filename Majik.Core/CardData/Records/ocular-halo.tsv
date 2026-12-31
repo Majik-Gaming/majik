@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ocular Halo	hash	7bfb4c73ccc3eaa9	
+Ocular Halo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Ocular Halo	1	family:enchant-creature(creature)	Enchant creature
+Ocular Halo	2	family:static-grant(Enchanted creature;;;{T}: Draw a card.)	Enchanted creature has "{T}: Draw a card."
+Ocular Halo	3	family:simple-activation(turn-change;{W}: Enchanted creature gains vigilance until end of turn.)	{W}: Enchanted creature gains vigilance until end of turn.

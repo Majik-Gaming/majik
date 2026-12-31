@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malicious Intent	hash	49fd543731732314	
+Malicious Intent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Malicious Intent	1	family:enchant-creature(creature)	Enchant creature
+Malicious Intent	2	family:static-grant(Enchanted creature;;;{T}: Target creature can't block this turn.)	Enchanted creature has "{T}: Target creature can't block this turn."

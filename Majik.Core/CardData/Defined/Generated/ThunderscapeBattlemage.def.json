@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ThunderscapeBattlemage", "name": "Thunderscape Battlemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{B}"},
+      {"$type": "KickerDef", "manaText": "{G}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Thunderscape Battlemage", "kickerIndex": 0,
+          "kickerPrice": "{1}{B}"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Thunderscape Battlemage", "kickerIndex": 1,
+          "kickerPrice": "{G}"
+        }
+      }
+    ]
+  }]}
+}

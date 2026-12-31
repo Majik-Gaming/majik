@@ -82,27 +82,12 @@ public sealed class KickerAltCostProbe : IAlternativeCostProbe
         return cost is null ? null : new KickerAdditionalCost(card, cost);
     }
 
-    /// <summary>
-    /// Built-in name-based lookup of shipped kicker cards. Burst
-    /// Lightning is the canonical ship-list entry today; further
-    /// kicker cards (Goblin Bushwhacker, Coiling Oracle's
-    /// kicker-bearing cousins, kicker-bearing Modern Horizons reprints
-    /// …) get added here as their factories ship. Returns the printed
-    /// kicker mana cost on match; <c>null</c> otherwise.
-    /// </summary>
+    /// <summary>The printed single mana price, for legacy callers that construct a cost directly.</summary>
     public static ManaCost? DefaultLookup(ICard card)
     {
-        if (card == null) return null;
-        return card.Name switch
-        {
-            "Burst Lightning" => ManaCost.Parse("{4}"),
-            "Goblin Bushwhacker" => ManaCost.Parse("{R}"),
-            "Vines of Vastwood" => ManaCost.Parse("{G}"),
-            "Consult the Star Charts" => ManaCost.Parse("{1}{U}"),
-            "Sea Gate Stormcaller" => ManaCost.Parse("{4}{U}"),
-            "Scourge of the Skyclaves" => ManaCost.Parse("{4}{B}"),
-            "Tourach, Dread Cantor" => ManaCost.Parse("{B}{B}"),
-            _ => null,
-        };
+        if (card is null) return null;
+        if (card is Card { PrintedKickers.IsEmpty: false }) return PrintedCastCosts.Kicker(card)?.KickerCost;
+        return PrintedCastCosts.OracleKickers(CardData.EmbeddedCardRepository.Shared.GetByName(card.Name))
+            .ToArray() is [{ Repeatable: false, Mana: { } mana }] ? mana : null;
     }
 }

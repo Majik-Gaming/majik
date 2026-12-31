@@ -51,9 +51,11 @@ internal static class JoinedTargets
     }
 
     private static bool IsDistinctPair(TargetSpec first, TargetSpec other) =>
-        first is { Min: 1, Max: 1, Rules.NotItsSource: false, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }
-        && other is { Max: 1, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield },
-            Rules: { ControlledByRequest: null, DistinctFromRequest: null } };
+        first is { Min: 1, Max: 1, Rules.NotItsSource: false, Filter: ZoneSelector firstZone }
+        && other is { Max: 1, Filter: ZoneSelector secondZone,
+            Rules: { ControlledByRequest: null, DistinctFromRequest: null } }
+        && (firstZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield } && secondZone is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
+            || firstZone.IsOwnedGraveyard && secondZone.IsOwnedGraveyard);
 
     internal static bool Independent(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets)
     {

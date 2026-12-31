@@ -121,4 +121,38 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
     public Task AnActivatedAbilityOnTheStackSurvivesTheAura() =>
         new DeckCardBehaviour.QuotedAttachedAbilitiesInAGameTests()
             .SplinterTwin_TheAbilityOnTheStackStillCopiesWhenItsSourceOrTheAuraHasLeft(creatureLeaves: false);
+
+    private const string Granted = StaticGrantFamily.InstructionActivation;
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Granted)]
+    public async Task Baseline_EachQuotedInstructionIsAnAbilityOfTheBearer()
+    {
+        var runner = ProofRunner.For(Proof());
+        foreach (var reading in runner.Cases.Cast<LineReading>().Where(r => StaticGrantFamily.PartitionOf(r) == Granted))
+            await runner.Baseline(reading);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Granted)]
+    public Task ControlChange_EveryGrantedInstructionCard() =>
+        Proof().Sweep(Granted, Variant.ControlChange, StaticGrantLinesInAGameTests.Play, output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Granted)]
+    public Task ThreeSeats_EveryGrantedInstructionCard() =>
+        Proof().Sweep(Granted, Variant.ThreeSeats, StaticGrantLinesInAGameTests.Play, output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Granted)]
+    public Task Copy_EveryGrantedInstructionCard() =>
+        Proof().Sweep(Granted, Variant.Copy, StaticGrantLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Granted)]
+    public Task AStolenSliverPaysItsOwnCostAndDealsDamageAfterBothCardsLeave() =>
+        new GrantedInstructionGames().AnOpponentsSliverPaysAndDealsTheDamage(4, stolen: true);
 }

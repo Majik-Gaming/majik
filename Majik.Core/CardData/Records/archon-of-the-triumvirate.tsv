@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archon of the Triumvirate	hash	e849ec611558ccc9	
+Archon of the Triumvirate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{U} Creature — Archon 4/5
+Archon of the Triumvirate	1	family:combat-keyword(flying)	Flying
+Archon of the Triumvirate	2	family:triggered(watched-event;Whenever ~ attacks^ detain up to two target nonland permanents your opponents control.)	Whenever this creature attacks, detain up to two target nonland permanents your opponents control.

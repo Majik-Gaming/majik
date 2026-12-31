@@ -68,6 +68,12 @@ public abstract partial record CostDef
                 _ => null,
             };
 
+        internal override int KickerPaymentPoints(Players.Player payer, int times) =>
+            Group is null && AsAdditionalCost() is SacrificeFilteredCost cost
+                ? Players.Agents.SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(payer))
+                    .Take(Count * times).Sum(Players.Agents.SacrificeTradePolicy.CostOfGivingUp)
+                : base.KickerPaymentPoints(payer, times);
+
         internal override IAdditionalCost AsAdditionalCost() =>
             Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();
     }

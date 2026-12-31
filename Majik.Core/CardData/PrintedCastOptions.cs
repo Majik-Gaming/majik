@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Cards.Types;
 
@@ -96,8 +97,11 @@ internal static class PrintedCastOptions
         // a creature keyword.
         if (built is Card withCosts && entity?.OracleText is { } costText)
         {
+            if (withCosts.PrintedKickers.IsEmpty)
+                foreach (var kicker in PrintedCastCosts.OracleKickers(entity))
+                    withCosts.AddPrintedKicker(kicker);
             withCosts.SetPrintedCastCosts(
-                PrintedCastCostParser.Kicker(costText),
+                kicker: null,
                 CurrentCharacteristics.HasType(built, CardType.Creature)
                     ? PrintedCastCostParser.Evoke(costText)
                     : null,

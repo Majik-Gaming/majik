@@ -39,6 +39,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (PermanentBanGame.AuraLine(row) is { } ban && name != "Bound in Gold")
+            return PermanentBanGame.PlayAura(name, ban, Variant.Plain);
         if (CreatureAuraEnchantGame.Selects(row)) return CreatureAuraEnchantGame.Play(row);
         if (StaticBearerGame.EnchantsNoncreature(row)) return StaticBearerGame.CastOnNoncreature(row);
         if (AttachedAnimationInAGameTests.Enchants(row)) return AttachedAnimationInAGameTests.CastOnAnArtifact(name, 2);
@@ -55,7 +57,9 @@ public sealed class AttachedCombatRestrictionInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    internal static bool Selects(CardEntity card) => CreatureAuraEnchantGame.Selects(card)
+    internal static bool Selects(CardEntity card) => PermanentBanGame.AuraLine(card) is not null
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        || CreatureAuraEnchantGame.Selects(card)
         || StaticBearerGame.EnchantsNoncreature(card)
         || AttachedAnimationInAGameTests.Enchants(card)
         || AttackedPlayerRewardsInAGameTests.Selects(card)

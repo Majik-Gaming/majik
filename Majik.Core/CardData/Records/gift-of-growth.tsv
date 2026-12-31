@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gift of Growth	hash	cbe8b8f2d17f934a	
+Gift of Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Gift of Growth	1	family:kicker-keyword({2})	Kicker {2}
+Gift of Growth	2	family:spell-instruction(kicked;untap target creature. It gets +2/+2 until end of turn. If this spell was kicked%2C that creature gets +4/+4 until end of turn instead)	Untap target creature. It gets +2/+2 until end of turn. If this spell was kicked, that creature gets +4/+4 until end of turn instead.

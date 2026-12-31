@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VipersKiss", "name": "Viper's Kiss",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "CantActivate", "excludesManaAbilities": false}],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": -1, "toughness": -1}}]
+      }
+    ]
+  }]}
+}

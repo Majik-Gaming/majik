@@ -486,8 +486,8 @@ public class ActionValidator
         {
             var sourceName = (action.Ability.Source as Cards.ICard)?.Name ?? "<unknown>";
             return ValidationResult.Invalid(
-                $"Activated abilities of {sourceName} can't be activated (chosen name)",
-                new RuleViolation("602.5c", "name-targeted activated-ability suppression"));
+                $"Activated abilities of {sourceName} can't be activated because of a restriction",
+                new RuleViolation("602.5c", "activated-ability restriction"));
         }
 
         if (ActivationPermission.WhyNot(action.Ability, action.Player) is { } permission) return permission;

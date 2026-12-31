@@ -1,0 +1,5 @@
+card	line	proved by	text
+Verdant Field	hash	442acf6098143fe6	
+Verdant Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Verdant Field	1	family:enchant-creature(land)	Enchant land
+Verdant Field	2	family:static-grant(Enchanted land;;;{T}: Target creature gets +1/+1 until end of turn.)	Enchanted land has "{T}: Target creature gets +1/+1 until end of turn."

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Talons of Falkenrath	hash	9c298288fbee8471	
+Talons of Falkenrath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Talons of Falkenrath	1	family:flash(this)	Flash
+Talons of Falkenrath	2	family:enchant-creature(creature)	Enchant creature
+Talons of Falkenrath	3	family:static-grant(Enchanted creature;;;{1}{R}: This creature gets +2/+0 until end of turn.)	Enchanted creature has "{1}{R}: This creature gets +2/+0 until end of turn."

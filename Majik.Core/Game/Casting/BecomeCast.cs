@@ -80,11 +80,10 @@ internal sealed class BecomeCast : ICastStage
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
             context.Game.AllPlayers, additional, alternative));
 
-        // CR 702.33 / 702.32a — a multikicker paid zero times leaves the spell un-kicked.
-        var kicked = additional.OfType<KickerAdditionalCost>().Any()
-            || additional.OfType<MultikickerAdditionalCost>().Any(m => m.Times > 0);
+        spell.Kicks = KickerChoices.Of(additional);
+        if (spell.WasKicked && card is Card kicked) kicked.SetKicks(spell.Kicks);
         StampSpellAndCardSentinels(
-            spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
+            spell, card, caster, alternative, proposal.Spent, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
         // Preserve the legacy spell-only cast-time delivery (see IGiftClause).
         if (spell.GiftRecipient is { } recipient && card is IGiftClause gift)
         {
@@ -158,7 +157,6 @@ internal sealed class BecomeCast : ICastStage
         Player caster,
         IAlternativeCost? alternativeCost,
         Majik.Core.Mana.ManaSpent spent,
-        bool hasKickerPayment,
         Player? giftRecipient,
         ZoneType sourceZoneAtCast,
         bool duringOwnMainPhase)
@@ -205,25 +203,6 @@ internal sealed class BecomeCast : ICastStage
             if (card is Card concreteForSuspend)
             {
                 concreteForSuspend.SetWasCastFromSuspend(true);
-            }
-        }
-
-        // CR 702.33b / 702.33d — kicked posture mirror onto the resolving
-        // spell. The kick count was already stamped on the underlying card by
-        // the (Multi)Kicker cost's Pay; surface it on the spell handle too so a
-        // scaling resolution (Everflowing Chalice) can read either reference.
-        if (hasKickerPayment)
-        {
-            spell.WasKicked = true;
-            if (card is Card concreteForKickCount && concreteForKickCount.TimesKicked > 0)
-            {
-                spell.TimesKicked = concreteForKickCount.TimesKicked;
-            }
-            else
-            {
-                // Plain Kicker (KickerAdditionalCost) stamps only the boolean;
-                // a single kick = 1 (CR 702.33 — kicked at most once).
-                spell.TimesKicked = 1;
             }
         }
 

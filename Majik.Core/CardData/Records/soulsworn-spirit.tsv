@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soulsworn Spirit	hash	4ea47e06610fddbd	
+Soulsworn Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Spirit 2/1
+Soulsworn Spirit	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Soulsworn Spirit	2	family:triggered(watched-event;When ~ enters^ detain target creature an opponent controls.)	When this creature enters, detain target creature an opponent controls.

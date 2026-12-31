@@ -23,8 +23,10 @@ public sealed class LandTokenActivationGrantFamily : WholeLineFamily, IAbilitySo
     public LandTokenActivationGrantFamily() : base(FamilyName, "CR 113.7a", "CR 602.2", "CR 605.1a", "CR 611.3a", "CR 613.1f", "CR 111.10a")
         => Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349125660" };
 
+    internal static bool IsTreasureGrant(string line) => line == Line;
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        text == Line && card is not null && LineText.HasOneFace(card) && PermanentTypes.Any(type => LineText.IsA(card, type))
+        IsTreasureGrant(text) && card is not null && LineText.HasOneFace(card) && PermanentTypes.Any(type => LineText.IsA(card, type))
             ? new LineReading(Name, Treasure) : null;
 
     protected override string? PrintLine(LineReading reading) =>

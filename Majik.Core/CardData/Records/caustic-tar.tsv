@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caustic Tar	hash	b472c62f5657bdb8	
+Caustic Tar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Enchantment — Aura
+Caustic Tar	1	family:enchant-creature(land)	Enchant land
+Caustic Tar	2	family:static-grant(Enchanted land;;;{T}: Target player loses 3 life.)	Enchanted land has "{T}: Target player loses 3 life."

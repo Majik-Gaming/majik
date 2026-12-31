@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IntercessorsArrest", "name": "Intercessor's Arrest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Permanent"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": [
+          "CantAttack", "CantBlock", "CantCrew",
+          {"$type": "CantActivate", "excludesManaAbilities": true}
+        ]
+      }
+    ]
+  }]}
+}
