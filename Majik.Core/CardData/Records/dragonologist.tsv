@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonologist	hash	ee6ca62e73f35fba	
+Dragonologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/3
+Dragonologist	1	family:triggered(watched-event;When ~ enters^ look at the top six cards of your library. You may reveal an instant^ sorcery^ or Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top six cards of your library. You may reveal an instant, sorcery, or Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Dragonologist	2	family:static-bonus(group-clause Untapped Dragons you control have hexproof.)	Untapped Dragons you control have hexproof.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CommuneWithBeavers", "name": "Commune with Beavers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 3,
+      "what": {"$type": "Either",
+        "left": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Artifact"},
+          "right": {"$type": "Type", "value": "Creature"},
+          "usesAnd": false
+        },
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "anyOrder": true
+    }}
+  }]}
+}

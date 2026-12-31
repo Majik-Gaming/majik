@@ -123,6 +123,8 @@ public sealed partial class SpellParagraphsInAGameTests
             else if (targets.Count == 0 && firstLine.Contains("creatures", StringComparison.OrdinalIgnoreCase))
                 await DrawAfterChangingTargets(name, seats, choose: false, expectDraw: true);
         }
+        else if (lines is [_, var take] && TopTakeObserver.Reads(take))
+            await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is ["Assist", "Support X.", "Each creature with a +1/+1 counter on it gains trample until end of turn."])

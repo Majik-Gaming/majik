@@ -64,13 +64,16 @@ public sealed class LandfallPumpInAGameTests
         var stacked = Triggers(game, card);
         // Ambrosia Whiteheart asks "you may return" as it enters: declined, so only the line of this family is left.
         game.Script(game.Alice).QueueYesNo(false);
+        var entryLooks = PrintedLines.Of(row).Count(line => line.Text.StartsWith("When this creature enters, look ",
+            StringComparison.Ordinal) && TopTakeObserver.Match(line.Text).Success);
+        if (entryLooks != 0) game.Script(game.Alice).QueueLibraryPick(_ => null);
 
         (await game.CastAsync(game.Alice, card)).Should().BeTrue();
         await game.ResolveAsync();
 
         card.Zone.Should().Be(ZoneType.Battlefield);
-        stacked.Should().HaveCount(name == "Ambrosia Whiteheart" ? 1 : 0,
-            "no land has come in: only Ambrosia's own entry return triggers on the cast");
+        stacked.Should().HaveCount(entryLooks + (name == "Ambrosia Whiteheart" ? 1 : 0),
+            "only the printed entry abilities trigger before a land arrives");
         Stats(card).Should().Be(printed);
         await Lands(game, Table.Of(game), card, name, printed);
     }

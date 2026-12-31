@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BondOfFlourishing", "name": "Bond of Flourishing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAndTakeToHand", "count": 3, "what": "PermanentCard", "anyOrder": true}},
+      {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+    ]}}
+  }]}
+}

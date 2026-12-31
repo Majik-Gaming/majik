@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CommuneWithDinosaurs", "name": "Commune with Dinosaurs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Either",
+        "left": {"$type": "Subtype", "value": "Dinosaur"},
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "anyOrder": true
+    }}
+  }]}
+}

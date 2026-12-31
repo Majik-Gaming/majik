@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GlintNestCrane", "name": "Glint-Nest Crane",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 4,
+          "what": {"$type": "Type", "value": "Artifact"},
+          "anyOrder": true
+        }
+      }
+    ]
+  }]}
+}

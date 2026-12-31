@@ -11,5 +11,9 @@ internal sealed class LookAndTakeToHandCase : RecordCase<EffectDef.LookAndTakeTo
     [
         new EffectDef.LookAndTakeToHand(6, new CostSpellFilter.Subtype(CardSubtype.Dragon)),
         new EffectDef.LookAndTakeToHand(7, new CostSpellFilter.Type(CardType.Creature)),
+        Make() with { AnyOrder = true },
+        Make() with { ThatCard = true },
+        Make() with { Then = true },
+        Make() with { Reveals = true },
     ];
 }

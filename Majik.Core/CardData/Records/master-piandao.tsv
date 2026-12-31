@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master Piandao	hash	4a26b9d5feec4ec1	
+Master Piandao	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Warrior Ally 4/4
+Master Piandao	1	family:combat-keyword(first strike)	First strike
+Master Piandao	2	family:triggered(watched-event;Whenever ~ attacks^ look at the top four cards of your library. You may reveal an Ally^ Equipment^ or Lesson card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	Whenever Master Piandao attacks, look at the top four cards of your library. You may reveal an Ally, Equipment, or Lesson card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

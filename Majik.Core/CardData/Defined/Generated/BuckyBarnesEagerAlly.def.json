@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BuckyBarnesEagerAlly", "name": "Bucky Barnes, Eager Ally",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Bucky Barnes"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 4,
+          "what": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Subtype", "value": "Equipment"},
+              "right": {"$type": "Subtype", "value": "Hero"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Soldier"},
+            "usesAnd": false
+          }
+        }
+      }
+    ]
+  }]}
+}

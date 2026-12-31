@@ -229,6 +229,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
+        {
+            foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);
+            return;
+        }
         if (printed.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
         {
             foreach (var seats in new[] { 2, 4 }) await PlayBolsterSteps(name, printed, seats);
@@ -412,6 +417,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
+                {
+                    await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
+                    continue;
+                }
                 if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
                 {
                     await PlayBolsterSteps(row.Name, printed.Text, seats);
