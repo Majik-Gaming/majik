@@ -16,7 +16,7 @@ public enum DamageEndpointKind
 {
     Any, Filtered, Self, Target, FilteredExceptTarget, FilteredByTargetController, ChosenSource,
     Players, You, YouAndFiltered, Opponent, OpponentOrTheirPermanent,
-    Attached, Spell, BlockingSelf, BlockedBySelf, Permanent, SpellTargetingSelf,
+    Attached, Spell, BlockingSelf, BlockedBySelf, Permanent, SpellTargetingSelf, YouAndSelf,
 }
 
 public enum DamagePairRelation { Any, DifferentAndShareColor }
@@ -105,6 +105,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             DamageEndpointKind.Any => true,
             DamageEndpointKind.Players => player is not null,
             DamageEndpointKind.You => ReferenceEquals(player, bindings.You),
+            DamageEndpointKind.YouAndSelf => ReferenceEquals(player, bindings.You) || permanent is not null && permanent.Ref == bindings.Self,
             DamageEndpointKind.Opponent => ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, player),
             DamageEndpointKind.OpponentOrTheirPermanent =>
                 ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, intent.RecipientController),
@@ -143,6 +144,11 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             ObjectFilter.And(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) && MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Or(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) || MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Not(var inner) => !MatchesSourceFilter(inner, intent, source, bindings),
+            // CR 509.1h: an attacker remains blocked even if the packet is assigned past its blockers.
+            ObjectFilter.IsBlockedNow when intent.Proposal is { Attacker: { } attacker } proposal && sourceObject == attacker =>
+                proposal.WasBlocked ?? (proposal.Blocker is not null),
+            ObjectFilter.IsUnblockedNow when intent.Proposal is { Attacker: { } attacker } proposal && sourceObject == attacker =>
+                !(proposal.WasBlocked ?? (proposal.Blocker is not null)),
             _ when last is not null => MatchesLastPermanent(filter, last, intent.SourceIsCreature),
             _ when sourceObject is Permanent { IsPresentOnBattlefield: true } permanent =>
                 LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)

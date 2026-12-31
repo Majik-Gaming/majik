@@ -997,6 +997,7 @@ Soldevi Steam Beast	1	target opponent	ThreeSeatLifeRecipientTests.TapCanGiveLife
 Soldier of the Pantheon	2	an opponent	ReleasedPermanentThreeSeatTests.OnlyTheMulticoloredSpellOfEitherOpponentTriggers	Whenever an opponent casts a multicolored spell, you gain 1 life.
 Solitary Sanctuary	1	an opponent	ThreeSeatAnOpponentControlsTests.SolitarySanctuary_TapsACreatureOfEitherOpponent_AndSeesItTapped	When this enchantment enters, tap target creature an opponent controls and put a stun counter on it.
 Solitary Sanctuary	2	an opponent	ThreeSeatAnOpponentControlsTests.SolitarySanctuary_TapsACreatureOfEitherOpponent_AndSeesItTapped	Whenever you tap an untapped creature an opponent controls, put a +1/+1 counter on target creature you control.
+Soltari Guerrillas	2	an opponent	DamageRedirectionThreeSeatTests.DamageToEitherOpponentCanGoToTheThirdSeatsCreature	{0}: The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead.
 Sorcerer of the Fang	1	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{5}{B}, {T}: This creature deals 2 damage to target opponent or planeswalker.
 Sorcerous Spyglass	1	an opponent	ThreeSeatAnOpponentControlsTests.AsItEnters_YouChooseWhichOpponentsHandToLookAt	As this artifact enters, look at an opponent's hand, then choose any card name.
 Soul-Guide Lantern	2	each opponent	ThreeSeatEachOpponentTests.SoulGuideLantern_ExilesEachOpponentsGraveyard	{T}, Sacrifice this artifact: Exile each opponent's graveyard.

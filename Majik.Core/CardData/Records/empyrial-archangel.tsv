@@ -1,0 +1,6 @@
+card	line	proved by	text
+Empyrial Archangel	hash	295b6fc8dec193b4	
+Empyrial Archangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W}{W}{U} Creature — Angel 5/8
+Empyrial Archangel	1	family:combat-keyword(flying)	Flying
+Empyrial Archangel	2	family:static-keyword(shroud)	Shroud
+Empyrial Archangel	3	family:static-damage-redirection(All damage that would be dealt to you is dealt to ~ instead.)	All damage that would be dealt to you is dealt to this creature instead.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Glarecaster", "name": "Glarecaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Bird", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{W}"}],
+        "effect": {"$type": "RedirectDamage",
+          "damage": {"from": {"kind": "Any"}, "to": {"kind": "YouAndSelf"}},
+          "destination": {"kind": "Target"},
+          "nextEvent": true,
+          "wording": {"order": "PassiveTurnLast"}
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

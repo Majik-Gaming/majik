@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jade Monolith	hash	80d0dc3c3bbe6ca4	
+Jade Monolith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Jade Monolith	1	family:simple-activation(redirect-damage;{1}: The next time a source of your choice would deal damage to target creature this turn%2C that source deals that damage to you instead.)	{1}: The next time a source of your choice would deal damage to target creature this turn, that source deals that damage to you instead.

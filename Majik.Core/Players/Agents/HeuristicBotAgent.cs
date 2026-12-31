@@ -1073,7 +1073,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 615.1. A seat no attacker's damage reaches is attacked only when that is so of every seat.
         var standing = StandingDamageForecast.Active(ctx.Self);
         if (standing && targets.Exists(Reached)) targets.RemoveAll(rating => !Reached(rating));
-        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Arrives(attacker, rating.Opponent) > 0);
+        bool Reached(OpponentThreat.Rating rating) => eligibleAttackersAll.Any(attacker => Reaches(attacker, rating.Opponent));
+        static bool Reaches(Permanent attacker, object side) =>
+            Arrives(attacker, side) > 0 || StandingDamageForecast.RemovesRedirectedDefender(attacker, side);
         static int Arrives(Permanent attacker, object side) =>
             StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
@@ -1181,7 +1183,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
             if (standing && atk.CombatDamagePower() > 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
-                && (Arrives(atk, AimOf(atk)) == 0 || StoppedAlone(atk))) continue;
+                && (!Reaches(atk, AimOf(atk)) || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1312,6 +1314,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
+        plan = StandingDamageForecast.SpareChumpBlock(ctx, attackersAll, plan);
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);

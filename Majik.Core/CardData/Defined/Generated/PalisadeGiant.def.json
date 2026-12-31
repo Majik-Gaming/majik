@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PalisadeGiant", "name": "Palisade Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 2,
+      "toughness": 7
+    },
+    "abilities": [{"$type": "StaticDamageRedirectionDef",
+      "damage": {
+        "from": {"kind": "Any"},
+        "to": {
+          "kind": "YouAndFiltered",
+          "filter": {"$type": "And", "operands": ["ControlledByYou", "NotTheSource"]}
+        }
+      },
+      "destination": {"kind": "Self"}
+    }]
+  }]}
+}

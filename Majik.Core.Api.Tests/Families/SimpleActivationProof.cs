@@ -155,10 +155,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == PreventCombatDamageRow.Partition)
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
-        else if (partition == DamageShieldWords.Row)
+        else if (partition is DamageShieldWords.Row or DamageRedirectSpellGame.Id)
         {
             var ending = restriction < 0 ? "" : effect[restriction..];
-            foreach (var mutation in DamageShieldWords.Mutations(instruction))
+            var mutations = partition == DamageShieldWords.Row ? DamageShieldWords.Mutations(instruction)
+                : DamageRedirectSpellGame.Mutations(instruction);
+            foreach (var mutation in mutations)
                 yield return With(costs + ": " + mutation + ending);
         }
         else if (partition == AttachSourceRow.Partition)

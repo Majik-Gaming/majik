@@ -1,0 +1,28 @@
+# Cards can send damage to a different recipient.
+Aegis of Honor
+Beacon of Destiny
+Empyrial Archangel
+General's Regalia
+Gideon's Sacrifice
+Glarecaster
+Jade Monolith
+Kjeldoran Royal Guard
+Kor Chant
+Kor Dirge
+Martyrs of Korlis
+Mirror Strike
+Mirrorwood Treefolk
+Opal-Eye, Konda's Yojimbo
+Oracle's Attendants
+Palisade Giant
+Pariah
+Pariah's Shield
+Protector of the Crown
+Reflect Damage
+Reverberation
+Shield Dancer
+Shimian Night Stalker
+Soltari Guerrillas
+Treacherous Link
+Turn the Tables
+Veteran Bodyguard

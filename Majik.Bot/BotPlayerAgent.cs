@@ -392,6 +392,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         {
             using var forecast = StandingDamageForecast.BeginCombatDecision(_self);
             var plan = _strategy.PickBlockers(ctx, _self, attackers.Creatures().ToList(), Fighters(eligibleBlockers));
+            plan = StandingDamageForecast.SpareChumpBlock(ctx, attackers, plan);
             return ctx.BlockDeclaration is null
                 ? Majik.Bot.Combat.LegalBlocks.Ensure(plan, attackers, eligibleBlockers)
                 : Majik.Bot.Combat.LegalBlocks.Ensure(ctx, plan);
