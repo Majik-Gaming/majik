@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using Majik.Core.Events;
@@ -11,11 +12,16 @@ namespace Majik.TestSupport;
 /// <summary>Reports unchecked subscriber failures at the end of each test, including
 /// those on standalone buses or on tables a test never disposed.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
-public sealed class CheckSubscriberFailuresAttribute : BeforeAfterTestAttribute
+public class CheckSubscriberFailuresAttribute : BeforeAfterTestAttribute
 {
-    public override void Before(MethodInfo methodUnderTest) => SubscriberFailures.BeginTest();
+    // Share one async scope when a test also checks contained engine faults. Another
+    // ambient value increases the measured cost of the engine's context switches.
+    protected virtual Action? StartContainedFaultCheck(MethodInfo methodUnderTest) => null;
 
-    public override void After(MethodInfo methodUnderTest) => SubscriberFailures.EndTest();
+    public sealed override void Before(MethodInfo methodUnderTest) =>
+        SubscriberFailures.BeginTest(StartContainedFaultCheck(methodUnderTest));
+
+    public sealed override void After(MethodInfo methodUnderTest) => SubscriberFailures.EndTest();
 }
 
 /// <summary>Creates a standalone bus whose subscriber failures xUnit checks.</summary>
@@ -32,19 +38,21 @@ public static class TestBus
 
 internal sealed class SubscriberFailures
 {
-    private sealed class TestScope(TestScope? outer)
+    private sealed class TestScope(TestScope? outer, Action? checkContainedFaults)
     {
         internal TestScope? Outer { get; } = outer;
+        internal Action? CheckContainedFaults { get; set; } = checkContainedFaults;
         internal ConcurrentQueue<(SubscriberFailures Bus, List<ExceptionDispatchInfo> Batch)> FailedBatches { get; } = new();
     }
 
     private static readonly AsyncLocal<TestScope?> CurrentTest = new();
+    private static readonly ConditionalWeakTable<EventBus, SubscriberFailures> ByBus = new();
 
     private readonly TestScope? _test = CurrentTest.Value;
     private readonly object _gate = new();
     private List<ExceptionDispatchInfo>? _pending;
 
-    internal static void BeginTest() => CurrentTest.Value = new(CurrentTest.Value);
+    internal static void BeginTest(Action? checkContainedFaults) => CurrentTest.Value = new(CurrentTest.Value, checkContainedFaults);
 
     internal static void EndTest()
     {
@@ -54,16 +62,34 @@ internal sealed class SubscriberFailures
         List<ExceptionDispatchInfo>? failures = null;
         while (test.FailedBatches.TryDequeue(out var entry))
             if (entry.Bus.Take(entry.Batch) is { } pending) (failures ??= []).AddRange(pending);
-        Throw(failures);
+        if (test.CheckContainedFaults is not { } checkContained) { Throw(failures); return; }
+        test.CheckContainedFaults = null;
+        if (failures is null) { checkContained(); return; }
+
+        var checks = new ExceptionAggregator();
+        checks.Run(() => Throw(failures));
+        checks.Run(checkContained);
+        if (checks.ToException() is { } error) ExceptionDispatchInfo.Throw(error);
     }
 
     internal void Attach(EventBus bus, bool includeForks)
     {
-        bus.OnHandlerError = Record;
-        bus.CarryHandlerErrorIntoCopies = includeForks;
+        ByBus.Add(bus, this);
+        bus.ObserveHandlerFailure = RecordOnBus;
+        if (includeForks) bus.ObserveCopy = AttachCopy;
     }
 
-    private void Record(Exception error, GameEvent _)
+    private static void RecordOnBus(EventBus bus, Exception error)
+    {
+        if (ByBus.TryGetValue(bus, out var failures)) failures.Record(error);
+    }
+
+    private static void AttachCopy(EventBus source, EventBus copy)
+    {
+        if (ByBus.TryGetValue(source, out var failures)) failures.Attach(copy, includeForks: true);
+    }
+
+    private void Record(Exception error)
     {
         lock (_gate)
         {

@@ -144,6 +144,28 @@ public class TestGameSubscriberTests
         await Assert.ThrowsAsync<FailException>(second.ResolveAsync);
     }
 
+    [Fact]
+    public void TestTeardownReportsSubscriberAndContainedFailuresTogether()
+    {
+        var contained = new ArgumentException("contained fault");
+        var hook = new WithContainedFaultCheck(contained);
+        var method = (MethodInfo)MethodBase.GetCurrentMethod()!;
+        hook.Before(method);
+        var bus = TestBus.Create();
+        bus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        bus.Publish(new GameStartedEvent());
+
+        var failures = Assert.Throws<AggregateException>(() => hook.After(method));
+        Assert.Collection(failures.InnerExceptions,
+            subscriber => Assert.Contains(nameof(FailInsideSubscriber), Assert.IsType<FailException>(subscriber).StackTrace),
+            fault => Assert.Same(contained, fault));
+    }
+
+    private sealed class WithContainedFaultCheck(Exception failure) : CheckSubscriberFailuresAttribute
+    {
+        protected override Action StartContainedFaultCheck(MethodInfo methodUnderTest) => () => throw failure;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void FailInsideSubscriber(GameEvent _) => Assert.Fail("subscriber assertion");
 }

@@ -176,12 +176,8 @@ public static class GameBuilder
         // behaviour captured becomes the copy's own.
         IReadOnlyList<Player> copies = [];
         var services = ComposeServices(() => copies, cards, source?.Services.SpellProgramCards);
-        if (source?.Services.EventBus is EventBus { CarryHandlerErrorIntoCopies: true } sourceBus)
-        {
-            var bus = (EventBus)services.EventBus;
-            bus.OnHandlerError = sourceBus.OnHandlerError;
-            bus.CarryHandlerErrorIntoCopies = true;
-        }
+        if (source?.Services.EventBus is EventBus sourceBus)
+            sourceBus.ObserveCopy?.Invoke(sourceBus, (EventBus)services.EventBus);
         services.Effects.RestoreAscendBoard();
         services.Registries.Randoms.RequireBinding =
             ids is KeyedIdSource || source?.Services.Registries.Randoms.RequireBinding == true;

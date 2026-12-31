@@ -26,6 +26,7 @@ public sealed class SubscriberAssertionGuardTests
 
     [Theory]
     [InlineData("var bus = new EventBus(); bus.Subscribe<Move>(_ => Assert.True(false));", true)]
+    [InlineData("var bus = new EventBus(); bus.Subscribe<Move>(Check); void Check(Move _) => Assert.Fail();", true)]
     [InlineData("EventBus bus = new(); bus.SubscribeAll(_ => actual.Should().Be(expected));", true)]
     [InlineData("var bus = new EventBus(); bus.SubscribeObserver(_ => seen++);", false)]
     [InlineData("var bus = TestBus.Create(); bus.Subscribe<Move>(_ => Assert.True(false));", false)]
@@ -41,7 +42,7 @@ public sealed class SubscriberAssertionGuardTests
         {
             if (call.Expression is not MemberAccessExpressionSyntax subscribe
                 || subscribe.Name.Identifier.ValueText is not ("Subscribe" or "SubscribeAll" or "SubscribeObserver")
-                || !call.ArgumentList.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(IsAssertion))
+                || !call.ArgumentList.Arguments.Any(argument => Asserts(argument.Expression, call)))
                 continue;
             var receiver = subscribe.Expression switch
             {
@@ -61,6 +62,29 @@ public sealed class SubscriberAssertionGuardTests
             && bus.Parent is VariableDeclarationSyntax declaration && IsEventBus(declaration.Type);
 
     private static bool IsEventBus(TypeSyntax type) => type.GetLastToken().ValueText == "EventBus";
+
+    private static bool Asserts(ExpressionSyntax handler, InvocationExpressionSyntax subscription)
+    {
+        if (ContainsAssertion(handler)) return true;
+        var name = handler switch
+        {
+            SimpleNameSyntax method => method.Identifier.ValueText,
+            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } method => method.Name.Identifier.ValueText,
+            _ => null,
+        };
+        if (name is null) return false;
+
+        var enclosingMethod = subscription.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
+        if (enclosingMethod?.DescendantNodes().OfType<LocalFunctionStatementSyntax>()
+            .Any(local => local.Identifier.ValueText == name && ContainsAssertion(local)) == true) return true;
+
+        var enclosingType = subscription.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        return enclosingType?.Members.OfType<MethodDeclarationSyntax>()
+            .Any(method => method.Identifier.ValueText == name && ContainsAssertion(method)) == true;
+    }
+
+    private static bool ContainsAssertion(SyntaxNode handler) =>
+        handler.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>().Any(IsAssertion);
 
     private static bool IsAssertion(InvocationExpressionSyntax call) =>
         call.Expression is MemberAccessExpressionSyntax member

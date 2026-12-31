@@ -1,5 +1,8 @@
+Majik.Bot.Tests.Integration/Fuzz/GameInvariantObserver.cs	Majik.Bot.Tests.Integration	class	Fuzz.GameInvariantObserverTests	-	The observer matches a firing to its registered ability
+Majik.Core.Api.Tests/ContainedFaultHarness.cs	Majik.Core.Api.Tests	class	OutsideAnyTestTests	-	The combined test scope still reports contained engine faults
 Majik.Core/Events/EventBus.cs	Majik.Core.Tests	class	Events.EventBusIsolationTests	-	Subscriber error reporting keeps production dispatch isolated
 Majik.Core/Game/GameBuilder.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Sandbox copies carry the harness subscriber error sink
 Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Subscriber exceptions surface with their original stacks
 Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupportGuards.SubscriberAssertionGuardTests	-	Assertions on standalone buses need the subscriber error sink
+Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Api.Tests	class	Families.AllCreatureTypesAllocationTests	-	The API fault check adds no ambient slot to the measured game
 Majik.TestSupport/TestGame.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Awaiting a step or disposing the table checks its subscriber failures
