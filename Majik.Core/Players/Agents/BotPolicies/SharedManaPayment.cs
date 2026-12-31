@@ -12,5 +12,13 @@ internal static class SharedManaPayment
 {
     internal static bool CanBid(GameContext game, ICard card, IAlternativeCost? alternative = null) =>
         (TotalCostPayments.KindsOn(card, game.Self).Count > 0 || Assist.Has(card))
-        && new OfferDryRun(game, game.Self.Game?.Services.Effects).WhyNotCast(card, alternative, additional: null) is null;
+        && IsOffered(game, card, alternative);
+
+    /// <summary>CR 601.2c, 601.2f: whether a cast whose price depends on its targets can be paid with some choice of them; null
+    /// for any other cast. A price read before the targets says too little beside a tax and too much beside a discount.</summary>
+    internal static bool? CanPayWithTargets(GameContext game, ICard card, IAlternativeCost? alternative = null) =>
+        card is Card spell && TargetPricedCost.AnyReadsTargets(spell, game.Self, game) ? IsOffered(game, card, alternative) : null;
+
+    private static bool IsOffered(GameContext game, ICard card, IAlternativeCost? alternative) =>
+        new OfferDryRun(game, game.Self.Game?.Services.Effects).WhyNotCast(card, alternative, additional: null) is null;
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Consign to Dust	hash	bb06e76839f71a4a	
+Consign to Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Consign to Dust	1	family:own-spell-cost(Strive — This spell costs {2}{G} more to cast for each target beyond the first.)	Strive — This spell costs {2}{G} more to cast for each target beyond the first.
+Consign to Dust	2	family:targeted-removal-spell(destroy;any number of target artifacts and/or enchantments)	Destroy any number of target artifacts and/or enchantments.

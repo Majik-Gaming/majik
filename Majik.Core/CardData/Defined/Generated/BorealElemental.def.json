@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BorealElemental", "name": "Boreal Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 2,
+        "targets": {"sourceOnly": true}
+      }
+    ]
+  }]}
+}

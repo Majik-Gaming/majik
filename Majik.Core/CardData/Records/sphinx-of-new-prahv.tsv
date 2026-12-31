@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx of New Prahv	hash	1f9f2d1bc3715ff7	
+Sphinx of New Prahv	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{U}{U} Creature — Sphinx 4/3
+Sphinx of New Prahv	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Sphinx of New Prahv	2	family:battlefield-spell-price(Spells your opponents cast that target ~ cost {2} more to cast.)	Spells your opponents cast that target this creature cost {2} more to cast.

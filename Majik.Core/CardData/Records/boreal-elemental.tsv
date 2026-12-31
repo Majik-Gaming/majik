@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boreal Elemental	hash	a9bb7102fc0d1b2b	
+Boreal Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 3/4
+Boreal Elemental	1	TargetSpellPriceInAGameTests.BorealElementalTaxesSpellsAimedAtIt, family:combat-keyword(flying)	Flying
+Boreal Elemental	2	TargetSpellPriceInAGameTests.BorealElementalTaxesSpellsAimedAtIt, family:battlefield-spell-price(Spells your opponents cast that target ~ cost {2} more to cast.)	Spells your opponents cast that target this creature cost {2} more to cast.
