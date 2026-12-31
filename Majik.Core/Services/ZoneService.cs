@@ -210,11 +210,13 @@ public partial class ZoneService
         MoveCardAsync(card, fromZone, ZoneType.Battlefield, ctx, controller, tapped, entersWith: null,
             auraEntry: null, entersFlipped: false, castX: null, origin: origin, onSettledEntry: onSettledEntry);
 
-    internal ValueTask MoveResolvedSpellAsync(Spells.ISpell spell, ZoneType destination, ResolutionContext ctx, AuraEntry? attachment) =>
+    internal ValueTask MoveResolvedSpellAsync(Spells.ISpell spell, ZoneType destination, ResolutionContext ctx,
+        AuraEntry? attachment, bool tapped = false, Action<Permanent, ObjectRef>? onSettledEntry = null) =>
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
-            destination == ZoneType.Battlefield ? spell.Controller : null, false, null, attachment, false,
+            destination == ZoneType.Battlefield ? spell.Controller : null, tapped, null, attachment, false,
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
-            destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null);
+            destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null,
+            onSettledEntry: onSettledEntry);
 
     // CR 608.2n, 616.1. Offer the ordinary graveyard move to all replacements.
     internal async ValueTask MoveSpellWithReplacementsAsync(Spells.Spell spell, ResolutionContext ctx)
@@ -888,10 +890,11 @@ public partial class ZoneService
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
         ZoneType from, bool entersTapped, AuraEntry? auraEntry, Action<Permanent> onEntered, int? castX = null,
-        Action<Permanent, ObjectRef>? onCommittedEntry = null) =>
+        Action<Permanent, ObjectRef>? onCommittedEntry = null,
+        Action<Permanent, ObjectRef>? onSettledEntry = null) =>
         NewObjectEntry(obj, controller, from, entersTapped, 0, auraEntry) is { } intent
             ? MoveTogetherAsync([new(intent with { CastX = castX }, ((Zone)controller.Zones.Battlefield, null), onEntered)
-                { OnCommittedEntry = onCommittedEntry }], ctx)
+                { OnCommittedEntry = onCommittedEntry, OnSettledEntry = onSettledEntry }], ctx)
             : ValueTask.CompletedTask;
 
     /// <summary>Rule 111.1. New objects created by one instruction enter as one event.</summary>

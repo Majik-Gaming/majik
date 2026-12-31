@@ -269,9 +269,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => (sorceryWindow || IsInstantSpeed(c))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c) || SneakReturnPolicy.InWindow(c, ctx))
                 && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, c, alternative: null))))
-            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || IsCombatCast(c, ctx))
+            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true }
+                || SneakReturnPolicy.InWindow(c, ctx) || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -483,7 +484,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
         var withTargets = SharedManaPayment.CanPayWithTargets(ctx, card);
-        if (withTargets != false
+        if ((sorceryWindow || IsInstantSpeed(card)) && withTargets != false
             && (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
                 || reserve == 0 && (withTargets == true || SharedManaPayment.CanBid(ctx, card))))
         {

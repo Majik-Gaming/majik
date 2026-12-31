@@ -69,12 +69,13 @@ public sealed class AlternativeCastPriceInAGameTests
         if (face.Spell?.Targets.Any(target => target.Filter is Targeting.SpellSelector) == true)
             game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand));
         game.Script(you).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
+        if (face.Spell?.Effect is EffectDef.Modal modal) game.Script(you).QueueModes([.. Enumerable.Range(0, modal.Min)]);
         // A counter that asks to be paid for: the opponent declines.
         game.Script(game.Bob).OtherDeclarativeYesNoAnswer = static _ => false;
 
         // Fund the mana independently so the refusal below tests the missing material.
         if (price.Keyword is not AlternativePriceKeyword.Spectacle && !price.Mana.IsZero)
-            game.AddMana(you, price.Mana.ToBraceString());
+            game.AddMana(you, price.Mana.HybridResolutions()[0].ToBraceString());
 
         // What looks right and does not pay: the opponent's permanents, a card of
         // another colour.
@@ -142,6 +143,25 @@ public sealed class AlternativeCastPriceInAGameTests
             }
         }
 
+        if (price.Keyword == AlternativePriceKeyword.Surge)
+        {
+            Assert.Empty(Offers(game, card, price.Keyword));
+            // CR 702.117a. Another cast counts even after it resolved.
+            if (face.Spell?.Targets.Any(target => target.Filter is Targeting.SpellSelector) != true)
+            {
+                await ScenarioKit.Cast(game, you, "Opt", "U");
+                await game.ResolveAsync();
+            }
+            else await ScenarioKit.Cast(game, you, "Opt", "U");
+        }
+        if (price.Keyword == AlternativePriceKeyword.Sneak)
+        {
+            Assert.Empty(Offers(game, card, price.Keyword));
+            LiveAttack.Declare(you, game.Players[^1], (Permanent)Assert.Single(paid).Card);
+            LiveAttack.NoBlocks(you);
+            game.SetTurn(you, StepStateType.DeclareBlockers);
+        }
+
         var offers = Offers(game, card, price.Keyword);
         var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Alternative switch
         {
@@ -184,6 +204,11 @@ public sealed class AlternativeCastPriceInAGameTests
         }
         Assert.NotEqual(ZoneType.Hand, card.Zone);
         Assert.NotEqual(ZoneType.Stack, card.Zone);
+        if (price.Keyword == AlternativePriceKeyword.Sneak && card is Permanent permanent)
+        {
+            Assert.True(permanent.IsTapped);
+            Assert.Same(game.Players[^1], LiveAttack.DefenderOf(permanent));
+        }
     }
 
     private static TestGame NewGame(int seats, bool playersGame)
@@ -234,8 +259,8 @@ public sealed class AlternativeCastPriceInAGameTests
         return [.. CastOptions.Candidates(game.Alice, context)
             .Where(way => ReferenceEquals(way.Card, card) && (keyword switch
             {
-                AlternativePriceKeyword.Spectacle => way.Kind == CastOptions.SpectacleKind,
                 AlternativePriceKeyword.Evoke => way.Kind == CastOptions.EvokeKind,
+                { } value when TurnCastPrice.Of(value) is { } row => way.Kind == row.Kind,
                 _ => way.Alternative is PrintedAlternativeCost,
             }))
             .Select(dryRun.Offer).OfType<CastOption>()];

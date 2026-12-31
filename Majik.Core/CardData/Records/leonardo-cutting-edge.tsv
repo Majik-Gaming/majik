@@ -1,0 +1,6 @@
+card	line	proved by	text
+Leonardo, Cutting Edge	hash	ff189c1b34b970a7	
+Leonardo, Cutting Edge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Mutant Ninja Turtle 1/1
+Leonardo, Cutting Edge	1	family:alternative-cast-price(Sneak {W})	Sneak {W}
+Leonardo, Cutting Edge	2	family:combat-keyword(lifelink)	Lifelink
+Leonardo, Cutting Edge	3	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on Leonardo.

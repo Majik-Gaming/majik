@@ -251,7 +251,6 @@ public static class UnimplementedCards
         ["Impending"] = 4167,
         ["Replicate"] = 4168,
         ["Plot"] = 3606,
-        ["Sneak"] = 4447,
         ["Splice"] = SpliceNeverOffered,
         // #4859 — alternative costs and casts from another zone.
         ["Aftermath"] = CastKeywordsNeverOffered,
@@ -271,7 +270,6 @@ public static class UnimplementedCards
         ["Overload"] = CastKeywordsNeverOffered,
         ["Prototype"] = CastKeywordsNeverOffered,
         ["Prowl"] = CastKeywordsNeverOffered,
-        ["Surge"] = CastKeywordsNeverOffered,
         ["Web-slinging"] = CastKeywordsNeverOffered,
         // #4859 — optional additional costs.
         ["Bargain"] = CastKeywordsNeverOffered,

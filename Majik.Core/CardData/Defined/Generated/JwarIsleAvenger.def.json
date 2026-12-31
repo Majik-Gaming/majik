@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "JwarIsleAvenger", "name": "Jwar Isle Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{U}", "life": 0, "parts": [], "keyword": "Surge"
+      }},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

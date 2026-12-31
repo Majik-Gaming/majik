@@ -1,0 +1,6 @@
+card	line	proved by	text
+Splinter, Hamato Yoshi	hash	001e6104ad4ee38b	
+Splinter, Hamato Yoshi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Mutant Ninja Rat 1/3
+Splinter, Hamato Yoshi	1	family:alternative-cast-price(Sneak {B})	Sneak {B}
+Splinter, Hamato Yoshi	2	family:combat-keyword(menace)	Menace
+Splinter, Hamato Yoshi	3	family:static-bonus(group-pt-other Ninja +1/+1)	Other Ninjas you control get +1/+1.

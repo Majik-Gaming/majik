@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oroku Saki, Shredder Rising	hash	7f5deed6932d3795	
+Oroku Saki, Shredder Rising	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Ninja 3/1
+Oroku Saki, Shredder Rising	1	family:alternative-cast-price(Sneak {1}{B})	Sneak {1}{B}
+Oroku Saki, Shredder Rising	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you draw a card and lose 1 life.)	Whenever Oroku Saki deals combat damage to a player, you draw a card and lose 1 life.

@@ -44,6 +44,7 @@ internal sealed record CastOption(
     internal string OfferedKind => (ZonePermissionId, Zone, Kind) switch
     {
         (null, _, _) => Kind,
+        (_, _, _) when Alternative is PrintedAlternativeCost { Spec.Keyword: not (null or AlternativePriceKeyword.Spectacle) } => Kind,
         (_, _, CastOptions.BackFaceKind or CastOptions.AdventureKind or CastOptions.SplitHalfKind
             or CastOptions.KickedKind or CastOptions.OffspringKind or CastOptions.MorphKind) => Kind,
         (not null, ZoneType.Exile, _) => CastOptions.FromExileKind,
@@ -643,12 +644,13 @@ internal static class CastOptions
                     $"Evoke {card.Name} for {Braces(evoke.AlternativeManaCost)}", evoke, Additional: null);
         }
 
-        // CR 702.137a — spectacle: an alternative cost, offered (by
-        // PriorityLegalActions) only while an opponent has lost life this turn.
-        if (PrintedCastCosts.Spectacle(card, self, ctx.AllPlayers) is { } spectacle)
+        // CR 601.2b. The cast stages check the turn fact when this alternative price is proposed.
+        if (TurnCastPrice.For(card, ctx.AllPlayers, ctx.TurnState) is { } price
+            && TurnCastPrice.Of(price.Spec.Keyword) is { } row)
         {
-            yield return new CastOption(SpectacleId, card, ZoneType.Hand, SpectacleKind, spectacle.AlternativeManaCost,
-                $"Cast {card.Name} for its spectacle cost {Braces(spectacle.AlternativeManaCost)}", spectacle, Additional: null);
+            yield return new CastOption(row.Id, card, ZoneType.Hand, row.Kind, price.AlternativeManaCost,
+                row.ReturnWords is null ? $"Cast {card.Name} for its {row.Id} cost {Braces(price.AlternativeManaCost)}"
+                    : $"Cast {card.Name}: {row.OfferPrice(price.Spec)}", price, Additional: null);
         }
 
         if (CastConvertedCost.Of(card) is { } converted)

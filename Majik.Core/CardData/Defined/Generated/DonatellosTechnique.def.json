@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DonatellosTechnique", "name": "Donatello's Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{U}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "return an unblocked attacker you control to its owner's hand"
+      }],
+      "keyword": "Sneak"
+    }}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

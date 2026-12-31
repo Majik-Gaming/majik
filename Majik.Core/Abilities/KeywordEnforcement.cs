@@ -184,7 +184,7 @@ public static class KeywordEnforcement
             {
                 "flashback" => PrintedCastCosts.Flashback(card) is not null,
                 "suspend" => PrintedCastCosts.Suspend(card) is not null,
-                "spectacle" => PrintedCastCosts.SpectacleCost(card) is not null,
+                var word when TurnCastPrice.On(card) is { } price && TurnCastPrice.Of(price.Keyword)?.Id == word => true,
                 "escape" => card is Card { PrintedEscape: not null },
                 "harmonize" => PrintedCastCosts.Harmonize(card) is not null,
                 "jump-start" => Definitions.CastWayDef.GraveyardOf(card) is { CastKeyword: "Jump-start" },

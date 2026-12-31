@@ -54,7 +54,7 @@ public static class AlternativeCostChoice
             {
                 eligible = AlternativeCostXPolicy.Order(eligible, ctx.SpellDefinitions?.Invoke(spell, caster), ctx, caster);
             }
-            IReadOnlyList<ICard> picks = part.FromHand
+            IReadOnlyList<ICard> picks = part.FromHand || cost.Spec.Keyword == AlternativePriceKeyword.Sneak
                 ? await CardChoice.ChooseForCostAsync(Majik.Core.Decisions.AgentDecisions.Of(agent), ctx, caster, eligible, part.Count, prompt,
                     BotIntent.None, ct).ConfigureAwait(false)
                 : await SacrificeChoice.ChooseForCostAsync(Majik.Core.Decisions.AgentDecisions.Of(agent), ctx, caster, eligible.Cast<Permanent>().ToList(), part.Count,

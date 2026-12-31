@@ -1385,7 +1385,10 @@ public partial class Card : ICard
     /// CR 702.137a — the card's printed spectacle cost, read from its oracle
     /// text when a deck card is built. Null for a card without spectacle.
     /// </summary>
-    public ValueObjects.ManaCost? PrintedSpectacleCost { get; private set; }
+    public ValueObjects.ManaCost? PrintedSpectacleCost =>
+        PrintedTurnPrice is { Keyword: Costs.AlternativePriceKeyword.Spectacle } spectacle ? spectacle.Mana : null;
+
+    internal Costs.PrintedAlternativeCostSpec? PrintedTurnPrice { get; private set; }
 
     /// <summary>
     /// CR 118.9 — the printed "As long as you've discarded a card this turn, you
@@ -1437,7 +1440,7 @@ public partial class Card : ICard
     /// <summary>A definition card's printed escape, which its definition records (CR 702.138a).</summary>
     internal void SetPrintedEscape(Majik.Core.CardData.EscapeDescriptor escape) => PrintedEscape = escape;
 
-    internal void SetPrintedSpectacleCost(ValueObjects.ManaCost cost) => PrintedSpectacleCost = cost;
+    internal void SetPrintedTurnPrice(Costs.PrintedAlternativeCostSpec? price) => PrintedTurnPrice = price;
 
     internal void SetPrintedEvoke(Majik.Core.CardData.EvokeDescriptor price) => PrintedEvoke = price;
 
@@ -1446,7 +1449,7 @@ public partial class Card : ICard
         Majik.Core.CardData.EscapeDescriptor? escape = null)
     {
         PrintedEscape = escape;
-        PrintedSpectacleCost = spectacle;
+        if (spectacle is not null) SetPrintedTurnPrice(Costs.TurnCastPrice.Of(Costs.AlternativePriceKeyword.Spectacle)!.Price(spectacle));
         if (PrintedKickers.IsEmpty && kicker is not null) SetPrintedKickerCost(kicker);
         PrintedEvoke = evoke;
     }
@@ -2638,7 +2641,7 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.115 — "Surge" runtime sentinel. Stamped <c>true</c> by
+    /// CR 702.117 — "Surge" runtime sentinel. Stamped <c>true</c> by
     /// <see cref="Majik.Core.Costs.SurgeAlternativeCost"/> at cast time
     /// (during <see cref="Majik.Core.Game.SpellCastFlow"/>'s alt-cost
     /// branch) when the caster pays the surge cost rather than the printed
@@ -3089,7 +3092,7 @@ public partial class Card : ICard
         PrintedKickers = src.PrintedKickers;             // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;
         PrintedEvoke = src.PrintedEvoke;                // printed evoke (CR 702.74a)
-        PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.137a)
+        PrintedTurnPrice = src.PrintedTurnPrice;
         PrintedEscape = src.PrintedEscape;              // printed escape (CR 702.138a)
         PrintedGraveyardCastCost = src.PrintedGraveyardCastCost; // printed graveyard cast (CR 601.3)
         PaymentWish = src.PaymentWish;                  // what it reads of its payment (CR 601.2h)

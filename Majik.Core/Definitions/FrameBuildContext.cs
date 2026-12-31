@@ -190,12 +190,14 @@ public sealed class FrameBuildContext
         RefuseInASection();
         if (_condition is not null || FaceOrdinal != 0)
             throw new NotSupportedException("A printed alternative price requires an unconditional front-face ability.");
+        if (TurnCastPrice.Of(price.Keyword) is { } row)
+        {
+            if (_host is null) _card.SetPrintedTurnPrice(price);
+            AddMarker(new KeywordAbility(row.Kind, Card, Owner) { Parameter = price.Mana.ToBraceString() });
+            return;
+        }
         switch (price.Keyword)
         {
-            case AlternativePriceKeyword.Spectacle:
-                if (_host is null) _card.SetPrintedSpectacleCost(price.Mana);
-                AddMarker(new KeywordAbility("Spectacle", Card, Owner) { Parameter = price.Mana.ToBraceString() });
-                break;
             case AlternativePriceKeyword.Evoke:
                 if (_card is not Permanent permanent || price.NamedPart?.Filter.Color is not { } color)
                     throw new NotSupportedException("Pitch evoke requires a permanent spell and the color of the card to exile.");

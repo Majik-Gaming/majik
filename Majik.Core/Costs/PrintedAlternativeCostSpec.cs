@@ -88,6 +88,10 @@ public enum AlternativePriceKeyword
     Spectacle,
     /// <summary>CR 702.74a — the price linked to the sacrifice-on-entry trigger.</summary>
     Evoke,
+    /// <summary>CR 702.117a — the price allowed after a friendly player casts another spell.</summary>
+    Surge,
+    /// <summary>CR 702.190a–b — a price that returns an unblocked attacker during declare blockers.</summary>
+    Sneak,
 }
 
 /// <summary>
@@ -121,7 +125,7 @@ public sealed record PrintedAlternativeCostSpec(
     /// <summary>The printed line of this price, its condition first.</summary>
     public string Print()
     {
-        if (Keyword is AlternativePriceKeyword.Spectacle) return $"Spectacle {Mana.ToBraceString()}";
+        if (TurnCastPrice.Of(Keyword) is { } row) return $"{row.Kind} {Mana.ToBraceString()}";
         if (Keyword is AlternativePriceKeyword.Evoke) return $"Evoke—{Words}.";
 
         var condition = Turn switch
@@ -267,10 +271,7 @@ public static class PrintedAlternativeCostParser
 
     internal static PrintedAlternativeCostSpec? TryParseKeyword(string line)
     {
-        if (line.StartsWith("Spectacle {", StringComparison.Ordinal)
-            && CardData.SpectacleBinder.TryParseCost(line, out var mana)
-            && line == $"Spectacle {mana.ToBraceString()}")
-            return new PrintedAlternativeCostSpec("", mana, 0, [], Keyword: AlternativePriceKeyword.Spectacle);
+        if (TurnCastPrice.Read(line) is { } turnPrice) return turnPrice;
 
         const string prefix = "Evoke—Exile a ";
         const string suffix = " card from your hand.";
