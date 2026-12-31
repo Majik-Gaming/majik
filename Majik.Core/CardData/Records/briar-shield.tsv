@@ -1,0 +1,6 @@
+card	line	proved by	text
+Briar Shield	hash	8de3c0a2a00888e2	
+Briar Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Briar Shield	1	family:enchant-creature(creature)	Enchant creature
+Briar Shield	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Briar Shield	3	family:simple-activation(turn-change;Sacrifice this Aura: Enchanted creature gets +3/+3 until end of turn.)	Sacrifice this Aura: Enchanted creature gets +3/+3 until end of turn.

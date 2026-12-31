@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GhostlyPossession", "name": "Ghostly Possession",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Attached"},
+        "to": {"kind": "Attached"},
+        "kind": "Combat", "eitherEnd": true
+      }}
+    ]
+  }]}
+}

@@ -162,7 +162,7 @@ public sealed class CombatSelfCountersTests
                     blocks = [((Permanent)game.Place(defender, "Grizzly Bears"), attacker)];
                     break;
                 case "prevented":
-                    game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+                    game.Services.Replacements.Register(new TurnDamageShield());
                     break;
                 case "planeswalker":
                     game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Place(defender, "Jace Beleren"))]));

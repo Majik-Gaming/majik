@@ -1,0 +1,5 @@
+card	line	proved by	text
+Power Fist	hash	d978f0d5d2db1656	
+Power Fist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact — Equipment
+Power Fist	1	LifeAndDamageReleaseRulesTests.TheEquippedCreatureCountsActualDamageToAPlayerAfterChangingController, family:static-grant(Equipped creature;;trample;Whenever this creature deals combat damage to a player%2C put that many +1/+1 counters on it.)	Equipped creature has trample and "Whenever this creature deals combat damage to a player, put that many +1/+1 counters on it."
+Power Fist	2	LifeAndDamageReleaseRulesTests.TheEquippedCreatureCountsActualDamageToAPlayerAfterChangingController, family:equip({2})	Equip {2}

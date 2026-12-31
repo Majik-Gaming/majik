@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlazingCrescendo", "name": "Blazing Crescendo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

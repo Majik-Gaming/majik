@@ -59,12 +59,14 @@ public sealed record DamageIntent(
         : (SourceInfo?.Source ?? Source) is Permanent { IsPresentOnBattlefield: true } permanent && permanent.IsEffectivelyCreature();
     // CR 112.1, 608.2h. A spell is a card or copy on the stack. The same card dealing damage from another zone (an ability
     // that triggers when it is cycled) is no spell; a spell that has left the stack is judged as it last existed there.
-    internal bool SourceIsSpell => DamageSourceScope.Current is Spells.ISpell resolving
+    internal bool SourceIsSpell => Proposal?.SpellTarget is not null || DamageSourceScope.Current is Spells.ISpell resolving
             && ReferenceEquals(resolving.Card, SourceInfo?.Source ?? Source)
         || (SourceInfo?.LastKnown is { } departed ? departed.Zone == ZoneType.Stack
             : (SourceInfo?.Source ?? Source) is Card { Zone: ZoneType.Stack });
     internal Player? RecipientController => TargetPlayer ?? TargetPermanent?.Controller;
     internal object? Target => (object?)TargetPlayer ?? TargetPermanent;
+
+    internal DamageProposal? Proposal => (Group as ForecastDamageGroup)?.Proposal;
 
     Player? IReplaceableEvent.AffectedPlayer =>
         TargetPlayer ?? TargetPermanent?.Controller ?? TargetPermanent?.Owner;
@@ -149,6 +151,14 @@ public sealed record DamageIntent(
     /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
     /// reads its life total counts (CR 120.4c).</summary>
     internal int LifeAlreadyAtStake => TargetPlayer is { } player ? Group?.LifeAtStake(player) ?? 0 : 0;
+}
+
+/// <summary>The relations needed to preview a proposed block or targeted spell (CR 509.1, 601.2c).</summary>
+internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null);
+
+internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal proposal) : DamageGroup(validity)
+{
+    internal DamageProposal Proposal { get; } = proposal;
 }
 
 /// <summary>

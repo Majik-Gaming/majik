@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ChoMannoRevolutionary", "name": "Cho-Manno, Revolutionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Self"}
+    }}]
+  }]}
+}

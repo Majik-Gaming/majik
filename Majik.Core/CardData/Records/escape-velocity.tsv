@@ -1,0 +1,6 @@
+card	line	proved by	text
+Escape Velocity	hash	015e8e9b71372fff	
+Escape Velocity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Escape Velocity	1	family:enchant-creature(creature)	Enchant creature
+Escape Velocity	2	family:static-bonus(enchanted +1/+0 haste)	Enchanted creature gets +1/+0 and has haste.
+Escape Velocity	3	family:escape-keyword({1}{R};2)	Escape—{1}{R}, Exile two other cards from your graveyard.

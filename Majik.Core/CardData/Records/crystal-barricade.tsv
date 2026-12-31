@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crystal Barricade	hash	98a0b7cdc94a0716	
+Crystal Barricade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Wall 0/4
+Crystal Barricade	1	family:combat-keyword(defender)	Defender
+Crystal Barricade	2	family:player-keyword(hexproof)	You have hexproof.
+Crystal Barricade	3	family:static-damage-prevention(Prevent all noncombat damage that would be dealt to other creatures you control.)	Prevent all noncombat damage that would be dealt to other creatures you control.

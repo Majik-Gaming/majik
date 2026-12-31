@@ -10,7 +10,11 @@ internal sealed class TapHostRow : TriggerInstructionRow
     private const string Creature = "tap enchanted creature";
     private const string AnyPermanent = "tap enchanted permanent";
 
-    internal override string Id => "tap-host";
+    internal const string Partition = "tap-host";
+    internal override string Id => Partition;
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.Tap), InstructionHost.Activation,
+        ["tap enchanted ", "tap equipped "]);
+    internal override bool MatchesExposed(EffectDef effect) => Records(effect);
 
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Host;
 
@@ -28,6 +32,10 @@ internal sealed class TapHostRow : TriggerInstructionRow
         _ => null,
     };
 
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        AffectedAttachedFamily.ReadForSource(session, phrase, phrase.Text["tap ".Length..]) is { } host
+            ? new EffectDef.Tap(host) : null;
+
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.Tap { Who: Affected.AttachedHost host } ? host.AnyPermanent ? AnyPermanent : Creature : null;
+        effect is EffectDef.Tap { Who: Affected.AttachedHost host } ? "tap " + renderer.Render(NodeKind.Filter, host) : null;
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retreat to Emeria	hash	5bb207b7cbdede1b	
+Retreat to Emeria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Retreat to Emeria	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Landfall — Whenever a land you control enters%2C choose one — • Create a 1/1 white Kor Ally creature token. • Creatures you control get +1/+1 until end of turn.)	Landfall — Whenever a land you control enters, choose one — • Create a 1/1 white Kor Ally creature token. • Creatures you control get +1/+1 until end of turn.

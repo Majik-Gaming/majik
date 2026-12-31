@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyship Buccaneer	hash	e47d44b94f02985a	
+Skyship Buccaneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Human Pirate 4/3
+Skyship Buccaneer	1	family:combat-keyword(flying)	Flying
+Skyship Buccaneer	2	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ draw a card.)	Raid — When this creature enters, if you attacked this turn, draw a card.

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DrillBit", "name": "Drill Bit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{B}", "life": 0, "parts": [], "keyword": "Spectacle"
+    }}],
+    "spell": {
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "to": "Discard"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -6,7 +6,17 @@
       {"$type": "CreateCreatureTokens", "count": "CreaturesAttackingYou", "power": 1, "toughness": 2,
         "colors": ["Green"], "subtypes": ["Spider"], "keywords": ["Reach"]
       },
-      {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": "Spider"}
+      {"$type": "PreventAllDamageThisTurn", "damage": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Spider"}}
+          ]}
+        },
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      }}
     ]}}
   }]}
 }

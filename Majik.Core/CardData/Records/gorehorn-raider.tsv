@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gorehorn Raider	hash	c9f4507b0c3fed9f	
+Gorehorn Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Minotaur Pirate 4/4
+Gorehorn Raider	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ ~ deals 2 damage to any target.)	Raid — When this creature enters, if you attacked this turn, this creature deals 2 damage to any target.

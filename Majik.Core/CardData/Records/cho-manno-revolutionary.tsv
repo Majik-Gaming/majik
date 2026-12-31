@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cho-Manno, Revolutionary	hash	a0245d3ed0c5c784	
+Cho-Manno, Revolutionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Human Rebel 2/2
+Cho-Manno, Revolutionary	1	family:static-damage-prevention(Prevent all damage that would be dealt to ~.)	Prevent all damage that would be dealt to Cho-Manno.

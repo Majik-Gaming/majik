@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sphere of Reason	hash	6a4cacb2d6f9d99c	
+Sphere of Reason	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sphere of Reason	1	family:static-damage-prevention(If a blue source would deal damage to you%2C prevent 2 of that damage.)	If a blue source would deal damage to you, prevent 2 of that damage.

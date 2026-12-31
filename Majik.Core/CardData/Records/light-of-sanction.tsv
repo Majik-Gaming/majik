@@ -1,0 +1,4 @@
+card	line	proved by	text
+Light of Sanction	hash	5dd91cc0d999f819	
+Light of Sanction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Light of Sanction	1	family:static-damage-prevention(Prevent all damage that would be dealt to creatures you control by sources you control.)	Prevent all damage that would be dealt to creatures you control by sources you control.

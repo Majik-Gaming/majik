@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dramatic Accusation	hash	dcce5c2a3a166114	
+Dramatic Accusation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Dramatic Accusation	1	family:enchant-creature(creature)	Enchant creature
+Dramatic Accusation	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Dramatic Accusation	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Dramatic Accusation	4	family:simple-activation(put-into-library;{U}{U}: Shuffle enchanted creature into its owner's library.)	{U}{U}: Shuffle enchanted creature into its owner's library.

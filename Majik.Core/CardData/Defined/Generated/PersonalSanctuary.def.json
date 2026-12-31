@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PersonalSanctuary", "name": "Personal Sanctuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+      "condition": "YourTurn"
+    }]
+  }]}
+}

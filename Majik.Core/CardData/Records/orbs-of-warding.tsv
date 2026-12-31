@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orbs of Warding	hash	4d930417348f2feb	
+Orbs of Warding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Orbs of Warding	1	family:player-keyword(hexproof)	You have hexproof.
+Orbs of Warding	2	family:static-damage-prevention(If a creature would deal damage to you%2C prevent 1 of that damage.)	If a creature would deal damage to you, prevent 1 of that damage.

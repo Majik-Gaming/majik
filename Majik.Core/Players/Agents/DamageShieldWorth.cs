@@ -28,15 +28,21 @@ internal static class DamageShieldWorth
     internal static int ForActivation(GameContext game, EffectDef.PreventDamage shield, object recipient,
         ActivatedAbility activation) => For(game, shield, recipient, activation);
 
-    // Each resolution adds another pool (CR 615.7). Forecast repeated payments from floating
-    // mana alone, using the same default payment as a single activation.
-    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses)
+    // Each resolution adds another pool (CR 615.7). Count the whole cost of enough activations to save the creature.
+    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses, Permanent? saving)
     {
         const int mostForecastUses = 8;
-        if (uses > mostForecastUses || activation.OnceEachTurn
-            || activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets)
-            return false;
+        if (uses > mostForecastUses || activation.OnceEachTurn) return false;
+        if (activation.Costs is [PayLifeCost life])
+        {
+            if (saving is null) return false;
+            var price = (long)uses * life.Amount;
+            return price <= SacrificeTradePolicy.Value(saving) && LifePayment.CanPay(game.Self, (int)price)
+                && !LifePayment.IsLethal(game.Self, (int)price);
+        }
+        if (activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets) return false;
 
+        // Use the default payment from floating mana for each activation.
         var spend = ManaSpendContext.ForAbilityCost(activation.Source as ICard);
         var cost = mana.CostFor(game.Self, spend);
         if (cost.HasX || cost.IsZero) return false;
@@ -67,8 +73,13 @@ internal static class DamageShieldWorth
         var spareCombat = 0;
         // Bottom to top. A waiting shield resolves before the damage below it and before combat damage,
         // and after the damage above it.
-        foreach (var entry in game.Stack.TargetableOnStack().Select(StackEntry.Unwrap).OfType<IStackObject>())
+        var stack = game.Stack.TargetableOnStack();
+        var start = stack.Count;
+        while (start > 0 && !TurnDamageWorth.OwnPrevention(stack[start - 1], game.Self)) start--;
+        // We can decide about combat and everything below our own prevention after it resolves (CR 117.3b).
+        for (var index = start; index < stack.Count; index++)
         {
+            if (StackEntry.Unwrap(stack[index]) is not IStackObject entry) continue;
             if (DamageSourceScope.SourceOf(entry) is not Card source
                 || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
             if (!shield.CombatOnly)
@@ -88,7 +99,7 @@ internal static class DamageShieldWorth
         }
         var beforeCombat = life + poison;
 
-        if (game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
+        if (start == 0 && game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
         {
             if (recipient is Permanent creature && creature.IsEffectivelyCreature())
                 foreach (var fighter in SacrificeSituation.Fighting(combat, creature))
@@ -116,10 +127,16 @@ internal static class DamageShieldWorth
         var damage = life + poison;
         var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
         var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1) - covered;
-        return neededToSave > 0 && CanPrevent(neededToSave) ? SacrificeTradePolicy.Value(target) + 1 : 0;
+        return neededToSave > 0 && CanPrevent(neededToSave, target) ? SacrificeTradePolicy.Value(target) + 1 : 0;
 
-        bool CanPrevent(int needed) => needed <= pool
-            || activation is not null && CanAffordRepeats(game, activation, 1 + (needed - 1) / pool);
+        bool CanPrevent(int needed, Permanent? saving = null)
+        {
+            var uses = 1 + Math.Max(0, needed - 1) / pool;
+            if (uses > 1 && (activation is null || !CanAffordRepeats(game, activation, uses, saving))) return false;
+            var price = activation is null ? 0L : (long)uses * BotLifePolicy.ActivationLifePaidBy(activation, game.Self);
+            return price == 0 || !LifePayment.IsLethal(game.Self,
+                (int)Math.Clamp(LifeComingAt(game) - (saving is null ? (long)uses * pool : 0) + price, 0, int.MaxValue));
+        }
 
         void Add(Card source, int amount, bool combat)
         {
@@ -130,6 +147,38 @@ internal static class DamageShieldWorth
             if (recipient is Player && judged.SourceInfo?.PoisonToPlayers == true) poison += judged.Amount;
             else life += judged.Amount;
             if (judged.SourceInfo?.Deathtouch == true) deathtouchDamage += judged.Amount;
+        }
+    }
+
+    // CR 119.4, 704.5a: life paid for a shield is gone when the damage already on its way to the bot arrives.
+    private static long LifeComingAt(GameContext game)
+    {
+        var you = game.Self;
+        var preview = you.Replacements?.PreviewDamageSequence(greatest: false);
+        var life = 0L;
+        foreach (var entry in game.Stack.TargetableOnStack().Select(StackEntry.Unwrap).OfType<IStackObject>())
+            if (DamageSourceScope.SourceOf(entry) is Card source && ChosenSourceShieldWorth.EffectOf(entry, game) is { } effect)
+                Add(source, ComingFrom(effect, entry, source, you), combat: false);
+
+        if (game.Combat is not { CombatDamageDealt: false } combat) return life;
+        foreach (var attacker in combat.AttackingCreatures())
+        {
+            if (!ReferenceEquals(combat.DefenderOf(attacker), you)) continue;
+            var through = attacker.CombatDamagePower();
+            if (combat.BlockersDeclared && !combat.IsUnblocked(attacker))
+                through = CombatAbilities.HasTrample(attacker)
+                    ? through - combat.BlockersOf(attacker).Sum(blocker => CombatDamageAssignment.Lethal(attacker, blocker)) : 0;
+            for (var strikes = CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1; strikes > 0; strikes--)
+                Add(attacker, through, combat: true);
+        }
+        return life;
+
+        void Add(Card source, int amount, bool combat)
+        {
+            if (amount <= 0 || DamageFunnel.IntentFor(you, amount, source, combat) is not { } hit) return;
+            var judged = preview is null || you.Replacements?.CantBePrevented(hit) == true ? hit : preview(hit);
+            if (judged is not null && ReferenceEquals(judged.Target, you) && judged.SourceInfo?.PoisonToPlayers != true)
+                life += judged.Amount;
         }
     }
 
@@ -147,7 +196,7 @@ internal static class DamageShieldWorth
         amount is QuantityDef.X && entry is Spell spell ? spell.ChosenX ?? 0
             : AmountForecast.For(amount, entry.Controller, entry is Spell ? source : null, source as Permanent) ?? 0;
 
-    private static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
+    internal static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
     {
         if (effect is EffectDef.Sequence sequence) return sequence.Steps.Sum(step => ComingFrom(step, item, source, recipient));
         if (item is not IStackObject entry || effect is not EffectDef.DealDamage { Dealer: null } damage) return 0;

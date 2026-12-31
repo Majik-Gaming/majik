@@ -53,7 +53,7 @@ public sealed partial class ArachnogenesisInAGameTests
         game.Services.EventBus.Subscribe<CardMovedEvent>(moved =>
         {
             if (moved.ToZone != ZoneType.Battlefield || moved.Card is not Permanent { IsToken: true } spider) return;
-            game.Services.Replacements.Registered<DamageIntent>().OfType<PreventAllCombatDamageShield>()
+            game.Services.Replacements.Registered<DamageIntent>().OfType<TurnDamageShield>()
                 .Should().BeEmpty("token entry precedes the prevention instruction");
             game.Script(you).QueueBlockers(new BlockPlan([new(spider, attacker)]));
         });
@@ -220,7 +220,7 @@ public sealed partial class ArachnogenesisInAGameTests
 
         CheckSpiders(you, 1);
         CheckSpiders(other, 2);
-        game.Services.Replacements.Registered<DamageIntent>().OfType<PreventAllCombatDamageShield>().Should().HaveCount(2);
+        game.Services.Replacements.Registered<DamageIntent>().OfType<TurnDamageShield>().Should().HaveCount(2);
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed partial class ArachnogenesisInAGameTests
         game.Alice.LifeTotal.Should().Be(20);
         hits.Select(hit => (hit.SourceCard, hit.TargetCard, hit.DamageType, hit.Amount)).Should().Equal((pinger, bear, DamageType.Ability, 1));
         combatHits.Should().BeEmpty();
-        game.Services.Replacements.Registered<DamageIntent>().OfType<PreventAllCombatDamageShield>().Should().BeEmpty();
+        game.Services.Replacements.Registered<DamageIntent>().OfType<TurnDamageShield>().Should().BeEmpty();
         game.Script(game.Bob).QueueAttackers(attacks);
         await game.RunTurnAsync(game.Bob);
         game.Alice.LifeTotal.Should().Be(18);

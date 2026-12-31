@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "CommanderRaffiMusiker", "name": "Commander Raffi Musiker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "Commander Musiker"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Exile up to one target card from a graveyard. You gain 2 life.",
+            "targets": [{
+              "description": "up to one target card from a graveyard",
+              "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+              "min": 0
+            }],
+            "effect": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+              {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+            ]}
+          },
+          {
+            "text": "Investigate. You lose 2 life.", "targets": [],
+            "effect": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true
+              }},
+              {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "Sentence"}
+            ]}
+          }
+        ]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mardu Skullhunter	hash	13c08f47bd99fe26	
+Mardu Skullhunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior 2/1
+Mardu Skullhunter	1	family:enters-tapped(this)	This creature enters tapped.
+Mardu Skullhunter	2	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ target opponent discards a card.)	Raid — When this creature enters, if you attacked this turn, target opponent discards a card.

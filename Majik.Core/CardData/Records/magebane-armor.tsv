@@ -1,0 +1,6 @@
+card	line	proved by	text
+Magebane Armor	hash	1d4c53e777a68767	
+Magebane Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Magebane Armor	1	family:attached-layer-transformation(Equipped creature gets +2/+4 and loses flying.)	Equipped creature gets +2/+4 and loses flying.
+Magebane Armor	2	family:static-damage-prevention(Prevent all noncombat damage that would be dealt to equipped creature.)	Prevent all noncombat damage that would be dealt to equipped creature.
+Magebane Armor	3	family:equip({2})	Equip {2}

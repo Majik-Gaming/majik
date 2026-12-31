@@ -58,6 +58,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public Task CaughtInTheBrightsReadsItsVehicleAttack() =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
+            Partition + ";When a Vehicle you control attacks^ exile enchanted creature."));
+
+    [Fact]
     public Task AnExploreFiringDistinguishesYourCreatureFromAnOpponents() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
             Partition + ";Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn."));
@@ -679,7 +684,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.PostCombatMain, Watch, () =>
             {
                 if (enter is null) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
-                else enter();
+                else source = enter();
             });
         else if (damageCondition == AttackedWithConditionGame.Attacked)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you,
@@ -944,14 +949,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
+                var enchant = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText);
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
                         or AttachedDamageEventGame.Enchanted or AttachedDamageEventGame.AnOpponent
                     || at.Variant == Variant.Copy && !words.EntersItself
-                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
+                    && enchant is "creature" or "artifact or creature")
                     game.Place(at.You, "Grizzly Bears");
                 if (at.Variant == Variant.Copy && !words.EntersItself
-                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "artifact")
+                    && enchant == "artifact")
                     game.Place(at.You, "Prophetic Prism");
                 if (!IsDeparture(lines[i].Reading))
                 {
@@ -978,9 +984,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     }
                     else
                     {
+                        var triggerSource = words.EntersItself ? null
+                            : enchant == "creature an opponent controls" ? TriggeredLineProofTests.Entry(game, at, card)
+                            : at.Put(card);
                         await TriggeredLineGames.Play(game, at.You, at.Foe, words,
-                            words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
-                            words.EntersItself ? null : at.Put(card));
+                            words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null, triggerSource);
                         if (at.Variant == Variant.Plain && words is { Returns: true, Subject: "land you control",
                             Trigger: "At the beginning of your end step" })
                             await EndStepWithoutALand(card);

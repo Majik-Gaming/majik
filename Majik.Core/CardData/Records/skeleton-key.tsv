@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skeleton Key	hash	be015944caee183d	
+Skeleton Key	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Skeleton Key	1	family:static-bonus(equipped skulk)	Equipped creature has skulk.
+Skeleton Key	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ you may draw a card. If you do^ discard a card.)	Whenever equipped creature deals combat damage to a player, you may draw a card. If you do, discard a card.
+Skeleton Key	3	family:equip({2})	Equip {2}

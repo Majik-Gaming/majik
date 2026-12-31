@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Furrier	hash	8f62784519505275	
+Goblin Furrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Goblin Furrier	1	family:static-damage-prevention(Prevent all damage that ~ would deal to snow creatures.)	Prevent all damage that this creature would deal to snow creatures.

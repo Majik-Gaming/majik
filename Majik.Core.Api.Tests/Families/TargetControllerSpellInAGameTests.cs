@@ -298,7 +298,7 @@ public sealed class TargetControllerSpellInAGameTests
         using var game = Start();
         var stone = game.Place(game.Bob, "Mind Stone");
         var smash = await ScenarioKit.Cast(game, game.Alice, "Smash to Smithereens", "1R", stone);
-        if (prevented) game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Bob));
+        if (prevented) game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Bob));
         var damage = game.Record<DamageDealtEvent>();
         var life = (game.Alice.LifeTotal, game.Bob.LifeTotal);
         await game.ResolveAsync();

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Demonic Torment	hash	89ed10d7a0143b57	
+Demonic Torment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Demonic Torment	1	family:enchant-creature(creature)	Enchant creature
+Demonic Torment	2	family:static-combat-restriction(Enchanted creature;attack)	Enchanted creature can't attack.
+Demonic Torment	3	family:static-damage-prevention(Prevent all combat damage that would be dealt by enchanted creature.)	Prevent all combat damage that would be dealt by enchanted creature.

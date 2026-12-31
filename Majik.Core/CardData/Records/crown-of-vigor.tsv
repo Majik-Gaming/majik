@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Vigor	hash	ea46307ae46ad350	
+Crown of Vigor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Crown of Vigor	1	family:enchant-creature(creature)	Enchant creature
+Crown of Vigor	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Crown of Vigor	3	family:simple-activation(turn-change;Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +1/+1 until end of turn.)	Sacrifice this Aura: Enchanted creature and other creatures that share a creature type with it get +1/+1 until end of turn.

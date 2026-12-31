@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Fortitude", "name": "Fortitude",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+          "count": 1, "noun": "a Forest"
+        }],
+        "effect": {"$type": "Regenerate", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

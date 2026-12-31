@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crovax, Ascendant Hero	hash	aeb7e11eb15420e3	
+Crovax, Ascendant Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Legendary Creature — Human Noble 4/4
+Crovax, Ascendant Hero	1	family:static-bonus(of other_white_creatures +1/+1)	Other white creatures get +1/+1.
+Crovax, Ascendant Hero	2	family:static-bonus(group-clause Nonwhite creatures get -1/-1.)	Nonwhite creatures get -1/-1.
+Crovax, Ascendant Hero	3	family:simple-activation(return-self;Pay 2 life: Return Crovax to its owner's hand.)	Pay 2 life: Return Crovax to its owner's hand.

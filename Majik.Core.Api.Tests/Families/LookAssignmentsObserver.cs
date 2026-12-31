@@ -126,7 +126,7 @@ internal sealed partial class LookAssignmentsObserver
         script.OtherDeclarativeChoice = request =>
         {
             if (request is { Kind: ChoiceKind.PickN, Shown: { } shown, Candidates: { } offered }
-                && shown.Any(_prefix.Contains))
+                && shown.Any(card => _prefix.Contains(card) || _many is null && _outside.Contains(card)))
                 return _many is null ? offered.TakeLast(request.Max).ToArray()
                     : offered.OfType<ICard>().Where(_kept.Contains).Take(request.Max).ToArray();
             if (_chosen && request is { Kind: ChoiceKind.Order, Candidates: { } cards }
@@ -177,13 +177,10 @@ internal sealed partial class LookAssignmentsObserver
         if (_bottom && _chosen)
         {
             Assert.Equal(_remainder.Reverse(), _you.Zones.Library.CardsView.Skip(_outside.Length));
-            if (_many is not null)
-            {
-                var order = _questions.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>()
-                    .Where(decision => decision.For == _you && decision.Context.Reason == DecisionReason.ReorderLibrary);
-                if (_remainder.Length > 1) Assert.Equal(_remainder, Assert.Single(order).Items);
-                else Assert.Empty(order);
-            }
+            var order = _questions.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>()
+                .Where(decision => decision.For == _you && decision.Context.Reason == DecisionReason.ReorderLibrary);
+            if (_remainder.Length > 1) Assert.Equal(_remainder, Assert.Single(order).Items);
+            else if (_many is not null) Assert.Empty(order);
         }
         if (_bottom && !_chosen)
         {

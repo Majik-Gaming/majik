@@ -1,0 +1,5 @@
+card	line	proved by	text
+Necromantic Thirst	hash	69ead64facb158b1	
+Necromantic Thirst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Enchantment — Aura
+Necromantic Thirst	1	family:enchant-creature(creature)	Enchant creature
+Necromantic Thirst	2	family:triggered(watched-event;Whenever enchanted creature deals combat damage to a player^ you may return target creature card from your graveyard to your hand.)	Whenever enchanted creature deals combat damage to a player, you may return target creature card from your graveyard to your hand.

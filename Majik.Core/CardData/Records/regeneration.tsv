@@ -1,0 +1,5 @@
+card	line	proved by	text
+Regeneration	hash	c627f2b9cb591d7b	
+Regeneration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Regeneration	1	family:enchant-creature(creature)	Enchant creature
+Regeneration	2	family:simple-activation(regenerate;{G}: Regenerate enchanted creature.)	{G}: Regenerate enchanted creature.

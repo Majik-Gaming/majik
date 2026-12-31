@@ -97,8 +97,9 @@ public sealed class DepartureCaseTests
     [Theory]
     [InlineData("When this Aura leaves the battlefield, create a 1/1 white Spirit creature token with flying.", true)]
     [InlineData("When another Aura leaves the battlefield, create a 1/1 white Spirit creature token with flying.", false)]
-    [InlineData("When this creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"", false)]
-    public void FixedCreatureTokenDepartureCase_CoversEveryWayTheAuraLeaves(string line, bool matches) =>
+    [InlineData("When this creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"", true)]
+    [InlineData("When another creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"", false)]
+    public void FixedCreatureTokenDepartureCase_CoversEveryWayTheAuraOrCreatureLeaves(string line, bool matches) =>
         new FixedCreatureTokenDepartureCase().Match(Face, line).Should()
             .Be(matches ? new DepartureFirings(1, 1, 1) : null);
 

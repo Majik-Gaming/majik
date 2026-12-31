@@ -1,164 +1,55 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Players;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
-using Xunit;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Unit tests for <see cref="BurrentonForgeTenderFactory"/>.
-///
-/// Covers:
-/// - Identity (Kithkin Wizard 1/1 at {W}, owner / controller wired).
-/// - NamedCardFactory dispatch.
-/// - Protection from red is attached as <see cref="ProtectionAbility"/>.
-/// - One activated ability (sac-self + prevent red).
-/// - Sacrifice cost moves Burrenton to its owner's graveyard.
-/// - Resolution registers a
-///   <see cref="PreventAllDamageFromColoredSourcesToCreatureShield"/> on
-///   the supplied <see cref="ReplacementBus"/>.
-/// - Shield prevents red-source damage to the chosen target end-to-end.
-/// - No bus + no target = clean no-op (shape test).
-/// </summary>
 [Trait("Color", "W")]
 public class BurrentonForgeTenderFactoryTests
 {
-    private readonly TestGame _game = new();
-    private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
-
     [Fact]
-    public void Burrenton_Identity()
+    public void Burrenton_HasItsPrintedCharacteristicsAndProtection()
     {
-        var c = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
+        using var game = new TestGame();
+        var card = (Creature)game.Game.CreateCard(game.Alice, "Burrenton Forge-Tender");
 
-        c.Name.Should().Be("Burrenton Forge-Tender");
-        c.ManaCost.Should().Be("{W}");
-        c.HasType(CardType.Creature).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Kithkin).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
-        c.BasePower.Should().Be(1);
-        c.BaseToughness.Should().Be(1);
-        c.Owner.Should().BeSameAs(_alice);
-        c.Controller.Should().BeSameAs(_alice);
-    }
-    [Fact]
-    public void Burrenton_HasProtectionFromRed()
-    {
-        var c = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-
-        var protection = c.Abilities.OfType<ProtectionAbility>().Single();
-        protection.Quality.Should().Be("red");
+        card.ManaCost.Should().Be("{W}");
+        card.HasSubtype(CardSubtype.Kithkin).Should().BeTrue();
+        card.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
+        card.BasePower.Should().Be(1);
+        card.BaseToughness.Should().Be(1);
+        card.Controller.Should().BeSameAs(game.Alice);
+        card.Abilities.OfType<ProtectionAbility>().Single().Quality.Should().Be("red");
     }
 
     [Fact]
-    public void Burrenton_Activate_NullTarget_NoOpResolution()
+    public async Task Burrenton_PaysFirstAndPreventsOnlyTheRedSourceChosenOnResolution()
     {
-        var bus = _game.Services.Replacements;
-        var burrenton = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-        _game.Place(_alice, burrenton);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var foe = game.Bob;
+        var card = (Creature)game.Place(you, "Burrenton Forge-Tender");
+        var named = game.Place(foe, new Creature("Named red source", "{R}", 2, 2));
+        var other = game.Place(foe, new Creature("Other red source", "{R}", 2, 2));
+        var target = game.Place(you, new Creature("Damage recipient", "{W}", 4, 4));
+        var ability = card.Abilities.OfType<IActivatedAbility>().Single();
+        game.Script(you).QueueFromPile(named);
 
-        var ability = burrenton.Abilities.OfType<BurrentonForgeTenderAbility>().Single();
-        // Don't set PreventionTarget — resolution should no-op cleanly
-        // but still record the no-target resolution payload.
-        foreach (var e in ability.Effects) e.Execute();
+        (await game.ActivateAsync(you, ability)).Should().BeTrue();
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        game.Script(you).TargetRequestsSeen.Should().BeEmpty();
+        await game.ResolveAsync();
 
-        ability.LastResolution.Should().NotBeNull();
-        ability.LastResolution!.Target.Should().BeNull();
-        ability.LastResolution.Registered.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Burrenton_Activate_RegistersShieldOnBusForTarget()
-    {
-        var bus = _game.Services.Replacements;
-        var burrenton = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-        _game.Place(_alice, burrenton);
-
-        // Target: Alice's creature we want to protect.
-        var protectee = new Creature("Mox-Tapper", "{1}{W}", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-        };
-        _game.Place(_alice, protectee);
-
-        var ability = burrenton.Abilities.OfType<BurrentonForgeTenderAbility>().Single();
-        ability.PreventionTarget = protectee;
-
-        await ability.ResolveAsync(_game.Script(_alice), _game.Context(_alice));
-
-        ability.LastResolution.Should().NotBeNull();
-        ability.LastResolution!.Target.Should().BeSameAs(protectee);
-        ability.LastResolution.Registered.Should().BeTrue();
-
-        // The shield is now live on the bus — red-source damage to the
-        // protectee is cancelled.
-        var redSrc = new Creature("Pyroclasm-stand-in", "{R}", 2, 2);
-        bus.Apply(new DamageIntent(redSrc, 3, TargetCreature: protectee))
-            .Should().BeNull("shield prevents red-source damage to protectee EOT");
-    }
-
-    [Fact]
-    public void Burrenton_SacrificeCost_SendsBurrentonToOwnerGraveyard()
-    {
-        var bus = _game.Services.Replacements;
-        var burrenton = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-        _game.Place(_alice, burrenton);
-
-        var ability = burrenton.Abilities.OfType<BurrentonForgeTenderAbility>().Single();
-        ability.SacrificeChoice.CanPay(_alice).Should().BeTrue(
-            "Burrenton is on Alice's battlefield + controlled by her");
-        ability.SacrificeChoice.Pay(_alice);
-
-        burrenton.Zone.Should().Be(ZoneType.Graveyard,
-            "Sacrifice routes Burrenton to its owner's graveyard (CR 701.16a)");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(burrenton);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(burrenton);
-    }
-
-    [Fact]
-    public void Burrenton_SacrificeCost_FailsWhenNotOnBattlefield()
-    {
-        var burrenton = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-        // Burrenton in hand — sacrifice cost cannot be paid.
-        _game.Place(_alice, burrenton, ZoneType.Hand);
-
-        var ability = burrenton.Abilities.OfType<BurrentonForgeTenderAbility>().Single();
-        ability.SacrificeChoice.CanPay(_alice).Should().BeFalse(
-            "sacrifice requires the permanent on its controller's battlefield");
-    }
-
-    [Fact]
-    public void Burrenton_DoesNotBlockNonRedDamage()
-    {
-        var bus = _game.Services.Replacements;
-        var burrenton = (Creature)_game.Game.CreateCard(_alice, "Burrenton Forge-Tender");
-        _game.Place(_alice, burrenton);
-
-        var protectee = new Creature("Mox-Tapper", "{1}{W}", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-        };
-
-        var ability = burrenton.Abilities.OfType<BurrentonForgeTenderAbility>().Single();
-        ability.PreventionTarget = protectee;
-        foreach (var e in ability.Effects) e.Execute();
-
-        // Black source: shield should NOT engage.
-        var blackSrc = new Creature("Doom-Blade-stand-in", "{1}{B}", 1, 1);
-        var passed = bus.Apply(new DamageIntent(blackSrc, 2, TargetCreature: protectee));
-        passed.Should().NotBeNull();
-        passed!.Amount.Should().Be(2,
-            "non-red source is not gated by Burrenton's prevention");
+        using var scope = game.Game.EnterScope();
+        DamageFunnel.Deal(you, 1, named).Should().Be(0);
+        DamageFunnel.Deal(target, 1, named, combat: true).Should().Be(0);
+        DamageFunnel.Deal(you, 1, other).Should().Be(1);
+        game.Services.Replacements.ExpireEndOfTurn();
+        DamageFunnel.Deal(target, 1, named).Should().Be(1);
     }
 }

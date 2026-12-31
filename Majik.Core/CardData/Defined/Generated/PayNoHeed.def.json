@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PayNoHeed", "name": "Pay No Heed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
+      "wording": {"order": "Active"}
+    }}
+  }]}
+}

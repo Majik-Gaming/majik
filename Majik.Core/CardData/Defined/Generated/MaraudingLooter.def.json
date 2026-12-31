@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MaraudingLooter", "name": "Marauding Looter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "optional": true, "word": "Raid"
+    }]
+  }]}
+}

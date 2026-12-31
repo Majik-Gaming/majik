@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShieldOfTheRealm", "name": "Shield of the Realm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "StaticDamagePreventionDef",
+        "which": {"from": {"kind": "Any"}, "to": {"kind": "Attached"}},
+        "prevent": "UpTo", "amount": 2
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

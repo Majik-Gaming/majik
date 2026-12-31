@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Thunderclap", "name": "Thunderclap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice a Mountain", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 1,
+        "filter": {"subtypes": ["Mountain"]},
+        "words": "sacrifice a Mountain"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

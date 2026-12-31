@@ -8,9 +8,14 @@ internal sealed class CreaturesAttackingYouCase : RecordCase<QuantityDef.Creatur
     protected override QuantityDef.CreaturesAttackingYou Make() => new();
 }
 
-internal sealed class PreventCombatDamageThisTurnCase : RecordCase<EffectDef.PreventCombatDamageThisTurn>
+internal sealed class PreventAllDamageThisTurnCase : RecordCase<EffectDef.PreventAllDamageThisTurn>
 {
-    protected override EffectDef.PreventCombatDamageThisTurn Make() => new(CardSubtype.Spider);
+    protected override EffectDef.PreventAllDamageThisTurn Make() =>
+        new(new(new(DamageEndpointKind.Target, Slot: 1), DamageEndpoint.Any, DamageKind.Combat));
 
-    internal override IEnumerable<object> Different() => [new EffectDef.PreventCombatDamageThisTurn(CardSubtype.Wolf)];
+    internal override IEnumerable<object> Different() =>
+    [
+        new EffectDef.PreventAllDamageThisTurn(new(new(DamageEndpointKind.Target), DamageEndpoint.Any, DamageKind.Combat)),
+        new EffectDef.PreventAllDamageThisTurn(new(new(DamageEndpointKind.Target, Slot: 1), DamageEndpoint.Any)),
+    ];
 }

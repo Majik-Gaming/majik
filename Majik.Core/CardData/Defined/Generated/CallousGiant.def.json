@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CallousGiant", "name": "Callous Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {"from": {"kind": "Any"}, "to": {"kind": "Self"}},
+      "maximumDamage": 3
+    }]
+  }]}
+}

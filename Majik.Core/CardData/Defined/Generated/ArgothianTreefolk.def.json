@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ArgothianTreefolk", "name": "Argothian Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+      "to": {"kind": "Self"}
+    }}]
+  }]}
+}

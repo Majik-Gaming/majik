@@ -319,6 +319,7 @@ public sealed class CardBuildContextGuardTests
     {
         if (card is not Enchantment { IsAura: true }) return;
         var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears");
         // CR 303.4f-g. With no legal host the Aura would stay in its previous zone.
         if (AuraEnchant.Clause(Repo.GetByName(card.Name)?.OracleText) == "tapped creature")
             creature.Tap();

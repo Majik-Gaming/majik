@@ -42,7 +42,8 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
         {
             var changed = Assert.Single(counters, before => Count(before.Key) != before.Value);
             Assert.Same(you, changed.Key.Controller);
-            Assert.Equal(changed.Value + firings, Count(changed.Key));
+            var count = words.StartsWith("put two ", StringComparison.Ordinal) ? 2 : 1;
+            Assert.Equal(changed.Value + count * firings * TokenAndCounterMultiplier(you), Count(changed.Key));
         };
     }
 

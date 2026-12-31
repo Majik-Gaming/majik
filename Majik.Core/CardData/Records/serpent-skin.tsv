@@ -1,0 +1,7 @@
+card	line	proved by	text
+Serpent Skin	hash	2ebeb00ff5d5be63	
+Serpent Skin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Serpent Skin	1	family:flash(this)	Flash
+Serpent Skin	2	family:enchant-creature(creature)	Enchant creature
+Serpent Skin	3	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Serpent Skin	4	family:simple-activation(regenerate;{G}: Regenerate enchanted creature.)	{G}: Regenerate enchanted creature.

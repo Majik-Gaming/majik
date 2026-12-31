@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Betrayal", "name": "Betrayal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "CreatureAnOpponentControls"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "attached": "enchanted creature"
+        },
+        "effect": {"$type": "Draw", "count": 1, "namesYou": true}
+      }
+    ]
+  }]}
+}

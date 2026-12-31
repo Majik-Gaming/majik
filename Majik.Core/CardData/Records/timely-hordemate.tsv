@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timely Hordemate	hash	938fcb4d7dd9477e	
+Timely Hordemate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior 3/2
+Timely Hordemate	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ return target creature card with mana value 2 or less from your graveyard to the battlefield.)	Raid — When this creature enters, if you attacked this turn, return target creature card with mana value 2 or less from your graveyard to the battlefield.

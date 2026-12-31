@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keen Sense	hash	6c3aa7d6fced511e	
+Keen Sense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Keen Sense	1	family:enchant-creature(creature)	Enchant creature
+Keen Sense	2	family:triggered(watched-event;Whenever enchanted creature deals damage to an opponent^ you may draw a card.)	Whenever enchanted creature deals damage to an opponent, you may draw a card.

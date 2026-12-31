@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thirsting Roots	hash	93bdf696c19dd610	
+Thirsting Roots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Thirsting Roots	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;land-search-spell~Search your library for a basic land card%2C reveal it%2C put it into your hand%2C then shuffle|proliferate~Proliferate)	Choose one — • Search your library for a basic land card, reveal it, put it into your hand, then shuffle. • Proliferate.

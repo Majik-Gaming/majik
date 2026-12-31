@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	untap-host	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	untap-host	ControlChange	passed	SimpleActivationProofTests.AttachedHostUnderAnotherController	-
+simple-activation	untap-host	LastKnownInformation	passed	SimpleActivationProofTests.AttachedHostAfterItsSourceLeaves	-
+simple-activation	untap-host	ThreeSeats	passed	SimpleActivationProofTests.AttachedHostAtThreeSeats	-
+simple-activation	untap-host	Replacement	passed	AttachedHostActivationInAGameTests.SecondWindCanTapImmediatelyAndAnUntapConsumesStun	-
+simple-activation	untap-host	Copy	passed	SimpleActivationProofTests.AttachedHostAsATokenCopy	-

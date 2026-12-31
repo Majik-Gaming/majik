@@ -67,6 +67,9 @@ public class Stack
 
     internal ISpell? FinishingSpell { get; set; }
 
+    /// <summary>CR 707.12. The copy made in exile by the resolving effect, for the duration of its cast offer.</summary>
+    internal ObjectRef? CardCopyOfferedFromExile { get; set; }
+
     internal void EndCast(ICard card) => _beingCast.RemoveAll(c => ReferenceEquals(c.Card, card));
     private readonly IEventBus? _eventBus;
 

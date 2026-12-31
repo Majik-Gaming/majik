@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fog Bank	hash	53f3920bda11994b	
+Fog Bank	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Wall 0/2
+Fog Bank	1	family:combat-keyword(defender)	Defender
+Fog Bank	2	family:combat-keyword(flying)	Flying
+Fog Bank	3	family:static-damage-prevention(Prevent all combat damage that would be dealt to and dealt by ~.)	Prevent all combat damage that would be dealt to and dealt by this creature.

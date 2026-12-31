@@ -30,6 +30,7 @@ public static class TargetedDamageActivationPolicy
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
         if (judged.Frame.Effect.CountedDamage() is not null
+            || StandingDamageForecast.Active(game.Self)
             || judged.Frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness })
             return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
         var aimed = judged.Frame.Targets[0];
@@ -79,7 +80,11 @@ public static class TargetedDamageActivationPolicy
         var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
         var candidates = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source));
-        var theirs = candidates
+        var bus = game.Self.Replacements;
+        var forecast = amount is { } assigned && bus?.Has<Effects.DamageIntent>() == true
+            ? candidates.ToDictionary(target => target, target => StandingDamageForecast.Arriving(bus, target, assigned, source))
+            : null;
+        var theirs = candidates.Where(target => forecast is null || forecast[target] > 0)
             .Where(o => o switch
             {
                 Player p => !ReferenceEquals(p, game.Self) && !p.HasLost,
@@ -93,13 +98,17 @@ public static class TargetedDamageActivationPolicy
 
         if (amount is { } n)
         {
-            if (opponents.Where(r => r.Opponent.LifeTotal <= n).ToList() is [var out_, ..]) return out_.Opponent;
-            var felled = theirs.OfType<Permanent>().Where(p => Fells(p, n, lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
+            var lethal = opponents.FindIndex(r => r.Opponent.LifeTotal <= Arrives(r.Opponent));
+            if (lethal >= 0) return opponents[lethal].Opponent;
+            var felled = theirs.OfType<Permanent>().Where(p => Fells(p, Arrives(p), lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
             if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
-            if (givenUp is null && SpeedChoices.CanAdvance(game.Self)
-                && opponents.Where(r => SpeedChoices.CanAdvanceWithDamage(game.Self, source, r.Opponent, n)).ToList()
-                    is [var advances, ..])
-                return advances.Opponent;
+            if (givenUp is null && SpeedChoices.CanAdvance(game.Self))
+                foreach (var threat in opponents)
+                    if (forecast is null
+                        ? SpeedChoices.CanAdvanceWithDamage(game.Self, source, threat.Opponent, n)
+                        : SpeedChoices.CanAdvanceAfterDamage(threat.Opponent, Arrives(threat.Opponent))) return threat.Opponent;
+
+            int Arrives(object candidate) => forecast?.GetValueOrDefault(candidate) ?? n;
         }
 
         // The source, or the card, is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a

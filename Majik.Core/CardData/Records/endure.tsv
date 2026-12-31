@@ -1,0 +1,4 @@
+card	line	proved by	text
+Endure	hash	1a49f7ac43bb9ff3	
+Endure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Endure	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt to you and permanents you control this turn)	Prevent all damage that would be dealt to you and permanents you control this turn.

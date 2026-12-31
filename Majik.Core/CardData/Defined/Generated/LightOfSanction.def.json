@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LightOfSanction", "name": "Light of Sanction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Filtered", "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou"]}},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      }
+    }}]
+  }]}
+}

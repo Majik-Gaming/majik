@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armored Guardian	hash	8b479b79e92095aa	
+Armored Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Creature — Cat Soldier 2/5
+Armored Guardian	1	family:simple-activation(chosen-protection;{1}{W}{W}: Target creature you control gains protection from the color of your choice until end of turn.)	{1}{W}{W}: Target creature you control gains protection from the color of your choice until end of turn.
+Armored Guardian	2	family:self-keyword-grant({1}{U}{U};Shroud)	{1}{U}{U}: This creature gains shroud until end of turn.

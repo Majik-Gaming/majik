@@ -201,6 +201,7 @@ internal sealed partial record PrintedActivation(
     internal CopyWords? Copies { get; init; }
 
     internal InstructionGame? SharedInstruction { get; init; }
+    internal (AttachedHostObservation Action, bool Equipment)? AttachedOperation { get; init; }
     internal InteractionInstructionGame? Interaction { get; init; }
 
     internal ExileGraveyardActivation? Exiling { get; init; }
@@ -228,19 +229,20 @@ internal sealed partial record PrintedActivation(
         var milling = Milling().Match(instruction);
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
         var graveyard = FromGraveyard().Match(instruction);
-        var returning = Returning().Match(instruction);
+        var attached = AttachedHostObservations.Read(instruction);
+        var returning = Returning().Match(attached is null ? instruction : "");
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var exiling = ExileGraveyardActivation.Of(effect);
         var removal = exiling is null && removing.Success
             ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = exiling is not null ? null : InstructionGame.ReadActivation(instruction)
+        var shared = exiling is not null || attached is not null ? null : InstructionGame.ReadActivation(instruction)
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
         var detains = instruction == "Detain target nonland permanent an opponent controls";
-        var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
-            || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
+        var taps = attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
+            || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true)
             ? TapWordsRead.Of(instruction) : null;
         var phaseOut = instruction.EndsWith(" phases out", StringComparison.Ordinal)
             || instruction.EndsWith(" phase out", StringComparison.Ordinal);
@@ -268,7 +270,8 @@ internal sealed partial record PrintedActivation(
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && interaction is null && !detains && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
+            && attached is null && interaction is null && !detains
+            && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -333,6 +336,7 @@ internal sealed partial record PrintedActivation(
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             TimedTopPlay = SimpleActivationGame.ReadsTopExileChoice(effect),
             SharedInstruction = shared,
+            AttachedOperation = attached,
             Interaction = interaction,
             Exiling = exiling,
             Detains = detains,
@@ -391,6 +395,7 @@ internal sealed partial class SimpleActivationGame
     private Permanent? _decoy;
     private Permanent[] _taps = [];
     private Permanent? _phasingHost;
+    private Permanent? _activationHost;
     private ZoneType? _sourceZone;
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
@@ -412,6 +417,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
     private Player? _instructionPlayer;
@@ -439,7 +445,7 @@ internal sealed partial class SimpleActivationGame
     private TopOrderObserver? _topOrder;
     private LookAssignmentsObserver? _assignments;
 
-    internal void Arrange(bool withMana = true)
+    internal void Arrange(bool withMana = true, bool opposingHost = false)
     {
         if (_printed.Blight > 0)
             _blighted = _game.Place(_you, (Permanent)DefinitionBuild.Build(
@@ -481,7 +487,18 @@ internal sealed partial class SimpleActivationGame
         if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
-            _source.AttachTo((Permanent)_game.Place(_you, "Hill Giant"));
+        {
+            var hostController = _printed.AttachedOperation is not null && (opposingHost || _game.Players.Count >= 4)
+                ? InstructionGame.Opponent(_game, _you) : _you;
+            _source.AttachTo((Permanent)_game.Place(hostController, "Hill Giant"));
+        }
+        if (_printed.AttachedOperation is { } attached)
+        {
+            _activationHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Hill Giant");
+            if (_source.AttachedTo is null) _source.AttachTo(_activationHost);
+            if (attached.Action == AttachedHostObservation.Untap) _activationHost.Tap();
+            if (attached.Action == AttachedHostObservation.Tap && _activationHost.IsTapped) _activationHost.Untap();
+        }
         if (_printed.PhasesAttachment)
         {
             _phasingHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Grizzly Bears");
@@ -696,10 +713,10 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Detains)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
                 { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } });
-        if (_printed.SharedInstruction is { AddsABlock: false })
+        if (_printed.SharedInstruction is { AddsABlock: false } || _printed.AttachedOperation is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
-                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is not null
+                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host) is not null
                 && Render(frame) == _line);
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
@@ -872,8 +889,11 @@ internal sealed partial class SimpleActivationGame
             condition.Holds(_source, _you).Should().BeTrue(_line);
             if (checkOffer) IsOffered().Should().BeTrue(_line);
         }
-        var counter = _printed.Interaction?.Arrange(_game, _you);
-        if (counter is not null) _instructionTarget = counter.Chosen.Single();
+        var resolved = false;
+        var interaction = _printed.Interaction;
+        var interactionBoard = interaction?.Arrange(_game, _you, _source, () => resolved);
+        if (interactionBoard is not null && interaction is { IsShield: false })
+            _instructionTarget = interactionBoard.Chosen.Single();
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);
@@ -881,6 +901,7 @@ internal sealed partial class SimpleActivationGame
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         queueTargets?.Invoke();
+        if (interaction is { IsShield: true }) interactionBoard?.QueueTargets(_game.Script(_you));
         if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
@@ -895,11 +916,16 @@ internal sealed partial class SimpleActivationGame
                 detained.Abilities.OfType<IManaAbility>().Should().NotBeEmpty()
                     .And.OnlyContain(mana => ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana));
             };
-        if (_printed.Interaction is not null)
+        if (interaction is not null)
             _observeInstruction = times =>
             {
-                if (counter is null) InteractionInstructionGame.Prevented(_game, _you, times);
-                else counter.Observe().Should().Be(counter.Expected, _line);
+                if (interactionBoard is null) InteractionInstructionGame.Prevented(_game, _you, times);
+                else
+                {
+                    resolved = times > 0;
+                    interactionBoard.Then().GetAwaiter().GetResult();
+                    interactionBoard.Observe().Should().Be(interactionBoard.ExpectedResult(), _line);
+                }
             };
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
@@ -914,10 +940,12 @@ internal sealed partial class SimpleActivationGame
             if (_printed.Chosen?.Kind == "tap") CheckChosen();
             ObserveGroupDamageNow();
         }
-        if (_activated && counter?.Named is { } legal)
+        if (_activated && interactionBoard?.Named is { } legal)
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
+        if (_activated && _printed.AttachedOperation is { } attached && _activationHost is { } host)
+            _observeAttachedHost = AttachedHostObservations.Watch(attached.Action, _game, _source, host);
         if (_activated && _instructionTarget is ActivationTurnChangeBoard turnChange)
         {
             if (turnChange.HasTargets)
@@ -1049,7 +1077,7 @@ internal sealed partial class SimpleActivationGame
             var yours = ReferenceEquals(seat, _you);
             var action = _printed.SharedInstruction?.Keyword;
             var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
-            if (_observeInstruction is null)
+            if (_observeInstruction is null || _printed.AttachedOperation is not null)
                 after.Life.Should().Be(before.Life + (yours ? (life ?? LifeGained) - _printed.LifePaid : 0),
                     $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -1067,6 +1095,7 @@ internal sealed partial class SimpleActivationGame
         _topTake?.Check();
         _assignments?.Check();
         _observeInstruction?.Invoke(1);
+        _observeAttachedHost?.Invoke(1, false);
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
@@ -1127,7 +1156,9 @@ internal sealed partial class SimpleActivationGame
     // to exist (CR 111.7, 704.5d).
     private int Returned(Player seat) =>
         (_printed.Returns is not null && _chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
-        + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0);
+        + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0)
+        + (_activationHost is { } host && _printed.AttachedOperation is { } attached
+            ? AttachedHostObservations.AddsToHand(attached.Action, seat, host, _source) : 0);
 
     private void CheckReturned(ZoneType to, bool sourceLeft)
     {
@@ -1145,7 +1176,10 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
-        if (_topTake is not null || _topOrder is not null || _assignments is not null || _observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
+        if (_topTake is not null || _topOrder is not null || _assignments is not null) return;
+        if ((_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null)
+            || (_observeAttachedHost is not null && _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third))
+            return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch
@@ -1227,17 +1261,18 @@ internal sealed partial class SimpleActivationGame
         CheckTaps(sourceLeft);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
-        if (_observeInstruction is null)
+        if (_observeInstruction is null || _printed.AttachedOperation is not null)
             foreach (var seat in _game.Players)
                 seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained - _printed.LifePaid : 0),
                     $"the life of {seat.Name}");
-        else
+        if (_observeInstruction is not null)
         {
             // CR 400.7: an instruction about the source finds nothing once the source has left.
             var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }
                 || _printed.SharedInstruction is { AddsABlock: true } or { AttachmentTarget: not null });
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
         }
+        _observeAttachedHost?.Invoke(1, sourceLeft);
         if (_checkSearchOrPlay is { } check)
         {
             check();

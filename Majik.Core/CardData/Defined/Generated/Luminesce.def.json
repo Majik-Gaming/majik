@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Luminesce", "name": "Luminesce",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "Black"},
+            {"$type": "HasColor", "color": "Red"}
+          ]}
+        },
+        "to": {"kind": "Any"}
+      },
+      "wording": {"order": "ActiveThat", "from": "SourceAnd"}
+    }}
+  }]}
+}

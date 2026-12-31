@@ -40,7 +40,9 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         var game = scene.Game;
         var you = scene.You;
         game.SetTurn(you);
-        await TargetedRemovalSpellGame.Board(game, you, combat: true);
+        var (_, originalWords, _) = TargetedRemovalSpellGame.Parts((LineReading)scene.Facts[Original]!);
+        // CR 509.1h: the caster can target their own blocked attacker when the words do not restrict control.
+        await TargetedRemovalSpellGame.Board(game, you, combat: true, casterAttacks: originalWords == "target blocked creature");
         var mana = Mana(node);
         var definition = CardDefinition.Instant(Fixture, mana);
         if (mana == "{X}")

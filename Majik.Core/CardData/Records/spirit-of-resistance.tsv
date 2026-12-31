@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spirit of Resistance	hash	613f962b199c0d16	
+Spirit of Resistance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Spirit of Resistance	1	family:static-damage-prevention(As long as you control a permanent of each color%2C prevent all damage that would be dealt to you.)	As long as you control a permanent of each color, prevent all damage that would be dealt to you.

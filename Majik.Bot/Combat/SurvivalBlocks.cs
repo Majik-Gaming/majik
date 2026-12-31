@@ -48,9 +48,10 @@ internal static class SurvivalBlocks
     /// <summary>The combat damage <paramref name="attacker"/> gets through its
     /// blockers: all of it unblocked, or with fewer blockers than may block it
     /// (menace, CR 702.111b); the excess over their toughness with trample
-    /// (CR 702.19b), once flanking and rampage have resolved (CR 702.23b, 702.25a); otherwise none (CR 509.1h).</summary>
+    /// (CR 702.19b), once flanking and rampage have resolved (CR 702.23b, 702.25a); otherwise none (CR 509.1h).
+    /// With a <paramref name="defender"/>, what a standing shield lets reach that player (CR 615.1).</summary>
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
         var blockers = 0;
         var soaked = 0;
@@ -62,20 +63,29 @@ internal static class SurvivalBlocks
         }
 
         var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);
-        if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return damage;
+        if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return Reaches(damage);
         if (!CombatAbilities.HasTrample(attacker)) return 0;
         var rampage = (long)BlockKeywordForecast.RampageBonus(attacker, blockers) * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
-        return (int)Math.Clamp(damage + rampage - soaked, 0, int.MaxValue);
+        return Reaches((int)Math.Clamp(damage + rampage - soaked, 0, int.MaxValue));
+
+        // A shield reads each hit of double strike by itself (CR 510.4).
+        int Reaches(int dealt)
+        {
+            if (defender is null || !StandingDamageForecast.Active(defender)) return dealt;
+            var last = CombatAbilities.HasDoubleStrike(attacker) ? Math.Min(dealt, damage - damage / 2) : dealt;
+            return StandingDamageForecast.Combat(attacker, null, defender, last)
+                + StandingDamageForecast.Combat(attacker, null, defender, dealt - last);
+        }
     }
 
     /// <summary>The life and poison counters <paramref name="attackers"/>
     /// cost the player they get through <paramref name="blocks"/> to.</summary>
     public static OpponentThreat.Harm Taken(
         IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
         var total = new OpponentThreat.Harm();
-        foreach (var attacker in attackers) total += OpponentThreat.HarmOf(attacker, Through(attacker, blocks, boosted));
+        foreach (var attacker in attackers) total += OpponentThreat.HarmOf(attacker, Through(attacker, blocks, boosted, defender));
         return total;
     }
 
@@ -86,8 +96,8 @@ internal static class SurvivalBlocks
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         OpponentThreat.Harm alreadyTaken = default,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null) =>
-        (alreadyTaken + Taken(attackers, blocks, boosted)).Kills(player)
-        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted)));
+        (alreadyTaken + Taken(attackers, blocks, boosted, player)).Kills(player)
+        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted, player)));
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, StaticCombatPolicy.Projection? combat = null)
@@ -147,14 +157,14 @@ internal static class SurvivalBlocks
         {
             // The attacker to stop first: a lethal commander, then, while the
             // poison coming is lethal, the most counters, then the most damage.
-            var poisoned = (alreadyTaken + Taken(attackers, completed, boosted)).PoisonsOut(player);
+            var poisoned = (alreadyTaken + Taken(attackers, completed, boosted, player)).PoisonsOut(player);
             var attacker = open
-                .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed, boosted)))
-                .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed, boosted)).Poison : 0)
-                .ThenByDescending(a => Through(a, completed, boosted))
+                .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed, boosted, player)))
+                .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed, boosted, player)).Poison : 0)
+                .ThenByDescending(a => Through(a, completed, boosted, player))
                 .First();
             open.Remove(attacker);
-            if (Through(attacker, completed, boosted) == 0) continue;
+            if (Through(attacker, completed, boosted, player) == 0) continue;
             if (!TryBlock(attacker, completed, left, memo, remaining)) continue;
             if (!Kills(player, attackers, completed, alreadyTaken, boosted)) return completed;
         }

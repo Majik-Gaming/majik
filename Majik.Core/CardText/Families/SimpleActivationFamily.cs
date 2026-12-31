@@ -26,7 +26,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
         "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 502.3", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1",
-        "CR 701.14", "CR 707.2", "CR 707.4", "CR 707.9", "CR 603.7", "CR 707.10c", "CR 514.2", "CR 613.2a", "CR 118.7a", "CR 601.2f", "CR 702.26") => Info = Info with
+        "CR 701.14", "CR 707.2", "CR 707.4", "CR 707.9", "CR 603.7", "CR 707.10c", "CR 514.2", "CR 613.2a", "CR 118.7a", "CR 601.2f", "CR 702.26",
+        "CR 301.5f", "CR 303.4m", "CR 608.2h", "CR 115.10a") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
@@ -34,6 +35,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             .Union(InstructionRows.Partitions(InstructionHost.Activation))],
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
         Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
+            new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", TapHostRow.Partition),
             new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),
             new(Scenario.Replacement, "CR 614.1, 701.3: no replacement effect replaces attaching.", AttachSourceRow.Partition),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming a copy", SimpleInstructionRows.BecomeCopy),
@@ -89,7 +91,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
         // The costs are not in the phrase: the finished frame says whether they make "it" the source (Exposed).
         if (InstructionRows.Read(phrase with { Referent = Referent.Source }, grammar, InstructionHost.Activation,
-                TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is { } exposed) return exposed;
+                TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host) is { } exposed) return exposed;
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
@@ -108,7 +110,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             if (frame.Costs is [CostDef.TapSelf, CostDef.Life]) return partition == SimpleInstructionRows.Draw;
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
                 && (partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
-                    || Exposed(frame) is UntapSourceRow or PreventDamageRow or AttachSourceRow);
+                    || Exposed(frame) is UntapSourceRow or PreventDamageRow or AttachSourceRow
+                    || frame.Effect is EffectDef.Regenerate { Who: Affected.AttachedHost });
         }
 
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
@@ -147,7 +150,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
-        var offers = TriggerOffer.Source;
+        // An attachment's last-known host can survive the cost that removed the source (CR 608.2h).
+        var offers = TriggerOffer.Source | TriggerOffer.Host;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);

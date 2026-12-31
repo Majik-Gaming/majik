@@ -118,7 +118,7 @@ public sealed partial class CombatDamageDrawInAGameTests
         {
             object target = game.Bob;
             if (miss == "fully prevented")
-                game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+                game.Services.Replacements.Register(new TurnDamageShield());
             else if (miss == "planeswalker")
                 target = game.Place(game.Bob, "Jace Beleren");
             else

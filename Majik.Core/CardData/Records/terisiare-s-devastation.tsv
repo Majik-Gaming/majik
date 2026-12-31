@@ -1,0 +1,4 @@
+card	line	proved by	text
+Terisiare's Devastation	hash	2acda70da2918de0	
+Terisiare's Devastation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{2}{B}{B} Sorcery
+Terisiare's Devastation	1	family:ordered-steps-spell(you lose X life and create X tapped Powerstone tokens. Then all creatures get -1/-1 until end of turn for each artifact you control)	You lose X life and create X tapped Powerstone tokens. Then all creatures get -1/-1 until end of turn for each artifact you control.

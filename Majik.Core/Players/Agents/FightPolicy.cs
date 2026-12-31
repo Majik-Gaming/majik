@@ -52,10 +52,14 @@ public static class FightPolicy
         ? Math.Max(0, creature.GetEffectivePower()) + Math.Max(0, creature.GetEffectiveToughness())
         : SacrificeTradePolicy.Value(creature);
 
-    internal static bool TakesLethalDamage(Permanent creature, Permanent dealer) =>
-        dealer.GetEffectivePower() > 0 && !CombatAbilities.HasIndestructible(creature)
-        && (CombatAbilities.HasDeathtouch(dealer)
-            || dealer.GetEffectivePower() >= creature.GetEffectiveToughness() - creature.MarkedDamage);
+    internal static bool TakesLethalDamage(Permanent creature, Permanent dealer)
+    {
+        var damage = dealer.GetEffectivePower();
+        if (damage > 0 && StandingDamageForecast.Active(dealer.Controller))
+            damage = StandingDamageForecast.Arriving(dealer.Controller!.Replacements, creature, damage, dealer);
+        return damage > 0 && !CombatAbilities.HasIndestructible(creature)
+            && (CombatAbilities.HasDeathtouch(dealer) || damage >= creature.GetEffectiveToughness() - creature.MarkedDamage);
+    }
 
     private static bool Dies(Permanent creature, Permanent dealer) =>
         TakesLethalDamage(creature, dealer) && !Protection.IsProtectedFrom(creature, dealer);

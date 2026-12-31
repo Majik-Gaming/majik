@@ -163,7 +163,7 @@ public sealed partial class EventAmountTokensInAGameTests
         using var game = NewGame(seats);
         var elsha = (Permanent)game.Place(game.Alice, Elsha);
         MakeThreePower(game, elsha);
-        game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+        game.Services.Replacements.Register(new TurnDamageShield());
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
         var triggers = game.Record<TriggeredAbilityTriggeredEvent>();
 

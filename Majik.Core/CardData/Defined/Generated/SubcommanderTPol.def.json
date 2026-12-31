@@ -1,0 +1,49 @@
+{
+  "version": 1, "classKey": "SubcommanderTPol", "name": "Subcommander T'Pol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Subcommander T'Pol"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Counter target activated or triggered ability.",
+              "targets": [{
+                "description": "target activated or triggered ability",
+                "filter": {"$type": "StackObjectSelector", "kinds": "Ability"}
+              }],
+              "effect": {"$type": "CounterSpell", "slot": 0}
+            },
+            {
+              "text": "Tap up to one target artifact or creature. Put a stun counter on it.",
+              "targets": [{
+                "description": "up to one target artifact or creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Creature"}
+                ]}},
+                "min": 0
+              }],
+              "effect": {"$type": "Instructions", "steps": [
+                {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+                {
+                  "effect": {"$type": "PutCounters",
+                    "who": {"$type": "Target", "slot": 0},
+                    "counter": {"name": "Stun"},
+                    "count": 1
+                  },
+                  "join": "Sentence", "subject": "It"
+                }
+              ]}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

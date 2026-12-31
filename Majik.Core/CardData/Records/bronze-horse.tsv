@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bronze Horse	hash	a0fd0fddd6cc1cc4	
+Bronze Horse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Horse 4/4
+Bronze Horse	1	family:combat-keyword(trample)	Trample
+Bronze Horse	2	family:static-damage-prevention(As long as you control another creature%2C prevent all damage that would be dealt to ~ by spells that target it.)	As long as you control another creature, prevent all damage that would be dealt to this creature by spells that target it.

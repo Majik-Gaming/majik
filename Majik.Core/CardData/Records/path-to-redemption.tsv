@@ -1,0 +1,6 @@
+card	line	proved by	text
+Path to Redemption	hash	e2bad9136634a09d	
+Path to Redemption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Path to Redemption	1	family:enchant-creature(creature)	Enchant creature
+Path to Redemption	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Path to Redemption	3	family:joined-activation(;{5}%2C Sacrifice this Aura: Exile enchanted creature. Create a 1/1 white Ally creature token. Activate only during your turn.)	{5}, Sacrifice this Aura: Exile enchanted creature. Create a 1/1 white Ally creature token. Activate only during your turn.
