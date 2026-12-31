@@ -8,6 +8,7 @@ Alabaster Host Intercessor	duration
 Aligned Hedron Network	duration
 Ampryn Tactician	no-effect
 Ancestor's Chosen	differs
+Ancestral Blade	source-attachment
 Angel of Renewal	differs
 Angel of Sanctions	duration
 Angelheart Protector	no-effect
@@ -21,9 +22,11 @@ Archway Angel	no-effect
 Asmoranomardicadaistinaculdacar	unmeasured
 Aspect of Manticore	no-effect
 Atraxi Warden	no-effect
+Auxiliary Boosters	source-attachment
 Bala Ged Scorpion	unmeasured
 Banisher Priest	duration
 Banishing Light	duration
+Barbed Spike	source-attachment
 Baseball Bat	source-attachment
 Battleflight Eagle	no-effect
 Baxter, Fly in the Ointment	no-effect
@@ -85,17 +88,21 @@ Dinotomaton	no-effect
 Dire Fleet Poisoner	unmeasured
 Dominator Drone	unmeasured
 Dragonhawk, Fate's Tempest	lost
+Draugr's Helm	source-attachment
 Drogskol Shieldmate	no-effect
 Dueling Rapier	source-attachment
 Dusk Rose Reliquary	duration
+Dwarven Hammer	source-attachment
 Dwarven Mattock	source-attachment
 Dwarven Priest	differs
+Dwarven Shortsword	source-attachment
 Dwynen's Elite	no-effect
 Earth King's Lieutenant	no-effect
 Earth Kingdom Jailer	duration
 Earth-Origin Yak	no-effect
 Earthshaker Dreadmaw	no-effect
 Earthshaker Khenra	no-effect
+Elven Bow	source-attachment
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
 Fae Flight	no-effect
@@ -141,10 +148,12 @@ Great Whale	no-effect
 Gruesome Scourger	differs
 Guac & Marshmallow Pizza	no-effect
 Guardian of Pilgrims	no-effect
+HYDRA Disintegrator	source-attachment
 Haazda Officer	no-effect
 Halo Hunter	unmeasured
 Hammerhand	no-effect
 Harrier Strix	no-effect
+Headsplitter	source-attachment
 Heavy Infantry	no-effect
 Heliod's Pilgrim	no-effect
 Hellkite Courser	no-effect
@@ -153,6 +162,7 @@ Herald of the Fair	no-effect
 Heron's Grace Champion	no-effect
 Hieromancer's Cage	duration
 High-Speed Hoverbike	no-effect
+Hook Swords	source-attachment
 Hyrax Tower Scout	no-effect
 Imperial Aerosaur	no-effect
 Infinity Formula	source-attachment
@@ -183,6 +193,7 @@ Krang, Master Mind	unmeasured
 Kraul Whipcracker	unmeasured
 Kutzil's Flanker	no-effect
 Kyodai, Soul of Kamigawa	no-effect
+Kyoshi Battle Fan	source-attachment
 Lamplighter of Selhoff	unmeasured
 Lassoed by the Law	duration
 Lava Zombie	unmeasured
@@ -206,6 +217,7 @@ Mechanical Glider	source-attachment
 Meltstrider's Gear	source-attachment
 Memory Trap	duration
 Merfolk Trickster	no-effect
+Midnight Angel Armor	source-attachment
 Midvast Protector	no-effect
 Military Discipline	no-effect
 Minotaur Skullcleaver	no-effect
@@ -336,6 +348,7 @@ U.S.S. Excelsior, Cutting Edge	unmeasured
 Unassuming Sage	lost
 Unstoppable Ogre	no-effect
 Utility Knife	source-attachment
+Valkyrie's Sword	source-attachment
 Vault Guardsman	duration
 Vedalken Aethermage	unmeasured
 Vengeful Ancestor	no-effect
@@ -367,6 +380,7 @@ Wicked Wolf	lost
 Windshaper Planetar	unmeasured
 Wispweaver Angel	no-effect
 Wood Elves	no-effect
+Wooden Cane	source-attachment
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect

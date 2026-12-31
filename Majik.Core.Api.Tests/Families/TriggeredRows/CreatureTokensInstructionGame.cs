@@ -120,7 +120,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         var multiplier = TokenAndCounterMultiplier(you);
         if (words is AttachThen or AttachAnd or PaidBearer)
         {
-            var creation = words[..words.LastIndexOf(words == AttachThen ? ", then " : " and ", StringComparison.Ordinal)];
+            var creation = words[..words.LastIndexOf(words == AttachAnd ? " and " : ", then ", StringComparison.Ordinal)];
             var expectedBearer = TriggeredCreatureToken.Read(creation)!;
             var beforeTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
             return times =>

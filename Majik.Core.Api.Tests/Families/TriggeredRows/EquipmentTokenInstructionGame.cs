@@ -29,7 +29,7 @@ internal static class EquipmentTokenInstructionGame
             sourceLeaves, doubled);
     }
 
-    internal static Task PlayCard(TestGame game, Table table, string name, LineReading reading, bool accept = true) =>
+    internal static Task<bool> PlayCard(TestGame game, Table table, string name, LineReading reading, bool accept = true) =>
         Play(game, table.You, reading, () => TriggeredLineProofTests.Entry(game, table, name), accept: accept);
 
     internal static async Task<bool?> Asked(CardEntity card, string line)
@@ -41,11 +41,10 @@ internal static class EquipmentTokenInstructionGame
         if (reading is null) return null;
         using var game = Table.New(deck: ScenarioKit.Library);
         var table = Table.Of(game);
-        await PlayCard(game, table, card.Name, reading.Reading, accept: false);
-        return game.Script(table.You).PaymentsAsked.Count > 0 || game.Script(table.You).YesNoAsked.Count > 0;
+        return await PlayCard(game, table, card.Name, reading.Reading, accept: false);
     }
 
-    private static async Task Play(TestGame game, Player you, LineReading reading, Func<Permanent> enter,
+    private static async Task<bool> Play(TestGame game, Player you, LineReading reading, Func<Permanent> enter,
         bool sourceLeaves = false, bool doubled = false, bool accept = true)
     {
         var words = TriggeredLineProof.Line(reading);
@@ -59,7 +58,6 @@ internal static class EquipmentTokenInstructionGame
         {
             var split = effect.IndexOf(ifPaid, StringComparison.Ordinal);
             game.AddMana(you, effect[mayPay.Length..split]);
-            game.Script(you).QueueYesNo(accept);
             effect = effect[(split + ifPaid.Length)..];
         }
         if (optional) game.Script(you).QueueYesNo(accept);
@@ -72,8 +70,20 @@ internal static class EquipmentTokenInstructionGame
 
         var moves = game.Record<CardMovedEvent>();
         var source = enter();
+        var script = game.Script(you);
+        var otherAnswer = script.OtherDeclarativeYesNoAnswer;
+        var asked = false;
+        if (paid)
+            script.OtherDeclarativeYesNoAnswer = question =>
+            {
+                if (!question.StartsWith($"{source.Name}: pay ", StringComparison.Ordinal))
+                    return otherAnswer?.Invoke(question);
+                asked = true;
+                return accept;
+            };
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
-        await game.ResolveAsync();
+        try { await game.ResolveAsync(); }
+        finally { script.OtherDeclarativeYesNoAnswer = otherAnswer; }
 
         var entrants = moves.Where(move => move.ToZone == ZoneType.Battlefield)
             .Select(move => move.Card).OfType<Permanent>().Where(card => card.IsToken && card != source).ToArray();
@@ -85,5 +95,6 @@ internal static class EquipmentTokenInstructionGame
             Assert.Contains(source.AttachedTo, entrants);
             Assert.Contains(source, source.AttachedTo!.Attachments);
         }
+        return asked;
     }
 }

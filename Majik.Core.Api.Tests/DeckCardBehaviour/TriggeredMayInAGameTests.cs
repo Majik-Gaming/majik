@@ -48,11 +48,12 @@ public sealed class TriggeredMayInAGameTests
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(2, true)]
-    [InlineData(4, false)]
-    [InlineData(4, true)]
-    public async Task CoriSteelCutter_CreatesBothMonksAndOnlyItsOriginalObjectCanAttach(int seats, bool leaves)
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, false, true)]
+    public async Task CoriSteelCutter_CreatesBothMonksAndOnlyItsOriginalObjectCanAttach(int seats, bool leaves, bool stolen)
     {
         using var atLeast = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
@@ -66,7 +67,8 @@ public sealed class TriggeredMayInAGameTests
 
         ICard? chosen = null;
         game.Script(game.Alice).QueueYesNo(true);
-        game.Script(game.Alice).QueueFromBattlefield(options =>
+        if (stolen) cutter.ChangeController(game.Bob);
+        game.Script(stolen ? game.Bob : game.Alice).QueueFromBattlefield(options =>
         {
             Assert.Equal(2, options.Count);
             Assert.All(options, token => Assert.Equal("Monk Token", token.Name));
@@ -80,6 +82,8 @@ public sealed class TriggeredMayInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Monk Token"));
+        Assert.Equal(leaves ? 0 : 1, game.Script(game.Alice).YesNoAsked.Count);
+        Assert.Empty(game.Script(game.Bob).YesNoAsked);
         if (leaves) Assert.Null(chosen);
         else Assert.NotNull(chosen);
         Assert.Same(chosen, cutter.AttachedTo);

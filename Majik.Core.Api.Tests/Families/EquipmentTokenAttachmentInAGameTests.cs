@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -13,6 +14,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
+[OwnCardRows("Declining the token's payment offer does not proceed to mana payment or token creation (CR 118.12).")]
 public sealed class EquipmentTokenAttachmentInAGameTests
 {
     [Theory]
@@ -49,7 +51,7 @@ public sealed class EquipmentTokenAttachmentInAGameTests
         });
         Assert.NotNull(chosen);
         Assert.Same(chosen, equipment.AttachedTo);
-        Assert.Same(chosen, Assert.Single(entrants.Where(token => token.IsPresentOnBattlefield)));
+        Assert.Same(chosen, Assert.Single(entrants, token => token.IsPresentOnBattlefield));
         Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard && entrants.Contains(move.Card));
         Assert.Empty(old.Attachments);
     }
@@ -128,8 +130,7 @@ public sealed class EquipmentTokenAttachmentInAGameTests
         using var game = Table.New(atLeast: 4);
         var reading = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(name)
             .Single(line => EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(line.Reading))).Reading;
-        await EquipmentTokenInstructionGame.PlayCard(game, Table.Of(game), name, reading, accept: false);
-        Assert.Single(game.Script(game.Alice).YesNoAsked);
+        Assert.True(await EquipmentTokenInstructionGame.PlayCard(game, Table.Of(game), name, reading, accept: false));
         Assert.Empty(game.Script(game.Alice).PaymentsAsked);
     }
 }
