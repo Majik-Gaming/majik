@@ -16,12 +16,12 @@ internal abstract partial record KeywordActionKind
 internal sealed class EndureKeywordCase : KeywordActionCase<KeywordActionKind.Endure>
 {
     private const string Verb = " endures";
-    private const string AllSourceCounters = "the number of counters on this creature";
+    private const string CountedX = "X" + CountedSentence.WhereX + QuantityDef.AllSourceCounters.Words;
 
     internal override string Id => "endure";
     internal override string Suffix => Verb + " X";
     internal override string NumberedSuffix => Verb;
-    internal override string CountedSuffix => Verb + " X" + CountedSentence.WhereX + AllSourceCounters;
+    internal override string CountedSuffix => Verb + " " + CountedX;
     internal override InstructionHost Hosts => InstructionHost.Trigger | InstructionHost.Activation;
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override string JoinedPrefix => "this creature endures ";
@@ -34,7 +34,7 @@ internal sealed class EndureKeywordCase : KeywordActionCase<KeywordActionKind.En
         var words = phrase.Text.AsSpan(split + Verb.Length + 1);
         QuantityDef? amount = words.SequenceEqual("X") ? QuantityDef.AnnouncedX : CountQuantityFamily.Printing(words);
         if (words.SequenceEqual("0")) amount = QuantityDef.Of(0);
-        if (words.SequenceEqual("X" + CountedSentence.WhereX + AllSourceCounters))
+        if (words.SequenceEqual(CountedX))
             amount = new QuantityDef.AllSourceCounters();
         return amount is not null ? new(new KeywordActionKind.Endure(), subject, amount) : null;
     }
@@ -44,13 +44,13 @@ internal sealed class EndureKeywordCase : KeywordActionCase<KeywordActionKind.En
         && effect.Amount is QuantityDef.Fixed { Value: >= 0 and <= CountQuantityFamily.Largest }
             or QuantityDef.X or QuantityDef.AllSourceCounters;
 
-    internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) =>
-        SubjectWords(effect.Subject, renderer) + Verb + " " + (effect.Amount switch
-        {
-            QuantityDef.AllSourceCounters => "X" + CountedSentence.WhereX + AllSourceCounters,
-            QuantityDef.X => "X",
-            _ => DefinitionLiterals.Number(effect.Amount!.Printed!.Value),
-        });
+    internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer)
+    {
+        var amount = effect.Amount!;
+        var words = amount.Printed is { } value ? DefinitionLiterals.Number(value) : "X";
+        if (amount.SourceCountWords is { } count) words += CountedSentence.WhereX + count;
+        return SubjectWords(effect.Subject, renderer) + Verb + " " + words;
+    }
 
     internal override TriggerOffer Needs(EffectDef.KeywordAction effect) => base.Needs(effect)
         | (effect.Amount is QuantityDef.AllSourceCounters ? TriggerOffer.Source : TriggerOffer.None)
