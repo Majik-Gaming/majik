@@ -39,7 +39,8 @@ public sealed class BotEquipsOnceTests
         game.Services.EventBus.Subscribe<AbilityActivatedEvent>(e =>
         {
             if (ReferenceEquals(e.Ability.Source, equipment)
-                && e.Ability is (EquipActivatedAbility or ActivatedAbility { AttachesSourceToTarget: true }))
+                && e.Ability is ActivatedAbility onStack
+                && onStack.AsPrinted() is (EquipActivatedAbility or { AttachesSourceToTarget: true }))
                 activations++;
         });
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 6);
@@ -59,8 +60,8 @@ public sealed class BotEquipsOnceTests
 
         var activations = await AttachActivations(game, equipment);
 
-        activations.Should().Be(1);
         equipment.AttachedTo.Should().BeSameAs(bears);
+        activations.Should().Be(1);
     }
 
     /// <summary>With a second creature the bot's own target choice still names

@@ -3,11 +3,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -75,24 +73,27 @@ public sealed class CreatureAuraInteractionTests
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
+    [InlineData(2, false, false)]
+    [InlineData(4, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, true)]
+    [InlineData(4, false, true)]
     public async Task DueDiligenceRechecksItsTargetAgainstTheCurrentOrLastEnchantedCreature(
-        bool movesToTarget, bool leaves)
+        int seats, bool movesToTarget, bool leaves)
     {
-        const string name = "Due Diligence";
-        var definition = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!).Card!.Definition;
-        using var game = new TestGame(carol: new(), dave: new(),
-            definitions: new Dictionary<string, CardDefinition> { [name] = definition });
+        using var atLeast = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
         var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var target = (Permanent)game.Place(game.Alice, "Hill Giant");
-        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var aura = (Permanent)game.Place(game.Alice, "Due Diligence", ZoneType.Hand);
         game.AddMana(game.Alice, "2W");
         Assert.True(await game.CastAsync(game.Alice, aura, host));
         using (game.Game.EnterScope())
             await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
         Assert.Same(host, aura.AttachedTo);
+        Assert.Equal(4, host.GetEffectivePower());
+        Assert.Equal(4, host.GetEffectiveToughness());
+        Assert.True(host.HasEffectiveKeyword("Vigilance"));
 
         game.Script(game.Alice).OtherTargets = request =>
         {

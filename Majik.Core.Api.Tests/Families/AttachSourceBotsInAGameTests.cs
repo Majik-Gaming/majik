@@ -41,7 +41,7 @@ public sealed class AttachSourceBotsInAGameTests
         Assert.Empty(activations);
 
         game.SetTurn(game.Alice, turn: 3);
-        game.AddMana(game.Alice, "3U");
+        game.AddMana(game.Alice, "6UU");
         await game.ResolveAsync();
         Assert.Same(wurm, cell.AttachedTo);
         game.Place(game.Bob, "Runeclaw Bear");
