@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ShadowProphecy", "name": "Shadow Prophecy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAssignments",
+        "count": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "keep": 2, "remainder": "ToGraveyard", "domain": true, "upTo": true
+      }},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

@@ -5438,7 +5438,6 @@ new Player	CardData/SpellTemplates/Templates/Damage/DamageTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Damage/SelfFightTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Destroy/DestroyTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Library/LibraryTemplateTests.cs	1
-new Player	CardData/SpellTemplates/Templates/Library/LookAtTopPutKInHandTemplateTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpellTemplates/Templates/Resource/ResourceTemplateTests.cs	1
 new Player	CardData/SpellTemplates/Templates/Resource/ResourceTemplateTests.cs	2
 new Player	CardData/SpellTemplates/Templates/Search/LibraryPickAgentTests.cs	2

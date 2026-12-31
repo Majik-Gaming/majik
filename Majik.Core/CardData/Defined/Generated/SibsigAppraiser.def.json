@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SibsigAppraiser", "name": "Sibsig Appraiser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Advisor"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ToGraveyard",
+        "wording": "Other"
+      }
+    }]
+  }]}
+}

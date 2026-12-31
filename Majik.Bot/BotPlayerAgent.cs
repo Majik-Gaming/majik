@@ -436,6 +436,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync<IReadOnlyList<object>>(() =>
         {
             var candidates = req.Candidates ?? Array.Empty<object>();
+            if (TopSelection.Choose(ctx, req) is { } top) return top;
             if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return recipient;
             if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return mana;
 

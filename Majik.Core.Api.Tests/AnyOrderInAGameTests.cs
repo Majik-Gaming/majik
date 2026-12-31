@@ -118,8 +118,11 @@ public sealed class AnyOrderInAGameTests
         using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
         var script = game.Script(game.Alice);
         if (row.DeclinePick) script.QueueLibraryPick(_ => null);
-        foreach (var name in row.Pick)
-            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        if (row.Pick.Length > 1)
+            script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
+        else
+            foreach (var name in row.Pick)
+                script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var below = game.Alice.Zones.Library.CardsView.Skip(row.Ordered).ToArray();
         List<ICard>? offered = null;
         // The order is the choice whose candidates are cards, more than one; a clash asks other things.
@@ -167,8 +170,11 @@ public sealed class AnyOrderInAGameTests
         var row = Rows[card];
         using var game = Table(whole, 2);
         var script = game.Script(game.Alice);
-        foreach (var name in row.Pick)
-            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        if (row.Pick.Length > 1 && whole.Length > row.Pick.Length)
+            script.QueueChoice(found => found.OfType<ICard>().Where(card => row.Pick.Contains(card.Name)).ToArray());
+        else
+            foreach (var name in row.Pick)
+                script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var asked = false;
         script.QueueChoice(cards => { asked = true; return cards; });
 

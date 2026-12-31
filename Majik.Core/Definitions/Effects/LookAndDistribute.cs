@@ -17,14 +17,17 @@ public abstract partial record EffectDef
 
     public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile, ToGraveyard }
 
-    // A bounded prefix, one optional pick to hand, and an independent disposition for the rest.
-    // Stored effects project into this value so the persisted shape stays independent of runtime selection.
-    internal readonly record struct LibrarySelection(int Count, CostSpellFilter Kind, bool RevealPrefix, LookRemainder Rest)
+    // Stored effects project into the same selection, independently of their persisted spelling.
+    internal readonly record struct LibrarySelection(int Count, CostSpellFilter? Kind, bool RevealPrefix, LookRemainder Rest,
+        int Min = 0, int Max = 1)
     {
         internal async ValueTask<LibrarySelectionResult> Resolve(EffectContext context)
         {
             var disposition = Rest;
             var publicPrefix = RevealPrefix;
+            var kind = Kind;
+            var min = Min;
+            var max = Max;
             var player = context.Controller;
             var resolution = context.Resolution;
             var decisions = resolution.DecisionsOf(player);
@@ -37,45 +40,72 @@ public abstract partial record EffectDef
             using var showing = RevealAndChoose.ShowLibraryCards(player, prefix, reason, publicPrefix);
             var shown = prefix.Where(IsOriginal).ToArray();
             if (shown.Length == 0 || !StillPlaying()) return LibrarySelectionResult.Empty;
-            var kind = Kind;
-            var eligible = shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
-            var label = CardKindPhrase.Print(Kind);
-            var pickView = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true });
-            var picked = decisions is null ? eligible.FirstOrDefault()
-                : await decisions.Ask(Offer(shown, eligible), resolution.Ct).ConfigureAwait(false);
+            var eligible = kind is null ? shown : shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
+            var view = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true });
+            var label = kind is null ? max == 1 ? "Choose a card to put into your hand" : "Choose cards to put into your hand"
+                : publicPrefix ? $"Put {CardKindPhrase.Print(kind)} card into your hand"
+                : $"Reveal {CardKindPhrase.Print(kind)} card";
+            var decisionContext = resolution.ForObject(new DecisionContext(
+                publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt, label)
+            {
+                View = view,
+                Intent = publicPrefix ? BotIntent.None : BotIntent.Tutor,
+            });
+
+            IReadOnlyList<ICard> picked;
+            if (decisions is null && kind is not null && min == 0 && max == 1)
+                picked = eligible.Take(1).ToArray();
+            else if (eligible.Length <= min && !(kind is not null && min == 0) || max == 0 || decisions is null)
+                picked = eligible.Take(min).ToArray();
+            else if (max == 1)
+                picked = await decisions.Ask(OfferOne(shown, eligible), resolution.Ct).ConfigureAwait(false) is { } one ? [one] : [];
+            else
+                picked = await decisions.Ask(OfferSome(eligible), resolution.Ct).ConfigureAwait(false);
+
             resolution.Ct.ThrowIfCancellationRequested();
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
-            if (picked is not null && (!eligible.Contains(picked, ReferenceEqualityComparer.Instance) || !IsOriginal(picked)))
-                picked = null;
+            var chosen = new HashSet<ICard>(picked.Where(IsOriginal), ReferenceEqualityComparer.Instance);
+            foreach (var card in eligible)
+            {
+                if (chosen.Count >= min) break;
+                if (IsOriginal(card)) chosen.Add(card);
+            }
 
-            var selected = picked is null ? null : originals[picked];
-            if (picked is not null && !publicPrefix)
-                LibrarySearch.PublishRevealIfRequested(player, picked, context.SourceName);
+            var revealsChosen = kind is not null && !publicPrefix;
+            if (revealsChosen)
+                foreach (var card in chosen)
+                    LibrarySearch.PublishRevealIfRequested(player, card, context.SourceName);
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
 
-            var remainder = shown.Where(card => !ReferenceEquals(card, picked) && IsOriginal(card))
-                .Select(card => originals[card]).OfType<ObjectRef>().ToImmutableArray();
+            // The complement is fixed by the choice, even when the chosen card's move is replaced (CR 614.6).
+            var rest = shown.Where(card => !chosen.Contains(card) && IsOriginal(card)).ToArray();
+            IReadOnlyList<ICard> bottom = [];
+            if (disposition == LookRemainder.ChosenBottom && kind is null)
+                bottom = await LibraryBottom.ChooseOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
+            resolution.Ct.ThrowIfCancellationRequested();
+            if (!StillPlaying()) return LibrarySelectionResult.Empty;
+
             var moves = new List<ZoneMove>();
             foreach (var card in shown)
             {
                 if (!IsOriginal(card)) continue;
-                if (ReferenceEquals(card, picked))
+                if (chosen.Contains(card))
                     moves.Add(new ZoneMove(card, ZoneType.Hand) { ExpectedObject = originals[card] });
-                else if (disposition == LookRemainder.ToGraveyard)
-                    moves.Add(new ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = originals[card] });
+                else if (disposition is LookRemainder.ToGraveyard or LookRemainder.Exile)
+                    moves.Add(new ZoneMove(card, disposition == LookRemainder.Exile ? ZoneType.Exile : ZoneType.Graveyard)
+                        { ExpectedObject = originals[card] });
             }
 
             IReadOnlyList<CommittedZoneMove> moved = [];
-            if (moves.Count != 0)
+            if (ZoneServiceRegistry.Get(player) is { } zones)
+                moved = await zones.MoveCardsReportingAsync(moves, resolution, kind is null ? ArrangeLibrary : null).ConfigureAwait(false);
+            else
             {
-                if (ZoneServiceRegistry.Get(player) is { } zones)
-                    moved = await zones.MoveCardsReportingAsync(moves, resolution).ConfigureAwait(false);
-                else ZoneService.MoveNonbattlefieldCards(moves);
+                ArrangeLibrary();
+                ZoneService.MoveNonbattlefieldCards(moves);
             }
 
-            // The printed complement excludes the chosen object, even when its move is replaced (CR 614.6).
-            var rest = shown.Where(card => !ReferenceEquals(card, picked) && IsOriginal(card)).ToArray();
-            if (StillPlaying())
+            if (StillPlaying() && kind is not null)
             {
                 if (disposition == LookRemainder.ChosenBottom)
                     await LibraryBottom.PutInChosenOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
@@ -83,21 +113,31 @@ public abstract partial record EffectDef
                     LibraryBottom.PutInRandomOrder(player, rest, showing);
             }
 
-            return new LibrarySelectionResult(selected, picked is not null, [.. moved], remainder);
+            return new LibrarySelectionResult([.. chosen.Select(card => originals[card]).OfType<ObjectRef>()],
+                revealsChosen && chosen.Count != 0, [.. moved], [.. rest.Select(card => originals[card]).OfType<ObjectRef>()]);
 
-            // CR 104.3a, 800.4a. A surviving chooser sees the remaining original objects on retry.
-            ChooseOne<ICard> Offer(ICard[] cards, ICard[] options) =>
-                new(player, resolution.ForObject(new DecisionContext(
-                    publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt,
-                    publicPrefix ? $"Put {label} card into your hand" : $"Reveal {label} card")
-                {
-                    View = pickView,
-                    Intent = publicPrefix ? BotIntent.None : BotIntent.Tutor,
-                }), options, Optional: true)
+            void ArrangeLibrary()
+            {
+                if (!StillPlaying() || kind is not null) return;
+                if (disposition == LookRemainder.ChosenBottom)
+                    ScryAction.Arrange(player, [], bottom.Where(IsOriginal).ToArray());
+                else if (disposition == LookRemainder.RandomBottom)
+                    LibraryBottom.PutInRandomOrder(player, rest, showing);
+            }
+
+            ChooseOne<ICard> OfferOne(ICard[] cards, ICard[] options) =>
+                new(player, decisionContext, options, Optional: min == 0)
                 {
                     Shown = cards,
                     RebuildAfterDeparture = _ => StillPlaying()
-                        ? Offer(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
+                        ? OfferOne(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
+                };
+
+            // CR 609.3. The decision clamps the printed bounds to the surviving eligible objects.
+            ChooseSome<ICard> OfferSome(ICard[] options) =>
+                new(player, decisionContext, options, min, max)
+                {
+                    RebuildAfterDeparture = _ => StillPlaying() ? OfferSome(eligible.Where(IsOriginal).ToArray()) : null,
                 };
 
             bool StillPlaying() => player.IsInGame && (decisions is null || decisions.IsSeated(player));
@@ -105,10 +145,10 @@ public abstract partial record EffectDef
         }
     }
 
-    internal readonly record struct LibrarySelectionResult(ObjectRef? Chosen, bool RevealedChosen,
+    internal readonly record struct LibrarySelectionResult(ImmutableArray<ObjectRef> Chosen, bool RevealedChosen,
         ImmutableArray<CommittedZoneMove> Moves, ImmutableArray<ObjectRef> Remaining)
     {
-        internal static LibrarySelectionResult Empty => new(null, false, [], []);
+        internal static LibrarySelectionResult Empty => new([], false, [], []);
     }
 
     private static bool StillLookedAt(HiddenZoneReveals.Scope showing, ICard card, ObjectRef? original) =>
@@ -146,6 +186,14 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
+            if (!MayDecline && Remainder != LookRemainder.Stay && Destinations.Count > 0
+                && Destinations.All(destination => destination == LookDestination.Hand))
+            {
+                _ = await new LibrarySelection(Count, null, false, Remainder, Destinations.Count, Destinations.Count)
+                    .Resolve(context).ConfigureAwait(false);
+                return;
+            }
+
             var player = context.Controller;
             var resolution = context.Resolution;
             var decisions = resolution.DecisionsOf(player);

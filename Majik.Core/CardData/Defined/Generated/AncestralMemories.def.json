@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AncestralMemories", "name": "Ancestral Memories",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 7, "keep": 2, "remainder": "ToGraveyard"}}
+  }]}
+}

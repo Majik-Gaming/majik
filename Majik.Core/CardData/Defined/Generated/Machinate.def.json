@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Machinate", "name": "Machinate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments",
+      "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou"
+        ]}
+      }}},
+      "keep": 1, "remainder": "ChosenBottom", "wording": "ThoseCards"
+    }}
+  }]}
+}

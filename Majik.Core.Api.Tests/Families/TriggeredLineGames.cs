@@ -401,6 +401,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 };
             return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
         }
+        if (LookAssignmentsObserver.Reads(effect)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } assignments) return assignments;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (CountedDamageEffectGame.Reading(trigger, effect) is { } countedDamage) return countedDamage;
         if (Dealing().Match(effect) is { Success: true } dealing)

@@ -1593,6 +1593,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ChoiceRequest req, CancellationToken ct = default)
     {
         var candidates = req.Candidates ?? Array.Empty<object>();
+        if (BotPolicies.TopSelection.Choose(ctx, req) is { } top) return Task.FromResult(top);
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
