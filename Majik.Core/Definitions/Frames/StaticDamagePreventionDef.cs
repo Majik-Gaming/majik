@@ -4,14 +4,6 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>The older definition form for prevention of noncombat damage to a group.</summary>
-public sealed record StaticNoncombatDamagePreventionDef(ObjectFilter Recipients) : FrameDef
-{
-    internal override void Materialize(FrameBuildContext context) =>
-        new StaticDamagePreventionDef(new(DamageEndpoint.Any, new(DamageEndpointKind.Filtered, Recipients),
-            DamageKind.Noncombat)).Materialize(context);
-}
-
 public enum StandingPrevention { All, UpTo, AllBut }
 
 /// <summary>CR 611.3a–b, 615.1, 615.10. A live prevention ability. The amount applies separately

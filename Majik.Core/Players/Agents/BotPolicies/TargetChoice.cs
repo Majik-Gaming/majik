@@ -33,7 +33,7 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
     }
 
     internal static TargetRequest Prepare(GameContext game, TargetRequest request, IReadOnlyList<Permanent> sacrificed) =>
-        StandingDamageForecast.ForTargetRanking(game.Self, HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game,
+        StandingDamageForecast.ForTargetRanking(game, HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game,
             WardPricePolicy.Constrain(game, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(game,
                 ConditionalTargetPolicy.Constrain(game, TargetPoolDefaults.WithoutSacrificed(request, sacrificed)))))));
 

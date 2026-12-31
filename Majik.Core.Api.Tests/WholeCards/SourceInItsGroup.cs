@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -36,6 +37,11 @@ internal static class SourceInItsGroup
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         using var game = new TestGame();
         var source = (Permanent)(entered ? game.Enter(game.Alice, name) : game.Place(game.Alice, name));
+        // A God is the creature it is printed as only with its devotion (CR 700.5).
+        foreach (var devotion in StaticsOf(name).Select(ability => (ability.Effect.Affects as SourceSelector)?.Filter)
+            .OfType<ObjectFilter.DevotionBelow>())
+            game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Enchantment("Devotion fixture",
+                ManaCost.OfType(devotion.Colors[0], devotion.Threshold).ToBraceString()).Build(), game.Alice));
         var put = new CountedSizeGame.Put((Card)source, row, true, ZoneType.Battlefield, false, IsSource: true);
         var (power, toughness) = (0, 0);
         var given = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -66,11 +72,13 @@ internal static class SourceInItsGroup
             source.HasEffectiveKeyword(keyword).Should().BeFalse($"{name} is not in the group it gives {keyword}");
     }
 
+    private static IEnumerable<AbilityDef.Static> StaticsOf(string name) =>
+        NamedCardFactory.DefinitionOf(name)?.Faces is [var face] ? face.Abilities.OfType<AbilityDef.Static>() : [];
+
     // A different printed static ability can give this keyword to the source independently.
     private static IEnumerable<string> SelfGrants(TestGame game, Permanent source)
     {
-        if (NamedCardFactory.DefinitionOf(source.Name)?.Faces is not [var face]) yield break;
-        foreach (var ability in face.Abilities.OfType<AbilityDef.Static>())
+        foreach (var ability in StaticsOf(source.Name))
         {
             if (ability.Effect.Affects is not SourceSelector { Filter: var condition }
                 || !StaticGroupConditionGame.Holds(game, source, condition)) continue;

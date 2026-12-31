@@ -114,10 +114,9 @@ public sealed partial class ReplacementBus
         _hasStandingDamageRegistration && _effects.Exists(static effect => effect is Definitions.FaceReplacement<DamageIntent>
         { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield, Source: Permanent { IsPresentOnBattlefield: true } });
 
-    // CR 615.1. Static shields never spend a pool or reserve any other part of a damage event.
-    internal bool OnlyStandingDamageReplacements() =>
-        !_effects.Exists(static effect => effect is IReplacementEffect<DamageIntent>
-            and not Definitions.FaceReplacement<DamageIntent> { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield });
+    // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
+    internal bool HasSpendableDamageReplacement() =>
+        _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && IsSpendable(damage));
 
     internal bool HasDepartedDamageReplacement(Func<ICard, bool> departed)
     {
@@ -1184,7 +1183,9 @@ public sealed partial class ReplacementBus
     private ReplacementOrder<DamageIntent>? PreferredDamageOrder(DamageIntent hit, bool greatest, bool preserveUseOrder)
     {
         MeasureDamagePreview?.Invoke();
-        var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder);
+        // No order leaves less than nothing: the first that prevents the whole hit is the answer.
+        var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
+            best: greatest ? null : static result => result is not { Amount: > 0 });
         return greatest ? orders.MaxBy(Amount) : orders.MinBy(Amount);
 
         static int Amount(ReplacementOrder<DamageIntent> order) => order.Result?.Amount ?? 0;
@@ -1214,8 +1215,7 @@ public sealed partial class ReplacementBus
     private (ImmutableSortedDictionary<int, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
         DamageIntent hit, ReplacementOrder<DamageIntent> order, ImmutableSortedDictionary<int, int> used)
     {
-        if (!order.Effects.Any(effect => effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null))
-            return (used, null);
+        if (!order.Effects.Any(IsSpendable)) return (used, null);
 
         IReplaceableEvent? aftermath = null;
         DamageIntent? current = hit;
@@ -1241,6 +1241,9 @@ public sealed partial class ReplacementBus
         }
         return (used, aftermath);
     }
+
+    private static bool IsSpendable(IReplacementEffect<DamageIntent> effect) =>
+        effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null;
 
     private static PreventNextDamageFromChosenSourceShield? PreventionShield(IReplacementEffect<DamageIntent> effect) =>
         (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as PreventNextDamageFromChosenSourceShield;
@@ -1273,7 +1276,7 @@ public sealed partial class ReplacementBus
 
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(
         TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false,
-        Services.EntryBatch? stateCheck = null) where TIntent : class
+        Services.EntryBatch? stateCheck = null, Predicate<TIntent?>? best = null) where TIntent : class
     {
         var orders = new List<ReplacementOrder<TIntent>>();
         var path = new List<IReplacementEffect<TIntent>>();
@@ -1291,8 +1294,11 @@ public sealed partial class ReplacementBus
             return string.Join(',', preserveUseOrder ? keys : keys.Order()) + "|" + string.Join('|', besides.Order(StringComparer.Ordinal));
         }
 
-        void Add(TIntent? result) =>
+        void Add(TIntent? result)
+        {
             orders.Add(new ReplacementOrder<TIntent>(path.ToList(), result) { Instead = besides.ToList() });
+            if (best?.Invoke(result) == true) maxOrders = orders.Count;
+        }
 
         void Walk(TIntent current)
         {

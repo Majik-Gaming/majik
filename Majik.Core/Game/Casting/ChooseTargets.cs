@@ -34,11 +34,6 @@ internal sealed class ChooseTargets : ICastStage
         }
         var (prices, pricing) = PayableTargets(proposal, context, requests);
         var earlier = divide ? proposal.Targets.ToArray() : null;
-        // The amount is a forecast for this cast, independent of the printed target request.
-        if (proposal.Definition.TargetRequests.Count == 1 && requests is [{ } request]
-            && proposal.Card is Card source && CountedDamageWorth.FixedTargetDamage(proposal.Definition.Effect) is { } amount
-            && StandingDamageForecast.Active(proposal.Caster))
-            requests = [request with { DamageForecastSource = source, FixedDamageForecast = amount }];
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             prices: prices, x: proposal.X ?? 0,

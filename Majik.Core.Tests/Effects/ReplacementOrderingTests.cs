@@ -235,7 +235,7 @@ public sealed class ReplacementOrderingTests
         "DamageDoubleReplacement", "DamageIncreaseReplacement", "DamageHalveRoundedUpReplacement",
         "WorshipDamageReplacement", "ProtectionDamagePrevention", "TurnDamageShield",
         nameof(StaticDamagePreventionDef.StandingDamageShield), "PreventAllDamageToPlayerShield",
-        "PreventDamageToPlayerFromCardTypeShield", "NoncombatDamagePreventionShield",
+        "PreventDamageToPlayerFromCardTypeShield",
         // life, tokens, draw counts
         "CantGainLife", "LifeGainLock", nameof(LifeGainReplacement), "TokenDoublerReplacement",
         nameof(ModifyTokenCreation), "QuantumRiddlerDrawCountReplacement", nameof(DrawLimitReplacement),

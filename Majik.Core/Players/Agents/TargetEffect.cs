@@ -85,6 +85,18 @@ public readonly record struct TargetEffect(
         return choice.If.HoldsFor(self, card, ctx.AllPlayers) ? extraDamage.Value : baseDamage.Value;
     }
 
+    /// <summary>The fixed damage the asking spell or ability deals to this one target, when its instructions do nothing else
+    /// to it: such a target is worth nothing where the damage is prevented.</summary>
+    internal static int? FixedDamage(GameContext ctx, Player self, TargetRequest request)
+    {
+        if (ConditionedDamage(ctx, self, request) is { } conditioned) return conditioned;
+        var printed = request.Effect ?? (request.SourceIsSpell != false
+            && ctx.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, self)) is { } announced
+                ? ctx.SpellDefinitions?.Invoke(announced.Card, self)?.Effect ?? PrintedEffect(announced.Card) : null);
+        var (effect, slot) = InstructionOf(printed, request, request.RequirementIndex);
+        return OfSlot(effect, slot) is { Polarity: TargetPolarity.Harmful, Damage: > 0 } read ? read.Damage : null;
+    }
+
     // For this joined instruction the public body and the printed counters give the agent a damage estimate.
     // The source's future power and the counter or damage replacements are evaluated during resolution.
     internal static int JoinedSourceDamage(EffectDef? effect, TargetChooser chooser) =>
