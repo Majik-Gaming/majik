@@ -116,7 +116,9 @@ public sealed class StaticCombatPairReplayTests
             rebuilt => rebuilt.SubscribePrompts(p => replayQueue.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         CheckAttack(replay, 3);
         Assert.Equal(afterFingerprint, Fingerprint(replay));
-        await Advance(replay, replayQueue.Reader, p => p.BlockOptions is not null);
+        PromptDto replayed;
+        do replayed = await replayQueue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        while (replayed.BlockOptions is null);
         await replay.SubmitAsync(noBlocks).WaitAsync(HangGuard.Bound);
         await Advance(replay, replayQueue.Reader, _ => replay.CurrentPhase == StepStateType.PostCombatMain);
         Assert.Equal(Fingerprint(game), Fingerprint(replay));
