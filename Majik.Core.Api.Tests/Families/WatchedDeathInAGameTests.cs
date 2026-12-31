@@ -823,7 +823,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    await BlockChangePrintedGame.Play(game, at.Put(card), line);
+                    await BlockChangePrintedGame.PlayCard(game, at, card, line);
                     continue;
                 }
                 if (WatchedAttachmentPrintedGame.Knows(line))

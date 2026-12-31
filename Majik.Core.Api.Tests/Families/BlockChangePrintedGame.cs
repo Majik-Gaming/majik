@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -8,6 +9,7 @@ using Majik.Core.Combat.Declarations;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -24,9 +26,19 @@ internal static class BlockChangePrintedGame
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             : CardDefinition.Creature("Fixture Source", "", 2, 9).WithKeyword("Reach");
+        if (line.Contains("blocking creatures with flying get ", StringComparison.Ordinal)) fixture.WithKeyword("Flying");
         if (frame is not null) fixture.WithAbility(frame);
         var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture.Build(), you));
         return Play(game, source, line, sourceLeaves);
+    }
+
+    internal static Task PlayCard(TestGame game, Table table, string card, string line)
+    {
+        if (!line.StartsWith("Whenever enchanted creature ", StringComparison.Ordinal)) return Play(game, table.Put(card), line);
+        var opponent = game.Players.Last(player => player != table.You);
+        var host = new WatchedCreatureFixtures.Creature().Place(game, opponent);
+        var source = AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, host, textRoute: false);
+        return Play(game, source, line);
     }
 
     internal static async Task Play(TestGame game, Permanent source, string line, bool sourceLeaves = false, bool asAttacker = false)
@@ -52,8 +64,8 @@ internal static class BlockChangePrintedGame
             && !head.AsSpan(blocking).StartsWith(" blocks or ", StringComparison.Ordinal))
             opposite = head[(blocking + " blocks ".Length)..];
         var watched = Fixtures(aura || equipment ? "" : head[..verb]).First(f => f.Fits).Body;
-        var subject = self ? source : watched.Place(game, asBlocker ? defends : attacks);
-        if (aura) source.AttachAura(subject);
+        var subject = self ? source : source.Enchanted as Permanent ?? watched.Place(game, asBlocker ? defends : attacks);
+        if (aura && source.Enchanted is null) source.AttachAura(subject);
         if (equipment) source.AttachTo(subject);
 
         if (source.Name is "Merchant Ship" or "Giant Shark")
@@ -87,6 +99,7 @@ internal static class BlockChangePrintedGame
         if (discarded is not null) game.Script(defends).QueueChoice(_ => [discarded]);
         var library = defends.Zones.Library.CardsView.Count;
         var damage = game.Record<DamageDealtEvent>();
+        var moves = game.Record<CardMovedEvent>();
         var target = instruction.Contains("any target", StringComparison.Ordinal) ? spareBlocker : null;
         if (target is not null)
             for (var i = 0; i < pairs.Length; i++) game.Script(you).QueueTargets([target]);
@@ -135,7 +148,11 @@ internal static class BlockChangePrintedGame
         else if (instruction.Contains("return it ", StringComparison.Ordinal))
         {
             if (self && sourceLeaves) Assert.Equal(ZoneType.Exile, subject.Zone);
-            else Assert.Contains(subject, you.Zones.Hand.CardsView);
+            else
+            {
+                Assert.Contains(moves, move => move.Card == subject && move.ToZone == ZoneType.Hand);
+                if (!subject.IsToken) Assert.Contains(subject, subject.Owner!.Zones.Hand.CardsView);
+            }
         }
         else if (instruction.StartsWith("destroy ", StringComparison.Ordinal))
         {
