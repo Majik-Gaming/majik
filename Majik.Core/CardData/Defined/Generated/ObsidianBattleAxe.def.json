@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ObsidianBattleAxe", "name": "Obsidian Battle-Axe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact", "Kindred"], "subtypes": ["Warrior", "Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Haste"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Warrior"}
+          ]}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "it"}
+        },
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

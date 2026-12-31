@@ -43,6 +43,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
 /// (the same both times), "no-effect" (the ability changed nothing beyond the
 /// permanent here), "source-condition" (the source left and its intervening-if condition failed, CR 603.4),
+/// "source-attachment" (the original source must be present for the move, CR 400.7, 701.3),
 /// "duration" (the source left before its linked duration
 /// could start, CR 610.3b, 611.2b), "duration-exiled" (fails, #4120), "unmeasured" (the
 /// card was not cast, or Boomerang could not return it), "differs" and "lost". "lost" fails unless listed (shrink-only).
@@ -203,16 +204,19 @@ public sealed class EntersTriggerLookBackInventoryTests
         return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })}";
     }
 
-    private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled)> Play(
+    private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
+        frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.AttachSource };
+
+    private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled, bool Attached)> Play(
         string name, bool leaveAtOnce)
     {
         if (CounterThenCastInventoryGame.Applies(name))
         {
             var result = await CounterThenCastInventoryGame.Play(name, leaveAtOnce);
-            return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
+            return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile, false);
         }
         if (await CounterStackEffectGame.PlayForInventory(name, leaveAtOnce) is { } countered)
-            return (true, "waiting", countered ? "countered" : "waiting", "", false);
+            return (true, "waiting", countered ? "countered" : "waiting", "", false, false);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
         // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.
@@ -257,7 +261,9 @@ public sealed class EntersTriggerLookBackInventoryTests
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
-        string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        var attachesOnEntry = triggers.Any(AttachesOnEntry);
+        string[] board = needsExtraTarget || attachesOnEntry ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 700.8. Give a party-counting entry trigger all four roles with or without its source.
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
@@ -339,7 +345,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Stinkweed Imp").InstanceId);
         if (needsLifeGain && oracle.Contains("return up to one target creature card from your graveyard", StringComparison.Ordinal))
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
-        if (needsExtraTarget)
+        if (needsExtraTarget || attachesOnEntry)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
@@ -350,6 +356,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (trackGroupTap || needsBlackPermanent) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
         var newlyExiled = false;
+        var attached = false;
         var exileBefore = new HashSet<Guid>();
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
@@ -357,6 +364,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         {
             after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
+            attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
         if (hasSeparateTrigger)
             t.Facade.EventBus.Subscribe<StackObjectResolvedEvent>(e =>
@@ -445,7 +453,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var left = !leaveAtOnce || (moved && card.Zone != ZoneType.Battlefield
             && (movedWithoutTargeting || bounce.Zone is not (ZoneType.Hand or ZoneType.Stack)));
         var cast = (leaveAtOnce || card.Zone != ZoneType.Hand) && after != null && left;
-        return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), newlyExiled);
+        return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), newlyExiled, attached);
     }
 
     private static string? LookWitness(string name, string line)
@@ -474,6 +482,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 leaves.After.Should().Be(leaves.Before, $"{name} checks that its source is still on the battlefield (CR 603.4)");
             var verdict =
                 !stays.Cast || !leaves.Cast ? "unmeasured"
+                : stays.Attached && !leaves.Attached && leaves.After == stays.After ? "source-attachment"
                 : duration && leaves.NewlyExiled ? "duration-exiled"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"

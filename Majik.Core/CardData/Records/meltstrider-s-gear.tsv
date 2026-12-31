@@ -1,0 +1,6 @@
+card	line	proved by	text
+Meltstrider's Gear	hash	1eb373d460736173	
+Meltstrider's Gear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact — Equipment
+Meltstrider's Gear	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Meltstrider's Gear	2	family:static-bonus(equipped +2/+1 reach)	Equipped creature gets +2/+1 and has reach.
+Meltstrider's Gear	3	family:equip({5})	Equip {5}
