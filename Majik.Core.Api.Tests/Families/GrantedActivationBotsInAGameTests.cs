@@ -87,6 +87,31 @@ public sealed class GrantedActivationBotsInAGameTests
         Assert.Contains(host.Name, bearer.Split(" or "));
     }
 
+    // CR 602.5: without the ban the Wall is the better bearer (see above); with it, only the Wurm can use the gift.
+    [Theory]
+    [InlineData("Hermetic Study", false)]
+    [InlineData("Hermetic Study", true)]
+    [InlineData("Viridian Longbow", false)]
+    [InlineData("Viridian Longbow", true)]
+    public async Task AGiftGoesWhereItMayBeUsed(string name, bool desktop)
+    {
+        using var game = Board("Craw Wurm", "Wall of Stone");
+        var wall = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(creature => creature.Name == "Wall of Stone");
+        var arrest = (Permanent)game.Place(game.Bob, "Arrest");
+        arrest.AttachTo(wall);
+        game.CheckStateBasedActions();
+        Assert.True(game.Services.Effects.HasActivationRestriction(wall));
+        var equipment = name == "Viridian Longbow";
+        var gift = equipment ? Ready(game, game.Alice, name) : InHand(game, name);
+        Seat(game, desktop);
+        Assert.True(equipment
+            ? await game.ActivateAsync(game.Alice, Assert.Single(gift.Abilities.OfType<EquipActivatedAbility>()))
+            : await game.CastAsync(game.Alice, gift));
+        await game.ResolveAsync();
+
+        Assert.Equal("Craw Wurm", Assert.IsAssignableFrom<Permanent>(gift.AttachedTo).Name);
+    }
+
     [Theory]
     [InlineData(false, 20)]
     [InlineData(true, 20)]

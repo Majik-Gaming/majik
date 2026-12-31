@@ -21,6 +21,8 @@ internal static class GrantedActivationWorth
 
     internal static int On(ActivatedAbilityDef ability, Permanent bearer)
     {
+        // CR 602.5: a ban on the bearer stops a given ability like one of its own.
+        if (bearer.ActiveEffects?.HasActivationRestriction(bearer) == true) return 0;
         // The bearer is the price.
         if (ability.Costs.Any(static cost => cost is CostDef.SacrificeSelf)) return 1;
         var taps = ability.Costs.Any(static cost => cost is CostDef.TapSelf);
