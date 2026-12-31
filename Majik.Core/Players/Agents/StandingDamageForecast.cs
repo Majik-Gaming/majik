@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 
@@ -21,15 +22,15 @@ internal static class StandingDamageForecast
 
     internal sealed class CombatForecast(ReplacementBus bus, CombatForecast? previous) : IDisposable
     {
-        private readonly Dictionary<(object Dealer, object Recipient, int Assigned, Permanent? Attacker, Permanent? Blocker), int> _arrival = new();
+        private readonly Dictionary<(object Dealer, object Recipient, int Assigned, Permanent? Attacker, Permanent? Blocker, bool? WasBlocked), int> _arrival = new();
 
         // A lookup builds no damage event: a search asks for the same hit many times.
-        internal int Arrives(object dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker)
+        internal int Arrives(object dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker, bool? wasBlocked = null)
         {
-            var key = (dealer, recipient, assigned, attacker, blocker);
+            var key = (dealer, recipient, assigned, attacker, blocker, wasBlocked);
             if (_arrival.TryGetValue(key, out var amount)) return amount;
             return _arrival[key] = DamageFunnel.IntentFor(recipient, assigned, dealer, combat: true) is { } hit
-                ? bus.DamageArriving(hit, attacker is null ? null : new DamageProposal(attacker, blocker)) : assigned;
+                ? bus.DamageArriving(hit, attacker is null ? null : new DamageProposal(attacker, blocker, WasBlocked: wasBlocked)) : assigned;
         }
 
         public void Dispose() => bus.CombatDecision = previous;
@@ -38,7 +39,7 @@ internal static class StandingDamageForecast
     internal static int Arriving(ReplacementBus? bus, object recipient, int assigned, object source, bool combat = false,
         DamageProposal? proposal = null) =>
         bus is null || assigned <= 0 || !bus.Has<DamageIntent>() && !Rules.Protection.IsProtectedFrom(recipient, source) ? assigned
-        : combat && bus.CombatDecision is { } forecast ? forecast.Arrives(source, recipient, assigned, proposal?.Attacker, proposal?.Blocker)
+        : combat && bus.CombatDecision is { } forecast ? forecast.Arrives(source, recipient, assigned, proposal?.Attacker, proposal?.Blocker, proposal?.WasBlocked)
         : DamageFunnel.IntentFor(recipient, assigned, source, combat) is { } hit ? bus.DamageArriving(hit, proposal) : assigned;
 
     // CR 601.2c, 603.3d. Keep the announced pool legal while the bots compare the damage that reaches each candidate.
@@ -86,16 +87,50 @@ internal static class StandingDamageForecast
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
 
+    internal static bool RemovesRedirectedDefender(Permanent attacker, object defender) =>
+        attacker.Controller is { Replacements: { } bus } you && bus.HasDamageRedirection()
+        && DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is { } hit
+        && bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null)) is
+            { TargetCreature: { Controller: { } controller } sink } moved
+        && !ReferenceEquals(defender, sink) && ContextOpponents.AreOpposed(you, controller)
+        && IsLethal(moved, sink);
+
+    // CR 509.1, 510.1: if the only incoming hit lands harmlessly on another creature,
+    // retain a blocker that could neither trade nor prevent the loss of a permanent.
+    internal static BlockPlan SpareChumpBlock(GameContext game, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    {
+        if (attackers is not [var attacker] || plan.Blockers is not [{ Blocker: var blocker }]
+            || game.Self.Replacements is not { } bus || !bus.HasDamageRedirection() || bus.HasSpendableDamageReplacement()
+            || game.Combat?.DefenderOf(attacker) is not Player defender || defender != game.Self
+            || CombatAbilities.HasDoubleStrike(attacker) || CombatAbilities.HasDoubleStrike(blocker)
+            || CombatAbilities.HasLifelink(blocker)
+            || DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is not { } hit
+            || bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null)) is not
+                { TargetCreature: { Controller: { } controller } sink } moved
+            || controller != defender || sink == blocker || IsLethal(moved, sink)) return plan;
+
+        var counter = BlockKeywordForecast.BlockerDamage(blocker, attacker);
+        if (counter > 0 && (CombatAbilities.HasDeathtouch(blocker)
+            || counter + attacker.MarkedDamage >= attacker.GetEffectiveToughness())) return plan;
+        return BlockPlan.None;
+    }
+
+    private static bool IsLethal(DamageIntent hit, Permanent creature) =>
+        !CombatAbilities.HasIndestructible(creature)
+        && (hit.Amount + creature.MarkedDamage >= creature.GetEffectiveToughness() || hit.SourceInfo?.Deathtouch == true);
+
     /// <summary>Damage from an ability that reaches a player (CR 614-616). A shield that is used up may be gone by then, so it
     /// lowers no loss.</summary>
     internal static int ToPlayer(Player player, Permanent source, int amount)
     {
-        var arriving = BlockChangeValue.DamageTo(player, player, source, amount);
-        return arriving < amount && player.Replacements?.HasSpendableDamageReplacement() == true ? amount : arriving;
+        var hit = BlockChangeValue.DamageHit(player, player, source, amount);
+        if (hit.Target != player) return 0;
+        return hit.Amount < amount && player.Replacements?.HasSpendableDamageReplacement() == true ? amount : hit.Amount;
     }
 
-    /// <summary>Damage that reaches the recipient. A null attacker denotes a noncombat block-trigger packet.</summary>
-    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker);
+    /// <summary>The final recipient and amount. A null attacker denotes a noncombat block-trigger packet.</summary>
+    internal delegate (object? Target, int Amount) CombatPreview(
+        Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker, bool? wasBlocked = null);
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
@@ -103,16 +138,17 @@ internal static class StandingDamageForecast
     {
         if (player?.Replacements is not { } bus
             || !Active(player) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
-        var forecast = bus.CombatDecision;
+        var forecast = bus.HasDamageRedirection() ? null : bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
-        return (dealer, recipient, assigned, attacker, blocker) =>
+        return (dealer, recipient, assigned, attacker, blocker, wasBlocked) =>
         {
-            if (assigned <= 0) return assigned;
+            if (assigned <= 0) return (recipient, assigned);
             if (attacker is not null && forecast is not null && !bus.HasDepartedDamageReplacement(departed))
-                return forecast.Arrives(dealer, recipient, assigned, attacker, blocker);
-            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: attacker is not null) is not { } hit) return assigned;
+                return (recipient, forecast.Arrives(dealer, recipient, assigned, attacker, blocker, wasBlocked));
+            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: attacker is not null) is not { } hit) return (recipient, assigned);
             sequence ??= bus.PreviewProposedDamageSequence(greatest: false, departed);
-            return sequence(hit, new DamageProposal(attacker, blocker)) is { } result && result.Target == hit.Target ? result.Amount : 0;
+            return Outcome(sequence(hit, new DamageProposal(attacker, blocker, WasBlocked: wasBlocked)));
         };
     }
+    private static (object? Target, int Amount) Outcome(DamageIntent? hit) => (hit?.Target, hit?.Amount ?? 0);
 }

@@ -863,13 +863,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         using var scope = game.Game.EnterScope();
         var row = EmbeddedCardRepository.Shared.GetByName(name);
-        var needsOpposingHost = AuraEnchant.Clause(row?.OracleText) == "creature an opponent controls";
+        var enchants = AuraEnchant.Clause(row?.OracleText);
+        var needsOpposingHost = enchants == "creature an opponent controls";
+        var needsCreatureHost = enchants == "creature" && row?.OracleText?.Contains("suspect enchanted creature", StringComparison.Ordinal) == true;
         var landAttachment = row is not null && AttachedCombatRestrictionInAGameTests.EnchantsALand(row)
             ? AuraEntry.AttachedTo(game.Place(table.You, "Forest")) : null;
         if (table.Variant == Variant.Copy)
         {
             var mark = game.Services.Triggers.PendingCount;
-            var staged = landAttachment is null && !needsOpposingHost ? table.Stage(name) : EnterFor(table.Owner);
+            var staged = landAttachment is null && !needsOpposingHost && !needsCreatureHost ? table.Stage(name) : EnterFor(table.Owner);
             game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
             var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones,
                 auraEntry: AttachmentFor(table.You)).Single();
@@ -881,7 +883,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         // A copy with this enchant restriction may need a different host from the original (CR 303.4f).
         AuraEntry? AttachmentFor(Player controller) => needsOpposingHost
             ? AuraEntry.AttachedTo(game.Place(game.Players.First(player => player != controller), "Grizzly Bears"))
-            : landAttachment;
+            : needsCreatureHost ? AuraEntry.AttachedTo(game.Place(controller, "Grizzly Bears")) : landAttachment;
 
         Permanent EnterFor(Player controller)
         {

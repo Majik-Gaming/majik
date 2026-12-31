@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ReflectDamage", "name": "Reflect Damage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "RedirectDamage",
+      "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
+      "destination": {"kind": "SourceController"},
+      "nextEvent": true,
+      "wording": {"order": "Active"}
+    }}
+  }]}
+}

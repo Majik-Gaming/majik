@@ -102,7 +102,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 $"new ObjectFilter.ReadAsController({condition})",
             ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
-            ObjectFilter.IsTransformed or ObjectFilter.IsModified => TargetSpecSource.WriteFilter(filter),
+            ObjectFilter.IsTransformed or ObjectFilter.IsModified or ObjectFilter.IsSuspected => TargetSpecSource.WriteFilter(filter),
             ObjectFilter.IsAToken => "ObjectFilter.Token",
             ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
             ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
@@ -180,6 +180,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 + (kicked.KickerIndex is { } index
                     ? $" {{ KickerIndex = {index}, KickerPrice = {DefinitionLiterals.Literal(kicked.KickerPrice!)} }}"
                     : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}" : ""),
+            ConditionDef.SourceSuspected status when status.Source.SourceIn(this) is { } source =>
+                $"new ConditionDef.SourceSuspected({source}, {(status.Suspected ? "true" : "false")})",
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",

@@ -23,7 +23,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
     /// <summary>CR 609.7a. A source need not be able to deal damage and the choice does not target it.</summary>
     internal static async Task<DamageSourceChoice?> ChooseAsync(
         ResolutionContext resolution, Player you, ReplacementBus bus, ObjectFilter? quality,
-        DamageMatch? allDamage = null)
+        DamageMatch? allDamage = null, IReadOnlyDictionary<ObjectRef, int>? worth = null)
     {
         if (resolution.Game is not { } game) return null;
         var stack = ResolvingGame.Stack(resolution, null)?.TargetableOnStack() ?? [];
@@ -35,13 +35,13 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Where(pair => pair.Card is not null)
             .Select(pair => Of(pair.Card!, pair.Entry));
         var coming = allDamage is null ? ChosenSourceShieldWorth.Coming(game, you) : [];
-        var scores = allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage);
+        var scores = worth ?? (allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage));
         var current = EveryBattlefield.Permanents(you, chosen: null)
             .Concat(game.AllPlayers.Where(player => !player.HasLost)
                 .SelectMany(player => player.Zones.Command.CardsView)
                 .Where(card => card is not Card { HasFaceDownState: true }))
             .OfType<Card>().Select(card => Of(card, null));
-        var shields = bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>();
+        var damageEffects = bus.Registered<DamageIntent>();
         var candidates = referred.Concat(current)
             // What a resolution registered (CR 611.2). A card's own replacement, such as how it enters, is registered
             // wherever the card is, and would name a card in a hand or library (CR 400.2).
@@ -50,9 +50,13 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
                 .OfType<IReplacementSource>().Select(effect => effect.Source).OfType<Card>()
                 .Where(card => card.Zone is not (ZoneType.Hand or ZoneType.Library))
                 .Select(card => Of(card, null)))
-            .Concat(shields.SelectMany(NamedBy))
-            .Concat(bus.Registered<DamageIntent>().OfType<TurnDamageShield>()
-                .Select(shield => shield.ChosenSource).OfType<DamageSourceChoice>())
+            .Concat(damageEffects.OfType<PreventNextDamageFromChosenSourceShield>().SelectMany(NamedBy))
+            .Concat(damageEffects.Select(static effect => effect switch
+            {
+                TurnDamageShield shield => shield.ChosenSource,
+                DamageRedirection redirect => redirect.ChosenSource,
+                _ => null,
+            }).OfType<DamageSourceChoice>())
             .Where(candidate => !candidate.Card.HasLeftTheGame && !candidate.Card.IsExiledFaceDown
                 && candidate.Matches(quality))
             .OrderByDescending(candidate => scores?.GetValueOrDefault(candidate.Object)

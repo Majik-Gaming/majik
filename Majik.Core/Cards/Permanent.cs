@@ -966,6 +966,9 @@ public class Permanent : Card
     /// <summary>CR 702.112b — this battlefield object has become renowned.</summary>
     public bool IsRenowned => State.IsRenowned;
 
+    /// <summary>CR 701.60b. This incarnation has the suspected designation.</summary>
+    internal bool IsSuspected => ExistingPermanentState?.IsSuspected == true;
+
     internal void BecomeRenowned()
     {
         if (State.IsRenowned) return;

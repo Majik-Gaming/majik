@@ -234,6 +234,7 @@ public sealed class CharacteristicSetGuardTests
         { "tapped", ObjectFilter.Tapped, (int)(CharacteristicSet.None) },
         { "monstrous", ObjectFilter.Monstrous, (int)CharacteristicSet.None },
         { "modified", new ObjectFilter.IsModified(), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Controller) },
+        { "suspected", ObjectFilter.Suspected, (int)CharacteristicSet.None },
         { "transformed", new ObjectFilter.IsTransformed(), (int)CharacteristicSet.None },
         { "attacking", ObjectFilter.Attacking, (int)(CharacteristicSet.None) },
         { "entered this turn", new ObjectFilter.EnteredThisTurn(), (int)CharacteristicSet.None },
@@ -321,7 +322,7 @@ public sealed class CharacteristicSetGuardTests
     {
         var seen = new HashSet<Type>();
         foreach (var row in Filters()) Walk((ObjectFilter)row[1]);
-        seen.Should().Contain(Kinds(typeof(ObjectFilter)).Where(type => type != typeof(ObjectFilter.IsSuspected) && !type.IsAssignableTo(typeof(ObjectFilter.LiveOnly))), "a new kind of filter says what it reads, with a case here");
+        seen.Should().Contain(Kinds(typeof(ObjectFilter)).Where(type => !type.IsAssignableTo(typeof(ObjectFilter.LiveOnly))), "a new kind of filter says what it reads, with a case here");
 
         void Walk(ObjectFilter filter)
         {

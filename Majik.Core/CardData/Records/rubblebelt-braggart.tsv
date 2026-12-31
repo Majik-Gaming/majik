@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rubblebelt Braggart	hash	9168c351e585190b	
+Rubblebelt Braggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Lizard Warrior 5/5
+Rubblebelt Braggart	1	family:triggered(watched-event;Whenever ~ attacks^ if it's not suspected^ you may suspect it.)	Whenever this creature attacks, if it's not suspected, you may suspect it.

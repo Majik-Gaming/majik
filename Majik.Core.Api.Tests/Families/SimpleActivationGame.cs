@@ -219,8 +219,10 @@ internal sealed partial record PrintedActivation(
         var endOfInstruction = effect.IndexOf(". Activate ", StringComparison.Ordinal);
         if (endOfInstruction < 0)
             endOfInstruction = effect.IndexOf(". Any player may activate this ability", StringComparison.Ordinal);
+        var whole = effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.');
         var instruction = TopTakeObserver.Reads(effect) || TopOrderObserver.Reads(effect) || LookAssignmentsObserver.Reads(effect)
-            ? effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.')
+            || FixedKeywordWords.Read(whole) is not null
+            ? whole
             : effect[..effect.IndexOf('.')];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
@@ -546,6 +548,7 @@ internal sealed partial class SimpleActivationGame
         {
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
+            if (instruction.Keyword?.Game is GoadKeywordGame) _game.Place(_you, "Grizzly Bears");
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
             {
@@ -969,6 +972,11 @@ internal sealed partial class SimpleActivationGame
             ObserveTurnChangeNow();
         }
         ReadBatchSize();
+        if (_activated && _printed.SharedInstruction?.Keyword is { Game: GoadKeywordGame, Target: "creature" or "creature an opponent controls" } goad)
+        {
+            var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
+            offered.OfType<Permanent>().Any(card => card.Controller == _you).Should().Be(goad.Target == "creature", _line);
+        }
         if (_activated && _printed.SharedInstruction is { TargetsPlayer: true } instruction)
         {
             var request = _game.Script(_you).TargetRequestsSeen[^1];
