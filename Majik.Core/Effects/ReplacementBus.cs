@@ -135,8 +135,19 @@ public sealed partial class ReplacementBus
             && effect is not Definitions.IFaceReplacement { Source: Permanent { IsPresentOnBattlefield: false } });
 
     private static bool IsStandingDamagePrevention(object effect) =>
-        effect is TurnDamageShield or CounterDamagePrevention or Definitions.FaceReplacement<DamageIntent>
-            { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield or CounterDamagePrevention };
+        effect is TurnDamageShield or CounterDamagePrevention or DamageRedirection or Definitions.FaceReplacement<DamageIntent>
+            { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield or CounterDamagePrevention or DamageRedirection };
+
+    internal bool HasDamageRedirection() =>
+        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is DamageRedirection
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: DamageRedirection, Source: Permanent { IsPresentOnBattlefield: true } });
+
+    /// <summary>Whether damage dealt to a permanent may reach a player instead (CR 614.9).</summary>
+    internal bool HasDamageRedirectionToAPlayer() =>
+        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is DamageRedirection { MayReachAPlayer: true }
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: DamageRedirection { MayReachAPlayer: true }, Source: Permanent { IsPresentOnBattlefield: true } });
 
     // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
     internal bool HasSpendableDamageReplacement() =>
@@ -669,6 +680,8 @@ public sealed partial class ReplacementBus
 
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.
     private readonly record struct UsedUp(int Index, bool Recorded, Cards.Card? Card);
+
+    internal void ConsumeRedirection(DamageRedirection effect) => TakeOneShot(effect);
 
     private UsedUp? TakeOneShot(object effect)
     {
@@ -1224,12 +1237,19 @@ public sealed partial class ReplacementBus
     private ReplacementOrder<DamageIntent>? PreferredDamageOrder(DamageIntent hit, bool greatest, bool preserveUseOrder)
     {
         MeasureDamagePreview?.Invoke();
-        // No order leaves less than nothing: the first that prevents the whole hit is the answer.
+        if (!HasDamageRedirection())
+        {
+            var (ordinary, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
+                best: greatest ? null : static result => result is null || result.Amount == 0);
+            return greatest ? ordinary.MaxBy(static order => order.Result?.Amount ?? 0)
+                : ordinary.MinBy(static order => order.Result?.Amount ?? 0);
+        }
+        var original = hit.Target;
         var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
-            best: greatest ? null : static result => result is not { Amount: > 0 });
-        return greatest ? orders.MaxBy(Amount) : orders.MinBy(Amount);
+            best: greatest ? null : result => Arriving(result) == 0);
+        return greatest ? orders.MaxBy(order => Arriving(order.Result)) : orders.MinBy(order => Arriving(order.Result));
 
-        static int Amount(ReplacementOrder<DamageIntent> order) => order.Result?.Amount ?? 0;
+        int Arriving(DamageIntent? result) => result?.Target == original ? result?.Amount ?? 0 : 0;
     }
 
     private DamageIntent WithPreviewDamageResources(DamageIntent hit, ImmutableSortedDictionary<int, int> used,
@@ -1237,7 +1257,7 @@ public sealed partial class ReplacementBus
         ImmutableSortedDictionary<int, int>? counterAtStart = null)
     {
         var validity = new DamageValidity(static _ => true, static () => { });
-        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal);
+        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal) { Departed = departed };
         group.Begin(0, 0, 0, hit.Target!);
         for (var i = 0; i < _effects.Count; i++)
         {

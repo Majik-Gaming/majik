@@ -249,16 +249,23 @@ internal static class BlockCombatEval
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
             (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness() + (combat?.SizeDelta(c).Toughness ?? 0))
             - c.MarkedDamage);
-        var blockChanges = BlockKeywordForecast.ForPlan(plan.Blockers, standing);
+        var defenderForTriggers = defendingPlayer ?? (plan.Blockers.Count > 0 ? plan.Blockers[0].Blocker.Controller : null);
+        var blockChanges = defenderForTriggers?.Replacements?.HasDamageRedirection() == true
+            ? BlockKeywordForecast.ForPlanWithRedirection(defenderForTriggers, attackers, plan, standing, out _)
+            : BlockKeywordForecast.ForPlan(plan.Blockers, standing);
         if (blockChanges is not null)
             foreach (var (creature, change) in blockChanges)
-                if (remaining.TryGetValue(creature, out var toughness))
+            {
+                if (!remaining.TryGetValue(creature, out var toughness))
                 {
-                    remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
-                        int.MinValue, int.MaxValue);
-                    if (change.Deathtouch && !Has(creature, "Indestructible"))
-                        remaining[creature] = Math.Min(0, remaining[creature]);
+                    if (change.Marked == 0 && change.Counters == 0 && !change.Deathtouch) continue;
+                    toughness = creature.GetEffectiveToughness() + (combat?.SizeDelta(creature).Toughness ?? 0) - creature.MarkedDamage;
                 }
+                remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
+                    int.MinValue, int.MaxValue);
+                if (change.Deathtouch && !Has(creature, "Indestructible"))
+                    remaining[creature] = Math.Min(0, remaining[creature]);
+            }
         var through = 0;
         var initialCombat = combat;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
@@ -281,7 +288,12 @@ internal static class BlockCombatEval
             if (combat is not null || standing is not null) AfterEarlyDamage();
         }
         DamageStep(first: false);
-        return (through, Lost(attackers), Lost(blockers));
+        return remaining.Count == attackers.Count + blockers.Length ? (through, Lost(attackers), Lost(blockers))
+            : (through, Lost(attackers) + Lost(RedirectedLosses(activeSide: true)),
+                Lost(blockers) + Lost(RedirectedLosses(activeSide: false)));
+
+        IEnumerable<Permanent> RedirectedLosses(bool activeSide) => remaining.Keys.Where(creature =>
+            (creature.Controller == active) == activeSide && !attackers.Contains(creature) && !attackersByBlocker.Contains(creature));
 
         void AfterEarlyDamage()
         {
@@ -365,19 +377,24 @@ internal static class BlockCombatEval
                     // A creature without trample assigns any excess to the last creature (CR 510.1c–d).
                     if (--unassignedRecipients == 0) damage = power;
                     assigned[recipient] = already + (deathtouch && damage > 0 ? lethal : damage);
-                    var actual = damage;
+                    (object? Target, int Amount) hit = (recipient, damage);
                     if (forecastsDealt && damage > 0)
                     {
-                        actual = projection?.Replace(source, recipient, damage) ?? (blockersByAttacker.Contains(source)
-                            ? standing!(source, recipient, damage, source, recipient, first ? 1 : 2)
-                            : standing!(source, recipient, damage, recipient, source, first ? 1 : 2));
-                        var loss = deathtouch && actual > 0 && !Has(recipient, "Indestructible")
-                            ? Math.Max(actual, remaining[recipient]) : actual;
-                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage))
+                            : blockersByAttacker.Contains(source)
+                                ? standing!(source, recipient, damage, source, recipient, strikeStep: first ? 1 : 2)
+                            : standing!(source, recipient, damage, recipient, source, strikeStep: first ? 1 : 2);
+                        RecordCreature(hit);
+                        if (hit is { Target: Player player, Amount: > 0 } && player == defenderForTriggers)
+                        {
+                            through += hit.Amount;
+                            recordThrough?.Invoke(source, hit.Amount);
+                        }
                     }
-                    if (actual > 0) recordDamage?.Invoke(source, recipient, actual);
+                    if (hit is { Target: { } target, Amount: > 0 }) recordDamage?.Invoke(source, target, hit.Amount);
                     if (first && earlyPlayerDamage is not null)
-                        earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
+                        earlyPlayerDamage.Add(source.Controller, hit.Target as Player, hit.Amount, Has(source, "Lifelink"),
+                            Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
                     power -= damage;
                     if (power == 0) break;
                 }
@@ -387,11 +404,14 @@ internal static class BlockCombatEval
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
-                        if (standing is not null && defender is not null)
-                            power = standing(source, defender, power, source, null, first ? 1 : 2);
-                        if (power > 0 && defender is not null) recordDamage?.Invoke(source, defender, power);
-                        if (first) earlyPlayerDamage?.Add(source.Controller, defender as Player, power, Has(source, "Lifelink"),
+                        var hit = standing is not null && defender is not null
+                            ? standing(source, defender, power, source, null,
+                                blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true, first ? 1 : 2) : (defender, power);
+                        if (standing is not null) RecordCreature(hit);
+                        if (hit.Item2 > 0 && hit.Item1 is { } target) recordDamage?.Invoke(source, target, hit.Item2);
+                        if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
+                        power = hit.Item1 == defender ? hit.Item2 : 0;
                     }
                     through += power;
                     recordThrough?.Invoke(source, power);
@@ -400,6 +420,15 @@ internal static class BlockCombatEval
                 // More than lethal damage to a creature, or damage to a planeswalker, still gains the life (CR 120.3f, 510.1c).
                 else if (first && power > 0 && (spill || fights))
                     earlyPlayerDamage?.Add(source.Controller, null, power, Has(source, "Lifelink"), infect: false);
+
+                void RecordCreature((object? Target, int Amount) hit)
+                {
+                    if (hit is not { Target: Permanent recipient, Amount: > 0 } || !recipient.IsEffectivelyCreature()) return;
+                    if (!remaining.ContainsKey(recipient))
+                        remaining.Add(recipient, ProjectedToughness(recipient) - recipient.MarkedDamage);
+                    var loss = deathtouch && !Has(recipient, "Indestructible") ? Math.Max(hit.Amount, remaining[recipient]) : hit.Amount;
+                    dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                }
             }
         }
 

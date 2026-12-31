@@ -480,6 +480,11 @@ internal static class EarlierRecordCases
         internal override IEnumerable<object> Different() =>
         [
             TimingDef.AnyTime, TimingDef.Sorcery, TimingDef.OncePerTurn,
+            TimingDef.Of(ActivationWindow.AnyTime, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.YourDrawStep, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.AnyUpkeepStep, ActivationLimit.None, anyPlayerMayActivate: true),
             TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
             TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
             // The condition, and the order of the clauses it is printed in (#6545).

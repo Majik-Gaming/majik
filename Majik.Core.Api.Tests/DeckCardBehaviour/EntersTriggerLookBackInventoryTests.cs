@@ -202,7 +202,8 @@ public sealed class EntersTriggerLookBackInventoryTests
                 .OrderBy(n => n, StringComparer.Ordinal));
             var hand = p.Zones.Hand.GetCards().Count(c => !ReferenceEquals(c, self) && c.Name != Bounce);
             var library = p.Zones.Library.GetCards().Count();
-            return $"life {p.LifeTotal}; energy {p.EnergyCounters}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
+            var skippedTurns = t.Facade.Game.Services.ExtraTurns.SkipsScheduledFor(p);
+            return $"life {p.LifeTotal}; energy {p.EnergyCounters}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}; turns skipped {skippedTurns}";
         }
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
         return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks}";

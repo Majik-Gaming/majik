@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TreacherousLink", "name": "Treacherous Link",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticDamageRedirectionDef",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Attached"}},
+        "destination": {"kind": "RecipientController"}
+      }
+    ]
+  }]}
+}

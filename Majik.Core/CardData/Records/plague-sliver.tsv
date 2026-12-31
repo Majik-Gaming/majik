@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plague Sliver	hash	0ce44e8d1a8bd3a2	
+Plague Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Sliver 5/5
+Plague Sliver	1	family:static-grant(All Slivers;;;At the beginning of your upkeep%2C this permanent deals 1 damage to you.)	All Slivers have "At the beginning of your upkeep, this permanent deals 1 damage to you."

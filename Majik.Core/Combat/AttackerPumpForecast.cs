@@ -35,6 +35,7 @@ public sealed class AttackerPumpForecast
 
     public static AttackerPumpForecast? For(Player controller)
     {
+        var grantsDoubleStrike = false;
         var counted = 0;
         var power = 0;
         var toughness = 0;
@@ -48,6 +49,9 @@ public sealed class AttackerPumpForecast
         {
             var trigger = triggers[i];
             if (trigger.Definition is not { } frame) continue;
+            if (GrantsDoubleStrike(frame) && trigger.Source is Permanent { IsPresentOnBattlefield: true } bearer
+                && bearer.Controller == controller && trigger.IsActiveFace() && bearer.EffectiveAbilities.Contains(trigger))
+                grantsDoubleStrike = true;
             var pump = AttackerPump.Projected(frame);
             var counters = pump is null ? AttackerCounters.Of(frame) : 0;
             if ((pump is null && counters == 0)
@@ -68,7 +72,7 @@ public sealed class AttackerPumpForecast
             else power += pump.Power.Printed.GetValueOrDefault();
             toughness += pump.Toughness.Printed.GetValueOrDefault();
         }
-        return counted == 0 && power == 0 && toughness == 0 && placed is null && statics is null && qualified is null
+        return !grantsDoubleStrike && counted == 0 && power == 0 && toughness == 0 && placed is null && statics is null && qualified is null
             ? null : new(counted, power, toughness, placed, controller, statics, qualified);
     }
 
@@ -117,6 +121,7 @@ public sealed class AttackerPumpForecast
         var total = 0;
         foreach (var (attacker, stats) in Project(attackers, out var combat))
             total += (combat?.Has(attacker, "Double strike") ?? CombatAbilities.HasDoubleStrike(attacker))
+                || GainsDoubleStrikeWhenAttacking(attacker)
                 ? stats.Damage * 2 : stats.Damage;
         return total;
     }
@@ -128,7 +133,23 @@ public sealed class AttackerPumpForecast
             ? BothStrikes(attacker, stats.Damage) : CombatDamageAssignment.EstimateUnblockedDamage(attacker);
 
     private static int BothStrikes(Permanent attacker, int damage) =>
-        CombatAbilities.HasDoubleStrike(attacker) ? damage * 2 : damage;
+        CombatAbilities.HasDoubleStrike(attacker) || GainsDoubleStrikeWhenAttacking(attacker) ? damage * 2 : damage;
+
+    private static bool GainsDoubleStrikeWhenAttacking(Permanent attacker)
+    {
+        if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return false;
+        foreach (var trigger in triggers)
+            if (ReferenceEquals(trigger.Source, attacker) && trigger.Definition is { } frame && GrantsDoubleStrike(frame)
+                && trigger.IsActiveFace() && attacker.EffectiveAbilities.Contains(trigger))
+                return true;
+        return false;
+    }
+
+    private static bool GrantsDoubleStrike(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false,
+        Effect: EffectDef.GrantKeywords { Who: Affected.ThisObject, Keywords: [{ Name: "Double strike" }] },
+    };
 
     private IReadOnlySet<CardSubtype> TypesOf(Permanent creature)
     {

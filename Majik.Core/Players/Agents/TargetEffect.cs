@@ -480,7 +480,8 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
-            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
+            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached }
+                or StaticDamageRedirectionDef { Destination.Kind: DamageDestinationKind.Attached or DamageDestinationKind.RecipientController })
                 said = TargetPolarity.Harmful;
         }
         return said;
@@ -496,7 +497,8 @@ public readonly record struct TargetEffect(
         LayerPart.Type { Change: TypeChange.SetLandSubtypes } => TargetPolarity.Beneficial,
         LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
-            added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+            added.Any(static ability => ability is AbilityDef.Keyword { Name: "Defender" }
+                || StandingGrantPolicy.HarmsBearer(ability)) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
         LayerPart.Rule { Change: var change } => OfRule(change),
         _ => null,
     };

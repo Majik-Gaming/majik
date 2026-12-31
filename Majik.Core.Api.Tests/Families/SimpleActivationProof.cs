@@ -69,6 +69,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
 
+        if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
+            scene.Facts["shared timing"] = SharedActivationTiming.Observe(game, you,
+                source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault(), line);
+
         var run = new SimpleActivationGame(game, you, source, line);
         run.Arrange();
         var copies = run.Printed.CopiesNextCast ? game.Record<SpellCopiedEvent>() : null;
@@ -106,6 +110,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (scene.Facts.GetValueOrDefault("shared timing") is ValueTuple<(bool, bool, bool, bool), (bool, bool, bool, bool)> timing)
+            timing.Item1.Should().Be(timing.Item2, Line(node));
         if (scene.Facts.TryGetValue("delayed copies", out var events))
         {
             var copy = ((IReadOnlyList<SpellCopiedEvent>)events!).Should().ContainSingle().Which.Spell
@@ -126,15 +132,19 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
         var restriction = effect.IndexOf(" Activate only ", StringComparison.Ordinal);
+        var shared = line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal);
+        if (restriction < 0 && shared) restriction = effect.IndexOf(SharedActivationTiming.Rider, StringComparison.Ordinal);
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
         if (Regex.IsMatch(costs, @"Blight [0-9]+"))
             yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
-        if (partition != CounterInstructionRow.Partition)
+        if (partition != CounterInstructionRow.Partition && !shared)
             yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
                 ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
                 : line + " Activate only as a sorcery.");
+        if (shared)
+            foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
         if (partition == CounterInstructionRow.Partition)
         {
             var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
@@ -145,10 +155,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == PreventCombatDamageRow.Partition)
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
-        else if (partition == DamageShieldWords.Row)
+        else if (partition is DamageShieldWords.Row or DamageRedirectSpellGame.Id)
         {
             var ending = restriction < 0 ? "" : effect[restriction..];
-            foreach (var mutation in DamageShieldWords.Mutations(instruction))
+            var mutations = partition == DamageShieldWords.Row ? DamageShieldWords.Mutations(instruction)
+                : DamageRedirectSpellGame.Mutations(instruction);
+            foreach (var mutation in mutations)
                 yield return With(costs + ": " + mutation + ending);
         }
         else if (partition == AttachSourceRow.Partition)

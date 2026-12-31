@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Dirge	hash	e7ced21e0c1103fd	
+Kor Dirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Kor Dirge	1	family:spell-instruction(redirect-damage;all damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead)	All damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead.

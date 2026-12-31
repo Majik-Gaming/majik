@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pariah	hash	53d408e865f5696c	
+Pariah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Pariah	1	family:enchant-creature(creature)	Enchant creature
+Pariah	2	family:static-damage-redirection(All damage that would be dealt to you is dealt to enchanted creature instead.)	All damage that would be dealt to you is dealt to enchanted creature instead.

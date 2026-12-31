@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran Bodyguard	hash	f5de9827bd45b889	
+Veteran Bodyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human 2/5
+Veteran Bodyguard	1	family:static-damage-redirection(As long as ~ is untapped%2C all damage that would be dealt to you by unblocked creatures is dealt to ~ instead.)	As long as this creature is untapped, all damage that would be dealt to you by unblocked creatures is dealt to this creature instead.

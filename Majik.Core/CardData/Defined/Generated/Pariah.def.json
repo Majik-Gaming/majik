@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Pariah", "name": "Pariah",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticDamageRedirectionDef",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Attached"}
+      }
+    ]
+  }]}
+}

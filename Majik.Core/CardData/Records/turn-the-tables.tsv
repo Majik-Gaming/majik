@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turn the Tables	hash	6809abda5b57f328	
+Turn the Tables	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Turn the Tables	1	family:spell-instruction(redirect-damage;all combat damage that would be dealt to you this turn is dealt to target attacking creature instead)	All combat damage that would be dealt to you this turn is dealt to target attacking creature instead.

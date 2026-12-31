@@ -1,20 +1,23 @@
 using Majik.Core.Game;
 using Majik.Core.Definitions.Metadata;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Definitions;
 
-public enum ActivationWindow { AnyTime, Sorcery, YourTurn }
+public enum ActivationWindow { AnyTime, Sorcery, YourTurn, YourDrawStep, AnyUpkeepStep }
 
 public enum ActivationLimit { None, OnceEachTurn }
 
-/// <summary>The window, use limit and condition of an activated ability (CR 602.5b, 602.5d, 307.1). The condition ("Activate only
+/// <summary>The permission, window, use limit and condition of an activated ability (CR 602.1b, 602.5b, 602.5d, 307.1). The condition ("Activate only
 /// if you control a creature with power 4 or greater") is asked for the player who would activate the ability, as it is offered,
 /// activated or paid with, by <see cref="Abilities.ActivatedAbility.CanActivateNow(Players.Player, GameContext?)"/>. It is not
 /// an intervening "if" (CR 603.4): once the ability is on the stack it is never asked again.</summary>
 public sealed record TimingDef : IDefinitionData
 {
-    private TimingDef(ActivationWindow window, ActivationLimit limit, ConditionDef? condition = null, bool conditionFirst = false)
+    private TimingDef(ActivationWindow window, ActivationLimit limit, ConditionDef? condition = null,
+        bool conditionFirst = false, bool anyPlayerMayActivate = false)
     {
+        AnyPlayerMayActivate = anyPlayerMayActivate;
         Window = window;
         Limit = limit;
         If = condition;
@@ -22,6 +25,7 @@ public sealed record TimingDef : IDefinitionData
         ConditionFirst = condition is not null && (conditionFirst || (window == ActivationWindow.AnyTime && limit == ActivationLimit.None));
     }
 
+    public bool AnyPlayerMayActivate { get; }
     public ActivationWindow Window { get; }
     public ActivationLimit Limit { get; }
 
@@ -35,8 +39,18 @@ public sealed record TimingDef : IDefinitionData
     public bool SorcerySpeed => Window == ActivationWindow.Sorcery;
     public bool OnceEachTurn => Limit == ActivationLimit.OnceEachTurn;
 
-    internal Func<GameContext, bool>? Gate => Window == ActivationWindow.YourTurn ? DuringYourTurn : null;
+    internal Func<GameContext, bool>? Gate => Window switch
+    {
+        ActivationWindow.YourTurn => DuringYourTurn,
+        ActivationWindow.YourDrawStep => DuringYourDrawStep,
+        ActivationWindow.AnyUpkeepStep => DuringAnyUpkeepStep,
+        _ => null,
+    };
     internal static Func<GameContext, bool> DuringYourTurn { get; } = static game => ReferenceEquals(game.ActivePlayer, game.Self);
+
+    private static Func<GameContext, bool> DuringYourDrawStep { get; } =
+        static game => game.CurrentPhase == StepStateType.Draw && DuringYourTurn(game);
+    private static Func<GameContext, bool> DuringAnyUpkeepStep { get; } = static game => game.CurrentPhase == StepStateType.Upkeep;
 
     public static TimingDef AnyTime { get; } = new(ActivationWindow.AnyTime, ActivationLimit.None);
     public static TimingDef Sorcery { get; } = new(ActivationWindow.Sorcery, ActivationLimit.None);
@@ -47,10 +61,19 @@ public sealed record TimingDef : IDefinitionData
 
     /// <summary>The timing with a condition. Without one it is the shared instance of <see cref="Of(ActivationWindow, ActivationLimit)"/>.</summary>
     [DefinitionConstructor]
-    public static TimingDef Of(ActivationWindow window, ActivationLimit limit, [DefinitionMember(nameof(If))] ConditionDef? condition = null, bool conditionFirst = false)
+    public static TimingDef Of(ActivationWindow window, ActivationLimit limit, [DefinitionMember(nameof(If))] ConditionDef? condition = null,
+        bool conditionFirst = false, bool anyPlayerMayActivate = false)
     {
+        if (anyPlayerMayActivate)
+        {
+            if (!Enum.IsDefined(window)) throw new ArgumentOutOfRangeException(nameof(window));
+            if (limit != ActivationLimit.None || condition is not null || conditionFirst)
+                throw new ArgumentException("Shared activations have only a printed timing window.");
+            return new TimingDef(window, limit, anyPlayerMayActivate: true);
+        }
         if (condition is null) return Of(window, limit);
-        if (!Enum.IsDefined(window)) throw new ArgumentOutOfRangeException(nameof(window));
+        if (!Enum.IsDefined(window) || window is ActivationWindow.YourDrawStep or ActivationWindow.AnyUpkeepStep)
+            throw new ArgumentOutOfRangeException(nameof(window));
         if (!Enum.IsDefined(limit)) throw new ArgumentOutOfRangeException(nameof(limit));
         return new TimingDef(window, limit, condition, conditionFirst);
     }
@@ -63,7 +86,7 @@ public sealed record TimingDef : IDefinitionData
         (ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn) => SorceryOnce,
         (ActivationWindow.YourTurn, ActivationLimit.None) => YourTurn,
         (ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn) => YourTurnOnce,
-        _ when !Enum.IsDefined(window) => throw new ArgumentOutOfRangeException(nameof(window)),
+        _ when !Enum.IsDefined(window) || window is ActivationWindow.YourDrawStep or ActivationWindow.AnyUpkeepStep => throw new ArgumentOutOfRangeException(nameof(window)),
         _ => throw new ArgumentOutOfRangeException(nameof(limit)),
     };
 }

@@ -80,6 +80,9 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
             foreach (var changed in TopTakeObserver.Mutations(Words(node)))
                 yield return node with { Parameters = $"{row};{changed}" };
         }
+        if (row == DamageRedirectSpellGame.Id)
+            foreach (var changed in DamageRedirectSpellGame.Mutations(Words(node)).Where(changed => changed != Words(node)))
+                yield return node with { Parameters = $"{row};{changed}" };
         foreach (var words in Game(node).OtherWords)
             if (words != Words(node)) yield return node with { Parameters = $"{row};{words}" };
     }

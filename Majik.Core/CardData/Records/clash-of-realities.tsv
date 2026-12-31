@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clash of Realities	hash	70aef50cced2821a	
+Clash of Realities	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Clash of Realities	1	family:static-grant(All Spirits;;;When this permanent enters%2C you may have it deal 3 damage to target non-Spirit creature.)	All Spirits have "When this permanent enters, you may have it deal 3 damage to target non-Spirit creature."
+Clash of Realities	2	family:static-grant(Non-Spirit creatures;;;When this creature enters%2C you may have it deal 3 damage to target Spirit creature.)	Non-Spirit creatures have "When this creature enters, you may have it deal 3 damage to target Spirit creature."

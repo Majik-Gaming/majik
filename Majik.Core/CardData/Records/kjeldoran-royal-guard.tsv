@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kjeldoran Royal Guard	hash	e1a3b4f1a4473113	
+Kjeldoran Royal Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Soldier 2/5
+Kjeldoran Royal Guard	1	family:simple-activation(redirect-damage;{T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.)	{T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.

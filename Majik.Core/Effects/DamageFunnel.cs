@@ -385,7 +385,8 @@ public static class DamageFunnel
         DamageGroup judged = bus?.HasFiniteDamageShield() == true
             ? new DamageGroupWithFiniteShields(validity ?? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }),
                 ordered, bus, combat)
-            : new DamageGroup(validity);
+            : new DamageGroup(validity ?? (bus?.HasDamageRedirection() == true
+                ? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }) : null));
         using (judged.EnterPreparation(bus))
         {
             for (var order = 0; order < ordered.Count;)
@@ -707,6 +708,8 @@ public static class DamageFunnel
     /// Read the current type line (CR 613.1d, 712.6d). Printed loyalty alone does
     /// not make a permanent a planeswalker (CR 205.1a).
     /// </summary>
+    internal static bool IsDamageablePermanent(Permanent permanent) => RecipientKindsOf(permanent) != RecipientKinds.None;
+
     private static RecipientKinds RecipientKindsOf(Permanent p)
     {
         var types = CurrentCharacteristics.Types(p);

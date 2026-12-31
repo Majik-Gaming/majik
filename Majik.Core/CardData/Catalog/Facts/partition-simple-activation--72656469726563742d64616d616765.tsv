@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	redirect-damage	Baseline	passed	SimpleActivationProofTests.DamageRedirection_Baseline	-
+simple-activation	redirect-damage	ControlChange	passed	SimpleActivationProofTests.DamageRedirection_ControlChange	-
+simple-activation	redirect-damage	LastKnownInformation	passed	SimpleActivationProofTests.DamageRedirection_SourceLeaves	-
+simple-activation	redirect-damage	ThreeSeats	passed	SimpleActivationProofTests.DamageRedirection_Multiplayer	-
+simple-activation	redirect-damage	Replacement	passed	SimpleActivationProofTests.DamageRedirection_Unpreventable	-
+simple-activation	redirect-damage	Copy	passed	SimpleActivationProofTests.DamageRedirection_Copy	-
