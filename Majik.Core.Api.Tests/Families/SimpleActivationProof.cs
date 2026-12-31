@@ -8,8 +8,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Rules;
-using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Spell = Majik.Core.Spells.Spell;
 
@@ -71,30 +69,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
 
-        if (line.Contains(" Any player may activate this ability", StringComparison.Ordinal))
-        {
-            var guest = game.Bob;
-            var shared = source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault();
-            bool Legal(Majik.Core.Players.Player active, StepStateType step)
-            {
-                game.SetTurn(active, step);
-                return shared is not null && ActivationLegality.Check(shared, guest, game.Context(guest)).IsValid;
-            }
-
-            var window = line[(line.IndexOf(" Any player may activate this ability", StringComparison.Ordinal) + 1)..];
-            var observed = (Legal(guest, StepStateType.PreCombatMain), Legal(guest, StepStateType.Draw),
-                Legal(you, StepStateType.Upkeep), Legal(you, StepStateType.Draw));
-            var expected = window switch
-            {
-                "Any player may activate this ability but only as a sorcery." => (true, false, false, false),
-                "Any player may activate this ability but only during their turn." => (true, true, false, false),
-                "Any player may activate this ability but only during their draw step." => (false, true, false, false),
-                "Any player may activate this ability but only during any upkeep step." => (false, false, true, false),
-                _ => (true, true, true, true),
-            };
-            scene.Facts["shared timing"] = (observed, expected);
-            game.SetTurn(you);
-        }
+        if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
+            scene.Facts["shared timing"] = SharedActivationTiming.Observe(game, you,
+                source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault(), line);
 
         var run = new SimpleActivationGame(game, you, source, line);
         run.Arrange();
@@ -155,26 +132,19 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
         var restriction = effect.IndexOf(" Activate only ", StringComparison.Ordinal);
-        if (restriction < 0) restriction = effect.IndexOf(" Any player may activate this ability", StringComparison.Ordinal);
+        var shared = line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal);
+        if (restriction < 0 && shared) restriction = effect.IndexOf(SharedActivationTiming.Rider, StringComparison.Ordinal);
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
         if (Regex.IsMatch(costs, @"Blight [0-9]+"))
             yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
-        if (partition != CounterInstructionRow.Partition
-            && !line.Contains(" Any player may activate this ability", StringComparison.Ordinal))
+        if (partition != CounterInstructionRow.Partition && !shared)
             yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
                 ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
                 : line + " Activate only as a sorcery.");
-        if (restriction >= 0 && effect[restriction..].StartsWith(" Any player may activate this ability", StringComparison.Ordinal))
-        {
-            var plain = costs + effect[..restriction];
-            var shared = plain + " Any player may activate this ability";
-            yield return With(plain);
-            foreach (var window in new[] { ".", " but only as a sorcery.", " but only during their turn.",
-                " but only during their draw step.", " but only during any upkeep step." })
-                if (shared + window != line) yield return With(shared + window);
-        }
+        if (shared)
+            foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
         if (partition == CounterInstructionRow.Partition)
         {
             var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
