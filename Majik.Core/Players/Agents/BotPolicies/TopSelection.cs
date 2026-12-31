@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Keywords;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
@@ -84,11 +85,19 @@ internal static class TopSelection
 
     internal static IReadOnlyList<object>? Choose(GameContext? game, ChoiceRequest request)
     {
+        if (game?.LibraryDistribution?.ChoosesKind == true && request.Kind == ChoiceKind.PickOne)
+        {
+            var land = OutsideCardPolicy.NeedsLand(game.Self,
+                game.Self.Zones.Battlefield.CardsView.Count(OutsideCardPolicy.IsLand));
+            return request.Candidates.Contains(land ? "land" : "creature")
+                ? [land ? "land" : "creature"] : null;
+        }
         if (game?.LibraryDistribution?.ToHandFromTop != true || request.Kind != ChoiceKind.PickN
             || request.Candidates is not { } eligible) return null;
 
         var needsLand = OutsideCardPolicy.NeedsLand(game.Self, game.Self.Zones.Battlefield.CardsView.Count(OutsideCardPolicy.IsLand));
-        return Ranked(game.Self, eligible.OfType<ICard>(), needsLand ? 1 : 0).Take(request.Max).ToArray();
+        var ranked = Ranked(game.Self, eligible.OfType<ICard>(), needsLand ? 1 : 0);
+        return request.LibrarySlots?.Take(ranked, request.Max) ?? ranked.Take(request.Max).ToArray();
     }
 
     // The most useful first, with so many lands before every spell. Equal cards keep their order.
@@ -124,8 +133,12 @@ internal static class TopSelection
         var player = game.Self;
         var probe = new LibraryTakeProbe(player, source, X: 1, game, []);
         var kept = look.CardsKept(probe, player);
-        return kept == 0 || player.Zones.Library.Count <= look.CardsTakenFromLibrary(probe, player)
-            ? 0 : kept * CreatureSacrificeActivationPolicy.PointsPerCard;
+        if (kept == 0 || player.Zones.Library.Count <= look.CardsTakenFromLibrary(probe, player)) return 0;
+        var fullGain = kept * CreatureSacrificeActivationPolicy.PointsPerCard;
+        if (look.Take == EffectDef.TopTake.Numbered || !look.RestrictsKinds) return fullGain;
+        // Estimate from the public size of the prefix. Its actual cards are still hidden.
+        var seen = Math.Min(player.Zones.Library.Count, look.Count.Printed ?? 1);
+        return Math.Min(fullGain, (seen * CreatureSacrificeActivationPolicy.PointsPerCard + 2) / 3);
     }
 
     internal static ICard? PickTimedExile(Player self, IReadOnlyList<ICard> eligible, LibraryDistributionPick pick)
@@ -195,14 +208,16 @@ internal static class TopSelection
             {
                 Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand or EffectDef.LookAssignments } frame,
                 Source: ICard source,
-            }) return true;
+            } lookAbility) return true;
         var gain = frame.Effect is EffectDef.LookAndTakeToHand look ? Gain(game, look)
             : Gain(game, (EffectDef.LookAssignments)frame.Effect, source);
         if (gain == 0) return false;
+        var x = ActivationX(game, lookAbility);
+        if (x is not null && (x == 0 || !IsTheMoment(game, ability))) return false;
 
         // CR 704.5b. One more card a turn is not worth the last turns of the game.
         if (frame.Effect is EffectDef.LookAssignments repeated && !frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.DiscardSelf)
-            && game.Self.Zones.Library.Count - repeated.CardsTakenFromLibrary(new(game.Self, source, X: 1, game, []), game.Self)
+            && game.Self.Zones.Library.Count - repeated.CardsTakenFromLibrary(new(game.Self, source, X: x ?? 1, game, []), game.Self)
                 < LibraryReserve) return false;
 
         // A spell given up for another card is worth its own while the bot can soon cast it.
@@ -216,6 +231,15 @@ internal static class TopSelection
             || ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal == 0) return true;
 
         return IsTheMoment(game, ability);
+    }
+
+    internal static int? ActivationX(GameContext game, ActivatedAbility ability)
+    {
+        if (ability.Definition is not ActivatedAbilityDef { Effect: EffectDef.LookAssignments { ReadsAnnouncedX: true } })
+            return null;
+        var self = game.Self;
+        var largest = game.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, game, self.Game?.Services.Effects) ?? 0;
+        return Math.Clamp(largest, 0, self.Zones.Library.Count);
     }
 
     /// <summary>The lands the bot has, in play and in its own hand, leave the card more than three short of its mana value.

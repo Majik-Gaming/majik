@@ -66,7 +66,6 @@ public static class UnsupportedSpells
             "Exhume",
             "Galvanic Relay",
             "Irencrag Feat",
-            "Lead the Stampede",
             "Reanimate",
             "Reforge the Soul",
             "Rite of Flame",

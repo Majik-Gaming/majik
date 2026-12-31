@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TorstenFounderOfBenalia", "name": "Torsten, Founder of Benalia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Torsten"},
+        "effect": {"$type": "LookAssignments", "count": 7, "keep": null, "remainder": "RandomBottom",
+          "kind": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Creature"},
+            "right": {"$type": "Type", "value": "Land"},
+            "usesAnd": false
+          },
+          "reveal": true, "take": "Any"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Torsten"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 7, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

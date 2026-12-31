@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KaaliaZenithSeeker", "name": "Kaalia, Zenith Seeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Kaalia"},
+        "effect": {"$type": "LookAssignments", "count": 6, "keep": 3, "remainder": "RandomBottom",
+          "handReference": "Them",
+          "kinds": [
+            {"$type": "Subtype", "value": "Angel"},
+            {"$type": "Subtype", "value": "Demon"},
+            {"$type": "Subtype", "value": "Dragon"}
+          ],
+          "separateRemainder": true, "take": "Slots"
+        }
+      }
+    ]
+  }]}
+}

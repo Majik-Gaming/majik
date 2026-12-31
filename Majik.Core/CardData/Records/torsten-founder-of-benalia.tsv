@@ -1,0 +1,5 @@
+card	line	proved by	text
+Torsten, Founder of Benalia	hash	f9ecb83b24803ebd	
+Torsten, Founder of Benalia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Legendary Creature — Human Soldier 7/7
+Torsten, Founder of Benalia	1	family:triggered(watched-event;When ~ enters^ reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your library in a random order.)	When Torsten enters, reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your library in a random order.
+Torsten, Founder of Benalia	2	family:triggered(self-trigger-creature-token;When ~ dies^ create seven 1/1 white Soldier creature tokens.)	When Torsten dies, create seven 1/1 white Soldier creature tokens.

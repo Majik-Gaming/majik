@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Wayfinder	hash	46856d7a220d93f7	
+Merfolk Wayfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Scout 1/2
+Merfolk Wayfinder	1	family:combat-keyword(flying)	Flying
+Merfolk Wayfinder	2	family:triggered(watched-event;When ~ enters^ reveal the top three cards of your library. Put all Island cards revealed this way into your hand and the rest on the bottom of your library in any order.)	When this creature enters, reveal the top three cards of your library. Put all Island cards revealed this way into your hand and the rest on the bottom of your library in any order.

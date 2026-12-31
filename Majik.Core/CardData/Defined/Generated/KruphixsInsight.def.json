@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "KruphixsInsight", "name": "Kruphix's Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 6, "keep": 3, "remainder": "ToGraveyard",
+      "kind": {"$type": "Type", "value": "Enchantment"},
+      "reveal": true, "revealedRemainder": true, "take": "Capped"
+    }}
+  }]}
+}

@@ -1,6 +1,8 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
+using Majik.Core.Rules;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents.BotPolicies;
@@ -20,19 +22,32 @@ public abstract partial record EffectDef
         Then = 16,
     }
 
-    /// <summary>Reserve cards for the hand, then move the printed complement in the same event
+    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind }
+    internal enum TopHandReference { It, Them, ThoseCards, RevealedCards }
+
+    /// <summary>Reserve cards for the hand, then move the printed complement in the same event, or after it when it is a sentence of its own
     /// (CR 603.2c, 608.2c, 609.3). The look and keep amounts are determined as this instruction begins (CR 608.2h).</summary>
-    internal sealed record LookAssignments(QuantityDef Count, QuantityDef Keep, LookRemainder Remainder) : EffectDef
+    internal sealed record LookAssignments(QuantityDef Count, QuantityDef? Keep, LookRemainder Remainder) : EffectDef
     {
         internal AssignmentWording Wording { get; init; }
         internal bool UpTo { get; init; }
         internal bool Domain { get; init; }
         internal bool Reveal { get; init; }
         internal CostSpellFilter? Kind { get; init; }
+        internal TopTake Take { get; init; }
+        internal Seq<CostSpellFilter> Kinds { get; init; }
+        internal int? MaximumPower { get; init; }
+        internal int? MaximumManaValue { get; init; }
+        internal bool SeparateRemainder { get; init; }
+        internal bool RevealedRemainder { get; init; }
+        internal bool FromAmong { get; init; }
+        internal TopHandReference HandReference { get; init; }
+
+        internal bool RestrictsKinds => Kind is not null || Kinds.Count > 0 || MaximumPower is not null || MaximumManaValue is not null;
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
-        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep.XMultiplier is > 0;
-        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer | Keep.EventAmountOffer;
+        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep?.XMultiplier is > 0;
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer | (Keep?.EventAmountOffer ?? default);
         internal override bool HasInstructionValue => true;
 
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
@@ -40,15 +55,26 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Count.SourceIn(writer) is not { } count || Keep.SourceIn(writer) is not { } keep) return null;
+            if (Count.SourceIn(writer) is not { } count) return null;
+            var keep = Keep is null ? "null" : Keep.SourceIn(writer);
+            if (keep is null) return null;
             var kind = Kind is null ? null : CardKindPhrase.SourceIn(Kind, writer);
             if (Kind is not null && kind is null) return null;
             var source = $"new EffectDef.LookAssignments({count}, {keep}, EffectDef.LookRemainder.{Remainder})";
             var wording = Wording == AssignmentWording.Default ? null : "Wording = " + string.Join(" | ",
                 Enum.GetValues<AssignmentWording>().Where(value => value != 0 && Wording.HasFlag(value))
                     .Select(value => $"EffectDef.AssignmentWording.{value}"));
+            var kinds = Kinds.Count == 0 ? null : Kinds.Select(value => CardKindPhrase.SourceIn(value, writer)).ToArray();
+            if (kinds?.Any(value => value is null) == true) return null;
             string?[] attributes = [wording, UpTo ? "UpTo = true" : null, Domain ? "Domain = true" : null,
-                Reveal ? "Reveal = true" : null, kind is null ? null : $"Kind = {kind}"];
+                Reveal ? "Reveal = true" : null, kind is null ? null : $"Kind = {kind}",
+                Take == TopTake.Numbered ? null : $"Take = EffectDef.TopTake.{Take}",
+                kinds is null ? null : $"Kinds = Seq.Of<CostSpellFilter>({string.Join(", ", kinds)})",
+                MaximumPower is { } power ? $"MaximumPower = {DefinitionLiterals.Number(power)}" : null,
+                MaximumManaValue is { } mv ? $"MaximumManaValue = {DefinitionLiterals.Number(mv)}" : null,
+                SeparateRemainder ? "SeparateRemainder = true" : null, RevealedRemainder ? "RevealedRemainder = true" : null,
+                FromAmong ? "FromAmong = true" : null,
+                HandReference == default ? null : $"HandReference = EffectDef.TopHandReference.{HandReference}"];
             return attributes.All(value => value is null) ? source
                 : source + $" {{ {string.Join(", ", attributes.OfType<string>())} }}";
         }
@@ -57,8 +83,11 @@ public abstract partial record EffectDef
         internal int CardsKept(LibraryTakeProbe probe, Player player) =>
             ReferenceEquals(player, probe.Controller) ? CardsKept(probe.Context(), player) : 0;
 
-        private int CardsKept(EffectContext context, Player player) =>
-            Math.Clamp(Keep.Evaluate(context), 0, CardsSeen(context, player));
+        private int CardsKept(EffectContext context, Player player) => KeepCount(context, CardsSeen(context, player));
+
+        private int KeepCount(EffectContext context, int count) =>
+            Take is TopTake.All or TopTake.Any or TopTake.ChosenKind ? count
+                : Math.Clamp(Keep?.Evaluate(context) ?? 0, 0, count);
 
         private int CardsSeen(EffectContext context, Player player) =>
             Math.Clamp(Count.Evaluate(context), 0, player.Zones.Library.Count);
@@ -76,11 +105,50 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Math.Max(0, Count.Evaluate(context));
-            var keep = Math.Max(0, Keep.Evaluate(context));
+            var keep = KeepCount(context, count);
+            if (Take != TopTake.Numbered)
+            {
+                if (count == 0) return;
+                var kind = Take == TopTake.ChosenKind ? await ChooseKind(context).ConfigureAwait(false) : Kind;
+                if (Take == TopTake.ChosenKind && kind is null) return;
+                var slots = Take == TopTake.Slots ? Kinds : default;
+                // A remainder with a sentence of its own waits until the taken cards have moved (CR 608.2c).
+                _ = await new LibrarySelection(count, kind, Reveal, Remainder, 0, keep, OrderAfterTake: SeparateRemainder)
+                {
+                    TakeAll = Take is TopTake.All or TopTake.ChosenKind,
+                    Slots = slots,
+                    MaximumPower = MaximumPower,
+                    MaximumManaValue = MaximumManaValue,
+                    RevealChosen = !Reveal,
+                    PrintedPrompt = TopManyPhrase.Print(this),
+                    SkipEmptyChoice = true,
+                }.Resolve(context).ConfigureAwait(false);
+                return;
+            }
             // "You may reveal ... and put it into your hand. Put the rest ..." is two sentences: the kept card has moved
             // before the rest is ordered (CR 608.2c). One sentence that keeps some and puts the rest elsewhere is one move.
             _ = await new LibrarySelection(count, Kind, Reveal, Remainder, UpTo ? 0 : keep, keep,
                 OrderAfterTake: Kind is not null && UpTo).Resolve(context).ConfigureAwait(false);
+        }
+
+        private async ValueTask<CostSpellFilter?> ChooseKind(EffectContext context)
+        {
+            if (Kinds is not { Count: > 0 } kinds) return null;
+            var player = context.Controller;
+            var resolution = context.Resolution;
+            var decision = resolution.DecisionsOf(player);
+            if (!player.IsInGame || decision is not null && !decision.IsSeated(player)) return null;
+            if (decision is null) return kinds[0];
+            var names = kinds.Select(CardKindPhrase.PrintBare).ToArray();
+            var view = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ChoosesKind = true });
+            var question = new ChooseOne<string>(player, resolution.ForObject(new DecisionContext(
+                DecisionReason.Declarative, $"Choose {string.Join(" or ", names)}") { View = view }), names)
+            {
+                RebuildAfterDeparture = request => player.IsInGame && decision.IsSeated(player) ? request : null,
+            };
+            var answer = await decision.Ask(question, resolution.Ct).ConfigureAwait(false);
+            var index = Array.IndexOf(names, answer);
+            return index >= 0 && player.IsInGame ? kinds[index] : null;
         }
     }
 }

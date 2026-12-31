@@ -196,6 +196,8 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
 
     internal bool ToTimedExile { get; init; }
 
+    internal bool ChoosesKind { get; init; }
+
     /// <summary>The chosen card can wait for the lands of the chooser's next turn.</summary>
     internal bool PlayedNextTurn { get; init; }
 

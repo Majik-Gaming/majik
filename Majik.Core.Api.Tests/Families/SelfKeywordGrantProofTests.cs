@@ -325,6 +325,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
                 Variant.ThreeSeats => ScenarioKit.Steal(game, game.Alice, game.Bob, name),
                 _ => table.Arrive(name),
             });
+            // The theft enters the original first. Finish its entry triggers before testing rejected payments.
+            if (variant == Variant.ThreeSeats) await game.ResolveAsync();
             SelfKeywordGrantProof.HasGrant(source, keyword).Should().BeFalse();
             var controller = source.Controller!;
             var ability = Ability(source, reading);

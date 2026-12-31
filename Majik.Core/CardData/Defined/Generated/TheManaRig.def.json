@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TheManaRig", "name": "The Mana Rig",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": "Multicolored", "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{X}{X}{X}"}, "TapSelf"],
+        "effect": {"$type": "LookAssignments", "count": "X", "keep": 2, "remainder": "RandomBottom",
+          "upTo": true
+        }
+      }
+    ]
+  }]}
+}

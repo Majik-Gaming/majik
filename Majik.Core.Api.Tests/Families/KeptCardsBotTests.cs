@@ -2,6 +2,7 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -97,6 +98,44 @@ public sealed class KeptCardsBotTests
         Assert.False(you.HasLost);
         Assert.Equal(8, you.Zones.Exile.Count);
         Assert.Equal(8, you.Zones.Library.Count);
+    }
+
+    [Theory]
+    [InlineData(6, 20, 2)]
+    [InlineData(9, 20, 3)]
+    [InlineData(12, 20, 4)]
+    [InlineData(12, 11, null)]
+    public async Task BothBotsLookAsDeepAsTheyCanWithoutSpendingTheirLibraryReserve(int mana, int library, int? expected)
+    {
+        foreach (var client in new[] { false, true })
+        {
+            using var game = new TestGame(new(Deck: Enumerable.Repeat("Mountain", library).ToArray()), carol: new(), dave: new());
+            var you = game.Alice;
+            var rig = game.Place(you, "The Mana Rig");
+            var bot = Bot(you, client);
+            game.SetAgent(you, bot);
+            game.SetTurn(game.Players[^1], StepStateType.End);
+            game.AddMana(you, $"{{{mana}}}");
+            var log = new DecisionLog();
+            log.Attach(game.Game);
+
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            if (expected is null)
+            {
+                Assert.IsNotType<PriorityAction.ActivateAbility>(action);
+                continue;
+            }
+
+            var activation = Assert.IsType<PriorityAction.ActivateAbility>(action);
+            Assert.Same(rig, activation.Ability.Source);
+            Assert.True(await game.ActAsync(you, activation));
+            await game.ResolveAsync();
+
+            var look = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseSome<ICard>>(),
+                decision => decision.Context.Reason == DecisionReason.LookedAt);
+            Assert.Equal(expected.Value, look.Shown!.Count);
+            Assert.Equal(2, you.Zones.Hand.Count);
+        }
     }
 
     [Theory]

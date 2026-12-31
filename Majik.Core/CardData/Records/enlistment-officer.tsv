@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enlistment Officer	hash	a20a6719ce77bf09	
+Enlistment Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/3
+Enlistment Officer	1	family:combat-keyword(first strike)	First strike
+Enlistment Officer	2	family:triggered(watched-event;When ~ enters^ reveal the top four cards of your library. Put all Soldier cards revealed this way into your hand and the rest on the bottom of your library in any order.)	When this creature enters, reveal the top four cards of your library. Put all Soldier cards revealed this way into your hand and the rest on the bottom of your library in any order.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beast Hunt	hash	46b38aeaf73cd29f	
+Beast Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Beast Hunt	1	family:spell-instruction(look-assignments;reveal the top three cards of your library. Put all creature cards revealed this way into your hand and the rest into your graveyard)	Reveal the top three cards of your library. Put all creature cards revealed this way into your hand and the rest into your graveyard.
