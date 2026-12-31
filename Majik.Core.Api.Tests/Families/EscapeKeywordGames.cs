@@ -47,7 +47,7 @@ public sealed class EscapeKeywordGames
             .Single(line => line.StartsWith("Escape—", StringComparison.Ordinal)));
         var (cost, others) = (printed!.ManaCost, printed.ExileCount);
         game.Place(you, "Island", ZoneType.Library);
-        var target = game.Place(foe, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(foe, "Grizzly Bears", ZoneType.Graveyard);
         var card = (Card)game.Place(you, name, ZoneType.Graveyard);
         // An Aura needs something to enchant to be cast at all (CR 601.2c, 303.4a).
         game.Place(you, "Grizzly Bears");
@@ -60,10 +60,15 @@ public sealed class EscapeKeywordGames
         KeywordLines.Offer(game, you).CastOptions.Should().Contain(o => o.CardInstanceId == card.InstanceId);
 
         var script = game.Script(you);
-        game.SetAgent(you, new OthersTargetsAgent(script, you));
-        (await game.ActAsync(you, new PriorityAction.CastSpell(card, [],
-            AlternativeCost: new EscapeAlternativeCost(cost, others, card)))).Should().BeTrue($"{name} escapes");
-        game.SetAgent(you, script);
+        async Task Escape()
+        {
+            game.SetAgent(you, new OthersTargetsAgent(script, you));
+            (await game.ActAsync(you, new PriorityAction.CastSpell(card, [],
+                AlternativeCost: new EscapeAlternativeCost(cost, others, card)))).Should().BeTrue($"{name} escapes");
+            game.SetAgent(you, script);
+        }
+
+        await Escape();
         paid.Should().OnlyContain(c => c.Zone == ZoneType.Exile);
         you.ManaPool.IsEmpty.Should().BeTrue();
         await game.ResolveAsync();
@@ -73,10 +78,10 @@ public sealed class EscapeKeywordGames
 
         // CR 702.138a: an escaped instant or sorcery can escape again once it has resolved.
         game.Place(you, "Island", ZoneType.Library);
+        game.Place(foe, "Grizzly Bears", ZoneType.Graveyard);
         var next = Enumerable.Range(0, others).Select(_ => game.Place(you, "Island", ZoneType.Graveyard)).ToArray();
         game.AddMana(you, cost.ToBraceString());
-        (await game.ActAsync(you, new PriorityAction.CastSpell(card, [],
-            AlternativeCost: new EscapeAlternativeCost(cost, others, card)))).Should().BeTrue();
+        await Escape();
         next.Should().OnlyContain(c => c.Zone == ZoneType.Exile);
         await game.ResolveAsync();
         card.Zone.Should().Be(ZoneType.Graveyard);

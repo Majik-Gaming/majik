@@ -1,4 +1,6 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -8,8 +10,80 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
+[OwnCardRows("both bots choose to cast each spell in seeded games at two and four seats")]
 public sealed class ReleasedSpellBotGames
 {
+    public static TheoryData<string> Cards() =>
+        [.. Ratchet.Rows(Ratchet.Working.Read(
+            "Majik.Core.Api.Tests/Definitions/released-cards/printed-spell-modes-and-costs.txt")).Select(row => row[0])];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(Cards))]
+    public async Task EachBotCanCastEachReleasedSpellInASeededGame(string name)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var oracle = row.OracleText ?? string.Join("\n", row.Faces.Select(face => face.OracleText));
+        foreach (var seats in new[] { 2, 4 })
+        {
+            Assert.Empty(CardPlayability.RefusedIn([name], EmbeddedCardRepository.Shared, seats));
+            foreach (var shipped in new[] { false, true })
+                await PlayAs(name, oracle, seats, shipped);
+        }
+    }
+
+    private static async Task PlayAs(string name, string oracle, int seats, bool shipped)
+    {
+        const int seed = 617;
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        var extra = seats == 4 ? seat : null;
+        using var game = new TestGame(seat, seat, extra, dave: extra, seed: seed, playersGame: true);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        game.SetTurn(you);
+        var copies = Enumerable.Range(0, 3).Select(_ => game.Place(you, name, ZoneType.Hand)).ToArray();
+        foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Tropical Island", "Taiga", "Savannah" })
+            game.Place(you, land);
+        game.Place(you, "Grizzly Bears");
+        game.Place(you, "Wall of Stone");
+        foreach (var permanent in new[] { "Sol Ring", "Glorious Anthem", "Forest", "Darksteel Citadel", "Grizzly Bears", "Memnite" })
+            game.Place(foe, permanent);
+        foreach (var material in new[] { "Forest", "Shock", "Grizzly Bears", "Sol Ring", "Glorious Anthem" })
+            game.Place(you, material, ZoneType.Graveyard);
+        game.Place(foe, "Lightning Bolt", ZoneType.Graveyard);
+        game.Place(foe, "Grizzly Bears", ZoneType.Hand);
+        game.Place(foe, "Lightning Bolt", ZoneType.Hand);
+        game.Place(you, "Grizzly Bears", ZoneType.Library);
+        game.Place(you, "Forest", ZoneType.Library);
+        game.Place(you, "Golgari Guildgate", ZoneType.Library);
+
+        if (oracle.Contains("counter target", StringComparison.OrdinalIgnoreCase)
+            || oracle.Contains("damage that would be dealt to you", StringComparison.Ordinal))
+        {
+            game.SetTurn(foe);
+            await ScenarioKit.Cast(game, foe, "Shock", "R", you);
+            // The spell is cast with the last of the opponent's mana.
+            foreach (var permanent in foe.Zones.Battlefield.CardsView.OfType<Permanent>()) permanent.Tap();
+        }
+
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, (i % 2 == 0) == shipped
+                ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + i))
+                : new HeuristicBotAgent());
+        }
+        var casts = game.Record<SpellCastEvent>();
+        using var faults = EngineDiagnostics.Collect();
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+        if (!casts.Any(cast => copies.Contains(cast.Spell.Card)))
+            await game.PlayOnAsync(you, turn: 1, lastTurn: 6).WaitAsync(HangGuard.Bound);
+
+        Assert.True(casts.Any(cast => copies.Contains(cast.Spell.Card)),
+            $"{name} at {seats} seats with the {(shipped ? "shipped" : "heuristic")} bot");
+        Assert.Empty(faults.Faults);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]

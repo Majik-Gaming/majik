@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Xunit;
 
@@ -7,8 +8,8 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>
 /// Rule 401.4: every playable card that prints "in any order" asks its player for that order. Each has a game in
-/// <see cref="AnyOrderInAGameTests"/> or in <see cref="FromHand"/>, so a new playable card of this kind fails here
-/// until a game shows that it asks. Reminder text is not read: scry and surveil are one path each (Rules 701.22,
+/// <see cref="AnyOrderInAGameTests"/>, <see cref="ModalSpellInAGameTests"/> or <see cref="FromHand"/>, so a new playable
+/// card of this kind fails here until a game shows that it asks. Reminder text is not read: scry and surveil are one path each (Rules 701.22,
 /// 701.25). "In a random order" is not this wording.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -28,7 +29,8 @@ public sealed partial class AnyOrderGuardTests
     {
         var unproved = EmbeddedCardRepository.Shared.SearchWithRules()
             .Where(card => card.OracleText is { } text
-                && Reminder().Replace(text, "").Contains("in any order", StringComparison.OrdinalIgnoreCase))
+                && Reminder().Replace(text, "").Contains("in any order", StringComparison.OrdinalIgnoreCase)
+                && !ModalSpellInAGameTests.OrdersLibrary(card))
             .Select(card => card.Name)
             .Where(name => !AnyOrderInAGameTests.Rows.ContainsKey(name)
                 && !AnyOrderInAGameTests.PrivateTopOrderCards.Contains(name) && !FromHand.Contains(name))

@@ -7,10 +7,13 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -50,7 +53,7 @@ public sealed class AlternativeCastPriceInAGameTests
 
     internal static bool PlaysPrice(CardEntity card, PrintedLine line) => Selects(card) && Family.Read(card, line) is not null;
 
-    internal static async Task Play(string name, int seats, bool playersGame = false)
+    internal static async Task Play(string name, int seats, bool playersGame = false, int? damage = null)
     {
         var price = PriceOf(name)!;
         using var game = NewGame(seats, playersGame);
@@ -58,7 +61,7 @@ public sealed class AlternativeCastPriceInAGameTests
         var you = game.Alice;
         var turn = price.Turn == AlternativeCostTurn.NotYours ? game.Bob : you;
         game.SetTurn(turn);
-        game.Place(game.Bob, "Grizzly Bears");
+        var target = game.Place(game.Bob, "Grizzly Bears");
         game.Place(game.Bob, "Glorious Anthem");
         game.Place(game.Bob, "Sol Ring");
         var card = game.Place(you, name, ZoneType.Hand);
@@ -88,6 +91,8 @@ public sealed class AlternativeCastPriceInAGameTests
         {
             for (var i = 0; i < part.Count; i++)
             {
+                if (price.Parts.Count == 1 && part.Count > 1 && i == part.Count - 1)
+                    Assert.Empty(Offers(game, card, price.Keyword));
                 var material = game.Place(you, Material(part), part.FromHand ? ZoneType.Hand : ZoneType.Battlefield);
                 if (material is Permanent { Zone: ZoneType.Battlefield } land && land.HasType(CardType.Land)) land.Tap();
                 paid.Add((material, Destination(part.Action)));
@@ -111,8 +116,26 @@ public sealed class AlternativeCastPriceInAGameTests
             you.LoseLife(1);
             Assert.Empty(Offers(game, card, price.Keyword));
             var opponent = game.Players[^1];
-            opponent.LoseLife(1);
-            opponent.GainLife(1);
+            // CR 702.137a: damage and paying life both count even after recovery.
+            var lifeBefore = opponent.LifeTotal;
+            if (seats == 2)
+            {
+                using var scope = game.Game.EnterScope();
+                Fx.PayLife(opponent, 1);
+            }
+            else
+            {
+                await ScenarioKit.Cast(game, you, "Shock", "R", opponent);
+                await game.ResolveAsync();
+            }
+            Assert.True(opponent.LifeTotal < lifeBefore);
+            opponent.GainLife(lifeBefore - opponent.LifeTotal);
+            if (card.HasType(CardType.Sorcery))
+            {
+                game.SetTurn(you, StepStateType.Upkeep);
+                Assert.Empty(Offers(game, card, price.Keyword));
+                game.SetTurn(you);
+            }
         }
 
         var offers = Offers(game, card, price.Keyword);
@@ -131,6 +154,7 @@ public sealed class AlternativeCastPriceInAGameTests
 
         var moves = new List<CardMovedEvent>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(moves.Add);
+        var hits = damage is not null ? game.Record<DamageDealtEvent>() : null;
         var life = you.LifeTotal;
 
         Assert.True(await game.ActAsync(you, Action(way)), string.Join(" ", game.Script(you).ActionsReversed));
@@ -143,9 +167,17 @@ public sealed class AlternativeCastPriceInAGameTests
             Assert.Contains(moves, move => ReferenceEquals(move.Card, given) && move.ToZone == to);
         }
         Assert.Equal(paid.Count, moves.Count(move => !ReferenceEquals(move.Card, card)));
+        if (hits is not null) Assert.Empty(hits);
 
         await game.ResolveAsync();
 
+        if (hits is not null)
+        {
+            var hit = Assert.Single(hits);
+            Assert.Equal(damage, hit.Amount);
+            Assert.Same(target, hit.TargetCard);
+            Assert.Same(card, hit.SourceCard);
+        }
         Assert.NotEqual(ZoneType.Hand, card.Zone);
         Assert.NotEqual(ZoneType.Stack, card.Zone);
     }
@@ -155,6 +187,40 @@ public sealed class AlternativeCastPriceInAGameTests
         var seat = new TestSeat(Deck: ["Island", "Swamp", "Forest", "Plains"]);
         var extra = seats == 4 ? seat : null;
         return new TestGame(seat, seat, extra, dave: extra, playersGame: playersGame);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ReturningTwoTappedIslandsStillPaysAnAdjustedPriceWhenTheSpellIsCountered(int seats, bool reduced)
+    {
+        // CR 118.9c-d, 601.2f-h: the price changes neither mana value nor what a countered cast already paid.
+        using var game = NewGame(seats, playersGame: false);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        game.SetTurn(you);
+        game.Place(foe, "Sphere of Resistance");
+        var islands = new[] { "Tropical Island", "Underground Sea" }
+            .Select(name => (Permanent)game.Place(you, name)).ToArray();
+        foreach (var land in islands) land.Tap();
+        var card = game.Place(you, "Gush", ZoneType.Hand);
+        var draws = game.Record<CardDrawnEvent>();
+        Assert.Empty(Offers(game, card));
+        if (reduced) game.Place(you, "Goblin Electromancer");
+        else game.AddMana(you, "1");
+
+        Assert.True(await game.ActAsync(you, Action(Assert.Single(Offers(game, card)))));
+        Assert.All(islands, land => Assert.Contains(land, you.Zones.Hand.CardsView));
+        Assert.True(you.ManaPool.IsEmpty);
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Equal(5, SpellManaValue.Of(spell));
+        await ScenarioKit.Cast(game, foe, "Counterspell", "1UU", spell);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+        Assert.All(islands, land => Assert.Contains(land, you.Zones.Hand.CardsView));
+        Assert.Empty(draws);
     }
 
     private static CastOption[] Offers(TestGame game, Card card, AlternativePriceKeyword? keyword = null)

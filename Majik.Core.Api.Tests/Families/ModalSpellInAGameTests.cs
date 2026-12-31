@@ -34,6 +34,11 @@ public sealed class ModalSpellInAGameTests
     public static bool Selects(CardEntity card) => FamilyCards.IsRow(card)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [{ Spell.Effect: EffectDef.Modal }] };
 
+    internal static bool OrdersLibrary(CardEntity card) => Selects(card)
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name)!.Faces[0].Spell!.Effect is EffectDef.Modal modal
+        && modal.Modes.Any(mode => mode.Text.Contains(" on the bottom of your library in any order", StringComparison.Ordinal)
+            && LookAssignmentsObserver.Reads(mode.Text));
+
     public static readonly Majik.Core.CardText.WholeLineFamily Family =
         FamilyRegistry.LineFamily(ModalSpellFamily.FamilyName);
 

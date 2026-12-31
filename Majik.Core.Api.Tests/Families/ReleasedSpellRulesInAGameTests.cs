@@ -4,12 +4,15 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using StackSpell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -293,6 +296,168 @@ public sealed class ReleasedSpellRulesInAGameTests
             Assert.Equal(both ? 0 : 3, witness.MarkedDamage);
             Assert.Equal(ZoneType.Graveyard, spell.Zone);
         }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ChoosingTheHumanBeforeTheLandStillSearchesBeforeCreatingTheToken(int seats)
+    {
+        // CR 608.2c, 700.2d: the choice is two distinct modes and their printed order governs resolution.
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var caster = game.Alice;
+        var basic = game.Place(caster, "Forest", ZoneType.Library);
+        game.Script(caster).QueueModes([1, 0]);
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            Assert.Empty(caster.Zones.Battlefield.CardsView);
+            return options.Single(card => ReferenceEquals(card, basic));
+        });
+
+        await ScenarioKit.Cast(game, caster, "Return from the Wilds", "2G");
+        Assert.Empty(game.Script(caster).TargetRequestsSeen);
+        await game.ResolveAsync();
+
+        Assert.True(Assert.IsAssignableFrom<Permanent>(basic).IsTapped);
+        Assert.Contains(basic, caster.Zones.Battlefield.CardsView);
+        var token = Assert.Single(caster.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+        Assert.Contains(CardSubtype.Human, CurrentCharacteristics.Subtypes(token));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task TheChosenOpponentRevealsButDiscardsNothingWhenNoCardMatches(int seats, bool empty)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var (caster, foe) = (game.Alice, game.Players[^1]);
+        if (!empty)
+        {
+            game.Place(foe, "Forest", ZoneType.Hand);
+            game.Place(foe, "Lightning Bolt", ZoneType.Hand);
+        }
+        var hand = foe.Zones.Hand.CardsView.ToArray();
+        var reveals = game.Record<CardRevealedEvent>();
+        var discards = game.Record<DiscardedEvent>();
+        game.Script(caster).QueueMode(0);
+
+        await ScenarioKit.Cast(game, caster, "Auntie's Sentence", "1B", foe);
+        Assert.DoesNotContain(caster, Assert.Single(game.Script(caster).TargetRequestsSeen).LegalCandidates);
+        await game.ResolveAsync();
+
+        Assert.Equal(hand, foe.Zones.Hand.CardsView);
+        Assert.Equal(hand, reveals.Where(reveal => reveal.From == ZoneType.Hand).Select(reveal => reveal.Card));
+        Assert.Empty(discards);
+    }
+
+    [Fact]
+    public async Task BrainbiteDrawsNothingIfItsTargetConcedesWhileTheGameContinues()
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
+        var (caster, foe) = (game.Alice, game.Players[^1]);
+        game.Place(foe, "Island", ZoneType.Hand);
+        var draws = game.Record<CardDrawnEvent>();
+
+        var spell = await ScenarioKit.Cast(game, caster, "Brainbite", "2UB", foe);
+        game.Game.Leave(foe, LeaveReason.Conceded);
+        await game.ResolveAsync();
+
+        Assert.True(foe.HasLost);
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.Empty(draws);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task HarmonizingTheCreatureSearchReducesItsPriceAndAllowsFindingNothing(int seats, bool find)
+    {
+        // CR 702.180a: the creature pays two of X's three generic mana, and the spell is exiled.
+        using var game = Table.New(Variant.Plain, ["Forest"], atLeast: seats);
+        var caster = game.Alice;
+        var payer = (Permanent)game.Place(caster, "Grizzly Bears");
+        var eligible = game.Place(caster, "Wind Drake", ZoneType.Library);
+        var tooLarge = game.Place(caster, "Craw Wurm", ZoneType.Library);
+        var spell = game.Place(caster, "Nature's Rhythm", ZoneType.Graveyard);
+        game.AddMana(caster, "1GGGG");
+        game.Script(caster).QueueX(3);
+        game.Script(caster).QueueChoice(options => [Assert.Single(options)]);
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            Assert.Same(eligible, Assert.Single(options));
+            return find ? eligible : null;
+        });
+
+        var harmonize = new HarmonizeAlternativeCost(ManaCost.Parse("{X}{G}{G}{G}{G}"));
+        Assert.True(await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: harmonize)));
+        Assert.True(payer.IsTapped);
+        Assert.True(caster.ManaPool.IsEmpty);
+        await game.ResolveAsync();
+
+        Assert.Equal(find ? ZoneType.Battlefield : ZoneType.Library, eligible.Zone);
+        Assert.Equal(ZoneType.Library, tooLarge.Zone);
+        Assert.Equal(ZoneType.Exile, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task DeliriumChecksFourCardTypesAtResolutionWhileTheSorceryIsOnTheStack(int seats, bool gainFourth)
+    {
+        using var game = Table.New(Variant.Plain, ["Forest"], atLeast: seats);
+        var caster = game.Alice;
+        var land = Assert.Single(caster.Zones.Library.CardsView);
+        var creature = game.Place(caster, "Grizzly Bears", ZoneType.Library);
+        var gate = game.Place(caster, "Golgari Guildgate", ZoneType.Library);
+        foreach (var name in new[] { "Forest", "Lightning Bolt", "Glorious Anthem" })
+            game.Place(caster, name, ZoneType.Graveyard);
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            Assert.Equal(gainFourth ? 3 : 1, options.Count);
+            Assert.Equal(gainFourth, options.Contains(creature) && options.Contains(gate));
+            return gainFourth ? creature : land;
+        });
+
+        await ScenarioKit.Cast(game, caster, "Traverse the Ulvenwald", "G");
+        if (gainFourth) game.Place(caster, "Sol Ring", ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Contains(gainFourth ? creature : land, caster.Zones.Hand.CardsView);
+        Assert.Equal(ZoneType.Library, gate.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheLibrarySearchFindsEitherABasicOrAGateAndRevealsWhatItFinds(int seats)
+    {
+        using var game = Table.New(Variant.Plain, [], atLeast: seats);
+        var caster = game.Alice;
+        var basic = game.Place(caster, "Forest", ZoneType.Library);
+        var gate = game.Place(caster, "Golgari Guildgate", ZoneType.Library);
+        var nonbasic = game.Place(caster, "Taiga", ZoneType.Library);
+        game.Place(caster, "Grizzly Bears", ZoneType.Library);
+        var reveals = game.Record<CardRevealedEvent>();
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            Assert.Equal(2, options.Count);
+            Assert.Contains(basic, options);
+            Assert.Contains(gate, options);
+            return gate;
+        });
+
+        await ScenarioKit.Cast(game, caster, "Open the Gates", "G");
+        await game.ResolveAsync();
+
+        Assert.Same(gate, Assert.Single(reveals, reveal => reveal.From == ZoneType.Library && reveal.Viewers is null).Card);
+        Assert.Equal(ZoneType.Hand, gate.Zone);
+        Assert.Equal(ZoneType.Library, nonbasic.Zone);
     }
 
     [Theory]
