@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Layers;
@@ -57,15 +58,18 @@ internal sealed class DeclaredAttackersChangeInstructionGame : TriggerInstructio
             ? null : "CR 508.3d: the event does not supply a cohort of declared attackers.";
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        WatchAttackers(game, source, goaded: false);
+        WatchAttackers(game, source, goaded: false, birds: false);
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => WatchAttackers(game, source, head == GoadedDeclarationInAGameTests.Head);
+        string head, string words) => WatchAttackers(game, source,
+            goaded: head == GoadedDeclarationInAGameTests.Head, birds: head == YouAttackEventGame.Birds);
 
-    private static Action<int> WatchAttackers(TestGame game, Permanent source, bool goaded)
+    private static Action<int> WatchAttackers(TestGame game, Permanent source, bool goaded, bool birds)
     {
         var subjects = game.Game.Combat!.AttackingCreatures()
-            .Select(attacker => (Attacker: attacker, Matches: !goaded || Majik.Core.Game.Game.GoadersOf(attacker) != 0)).ToArray();
+            .Select(attacker => (Attacker: attacker, Matches:
+                (!goaded || Majik.Core.Game.Game.GoadersOf(attacker) != 0)
+                && (!birds || attacker.Subtypes.Contains(CardSubtype.Bird)))).ToArray();
         return times =>
         {
             Assert.NotEmpty(subjects);

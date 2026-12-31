@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ChocoSeekerOfParadise", "name": "Choco, Seeker of Paradise",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Bird"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "HasCardSubtype", "subtype": "Bird"},
+          "byCreatures": true
+        },
+        "effect": {"$type": "LookAssignments",
+          "count": {"$type": "TriggeringEventAmount", "kind": "Attackers"},
+          "keep": null, "remainder": "ToGraveyard", "destination": "Battlefield", "entry": "Tapped",
+          "fromAmong": true, "handSlot": "BeforeEntry",
+          "kind": {"$type": "Type", "value": "Land"},
+          "take": "Any"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 0,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

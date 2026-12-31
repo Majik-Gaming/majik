@@ -114,6 +114,7 @@ public sealed record ChooseSome<T>(Player For, DecisionContext Context, IReadOnl
     public IReadOnlyList<T>? Shown { get; init; }
 
     internal TopLibrarySlots? LibrarySlots { get; init; }
+    internal LibraryManaBudget? LibraryManaBudget { get; init; }
 
     ChoiceRequest IChoiceShaped.AsRequest() => new(
         ChoiceKind.PickN, Context.Prompt, Min: AtLeast, Max: AtMost,
@@ -122,6 +123,7 @@ public sealed record ChooseSome<T>(Player For, DecisionContext Context, IReadOnl
         Chooser = Context.Chooser ?? For,
         Shown = Shown as IReadOnlyList<ICard>,
         LibrarySlots = LibrarySlots,
+        LibraryManaBudget = LibraryManaBudget,
     };
 
     object? IChoiceShaped.AnswerFrom(IReadOnlyList<object> chosen) => chosen.OfType<T>().ToList();
@@ -137,7 +139,9 @@ public sealed record ChooseSome<T>(Player For, DecisionContext Context, IReadOnl
     public override DecisionCheck Check(IReadOnlyList<T> answer)
     {
         var check = Selection.Check(answer, Pool, AtLeast, AtMost);
-        return check.IsLegal && LibrarySlots is { } slots ? slots.Check(answer) : check;
+        if (!check.IsLegal) return check;
+        if (LibrarySlots is { } slots) return slots.Check(answer);
+        return LibraryManaBudget?.Check(answer.OfType<ICard>()) ?? check;
     }
 
     /// <summary>The fewest allowed, the first options.</summary>
@@ -425,6 +429,7 @@ public sealed record DeclarativeChoice(Player For, DecisionContext Context, Choi
         var selection = Selection.Check(answer, pool, atLeast, Math.Max(atLeast, atMost));
         if (!selection.IsLegal) return selection;
         if (Request.LibrarySlots is { } slots) return slots.Check(answer);
+        if (Request.LibraryManaBudget is { } budget) return budget.Check(answer.OfType<ICard>());
         if (Request.Legends is { } legends && !legends.Resolves(answer))
             return DecisionCheck.Illegal("Keep mutually compatible permanents and account for each permanent leaving.");
         if (Request.Tap?.Refusal(answer.OfType<Permanent>().ToList()) is { } refusal)

@@ -61,6 +61,7 @@ public sealed class PutAttackingGuardTests
         "Goldlust Triad",
         "Hanweir Garrison",
         "Hero of Bladehold",
+        "Jet, Rebel Leader",
         "Kaito, Bane of Nightmares",
         "Kari Zev, Skyship Raider",
         "Minion of the Mighty",
@@ -105,7 +106,8 @@ public sealed class PutAttackingGuardTests
         var tests = Source("Majik.Core.Api.Tests", "DeckCardBehaviour", "PutAttackingInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs")
-            + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs");
+            + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "TopBattlefieldInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
