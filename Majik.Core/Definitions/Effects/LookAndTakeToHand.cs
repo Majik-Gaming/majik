@@ -43,12 +43,14 @@ public abstract partial record EffectDef
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players.Agents.BotPolicies.TopSelection.Gain(game, this);
 
+        private bool IsSingleLook => Count == 1 && !Reveals && !AnyOrder;
+
         internal LibrarySelection Selection() => new(Count, What, Reveals,
-            Count == 1 ? LookRemainder.Stay
+            IsSingleLook ? LookRemainder.Stay
                 : Reveals ? LookRemainder.ToGraveyard : AnyOrder ? LookRemainder.ChosenBottom : LookRemainder.RandomBottom,
-            OrderAfterTake: Count != 1)
+            OrderAfterTake: !IsSingleLook)
         {
-            SingleCard = Count == 1,
+            SingleCard = IsSingleLook,
             SingleRest = SingleRest,
             MayMoveSingleRest = MayMoveSingleRest,
         };

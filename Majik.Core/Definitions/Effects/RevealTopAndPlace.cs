@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -42,6 +43,7 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => (Who is Drawers.You ? BotIntent.CardAdvantage : BotIntent.None)
             | (Then?.Intent ?? BotIntent.None);
         internal override IEnumerable<EffectDef> InnerEffects => Present(Then);
+        internal override TriggerOffer EventAmountNeeds => Then?.EventAmountNeeds ?? TriggerOffer.None;
         internal override bool HasInstructionValue => Then is not null;
         internal override bool RefusesOwnUpkeep(Player player) => Then is LoseLife { Who: LifeLosers.You }
             && LifePayment.IsLethal(player, TopCardWorth.UpkeepManaValue(player, player));

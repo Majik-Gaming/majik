@@ -29,6 +29,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
         Hand + "You lose life equal to the card's mana value",
         Hand + "You gain life equal to its mana value",
         Hand + "Each opponent loses life equal to its mana value",
+        Hand + "Each opponent loses life equal to that card's mana value",
     ];
 
     internal bool Plays(string words) => Words.Contains(words) || LifeVariants.Contains(words);

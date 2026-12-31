@@ -562,6 +562,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
+            && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
+                Effect: EffectDef.RevealTopAndPlace { Then: not null } }
             && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
@@ -759,7 +761,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var subtypes = subtypeWords
             .Select(word => Enum.TryParse<CardSubtype>(word, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
-        if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        if (words.Own is KinshipEffectGame)
+            definition.WithSubtype(CardSubtype.Elf);
+        else if (subtypes.Length > 0)
+            definition.WithSubtypes(subtypes);
         // Give the source the counted subtype so "other" excludes a permanent the inclusive count would see.
         if (words.Boost?.CreatureSubtype is { } countedSubtype && !subtypes.Contains(countedSubtype))
             definition.WithSubtype(countedSubtype);

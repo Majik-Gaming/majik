@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -14,6 +16,12 @@ internal sealed class KinshipRow : TriggerInstructionRow
     internal override bool SaysItsOwnMay => true;
     internal override bool Joins(EffectDef effect) => false;
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Source;
+
+    // The attached object is the source of these triggers (CR 301.5f, 303.4m).
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not (TriggerDef.AttachedCreatureHitsAPlayer or TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true })
+        && (trigger is not TriggerDef.ObjectAttacks attack || ObjectAttacksTriggerFamily.AttachedSubject(attack) is null);
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.RevealTopIf { MayLook: true, SharesCreatureType: true };
     internal override bool Matches(EffectDef effect) => effect is EffectDef.RevealTopIf
         { MayLook: true, SharesCreatureType: true, LookFirst: true, Filter: ObjectFilter.AnyObject,
@@ -25,7 +33,8 @@ internal sealed class KinshipRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (!phrase.Text.StartsWith(Start, StringComparison.Ordinal)) return null;
+        if (!phrase.Text.StartsWith(Start, StringComparison.Ordinal)
+            || phrase.Card is { } card && !TypeLineParser.Parse(card.TypeLine).Types.Contains(CardType.Creature)) return null;
         var payoff = phrase with { Text = phrase.Text[Start.Length..], Referent = Referent.Source, AsStep = true };
         var then = payoff.Text == Wheel
             ? new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.PlayersDiscard(Each, 1, Amount: DiscardAmount.Hand),

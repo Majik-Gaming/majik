@@ -261,13 +261,9 @@ public sealed class ProliferateTests(ITestOutputHelper output)
         }
     }
 
-    private static bool UsesAction(EffectDef? effect) => effect switch
-    {
-        EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => true,
-        EffectDef.Sequence sequence => sequence.Steps.Any(UsesAction),
-        EffectDef.Modal modal => modal.Modes.Any(mode => UsesAction(mode.Effect)),
-        _ => false,
-    };
+    private static bool UsesAction(EffectDef? effect) =>
+        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
+        || effect is not null && effect.InnerEffects.Any(UsesAction);
 
     [Fact]
     public void NoOtherCode_ImplementsProliferate()

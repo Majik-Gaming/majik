@@ -18,6 +18,11 @@ internal sealed class KinshipInstructionGame : TriggerInstructionGame
     internal override string Id => "kinship";
     internal override IReadOnlyList<string> Words => [Example];
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is AttachedDamageEventGame or AttachedCombatDamageEventGame or AttachedAttackEventGame or EnchantedPlayerAttackedEventGame
+            ? "CR 301.5f, 303.4m: the source is the attachment. Kinship needs a creature source." : null;
+
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         source.AddSubtype(CardSubtype.Elf);
@@ -90,6 +95,8 @@ internal sealed class KinshipEffectGame : TriggeredEffectGame
     {
         var watch = Watch(game);
         if (watch.Damage is { } damage) _damage.Prepare(game, damage, named);
+        if (TriggeredCreatureToken.Read(words.OwnWords!) is not null)
+            watch.TokensBefore = CreaturesOf(watch.Controller).Where(card => card.IsToken).ToHashSet();
         if (words.OwnWords == Flying)
             foreach (var creature in CreaturesOf(watch.Controller))
                 _grantedFlying.AddOrUpdate(creature, watch);
@@ -136,12 +143,14 @@ internal sealed class KinshipEffectGame : TriggeredEffectGame
             }
         }
 
+        var multiplier = words.Doubler == you ? 2 : 1;
         if (TriggeredCreatureToken.Read(effect) is { } token)
-            token.Compare(you, you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken),
-                firings * token.Count);
+            token.Compare(you, CreaturesOf(you).Where(card => card.IsToken && !watch.TokensBefore.Contains(card)),
+                firings * token.Count * multiplier);
         if (source?.Zone == ZoneType.Battlefield)
         {
-            if (effect == "put a +1/+1 counter on ~") Assert.Equal(firings, source.Counters.Count(CounterType.PlusOnePlusOne));
+            if (effect == "put a +1/+1 counter on ~")
+                Assert.Equal(firings * multiplier, source.Counters.Count(CounterType.PlusOnePlusOne));
             if (source is Creature creature && effect.Contains("gets +", StringComparison.Ordinal))
             {
                 var boost = effect.Contains("+2/+2", StringComparison.Ordinal) ? 2 : 1;
@@ -165,5 +174,8 @@ internal sealed class KinshipEffectGame : TriggeredEffectGame
         player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsEffectivelyCreature());
 
     private sealed record Observation(Player Controller, Func<Permanent?> Source, List<CardRevealedEvent> Reveals,
-        List<DamageDealtEvent> Hits, TriggeredWords? Damage);
+        List<DamageDealtEvent> Hits, TriggeredWords? Damage)
+    {
+        internal HashSet<Permanent> TokensBefore { get; set; } = [];
+    }
 }
