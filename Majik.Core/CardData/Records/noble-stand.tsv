@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noble Stand	hash	31a0891d030fce25	
+Noble Stand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Noble Stand	1	family:triggered(watched-event;Whenever a creature you control blocks^ you gain 2 life.)	Whenever a creature you control blocks, you gain 2 life.

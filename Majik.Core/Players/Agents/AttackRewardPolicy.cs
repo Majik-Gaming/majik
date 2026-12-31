@@ -240,7 +240,7 @@ public static class AttackRewardPolicy
                         Effect: EffectDef.AttackedPlayerRewards reward, Optional: false, If: null,
                     },
                 })
-                worth += reward.Creation is EffectDef.CreateCreatureTokens ? 2 : 1;
+                worth += reward.Creation.RepeatedAttackRewardValue;
         return worth;
     }
 }

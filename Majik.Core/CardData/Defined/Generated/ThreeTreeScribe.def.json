@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ThreeTreeScribe", "name": "Three Tree Scribe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Frog", "Druid"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "LeavesWithoutDying", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -18,6 +18,8 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var rc = context.Resolution;
+            if (rc.TriggeringObject is TriggeringObject.Departure departed)
+                return Return(context, departed.CardAtDestination() is { } arrived ? [arrived] : [], new ReturnTo.Hand());
             if (rc.TriggeringObject is not { Card: var card } || card is Permanent { IsToken: true } || card.HasLeftTheGame
                 || !rc.TriggeringCardIsStillThatCard(card, ZoneType.Graveyard) || card.Owner is not { } owner)
                 return ValueTask.CompletedTask;

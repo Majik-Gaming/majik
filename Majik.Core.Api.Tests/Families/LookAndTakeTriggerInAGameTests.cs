@@ -180,7 +180,7 @@ public sealed partial class LookAndTakeTriggerInAGameTests
 
     [Theory]
     [InlineData("an artifact or creature or land", "it", "a random order")]
-    [InlineData("a noncreature, nonland", "it", "a random order")]
+    [InlineData("a creature with exactly one subtype", "it", "a random order")]
     [InlineData("an artifact", "this card", "a random order")]
     [InlineData("an artifact", "it", "a random order, then shuffle")]
     public void WordingOutsideTheProvedShapeIsRefused(string kind, string reference, string order)

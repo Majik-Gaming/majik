@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ShieldOfTheRighteous", "name": "Shield of the Righteous",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "host": {"attachment": "Equipped"},
+          "opposite": {"$type": "HasCardType", "type": "Creature"},
+          "perPair": true
+        },
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "subject": "that creature"
+        }
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

@@ -15,7 +15,7 @@ internal sealed class RegenerationInstructionGame : TriggerInstructionGame
     {
         "regenerate this creature" => at.CannotChangeSource,
         "regenerate it" => at.CannotChangeSource
-            ?? (at.ItNamesSource ? null : "CR 603.2: the event must name the source as 'it'."),
+            ?? (at.ItNamesSourceFor(head) ? null : "CR 603.2: the event must name the source as 'it'."),
         _ => null,
     };
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghost Hounds	hash	2d719a4b18ade6aa	
+Ghost Hounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dog Spirit 1/1
+Ghost Hounds	1	family:combat-keyword(vigilance)	Vigilance
+Ghost Hounds	2	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by a white creature^ ~ gains first strike until end of turn.)	Whenever this creature blocks or becomes blocked by a white creature, this creature gains first strike until end of turn.

@@ -343,7 +343,7 @@ public sealed class AttachedAttackInAGameTests
     }
 
     [Theory]
-    [InlineData("Whenever equipped creature attacks alone", "draw a card")]
+    [InlineData("Whenever equipped creature attacks alone with company", "draw a card")]
     [InlineData("Whenever enchanted creature attacks or blocks", "draw a card")]
     [InlineData("Whenever enchanted permanent attacks", "draw a card")]
     [InlineData("Whenever equipped creature you control attacks", "draw a card")]

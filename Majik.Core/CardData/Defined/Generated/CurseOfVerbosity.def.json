@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CurseOfVerbosity", "name": "Curse of Verbosity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "againstEnchantedPlayer": true},
+        "effect": {"$type": "AttackedPlayerRewards", "creation": {"$type": "Draw", "count": 1,
+          "namesYou": true
+        }}
+      }
+    ]
+  }]}
+}

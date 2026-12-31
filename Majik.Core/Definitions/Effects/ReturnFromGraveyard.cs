@@ -16,6 +16,13 @@ public abstract partial record EffectDef
     /// 401.4, 603.2c, 603.6a). A target is checked again at resolution (CR 608.2b).</summary>
     public sealed record ReturnFromGraveyard(Affected Who, ReturnTo To) : EffectDef
     {
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (Who is Affected.ArrivedAfterDeparture && To is ReturnTo.Battlefield entry
+                && departure.Leaving is { IsToken: false, IsFaceDown: false, Owner: { HasLost: false } owner } leaving)
+                worth.Benefit(entry.UnderOwnersControl ? owner : departure.Watcher, 2 + leaving.GetEffectiveManaValue());
+        }
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
@@ -88,7 +95,10 @@ public abstract partial record EffectDef
         {
             var picks = Who.Resolve(context);
             return OpponentChoosesOne ? ReturnOpponentChoice(context, picks)
-                : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To, SuspectReturned);
+                : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To,
+                    from: Who is Affected.ArrivedAfterDeparture
+                        && context.Resolution.TriggeringObject is TriggeringObject.Departure departure
+                            ? departure.Destination : ZoneType.Graveyard, suspectReturned: SuspectReturned);
         }
 
         private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
@@ -124,14 +134,15 @@ public abstract partial record EffectDef
 
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it
     /// (CR 603.6a). A card that left its graveyard, or is not a card, is left alone.</summary>
-    private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to, bool suspectReturned = false)
+    private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to,
+        ZoneType from = ZoneType.Graveyard, bool suspectReturned = false)
     {
         var you = context.Controller;
         var place = to.LibraryDestination();
         List<ZoneMove>? moves = null;
         foreach (var pick in picks)
         {
-            if (pick is not ICard { Zone: ZoneType.Graveyard, Owner: { } owner } card) continue;
+            if (pick is not ICard { Owner: { } owner } card || card.Zone != from) continue;
             (moves ??= new(picks.Count)).Add(to switch
             {
                 ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield,

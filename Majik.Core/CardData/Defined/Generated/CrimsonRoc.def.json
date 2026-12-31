@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "CrimsonRoc", "name": "Crimson Roc",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]},
+          "perPair": true
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "First strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

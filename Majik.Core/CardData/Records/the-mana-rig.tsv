@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Mana Rig	hash	1e85e48ac2fd3627	
+The Mana Rig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+The Mana Rig	1	family:triggered(watched-event;Whenever you cast a multicolored spell^ create a tapped Powerstone token.)	Whenever you cast a multicolored spell, create a tapped Powerstone token.
+The Mana Rig	2	family:simple-activation(look-assignments;{X}{X}{X}%2C {T}: Look at the top X cards of your library. Put up to two of them into your hand and the rest on the bottom of your library in a random order.)	{X}{X}{X}, {T}: Look at the top X cards of your library. Put up to two of them into your hand and the rest on the bottom of your library in a random order.

@@ -6,13 +6,19 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
 {
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
+        // Their own shadow or flying qualifies when the printed source and its copy die.
+        new("Dauthi Ghoul", DepartureFirings.Dies),
         new("Headless Rider", DepartureFirings.Dies),
         new("Nick Valentine, Private Eye", DepartureFirings.Dies),
         new("Pawn of Ulamog", DepartureFirings.Dies),
         // "Rat King or another nontoken creature you control leaves the battlefield": exile too.
         new("Rat King, Pale Piper", new DepartureFirings(1, 1, 1)),
         new("Rotlung Reanimator", DepartureFirings.Dies),
+        new("Scrapheap", DepartureFirings.Dies),
+        new("Soulcatcher", DepartureFirings.Dies),
         new("Sultai Flayer", DepartureFirings.Dies),
+        // The source leaving without dying is the exile scenario only.
+        new("Three Tree Scribe", new DepartureFirings(0, 0, 1)),
         new("Totentanz, Swarm Piper", DepartureFirings.Dies),
         new("Ulvenwald Observer", DepartureFirings.Dies),
         // "Vela or another creature you control leaves the battlefield": exile is a leaving too.

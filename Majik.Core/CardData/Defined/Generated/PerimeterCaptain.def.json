@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PerimeterCaptain", "name": "Perimeter Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "defender"}
+          ]},
+          "whose": "You"
+        },
+        "effect": {"$type": "GainLife", "amount": 2},
+        "optional": true
+      }
+    ]
+  }]}
+}

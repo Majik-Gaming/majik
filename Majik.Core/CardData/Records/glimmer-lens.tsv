@@ -1,0 +1,6 @@
+card	line	proved by	text
+Glimmer Lens	hash	46f3fea03a21c31c	
+Glimmer Lens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Glimmer Lens	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Glimmer Lens	2	family:triggered(watched-event;Whenever equipped creature and at least one other creature attack^ draw a card.)	Whenever equipped creature and at least one other creature attack, draw a card.
+Glimmer Lens	3	family:equip({1}{W})	Equip {1}{W}

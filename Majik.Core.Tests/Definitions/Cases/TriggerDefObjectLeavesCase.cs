@@ -12,5 +12,7 @@ internal sealed class TriggerDefObjectLeavesCase : RecordCase<TriggerDef.ObjectL
     [
         new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Any & !ObjectFilter.Is(CardType.Creature),
             DepartureEvent.ReturnsToHand, OneOrMore: true),
+        new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature), DepartureEvent.PutIntoGraveyard)
+        { GraveyardOf = TriggerPlayer.You, WatchFromBattlefield = true },
     ];
 }

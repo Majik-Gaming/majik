@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "OathOfKaya", "name": "Oath of Kaya",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{B}", "types": ["Enchantment"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Oath of Kaya"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+        ]},
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "OpponentAttacksYourPlaneswalker"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+            "printedSource": "Oath of Kaya"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

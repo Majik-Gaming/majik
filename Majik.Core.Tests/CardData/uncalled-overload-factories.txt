@@ -239,7 +239,6 @@ GoblinMatronFactory
 GoblinPiledriverFactory
 GoblinRabblemasterFactory
 GoblinRecruiterFactory
-GoblinRingleaderFactory
 GoblinWelderFactory
 GoldveinHydraFactory
 GoldveinPickFactory
@@ -654,7 +653,6 @@ ThirdPathIconoclastFactory
 ThopterFoundryFactory
 ThoughtKnotSeerFactory
 ThrabenInspectorFactory
-ThundertrapTrainerFactory
 TidebinderMageFactory
 TidehollowScullerFactory
 TinybonesJoinsUpFactory

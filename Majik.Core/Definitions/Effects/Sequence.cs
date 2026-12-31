@@ -34,6 +34,10 @@ public abstract partial record EffectDef
                 && pump.OfEarlierTarget(slot) is { } moved
                 ? new Sequence(Seq.Of(moved, new GrantKeywords(new Affected.Target(slot), grant.Keywords, grant.Duration))) : null;
 
+        // CR 608.2c: size and combat keywords can be granted by the same resolving ability.
+        internal override (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() =>
+            GetType() == typeof(Sequence) && Steps is [ModifyPt pump, GrantKeywords] ? (pump, null) : null;
+
         // Keywords for the pumped object, or a second pump of the source, stand beside an announced pump (CR 608.2c).
         internal override ModifyPt? AnnouncedPump() => GetType() != typeof(Sequence) ? null : Steps switch
         {

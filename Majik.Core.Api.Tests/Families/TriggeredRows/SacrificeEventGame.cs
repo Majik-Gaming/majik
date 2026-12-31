@@ -512,10 +512,14 @@ internal sealed class SacrificeEventGame : TriggerEventGame
         Assert.True(await game.ActAsync(payer, new PriorityAction.ActivateManaAbility(fodder, ability)));
     }
 
-    internal static Permanent Fodder(TestGame game, Player controller, ObjectFilter filter)
+    internal static Permanent Fodder(TestGame game, Player controller, ObjectFilter filter, ObjectFilter? misses = null)
     {
         var types = new HashSet<CardType>();
         var subtypes = new HashSet<CardSubtype>();
+        var supertypes = new HashSet<CardSupertype>();
+        var colors = new HashSet<Majik.Core.ValueObjects.ManaColor>();
+        var keywords = new HashSet<string>(StringComparer.Ordinal);
+        var forbiddenType = (CardType?)null;
         var token = false;
         Collect(filter);
         const string name = "Sacrifice payment fixture";
@@ -523,9 +527,13 @@ internal sealed class SacrificeEventGame : TriggerEventGame
             : types.Contains(CardType.Land) ? CardDefinition.Land(name)
             : types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, "{1}")
             : types.Contains(CardType.Enchantment) ? CardDefinition.Enchantment(name, "{1}")
+            : forbiddenType == CardType.Creature ? CardDefinition.Artifact(name, "{1}")
             : CardDefinition.Creature(name, "{1}", 2, 4);
         foreach (var type in types) definition.WithType(type);
         foreach (var subtype in subtypes) definition.WithSubtype(subtype);
+        foreach (var supertype in supertypes) definition.WithSupertype(supertype);
+        foreach (var color in colors) definition.WithColorIndicator(color);
+        foreach (var keyword in keywords) definition.WithKeyword(keyword);
         definition.WithAbility(new TapManaDef(Seq.Of("{C}"), SacrificeSelf: true));
         var fodder = (Permanent)DefinitionBuild.Build(definition.Build(), controller);
         fodder.IsToken = token;
@@ -535,6 +543,11 @@ internal sealed class SacrificeEventGame : TriggerEventGame
 
         void Collect(ObjectFilter noun)
         {
+            if (ReferenceEquals(noun, misses))
+            {
+                if (noun is ObjectFilter.Not not) Collect(not.A);
+                return;
+            }
             switch (noun)
             {
                 case ObjectFilter.And both:
@@ -554,8 +567,32 @@ internal sealed class SacrificeEventGame : TriggerEventGame
                 case ObjectFilter.IsAToken:
                     token = true;
                     break;
+                case ObjectFilter.HasColor color:
+                    colors.Add(color.Color);
+                    break;
+                case ObjectFilter.HasCardSupertype supertype:
+                    supertypes.Add(supertype.Supertype);
+                    break;
+                case ObjectFilter.IsHistoricObject:
+                    supertypes.Add(CardSupertype.Legendary);
+                    break;
+                case ObjectFilter.WithKeyword keyword:
+                    keywords.Add(keyword.Keyword);
+                    break;
+                case ObjectFilter.Not { A: ObjectFilter.HasCardType type }:
+                    forbiddenType = type.Type;
+                    break;
             }
         }
+    }
+
+    internal static IEnumerable<ObjectFilter> Qualities(ObjectFilter filter)
+    {
+        if (filter is ObjectFilter.And both)
+            return Qualities(both.A).Concat(Qualities(both.B));
+        return filter is ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.WithKeyword
+            or ObjectFilter.IsHistoricObject or ObjectFilter.Not { A: ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype }
+                ? [filter] : [];
     }
 
 }
@@ -568,6 +605,13 @@ internal static partial class TriggeredLineGames
         bool sourceLeaves)
     {
         var trigger = SacrificeTriggerFamily.ReadHead(words.Trigger, null)!;
+        foreach (var quality in SacrificeEventGame.Qualities(trigger.What!))
+        {
+            var pending = game.Services.Triggers.PendingCount;
+            await SacrificeEventGame.Pay(game, you, SacrificeEventGame.Fodder(game, you, trigger.What!, misses: quality));
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), fire => fire.Source == source);
+            await game.ResolveAsync();
+        }
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);

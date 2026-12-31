@@ -14,6 +14,7 @@ internal static partial class CountedSentence
     internal const string ForEach = " for each ";
     internal const string EqualTo = " equal to ";
     private const string Draw = "draw";
+    private static readonly QuantityDef.InView CurrentAttackers = new(CountNoun.CurrentAttackers);
 
     [GeneratedRegex(@"^(?<head>.+?) (?<n>[1-9][0-9]?) life for each (?<noun>.+)$")]
     private static partial Regex LifeForEach();
@@ -32,11 +33,18 @@ internal static partial class CountedSentence
     {
         var text = phrase.Text;
         if (LifeForEach().Match(text) is { Success: true } each)
-            return Amount(phrase, grammar, each.Groups["n"].Value + ForEach + each.Groups["noun"].Value) is { } scaled
-                ? (each.Groups["head"].Value, scaled) : null;
-        return LifeEqualTo().Match(text) is { Success: true } equal
-            && Amount(phrase, grammar, equal.Groups["amount"].Value) is { } counted
-                ? (equal.Groups["head"].Value, counted) : null;
+        {
+            var number = each.Groups["n"].Value;
+            var noun = each.Groups["noun"].Value;
+            var scaled = noun == "attacking creature"
+                ? new QuantityDef.Scaled(CurrentAttackers, CountQuantityFamily.Printing(number)!.Value)
+                : Amount(phrase, grammar, number + ForEach + noun);
+            return scaled is null ? null : (each.Groups["head"].Value, scaled);
+        }
+        if (LifeEqualTo().Match(text) is not { Success: true } equal) return null;
+        var words = equal.Groups["amount"].Value;
+        var counted = words == "the number of attacking creatures" ? CurrentAttackers : Amount(phrase, grammar, words);
+        return counted is null ? null : (equal.Groups["head"].Value, counted);
     }
 
     /// <summary>The counted number of cards of "draw ...", or null.</summary>

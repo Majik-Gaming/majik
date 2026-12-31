@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raging Gorilla	hash	4962dcad16482b0c	
+Raging Gorilla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ape 2/3
+Raging Gorilla	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets +2/-2 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets +2/-2 until end of turn.

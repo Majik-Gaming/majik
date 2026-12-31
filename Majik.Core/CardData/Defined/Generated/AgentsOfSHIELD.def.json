@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AgentsOfSHIELD", "name": "Agents of S.H.I.E.L.D.",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

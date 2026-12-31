@@ -1,0 +1,8 @@
+Majik.Core/Definitions/Frames/TriggerDef.AttacksAlone.cs	Majik.Core.Api.Tests	class	Families.AttackingAloneInAGameTests	-	An attacker declared alone and a survivor of a larger declaration differ.
+Majik.Core/CardText/Families/TriggeredRows/DeclaredGroupRow.cs	Majik.Core.Api.Tests	class	Families.DeclaredAttackGroupsInAGameTests	-	Play the printed group and lone attacker abilities with actual declarations.
+Majik.Core/Players/Agents/DeclaredGroupValue.cs	Majik.Bot.Tests	class	DeclaredGroupBotTests	-	Both bots evaluate power changes for lone attackers and matched groups.
+Majik.Core/Players/Agents/DeclaredAttackBlocks.cs	Majik.Bot.Tests	class	DeclaredGroupBotTests	-	Both bots hold outmatched attackers back when the flying Merfolk earns the group reward.
+Majik.Core/Domain/DomainEvents/AttackedTargetEvent.cs	Majik.Core.Tests	class	Events.ListenedEventsArePublishedGuardTests	-	The declaration publishes the target-specific event read by grouped attack triggers.
+Majik.Core/Players/Agents/DeclaredGroupValue.cs	Majik.Bot.Tests	class	DeclaredGroupAttackChoiceTests	-	Neither bot gives up a winning attack for a reward, and it survives what its own attack sets off.
+Majik.Core/Players/Agents/DeclaredAttackBlocks.cs	Majik.Bot.Tests	class	DeclaredGroupAttackChoiceTests	-	Blocks, trample, poison and commander damage decide whether an attack wins.
+Majik.Core/Domain/DomainEvents/AttackedTargetEvent.cs	Majik.Core.Api.Tests	class	Families.DeclaredAttackStateInAGameTests	-	The declared group outlives phasing, a player who leaves, a fork and a replay.

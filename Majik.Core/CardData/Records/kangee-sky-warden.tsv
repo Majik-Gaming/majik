@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kangee, Sky Warden	hash	65e97754046d351c	
+Kangee, Sky Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Legendary Creature — Bird Wizard 3/3
+Kangee, Sky Warden	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Kangee, Sky Warden	2	family:triggered(attacks;Whenever ~ attacks^ attacking creatures with flying get +2/+0 until end of turn.)	Whenever Kangee attacks, attacking creatures with flying get +2/+0 until end of turn.
+Kangee, Sky Warden	3	family:triggered(watched-event;Whenever ~ blocks^ blocking creatures with flying get +0/+2 until end of turn.)	Whenever Kangee blocks, blocking creatures with flying get +0/+2 until end of turn.

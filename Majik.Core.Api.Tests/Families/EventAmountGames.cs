@@ -328,11 +328,13 @@ public sealed class EventAmountGames
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsAvoidLethalDamageFromCoalhaulerSwine(bool desktop)
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsAvoidLethalDamageFromCoalhaulerSwine(int seats, bool desktop)
     {
-        using var game = Table(2);
+        using var game = Table(seats);
         var you = game.Alice;
         var attacker = (Permanent)game.Place(you, "Hill Giant");
         var swine = (Permanent)game.Place(game.Bob, "Coalhauler Swine");
@@ -344,7 +346,8 @@ public sealed class EventAmountGames
 
         Assert.Equal(3, DamageEventCombatRisk.ForBlock(you, swine, attacker));
         var plan = await bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
-        Assert.Empty(plan.Attackers);
+        if (seats == 2) Assert.Empty(plan.Attackers);
+        else Assert.DoesNotContain(plan.Attackers, attack => attack.DefendingPlayerOrPlaneswalker == game.Bob);
 
         game.Bob.LifeTotal = 3;
         var largerAttacker = (Permanent)game.Place(you, "Hill Giant");

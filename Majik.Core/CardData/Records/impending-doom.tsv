@@ -1,0 +1,6 @@
+card	line	proved by	text
+Impending Doom	hash	bf6ef7baf6044d6b	
+Impending Doom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Impending Doom	1	family:enchant-creature(creature)	Enchant creature
+Impending Doom	2	family:static-combat-restriction(declaration Enchanted creature gets +3/+3 and attacks each combat if able.)	Enchanted creature gets +3/+3 and attacks each combat if able.
+Impending Doom	3	family:triggered(watched-event;When enchanted creature dies^ ~ deals 3 damage to that creature's controller.)	When enchanted creature dies, this Aura deals 3 damage to that creature's controller.

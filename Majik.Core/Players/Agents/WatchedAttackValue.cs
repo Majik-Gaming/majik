@@ -30,7 +30,17 @@ internal sealed class WatchedAttackValue : CombatForecastRule
         var defends = CreatureAttacksEvent.DefendingPlayerOf(attacked);
         var namedPlayer = when.Against == TriggerDef.AttackedSide.Opponent ? defends : null;
         var instructionWorth = new AttackInstructionWorth(actor, controller, attacker.Controller, defends, namedPlayer);
-        Add(frame.Effect, ref tally);
+        Weigh(frame.Effect, instructionWorth, source, attacker, attacked, ref tally);
+    }
+
+    /// <summary>Adds what one instruction, with all its steps, does before combat damage. <paramref name="attacker"/> is the
+    /// named creature, or for a group any one of it.</summary>
+    internal static void Weigh(EffectDef frame, in AttackInstructionWorth instructionWorth, Permanent source,
+        Permanent attacker, object attacked, ref CombatForecastTally tally)
+    {
+        var (actor, controller, _, defends, namedPlayer, _) = instructionWorth;
+        var worth = instructionWorth;
+        Add(frame, ref tally);
 
         void Add(EffectDef effect, ref CombatForecastTally value)
         {
@@ -39,7 +49,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 foreach (var step in steps) Add(step, ref value);
                 return;
             }
-            value.InstructionValue += effect.AttackInstructionValue(instructionWorth);
+            value.InstructionValue += effect.AttackInstructionValue(worth);
             if (effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } loss } lose)
             {
                 if (Names(actor, lose.Who) && actor.Replacements?.Prohibits(new LifeLossIntent(actor, loss.Value)) != true)
@@ -84,7 +94,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
             LifeLosers.You => player == controller,
             LifeLosers.ItsController or LifeLosers.ThatCreaturesController => player == attacker.Controller,
             LifeLosers.DefendingPlayer => player == defends,
-            LifeLosers.ThatPlayer => when.Against == TriggerDef.AttackedSide.Opponent && player == defends,
+            LifeLosers.ThatPlayer => player == namedPlayer,
             LifeLosers.EachOpponent => ContextOpponents.AreOpposed(controller, player),
             LifeLosers.EachPlayer => true,
             _ => false,

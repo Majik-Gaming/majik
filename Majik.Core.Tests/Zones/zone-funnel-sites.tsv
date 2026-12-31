@@ -12,7 +12,6 @@ hand-add	CardData/Factories/GoblinGuideFactory.cs	1
 hand-add	CardData/Factories/GrimTutorFactory.cs	1
 hand-add	CardData/Factories/KarnScionOfUrzaFactory.cs	1
 hand-add	CardData/Factories/KolaghansCommandFactory.cs	1
-hand-add	CardData/Factories/LeadTheStampedeFactory.cs	1
 hand-add	CardData/Factories/MastermindsAcquisitionFactory.cs	1
 hand-add	CardData/Factories/MatterReshaperFactory.cs	1
 hand-add	CardData/Factories/MosswoodDreadknightFactory.cs	1

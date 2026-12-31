@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jukai Trainee	hash	d4943209dc31e76a	
+Jukai Trainee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Samurai 2/2
+Jukai Trainee	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets +1/+1 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LuminousWake", "name": "Luminous Wake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "AttacksOrBlocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "GainLife", "amount": 4}
+      }
+    ]
+  }]}
+}

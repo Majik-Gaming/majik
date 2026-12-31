@@ -59,6 +59,7 @@ public abstract partial record QuantityDef : IDefinitionData
     internal virtual int? ForecastOnPayment(Cards.Permanent payment) => null;
 
     internal virtual int? ForecastFromFiring(Abilities.TriggeredAbility firing) => null;
+    internal virtual int ForecastFromDeparture(Cards.Permanent leaving) => Printed ?? 0;
 
     internal virtual string? ResolutionManaWords(int basis, int targetSlot) =>
         basis == 0 && CountQuantityFamily.CountedWords(this) is { } words ? CounterManaWords.Where + words : null;

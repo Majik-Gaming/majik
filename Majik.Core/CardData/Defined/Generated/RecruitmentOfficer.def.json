@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RecruitmentOfficer", "name": "Recruitment Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+      "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "RandomBottom",
+        "kind": {"$type": "Type", "value": "Creature"},
+        "maximumManaValue": 3, "separateRemainder": true, "take": "Optional"
+      }
+    }]
+  }]}
+}

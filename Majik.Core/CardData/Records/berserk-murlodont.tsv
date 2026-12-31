@@ -1,0 +1,4 @@
+card	line	proved by	text
+Berserk Murlodont	hash	5dcc2899051c9581	
+Berserk Murlodont	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 3/3
+Berserk Murlodont	1	family:triggered(watched-event;Whenever a Beast becomes blocked^ it gets +1/+1 until end of turn for each creature blocking it.)	Whenever a Beast becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.

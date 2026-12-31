@@ -386,8 +386,8 @@ public sealed class BlockTriggersInAGameTests
         var counts = new[] { myr, gorgon, wall }.Select(c => ResolvedFrom(game, c)).ToArray();
         AtPriority(game, game.Alice, Blocks, () =>
         {
-            game.Services.Triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(myr.Ref));
-            game.Services.Triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(gorgon.Ref));
+            game.Game.Combat!.MakeBlocked(myr);
+            game.Game.Combat!.MakeBlocked(gorgon);
         });
 
         await game.RunTurnAsync(game.Alice);

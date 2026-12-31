@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent 13, Sharon Carter	hash	ff0e2fa04bd3cfc0	
+Agent 13, Sharon Carter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Spy Hero 3/2
+Agent 13, Sharon Carter	1	family:triggered(watched-event;Whenever a creature you control attacks alone^ investigate.)	Whenever a creature you control attacks alone, investigate.

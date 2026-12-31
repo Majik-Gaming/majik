@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Mortuary", "name": "Mortuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "PutIntoGraveyard", "graveyardOf": "You", "watchFromBattlefield": true
+      },
+      "effect": {"$type": "ReturnFromGraveyard", "who": "ArrivedAfterDeparture", "to": "LibraryTop"}
+    }]
+  }]}
+}

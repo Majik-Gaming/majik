@@ -8,7 +8,9 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -25,6 +27,13 @@ public abstract partial record EffectDef
     {
         internal LookDestination Destination { get; init; }
         internal bool RememberOrder { get; init; }
+        internal bool TakeAll { get; init; }
+        internal Seq<CostSpellFilter> Slots { get; init; }
+        internal int? MaximumPower { get; init; }
+        internal int? MaximumManaValue { get; init; }
+        internal bool RevealChosen { get; init; }
+        internal string? PrintedPrompt { get; init; }
+        internal bool SkipEmptyChoice { get; init; }
 
         internal static IEnumerable<ICard> Prefix(Players.Player player, int count) =>
             player.Zones.Library.CardsView.Take(count);
@@ -50,20 +59,34 @@ public abstract partial record EffectDef
                 ReferenceEqualityComparer.Instance);
             var reason = context.SourceName is { Length: > 0 } source ? source : "Reveal";
             using var showing = RevealAndChoose.ShowLibraryCards(controller, prefix, reason, publicPrefix);
-            if (!publicPrefix && rememberOrder)
+            if (!publicPrefix && (rememberOrder || SkipEmptyChoice))
                 LookAt.Publish(ResolvingGame.EventBus(resolution, null), controller, player, ZoneType.Library, prefix, reason);
             var shown = prefix.Where(IsOriginal).ToArray();
             if (shown.Length == 0 || !StillPlaying()) return LibrarySelectionResult.Empty;
-            var eligible = kind is null ? shown : shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
+            var power = MaximumPower;
+            var manaValue = MaximumManaValue;
+            var slotKinds = Slots;
+            var slots = slotKinds.Count == 0 ? null : new TopLibrarySlots(shown, slotKinds.Count,
+                (slot, card) => CardKindPhrase.Matches(slotKinds[slot], card));
+            var eligible = slots is not null ? shown.Where(slots.Includes).ToArray()
+                : kind is null && power is null && manaValue is null ? shown : shown.Where(Matches).ToArray();
+            var takeAll = TakeAll;
+            var skipEmptyChoice = SkipEmptyChoice;
+            var revealsChosen = !publicPrefix && (RevealChosen || kind is not null);
+
+            // The power is what the card's own abilities make it in the library, and X in its mana cost is zero (CR 208.2a, 202.3e).
+            bool Matches(ICard card) => (kind is null || CardKindPhrase.Matches(kind, card))
+                && (power is null || TargetCandidateService.PowerAndToughness(card) is { Power: var p } && p <= power)
+                && (manaValue is null || SpellManaValue.Of(card) <= manaValue);
             var own = controller == player;
             var takesAway = destination is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;
             var view = takesAway || destination == LookDestination.Hand || own
                 ? resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
                     { ToHandFromTop = !takesAway, TakesAway = takesAway })
                 : resolution.Game;
-            var label = kind is null ? Question(destination, own ? "your" : player.Name + "'s", max)
+            var label = PrintedPrompt ?? (kind is null ? Question(destination, own ? "your" : player.Name + "'s", max)
                 : publicPrefix ? $"Put {CardKindPhrase.Print(kind)} card into your hand"
-                : $"Reveal {CardKindPhrase.Print(kind)} card";
+                : $"Reveal {CardKindPhrase.Print(kind)} card");
             var decisionContext = resolution.ForObject(new DecisionContext(
                 publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt, label)
             {
@@ -72,14 +95,16 @@ public abstract partial record EffectDef
             });
 
             IReadOnlyList<ICard> picked;
-            if (decisions is null && kind is not null && min == 0 && max == 1)
+            if (takeAll) picked = eligible;
+            else if (skipEmptyChoice && eligible.Length == 0) picked = [];
+            else if (decisions is null && kind is not null && min == 0 && max == 1)
                 picked = eligible.Take(1).ToArray();
             else if (eligible.Length <= min && !(kind is not null && min == 0) || max == 0 || decisions is null)
                 picked = eligible.Take(min).ToArray();
-            else if (max == 1)
+            else if (max == 1 && slots is null)
                 picked = await decisions.Ask(OfferOne(shown, eligible), resolution.Ct).ConfigureAwait(false) is { } one ? [one] : [];
             else
-                picked = await decisions.Ask(OfferSome(eligible), resolution.Ct).ConfigureAwait(false);
+                picked = await decisions.Ask(OfferSome(shown, eligible), resolution.Ct).ConfigureAwait(false);
 
             resolution.Ct.ThrowIfCancellationRequested();
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
@@ -90,7 +115,6 @@ public abstract partial record EffectDef
                 if (IsOriginal(card)) chosen.Add(card);
             }
 
-            var revealsChosen = kind is not null && !publicPrefix;
             if (revealsChosen)
                 foreach (var card in chosen)
                     LibrarySearch.PublishRevealIfRequested(controller, card, context.SourceName);
@@ -189,10 +213,13 @@ public abstract partial record EffectDef
                 };
 
             // CR 609.3. The decision clamps the printed bounds to the surviving eligible objects.
-            ChooseSome<ICard> OfferSome(ICard[] options) =>
-                new(controller, decisionContext, options, min, max)
+            ChooseSome<ICard> OfferSome(ICard[] cards, ICard[] options) =>
+                new(controller, decisionContext, options, min, slots?.Take(options, max).Count ?? max)
                 {
-                    RebuildAfterDeparture = _ => StillPlaying() ? OfferSome(eligible.Where(IsOriginal).ToArray()) : null,
+                    Shown = cards,
+                    LibrarySlots = slots,
+                    RebuildAfterDeparture = _ => StillPlaying()
+                        ? OfferSome(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
                 };
 
             bool StillPlaying() => player.IsInGame && controller.IsInGame && (decisions is null || decisions.IsSeated(controller));

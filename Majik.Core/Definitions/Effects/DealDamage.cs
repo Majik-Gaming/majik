@@ -44,6 +44,12 @@ public abstract partial record EffectDef
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (Recipient is Affected.TriggeringPermanentController && departure.Leaving.Controller is { } player)
+                worth.Lose(player, Majik.Core.Players.Agents.StandingDamageForecast.ToPlayer(player, departure.Source, departure.Amount(Amount)), departure);
+        }
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;

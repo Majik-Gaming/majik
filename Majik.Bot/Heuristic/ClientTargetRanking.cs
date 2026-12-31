@@ -76,6 +76,7 @@ internal static class ClientTargetRanking
                     aimed = effect with { Polarity = TargetPolarity.Harmful, Damage = damage };
                 }
                 var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)

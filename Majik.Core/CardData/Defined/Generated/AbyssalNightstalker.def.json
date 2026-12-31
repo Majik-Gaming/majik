@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AbyssalNightstalker", "name": "Abyssal Nightstalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Unblocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PlayersDiscard", "who": "DefendingPlayer", "count": 1}
+    }]
+  }]}
+}

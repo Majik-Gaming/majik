@@ -1,0 +1,5 @@
+card	line	proved by	text
+Woolly Spider	hash	9f829834044a8d93	
+Woolly Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Spider 2/3
+Woolly Spider	1	family:combat-keyword(reach)	Reach
+Woolly Spider	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +0/+2 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +0/+2 until end of turn.

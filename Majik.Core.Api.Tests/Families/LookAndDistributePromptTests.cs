@@ -321,6 +321,68 @@ public sealed class LookAndDistributePromptTests
                 EventPayloadBuilder.Build(move, opponent, null).TryGetProperty("cardName", out _).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task SeveralTypedPicksShowPrivateMissesAndRejectForgedOrIncompatibleIds()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        string[] namesInOrder = ["Dryad Arbor", "Forest", "Forest", "Shock"];
+        var table = LiveTable.Create(new Seat(Hand: ["Gift of the Gargantuan"],
+            Battlefield: ["Forest", "Forest", "Forest"], Library: namesInOrder), new Seat(), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var spell = facade.Alice.Zones.Hand.CardsView.Single();
+        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+        var offer = await Next(prompts);
+        for (var step = 0; (offer.ChoiceView?.Kind != "PickN" || offer.LibraryView is null) && step < 60; step++)
+        {
+            var canCast = spell.Zone == ZoneType.Hand && offer.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true;
+            if (canCast)
+            {
+                table.Tidy(facade.Alice);
+                var library = (Zone)facade.Alice.Zones.Library;
+                var remaining = library.CardsView.ToList();
+                var prefix = namesInOrder.Select(name =>
+                {
+                    var card = remaining.First(card => card.Name == name);
+                    remaining.Remove(card);
+                    return card;
+                }).ToArray();
+                library.ReorderLibraryTop([.. prefix, .. remaining]);
+            }
+            var command = canCast ? LiveTable.Cast(spell)
+                : offer.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(facade, offer);
+            await Submit(facade, offer, command);
+            offer = await Next(prompts);
+        }
+
+        offer.PlayerId.Should().Be(facade.Alice.Id);
+        offer.ChoiceView!.Kind.Should().Be("PickN");
+        offer.ChoiceView.Min.Should().Be(0);
+        var top = facade.Alice.Zones.Library.CardsView.Take(4).ToArray();
+        offer.ChoiceView.Max.Should().Be(2, $"the caster sees {string.Join(", ", top.Select(card => card.Name))}");
+        var names = top.Select(card => card.InstanceId).ToArray();
+        offer.LibraryView!.Select(card => card.InstanceId).Should().Equal(names);
+        offer.Candidates!.Select(card => card.InstanceId).Should().Equal(names.Take(3));
+        offer.Label.Should().Contain("a creature card and/or a land card");
+        foreach (var opponent in facade.Seats.Skip(1).Append(facade.Game.Spectator!))
+            top.Should().OnlyContain(card => !HiddenZoneReveals.GrantsSight(card, opponent));
+
+        foreach (var illegal in new[] { new[] { names[3] }, new[] { names[0], names[0] }, new[] { names[1], names[2] } })
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(facade, offer, new ChoiceCommand("PickN", illegal)));
+
+        var reveals = new List<CardRevealedEvent>();
+        facade.EventBus.Subscribe<CardRevealedEvent>(reveals.Add);
+        await Submit(facade, offer, new ChoiceCommand("PickN", [names[0], names[1]]));
+        var order = await Next(prompts);
+        order.ChoiceView!.Kind.Should().Be("Order");
+        await Submit(facade, order, new ChoiceCommand("Order", [names[3], names[2]]));
+        (await Next(prompts)).ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
+        reveals.Where(reveal => reveal.From == ZoneType.Library && reveal.Viewers is null)
+            .Select(reveal => reveal.Card.InstanceId).Should().Equal(names.Take(2));
+    }
+
     private static LiveTable Position(int seats = 4, string name = Name)
     {
         var caster = new Seat(Hand: [name], Battlefield: name == "Scattered Thoughts" ? ["Island", "Island", "Island", "Island"]

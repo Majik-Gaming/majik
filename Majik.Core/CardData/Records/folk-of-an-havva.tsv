@@ -1,0 +1,4 @@
+card	line	proved by	text
+Folk of An-Havva	hash	391fc59076808097	
+Folk of An-Havva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human 1/1
+Folk of An-Havva	1	family:triggered(watched-event;Whenever ~ blocks^ it gets +2/+0 until end of turn.)	Whenever this creature blocks, it gets +2/+0 until end of turn.

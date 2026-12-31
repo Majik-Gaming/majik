@@ -31,7 +31,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
             if (at is SelfCyclesEventGame)
                 return "CR 701.63a, 702.29a: the cycled card was never a permanent of this event.";
             if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame or AttachedAttackEventGame or ObjectAttackEventGame
-                || NamesActingCreature(at, head)) return null;
+                || at is BlockChangeEventGame || NamesActingCreature(at, head)) return null;
             if (!at.ItNamesSourceFor(head)) return "CR 201.5: this event names no permanent as 'it'.";
         }
         if (!IsControllerOnlyInstruction(words) && (at.Id is ("first-main-phase"
@@ -122,6 +122,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
             AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
             ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
             WatchedEntryEventGame => null,
+            BlockChangeEventGame => Xunit.Assert.Single(BlockChangeEventGame.PronounSubjects(game, source, head, words)),
             _ => source,
         };
         var controller = at is WatchedEntryEventGame ? TriggerEventGame.Actor(game, you, head)
