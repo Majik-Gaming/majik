@@ -30,7 +30,7 @@ public sealed class YourCreaturesHitAPlayerTriggerFamily : INodeFamily<TriggerDe
         var to = text.EndsWith(OpponentSuffix, StringComparison.Ordinal) ? TriggerPlayer.AnOpponent : TriggerPlayer.APlayer;
         var suffix = DamageTo(to);
         if (text.Length <= Prefix.Length + suffix.Length || !text.EndsWith(suffix, StringComparison.Ordinal)) return null;
-        return PermanentPhrase.Read(text[Prefix.Length..^suffix.Length], phrase.Card, plural: true)
+        return PermanentPhrase.Read(text[Prefix.Length..^suffix.Length], phrase.Card, plural: true, atAttack: true)
             is { Whose: TriggerPlayer.You, What: var what }
             && !ObjectAttacksTriggerFamily.IsCreatureSubtype(what) ? new(what, to) : null;
     }
@@ -38,7 +38,7 @@ public sealed class YourCreaturesHitAPlayerTriggerFamily : INodeFamily<TriggerDe
     private static string DamageTo(TriggerPlayer to) => to == TriggerPlayer.AnOpponent ? OpponentSuffix : PlayerSuffix;
 
     public string Render(TriggerDef.YourCreaturesHitAPlayer node, IRenderer renderer) =>
-        PermanentPhrase.Print(new PermanentPhrase(node.Creatures, TriggerPlayer.You, Another: false), plural: true) is { } subject
+        PermanentPhrase.Print(new PermanentPhrase(node.Creatures, TriggerPlayer.You, Another: false), plural: true, atAttack: true) is { } subject
             ? Prefix + subject + DamageTo(node.To)
             : throw new InvalidOperationException($"{Id} does not write {node}.");
 }

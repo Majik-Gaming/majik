@@ -86,7 +86,7 @@ public static class AttackRewardPolicy
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            if (HitCount(trigger, attacker) is not null
+            if (CombatHitValue.Watches(trigger.Definition) || HitCount(trigger, attacker) is not null
                 || ReferenceEquals(trigger.Source, attacker) && (LinkedGraveyardExilePolicy.LinkedReturn(trigger) is not null
                     || CombatHitDamagePolicy.Instruction(trigger.Definition) is not null))
                 return true;
@@ -105,9 +105,11 @@ public static class AttackRewardPolicy
         var counters = 0;
         double linkedReturn = 0;
         var pressure = 0;
+        var watched = 0d;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
+            watched += CombatHitValue.OnHit(trigger, attacker, defender);
             if (!ReferenceEquals(trigger.Source, attacker)) continue;
             var count = HitCount(trigger, attacker);
             var linked = LinkedGraveyardExilePolicy.LinkedReturn(trigger);
@@ -120,9 +122,9 @@ public static class AttackRewardPolicy
                 pressure += CombatHitDamagePolicy.Pressure(damageEffect, attacker, controller, defender, attacker.CombatDamagePower());
         }
 
-        if ((counters == 0 && linkedReturn == 0 && pressure == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
+        if ((counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
         damageWorth = pressure;
-        return damageWorth + linkedReturn
+        return damageWorth + linkedReturn + watched
             + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 

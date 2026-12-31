@@ -12,8 +12,10 @@ internal sealed class WatchedCombatDamageRow : TriggerEventRow
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Once
-        | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer : TriggerOffer.Player)
-        | TriggerOffer.BattlefieldCreature
+        | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer
+            : trigger is TriggerDef.ObjectHitsAPlayer { Recipient: CombatHitRecipient.PlayerOrBattle } ? TriggerOffer.None
+            : TriggerOffer.Player)
+        | TriggerOffer.BattlefieldCreature | TriggerOffer.Object | TriggerOffer.WatchedEntryOrAttack
         | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature }
                 or ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature } } }
             or TriggerDef.YourCreatureSubtypeHitsAPlayer

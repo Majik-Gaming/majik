@@ -1,8 +1,12 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Definitions;
 
@@ -18,7 +22,8 @@ public abstract partial record EffectDef
     /// "they control"): it is read with that player as "you", once for each of them.</para>
     /// <para><paramref name="Additional"/> preserves the printed wording. The ability makes its own draw,
     /// separate from the turn's draw (CR 504.1–2).</para></summary>
-    public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false, bool Additional = false) : EffectDef
+    public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false,
+        bool Additional = false, bool MayDraw = false) : EffectDef
     {
         internal override EffectDef? AtJoinedTarget(int slot) => Count.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
@@ -33,6 +38,15 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
         internal override BotIntent Intent => BotIntent.Draw;
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            if (!MayDraw || Count is not QuantityDef.Fixed count || worth.Recipient(Who) is not { } recipient
+                || !Fx.MayChooseToDraw(recipient, count.Value)) return 0;
+
+            var value = Math.Max(0, SequenceWorth.DrawValue(recipient, count.Value));
+            return ContextOpponents.AreOpposed(worth.Actor, recipient) ? -value : value;
+        }
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
@@ -51,7 +65,7 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
-                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")}{(Additional ? ", Additional: true" : "")})" : null;
+                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")}{(Additional ? ", Additional: true" : "")}{(MayDraw ? ", MayDraw: true" : "")})" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -61,9 +75,28 @@ public abstract partial record EffectDef
             var counts = new int[players.Count];
             for (var i = 0; i < counts.Length; i++) counts[i] = Count.Evaluate(
                 (CountedByDrawer ? context.ForTargetlessPlayer(players[i]) : context).WithChosenPlayer(players[i]));
+            var resolution = context.Resolution;
             for (var i = 0; i < counts.Length; i++)
-                if (counts[i] > 0 && !players[i].HasLost)
-                    await Fx.DrawCardsAsync(players[i], counts[i], context.Resolution).ConfigureAwait(false);
+            {
+                var player = players[i];
+                var count = counts[i];
+                if (count <= 0 || player.HasLost) continue;
+
+                // CR 603.5, 608.2h, 800.4a: the player who would draw decides during resolution.
+                if (MayDraw)
+                {
+                    if (!Fx.MayChooseToDraw(player, count)) continue;
+                    var choice = new YesNo(player, new DecisionContext(DecisionReason.May, $"Draw {DrawnCards.Words(QuantityDef.Of(count))}?")
+                    {
+                        View = resolution.Game?.AsSeenBy(player),
+                        Source = context.SourceCard,
+                        Intent = PairedDrawPolicy.Expected(player, count) <= player.Zones.Library.Count
+                            || player.Replacements?.SavesFromEmptyLibrary(player) == true ? Intent : BotIntent.NoBenefit,
+                    });
+                    if (!await resolution.Decisions.Ask(choice, resolution.Ct).ConfigureAwait(false)) continue;
+                }
+                await Fx.DrawCardsAsync(player, count, resolution).ConfigureAwait(false);
+            }
         }
     }
 }
