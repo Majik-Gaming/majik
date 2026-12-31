@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furystoke Giant	hash	3b7c123fdd997b8a	
+Furystoke Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Giant Warrior 3/3
+Furystoke Giant	1	family:triggered(watched-event;When ~ enters^ other creatures you control gain "{T}: This creature deals 2 damage to any target" until end of turn.)	When this creature enters, other creatures you control gain "{T}: This creature deals 2 damage to any target" until end of turn.
+Furystoke Giant	2	family:triggered-keyword(Persist)	Persist

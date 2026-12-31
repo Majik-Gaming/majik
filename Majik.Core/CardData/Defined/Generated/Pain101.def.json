@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Pain101", "name": "Pain 101",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+            "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource",
+              "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true}
+            }
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "RootManipulation", "name": "Root Manipulation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+      },
+      {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration", "durationFirst": true
+      },
+      {"$type": "GrantQuotedThisTurn",
+        "ability": {"$type": "TriggeredAbilityDef",
+          "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+          "effect": {"$type": "GainLife", "amount": 1}
+        },
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "durationFirst": true
+      }
+    ]}}
+  }]}
+}

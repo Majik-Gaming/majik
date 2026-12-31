@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gruesome Slaughter	hash	9e6ac44878333db9	
+Gruesome Slaughter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Sorcery
+Gruesome Slaughter	1	family:spell-instruction(turn-change;until end of turn%2C colorless creatures you control gain "{T}: This creature deals damage equal to its power to target creature.")	Until end of turn, colorless creatures you control gain "{T}: This creature deals damage equal to its power to target creature."

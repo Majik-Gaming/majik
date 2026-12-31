@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightning Volley	hash	d97c9dcefeefa62f	
+Lightning Volley	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Lightning Volley	1	family:spell-instruction(turn-change;until end of turn%2C creatures you control gain "{T}: This creature deals 1 damage to any target.")	Until end of turn, creatures you control gain "{T}: This creature deals 1 damage to any target."
