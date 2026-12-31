@@ -367,7 +367,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         return reader.Read(null, mode.Printed.Text) is { } read
             && reader.Define(read) is [TapManaDef tap] && symbol.Abilities.Contains(tap)
             && concrete.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>().Any(grant =>
-                grant.CounterFilter == symbol.InBand && grant.Ability is ManaAbility mana
+                grant.ConditionFilter == symbol.InBand && grant.Ability is ManaAbility mana
                 && mode.Outputs.Contains(mana.ManaGenerated)
                 && MatchesCostsAndConditions(mode, mana, provedSelfSacrifice: false));
     }

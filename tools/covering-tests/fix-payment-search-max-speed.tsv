@@ -1,0 +1,6 @@
+Majik.Core/Effects/AbilityCondition.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Bound payment beside conditional grants and compare live payments with all activation orders
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Keep both the projected selector and the conservative live callback
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Keep an undeclared grant condition opaque during payment
+Majik.Core/Keywords/SpeedRules.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Pay at speed zero through four with either controller
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentPoolRegressionTests	-	Try the full payment beside two tap grants with many color choices
+Majik.Core/Effects/AbilityCondition.cs	Majik.Core.Tests	class	Costs.ManaPaymentConditionGuardTests	-	Every condition says what a payment can change

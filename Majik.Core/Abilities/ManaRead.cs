@@ -328,6 +328,9 @@ internal static class ManaRead
     // These facts are part of the position rather than the characteristic rows.
     internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch
     {
+        // CR 702.179a,d and 605.1b, 605.4a. The state-based action and the
+        // speed trigger cannot run inside a payment. That trigger is not a mana ability.
+        ObjectFilter.YouAreAtMaxSpeed => PaymentReadInputs.None,
         ObjectFilter.IsTappedNow => PaymentReadInputs.Tapped,
         ObjectFilter.UnspentManaBelow => PaymentReadInputs.UnspentMana,
         ObjectFilter.WithCounters or ObjectFilter.SourceCounters or ObjectFilter.IsModified => PaymentReadInputs.Counters,

@@ -479,13 +479,6 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     internal bool IsOwnSymbolEffect { get; init; }
     internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
 
-    // CR 717.2a. A Class levels up on resolution. Its level cannot change
-    // during declared mana activation costs (CR 605.3a).
-    private sealed record ClassLevelGate(int Level)
-    {
-        internal bool Holds(Permanent source) => source.ClassState?.CurrentLevel >= Level;
-    }
-
     // CR 109.5, 611.3a. A count on the source uses the same settled result for every recipient.
     private sealed record GroupCount(Quantity Amount, ZoneSelector Counted, int Minimum, bool Exact, ObjectFilter Recipients)
     {
@@ -507,13 +500,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         }
     }
 
-    internal static Func<Permanent, bool> AtClassLevel(int level) => new ClassLevelGate(level).Holds;
-
-    internal static bool FixedGrantCondition(Func<Permanent, bool>? check) =>
-        check is null || check.Target is ClassLevelGate;
-
-    internal bool HasOpaqueGrantCondition => SelfGrant is { CounterFilter: null }
-        || !FixedGrantCondition(Grant?.While);
+    internal bool HasOpaqueGrantCondition => Grant?.While is not null;
     internal override ZoneType StaticSourceZone { get; }
 
     internal DefinedStaticEffect(
