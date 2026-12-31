@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   v1 targets one player (MinTargets=0, MaxTargets=1 — "any number" MVP).
 ///   Snapshots and exiles all cards in the target player's graveyard to that
 ///   player's exile zone. Empty graveyard is a clean no-op (CR 608.2b).
-///   Mirrors <see cref="TormodsCryptFactory"/> graveyard-exile model.
+///   Mirrors <c>Tormod's Crypt</c> graveyard-exile model.
 ///
 /// Pattern mirrors the BorosCharm spell / <see cref="IzzetCharmFactory"/>
 /// for the choose-one modal shape.
@@ -230,7 +230,7 @@ public static class ThrabenCharmFactory
 
             // Snapshot the graveyard before mutating it. CR 608.2b —
             // an empty graveyard is a clean no-op (the ability still
-            // resolves, no cards move). Mirrors TormodsCryptFactory.
+            // resolves, no cards move). Mirrors Tormod's Crypt.
             var graveyardCards = targetPlayer.Zones.Graveyard.GetCards().ToList();
             Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(graveyardCards, Majik.Core.Zones.ZoneType.Exile);
         });

@@ -30,7 +30,7 @@ internal abstract partial class ChapterEffectProof
 
     internal static ChapterEffectProof For(ChapterDef frame, Scene scene) => frame.Effect switch
     {
-        EffectDef.ExileGraveyard => new GraveyardExile(scene),
+        EffectDef.ExileFromGraveyards { Then: not null } => new GraveyardExile(scene),
         EffectDef.Destroy or EffectDef.Exile => new Removal(frame, scene),
         EffectDef.ExileThenReturn => new DelayedReturn(scene),
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
@@ -45,7 +45,7 @@ internal abstract partial class ChapterEffectProof
     /// <summary>Wordings near <paramref name="words"/> that the family does not read.</summary>
     internal static IEnumerable<string> Mutations(EffectDef effect, string words)
     {
-        if (effect is EffectDef.ExileGraveyard)
+        if (effect is EffectDef.ExileFromGraveyards { Then: not null })
         {
             yield return words.Replace("target player's", "each player's", StringComparison.Ordinal);
             yield return words.Replace("exiled this way", "in that graveyard", StringComparison.Ordinal);

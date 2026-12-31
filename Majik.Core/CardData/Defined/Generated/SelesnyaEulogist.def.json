@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SelesnyaEulogist", "name": "Selesnya Eulogist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Druid"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target creature card from a graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HonoredHeirloom", "name": "Honored Heirloom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      }
+    ]
+  }]}
+}

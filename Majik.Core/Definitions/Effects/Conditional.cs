@@ -13,6 +13,7 @@ public abstract partial record EffectDef
     internal sealed record Conditional(ConditionDef Condition, EffectDef Then) : EffectDef
     {
         internal override BotIntent Intent => Then.Intent;
+        internal override bool ExilesGraveyardTarget(int slot) => Then.ExilesGraveyardTarget(slot);
         internal override string? SelfWords => Then.SelfWords;
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;

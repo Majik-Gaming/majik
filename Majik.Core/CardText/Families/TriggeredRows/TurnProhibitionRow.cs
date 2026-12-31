@@ -28,7 +28,7 @@ internal sealed class TurnProhibitionRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         TargetSlot(effect).HasValue ? targets is [{ Filter: CombatDamagedPlayerSelector, Min: 1, Max: 1 }] : targets.Count == 0;
 
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         ReadWords(phrase, grammar) is EffectDef.TurnProhibition { TargetSlot: null } step ? step : null;
 
     internal static EffectDef? ReadWords(Phrase phrase, IGrammar grammar)

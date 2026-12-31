@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GraveRobbers", "name": "Grave Robbers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target artifact card from a graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

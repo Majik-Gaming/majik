@@ -44,6 +44,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this effect records what it exiles (CR 607.2a).</summary>
     internal virtual bool RecordsExile => false;
 
+    /// <summary>Whether this instruction exiles cards named by the target requirement in this slot (CR 115.1).</summary>
+    internal virtual bool ExilesGraveyardTarget(int slot) => false;
+
     /// <summary>Whether this effect reads the cards the other line of its face exiled (CR 607.2a).</summary>
     internal virtual bool ReadsExiled => false;
 

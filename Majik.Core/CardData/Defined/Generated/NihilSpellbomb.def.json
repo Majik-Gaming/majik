@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "NihilSpellbomb", "name": "Nihil Spellbomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "TargetPlayers", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{B}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

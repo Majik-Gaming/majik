@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FamishedGhoul", "name": "Famished Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{B}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to two target cards from a single graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard", "graveyard": "Single"
+        },
+        "min": 0, "max": 2
+      }]
+    }]
+  }]}
+}

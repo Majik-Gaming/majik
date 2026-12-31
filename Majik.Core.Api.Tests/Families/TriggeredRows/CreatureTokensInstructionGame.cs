@@ -151,7 +151,10 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 var expectedCount = times > 0 ? amount : 0;
                 if (quote is null) creature.Compare(you, made, expectedCount);
                 else quote.Check(you, made, expectedCount);
-                Assert.All(made, token => Assert.Equal(entersTapped, token.IsTapped));
+                // CR 614.12: under an opponent's Thalia, Heretic Cathar (the replacement scenario) your creatures enter tapped.
+                var heldTapped = game.Players.Any(seat => seat != you
+                    && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
+                Assert.All(made, token => Assert.Equal(entersTapped || heldTapped, token.IsTapped));
             };
         }
         if (!Wordings.TryGetValue(words, out var token))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin of the Lost Pride	hash	a78ce8fd4ea69f0c	
+Leonin of the Lost Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Warrior 3/1
+Leonin of the Lost Pride	1	family:triggered(watched-event;When ~ dies^ exile target card from an opponent's graveyard.)	When this creature dies, exile target card from an opponent's graveyard.

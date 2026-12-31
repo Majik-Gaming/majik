@@ -146,12 +146,16 @@ internal sealed partial class TargetChange
             else if (kind == TargetChangeKind.All)
                 return false;
 
-            if (final[i] is not { } candidate) continue;
+            var request = Request(slot);
             for (var j = 0; j < i; j++)
             {
-                if (proposal[i] is null && proposal[j] is null || final[j] is not { } earlier) continue;
+                if (proposal[i] is null && proposal[j] is null) continue;
                 var other = _positions[j].Slot;
-                var request = Request(slot);
+                if (slot == other && request?.SameGraveyard == true
+                    && (replacement ?? held.Chosen) is ICard named
+                    && (proposal[j] ?? _positions[j].Target.Chosen) is ICard otherNamed
+                    && !ReferenceEquals(named.Owner, otherNamed.Owner)) return false;
+                if (final[i] is not { } candidate || final[j] is not { } earlier) continue;
                 if (MustDiffer(slot, other))
                 {
                     if (StackEntry.SameTarget(candidate, earlier) || StackEntry.SameTarget(earlier, candidate))

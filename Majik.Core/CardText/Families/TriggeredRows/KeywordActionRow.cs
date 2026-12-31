@@ -82,10 +82,12 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
     // CR 608.2c, 701.47a: amass may follow another instruction ("... deals 1 damage to any target. Then amass Orcs 1").
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    // CR 701.36a: populate may follow another instruction without adding a target.
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["populate"];
     internal override bool Joins(EffectDef effect) => false;
     internal override bool MatchesJoined(EffectDef effect) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Amass } && MatchesExposed(effect);
+        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Amass or KeywordActionKind.Populate } && MatchesExposed(effect);
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => false;
     internal override bool MayBeOptional(EffectDef effect) =>

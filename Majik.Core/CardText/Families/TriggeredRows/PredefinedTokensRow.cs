@@ -20,7 +20,7 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
         ?? session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
     internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell;
     internal override IReadOnlyList<string> JoinedWords => Exposure.Prefixes;
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         grammar is Grammar.Session session && ReadExposed(phrase, session) is { } step && MatchesJoined(step)
             ? step : null;
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } };

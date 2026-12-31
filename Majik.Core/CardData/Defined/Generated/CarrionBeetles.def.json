@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CarrionBeetles", "name": "Carrion Beetles",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}, "TapSelf"],
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to three target cards from a single graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard", "graveyard": "Single"
+        },
+        "min": 0, "max": 3
+      }]
+    }]
+  }]}
+}

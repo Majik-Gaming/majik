@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ZoneType.Exile"/>. CR 608.2b — empty graveyard is a
 ///   clean no-op. Falls back to the controller when no target was set
 ///   (v1 deterministic path — mirrors
-///   <see cref="BojukaBogFactory"/> / <see cref="TormodsCryptFactory"/>).
+///   <c>Bojuka Bog</c> / <c>Tormod's Crypt</c>).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Target player agent prompt</b>: v1 reads ChosenTargets[0][0] and

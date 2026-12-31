@@ -147,7 +147,7 @@ public abstract partial record EffectDef
             foreach (var mode in Modes)
             {
                 if (mode.Effect.SourceIn(writer) is not { } source
-                    || ModeTargetsSource(mode.Targets, writer) is not { } targets
+                    || ModeTargetsSource(mode, writer) is not { } targets
                     || SelfArgument(mode, writer) is not { } self) return null;
                 sources.Add($"EffectDef.Modal.CreateMode({targets}, {source}{self})");
             }
@@ -167,13 +167,14 @@ public abstract partial record EffectDef
             catch (InvalidOperationException) { return null; }
         }
 
-        private static string? ModeTargetsSource(Seq<TargetSpec> targets, DefinitionSourceWriter writer)
+        private static string? ModeTargetsSource(ModeDef mode, DefinitionSourceWriter writer)
         {
+            var targets = mode.Targets;
             if (targets.Count == 0) return "default";
             var sources = new List<string>(targets.Count);
             foreach (var target in targets)
             {
-                if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+                if (TargetSpecSource.TryWrite(target, writer, mode.Effect, sources.Count) is not { } source) return null;
                 writer.Namespaces.UnionWith(TargetSpecSource.NamespacesOf(source));
                 if (source.Contains("ZoneType.", StringComparison.Ordinal)) writer.Namespaces.Add("Majik.Core.Zones");
                 sources.Add(source);
