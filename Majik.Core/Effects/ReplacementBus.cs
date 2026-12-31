@@ -1174,6 +1174,10 @@ public sealed partial class ReplacementBus
         return order.Result;
     }
 
+    /// <summary>What a bot has forecast in the combat decision under way on this game's board, else null.</summary>
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "A copy's bots start their own combat decision.")]
+    internal Players.Agents.StandingDamageForecast.CombatForecast? CombatDecision;
+
     [Simulation.NotCopied(Simulation.CopyRule.Transient, "Measures forecast searches in this game only.")]
     internal Action? MeasureDamagePreview;
 

@@ -6,8 +6,6 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Uses the game's damage replacement preview to score proposed combat (CR 510, 615, 616).</summary>
 internal static class StandingDamageForecast
 {
-    [ThreadStatic] private static CombatForecast? _forecast;
-
     internal static bool Active(Player? seat) => seat?.Replacements?.HasStandingDamagePrevention() == true;
 
     // A synchronous bot decision compares hypothetical attacks and blocks on one unchanged live board (CR 508–509).
@@ -16,29 +14,28 @@ internal static class StandingDamageForecast
     {
         var bus = player.Replacements;
         if (bus?.HasStandingDamagePrevention() != true || !bus.OnlyStandingDamageReplacements()) return null;
-        return _forecast = new CombatForecast(bus, _forecast);
+        return bus.CombatDecision = new CombatForecast(bus, bus.CombatDecision);
     }
 
-    private sealed class CombatForecast(ReplacementBus bus, CombatForecast? previous) : IDisposable
+    internal sealed class CombatForecast(ReplacementBus bus, CombatForecast? previous) : IDisposable
     {
         private readonly Dictionary<(DamageIntent Hit, DamageProposal? Proposal), int> _arrival = new();
-        internal ReplacementBus Bus { get; } = bus;
 
         internal int Arrives(DamageIntent hit, DamageProposal? proposal)
         {
             var key = (hit, proposal);
-            if (!_arrival.TryGetValue(key, out var amount)) _arrival[key] = amount = Bus.DamageArriving(hit, proposal);
+            if (!_arrival.TryGetValue(key, out var amount)) _arrival[key] = amount = bus.DamageArriving(hit, proposal);
             return amount;
         }
 
-        public void Dispose() => _forecast = previous;
+        public void Dispose() => bus.CombatDecision = previous;
     }
 
     internal static int Arriving(ReplacementBus? bus, object recipient, int assigned, object source, bool combat = false,
         DamageProposal? proposal = null) =>
         bus is null || assigned <= 0 || !bus.Has<DamageIntent>() && !Rules.Protection.IsProtectedFrom(recipient, source)
             || DamageFunnel.IntentFor(recipient, assigned, source, combat) is not { } hit
-            ? assigned : combat && _forecast is { } forecast && ReferenceEquals(forecast.Bus, bus)
+            ? assigned : combat && bus.CombatDecision is { } forecast
                 ? forecast.Arrives(hit, proposal) : bus.DamageArriving(hit, proposal);
 
     // CR 601.2c. Keep the announced pool legal while the bots compare the damage that reaches each candidate.
@@ -74,7 +71,7 @@ internal static class StandingDamageForecast
         if (!Active(player)) return null;
         var bus = player!.Replacements!;
         var sequence = bus.PreviewProposedDamageSequence(greatest: false, departed);
-        if (_forecast is not { } forecast || !ReferenceEquals(bus, forecast.Bus)) return sequence;
+        if (bus.CombatDecision is not { } forecast) return sequence;
         return (hit, proposal) =>
         {
             if (departed is not null && bus.HasDepartedDamageReplacement(departed)) return sequence(hit, proposal);
