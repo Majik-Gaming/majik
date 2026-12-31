@@ -37,7 +37,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // Can the bot pay for a card in hand, alone and together with the offer?
         [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // What can the bot still cast after the chosen Treasure is gone?
         [("Majik.Core/Players/Agents/WardPricePolicy.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay a ward beside the spell it aims?
-        [("Majik.Core/Players/Agents/GroupDamageWorth.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay twice for damage to a group that only fells something the second time?
+        [("Majik.Core/Players/Agents/GroupDamageWorth.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay for all the activations of group damage that gain something together?
         [("Majik.Core/Players/Agents/BotPolicies/HoldPayableCounter.cs", "CanPayWithAnySource")] = (1, AnySource), // Could the target's controller pay using visible sources?
         [("Majik.Core/Players/Agents/CopyActivationPolicy.cs", "CanAutoPay")] = (1, AutoPay),     // whether the bot pays for a copy without its source's own mana; no offer or refusal
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TrySelectSourcesAllowing")] = (4, AnySource), // #3916: why auto-pay is unavailable (a sacrifice source, the last life #4023, restricted mana, the source the cost spends)

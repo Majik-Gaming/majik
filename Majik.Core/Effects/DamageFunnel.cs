@@ -358,7 +358,7 @@ public static class DamageFunnel
         var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
         var ordered = InApnapOrder(hits, context);
-        using (judged.EnterPreparation(replacements ?? context.Controller?.Replacements))
+        using (judged.EnterPreparation(replacements ?? BusFor(context.Controller)))
         {
             for (var order = 0; order < ordered.Count;)
             {
@@ -776,7 +776,7 @@ public static class DamageFunnel
         bus?.RegisterSuppressor(new DamageCantBePreventedThisTurn());
     }
 
-    private static ReplacementBus? BusFor(object target)
+    private static ReplacementBus? BusFor(object? target)
     {
         var player = target switch
         {
