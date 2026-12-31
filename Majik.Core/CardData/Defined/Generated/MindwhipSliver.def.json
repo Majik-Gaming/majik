@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MindwhipSliver", "name": "Mindwhip Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "SacrificeSelf", "printedReference": "this permanent"}
+        ],
+        "effect": {"$type": "PlayersDiscard",
+          "who": {"$type": "Target", "slot": 0},
+          "count": 1, "atRandom": true
+        },
+        "targets": [{"description": "target player"}],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

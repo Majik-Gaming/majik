@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screaming Shield	hash	c8ff1a24388c3136	
+Screaming Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Screaming Shield	1	family:static-grant(Equipped creature;+0/+3;;{2}%2C {T}: Target player mills three cards.)	Equipped creature gets +0/+3 and has "{2}, {T}: Target player mills three cards."
+Screaming Shield	2	family:equip({3})	Equip {3}

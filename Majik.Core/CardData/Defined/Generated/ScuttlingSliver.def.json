@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScuttlingSliver", "name": "Scuttling Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Sliver", "Trilobite"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

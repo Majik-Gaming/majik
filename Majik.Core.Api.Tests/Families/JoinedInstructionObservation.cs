@@ -20,7 +20,7 @@ internal sealed partial class JoinedInstructionObservation
     [GeneratedRegex(@"^(?:(you|each opponent|target player|target opponent) )?(draws?|discards?|gains?|loses?|scry|surveil) (a|two|three|four|five|[0-9]+)(?: cards?| life)?$")]
     private static partial Regex PlayerInstruction();
 
-    [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player|any target)$")]
+    [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player(?: or planeswalker)?|any target)$")]
     private static partial Regex Damage();
 
     [GeneratedRegex(@"^put (a|two|three) (.+?) counters? on (.+)$")]
@@ -37,7 +37,7 @@ internal sealed partial class JoinedInstructionObservation
 
     private readonly Part[] _parts;
     private JoinedInstructionObservation(Part[] parts) => _parts = parts;
-    internal bool TargetsPlayer => _parts.Any(part => part.Who is "target player" or "target opponent" or "any target");
+    internal bool TargetsPlayer => _parts.Any(part => part.Who is "target player" or "target player or planeswalker" or "target opponent" or "any target");
     internal bool TargetsCreature => _parts.Any(part => part.Who.Contains("target creature", StringComparison.Ordinal));
     internal string? GraveyardTarget => _parts.FirstOrDefault(part => part.Kind is "bury-one" or "exile")?.Detail;
     internal bool TargetsLand => _parts.Any(part => part.Who == "target land");
@@ -104,7 +104,7 @@ internal sealed partial class JoinedInstructionObservation
     private IEnumerable<Player> Players(TestGame game, Player you, object? target, string words) => words switch
     {
         "each opponent" => Opponents(game, you),
-        "target opponent" or "target player" or "any target" => target is Player player ? [player] : [],
+        "target opponent" or "target player" or "target player or planeswalker" or "any target" => target is Player player ? [player] : [],
         _ => [you],
     };
 

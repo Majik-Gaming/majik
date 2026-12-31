@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oracle's Insight	hash	b1cf8315c4065aa2	
+Oracle's Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Oracle's Insight	1	family:enchant-creature(creature)	Enchant creature
+Oracle's Insight	2	family:static-grant(Enchanted creature;;;{T}: Scry 1%2C then draw a card.)	Enchanted creature has "{T}: Scry 1, then draw a card."

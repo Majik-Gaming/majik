@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sporoloth Ancient	hash	c3810d1bd5b4fd30	
+Sporoloth Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Fungus 4/4
+Sporoloth Ancient	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Sporoloth Ancient	2	family:static-grant(Creatures you control;;;Remove two spore counters from this creature: Create a 1/1 green Saproling creature token.)	Creatures you control have "Remove two spore counters from this creature: Create a 1/1 green Saproling creature token."

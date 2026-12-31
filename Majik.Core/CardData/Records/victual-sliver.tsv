@@ -1,0 +1,4 @@
+card	line	proved by	text
+Victual Sliver	hash	f8f6ccb414b76140	
+Victual Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Sliver 2/2
+Victual Sliver	1	family:static-grant(All Slivers;;;{2}%2C Sacrifice this permanent: You gain 4 life.)	All Slivers have "{2}, Sacrifice this permanent: You gain 4 life."

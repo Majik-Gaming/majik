@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -13,8 +14,10 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>CR 301.5, 303.4a. Judge a new attachment on each public candidate using the same selector as the live effect.</summary>
 internal sealed class StaticBearerPolicy(Permanent source, Player you, ContinuousEffectDef[] effects,
-    RuleEffects.StaticCombatRule[] rules)
+    RuleEffects.StaticCombatRule[] rules, bool givesToAVictim = false)
 {
+    private const int KeywordPoints = 2;
+
     // CR 508.1k, 611.3a. A bonus for an attacking creature is worth what it gives in the attack.
     private readonly (ContinuousEffectDef Effect, Selector InAttack)[] _arms = [.. effects.Select(effect =>
         (effect, (Selector)Selector.AttachedToMatching(InAttack(((AttachedToSelector)effect.Affects).Filter))))];
@@ -34,15 +37,24 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     internal static StaticBearerPolicy? Of(ICard? card, Player you, bool includeUnconditional = false)
     {
         if (card is not Permanent { Definition.Faces: [var face, ..] } source) return null;
+        // CR 303.4a. An Aura that stops its bearer (it can't attack, it doesn't untap) is for an opponent's permanent. The
+        // ability it gives is that player's way out, never a reason to stop one of the bot's own.
+        var givesToAVictim = face.Abilities.Any(static ability => ability is AbilityDef.Static bonus && GrantsActivation(bonus))
+            && face.Abilities.Any(static ability => ability is RuleEffects.StaticCombatRule { Affects: AttachedToSelector })
+            && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful;
+        // What it does to the bearer is not all known here: the polarity decides, as for the same Aura without the ability.
+        if (givesToAVictim && face.Abilities.Any(static ability =>
+                ability is RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule && !ScoresRules(rule))) return null;
         for (var i = 0; i < face.Abilities.Count; i++)
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
                 || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
                 || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector attached } bonus
                     && (StaticTransformPolicy.Scores(bonus.Effect)
-                        || (includeUnconditional || attached.Filter is not ObjectFilter.AnyObject) && Scored(bonus)))
+                        || (includeUnconditional || attached.Filter is not ObjectFilter.AnyObject || GrantsActivation(bonus))
+                            && Scored(bonus)))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
-                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
+                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)], givesToAVictim);
         return null;
     }
 
@@ -74,7 +86,11 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         && (StaticTransformPolicy.Scores(bonus.Effect) || bonus.Effect.Parts.All(part => part is LayerPart.PtModify
             { Delta: { Power: Quantity.Constant, Toughness: Quantity.Constant } }
             || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
-                && grant.Added.All(ability => ability is AbilityDef.Keyword)));
+                && grant.Added.All(ability => ability is AbilityDef.Keyword or ActivatedAbilityDef)));
+
+    private static bool GrantsActivation(AbilityDef.Static bonus) => bonus.Effect.Parts.Any(part =>
+        part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
+        && grant.Added.Any(ability => ability is ActivatedAbilityDef));
 
     /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
     internal int ValueAt(Permanent bearer)
@@ -109,8 +125,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             }
         }
         skills.ExceptWith(tokens.Keywords);
-        return tokens.Toughness + toughness <= 0 ? -Weight(tokens.Power, tokens.Toughness, tokens.Keywords.Count)
-            : Weight(power, toughness, skills.Count);
+        return tokens.Toughness + toughness <= 0 ? -Weight(tokens.Power, tokens.Toughness, KeywordPoints * tokens.Keywords.Count)
+            : Weight(power, toughness, KeywordPoints * skills.Count);
     }
 
     internal double Score(object candidate)
@@ -159,7 +175,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         return StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness, alreadyAttached);
     }
 
-    private static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");
+    internal static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");
 
     private static ObjectFilter InAttack(ObjectFilter filter) => filter switch
     {
@@ -184,8 +200,12 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
                 if (part is LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
                     (power, toughness) = (power + p.Value, toughness + t.Value);
                 else if (part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant })
-                    skills += grant.Added.OfType<AbilityDef.Keyword>().Count(keyword =>
+                {
+                    skills += KeywordPoints * grant.Added.OfType<AbilityDef.Keyword>().Count(keyword =>
                         source.AttachedTo == bearer || !bearer.HasEffectiveKeyword(keyword.Name));
+                    if (!givesToAVictim)
+                        skills += grant.Added.OfType<ActivatedAbilityDef>().Sum(ability => GrantedActivationWorth.On(ability, bearer));
+                }
             }
         }
         return (power, toughness, skills);
@@ -198,5 +218,5 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         return next <= 0 || next <= bearer.MarkedDamage && !CombatAbilities.HasIndestructible(bearer);
     }
 
-    private static int Weight(int power, int toughness, int skills) => power + 2 * toughness + 2 * skills;
+    private static int Weight(int power, int toughness, int skills) => power + 2 * toughness + skills;
 }

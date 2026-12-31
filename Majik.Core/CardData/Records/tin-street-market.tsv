@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tin Street Market	hash	7f859ae2db4faa4d	
+Tin Street Market	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment — Aura
+Tin Street Market	1	family:enchant-creature(land)	Enchant land
+Tin Street Market	2	family:static-grant(Enchanted land;;;{T}%2C Discard a card: Draw a card.)	Enchanted land has "{T}, Discard a card: Draw a card."

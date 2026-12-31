@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcane Teachings	hash	8a22ce11ff007ee6	
+Arcane Teachings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Arcane Teachings	1	family:enchant-creature(creature)	Enchant creature
+Arcane Teachings	2	family:static-grant(Enchanted creature;+2/+2;;{T}: This creature deals 1 damage to any target.)	Enchanted creature gets +2/+2 and has "{T}: This creature deals 1 damage to any target."

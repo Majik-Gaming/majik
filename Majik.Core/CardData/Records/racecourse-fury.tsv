@@ -1,0 +1,5 @@
+card	line	proved by	text
+Racecourse Fury	hash	f86783adb773280a	
+Racecourse Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Racecourse Fury	1	family:enchant-creature(land)	Enchant land
+Racecourse Fury	2	family:static-grant(Enchanted land;;;{T}: Target creature gains haste until end of turn.)	Enchanted land has "{T}: Target creature gains haste until end of turn."

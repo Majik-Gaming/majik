@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acidic Sliver	hash	704c09bd8ee5393f	
+Acidic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Sliver 2/2
+Acidic Sliver	1	family:static-grant(All Slivers;;;{2}%2C Sacrifice this permanent: This permanent deals 2 damage to any target.)	All Slivers have "{2}, Sacrifice this permanent: This permanent deals 2 damage to any target."

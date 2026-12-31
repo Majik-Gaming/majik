@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armor Sliver	hash	921771189da8e35e	
+Armor Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Sliver 2/2
+Armor Sliver	1	family:static-grant(All Sliver creatures;;;{2}: This creature gets +0/+1 until end of turn.)	All Sliver creatures have "{2}: This creature gets +0/+1 until end of turn."
