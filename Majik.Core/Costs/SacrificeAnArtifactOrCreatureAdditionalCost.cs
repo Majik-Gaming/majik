@@ -16,7 +16,6 @@ namespace Majik.Core.Costs;
 /// caster picks ONE permanent — an artifact OR a creature they control — to
 /// sacrifice at announcement time.
 ///
-/// ## v1 picker policy
 /// </summary>
 public sealed class SacrificeAnArtifactOrCreatureAdditionalCost : SacrificeOneAdditionalCost
 {

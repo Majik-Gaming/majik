@@ -236,7 +236,12 @@ public sealed class OneOfAdditionalCost : IAddsManaToTotalCost, IChooseCostOptio
 
     public IReadOnlyList<CostOption> CostOptions { get; }
     public int? ChosenOption { get; private set; }
-    public void ChooseOption(int? index) => ChosenOption = index;
+    public void ChooseOption(int? index)
+    {
+        ChosenOption = index;
+        if (index is null)
+            foreach (var nested in Options.OfType<IChooseCostOption>()) nested.ChooseOption(null);
+    }
 
     public bool CanPayOption(Player caster, ICard? spell, int index) =>
         caster is not null && (index == _manaIndex || CostAt(index)?.CanPayToCast(caster, spell) == true);

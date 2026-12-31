@@ -234,6 +234,45 @@ public sealed class ChooseCastPriceInAGameTests
     }
 
     [Fact]
+    public async Task ASecondCastCanForageInADifferentWay()
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var spell = game.Place(player, "Feed the Cycle", ZoneType.Hand);
+        var first = game.Place(game.Bob, "Grizzly Bears");
+        var second = game.Place(game.Bob, "Grizzly Bears");
+        var food = Fx.CreateFood(player, game.Services.Zones);
+        var cards = Enumerable.Range(0, 3).Select(_ => game.Place(player, "Forest", ZoneType.Graveyard)).ToArray();
+        var context = game.Context(player);
+        var definition = context.SpellDefinitions!(spell, player)!;
+        var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
+        var script = game.Script(player);
+
+        game.AddMana(player, "{1}{B}");
+        script.QueueChoice(items =>
+            [items.OfType<CostOption>().Single(option => option.Label.StartsWith("exile ", StringComparison.Ordinal))]);
+        await Cast(first);
+        Assert.All(cards, card => Assert.Equal(ZoneType.Exile, card.Zone));
+        await game.ResolveAsync();
+        Assert.True(food.IsPresentOnBattlefield);
+        game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand);
+        game.AddMana(player, "{1}{B}");
+
+        Assert.Null(new OfferDryRun(context, game.Services.Effects).WhyNotCast(spell, null, null));
+        await Cast(second);
+        Assert.False(food.IsPresentOnBattlefield);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, second.Zone);
+
+        Task<StackSpell> Cast(ICard target)
+        {
+            script.QueueTargets([target]);
+            return flow.CastAsync(player, spell, definition, script, context,
+                payment: CastPayment.Asked(PaymentContext.For(player)));
+        }
+    }
+
+    [Fact]
     public async Task BlightTwoPutsBothCountersOnTheSelectedCreature()
     {
         using var game = new TestGame();

@@ -3,8 +3,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Mana;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -24,16 +22,8 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
         var price = 0;
         foreach (var cost in definition.AdditionalCostsOrEmpty)
         {
-            switch (cost)
+            switch (PriceBranchValue.Payment(game, card, alternative, cost))
             {
-                case OneOfAdditionalCost choice when choice.Options.OfType<PayLifeAdditionalCost>()
-                    .Any(payment => Rules.LifePayment.IsLethal(self, payment.Amount)):
-                    if (!choice.Options.Any(option => option is not PayLifeAdditionalCost
-                        && CostWithSource.CanPayForSpell(option, self, card))
-                        && (choice.ManaOption is not { } extra || !new ManaAvailability(PaymentContext.For(self))
-                            .CanPayOrAnnounceManually(StaticSpellPrice.Forecast(game, self, card, alternative, null).Combine(extra),
-                                ManaSpendContext.None))) return true;
-                    break;
                 case PayLifeAdditionalCost payment:
                     life += payment.Amount;
                     break;
