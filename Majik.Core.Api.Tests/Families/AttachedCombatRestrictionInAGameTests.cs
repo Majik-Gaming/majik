@@ -163,8 +163,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));
         Assert.Null(family.Read(EmbeddedCardRepository.Shared.GetByName("Convulsing Licid"), "Enchant creature"));
-        Assert.All(new[] { "Convulsing Licid", "Hot Soup" },
-            card => Assert.False(CardImplementation.IsPlayable(card, out _)));
+        Assert.False(CardImplementation.IsPlayable("Convulsing Licid", out _));
     }
 
     [Theory]

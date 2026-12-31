@@ -19,6 +19,9 @@ public abstract partial record QuantityDef
             kind == TriggerAmountKind.CombatDamage ? new TriggeringCombatDamage()
             : IsDamage(kind) ? new TriggeringEventAmount(kind) : null;
 
+        internal static bool IsCombatDamage(QuantityDef? value) => value is TriggeringCombatDamage
+            or TriggeringEventAmount { Kind: TriggerAmountKind.CombatDamageReceived or TriggerAmountKind.CombatDamageDealt };
+
         internal static bool IsDamage(QuantityDef value) =>
             value is TriggeringCombatDamage || value is TriggeringEventAmount { Kind: var kind } && IsDamage(kind);
 

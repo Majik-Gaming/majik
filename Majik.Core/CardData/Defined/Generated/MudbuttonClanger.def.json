@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MudbuttonClanger", "name": "Mudbutton Clanger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

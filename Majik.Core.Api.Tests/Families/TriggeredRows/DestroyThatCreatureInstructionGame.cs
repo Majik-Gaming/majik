@@ -19,7 +19,7 @@ internal sealed class DestroyThatCreatureInstructionGame : TriggerInstructionGam
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var dealers = game.Services.Stack.GetAll().OfType<TriggeredAbility>()
+        var dealers = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed).OfType<TriggeredAbility>()
             .Where(firing => firing.Source == source)
             .Select(firing => Assert.IsAssignableFrom<Permanent>(firing.TriggeringObject?.Card)).ToArray();
         Assert.All(dealers, dealer => Assert.Equal(ZoneType.Battlefield, dealer.Zone));

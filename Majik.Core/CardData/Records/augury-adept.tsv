@@ -1,0 +1,4 @@
+card	line	proved by	text
+Augury Adept	hash	0084bb39a2f5eb20	
+Augury Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U}{W/U} Creature — Kithkin Wizard 2/2
+Augury Adept	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.)	Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brood Sliver	hash	cde8bf567a5331f3	
+Brood Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Sliver 3/3
+Brood Sliver	1	family:triggered(watched-event;Whenever a Sliver deals combat damage to a player^ its controller may create a 1/1 colorless Sliver creature token.)	Whenever a Sliver deals combat damage to a player, its controller may create a 1/1 colorless Sliver creature token.

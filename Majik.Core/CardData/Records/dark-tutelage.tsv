@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Tutelage	hash	edf48246a461ab0c	
+Dark Tutelage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Dark Tutelage	1	family:triggered(watched-event;At the beginning of your upkeep^ reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.)	At the beginning of your upkeep, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.

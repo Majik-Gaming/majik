@@ -179,12 +179,14 @@ internal static class GeneratedDataReview
         (TriggerDef.Reflexive, nameof(TriggerDef.Reflexive.Instruction)) =>
             PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
         (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
+        (DamageSubject { Kind: DamageSubjectKind.Self }, nameof(DamageSubject.Self)) => Source(row, text, scope, token),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause)
                 .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put)
             || put.Blights && put.RequiredCastWords() is { } price && PrintedLines.Of(row).Any(line =>
                 line.Text.Contains(price + ".", StringComparison.OrdinalIgnoreCase)
-                || line.Text.Contains(price + ":", StringComparison.OrdinalIgnoreCase)),
+                || line.Text.IndexOf(':') is var colon && colon >= 0
+                    && line.Text[..colon].Split(',').Any(cost => cost.Trim().Equals(price, StringComparison.OrdinalIgnoreCase))),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceToughness or QuantityDef.SourceCounters
             or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
@@ -230,6 +232,7 @@ internal static class GeneratedDataReview
     [
         TargetSpec.CreatureThatPlayerControls, TargetSpec.CreatureDefendingPlayerControls, TargetSpec.ArtifactThatOpponentControls,
         TargetSpec.OpposingNonlandPermanentWithinCastManaValue, TargetSpec.PlaneswalkerThatPlayerControls,
+        TargetSpec.ArtifactThatPlayerControls, TargetSpec.EquipmentThatPlayerControls,
         TargetSpec.CreaturePermanentYouDontControl,
         TargetSpec.CreatureOrPlaneswalkerYouDontControl, TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl,
         GraveyardTargetPhrase.AnyGraveyardCard, GraveyardTargetPhrase.UpToOnePermanent,
@@ -241,6 +244,7 @@ internal static class GeneratedDataReview
         if (text.Length == 0 || CountIndependentTargets.Contains(target with { Min = 1, Max = 1 }) || FixedTargets.Contains(target))
             return true;
         if (GraveyardTargetPhrase.Print(target) == text || GraveyardTargetPhrase.PrintForLibrary(target) == text || GraveyardTargetPhrase.PrintForExile(target) == text
+            || target.Filter is DamageTargetExceptSelector damage && damage.Description == text
             || StackTargetPhrase.Print(target) == text
             || SpellOrPermanentTargetPhrase.Print(target) == text) return true;
         try { return TargetPhraseFamily.Print(target) == text; }

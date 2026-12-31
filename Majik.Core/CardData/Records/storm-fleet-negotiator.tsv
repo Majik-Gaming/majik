@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Fleet Negotiator	hash	812cd81b4c6c47eb	
+Storm Fleet Negotiator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Siren Pirate 2/2
+Storm Fleet Negotiator	1	family:combat-keyword(flying)	Flying
+Storm Fleet Negotiator	2	family:triggered(watched-event;Parley — Whenever ~ attacks^ each player reveals the top card of their library. For each nonland card revealed this way^ you create a Map token. Then each player draws a card.)	Parley — Whenever this creature attacks, each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token. Then each player draws a card.

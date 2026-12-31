@@ -192,6 +192,9 @@ internal static class TopSelection
 
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand { Count: 1 } single } })
+            return IsTheMoment(game, ability) && TopCardWorth.CanLook(game, single, ability);
+
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ReorderLibraryTop order } } activation)
         {
             // Until the look on the stack resolves, another shows nothing more.

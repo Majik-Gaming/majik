@@ -1,0 +1,4 @@
+card	line	proved by	text
+Edric, Spymaster of Trest	hash	627919df6d041f93	
+Edric, Spymaster of Trest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Elf Rogue 2/2
+Edric, Spymaster of Trest	1	family:triggered(watched-event;Whenever a creature deals combat damage to one of your opponents^ its controller may draw a card.)	Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.

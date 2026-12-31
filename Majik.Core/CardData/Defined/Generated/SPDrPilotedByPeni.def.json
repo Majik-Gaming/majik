@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SPDrPilotedByPeni", "name": "SP//dr, Piloted by Peni",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Spider", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsModified"
+        ]}},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

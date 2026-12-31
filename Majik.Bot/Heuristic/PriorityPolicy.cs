@@ -4,6 +4,8 @@ using Majik.Bot.Search;
 using Majik.Bot.Strategies;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -208,6 +210,19 @@ public class PriorityPolicy
             {
                 if (!CastSetup.Any(ClientBotPolicies.CastSetupList.Client, ctx, action, followUp)
                     && !CastJudge.SetsUpTurnWatcher(ctx, action, followUp)) continue;
+                best = action;
+                bestScore = projected;
+                break;
+            }
+        }
+
+        // CR 702.29a: a shield that saves something now is cast, not cycled.
+        if (best is PriorityAction.ActivateAbility { Ability: ActivatedAbility { Definition: CyclingDef, Source: Card shield } }
+            && shield.Definition is { Faces: [{ Spell.Effect: { } prevents }, ..] } && prevents.IncludesTurnDamagePrevention())
+        {
+            foreach (var (action, projected, _) in candidates)
+            {
+                if (action is not PriorityAction.CastSpell cast || !ReferenceEquals(cast.Card, shield)) continue;
                 best = action;
                 bestScore = projected;
                 break;
@@ -430,30 +445,32 @@ public class PriorityPolicy
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
         var futureValue = _weights.HandSize * FutureCastValue.Total(ClientBotPolicies.FutureCastValueList.Client, ctx, card, client: true);
-        if (Majik.Core.Costs.TurnCastPrice.ManaOnly(alternative))
+        if (TurnCastPrice.ManaOnly(alternative))
         {
-            var normal = Majik.Core.Costs.CostReduction.TotalCost(card, self, ctx.AllPlayers, activePlayer: ctx.ActivePlayer);
-            var reduced = Majik.Core.Costs.CostReduction.TotalCost(card, self, ctx.AllPlayers, alternative, activePlayer: ctx.ActivePlayer);
+            var normal = CostReduction.TotalCost(card, self, ctx.AllPlayers, activePlayer: ctx.ActivePlayer);
+            var reduced = CostReduction.TotalCost(card, self, ctx.AllPlayers, alternative, activePlayer: ctx.ActivePlayer);
             futureValue += _weights.Tempo * Math.Max(0, normal.CheapestTotal - reduced.CheapestTotal);
         }
-        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
+        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self, alternative: alternative) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
         // Whether casting it now wastes the card (a permanent that does nothing
         // at X = 0, with X = 0 the X it would have) is XCastRule's one
         // decision: scored below passing, so the bot waits for X >= 1.
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
-            return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
+            return current - (Math.Abs(ProjectCastDelta(card, self, alternative: alternative)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card, self, x) + futureValue;
+        return current + ProjectCastDelta(card, self, x, alternative) + futureValue;
     }
 
     /// <summary>The change in board value from counters added as the creature enters (CR 614.1c).
     /// Older X creature definitions use the same X the bot announces.</summary>
-    private double BodyFromEntryCounters(ICard card, Player controller, int x)
+    private double BodyFromEntryCounters(ICard card, Player controller, int x, IAlternativeCost? alternative)
     {
         if (CastJudge.EntryCounterGrowth(card, controller, x,
-                () => Majik.Bot.Search.PayableColors.Count(controller, card, x)) is { } growth)
+                // CR 702.62a: the cast from exile pays no mana; the suspend cost isn't a cast's.
+                () => alternative is SuspendAlternativeCost ? 0 : Majik.Bot.Search.PayableColors.Count(controller, card, x),
+                () => alternative is SuspendAlternativeCost ? 0 : CostReduction.TotalCost(card, controller, controller.Game?.Players, alternative, xValue: x).CheapestTotal) is { } growth)
             return (_weights.BoardPower + _weights.BoardToughness) * growth
                 + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
         if (card is not Creature { Toughness: <= 0 } || x <= 0) return 0;
@@ -474,7 +491,7 @@ public class PriorityPolicy
     {
         var noManaCost = card is Card concrete && string.IsNullOrWhiteSpace(concrete.ManaCost);
         // The cast's own delta, without its hand loss (counted below).
-        var later = ProjectCastDelta(card, self) + _weights.HandSize;
+        var later = ProjectCastDelta(card, self, alternative: suspend) + _weights.HandSize;
         if (noManaCost && card is not Permanent)
         {
             later += _weights.Tempo * Math.Max(0, suspend.AlternativeManaCost.TotalValue + suspend.TimeCounters - 1);
@@ -489,7 +506,7 @@ public class PriorityPolicy
     /// component weights used by BoardEval so the deltas commute with
     /// the global eval.
     /// </summary>
-    protected double ProjectCastDelta(ICard card, Player self, int x = 0)
+    protected double ProjectCastDelta(ICard card, Player self, int x = 0, IAlternativeCost? alternative = null)
     {
         // A cast leaves hand → -1 HandSize. A commander cast from the command
         // zone (CR 903.8) does not.
@@ -543,7 +560,7 @@ public class PriorityPolicy
                 break;
         }
 
-        return delta + BodyFromEntryCounters(card, self, x);
+        return delta + BodyFromEntryCounters(card, self, x, alternative);
     }
 
     /// <summary>

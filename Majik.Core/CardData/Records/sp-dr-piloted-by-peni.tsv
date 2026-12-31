@@ -1,0 +1,6 @@
+card	line	proved by	text
+SP//dr, Piloted by Peni	hash	d30a10f56e665468	
+SP//dr, Piloted by Peni	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Legendary Artifact Creature — Spider Hero 4/4
+SP//dr, Piloted by Peni	1	family:combat-keyword(vigilance)	Vigilance
+SP//dr, Piloted by Peni	2	family:put-counters-on-target(enters;+1/+1;1;target creature)	When SP//dr enters, put a +1/+1 counter on target creature.
+SP//dr, Piloted by Peni	3	family:triggered(watched-event;Whenever a modified creature you control deals combat damage to a player^ draw a card.)	Whenever a modified creature you control deals combat damage to a player, draw a card.

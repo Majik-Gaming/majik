@@ -374,6 +374,18 @@ internal sealed record DescribedSelector(string Description) : Selector
             : TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
 }
 
+/// <summary>CR 115.4, 608.2b: any damage target without the excluded current creature type.</summary>
+internal sealed record DamageTargetExceptSelector(Cards.Types.CardSubtype Excluded) : Selector
+{
+    internal string Description => "any target that isn't a " + Cards.Types.SubtypeNames.Printed(Excluded);
+
+    internal bool Matches(object target) => DamageTargeting.IsAnyTarget(target)
+        && (target is not Permanent permanent || !CurrentCharacteristics.HasSubtype(permanent, Excluded));
+
+    public override IReadOnlyList<object> Select(SelectorView view) =>
+        [.. TargetCandidateService.GatherCandidates("any target", view.AsViewer, view.Viewer).Where(Matches)];
+}
+
 [DefinitionRuntimeOnly("Objects of a game that were already selected.")]
 internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
 {
@@ -382,12 +394,13 @@ internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
 
 // CR 603.3d, 608.2b. The firing identifies the player. Control and type are
 // checked afresh for each target, including after a change of control.
-internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Type) : Selector
+internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Type, Cards.Types.CardSubtype? Subtype = null) : Selector
 {
     internal bool Matches(object candidate, Player? player) =>
         player is { HasLost: false } && candidate is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
         && ReferenceEquals(permanent.Controller, player)
-        && CurrentCharacteristics.HasType(permanent, Type);
+        && CurrentCharacteristics.HasType(permanent, Type)
+        && (Subtype is not { } subtype || CurrentCharacteristics.HasSubtype(permanent, subtype));
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
         ControlledPermanents(view.ThatPlayer);

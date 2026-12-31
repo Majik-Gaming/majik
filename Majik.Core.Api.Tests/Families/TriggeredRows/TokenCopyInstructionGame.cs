@@ -24,7 +24,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
-        if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
+        if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)
+            || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)) return null;
         if (at is BlockChangeEventGame && (words.EndsWith("of it", StringComparison.Ordinal)
             || words.EndsWith("of that creature", StringComparison.Ordinal) && BlockChangeEventGame.NamesOtherCreature(head))) return null;
         if (at is WatchedDepartureEventGame && !WatchedDepartureEventGame.WatchesReturnsToHand(head)) return null;
@@ -57,11 +58,16 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             var token = TokenFactory.CreateTreasure(you, game.Services.Zones, entersTapped: true);
             token.Counters.Add(CounterType.Stun);
             _artifact[game] = token;
-            game.Place(you, "Mind Stone");
-            TokenFactory.CreateTreasure(Opponents(game, you)[0], game.Services.Zones);
-            game.Script(you).OtherTargets = request =>
+            var nontoken = game.Place(you, "Mind Stone");
+            var foreign = TokenFactory.CreateTreasure(Opponents(game, you)[0], game.Services.Zones);
+            var script = game.Script(you);
+            var other = script.OtherTargets;
+            script.OtherTargets = request =>
             {
-                Assert.Same(token, Assert.Single(request.LegalCandidates));
+                if (request.Description != "target artifact token you control") return other?.Invoke(request) ?? [];
+                Assert.Contains(token, request.LegalCandidates);
+                Assert.DoesNotContain(nontoken, request.LegalCandidates);
+                Assert.DoesNotContain(foreign, request.LegalCandidates);
                 return [token];
             };
             return;
@@ -92,34 +98,21 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (words == ArtifactToken)
+        if (words == ArtifactToken) return WatchArtifact(game, you);
+        if (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal))
         {
-            var original = _artifact[game];
-            return times =>
+            var named = at switch
             {
-                var copies = you.Zones.Battlefield.GetCards().OfType<Permanent>()
-                    .Where(token => token.IsToken && token != original).ToArray();
-                Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
-                foreach (var copy in copies)
-                {
-                    // CR 707.2: a copy gets the printed ability, without the tapped status or counters.
-                    Assert.Equal(original.Name, copy.Name);
-                    var mana = copy.Abilities.OfType<IManaAbility>().ToArray();
-                    Assert.Equal(original.Abilities.OfType<IManaAbility>().Select(ability => ability.ManaGenerated),
-                        mana.Select(ability => ability.ManaGenerated));
-                    Assert.All(mana, ability => Assert.True(ability.TapsAsCost && ability.CostSacrificesOnlyItsSource));
-                    Assert.False(copy.IsTapped);
-                    Assert.Equal(0, copy.Counters.Count(CounterType.Stun));
-                }
+                ActionCompletedEventGame completed when ActionCompletedEventGame.NamesCreature(head) => completed.Subject(game),
+                WatchedDamageEventGame when WatchedDamageEventGame.NamesCreature(head) => WatchedDamageEventGame.NamedCreature(game, source),
+                _ => null,
             };
-        }
-        if (at is ActionCompletedEventGame completed && ActionCompletedEventGame.NamesCreature(head)
-            && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
-        {
-            var named = completed.Subject(game);
-            var expectedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
-                ? named.Controller : you;
-            return Watch(game, you, source, words, expectedController, named);
+            if (named is not null)
+            {
+                var expectedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
+                    ? named.Controller : you;
+                return Watch(game, you, source, words, expectedController, named);
+            }
         }
         if (at is BlockChangeEventGame
             && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
@@ -146,7 +139,32 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        Watch(game, you, source, words, null);
+        words == ArtifactToken ? WatchArtifact(game, you) : Watch(game, you, source, words, null);
+
+    private Action<int> WatchArtifact(TestGame game, Player you)
+    {
+        var original = _artifact[game];
+        // The source itself can be a token in a copy scenario (CR 707.2).
+        var before = you.Zones.Battlefield.CardsView.ToHashSet();
+        return times =>
+        {
+            var copies = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(token => token.IsToken && !before.Contains(token)).ToArray();
+            Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
+            foreach (var copy in copies)
+            {
+                // CR 707.2: a copy gets the printed ability, without the tapped status or counters.
+                Assert.Equal(original.Name, copy.Name);
+                Assert.Same(you, copy.Owner);
+                var mana = copy.Abilities.OfType<IManaAbility>().ToArray();
+                Assert.Equal(original.Abilities.OfType<IManaAbility>().Select(ability => ability.ManaGenerated),
+                    mana.Select(ability => ability.ManaGenerated));
+                Assert.All(mana, ability => Assert.True(ability.TapsAsCost && ability.CostSacrificesOnlyItsSource));
+                Assert.False(copy.IsTapped);
+                Assert.Equal(0, copy.Counters.Count(CounterType.Stun));
+            }
+        };
+    }
 
     private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController,
         Permanent? named = null, bool exactCount = false, IReadOnlyList<Permanent>? departed = null)

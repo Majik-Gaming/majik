@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TyranidHarridan", "name": "Tyranid Harridan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{U}", "types": ["Creature"], "subtypes": ["Tyranid"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{4}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer",
+          "what": {"$type": "HasCardSubtype", "subtype": "Tyranid"},
+          "another": true, "includesSource": true
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Tyranid", "Gargoyle"], "keywords": ["Flying"]
+        },
+        "word": "Shrieking Gargoyles"
+      }
+    ]
+  }]}
+}

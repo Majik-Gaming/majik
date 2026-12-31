@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "FallingTimber", "name": "Falling Timber",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "Sacrifice a land"}],
+    "spell": {
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "Active"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+            "wording": {"order": "Active"}
+          }},
+          {
+            "effect": {"$type": "PreventAllDamageThisTurn",
+              "damage": {"from": {"kind": "Target", "slot": 1}, "to": {"kind": "Any"}, "kind": "Combat"},
+              "wording": {"order": "Active"}
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [
+          {
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          },
+          {
+            "description": "another target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "rules": {"distinctFromRequest": 0}
+          }
+        ]
+      }
+    }
+  }]}
+}

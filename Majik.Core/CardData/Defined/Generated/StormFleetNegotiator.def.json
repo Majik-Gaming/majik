@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StormFleetNegotiator", "name": "Storm Fleet Negotiator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Siren", "Pirate"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "RevealTopBatch", "then": {"$type": "Sequence", "steps": [
+          {"$type": "CreatePredefinedTokens",
+            "count": {"$type": "RevealedTopCount", "filter": "Nonland"},
+            "token": "Map"
+          },
+          {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+        ]}},
+        "word": "Parley"
+      }
+    ]
+  }]}
+}
