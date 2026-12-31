@@ -56,9 +56,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     // A card with its own definition is this family's only where that definition holds the frame the line reads as; the
     // others keep the proofs of their own ability.
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        // A token line of a card with no definition is not built by that card: the card stays refused.
+        // These instructions need a declaration before they can be played on the printed card.
         Family.Read(card, line) is { } readingWithoutDefinition
-            && Family.PartitionOf(readingWithoutDefinition) is Token or SimpleInstructionRows.NextCastCopy
+            && Family.PartitionOf(readingWithoutDefinition) is Token or SimpleInstructionRows.NextCastCopy or AttachSourceRow.Partition
             && NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
         ? false
         : !EmbeddedCardRepository.HasFactory(card.Name)
@@ -131,6 +131,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "named-exile-search")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
@@ -156,7 +157,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         Assert.Empty(await FamilyAudit.Survivors(family, [reading]));
     }
 
-    [ReleaseCardTheory]
+    [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
@@ -544,6 +545,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "named-exile-search")]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
@@ -555,7 +557,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType),
-        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock), InlineData(AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
@@ -565,10 +567,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = AttachSourceRow.Partition)]
     public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType),
-        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock), InlineData(AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
@@ -578,10 +581,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = AttachSourceRow.Partition)]
     public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType),
-        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock), InlineData(AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
@@ -591,6 +595,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = AttachSourceRow.Partition)]
     public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 
     // CR 119.3, 614.1: the gain that follows the exile is doubled.

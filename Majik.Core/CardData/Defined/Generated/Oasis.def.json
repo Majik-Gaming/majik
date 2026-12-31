@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Oasis", "name": "Oasis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -97,6 +98,9 @@ public static class ModeJudge
     // Can't be chosen, loses the game, or held by the bot's own rules for a spell of these words.
     private const double Never = -1000;
 
+    // Better than anything a mode does to the board.
+    private const double Saved = 1000;
+
     private sealed record Score(int Mode, double Worth, int Draws = 0, int Life = 0,
         List<(Permanent Card, double Worth)>? Removed = null);
 
@@ -165,6 +169,84 @@ public static class ModeJudge
         if (max < min || offered.Count < min) return null;
         var remaining = offered.Where(index => (uint)index < (uint)modal.Modes.Count).Distinct()
             .Order().Select(index => Value(ctx, self, card, definition, modal, index, holds, offered, max > 1, forecastX, price)).ToList();
+        return SelectScores(remaining, self, min, max);
+    }
+
+    internal static IReadOnlyList<int>? ChooseForTrigger(GameContext view, TriggeredAbility trigger,
+        IReadOnlyList<int> offered, int min, int max)
+    {
+        if (trigger is not { Source: ICard card, Definition.Effect: EffectDef.Modal modal }) return null;
+        var chooser = TargetChooser.ForTrigger(trigger);
+        var scores = new List<Score>(offered.Count);
+        foreach (var index in offered)
+            scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index));
+        return SelectScores(scores, chooser.Controller, min, max, keepLastCard: true)?.Modes;
+    }
+
+    internal static double EntryModeWorth(GameContext view, ICard card, EffectDef.Modal modal,
+        EntryReturnPolicy.EntryValues? entries = null)
+    {
+        var chooser = new TargetChooser(view.Self, card);
+        var scores = new List<Score>(modal.Modes.Count);
+        for (var index = 0; index < modal.Modes.Count; index++)
+            if (ModeCanBeAnnounced(view, modal.Modes[index], chooser))
+                scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index, entries));
+        // CR 603.3d: a trigger that has too few legal modes never enters the stack.
+        return SelectScores(scores, view.Self, modal.Min, modal.Max, keepLastCard: true)?.Worth ?? 0;
+    }
+
+    internal static bool MaySurviveEntryMode(GameContext view, ICard card, EffectDef.Modal modal,
+        EntryReturnPolicy.EntryValues? entries)
+    {
+        // CR 700.2. One safe untargeted choice suffices. Avoid searching the entire battlefield again
+        // for each candidate that would have a choice of its own on returning.
+        if (modal is { Min: 1, Max: 1 })
+            for (var i = 0; i < modal.Modes.Count; i++)
+                if (modal.Modes[i] is { Targets.Count: 0 } mode)
+                {
+                    var score = AbilityValue(view, card, mode, new TargetChooser(view.Self, card), i, entries);
+                    if (Increment(score, [], view.Self, 0, 0, keepLastCard: true) > Never) return true;
+                }
+        return EntryModeWorth(view, card, modal, entries) > Never;
+    }
+
+    private static bool ModeCanBeAnnounced(GameContext view, ModeDef mode, TargetChooser chooser)
+    {
+        foreach (var spec in mode.Targets)
+            if (spec.Min > 0 && !TargetEvaluator.Candidates(spec, view, chooser).Skip(spec.Min - 1).Any()) return false;
+        return true;
+    }
+
+    private static Score AbilityValue(GameContext view, ICard card, ModeDef mode, TargetChooser chooser, int option,
+        EntryReturnPolicy.EntryValues? entries = null)
+    {
+        var self = chooser.Controller;
+        var effect = mode.Effect;
+        var probe = new LibraryTakeProbe(self, card, chooser.X ?? 0, view, [self]);
+        var draws = effect.CardsTakenFromLibrary(probe, self);
+        // CR 104.2b, 614.11: what replaces a draw from the empty library saves the player, and may win the game.
+        if (draws > self.Zones.Library.Count && self.Replacements?.SavesFromEmptyLibrary(self) == true) return new(option, Saved);
+        if (effect.EmptiesLibrary(probe, self)) return new(option, Never);
+        var life = effect.TakesLife() ? effect.LifeChange(probe, self) : 0;
+        var pools = new List<IReadOnlyList<object>>(mode.Targets.Count);
+        foreach (var spec in mode.Targets)
+        {
+            var candidates = TargetEvaluator.Candidates(spec, view, chooser).ToArray();
+            if (candidates.Length < spec.Min) return new(option, Never);
+            pools.Add(candidates);
+        }
+        var worth = effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0,
+            source: card, entries: entries));
+        if (worth == Unread && effect is EffectDef.Instructions joined && SequenceWorth.Supports(joined)
+            && pools.Count <= 1)
+            worth = pools.Count == 0 ? SequenceWorth.Of(joined, view, card, null)
+                : pools[0].Select(target => SequenceWorth.Of(joined, view, card, target)).DefaultIfEmpty(0).Max();
+        return new(option, worth + life * 0.05, draws, Math.Min(0, life));
+    }
+
+    private static (IReadOnlyList<int> Modes, double Worth)? SelectScores(
+        List<Score> remaining, Player self, int min, int max, bool keepLastCard = false)
+    {
         if (remaining.Count < min) return null;
         var chosen = new List<int>(max);
         var removed = new HashSet<Permanent>();
@@ -176,7 +258,7 @@ public static class ModeJudge
             for (var i = 0; i < remaining.Count; i++)
             {
                 var candidate = remaining[i];
-                var increment = Increment(candidate, removed, self, draws, life);
+                var increment = Increment(candidate, removed, self, draws, life, keepLastCard);
                 if (increment <= bestWorth) continue;
                 (bestIndex, bestWorth) = (i, increment);
             }
@@ -193,10 +275,14 @@ public static class ModeJudge
         return (chosen, worth);
     }
 
-    private static double Increment(Score score, HashSet<Permanent> removed, Player self, int draws, int life)
+    private static double Increment(Score score, HashSet<Permanent> removed, Player self, int draws, int life, bool keepLastCard)
     {
-        if (score.Worth <= Never || score.Draws + draws > self.Zones.Library.Count
+        var library = self.Zones.Library.Count;
+        var taken = score.Draws + draws;
+        if (score.Worth <= Never || taken > library
             || self.LifeTotal + life + score.Life <= 0) return Never;
+        // CR 704.5b: drawing the last card survives this resolution, but leaves the next draw empty.
+        if (keepLastCard && score.Draws > 0 && taken == library) return Never + 1;
         var worth = score.Worth;
         // A permanent that two chosen group removals would take leaves during the first one in printed order (CR 608.2c).
         if (score.Removed is { } swept)
@@ -281,7 +367,8 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false, int forecastX = 0)
+        bool trackRemoved, bool sorcery = false, int forecastX = 0, ICard? source = null,
+        EntryReturnPolicy.EntryValues? entries = null)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -336,6 +423,37 @@ public static class ModeJudge
             double Card(ICard card) => card is Permanent { IsToken: true } || card.Owner is not { } owner
                 || !GraveyardHateActivationPolicy.UsableFromGraveyard(card) && !endangered.Contains(card) ? 0
                     : CardData.ContextOpponents.AreOpposed(self, owner) ? 1 : -1;
+        }
+
+        internal double Proliferation => ProliferatePolicy.Worth(ctx, givesUp: null);
+
+        internal double OpponentsLose(int life) => 0.2 * LifeLossWorth.ForOpponents(ctx, life);
+
+        /// <summary>The best of the slot. A token never comes back, and a card comes back without its counters, so only a new
+        /// entry is a gain; one an opponent controls is taken from them (CR 111.7, 400.7).</summary>
+        internal double Returned(EffectDef.ExileThenReturn blink, Affected.Target target) =>
+            (uint)target.Slot >= (uint)pools.Count ? Unread
+                : pools[target.Slot].OfType<Permanent>().Select(permanent =>
+                    !ReferenceEquals(permanent.Controller ?? permanent.Owner, self) ? BoardWorth(permanent)
+                    : blink.ComesBackUnder(permanent, self)
+                        && (entries ??= new(source)).Repeats(permanent, self, ctx.AllPlayers) ? 1
+                    : -BoardWorth(permanent)).DefaultIfEmpty(0).Max();
+
+        /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
+        /// removal, the game above both. Nothing while no damage is on its way.</summary>
+        internal double DamageShield(EffectDef.PreventDamage shield)
+        {
+            if (shield.Recipient is Affected.Target target)
+                return (uint)target.Slot < (uint)pools.Count ? pools[target.Slot].Select(Saved).DefaultIfEmpty(0).Max() : 0;
+            return shield.Players is DamagedPlayers.You or DamagedPlayers.Each ? Saved(self) : 0;
+
+            double Saved(object recipient) => DamageShieldWorth.For(ctx, shield, recipient) switch
+            {
+                <= 0 => 0,
+                >= SacrificeGain.Win => SacrificeGain.Win,
+                _ when recipient is Permanent creature && CurrentCharacteristics.IsCreature(creature) => BoardWorth(creature),
+                var points => points * (self.LifeTotal <= 8 ? 0.25 : 0.075),
+            };
         }
 
         internal double GroupTap(EffectDef.Tap tap) =>
@@ -430,6 +548,8 @@ public static class ModeJudge
     // hurt (CR 704.5f-g), and what ends with the turn is less than what stays.
     private static double Extent(Permanent permanent, EffectDef.RecipientChange change)
     {
+        // CR 701.26a-b: one that is tapped or untapped already is not changed.
+        if (change.LeavesTapped == permanent.IsTapped) return 0;
         if (CurrentCharacteristics.IsCreature(permanent) && (change.Damage is > 0 || change.Shrink > 0))
             return permanent.GetEffectiveToughness() - permanent.MarkedDamage > (change.Damage ?? 0) + change.Shrink ? 0.1 : 1;
         return change.Temporary ? 0.3 : 1;

@@ -14,7 +14,14 @@ public abstract partial record EffectDef
     /// player the cards (CR 401.2). The count is fixed as the instruction resolves (CR 608.2h).</summary>
     public sealed record LibraryLook : EffectDef
     {
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            trigger.Watches(Operation == LibraryOperation.Scry ? KeywordActionFamilies.Scry : KeywordActionFamilies.Surveil);
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
+        // One more card to look at breaks a tie between two looks.
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            Count is QuantityDef.Fixed looked ? view.Unread + 0.05 * looked.Value : base.ModeWorth(view);
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 

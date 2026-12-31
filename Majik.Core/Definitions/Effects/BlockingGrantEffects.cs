@@ -55,6 +55,9 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
+        internal override double ModeWorth(ModeJudge.View view) =>
+            Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne ? 0.4 * Count : base.ModeWorth(view);
+
         internal override double SurvivingSourceDamageReward(Players.Player controller) =>
             Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne
                 ? Count * CreatureSacrificeActivationPolicy.CounterBonus : 0;

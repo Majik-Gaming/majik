@@ -329,10 +329,11 @@ public sealed class TokensTogetherInAGameTests
             .ExecuteAsync(new(game.Alice, null, null, []));
 
         actions.Should().HaveCount(2);
-        actions.Should().OnlyContain(action => action.Objects.Count == 1 && action.Objects[0].Name == "Clue Token");
         var batches = moves.Where(move => move.ToZone == ZoneType.Battlefield).GroupBy(move => move.Simultaneous).ToArray();
         batches.Should().HaveCount(2);
         batches.Select(batch => batch.Count(move => move.ArrivedCard.Name == "Food Token")).Should().Equal(1, 2);
+        actions.Select(action => string.Join(", ", action.Objects.Select(card => card.Name))).Should().Equal(
+            batches.Select(batch => string.Join(", ", batch.Select(move => move.ArrivedCard.Name))));
     }
 
     [Fact]

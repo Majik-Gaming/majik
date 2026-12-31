@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Surveyor	hash	84c93abaf61f02f5	
+Aven Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird Scout 2/2
+Aven Surveyor	1	family:combat-keyword(flying)	Flying
+Aven Surveyor	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • Return target creature to its owner's hand.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • Return target creature to its owner's hand.

@@ -267,7 +267,7 @@ public sealed class CombatRestrictionSpellsInAGameTests
         var target = (Permanent)game.Place(game.Bob, "Hill Giant");
         // Blindblast's damage/restriction paragraph; its separate draw is #5399.
         var fixture = Paragraph(game, "Blindblast");
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(target, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(target, 2));
         game.AddMana(game.Alice, "RCC");
         (await game.CastAsync(game.Alice, fixture, target)).Should().BeTrue();
         if (leaves) ScenarioKit.Leave(game, target, ZoneType.Exile);

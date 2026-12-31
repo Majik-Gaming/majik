@@ -10,7 +10,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["create ", "you create "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
-        { Count: QuantityDef.Fixed { Value: > 0 }, Abilities: [] or [QuotedAbilityDef] };
+        { Count: QuantityDef.Fixed { Value: > 0 }, Attachment: null, Abilities: [] or [QuotedAbilityDef] };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens { EachPlayer: false };
 
@@ -32,7 +32,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override bool Joins(EffectDef effect) =>
-        effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false } tokens
+        effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false, Attachment: null } tokens
         && !UsesDepartedSource(tokens)
         && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
@@ -56,7 +56,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect) =>
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }
             ? TriggerOffer.NoLandToken : TriggerOffer.NewToken)
-        | (effect is EffectDef.CreateCreatureTokens { MayAttachEquipment: true } ? TriggerOffer.SourcePermanent : TriggerOffer.None)
+        | (effect is EffectDef.CreateCreatureTokens { Attachment: not null } ? TriggerOffer.SourcePermanent : TriggerOffer.None)
         | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);

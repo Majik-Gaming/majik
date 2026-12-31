@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -63,7 +62,7 @@ public sealed class StolenSourceTargetPoolTests
     {
         using var game = new TestGame();
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Script(game.Alice).QueueMode(CharmingPrinceFactory.ModeBlink);
+        game.Script(game.Alice).QueueMode(2);
         game.Script(game.Alice).QueueTargets([bear]);
 
         await EnterThenStealThenResolve(game, "Charming Prince");

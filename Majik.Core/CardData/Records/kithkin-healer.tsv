@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kithkin Healer	hash	dc46e3745da9434b	
+Kithkin Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kithkin Cleric 2/2
+Kithkin Healer	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.

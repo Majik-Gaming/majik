@@ -163,7 +163,7 @@ public sealed partial class EntersDamageTargetOpponentProofTests
     public async Task OneUsePreventionStopsJustOneTriggerAndEmitsNoDamageEvent()
     {
         using var game = new TestGame();
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var damage = game.Record<DamageDealtEvent>();
         game.Script(game.Alice).QueueTargets([game.Bob]);
         await game.EnterAsync(game.Alice, Backwoods);

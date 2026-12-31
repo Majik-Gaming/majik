@@ -1,0 +1,6 @@
+card	line	proved by	text
+Valkyrie's Sword	hash	8556991bb856402f	
+Valkyrie's Sword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Valkyrie's Sword	1	family:triggered(watched-event;When ~ enters^ you may pay {4}{W}. If you do^ create a 4/4 white Angel Warrior creature token with flying and vigilance^ then attach ~ to it.)	When this Equipment enters, you may pay {4}{W}. If you do, create a 4/4 white Angel Warrior creature token with flying and vigilance, then attach this Equipment to it.
+Valkyrie's Sword	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Valkyrie's Sword	3	family:equip({3})	Equip {3}

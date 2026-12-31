@@ -160,7 +160,7 @@ public sealed class EshkiInAGameTests
             game.Game.Leave(game.Carol, LeaveReason.Conceded);
             await game.ResolveAsync();
         }
-        var shield = new PreventNextNDamageToAnyTargetShield(2);
+        var shield = new UnboundFinitePrevention(2);
         game.Services.Replacements.Register(shield);
         var damage = game.Record<DamageDealtEvent>();
         var seen = new List<(int Carol, int Dave)>();

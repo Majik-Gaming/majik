@@ -38,9 +38,11 @@ internal sealed class CompletedDungeonConditionGame : TriggerConditionGame
 
 internal sealed class DungeonTurnConditionGame : TriggerConditionGame
 {
+    internal const string Death = "a creature died this turn";
+
     internal override string Id => "dungeon-turn-history";
     internal override IReadOnlyList<string> Texts =>
-        ["you had a land enter the battlefield under your control this turn", "a creature died this turn"];
+        ["you had a land enter the battlefield under your control this turn", Death];
     internal override bool CanBecomeFalse => false;
 
     internal override void Set(TestGame game, Player you, string text, bool met)

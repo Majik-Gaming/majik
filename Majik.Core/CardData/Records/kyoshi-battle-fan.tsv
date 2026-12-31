@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kyoshi Battle Fan	hash	ab8a6b1f428fb5bd	
+Kyoshi Battle Fan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Kyoshi Battle Fan	1	family:triggered(watched-event;When ~ enters^ create a 1/1 white Ally creature token^ then attach ~ to it.)	When this Equipment enters, create a 1/1 white Ally creature token, then attach this Equipment to it.
+Kyoshi Battle Fan	2	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Kyoshi Battle Fan	3	family:equip({2})	Equip {2}

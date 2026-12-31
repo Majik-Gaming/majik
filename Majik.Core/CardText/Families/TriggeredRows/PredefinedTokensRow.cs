@@ -8,7 +8,7 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal const string Name = "predefined-tokens";
     internal override string Id => Name;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.CreatePredefinedTokens),
-        InstructionHost.Activation | InstructionHost.Spell, ["create ", "you create ", "investigate"]);
+        InstructionHost.Activation | InstructionHost.Spell | InstructionHost.TriggerMode, ["create ", "you create ", "investigate"]);
 
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Creator: null };
@@ -18,12 +18,14 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session)
         ?? session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
-    internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell;
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger;
     internal override IReadOnlyList<string> JoinedWords => Exposure.Prefixes;
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
-        grammar is Grammar.Session session && ReadExposed(phrase, session) is { } step && MatchesJoined(step)
+        grammar is Grammar.Session session && ReadExposed(phrase, session) is { } step && MatchesJoined(step, host)
             ? step : null;
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } };
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) =>
+        (host != InstructionHost.Trigger || effect is EffectDef.CreatePredefinedTokens { Investigate: true }) && MatchesJoined(effect);
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trusty Retriever	hash	d774c6900d29f7d0	
+Trusty Retriever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dog 2/3
+Trusty Retriever	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • Return target artifact or enchantment card from your graveyard to your hand.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • Return target artifact or enchantment card from your graveyard to your hand.

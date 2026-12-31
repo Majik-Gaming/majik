@@ -12,6 +12,8 @@ public abstract partial record EffectDef
     /// has had priority. It never decides whether the ability triggers or resolves: that is the frame's own "if" (CR 603.4).</summary>
     internal sealed record Conditional(ConditionDef Condition, EffectDef Then) : EffectDef
     {
+        internal override IEnumerable<EffectDef> InnerEffects => [Then];
+
         internal override BotIntent Intent => Then.Intent;
         internal override bool ExilesGraveyardTarget(int slot) => Then.ExilesGraveyardTarget(slot);
         internal override string? SelfWords => Then.SelfWords;
@@ -21,7 +23,6 @@ public abstract partial record EffectDef
         internal override Payments.PaymentPreference? PaymentWish =>
             (Condition as ConditionDef.CountAtLeast)?.PaymentWish() ?? Then.PaymentWish;
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
-        internal override bool ContainsModalChoice => Then.ContainsModalChoice;
         internal override IEnumerable<LinkDef> Links => Then.Links;
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
         internal override bool IncludesDamage(Func<DealDamage, bool> includes) => Then.IncludesDamage(includes);

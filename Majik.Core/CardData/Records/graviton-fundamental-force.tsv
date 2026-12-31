@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graviton, Fundamental Force	hash	abcf899929715d94	
+Graviton, Fundamental Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Villain 3/3
+Graviton, Fundamental Force	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever you draw your second card each turn%2C choose one — • Target creature gains flying until end of turn. • Tap target creature.)	Whenever you draw your second card each turn, choose one — • Target creature gains flying until end of turn. • Tap target creature.

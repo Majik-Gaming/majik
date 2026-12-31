@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "GiantSizedFlyingAnt", "name": "Giant-Sized Flying Ant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Insect"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Tap target nonland permanent.",
+              "targets": [{
+                "description": "target nonland permanent",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+                  "AnyObject"
+                ]}}
+              }],
+              "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+            },
+            {
+              "text": "Untap target nonland permanent.",
+              "targets": [{
+                "description": "target nonland permanent",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+                  "AnyObject"
+                ]}}
+              }],
+              "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

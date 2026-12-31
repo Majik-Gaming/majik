@@ -1,0 +1,5 @@
+card	line	proved by	text
+Momo, Playful Pet	hash	44ccea7129fc6ed9	
+Momo, Playful Pet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Lemur Bat Ally 1/1
+Momo, Playful Pet	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Momo, Playful Pet	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Momo;When Momo leaves the battlefield%2C choose one — • Create a Food token. • Put a +1/+1 counter on target creature you control. • Scry 2.)	When Momo leaves the battlefield, choose one — • Create a Food token. • Put a +1/+1 counter on target creature you control. • Scry 2.

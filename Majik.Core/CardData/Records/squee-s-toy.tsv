@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squee's Toy	hash	c2eaa72f6da6e0e7	
+Squee's Toy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Squee's Toy	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to target creature this turn.)	{T}: Prevent the next 1 damage that would be dealt to target creature this turn.

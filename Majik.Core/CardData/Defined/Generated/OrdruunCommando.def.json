@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OrdruunCommando", "name": "Ordruun Commando",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Soldier"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}],
+      "effect": {"$type": "PreventDamage",
+        "recipient": {"$type": "ThisObject", "printedReference": "This creature"},
+        "amount": 1
+      }
+    }]
+  }]}
+}

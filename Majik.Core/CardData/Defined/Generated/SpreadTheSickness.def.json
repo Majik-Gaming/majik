@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SpreadTheSickness", "name": "Spread the Sickness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

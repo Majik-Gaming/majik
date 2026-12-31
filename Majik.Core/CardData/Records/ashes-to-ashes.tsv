@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashes to Ashes	hash	676467b9445f73eb	
+Ashes to Ashes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Ashes to Ashes	1	family:ordered-steps-spell(exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you)	Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you.

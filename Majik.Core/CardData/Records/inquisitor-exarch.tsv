@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inquisitor Exarch	hash	a93c551d0c1367ea	
+Inquisitor Exarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Phyrexian Cleric 2/2
+Inquisitor Exarch	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • You gain 2 life. • Target opponent loses 2 life.)	When this creature enters, choose one — • You gain 2 life. • Target opponent loses 2 life.

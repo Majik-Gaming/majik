@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RoaleskApexHybrid", "name": "Roalesk, Apex Hybrid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{U}", "types": ["Creature"], "subtypes": ["Human", "Mutant"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Roalesk"},
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Proliferate", "thenAgain": true}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AshesToAshes", "name": "Ashes to Ashes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 5, "players": "You", "printedSource": "Ashes to Ashes"},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "two target nonartifact creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Artifact"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

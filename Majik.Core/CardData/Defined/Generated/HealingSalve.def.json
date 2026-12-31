@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HealingSalve", "name": "Healing Salve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target player gains 3 life.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "GainLife", "amount": 3, "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Prevent the next 3 damage that would be dealt to any target this turn.",
+          "targets": [{"description": "any target"}],
+          "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 3}
+        }
+      ]
+    }}
+  }]}
+}

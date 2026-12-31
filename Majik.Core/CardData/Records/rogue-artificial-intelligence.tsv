@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rogue Artificial Intelligence	hash	3c77a05254328f6b	
+Rogue Artificial Intelligence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Artifact Creature — Construct 6/5
+Rogue Artificial Intelligence	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • You gain 3 life. • Surveil 2.)	When this creature enters, choose one — • You gain 3 life. • Surveil 2.
+Rogue Artificial Intelligence	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

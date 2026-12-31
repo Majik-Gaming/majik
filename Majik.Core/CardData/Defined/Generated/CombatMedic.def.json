@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CombatMedic", "name": "Combat Medic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric", "Soldier"], "power": 0,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

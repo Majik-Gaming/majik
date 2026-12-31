@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clergy en-Vec	hash	5f53d7dd3ed14495	
+Clergy en-Vec	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/1
+Clergy en-Vec	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.

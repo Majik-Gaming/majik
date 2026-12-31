@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ferocification	hash	57b0bbb6e8f459d0	
+Ferocification	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Ferocification	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;At the beginning of combat on your turn%2C choose one — • Target creature you control gets +2/+0 until end of turn. • Target creature you control gains menace and haste until end of turn.)	At the beginning of combat on your turn, choose one — • Target creature you control gets +2/+0 until end of turn. • Target creature you control gains menace and haste until end of turn.

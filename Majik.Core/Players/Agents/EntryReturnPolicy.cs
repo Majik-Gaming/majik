@@ -40,7 +40,10 @@ public static class EntryReturnPolicy
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
     /// one that exiles and returns: two of them would answer each other for ever (CR 733.2). Nor one that can only take the
     /// bot's own to hand. An entry this policy does not judge returns true.</summary>
-    public static bool WorthEnteringAgain(Permanent permanent, Player self, IReadOnlyList<Player> players)
+    public static bool WorthEnteringAgain(Permanent permanent, Player self, IReadOnlyList<Player> players) =>
+        WorthEnteringAgain(permanent, self, players, null);
+
+    private static bool WorthEnteringAgain(Permanent permanent, Player self, IReadOnlyList<Player> players, EntryValues? entries)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(self);
@@ -48,13 +51,30 @@ public static class EntryReturnPolicy
         foreach (var ability in permanent.EffectiveAbilities)
             if (EntryOf(ability) is { } entry && (entry.Effect is EffectDef.ExileThenReturn
                 || entry.Effect.MustReturn(entry.Targets) is var (filter, _) && OnlyYours(filter))) return false;
-        return WorthEntry(permanent, self, players);
+        return WorthEntry(permanent, self, players, entries: entries);
     }
 
     private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
 
     /// <summary>Whether a permanent has a useful entry to repeat as a new object (CR 400.7, 603.6a).</summary>
-    public static bool HasEntryWorthRepeating(Permanent permanent, Player self, IReadOnlyList<Player> players)
+    public static bool HasEntryWorthRepeating(Permanent permanent, Player self, IReadOnlyList<Player> players) =>
+        HasEntryWorthRepeating(permanent, self, players, null);
+
+    // One decision on an unchanged board. An entry still being valued gets no repeat bonus if another
+    // entry points back to it (CR 400.7, 603.6a). Reuse the completed answer across sibling choices.
+    internal sealed class EntryValues(ICard? source)
+    {
+        private readonly Dictionary<Permanent, bool> _repeat = new(ReferenceEqualityComparer.Instance);
+
+        internal bool Repeats(Permanent card, Player self, IReadOnlyList<Player> players)
+        {
+            if (ReferenceEquals(card, source)) return false;
+            if (!_repeat.TryAdd(card, false)) return _repeat[card];
+            return _repeat[card] = HasEntryWorthRepeating(card, self, players, this);
+        }
+    }
+
+    private static bool HasEntryWorthRepeating(Permanent permanent, Player self, IReadOnlyList<Player> players, EntryValues? entries)
     {
         if (permanent.IsToken || permanent.Counters.Count(CounterType.PlusOnePlusOne) != 0) return false;
         var row = EmbeddedCardRepository.Shared.GetByName(permanent.Name);
@@ -64,7 +84,7 @@ public static class EntryReturnPolicy
         {
             var who = line.Groups["who"].Value;
             if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0])
-                return WorthEnteringAgain(permanent, self, players);
+                return WorthEnteringAgain(permanent, self, players, entries);
         }
         return false;
     }
@@ -86,6 +106,12 @@ public static class EntryReturnPolicy
         foreach (var ability in card.Abilities)
         {
             if (EntryOf(ability) is not { } frame || !Asks(frame, card, owner)) continue;
+            if (frame.Effect is EffectDef.Modal modal && owner.Game is { } game)
+            {
+                var view = new GameContext(owner, game.Players, owner, 0, null, game.Services.Stack);
+                value += (int)(4 * Math.Max(0, ModeJudge.EntryModeWorth(view, card, modal)));
+                continue;
+            }
             value += (int)(4 * frame.Effect.DrawReplacementValue)
                 + (frame.Effect.Intent.HasAny(SacrificeTradePolicy.HostileIntents) ? 3 : 0);
             if (includeDraws && frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed count })
@@ -97,7 +123,8 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
-    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players, GameContext? casting = null)
+    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players, GameContext? casting = null,
+        EntryValues? entries = null)
     {
         if (EntrySizePolicy.DiesAsItEnters(card, self)) return false;
         foreach (var ability in card.Abilities)
@@ -107,6 +134,12 @@ public static class EntryReturnPolicy
                 && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
+            if (frame.Effect is EffectDef.Modal modal && self.Game is { } game)
+            {
+                var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
+                if (!ModeJudge.MaySurviveEntryMode(view, card, modal, entries)) return false;
+                continue;
+            }
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (LosesItselfToItsPrice(frame.Effect, card, self)) return false;

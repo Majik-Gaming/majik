@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SarkhansRage", "name": "Sarkhan's Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardSubtype", "subtype": "Dragon"
+            }},
+            "then": {"$type": "DealDamage", "amount": 2, "players": "You", "printedSource": "Sarkhan's Rage"}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

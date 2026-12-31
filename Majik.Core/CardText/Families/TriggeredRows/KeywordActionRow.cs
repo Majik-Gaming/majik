@@ -20,6 +20,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract InstructionHost Hosts { get; }
     internal virtual InstructionHost JoinedHosts => 0;
     internal virtual string? JoinedPrefix => null;
+    internal virtual string? JoinedSuffix => null;
     internal virtual bool UsesControllerAlone => false;
     internal virtual string? Prefix => null;
     internal virtual string? OptionalQuestion => null;
@@ -32,11 +33,14 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;
     internal virtual bool TakesTarget(Affected.Target subject, TargetSpec target) =>
-        target is { Min: 1, Max: 1 } && TakesTarget(target.Description);
+        target is { Max: 1, Min: var min, Description: var description }
+        && min == (description.StartsWith("up to one ", StringComparison.Ordinal) ? 0 : 1) && TakesTarget(description);
     internal abstract string Render(EffectDef.KeywordAction effect, IRenderer renderer);
     internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
     internal virtual int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) => 0;
+    /// <summary>Whether the action only adds to counters or tokens that are already there.</summary>
+    internal virtual bool UsesOnlyWhatIsThere => false;
     internal virtual int? TargetValue(EffectDef.KeywordAction effect, Game.GameContext game, object candidate) => null;
     internal virtual string Source(KeywordActionKind action, DefinitionSourceWriter writer) => $"new KeywordActionKind.{Kind.Name}()";
     internal virtual TriggerOffer Needs(EffectDef.KeywordAction effect) => effect.Subject?.AsAntecedent switch
@@ -57,7 +61,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
         if (subject is "it" or "that creature" && phrase.Referent == Referent.TriggeringPermanent)
             return new Affected.TriggeringPermanent(subject);
         var target = SliceInfo.Lower(subject);
-        if (target.StartsWith("target ", StringComparison.Ordinal))
+        if (target.StartsWith("target ", StringComparison.Ordinal) || target.StartsWith("up to one target ", StringComparison.Ordinal))
             return session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = target });
         if (subject == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(subject, phrase.Card)) return null;
         return new Affected.ThisObject(subject.StartsWith("This ", StringComparison.Ordinal) ? SliceInfo.Lower(subject) : subject);
@@ -101,7 +105,8 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     {
         if (grammar is not Grammar.Session session) return null;
         foreach (var action in KeywordActionCase.All)
-            if ((action.JoinedHosts & host) != 0 && InstructionRows.Starts(phrase.Text, action.JoinedPrefix))
+            if ((action.JoinedHosts & host) != 0 && (InstructionRows.Starts(phrase.Text, action.JoinedPrefix)
+                || InstructionRows.Ends(phrase.Text, action.JoinedSuffix, null)))
                 return ReadExposed(phrase, session);
 
         return null;

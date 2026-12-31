@@ -102,7 +102,7 @@ public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDis
         Fx.PayLife(_game.Bob, 2);
         DamageFunnel.Deal(victim, 1, source, bus: bus);
         Deal(_game.Bob, 0, source);
-        bus.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(3));
+        bus.Register<DamageIntent>(new UnboundFinitePrevention(3));
         Deal(_game.Bob, 3, source).Should().Be(0);
         bus.Register(new LambdaReplacement<DamageIntent>(
             (hit, _) => hit.TargetPlayer == _game.Bob,
@@ -110,7 +110,7 @@ public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDis
         Deal(_game.Bob, 4, source);
         Enter(Bearer(_game.Alice, (int?)null), _game.Alice).Should().Be(0);
 
-        bus.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(2));
+        bus.Register<DamageIntent>(new UnboundFinitePrevention(2));
         Deal(_game.Bob, 5, source).Should().Be(3);
         Enter(Bearer(_game.Alice, (int?)null), _game.Alice).Should().Be(3);
     }

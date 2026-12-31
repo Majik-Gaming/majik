@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coursers' Accord	hash	2cefe74029a7df45	
+Coursers' Accord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Sorcery
+Coursers' Accord	1	family:ordered-steps-spell(create a 3/3 green Centaur creature token; then populate)	Create a 3/3 green Centaur creature token, then populate.

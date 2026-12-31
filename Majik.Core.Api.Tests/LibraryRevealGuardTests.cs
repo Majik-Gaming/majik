@@ -37,7 +37,6 @@ public sealed partial class LibraryRevealGuardTests
         ["Sentinel of the Nameless City"] = "explore: LootExplorerInAGameTests",
         ["Spyglass Siren"] = "explore: LootExplorerInAGameTests",
         ["Waterwind Scout"] = "explore: LootExplorerInAGameTests",
-        ["Wildgrowth Walker"] = "only triggers on an explore",
         ["Herald's Horn"] = "LinkedCreatureTypeLibraryInAGameTests",
         ["Glimpse of Tomorrow"] = "suspended: FactorySpellsInAGameTests",
         ["Vendilion Clique"] = "reveals from a hand",
@@ -48,11 +47,20 @@ public sealed partial class LibraryRevealGuardTests
     private static partial Regex FromTheTop();
 
     // A reveal of library cards: not of a hand, and not a card that only plays with its top card shown.
-    [GeneratedRegex(@"\breveal[^.]*\b(from the top|the top|from among|librar)|\breveal (it|them|that card|those cards)\b|search (your|their) library[^.]*\breveal|\bexplores?\b",
+    [GeneratedRegex(@"\breveal[^.]*\b(from the top|the top|from among|librar)|\breveal (it|them|that card|those cards)\b|search (your|their) library[^.]*\breveal",
         RegexOptions.IgnoreCase)]
     private static partial Regex LibraryReveal();
 
-    private static bool Reveals(string text) => LibraryReveal().IsMatch(text);
+    [GeneratedRegex(@"\bexplores?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Explore();
+
+    private static bool Reveals(string text) => LibraryReveal().IsMatch(text)
+        || text.Split('\n').Any(line =>
+        {
+            var comma = line.IndexOf(',');
+            return Explore().IsMatch(line.StartsWith("Whenever ", StringComparison.Ordinal) && comma >= 0
+                ? line[(comma + 1)..] : line);
+        });
 
     public static TheoryData<string> Cards()
     {

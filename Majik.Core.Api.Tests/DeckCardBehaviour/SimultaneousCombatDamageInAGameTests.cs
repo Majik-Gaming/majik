@@ -199,7 +199,7 @@ public sealed class SimultaneousCombatDamageInAGameTests
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]), new Seat());
         using var facade = table.Facade;
         table.Attack.AddRange(table.Alice.Zones.Battlefield.GetCards().Select(card => card.InstanceId));
-        var shield = new PreventNextNDamageToAnyTargetShield(3);
+        var shield = new FiniteDamageShield(table.Bob, 3);
         facade.Replacements.Register(shield);
         var hits = new List<CombatDamageDealtEvent>();
         facade.EventBus.Subscribe<CombatDamageDealtEvent>(hits.Add);
@@ -212,7 +212,7 @@ public sealed class SimultaneousCombatDamageInAGameTests
         Assert.Equal(19, table.Bob.LifeTotal);
     }
 
-    [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=351947233")]
+    [Fact]
     public async Task TheShieldedPlayerChoosesWhichSourcesSpendThePool()
     {
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]), new Seat());
@@ -220,15 +220,15 @@ public sealed class SimultaneousCombatDamageInAGameTests
         var first = table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
         var second = table.In(table.Alice, ZoneType.Battlefield, "Runeclaw Bear");
         table.Attack.AddRange([first.InstanceId, second.InstanceId]);
-        facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(3));
-        table.ModeAnswer = 1; // CR 615.7 — prevent both points from the second source, then one from the first.
+        facade.Replacements.Register(new FiniteDamageShield(table.Bob, 3));
+        table.XAnswer = 1; // CR 615.7 — prevent both points from the second source, then one from the first.
         var hits = new List<CombatDamageDealtEvent>();
         facade.EventBus.Subscribe<CombatDamageDealtEvent>(hits.Add);
 
         await table.RunAsync(_ => null);
 
         Assert.Empty(table.Problems);
-        Assert.Contains(table.Prompts, p => p.PlayerId == table.Bob.Id && p.ModeOptions?.Count == 2);
+        Assert.Contains(table.Prompts, p => p.PlayerId == table.Bob.Id && p.MinX == 1 && p.MaxX == 2);
         var hit = Assert.Single(hits);
         Assert.Same(first, hit.Source);
         Assert.Equal(1, hit.Amount);

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Conservator", "name": "Conservator",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": null, "amount": 2, "players": "You"}
+    }]
+  }]}
+}

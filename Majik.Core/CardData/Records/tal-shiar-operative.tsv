@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tal Shiar Operative	hash	fb68aab7e97613c6	
+Tal Shiar Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Romulan Officer Spy 2/2
+Tal Shiar Operative	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;Whenever this creature attacks%2C choose one — • Target creature you control gains deathtouch until end of turn. • Surveil 1.)	Whenever this creature attacks, choose one — • Target creature you control gains deathtouch until end of turn. • Surveil 1.
