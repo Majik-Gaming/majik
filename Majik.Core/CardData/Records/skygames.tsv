@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skygames	hash	6db5af13b2bc0dfc	
+Skygames	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Skygames	1	family:enchant-creature(land)	Enchant land
+Skygames	2	family:static-grant(Enchanted land;;;{T}: Target creature gains flying until end of turn. Activate only as a sorcery.)	Enchanted land has "{T}: Target creature gains flying until end of turn. Activate only as a sorcery."

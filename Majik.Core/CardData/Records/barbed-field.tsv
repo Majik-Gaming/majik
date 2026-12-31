@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barbed Field	hash	73c9d66a6d1aa35c	
+Barbed Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment — Aura
+Barbed Field	1	family:enchant-creature(land)	Enchant land
+Barbed Field	2	family:static-grant(Enchanted land;;;{T}: This land deals 1 damage to any target.)	Enchanted land has "{T}: This land deals 1 damage to any target."

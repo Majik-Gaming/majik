@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "ThornscapeBattlemage", "name": "Thornscape Battlemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{R}"},
+      {"$type": "KickerDef", "manaText": "{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "any target"}],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Thornscape Battlemage", "kickerIndex": 0,
+          "kickerPrice": "{R}"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Thornscape Battlemage", "kickerIndex": 1,
+          "kickerPrice": "{W}"
+        }
+      }
+    ]
+  }]}
+}

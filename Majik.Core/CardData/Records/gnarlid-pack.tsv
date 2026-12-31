@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarlid Pack	hash	71b04901442e3662	
+Gnarlid Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Beast 2/2
+Gnarlid Pack	1	family:kicker-keyword(Multikicker {1}{G})	Multikicker {1}{G}
+Gnarlid Pack	2	family:own-entry-counters(;;;;a;+1/+1;it; for each time it was kicked)	This creature enters with a +1/+1 counter on it for each time it was kicked.

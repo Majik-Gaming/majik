@@ -73,7 +73,7 @@ public sealed class AttachedLayerTransformationFamily : WholeLineFamily, IAbilit
         {
             AbilityDef.Static { Effect.Affects: AttachedToSelector } frame when frame == new AbilityDef.Static(frame.Effect)
                 => frame.Effect,
-            RuleEffects.StaticCombatRule { Affects: AttachedToSelector, ActivationAlsoMana: null } rule when rule.Characteristics.Count > 0
+            RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule when rule.Characteristics.Count > 0
                 => ContinuousEffectDef.Of(rule.Affects, [.. rule.Characteristics]),
             _ => null,
         };

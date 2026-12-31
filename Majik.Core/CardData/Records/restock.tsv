@@ -1,0 +1,4 @@
+card	line	proved by	text
+Restock	hash	08b96e21e011e474	
+Restock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Restock	1	family:ordered-steps-spell(return two target cards from your graveyard to your hand. Exile Restock)	Return two target cards from your graveyard to your hand. Exile Restock.

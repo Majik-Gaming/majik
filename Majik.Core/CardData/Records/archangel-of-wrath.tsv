@@ -1,0 +1,7 @@
+card	line	proved by	text
+Archangel of Wrath	hash	4b372fc801e2ee0e	
+Archangel of Wrath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 3/4
+Archangel of Wrath	1	family:kicker-keyword(Kicker {B} and/or {R})	Kicker {B} and/or {R}
+Archangel of Wrath	2	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Archangel of Wrath	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ it deals 2 damage to any target.)	When this creature enters, if it was kicked, it deals 2 damage to any target.
+Archangel of Wrath	4	family:triggered(watched-event;When ~ enters^ if it was kicked twice^ it deals 2 damage to any target.)	When this creature enters, if it was kicked twice, it deals 2 damage to any target.

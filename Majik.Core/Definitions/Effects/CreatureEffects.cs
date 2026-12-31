@@ -65,6 +65,12 @@ public abstract partial record EffectDef
 
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
+        internal override EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<TargetSpec> targets)
+        {
+            var replacement = this with { Count = count };
+            return Count is QuantityDef.Fixed && CreatureTokenEffectFamily.CanWrite(replacement) ? replacement : null;
+        }
+
         internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Count is QuantityDef.X ? Count.AboveZero : null;
 

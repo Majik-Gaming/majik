@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nahiri's Binding	hash	da34dee06642e6d7	
+Nahiri's Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment — Aura
+Nahiri's Binding	1	family:enchant-creature(creature or planeswalker)	Enchant creature or planeswalker
+Nahiri's Binding	2	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated.

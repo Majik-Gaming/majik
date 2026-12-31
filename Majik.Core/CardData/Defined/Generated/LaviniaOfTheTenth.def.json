@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "LaviniaOfTheTenth", "name": "Lavinia of the Tenth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Lavinia"},
+        "effect": {"$type": "KeywordAction", "action": "Detain",
+          "subject": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+              "ControlledByAnOpponent"
+            ]}},
+            "distributive": true,
+            "manaValue": {"value": 4, "atLeast": false}
+          }
+        }
+      }
+    ]
+  }]}
+}

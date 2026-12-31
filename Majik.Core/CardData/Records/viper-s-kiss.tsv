@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viper's Kiss	hash	42cca5e7d798bd6a	
+Viper's Kiss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Viper's Kiss	1	family:enchant-creature(creature)	Enchant creature
+Viper's Kiss	2	family:static-combat-restriction(declaration Enchanted creature gets -1/-1%2C and its activated abilities can't be activated.)	Enchanted creature gets -1/-1, and its activated abilities can't be activated.

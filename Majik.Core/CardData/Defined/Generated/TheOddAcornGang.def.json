@@ -1,0 +1,44 @@
+{
+  "version": 1, "classKey": "TheOddAcornGang", "name": "The Odd Acorn Gang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{G}", "types": ["Creature"], "subtypes": ["Squirrel", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Squirrel"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Trample"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          ]},
+          "targets": [{
+            "description": "target Squirrel",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Squirrel"}}
+          }],
+          "timing": {"window": "Sorcery", "limit": "None"}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeGroupHitsAPlayer", "subtype": "Squirrel"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

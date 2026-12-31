@@ -173,7 +173,10 @@ public static class EventPayloadBuilder
             Kind: "Spell",
             Description: DisplayName((x.Spell as ISpell)?.Card, viewer),
             CardId: Id((x.Spell as ISpell)?.Card, viewer),
-            CardName: (x.Spell as ISpell)?.Card is { } cast ? DisplayName(cast, viewer) : null)),
+            CardName: (x.Spell as ISpell)?.Card is { } cast ? DisplayName(cast, viewer) : null)
+        {
+            KickerAnnouncement = StateSnapshotter.KickerAnnouncement(x.Spell as ISpell, viewer),
+        }),
         StackObjectAddedEvent x => SerializeStack(new StackObjectPayload(
             StackId: x.EntryId ?? x.StackObject.Id,
             ControllerId: x.StackObject.Controller.Id,
@@ -181,6 +184,7 @@ public static class EventPayloadBuilder
             Description: StackDescription(x.StackObject, viewer))
         {
             SourceIsToken = IsVisibleToken(AbilitySource(x.StackObject), viewer),
+            KickerAnnouncement = StateSnapshotter.KickerAnnouncement(x.StackObject as ISpell, viewer),
         }),
         StackObjectResolvedEvent x => SerializeStack(new StackObjectPayload(
             StackId: x.EntryId ?? x.StackObject.Id,

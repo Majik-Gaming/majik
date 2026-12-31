@@ -41,6 +41,18 @@ internal static class QuotedAbility
         return and < 0 ? -1 : and + " and ".Length;
     }
 
+    // The static grant families use one complete double-quoted ability at the end of the line.
+    internal static bool TrySplitStatic(string line, out string head, out string quote)
+    {
+        head = quote = "";
+        var open = OpeningOf(line);
+        if (open <= 1 || line[open - 1] != ' ' || line[^1] != Quote || line.Length <= open + 2) return false;
+        quote = line[(open + 1)..^1];
+        if (quote.Contains(Quote, StringComparison.Ordinal)) return false;
+        head = line[..(open - 1)];
+        return true;
+    }
+
     /// <summary>Cut a phrase that ends in one quote into the words before " with " or " and " and the quoted words.</summary>
     internal static bool TrySplit(string text, out string head, out string join, out string quoted)
     {
@@ -126,6 +138,22 @@ internal static class QuotedAbility
         return lines is [_, var line] && line.Text == text
             ? DefinitionGenerator.ReadPermanentLine(bearer, line) : null;
     }
+
+    // CR 113.8, 602.1. Use the reader of the same ability on a permanent that has it printed.
+    internal static ActivatedAbilityDef? ReadActivation(string quote, string bearerType) =>
+        ReadPermanentLine(new CardEntity { TypeLine = bearerType, OracleText = quote }, quote)?.Abilities is [ActivatedAbilityDef activation]
+        && IsBattlefieldActivation(activation) ? activation : null;
+
+    // Not given yet: a limit on its uses in a turn, which each giver would count apart (CR 602.5c), and an ability that makes
+    // mana, alone or among other instructions, which would be a mana ability (CR 605.1a).
+    internal static bool IsBattlefieldActivation(ActivatedAbilityDef activation) =>
+        activation is { ActivatedFrom: null, Boast: false, MaxSpeed: false, Timing.OnceEachTurn: false }
+        && !MakesMana(activation.Effect)
+        && !activation.Reads.Any();
+
+    private static bool MakesMana(EffectDef effect) =>
+        effect is EffectDef.AddMana or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor
+        || effect.InnerEffects.Any(MakesMana);
 
     internal static TapManaDef? ReadTapMana(string quote, string bearerType)
     {

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Immobilizing Ink	hash	dd6700ec7e208805	
+Immobilizing Ink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Immobilizing Ink	1	family:enchant-creature(creature)	Enchant creature
+Immobilizing Ink	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Immobilizing Ink	3	family:static-grant(Enchanted creature;;;{1}%2C Discard a card: Untap this creature.)	Enchanted creature has "{1}, Discard a card: Untap this creature."

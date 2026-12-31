@@ -33,6 +33,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static Task PlayClaimed(string name, Variant variant, bool omitLine = false)
     {
+        if (PermanentBanGame.AuraLine(EmbeddedCardRepository.Shared.GetByName(name)!) is { } ban && name != "Bound in Gold")
+            return PermanentBanGame.PlayAura(name, ban, variant, omitLine);
         if (new StaticCombatRestrictionFamily().LinesOf(name).Any(line => StaticDeclarationGame.Owns(line.Reading)))
             return StaticDeclarationGame.OnCard(name, variant, omitLine);
         if (name == "Bound in Gold")

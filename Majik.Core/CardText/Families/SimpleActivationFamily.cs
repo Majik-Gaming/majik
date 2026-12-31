@@ -105,10 +105,14 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
         if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
+        {
+            var partition = SimpleInstructionRows.Of(frame)?.Partition;
+            if (frame.Costs is [CostDef.TapSelf, CostDef.Life]) return partition == SimpleInstructionRows.Draw;
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
-                && (SimpleInstructionRows.Of(frame)?.Partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
+                && (partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
                     || Exposed(frame) is UntapSourceRow or PreventDamageRow or AttachSourceRow
                     || frame.Effect is EffectDef.Regenerate { Who: Affected.AttachedHost });
+        }
 
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
         var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;

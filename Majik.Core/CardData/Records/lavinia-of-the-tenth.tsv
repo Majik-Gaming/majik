@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lavinia of the Tenth	hash	8fda9abbbcaf7fc3	
+Lavinia of the Tenth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Legendary Creature — Human Soldier 4/4
+Lavinia of the Tenth	1	family:intrinsic-color-protection(red)	Protection from red
+Lavinia of the Tenth	2	family:triggered(watched-event;When ~ enters^ detain each nonland permanent your opponents control with mana value 4 or less.)	When Lavinia enters, detain each nonland permanent your opponents control with mana value 4 or less.

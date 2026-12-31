@@ -673,7 +673,7 @@ public sealed class BoundInGoldInAGameTests
         var handlers = ((EventBus)services.EventBus).HandlerCount;
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
-        services.Effects.EffectCount.Should().Be(effects + 3 * copies, "can't attack, can't block and can't crew");
+        services.Effects.EffectCount.Should().Be(effects + 4 * copies, "each Aura forbids attacking, blocking, crewing and nonmana activations");
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Battlefield, ZoneType.Exile);
         services.Effects.EffectCount.Should().Be(effects);

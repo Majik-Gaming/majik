@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spawning Grounds	hash	b5ff2532cdb47f23	
+Spawning Grounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Enchantment — Aura
+Spawning Grounds	1	family:enchant-creature(land)	Enchant land
+Spawning Grounds	2	family:static-grant(Enchanted land;;;{T}: Create a 5/5 green Beast creature token with trample.)	Enchanted land has "{T}: Create a 5/5 green Beast creature token with trample."

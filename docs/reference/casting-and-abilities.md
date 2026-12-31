@@ -256,7 +256,7 @@ To add an instruction, for example "mill N cards":
 
 An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
 
-A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).
+A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedSpellRow` uses the shared instruction readers to check the expanded wording and target list, then supplies the replacing spell to the same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).
 
 A spell that divides a fixed amount among any number of targets declares its own optional damage-target slot. The cast records one positive share per chosen target, summing to the printed total (CR 601.2c–d). An empty slot needs no division prompt. The spell deals all surviving shares in one damage event. The share of an illegal target is lost, and a copy's new target inherits the share of the position it replaces (CR 120.4, 608.2b, 707.10c).
 
@@ -281,6 +281,15 @@ one frame for the full mana marker, the cast choice and its linked trigger
 (CR 702.175). A permanent copying the definition gets the trigger bound to
 the copied name for the life of the copy effect (CR 707.2). Its physical
 card keeps its own casting costs.
+
+Kicker adds the selected prices to the underlying cast, including a cast for
+an alternative cost or without paying its mana cost (CR 118.9d, 702.33).
+Each of two linked prices can be chosen separately or together. Multikicker
+uses the number prompt to announce how many times to pay its price. The
+chosen prices and counts appear in the public stack and cast event
+`KickerAnnouncement` field. The payment uses one total (CR 601.2b–h). A spell copy keeps the announced
+counts, and a resolving permanent uses them for its linked entry effects
+(CR 400.7d, 702.33e–f, 707.10).
 
 Squad announces one count per printed instance (CR 601.2b, 702.157b). The
 number prompt checks the whole tentative bill, including earlier choices,

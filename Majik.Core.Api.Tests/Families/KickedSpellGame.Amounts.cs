@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
@@ -77,6 +78,9 @@ internal sealed partial class KickedSpellGame
         var caster = copying ? table.Owner : table.You;
         var foe = game.Players.First(player => player != caster);
         var wall = (Permanent)game.Place(foe, "Wall of Stone");
+        // It outlives a kicked spell that shrinks it and that spell's copy (CR 704.5f), so its size shows what each of them took.
+        var grown = amount is { Kind: Action.Pump, KickedToughness: < 0 } ? 6 : 0;
+        if (grown > 0) wall.Counters.Add(CounterType.PlusOnePlusOne, grown);
         var flyer = (Permanent)game.Place(caster, "Shivan Dragon");
         var bears = (Permanent)game.Place(caster, Bears);
         if (scene is null && EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Contains("Lesson", StringComparison.Ordinal))
@@ -90,9 +94,10 @@ internal sealed partial class KickedSpellGame
             return;
         }
 
+        ICard? offeredSacrifice = null;
         async Task Cast(bool kick)
         {
-            Pay(game, caster, spell, kick);
+            offeredSacrifice = Pay(game, caster, spell, kick);
             if (targeted) game.Script(caster).QueueTargets([wall]);
             (await CastIt(game, caster, table.Owner, spell, kick)).Should().BeTrue($"{name}, kicked {kick}");
             caster.ManaPool.IsEmpty.Should().BeTrue();
@@ -111,6 +116,7 @@ internal sealed partial class KickedSpellGame
         if (targeted)
         {
             object[] legal = amount.Kind == Action.Any ? [wall, bears, flyer, .. game.Players] : [wall, bears, flyer];
+            if (offeredSacrifice is not null) legal = [.. legal, offeredSacrifice];
             requests[^1].LegalCandidates.Should().BeEquivalentTo(legal);
         }
 
@@ -143,11 +149,11 @@ internal sealed partial class KickedSpellGame
                         foreach (var keyword in amount.Grants)
                             creature.HasEffectiveKeyword(keyword).Should().Be(kicked && changes != 0);
                     }
-                    Check(wall, 0, 8, amount.Kind == Action.Pump ? times : times - 1);
+                    Check(wall, grown, 8 + grown, amount.Kind == Action.Pump ? times : times - 1);
                     Check(bears, 2, 2, amount.Kind == Action.Team ? 1 : 0);
                     Check(flyer, 5, 5, amount.Kind == Action.Team ? 1 : 0);
                     game.Services.Effects.ExpireEndOfTurn();
-                    Check(wall, 0, 8, 0);
+                    Check(wall, grown, 8 + grown, 0);
                     Check(bears, 2, 2, 0);
                     Check(flyer, 5, 5, 0);
                     break;

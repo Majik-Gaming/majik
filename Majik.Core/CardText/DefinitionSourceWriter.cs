@@ -175,7 +175,10 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 + (entry.Negated ? " { Negated = true }" : ""),
             ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
                 $"new ConditionDef.EntryOrControl({entry}, {control})",
-            ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
+            ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})"
+                + (kicked.KickerIndex is { } index
+                    ? $" {{ KickerIndex = {index}, KickerPrice = {DefinitionLiterals.Literal(kicked.KickerPrice!)} }}"
+                    : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}" : ""),
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",

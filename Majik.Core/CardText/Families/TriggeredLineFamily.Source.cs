@@ -47,7 +47,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => threshold.PrintedReference,
                 _ => SelfOfFrame(frame),
             };
-            var host = HostFor(printed, self, (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName,
+            var host = HostFor(printed, self, KickerSource(frame)?.LinkedCardName,
                 readsCastX: ReturnFromGraveyardRow.ReadsCastX(frame));
             return FrameOf(printed, host) == frame;
         }

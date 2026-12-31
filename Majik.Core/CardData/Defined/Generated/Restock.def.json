@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Restock", "name": "Restock",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {"effect": {"$type": "ExileThisSpell", "printedReference": "Restock"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "two target cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        },
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

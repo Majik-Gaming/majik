@@ -1,0 +1,5 @@
+card	line	proved by	text
+Consecrated by Blood	hash	9648a4a929cb5b03	
+Consecrated by Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Enchantment — Aura
+Consecrated by Blood	1	family:enchant-creature(creature)	Enchant creature
+Consecrated by Blood	2	family:static-grant(Enchanted creature;+2/+2;flying;Sacrifice two other creatures: Regenerate this creature.)	Enchanted creature gets +2/+2 and has flying and "Sacrifice two other creatures: Regenerate this creature."

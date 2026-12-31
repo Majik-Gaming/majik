@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deadlock Trap	hash	0b63095583b74bac	
+Deadlock Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Deadlock Trap	1	family:enters-tapped(this)	This artifact enters tapped.
+Deadlock Trap	2	family:triggered(watched-event;When ~ enters^ you get {E}{E} .)	When this artifact enters, you get {E}{E} .
+Deadlock Trap	3	family:turn-prohibition-activation(;{T}%2C Pay {E}: Tap target creature or planeswalker. Its activated abilities can't be activated this turn.)	{T}, Pay {E}: Tap target creature or planeswalker. Its activated abilities can't be activated this turn.

@@ -113,7 +113,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     // creature, a card chosen then), the card that came back among it.
     private static readonly IReadOnlySet<string> TakesWhateverIsThere = new HashSet<string>
     {
-        "Boggart Trawler", "Bojuka Bog", "Cabal Therapist", "Emrakul, the World Anew",
+        "Boggart Trawler", "Bojuka Bog", "Cabal Therapist", "Desolation Giant", "Emrakul, the World Anew",
         "Kozilek, Butcher of Truth", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Scavenger Grounds",
         "Tranquil Grove",
     };

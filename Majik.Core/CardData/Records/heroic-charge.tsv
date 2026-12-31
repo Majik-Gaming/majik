@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heroic Charge	hash	d389a2f6a0a1484f	
+Heroic Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Heroic Charge	1	family:kicker-keyword({1}{R})	Kicker {1}{R}
+Heroic Charge	2	family:spell-instruction(kicked;creatures you control get +2/+1 until end of turn. If this spell was kicked%2C those creatures also gain trample until end of turn)	Creatures you control get +2/+1 until end of turn. If this spell was kicked, those creatures also gain trample until end of turn.

@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "GiftOfGrowth", "name": "Gift of Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

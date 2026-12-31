@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firewake Sliver	hash	66d98a89f0cc0f80	
+Firewake Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Sliver 1/1
+Firewake Sliver	1	family:static-bonus(group-clause All Sliver creatures have haste.)	All Sliver creatures have haste.
+Firewake Sliver	2	family:static-grant(All Slivers;;;{1}%2C Sacrifice this permanent: Target Sliver creature gets +2/+2 until end of turn.)	All Slivers have "{1}, Sacrifice this permanent: Target Sliver creature gets +2/+2 until end of turn."

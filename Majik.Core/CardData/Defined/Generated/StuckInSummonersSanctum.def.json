@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StuckInSummonersSanctum", "name": "Stuck in Summoner's Sanctum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted",
+          "anyPermanent": true
+        }}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

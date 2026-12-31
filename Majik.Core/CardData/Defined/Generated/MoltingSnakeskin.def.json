@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MoltingSnakeskin", "name": "Molting Snakeskin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+            "effect": {"$type": "Regenerate", "who": "ThisObject"}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -441,7 +441,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var linked = (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName;
+        var linked = KickerSource(frame)?.LinkedCardName;
         var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
         return Reread(reading, card) is not null ? reading : null;
     }
@@ -494,7 +494,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         var printed = self is null ? line : Named(line, self);
         var host = HostFor(printed, self, reading.Rest, card);
         return FrameOf(printed, host) is { } frame
-            && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
+            && KickerSource(frame)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
@@ -522,6 +522,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     private static string WithoutReminderGap(string printed) =>
         printed.EndsWith(" .", StringComparison.Ordinal) ? printed[..^2] + "." : printed;
 
+    private static ConditionDef.SourceWasKicked? KickerSource(TriggeredAbilityDef frame) =>
+        frame.If as ConditionDef.SourceWasKicked
+        ?? (frame.Effect as EffectDef.InsteadIf)?.If as ConditionDef.SourceWasKicked;
+
     // Detached readings and frames already carry the link (CR 702.33e). Their round trip only needs
     // a single printed kicker on the host. The cost lives in the sibling ability.
     private static CardEntity LinkedKickerHost(string linked, string? self) => new()
@@ -529,7 +533,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         Name = linked,
         TypeLine = self?.StartsWith("this ", StringComparison.OrdinalIgnoreCase) == true
             ? Host(self).TypeLine : "Legendary Creature",
-        OracleText = "Kicker {1}",
+        OracleText = EmbeddedCardRepository.Shared.GetByName(linked)?.OracleText ?? "Kicker {1}",
     };
 
     /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are

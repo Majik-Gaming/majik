@@ -84,6 +84,13 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>CR 400.7d, 603.4, 702.33e. The spell that became this permanent paid its printed kicker.</summary>
     public sealed record SourceWasKicked(string LinkedCardName) : ConditionDef
     {
+        public int? KickerIndex { get; init; }
+        public string? KickerPrice { get; init; }
+        public int? ExactCount { get; init; }
+
+        internal bool Matches(KickerChoices choices) => KickerIndex is { } index ? choices.At(index) > 0
+            : ExactCount is { } count ? choices.Total == count : choices.Total > 0;
+
         internal override bool AsksTheSource => true;
 
         internal override ObjectFilter AsFilter() =>
@@ -94,6 +101,9 @@ public abstract partial record ConditionDef : IDefinitionData
 
         internal override bool Holds(Permanent source, Player you) => WasKicked(source, source.Ref);
 
+        internal override bool HoldsOnEntry(ZoneMoveIntent entry, Permanent source, Player you) =>
+            entry.FromZone == Zones.ZoneType.Stack && Holds(source, you);
+
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() =>
             firing => firing.Source is Card source && WasKicked(source, firing.SourceObject);
 
@@ -101,8 +111,8 @@ public abstract partial record ConditionDef : IDefinitionData
         {
             if (source.PrintedName != LinkedCardName || reference is not { } named || named.CardId != source.Ref.CardId)
                 return false;
-            return named == source.Ref ? source.Zone == Zones.ZoneType.Battlefield && source.WasKicked
-                : source.Memory?.Of(named) is { Zone: Zones.ZoneType.Battlefield } departed && ((IObjectView)departed).Cast.WasKicked;
+            return named == source.Ref ? Matches(source.Kicks)
+                : source.Memory?.Of(named) is { } departed && Matches(((IObjectView)departed).Cast.Kicks);
         }
     }
 

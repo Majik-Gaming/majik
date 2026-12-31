@@ -44,7 +44,7 @@ internal static class GraveyardReturnSpellGame
     }
 
     internal static int Most(string words) => words.StartsWith("any number of ", StringComparison.Ordinal) ? int.MaxValue
-        : Regex.Match(words, "^up to (one|two|three|four|five|six) ") is { Success: true } m
+        : Regex.Match(words, "^(?:up to )?(one|two|three|four|five|six) (?:other )?target ") is { Success: true } m
             ? Array.IndexOf(["one", "two", "three", "four", "five", "six"], m.Groups[1].Value) + 1 : 1;
 
     /// <summary>The cards of <paramref name="you"/>'s graveyard the printed words name.</summary>

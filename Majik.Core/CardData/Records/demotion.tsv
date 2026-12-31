@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demotion	hash	7dcb0438ec634f91	
+Demotion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Demotion	1	family:enchant-creature(creature)	Enchant creature
+Demotion	2	family:static-combat-restriction(declaration Enchanted creature can't block%2C and its activated abilities can't be activated.)	Enchanted creature can't block, and its activated abilities can't be activated.

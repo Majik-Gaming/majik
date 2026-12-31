@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampire's Bite	hash	251a7bfd47fe3076	
+Vampire's Bite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Vampire's Bite	1	family:kicker-keyword({2}{B})	Kicker {2}{B}
+Vampire's Bite	2	family:spell-instruction(kicked;target creature gets +3/+0 until end of turn. If this spell was kicked%2C that creature gains lifelink until end of turn)	Target creature gets +3/+0 until end of turn. If this spell was kicked, that creature gains lifelink until end of turn.

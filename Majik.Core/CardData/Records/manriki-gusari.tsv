@@ -1,0 +1,5 @@
+card	line	proved by	text
+Manriki-Gusari	hash	ad6b5c9c9cabde66	
+Manriki-Gusari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Manriki-Gusari	1	family:static-grant(Equipped creature;+1/+2;;{T}: Destroy target Equipment.)	Equipped creature gets +1/+2 and has "{T}: Destroy target Equipment."
+Manriki-Gusari	2	family:equip({1})	Equip {1}
