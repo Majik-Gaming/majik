@@ -68,12 +68,15 @@ public abstract partial record TriggerDef
                     return true;
                 }
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
-                if (Goaded) return declaration.HasGoadedAttacker;
+                if (Goaded && !declaration.HasGoadedAttacker) return false;
                 if (ability is TriggeredAbility { Definition.Effect: { } effect } grouped
                     && TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers)
                 {
                     var cohort = declaration.DeclaredObjects;
-                    if (With is { } what)
+                    if (Goaded)
+                        cohort = cohort.Where(item => item.OnTheBattlefield is { } permanent
+                            && Game.Game.GoadersOf(permanent) != 0).ToImmutableArray();
+                    else if (With is { } what)
                     {
                         var watched = new WatchedSubject(what, TriggerPlayer.APlayer, false, null);
                         var source = grouped.Source as Permanent;
@@ -84,7 +87,7 @@ public abstract partial record TriggerDef
                     grouped.SetTriggeringObjects(cohort);
                     return true;
                 }
-                if (With is not { } filter) return true;
+                if (Goaded || With is not { } filter) return true;
 
                 var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;
                 var left = AtLeast;

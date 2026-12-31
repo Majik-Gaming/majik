@@ -56,13 +56,20 @@ internal sealed class DeclaredAttackersChangeInstructionGame : TriggerInstructio
         at is AnyAttackEventGame or YouAttackEventGame or OpponentAttackEventGame or DeclaredGroupEventGame
             ? null : "CR 508.3d: the event does not supply a cohort of declared attackers.";
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        WatchAttackers(game, source, goaded: false);
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => WatchAttackers(game, source, head == GoadedDeclarationInAGameTests.Head);
+
+    private static Action<int> WatchAttackers(TestGame game, Permanent source, bool goaded)
     {
-        var subjects = game.Game.Combat!.AttackingCreatures().ToArray();
+        var subjects = game.Game.Combat!.AttackingCreatures()
+            .Select(attacker => (Attacker: attacker, Matches: !goaded || Majik.Core.Game.Game.GoadersOf(attacker) != 0)).ToArray();
         return times =>
         {
             Assert.NotEmpty(subjects);
-            Assert.All(subjects, subject => Assert.Equal(times > 0, subject.HasEffectiveKeyword("Indestructible")));
+            Assert.All(subjects, subject => Assert.Equal(times > 0 && subject.Matches, subject.Attacker.HasEffectiveKeyword("Indestructible")));
             Assert.False(source.HasEffectiveKeyword("Indestructible"));
         };
     }

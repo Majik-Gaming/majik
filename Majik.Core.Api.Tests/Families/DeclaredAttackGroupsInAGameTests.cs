@@ -56,8 +56,8 @@ public sealed class DeclaredAttackGroupsInAGameTests
     public async Task PrintedLoneAttackerReward(string card)
     {
         var oracle = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
-        var printed = Assert.Single(oracle.Split('\n').Where(line => line.Contains("attacks alone,", StringComparison.Ordinal)
-            && !line.StartsWith("Exalted (", StringComparison.Ordinal)));
+        var printed = Assert.Single(oracle.Split('\n'), line => line.Contains("attacks alone,", StringComparison.Ordinal)
+            && !line.StartsWith("Exalted (", StringComparison.Ordinal));
         var comma = printed.IndexOf(", ", printed.IndexOf("attacks alone", StringComparison.Ordinal), StringComparison.Ordinal);
         var words = printed[(comma + 2)..];
         foreach (var seats in new[] { 2, 4 })
@@ -168,7 +168,7 @@ public sealed class DeclaredAttackGroupsInAGameTests
             var stays = Bear(game, game.Alice);
             var joins = Bear(game, game.Alice);
             await Declare(game, game.Alice, (leaves, game.Bob), (stays, game.Players[^1]));
-            Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(ability => ability.Source == source));
+            Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>(), ability => ability.Source == source);
             game.Leave(leaves, ZoneType.Exile);
             await game.Services.Zones.MoveCardAsync(leaves, ZoneType.Exile, ZoneType.Battlefield,
                 new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), game.Alice);
@@ -257,7 +257,7 @@ public sealed class DeclaredAttackGroupsInAGameTests
             var before = game.Players.ToDictionary(p => p, p => (p.LifeTotal, p.Zones.Hand.Count));
             await Declare(game, attack, (Bear(game, attack), foe), (Bear(game, attack), foe),
                 (Bear(game, attack), Walker(game, foe)));
-            Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(ability => ability.Source == aura));
+            Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>(), ability => ability.Source == aura);
             await game.ResolveAsync();
             foreach (var seat in game.Players)
             {
