@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haunting Figment	hash	be1262e84c04671a	
+Haunting Figment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion 2/1
+Haunting Figment	1	family:combat-keyword(vigilance)	Vigilance
+Haunting Figment	2	family:conditional-combat-restriction(unblockable-while;you've cast an instant or sorcery spell this turn)	This creature can't be blocked as long as you've cast an instant or sorcery spell this turn.

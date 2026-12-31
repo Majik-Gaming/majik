@@ -1,0 +1,6 @@
+card	line	proved by	text
+Warmonger's Chariot	hash	bf840f314dbe8e6c	
+Warmonger's Chariot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Warmonger's Chariot	1	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Warmonger's Chariot	2	family:static-combat-restriction(declaration As long as equipped creature has defender%2C it can attack as though it didn't have defender.)	As long as equipped creature has defender, it can attack as though it didn't have defender.
+Warmonger's Chariot	3	family:equip({3})	Equip {3}

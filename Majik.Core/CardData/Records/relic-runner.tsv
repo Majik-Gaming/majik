@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relic Runner	hash	ec367b22f441dfaf	
+Relic Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Rogue 2/1
+Relic Runner	1	family:conditional-combat-restriction(unblockable-if;you've cast a historic spell this turn)	This creature can't be blocked if you've cast a historic spell this turn.

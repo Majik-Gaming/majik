@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TormentorsTrident", "name": "Tormentor's Trident",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}]
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

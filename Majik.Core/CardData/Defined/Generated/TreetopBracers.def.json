@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TreetopBracers", "name": "Treetop Bracers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "Not", "a": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}}
+        }],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dust Corona	hash	2e274281d82d0d8d	
+Dust Corona	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Dust Corona	1	family:enchant-creature(creature)	Enchant creature
+Dust Corona	2	family:static-combat-restriction(declaration Enchanted creature gets +2/+0 and can't be blocked by creatures with flying.)	Enchanted creature gets +2/+0 and can't be blocked by creatures with flying.

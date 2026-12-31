@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KarsusDepthguard", "name": "Karsus Depthguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PowerCompared", "value": 5,
+          "atLeast": true
+        }},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

@@ -145,20 +145,22 @@ public record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThisTurn =
     internal virtual int CardsDrawnThisTurn => 0;
     internal virtual int InstantOrSorcerySpellsCastThisTurn => 0;
     internal virtual int NoncreatureSpellsCastThisTurn => 0;
+    internal virtual int HistoricSpellsCastThisTurn => 0;
 }
 
 /// <summary>Additional public numbers only captured for a board that reads them.</summary>
 internal sealed record BoardPlayerFacts : BoardPlayer
 {
-    public BoardPlayerFacts(BoardPlayer player, int hand, int poison, int draws, int instantsOrSorceries, int noncreatures)
+    public BoardPlayerFacts(BoardPlayer player, int hand, int poison, int draws, int instantsOrSorceries, int noncreatures, int historic = 0)
         : base(player) => (HandSize, PoisonCounters, CardsDrawnThisTurn, InstantOrSorcerySpellsCastThisTurn,
-            NoncreatureSpellsCastThisTurn) = (hand, poison, draws, instantsOrSorceries, noncreatures);
+            NoncreatureSpellsCastThisTurn, HistoricSpellsCastThisTurn) = (hand, poison, draws, instantsOrSorceries, noncreatures, historic);
 
     internal override int HandSize { get; }
     internal override int PoisonCounters { get; }
     internal override int CardsDrawnThisTurn { get; }
     internal override int InstantOrSorcerySpellsCastThisTurn { get; }
     internal override int NoncreatureSpellsCastThisTurn { get; }
+    internal override int HistoricSpellsCastThisTurn { get; }
 }
 
 /// <summary>

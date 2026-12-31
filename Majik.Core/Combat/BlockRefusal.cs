@@ -25,6 +25,11 @@ internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffe
         var source = data.Anchor;
         var words = rule.Affected switch
         {
+            // CR 508.5, 509.1b. A condition about the players of the proposed pair says nothing about the other creature.
+            BlockSide.Attacker when LiveDefinition.ReadsDefendingPlayer(rule.Other) =>
+                $"{Seen(subject)} can't be blocked by {Seen(blocker)} under the condition it prints",
+            BlockSide.Blocker when LiveDefinition.ReadsDefendingPlayer(rule.Other) =>
+                $"{Seen(subject)} can't block {Seen(attacker)} under the condition it prints",
             BlockSide.Attacker when rule.Other is ObjectFilter.Not except =>
                 $"{Seen(subject)} can't be blocked except by a creature that {Clause(except.A)}",
             BlockSide.Attacker => $"{Seen(subject)} can't be blocked by a creature that {Clause(rule.Other)}",
@@ -35,6 +40,8 @@ internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffe
 
     /// <summary>A creature as the other players can see it: a face-down one is not named (CR 708.2a).</summary>
     internal static string Seen(Permanent permanent) => permanent.IsFaceDown ? "a face-down creature" : permanent.Name;
+
+    internal const string Unworded = "matches it";
 
     /// <summary>The filter as what a creature is or has: "has power 2 or less", "is black", "is a Wall".</summary>
     internal static string Clause(ObjectFilter filter) => filter switch
@@ -58,6 +65,6 @@ internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffe
         ObjectFilter.ExactPt size => $"is {size.Power}/{size.Toughness}",
         ObjectFilter.WithAttached attached => $"has an attached permanent that {Clause(attached.Attachment)}",
         ObjectFilter.AnyObject => "is any creature",
-        _ => "matches it",
+        _ => Unworded,
     };
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Avatar of Slaughter	hash	db82a5bc45a12986	
+Avatar of Slaughter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Avatar 8/8
+Avatar of Slaughter	1	family:static-combat-restriction(declaration All creatures have double strike and attack each combat if able.)	All creatures have double strike and attack each combat if able.

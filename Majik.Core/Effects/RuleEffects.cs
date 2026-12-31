@@ -262,7 +262,7 @@ public static class RuleEffects
     {
         ValidateStaticSelector(affects);
         ArgumentNullException.ThrowIfNull(other);
-        if (!LiveDefinition.Supports(other))
+        if (!LiveDefinition.Supports(other, inAttackRule: true))
             throw new ArgumentException("A block restriction requires a filter the live game can read.", nameof(other));
         return new BlockPairRule(Definition(affects, new RuleChange.ForbidsBlock(side, other), DurationDef.WhileAbilityExists));
     }
@@ -476,7 +476,7 @@ public static class RuleEffects
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(other);
-        if (!LiveDefinition.Supports(other))
+        if (!LiveDefinition.Supports(other, inAttackRule: true))
             throw new ArgumentException("A block restriction requires a filter the live game can read.", nameof(other));
         return Created(new RuleChange.ForbidsBlock(side, other), target, untilEndOfTurn, new RuleBinding(),
             ObjectTracking.ThisObject, fromItself: true);
