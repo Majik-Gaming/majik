@@ -138,7 +138,6 @@ public class PrintedAlternativeCostTests
     [InlineData("You may pay {3}{U} and tap an untapped artifact you control rather than pay this spell's mana cost.")]
     [InlineData("You may pay {1}{W} and exile a creature card from your graveyard rather than pay this spell's mana cost.")]
     [InlineData("You may pay {R}{G} rather than pay this spell's mana cost. Spend only mana produced by Treasures to cast it this way.")]
-    [InlineData("You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.")]
     public void ALineOutsideTheGrammar_IsNotReadInPart(string text)
     {
         PrintedAlternativeCostParser.TryParse(text).Should().BeNull("a cost is read whole or not at all");
@@ -160,7 +159,7 @@ public class PrintedAlternativeCostTests
     /// is a cast option. Exact; a card joins when its line is read.</summary>
     private static readonly string[] ReadCards =
     [
-        "Abolish", "Allosaurus Rider", "Blazing Shoal", "Bounty of the Hunt", "Cave-In", "Commandeer", "Contagion",
+        "Abolish", "Allosaurus Rider", "Blasphemous Edict", "Blazing Shoal", "Bounty of the Hunt", "Cave-In", "Commandeer", "Contagion",
         "Crash", "Dark Triumph", "Daze", "Delraich", "Demon of Death's Gate", "Disrupting Shoal", "Downhill Charge",
         "Ensnare", "Fieldmist Borderpost", "Fireblast", "Firewild Borderpost", "Flameshot", "Flare of Cultivation",
         "Flare of Denial", "Flare of Duplication", "Flare of Fortitude", "Flare of Malice", "Foil",

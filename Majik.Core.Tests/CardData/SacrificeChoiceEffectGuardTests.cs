@@ -49,8 +49,6 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static readonly Dictionary<string, string> NotThroughTheChoice = new(StringComparer.Ordinal)
     {
         ["Archon of Cruelty"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
-        ["Diabolic Edict"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
-        ["Phyrexian Obliterator"] = "#4063: sacrifices N permanents; the shared choice picks one",
         ["Plaguecrafter"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
         ["Priest of Forgotten Gods"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",
         ["Sudden Edict"] = "#4063: asks a battlefield pick (FromBattlefieldAsync) over SacrificeChoice.Eligible, not the shared prompt",

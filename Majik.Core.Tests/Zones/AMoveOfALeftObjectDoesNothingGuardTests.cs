@@ -12,6 +12,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -329,11 +330,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
             && returned.From.Includes(permanent, you)
             && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)
             return ZoneType.Hand;
-        if (effect is EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Each } } sacrifice
-            && sacrifice.Matches(permanent)
+        // CR 608.2d, 701.21a: the fixture's agent takes the first eligible choices.
+        if (effect is EffectDef.PlayerSacrifices
+            { Who: Drawers.Each { Group: DamagedPlayers.Each }, Also: null, Count: null or QuantityDef.Fixed } sacrifice
             && permanent.Controller is { } controller
-            && controller.Zones.Battlefield.GetCards().OfType<Permanent>().Count(sacrifice.Matches)
-                <= (sacrifice.Count is QuantityDef.Fixed count ? count.Value : 1))
+            && SacrificeChoice.Eligible(controller, sacrifice.Matches)
+                .Take(sacrifice.Count is QuantityDef.Fixed count ? count.Value : 1).Contains(permanent))
             return ZoneType.Graveyard;
         if (effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
             || !sweep.Includes(permanent, you)) return null;
