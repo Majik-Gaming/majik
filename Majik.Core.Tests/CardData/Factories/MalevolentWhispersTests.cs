@@ -1,134 +1,58 @@
-using FluentAssertions;
-using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
-using Majik.Core.Effects;
-using Majik.Core.Definitions;
-using Majik.Core.Events;
-using Majik.Core.Game;
-using Majik.Core.Keywords;
-using Majik.Core.Players;
-using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
-using ManaColorEnum = Majik.Core.ValueObjects.ManaColor;
+using Majik.TestSupport;
 using Xunit;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>Malevolent Whispers takes and strengthens a creature until cleanup, and has madness (CR 514.2, 702.35).</summary>
 [Trait("Color", "R")]
-public class MalevolentWhispersTests
+public sealed class MalevolentWhispersTests
 {
-    private readonly EventBus _bus = new();
-
-    private static SpellDefinition SpellFor(ICard card) =>
-        NamedCardFactory.DeclaredDefinitionOf(card.Name)!.Faces[0].Spell!
-            .ToSpellDefinition(card, card.Name, card.ManaCost);
+    private const string Name = "Malevolent Whispers";
 
     [Fact]
-    public void MalevolentWhispers_Identity()
+    public void BuildsThePrintedSpell()
     {
-        var alice = new Player("Alice", 20);
-        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
+        using var game = new TestGame();
+        var card = Assert.IsAssignableFrom<Card>(game.Place(game.Alice, Name, ZoneType.Hand));
 
-        card.Name.Should().Be("Malevolent Whispers");
-        card.ManaCost.Should().Be("{3}{R}");
-        card.HasType(CardType.Sorcery).Should().BeTrue();
-        card.Owner.Should().BeSameAs(alice);
-        card.Controller.Should().BeSameAs(alice);
+        Assert.Equal(Name, card.Name);
+        Assert.Equal("{3}{R}", card.ManaCost);
+        Assert.True(card.HasType(CardType.Sorcery));
+        Assert.Contains(ManaColor.Red, CardColors.GetColors(card));
+        Assert.Equal(ManaCost.Parse("{3}{R}"), card.PrintedMadnessCost);
+        Assert.Same(game.Alice, card.Owner);
+        Assert.Same(game.Alice, card.Controller);
     }
 
     [Fact]
-    public void MalevolentWhispers_IsRed()
+    public async Task StealsUntapsAndStrengthensTheCreatureThroughCleanup()
     {
-        var alice = new Player("Alice", 20);
-        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
-        CardColors.GetColors(card).Should().Contain(ManaColorEnum.Red);
-    }
-
-    [Fact]
-    public void MalevolentWhispers_DispatchesByName()
-    {
-        var alice = new Player("Alice", 20);
-        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
-        card.Should().NotBeNull();
-        card!.Name.Should().Be("Malevolent Whispers");
-    }
-
-    [Fact]
-    public void MalevolentWhispers_HasMadness_3R()
-    {
-        // CR 702.35 — madness is served intrinsically via the catalog.
-        var card = NamedCardFactory.Create("Malevolent Whispers", new Player("Alice", 20));
-        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{3}{R}"));
-    }
-
-    [Fact]
-    public void MalevolentWhispers_SpellDefinition_DeclaresSingleCreatureTarget()
-    {
-        var alice = new Player("Alice", 20);
-        var def = SpellFor(NamedCardFactory.Create("Malevolent Whispers", alice));
-
-        def.TargetRequests.Should().HaveCount(1, "gain control of target creature");
-        def.TargetRequests[0].MinTargets.Should().Be(1);
-        def.TargetRequests[0].MaxTargets.Should().Be(1);
-        def.HasVariableX.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task MalevolentWhispers_StealsCreature_UntapsGrantsHastePumpsPlus2_ThenRevertsAtCleanup()
-    {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var zones = new Majik.Core.Services.ZoneService(_bus);
-        var flow = new SpellCastFlow(stack, zones, _bus);
-        var resolver = new Majik.Core.Services.StackResolver(_bus, zones);
-        var continuous = new ContinuousEffectsService(_bus);
-
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 20);
-
-        // Bob's tapped, summoning-sick 2/2.
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2)
-        {
-            Owner = bob, Controller = bob, Zone = ZoneType.Battlefield,
-            ActiveEffects = continuous,
-        };
-        bob.Zones.Battlefield.AddCard(bear);
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var card = game.Place(game.Alice, Name, ZoneType.Hand);
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         bear.Tap();
+        game.AddMana(game.Alice, "3R");
 
-        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
-        card.SetZone(ZoneType.Hand);
-        alice.Zones.Hand.AddCard(card);
-        var def = SpellFor(card);
+        Assert.True(await game.CastAsync(game.Alice, card, bear));
+        var request = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+        Assert.Equal(1, request.MinTargets);
+        Assert.Equal(1, request.MaxTargets);
+        await game.ResolveAsync();
 
-        var agent = new ScriptedAgent();
-        agent.QueueTargets(new object[] { bear });
-        agent.QueueMana(PaymentAnswer.Proposed);
+        Assert.Same(game.Alice, bear.Controller);
+        Assert.False(bear.IsTapped);
+        Assert.True(bear.HasEffectiveKeyword("Haste"));
+        Assert.Equal(4, bear.GetEffectivePower());
+        Assert.Equal(2, bear.GetEffectiveToughness());
 
-        var ctx = new GameContext(alice, new[] { alice, bob }, alice, 3, StepStateType.PreCombatMain, stack);
-        await flow.CastAsync(alice, card, def, agent, ctx, alternativeCost: null);
-        resolver.ResolveTop(stack);
-
-        // Mid-turn: Alice controls the bear, untapped + hasty + pumped to 4/2.
-        bear.Controller.Should().BeSameAs(alice, "gain control until end of turn (CR 613.2)");
-        bear.IsTapped.Should().BeFalse("untap that creature (CR 701.21)");
-        CombatAbilities.HasHaste(bear).Should().BeTrue("it gains haste until end of turn (CR 302.6)");
-        bear.Power.Should().Be(4, "+2/+0 until end of turn (CR 613.1g)");
-        bear.Toughness.Should().Be(2, "+2/+0 leaves toughness unchanged");
-
-        var validator = new CombatValidator(continuous);
-        validator.CanAttack(bear, alice).Should().BeTrue(
-            "the stolen creature can attack for its new controller this turn");
-
-        // CR 514.2 — cleanup ends ALL the until-end-of-turn riders together.
-        continuous.ExpireEndOfTurn();
-        bear.Controller.Should().BeSameAs(bob, "control reverts to the owner at cleanup (CR 514.2)");
-        CombatAbilities.HasHaste(bear).Should().BeFalse("the until-EOT haste grant ends at cleanup");
-        bear.Power.Should().Be(2, "the +2/+0 pump ends at cleanup (CR 514.2)");
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(game.Bob, bear.Controller);
+        Assert.False(bear.HasEffectiveKeyword("Haste"));
+        Assert.Equal(2, bear.GetEffectivePower());
     }
 }
