@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.TestSupport;
 using Xunit;
 
@@ -35,8 +37,14 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
         var name = words.Contains("target artifact", StringComparison.Ordinal) ? "Mind Stone"
             : words.Contains("target legendary", StringComparison.Ordinal) ? "Isamaru, Hound of Konda"
             : words.Contains("target Goat", StringComparison.Ordinal) ? "Mountain Goat"
+            : words.Contains("target Sliver", StringComparison.Ordinal) ? "Metallic Sliver"
+            : words.Contains("target Vampire", StringComparison.Ordinal) ? "Vampire Nighthawk"
+            : words.Contains("target Dragon", StringComparison.Ordinal) ? "Dragon Whelp"
+            : words.Contains("target Thrull", StringComparison.Ordinal) ? "Basal Thrull"
             : "Grizzly Bears";
         var target = (Permanent)game.Place(foe, name);
+        if (words.Contains(" with a +1/+1 counter on it", StringComparison.Ordinal))
+            CountersService.Add(target, CounterType.PlusOnePlusOne);
         target.Tap();
         return target;
     }
@@ -70,8 +78,11 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             {
                 if (untap.Permanent == target) controllerAtUntap.Add(target.Controller);
             });
-        var haste = words.Contains(" gains haste ", StringComparison.Ordinal);
+        var grantsHaste = words.Contains(" gains haste ", StringComparison.Ordinal)
+            || words.Contains(" and haste until end of turn", StringComparison.Ordinal);
+        var grantsLifelink = words.Contains(" gains lifelink ", StringComparison.Ordinal);
         var alreadyHasHaste = target.HasEffectiveKeyword("Haste");
+        var alreadyHasLifelink = target.HasEffectiveKeyword("Lifelink");
         var untilCleanup = words.Contains(" until end of turn", StringComparison.Ordinal);
         var conditional = words.Contains("for as long as ", StringComparison.Ordinal);
         var requiresControl = words.Contains("as you control ", StringComparison.Ordinal);
@@ -84,7 +95,8 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             Assert.Equal(tapped && !(times > 0 && untaps), target.IsTapped);
             if (untaps && tapped && times > 0)
                 Assert.Same(firstUntap || !condition ? before : you, Assert.Single(controllerAtUntap));
-            Assert.Equal(alreadyHasHaste || times > 0 && haste, target.HasEffectiveKeyword("Haste"));
+            Assert.Equal(alreadyHasHaste || times > 0 && grantsHaste, target.HasEffectiveKeyword("Haste"));
+            Assert.Equal(alreadyHasLifelink || times > 0 && grantsLifelink, target.HasEffectiveKeyword("Lifelink"));
             if (drain)
                 foreach (var (seat, life) in lives)
                     Assert.Equal(life - (seat == you ? 0 : 2 * times), seat.LifeTotal);
@@ -92,6 +104,7 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             game.Services.Effects.ExpireEndOfTurn();
             Assert.Same(before, target.Controller);
             Assert.Equal(alreadyHasHaste, target.HasEffectiveKeyword("Haste"));
+            Assert.Equal(alreadyHasLifelink, target.HasEffectiveKeyword("Lifelink"));
             Assert.Equal(tapped && !untaps, target.IsTapped);
         };
     }
