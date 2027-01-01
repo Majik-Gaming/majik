@@ -10,8 +10,8 @@ namespace Majik.Bot.Tests.BotPlay;
 /// <summary>One game of a cycle: its number, seats (in order), format and game seed.</summary>
 public sealed record BotPlayGame(int Index, GameFormat Format, IReadOnlyList<BotPlayDeck> Decks, int Seed)
 {
-    /// <summary>The Commander gate's cap for Commander, 30 for a two-player game.</summary>
-    public int MaxTurns => Format == GameFormat.Commander ? CommanderAcceptanceEvidence.MaxTurns : 30;
+    /// <summary>The game's turn cap, defaulting to the Commander gate's cap or 30 for two-player games.</summary>
+    public int MaxTurns { get; init; } = Format == GameFormat.Commander ? CommanderAcceptanceEvidence.MaxTurns : 30;
 
     public override string ToString() => $"game {Index} {string.Join(" vs ", Decks.Select(d => d.Name))} seed {Seed} ({Format})";
 }
