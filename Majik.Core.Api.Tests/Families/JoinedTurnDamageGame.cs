@@ -17,9 +17,20 @@ internal sealed record JoinedTurnDamageGame(string Damage, string Companion)
 {
     private const string CreatureHexproof = "Creatures you control gain hexproof until end of turn";
 
+    private const string LifeForEach = "You gain 1 life for each ";
+    private const string UntapThose = "Untap any number of target creatures";
+
     internal static JoinedTurnDamageGame? Read(string line)
     {
         var parts = line.TrimEnd('.').Replace(".\n", ". ", StringComparison.Ordinal).Split(". ", StringSplitOptions.None);
+        if (parts is [var one, var two])
+        {
+            if (one.StartsWith("Prevent all ", StringComparison.Ordinal) && two.StartsWith(LifeForEach, StringComparison.Ordinal))
+                return new(one, two);
+            if (two.StartsWith("Prevent all ", StringComparison.Ordinal)
+                && (one.StartsWith(LifeForEach, StringComparison.Ordinal) || one == UntapThose))
+                return new(two, one);
+        }
         if (parts is [.. var changes, var damage] && changes.Length > 0 && damage.StartsWith("Prevent all ", StringComparison.Ordinal)
             && PermanentRiderObservation.ReadChanges(string.Join(". ", changes)) is { TargetsCreature: true }
                 or { Subject: "target attacking creature" or "target attacking creature you control" or "target creature with shadow" })
@@ -101,7 +112,18 @@ internal sealed record JoinedTurnDamageGame(string Damage, string Companion)
             return;
         }
 
+        if (Companion == UntapThose)
+        {
+            await PlayUntap(game, putOnStack);
+            return;
+        }
+
         var board = PreventCombatDamageSpellGame.ArrangeDamage(game, [you], foe, Damage, preview: true);
+        if (Companion.StartsWith(LifeForEach, StringComparison.Ordinal))
+        {
+            await PlayCountedLife(game, putOnStack, board);
+            return;
+        }
         var observations = 0;
         void Observe()
         {
@@ -127,5 +149,50 @@ internal sealed record JoinedTurnDamageGame(string Damage, string Companion)
         Assert.True(await putOnStack(board.Slots?.SelectMany(slot => slot.Chosen).OfType<Permanent>().SingleOrDefault()));
         await game.ResolveAsync();
         Assert.Equal(1, observations);
+    }
+
+    // CR 608.2c: one instruction counts creatures as the spell resolves, and the other prevents damage for the turn.
+    private async Task PlayCountedLife(TestGame game, Func<Permanent?, Task<bool>> putOnStack, BoardSpellGame.Board board)
+    {
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var attackers = foe.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.Name is "Hill Giant" or "Wind Drake").ToArray();
+        var counted = Companion[LifeForEach.Length..];
+        if (counted == "attacking creature") LiveAttack.Declare(foe, you, attackers);
+        var creatures = game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+            .Where(permanent => permanent.IsEffectivelyCreature()).ToArray();
+        var expected = counted switch
+        {
+            "creature on the battlefield" => creatures.Length,
+            "attacking creature" => attackers.Length,
+            "creature your opponents control" => creatures.Count(creature => creature.Controller != you),
+            _ => throw new NotSupportedException($"The games cannot count '{counted}'."),
+        };
+        var life = you.LifeTotal;
+        Assert.True(await putOnStack(null));
+        await game.ResolveAsync();
+        Assert.Equal(life + expected, you.LifeTotal);
+        await board.Then();
+        Assert.Contains('0', board.ExpectedResult());
+        Assert.Equal(board.ExpectedResult(), board.Observe());
+    }
+
+    // The named creatures untap and deal and take no combat damage; a creature not named does both as before.
+    private static async Task PlayUntap(TestGame game, Func<Permanent?, Task<bool>> putOnStack)
+    {
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var mine = (Permanent)game.Place(you, "Grizzly Bears");
+        var named = (Permanent)game.Place(foe, "Hill Giant");
+        var other = (Permanent)game.Place(foe, "Colossal Dreadmaw");
+        mine.Tap();
+        named.Tap();
+        other.Tap();
+        Assert.True(await putOnStack(named));
+        await game.ResolveAsync();
+        Assert.Equal((false, true, true), (named.IsTapped, mine.IsTapped, other.IsTapped));
+        Assert.Equal((0, 0), (DamageFunnel.Deal(named, 1, other, combat: true), DamageFunnel.Deal(mine, 1, named, combat: true)));
+        Assert.Equal((1, 1), (DamageFunnel.Deal(named, 1, other), DamageFunnel.Deal(mine, 1, other, combat: true)));
     }
 }

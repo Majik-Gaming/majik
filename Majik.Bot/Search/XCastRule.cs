@@ -93,7 +93,8 @@ internal static class XCastRule
     // mana ("X target artifacts" with only so many to target).
     private static int ForSpell(GameContext ctx, Player self, ICard card) =>
         ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true } definition
-            && (AimedByXPolicy.Applies(definition) || AnnouncedTokenPolicy.MakesTokens(definition.Effect)
+            && (AimedByXPolicy.Applies(definition) || ShieldAndLifeX.Applies(definition)
+                || AnnouncedTokenPolicy.MakesTokens(definition.Effect)
                 || definition.Effect is EffectDef.PlayersDiscard || definition.Effect?.DescribeXGroup() is not null)
             ? ChooseX(ctx, self, card)
             : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);

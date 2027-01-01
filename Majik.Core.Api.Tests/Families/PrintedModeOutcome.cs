@@ -292,6 +292,8 @@ internal sealed partial class PrintedModeOutcome
         }
         else if (DamageShieldWords.Read(words) is { } shield)
         {
+            // A mode's X is the one announced for the spell (CR 107.3a).
+            if (words.Contains(" next X ", StringComparison.Ordinal) && shield.Count is null) shield = shield with { Amount = AnnouncedX };
             var chosen = shield.HasTarget ? picks[slot++] : null;
             _damageShields.Add(shield.Watch(_game, You, source: null, chosen));
         }

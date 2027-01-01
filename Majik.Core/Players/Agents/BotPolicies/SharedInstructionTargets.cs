@@ -38,6 +38,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             effect = printed is EffectDef.PlayerSacrifices { Who: Drawers.Target sacrificing } && sacrificing.Slot == slot
                 ? printed : LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
+        if (effect is EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.X }
+            && request.LegalCandidates.Contains(self)) return [self];
         if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.PlayerSacrifices { Who: Drawers.Target }

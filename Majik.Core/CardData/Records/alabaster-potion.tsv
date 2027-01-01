@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alabaster Potion	hash	54014200a8effa85	
+Alabaster Potion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W} Instant
+Alabaster Potion	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target player gains X life|spell-instruction~Prevent the next X damage that would be dealt to any target this turn)	Choose one — • Target player gains X life. • Prevent the next X damage that would be dealt to any target this turn.

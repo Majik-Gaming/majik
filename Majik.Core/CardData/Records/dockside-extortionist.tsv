@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dockside Extortionist	hash	4a9e98a4f9131af5	
+Dockside Extortionist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Pirate 1/2
+Dockside Extortionist	1	family:triggered(watched-event;When ~ enters^ create X Treasure tokens^ where X is the number of artifacts and enchantments your opponents control.)	When this creature enters, create X Treasure tokens, where X is the number of artifacts and enchantments your opponents control.
