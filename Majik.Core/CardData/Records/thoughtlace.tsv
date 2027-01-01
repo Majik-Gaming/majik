@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtlace	hash	d5aa5b6adb49803d	
+Thoughtlace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Thoughtlace	1	family:spell-instruction(change-colors;target spell or permanent becomes blue)	Target spell or permanent becomes blue.

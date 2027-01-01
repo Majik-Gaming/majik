@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidal Visionary	hash	ab352a5b98a84513	
+Tidal Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Wizard 1/1
+Tidal Visionary	1	family:simple-activation(change-colors;{T}: Target creature becomes the color of your choice until end of turn.)	{T}: Target creature becomes the color of your choice until end of turn.

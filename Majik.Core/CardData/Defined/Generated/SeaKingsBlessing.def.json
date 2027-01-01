@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SeaKingsBlessing", "name": "Sea Kings' Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+        "colors": ["Blue"], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "one or more target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2147483647
+      }]
+    }
+  }]}
+}

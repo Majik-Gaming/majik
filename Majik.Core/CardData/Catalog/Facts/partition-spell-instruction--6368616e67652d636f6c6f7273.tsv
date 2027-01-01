@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	change-colors	Baseline	passed	InstructionRowProofTests.ChangeColors_Baseline	-
+spell-instruction	change-colors	ControlChange	passed	InstructionRowProofTests.ChangeColors_ControlChange	-
+spell-instruction	change-colors	LastKnownInformation	passed	InstructionRowProofTests.ChangeColors_Countered	-
+spell-instruction	change-colors	ThreeSeats	passed	InstructionRowProofTests.ChangeColors_ThreeSeats	-
+spell-instruction	change-colors	Replacement	passed	InstructionRowProofTests.ChangeColors_RestInPeace	-
+spell-instruction	change-colors	Copy	passed	InstructionRowProofTests.ChangeColors_Copy	-

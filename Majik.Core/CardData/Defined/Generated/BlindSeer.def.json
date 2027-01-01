@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BlindSeer", "name": "Blind Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": [], "choice": "One", "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target spell or permanent",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject", "permanent": "AnyObject"}
+      }]
+    }]
+  }]}
+}

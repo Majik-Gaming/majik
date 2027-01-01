@@ -1149,7 +1149,7 @@ public sealed partial class CharacteristicsInAGameTests
         }
     }
 
-    private sealed record SpellAnswer(string Name, string[] Lands, ZoneType Destination, bool DeclineCast = false);
+    private sealed record SpellAnswer(string Name, string[] Lands, ZoneType? Destination, bool DeclineCast = false);
 
     // Supply the single stack target of a spell or of its own enters ability (CR 601.2c, 603.3d).
     private static SpellAnswer? SpellItAnswers(Printed printed)
@@ -1174,6 +1174,7 @@ public sealed partial class CharacteristicsInAGameTests
                 var (name, lands) = SampleSpell(words["target ".Length..]);
                 if (effect is EffectDef.CounterThenCast cast)
                     return new SpellAnswer(name, lands, cast.Counter.Destination, DeclineCast: true);
+                if (effect is EffectDef.ChangeColors) return new SpellAnswer(name, lands, null);
                 var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
                     ? ZoneType.Hand : counterDestination;
                 return new SpellAnswer(name, lands, destination);
@@ -1240,7 +1241,7 @@ public sealed partial class CharacteristicsInAGameTests
     ];
 
     /// <summary>The stack entry put up before the card of the proof, if it needs a target.</summary>
-    private sealed class Answered(ICard? spell, ZoneType destination = ZoneType.Graveyard, Permanent? source = null)
+    private sealed class Answered(ICard? spell, ZoneType? destination = ZoneType.Graveyard, Permanent? source = null)
     {
         private bool _sent;
         private bool _pumpResolved;
@@ -1295,9 +1296,9 @@ public sealed partial class CharacteristicsInAGameTests
                 source.Zone.Should().Be(ZoneType.Battlefield);
                 _pumpResolved.Should().BeFalse($"{printed.Name} counters the pump without removing its source (CR 113.7a, 701.6a)");
             }
-            if (spell is null) return;
-            spell.Zone.Should().Be(destination, $"{printed.Name} sends {spell.Name} to {destination} (CR 400.3, 701.6a, 608.2n)");
-            table.Alice.Zones.GetZone(destination).GetCards().Should().Contain(spell,
+            if (spell is null || destination is not { } end) return;
+            spell.Zone.Should().Be(end, $"{printed.Name} sends {spell.Name} to {destination} (CR 400.3, 701.6a, 608.2n)");
+            table.Alice.Zones.GetZone(end).GetCards().Should().Contain(spell,
                 $"{printed.Name} sends {spell.Name} to its owner's {destination}");
         }
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Kings' Blessing	hash	9ca7b37d5e7c3331	
+Sea Kings' Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Sea Kings' Blessing	1	family:spell-instruction(change-colors;one or more target creatures become blue until end of turn)	One or more target creatures become blue until end of turn.
