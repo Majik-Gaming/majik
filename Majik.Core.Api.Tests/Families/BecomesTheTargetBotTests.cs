@@ -159,4 +159,76 @@ public sealed class BecomesTheTargetBotTests
 
         Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
     }
+
+    public static TheoryData<int, bool, string, string, bool> Returns
+    {
+        get
+        {
+            var data = new TheoryData<int, bool, string, string, bool>();
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var client in new[] { false, true })
+                    foreach (var (mine, spell, returns) in new[]
+                    {
+                        ("Grizzly Bears", "Lightning Bolt", true), ("Serra Angel", "Murder", true), ("Serra Angel", "Pacifism", true),
+                        ("Serra Angel", "Lightning Bolt", false), ("Serra Angel", "Giant Growth", false),
+                        ("token", "Lightning Bolt", false), ("token", "Giant Growth", false),
+                    }) data.Add(seats, client, mine, spell, returns);
+            return data;
+        }
+    }
+
+    // Cloud Cover: a card the spell would take is saved; one it would leave, and a token (CR 111.8), stay where they are.
+    [Theory]
+    [MemberData(nameof(Returns))]
+    public async Task CloudCoverTakesBackOnlyACardThatWouldBeLost(int seats, bool client, string mine, string spell, bool returns)
+    {
+        using var game = Table(seats, client, out _);
+        var them = game.Players[^1];
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Cloud Cover");
+        if (mine == "token")
+        {
+            game.Enter(game.Alice, "Attended Knight");
+            await game.ResolveAsync();
+        }
+        else BecomesTheTargetInAGameTests.Put(game, game.Alice, mine);
+        var creature = game.Alice.Zones.Battlefield.CardsView.OfType<Creature>().Single(card => mine != "token" || card.IsToken);
+        game.SetTurn(them);
+
+        await BecomesTheTargetInAGameTests.Cast(game, them, spell, creature);
+        await game.ResolveAsync();
+
+        Assert.Equal(returns ? 1 : 0, game.Alice.Zones.Hand.CardsView.Count);
+        if (!returns && spell == "Giant Growth") Assert.True(creature.IsPresentOnBattlefield);
+    }
+
+    public static TheoryData<int, bool, string, string?> Helpful
+    {
+        get
+        {
+            var data = new TheoryData<int, bool, string, string?>();
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var client in new[] { false, true })
+                    foreach (var help in new[] { "Rancor", "Bonesplitter" })
+                        foreach (var watcher in new[] { null, "Horobi, Death's Wail", "Cowardice" }) data.Add(seats, client, help, watcher);
+            return data;
+        }
+    }
+
+    // An Aura spell and an equip ability that could only go on the bot's own creature, which the aim would cost it.
+    [Theory]
+    [MemberData(nameof(Helpful))]
+    public async Task HelpForItsOwnCreatureIsHeldWhereTheAimWouldCostIt(int seats, bool client, string help, string? watcher)
+    {
+        using var game = Table(seats, client, out var bot);
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        if (watcher is not null) BecomesTheTargetInAGameTests.Put(game, game.Alice, watcher);
+        game.Place(game.Alice, help, help == "Rancor" ? ZoneType.Hand : ZoneType.Battlefield);
+        game.AddMana(game.Alice, "GG");
+
+        var action = await Priority(game, bot);
+
+        if (watcher is not null) Assert.IsType<PriorityAction.PassAction>(action);
+        else if (help == "Rancor") Assert.IsType<PriorityAction.CastSpell>(action);
+        else Assert.IsType<PriorityAction.ActivateAbility>(action);
+    }
 }

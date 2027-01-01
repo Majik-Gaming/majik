@@ -10,13 +10,18 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 /// object leaves, the toughness it gets first, and what the aim is worth and costs that player.</summary>
 internal readonly record struct AimPrice(bool Loses, int Toughness, int Gain, int Harm);
 
-internal static class AimForecast
+/// <summary>The watchers of one question, looked for once: with none in play a candidate costs nothing more.</summary>
+internal readonly struct AimForecast
 {
+    private readonly Player _you;
+    private readonly ICard? _spell;
+    private readonly List<(Permanent Watcher, TriggeredAbilityDef Words, TriggerDef.BecomesTarget When)>? _watchers;
+
     /// <param name="spell">The spell being aimed; null for an ability.</param>
-    internal static AimPrice Of(GameContext game, object candidate, ICard? spell)
+    internal AimForecast(GameContext game, ICard? spell)
     {
-        var you = game.Self;
-        var (loses, toughness, gain, harm) = (false, 0, 0, 0);
+        _you = game.Self;
+        _spell = spell;
         var players = game.AllPlayers;
         for (var p = 0; p < players.Count; p++)
         {
@@ -26,24 +31,33 @@ internal static class AimForecast
                 if (battlefield[c] is not Permanent { IsPresentOnBattlefield: true } watcher) continue;
                 var abilities = watcher.Abilities;
                 for (var a = 0; a < abilities.Count; a++)
-                {
-                    if (abilities[a] is not TriggeredAbility { Definition: { If: null, When: TriggerDef.BecomesTarget when } words }
-                        || !PermanentsBecomeTargetsCondition.WouldTake(when, you, spell, watcher, candidate,
-                            watcher.Controller!)) continue;
-                    var side = ContextOpponents.AreOpposed(you, watcher.Controller!) ? -1 : 1;
-                    var price = words.Effect.PriceOfAim(candidate, ReferenceEquals(candidate, watcher), words.Optional, side);
-                    loses |= price.Loses;
-                    toughness += price.Toughness;
-                    gain += price.Gain;
-                    harm += price.Harm;
-                }
+                    if (abilities[a] is TriggeredAbility { Definition: { If: null, When: TriggerDef.BecomesTarget when } words })
+                        (_watchers ??= []).Add((watcher, words, when));
             }
+        }
+    }
+
+    internal AimForecast(GameContext game, TargetRequest request) : this(game, SpellBeingAimed(game, request)) { }
+
+    internal AimPrice Of(object candidate)
+    {
+        if (_watchers is null) return default;
+        var (loses, toughness, gain, harm) = (false, 0, 0, 0);
+        foreach (var (watcher, words, when) in _watchers)
+        {
+            if (!PermanentsBecomeTargetsCondition.WouldTake(when, _you, _spell, watcher, candidate, watcher.Controller!)) continue;
+            var side = ContextOpponents.AreOpposed(_you, watcher.Controller!) ? -1 : 1;
+            var price = words.Effect.PriceOfAim(candidate, ReferenceEquals(candidate, watcher), words.Optional, side);
+            loses |= price.Loses;
+            toughness += price.Toughness;
+            gain += price.Gain;
+            harm += price.Harm;
         }
         return new(loses, toughness, gain, harm);
     }
 
-    /// <summary>The spell the request chooses targets for; null for an ability.</summary>
-    internal static ICard? SpellBeingAimed(GameContext game, TargetRequest request) =>
+    // The spell the request chooses targets for; null for an ability.
+    private static ICard? SpellBeingAimed(GameContext game, TargetRequest request) =>
         HoldOwnSourceSacrificeCast.IsSpellTarget(game, request)
             ? game.Stack.BeingCast.LastOrDefault(cast => cast.Caster == game.Self)?.Card : null;
 

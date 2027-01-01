@@ -18,7 +18,9 @@ public abstract partial record EffectDef
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
-            new(false, 0, side, 0);
+            Counter == CounterType.MinusOneMinusOne && Names(Who, itself)
+                ? new(Loses: aimed is Permanent shrunk && Players.Agents.SacrificeGain.ShrinksToDeath(shrunk, Count), 0, 0, 0)
+                : new(false, 0, side, 0);
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
         {

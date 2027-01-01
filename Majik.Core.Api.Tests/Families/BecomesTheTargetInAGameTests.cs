@@ -974,4 +974,129 @@ public sealed class BecomesTheTargetInAGameTests
 
         Assert.Equal(1, Hand(you));
     }
+
+    // ---- The moment it became the target, whatever happens next.
+
+    // CR 601.2c, 601.2h: targets are chosen before costs are paid, so a watcher, or the named creature, given up for that very
+    // spell has triggered already.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task ACreatureSacrificedForTheSpellThatAimsHasTriggeredAlready(int seats, bool watcher)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var rotpriest = Put(game, you, "Venerated Rotpriest");
+        Put(game, you, "Wild Defiance");
+        var bears = Put(game, you, "Grizzly Bears");
+        var splinters = game.Place(you, "Bone Splinters", ZoneType.Hand);
+        game.AddMana(you, "B");
+        game.SetTurn(you);
+        game.Script(you).QueueTargets([bears]);
+        game.Script(you).QueueChoice(_ => [watcher ? rotpriest : bears]);
+        game.Script(you).QueueTargets([them]);
+
+        await Send(game, you, splinters);
+        await game.ResolveAsync();
+
+        Assert.Equal(1, them.PoisonCounters);
+        Assert.Equal(ZoneType.Graveyard, bears.Zone);
+        Assert.Equal(watcher ? ZoneType.Graveyard : ZoneType.Battlefield, rotpriest.Zone);
+    }
+
+    // CR 603.2c: three watchers and three creatures of one spell are nine firings, each about its own creature.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EachOfThreeCreaturesOfOneSpellIsItsOwnFirings(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var clerics = Enumerable.Range(1, 3).Select(_ => Put(game, you, "Daru Spiritualist")).ToArray();
+        game.SetTurn(you);
+
+        await CastSlots(game, you, "Seeds of Strength", clerics[0], clerics[1], clerics[2]);
+        await game.ResolveAsync();
+
+        Assert.All(clerics, cleric => Assert.Equal((2, 8), (Power(cleric), Toughness(cleric))));
+    }
+
+    // CR 715.3b: the Adventure half is the instant it is on the stack.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnAdventureHalfIsAnInstantSpell(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        Put(game, you, "Wild Defiance");
+        var bears = Put(game, you, "Grizzly Bears");
+        var giant = game.Place(you, "Bonecrusher Giant", ZoneType.Hand);
+        game.AddMana(you, "RR");
+        game.SetTurn(you);
+        game.Script(you).QueueTargets([bears]);
+
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(giant, [],
+            AlternativeCost: new Majik.Core.Costs.AdventureAlternativeCost(giant.AdventureSpec!))));
+        await game.ResolveAsync();
+
+        Assert.True(bears.IsPresentOnBattlefield);
+        Assert.Equal((5, 5), (Power(bears), Toughness(bears)));
+    }
+
+    // CR 109.5, 603.3a: "you" is whoever controls the watcher as the creature becomes the target.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStolenWatcherWatchesItsNewControllersCreatures(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var maco = Put(game, you, "MACO Strike Team");
+        var mine = Put(game, you, "Grizzly Bears");
+        var theirs = Put(game, them, "Grizzly Bears");
+        game.SetTurn(them);
+
+        await Cast(game, them, "Act of Treason", maco);
+        await game.ResolveAsync();
+        Assert.Single(Tokens(game, you));
+
+        await Cast(game, them, "Giant Growth", mine);
+        await game.ResolveAsync();
+        Assert.Single(Tokens(game, you));
+        Assert.Empty(Tokens(game, them));
+
+        await Cast(game, you, "Giant Growth", theirs);
+        await game.ResolveAsync();
+        Assert.Single(Tokens(game, you));
+        Assert.Single(Tokens(game, them));
+    }
+
+    // CR 603.5: two permanents of one spell are two questions, and each names its own.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CloudCoverAsksAboutEachPermanentByName(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        Put(game, you, "Cloud Cover");
+        var bears = Put(game, you, "Grizzly Bears");
+        var wurm = Put(game, you, "Craw Wurm");
+        game.SetTurn(them);
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueYesNo(true);
+
+        await Cast(game, them, "Symbiosis", bears, wurm);
+        await game.ResolveAsync();
+
+        Assert.Equal(["Cloud Cover: return Craw Wurm to its owner's hand?", "Cloud Cover: return Grizzly Bears to its owner's hand?"],
+            game.Script(you).YesNoAsked.Order(StringComparer.Ordinal));
+        Assert.Equal((ZoneType.Hand, ZoneType.Hand), (bears.Zone, wurm.Zone));
+    }
 }

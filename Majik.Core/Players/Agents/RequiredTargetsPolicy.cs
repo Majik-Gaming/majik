@@ -127,12 +127,13 @@ public static class RequiredTargetsPolicy
         Permanent? best = null;
         var bestValue = 0;
         var aimed = TargetEffect.OfRequest(game, self, request);
+        var aim = new BotPolicies.AimForecast(game, request);
         foreach (var candidate in request.LegalCandidates)
         {
             if (candidate is not Permanent permanent || (permanent.Controller ?? permanent.Owner) is not { } controller
                 || self == controller || self.Game?.AreOpponents(self.Id, controller.Id) == false
                 || change is { } applied && !Touches(applied, permanent)
-                    && !BotPolicies.OwnSourceSacrificeTargets.Removes(game, request, permanent, aimed)
+                    && !BotPolicies.OwnSourceSacrificeTargets.Removes(game, request, permanent, aimed, aim)
                 || skipDoomed && SacrificeSituation.IsDoomed(permanent)) continue;
             var value = change is { Destroys: true } && ShieldCounterValue.HasShield(permanent)
                 ? 1 : SacrificeTradePolicy.GiveUpValue(permanent);

@@ -62,13 +62,14 @@ internal static class ClientTargetRanking
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
+        var aim = new AimForecast(ctx, request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
-                var price = AimForecast.Of(ctx, c, AimForecast.SpellBeingAimed(ctx, request));
+                var price = aim.Of(c);
                 if (AimForecast.Ruins(ctx, c, price, request.PreviewedDamage?.GetValueOrDefault(c, effect.Damage)
                         ?? effect.Damage)) return (candidate: c, score: -100_000.0);
-                if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect))
+                if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect, aim))
                 {
                     var removed = Score(c, self, new TargetEffect(TargetPolarity.Harmful), threat);
                     return (candidate: c, score: attachment is null ? removed

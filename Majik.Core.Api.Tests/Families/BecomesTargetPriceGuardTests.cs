@@ -55,7 +55,7 @@ public sealed class BecomesTargetPriceGuardTests
         var mirozel = (Permanent)game.Place(game.Alice, "Mirozel");
         using var scope = game.Game.EnterScope();
 
-        AimForecast.Of(game.Context(game.Alice), mirozel, null).Loses.Should().BeTrue();
+        new AimForecast(game.Context(game.Alice), spell: null).Of(mirozel).Loses.Should().BeTrue();
     }
 
     // CR 613.4c: only a boost of what was aimed at saves it from damage. No card prints the watcher's boost of itself here.
@@ -74,6 +74,6 @@ public sealed class BecomesTargetPriceGuardTests
         var other = game.Place(game.Alice, "Grizzly Bears");
         using var scope = game.Game.EnterScope();
 
-        AimForecast.Of(game.Context(game.Bob), atTheWatcher ? watcher : other, null).Toughness.Should().Be(toughness);
+        new AimForecast(game.Context(game.Bob), spell: null).Of(atTheWatcher ? watcher : other).Toughness.Should().Be(toughness);
     }
 }
