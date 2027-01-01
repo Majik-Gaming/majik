@@ -18,7 +18,7 @@ internal sealed partial record InstructionGame
     private const string DurationFirst = "Until end of turn, ";
     private const string DurationLast = " until end of turn";
 
-    internal bool ChangesThisTurn => IsTurnChange(Words);
+    internal bool ChangesThisTurn => ColorChangeWitness.Read(Words) is null && IsTurnChange(Words);
 
     internal static InstructionGame? ReadActivation(string words) => Read(words)
         ?? (IsSourceUntap(words) || IsTurnChange(words) || AttachDestination(words) is not null

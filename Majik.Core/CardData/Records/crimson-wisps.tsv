@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crimson Wisps	hash	285e8d3385a5e00f	
+Crimson Wisps	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Crimson Wisps	1	family:spell-instruction(change-colors;target creature becomes red and gains haste until end of turn)	Target creature becomes red and gains haste until end of turn.
+Crimson Wisps	2	family:draw-cards(1)	Draw a card.

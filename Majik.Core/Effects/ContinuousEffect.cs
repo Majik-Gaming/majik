@@ -127,6 +127,8 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>CR 613.7b — a copy of this effect made for another object is created now: stamped by the game it is made in.</summary>
     internal void RenewCreationTime(TimestampAuthority game) => CreatedAt = game.ForAnEffect();
 
+    internal void PreserveCreationTime(Timestamp created) => CreatedAt = created;
+
     /// <summary>
     /// The 1-based turn number on which this effect was registered, stamped by
     /// <see cref="ContinuousEffectsService.Register"/>. The controller-keyed

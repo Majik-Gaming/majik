@@ -28,7 +28,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         || words.Contains(" this turn", StringComparison.Ordinal);
 
     public EffectDef? ReadChange(Phrase words, IGrammar grammar) =>
-        SpellInstructionRow.All.OfType<TurnChangeSpellRow>().Single().Read(words, grammar);
+        (words.Text.Contains(" become", StringComparison.Ordinal)
+            ? ChangeColorsRow.Read(words, grammar) : null)
+        ?? SpellInstructionRow.All.OfType<TurnChangeSpellRow>().Single().Read(words, grammar);
 
     private static GrammarStepReader Listed => new(OrderedSteps.Independent);
 
@@ -58,6 +60,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         // the joined games play it.
         if (words.Text.Contains(" you control", StringComparison.Ordinal)
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
+        if (words.Text.Contains(" become", StringComparison.Ordinal) && ChangeColorsRow.Read(words, grammar) is { } colors) return colors;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         if (SetBasePtSpellStep.Read(words, grammar) is { } baseSize) return baseSize;
         if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
@@ -92,6 +95,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
 
     public string? Render(EffectDef step, IRenderer renderer)
     {
+        if ((step is EffectDef.ChangeColors || step is EffectDef.Sequence sequence && PumpAndGrantEffectFamily.ColorStep(sequence) is not null)
+            && InstructionRows.Render(step, renderer) is { } colors) return colors;
         if (step is EffectDef.SearchForLands search) return LandSearchEffectFamily.Print(search);
         if (ShuffleSelfWords.Write(step) is { } shuffled) return shuffled;
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);

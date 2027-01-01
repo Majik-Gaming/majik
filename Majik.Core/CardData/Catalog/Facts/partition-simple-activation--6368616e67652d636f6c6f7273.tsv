@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	change-colors	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	change-colors	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	change-colors	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	change-colors	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	change-colors	Replacement	missing	-	-
+simple-activation	change-colors	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

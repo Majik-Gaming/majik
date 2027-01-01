@@ -626,7 +626,7 @@ public static class TokenFactory
         }
         var sneaked = spell.Program?.Alternative.TurnKeyword == Costs.AlternativePriceKeyword.Sneak;
         await entry.Zones.PutNewObjectOntoBattlefieldAsync(entry.Token, spell.Controller, ctx, ZoneType.Stack, sneaked,
-            attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: stamp,
+            attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: SpellColorState.OnEntry(spell, stamp),
             onSettledEntry: sneaked ? Combat.EntersAttacking.PaidAttackerEntry(spell) : null).ConfigureAwait(false);
     }
 

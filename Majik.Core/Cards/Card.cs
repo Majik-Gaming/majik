@@ -374,7 +374,7 @@ public partial class Card : ICard
     /// check see the spell a cast option would put on the stack (CR 601.2f
     /// applies cost changes to that spell).
     /// </summary>
-    [NotCopied(CopyRule.Transient, "A synchronous calculation's view of the proposed spell.")]
+    [NotCopied(CopyRule.Transient, "A synchronous calculation's view of the proposed face or colors.")]
     private FaceScope? _projectedFace;
 
     internal bool HasFaceDownCastFace => ReferenceEquals(CastFace, SpellFace.FaceDown);
@@ -404,7 +404,23 @@ public partial class Card : ICard
         return scope;
     }
 
-    private sealed class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
+    internal IReadOnlySet<ManaColor>? ProjectedColors => _projectedFace?.Colors;
+
+    // Forecast a color change with the same scoped reads used for a proposed cast face.
+    internal IDisposable ReadAsColors(IReadOnlySet<ManaColor> colors)
+    {
+        var scope = new ColorScope(this, colors, _projectedFace);
+        _projectedFace = scope;
+        return scope;
+    }
+
+    private sealed class ColorScope(Card card, IReadOnlySet<ManaColor> colors, FaceScope? previous)
+        : FaceScope(card, previous?.Face, previous?.InspectExiledFace == true, previous?.ProjectsCastFace == true, previous)
+    {
+        public override IReadOnlySet<ManaColor> Colors => colors;
+    }
+
+    private class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
     {
         private readonly ContinuousEffectsService.ReadCaches? _caches =
             ((card as Permanent)?.ActiveEffects ?? card.Owner?.Game?.Services.Effects)?.IsolateReadCaches();
@@ -412,6 +428,7 @@ public partial class Card : ICard
         public SpellFace? Face { get; } = face;
         public bool InspectExiledFace { get; } = inspectExiledFace;
         public bool ProjectsCastFace { get; } = projectsCastFace;
+        public virtual IReadOnlySet<ManaColor>? Colors => previous?.Colors;
 
         public void Dispose()
         {

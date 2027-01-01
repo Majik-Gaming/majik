@@ -103,4 +103,93 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
         $"{renderer.Render(NodeKind.Filter, pump.Who)} {EffectPhrases.Verb(pump.Who, "get")} " +
         $"{EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)} and {EffectPhrases.Verb(pump.Who, "gain")} " +
         $"{EffectPhrases.KeywordList(renderer, grant.Keywords)} {renderer.Render(NodeKind.Duration, pump.Duration)}";
+
+    private static readonly System.Text.RegularExpressions.Regex VerbBoundary =
+        EffectPhrases.Compile(@"(?:, and |, | and )(?=(?:gets?|gains?|becomes?) )");
+    private static readonly System.Text.RegularExpressions.Regex SubjectBoundary =
+        EffectPhrases.Compile(@" (?=(?:gets?|gains?|becomes?) )");
+
+    internal static EffectDef.Sequence? ReadColorSequence(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.Contains(" become", StringComparison.Ordinal)) return null;
+        const string prefix = "until end of turn, ";
+        const string suffix = " until end of turn";
+        var first = text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        if (!first && !text.EndsWith(suffix, StringComparison.Ordinal)) return null;
+        var sentence = first ? text[prefix.Length..] : text[..^suffix.Length];
+        if (SubjectBoundary.Match(sentence) is not { Success: true } boundary) return null;
+        var list = sentence[(boundary.Index + 1)..];
+        var parts = VerbBoundary.Split(list);
+        if (parts.Length is < 2 or > 3 || JoinPredicates(parts) != list) return null;
+
+        // A trial keeps this reader from claiming a target on the failure path.
+        var trial = Grammar.Engine.Start(phrase.Card);
+        trial.UseTargets(grammar.Targets);
+        if (ChangeColorsRow.ReadSubject(phrase, trial, sentence[..boundary.Index]) is not { } who) return null;
+        var duration = DurationDef.UntilEndOfTurn;
+        var effects = new List<EffectDef>();
+        foreach (var part in parts)
+        {
+            var space = part.IndexOf(' ');
+            var verb = part[..space];
+            var argument = part[(space + 1)..];
+            EffectDef? step = verb switch
+            {
+                "become" or "becomes" when EffectPhrases.Agrees(who, verb, "become") =>
+                    ChangeColorsRow.ReadChange(argument, who, duration) is { } color
+                        ? color with { DurationFirst = first } : null,
+                "gain" or "gains" when EffectPhrases.Agrees(who, verb, "gain") =>
+                    EffectPhrases.Keywords(trial, phrase, argument) is { } keywords
+                        ? new EffectDef.GrantKeywords(who, keywords, duration) : null,
+                "get" or "gets" when EffectPhrases.Agrees(who, verb, "get") && argument.Split('/') is [var power, var toughness] =>
+                    EffectPhrases.Pump(trial, phrase, who, power, toughness, duration),
+                _ => null,
+            };
+            if (step is null) return null;
+            effects.Add(step);
+        }
+
+        var sequence = new EffectDef.Sequence(new Seq<EffectDef>(effects));
+        if (ColorStep(sequence) is null) return null;
+        foreach (var target in trial.Targets.Skip(grammar.Targets.Count)) grammar.DeclareTarget(target);
+        return sequence;
+    }
+
+    internal static EffectDef.ChangeColors? ColorStep(EffectDef.Sequence sequence)
+    {
+        if (sequence.Steps.Count is < 2 or > 3) return null;
+        EffectDef.ChangeColors? colors = null;
+        foreach (var step in sequence.Steps)
+        {
+            if (step is not EffectDef.ChangeColors change) continue;
+            if (colors is not null || change.Duration != DurationDef.UntilEndOfTurn) return null;
+            colors = change;
+        }
+
+        if (colors is null) return null;
+        return sequence.Steps.All(step => step switch
+        {
+            EffectDef.ChangeColors => true,
+            EffectDef.GrantKeywords grant => grant.Who == colors.Who && grant.Duration == colors.Duration,
+            EffectDef.ModifyPt pump => pump.Who == colors.Who && pump.Duration == colors.Duration,
+            _ => false,
+        }) ? colors : null;
+    }
+
+    internal static string RenderColorSequence(EffectDef.Sequence sequence, IRenderer renderer)
+    {
+        var colors = ColorStep(sequence)!;
+        var predicates = sequence.Steps.Select(step => step switch
+        {
+            EffectDef.ModifyPt pump => $"{EffectPhrases.Verb(pump.Who, "get")} {EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)}",
+            EffectDef.GrantKeywords grant => $"{EffectPhrases.Verb(grant.Who, "gain")} {EffectPhrases.KeywordList(renderer, grant.Keywords)}",
+            _ => ChangeColorsRow.Predicate(colors),
+        }).ToArray();
+        var sentence = colors.Who.InstructionWords(renderer) + " " + JoinPredicates(predicates);
+        return colors.DurationFirst ? "Until end of turn, " + SliceInfo.Lower(sentence) : sentence + " until end of turn";
+    }
+
+    private static string JoinPredicates(string[] parts) => parts is [var first, var last]
+        ? first + " and " + last : $"{parts[0]}, {parts[1]}, and {parts[2]}";
 }

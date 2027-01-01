@@ -84,6 +84,8 @@ public static class InstructionWorth
         Func<Permanent, bool>? givesUp = null)
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
+        if (ColorChangeWorth.ChangesColors(frame.Effect) && source is Permanent changing
+            && SourceActionActivation.IsPending(ability, changing, game)) return (0, null);
         if (source is Permanent permanent && SourceActionActivation.Value(ability, frame.Effect, game, permanent, givesUp) is { } own)
             return (own, null);
         if (frame.Effect is EffectDef.Instructions sequence)

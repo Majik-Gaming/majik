@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disciple of Kangee	hash	6069c18e96b19713	
+Disciple of Kangee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Wizard 2/2
+Disciple of Kangee	1	family:simple-activation(change-colors;{U}%2C {T}: Target creature gains flying and becomes blue until end of turn.)	{U}, {T}: Target creature gains flying and becomes blue until end of turn.

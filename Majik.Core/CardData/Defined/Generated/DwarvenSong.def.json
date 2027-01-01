@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DwarvenSong", "name": "Dwarven Song",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+        "colors": ["Red"], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "one or more target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2147483647
+      }]
+    }
+  }]}
+}

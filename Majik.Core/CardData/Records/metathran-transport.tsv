@@ -1,0 +1,6 @@
+card	line	proved by	text
+Metathran Transport	hash	b62ace74576958b1	
+Metathran Transport	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Metathran 1/3
+Metathran Transport	1	family:combat-keyword(flying)	Flying
+Metathran Transport	2	family:blocking-pair(by;blue creatures)	This creature can't be blocked by blue creatures.
+Metathran Transport	3	family:simple-activation(change-colors;{U}: Target creature becomes blue until end of turn.)	{U}: Target creature becomes blue until end of turn.

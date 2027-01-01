@@ -253,7 +253,7 @@ public class Spell : ISpell, IHoldsObjects
 
         // A slot with no requirement recorded (a copy of a spell cast with
         // none): the same object, and targetable by this spell.
-        return Majik.Core.Targeting.TargetCandidateService.IsTargetableBy(target, Controller, Card) ? target : null;
+        return Majik.Core.Targeting.TargetEvaluator.CanTarget(target, who) ? target : null;
     }
 
     private bool HasLinkedController(int slot, object target)
@@ -507,7 +507,20 @@ public class Spell : ISpell, IHoldsObjects
     internal Majik.Core.Effects.CopyEffects.Snapshot? PermanentCopy { get; init; }
     // The existing observation slot also holds the rules values when a consumer
     // retains a cast. Ordinary spells need no additional per-cast storage.
-    internal Majik.Core.Events.ICardObservation? CopyObservation { get; set; }
+    // Common spells hold their observation directly. Only a recolored spell needs the wrapper.
+    private object? _copyObservation;
+
+    internal Majik.Core.Effects.SpellColorState? ColorState
+    {
+        get => _copyObservation as Majik.Core.Effects.SpellColorState;
+        set => _copyObservation = value is null ? CopyObservation : value;
+    }
+
+    internal Majik.Core.Events.ICardObservation? CopyObservation
+    {
+        get => ColorState?.Observation ?? _copyObservation as Majik.Core.Events.ICardObservation;
+        set => _copyObservation = ColorState is { } state ? state with { Observation = value } : value;
+    }
     internal SpellCopyValues? RetainedCopyValues => CopyObservation as SpellCopyValues;
     internal Majik.Core.Events.ICardObservation? CopiedAppearance =>
         CopyObservation is SpellCopyValues retained ? retained.Appearance : CopyObservation;

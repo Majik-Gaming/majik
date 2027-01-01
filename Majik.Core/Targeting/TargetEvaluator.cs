@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Targeting;
 
@@ -276,6 +277,7 @@ public static class TargetEvaluator
 
     private static object? SourceForTargetability(TargetChooser chooser)
     {
+        if (chooser.SourceIsSpell && chooser.Self is Spell { ColorState: not null } spell) return spell;
         if (chooser.SourceIsSpell || chooser.Source is not Card card || chooser.SourceObject is not { } source
             || card.Ref == source) return chooser.Source;
 

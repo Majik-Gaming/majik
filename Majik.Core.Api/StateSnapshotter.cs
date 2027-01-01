@@ -1134,12 +1134,20 @@ public static class StateSnapshotter
             IsCopy: false, SourceObject: { } source, Card: Card { Zone: ZoneType.Stack, HasCommittedKeywordGrant: true } card,
         } && card.Ref == source;
         var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer, includeStackKeywords);
+        snapshot = WithStackColors(spell, snapshot);
         if (spell is Majik.Core.Spells.Spell { IsCopy: true } copy)
         {
             if (snapshot.IsToken) snapshot = snapshot with { IsToken = false };
             snapshot = WithLiveCopiedSize(copy, snapshot);
         }
         return snapshot.IsFaceDown ? snapshot : snapshot with { ManaValue = Rules.SpellManaValue.Of(spell) };
+    }
+
+    private static CardSnapshotDto WithStackColors(ISpell spell, CardSnapshotDto snapshot)
+    {
+        if (spell is not Majik.Core.Spells.Spell { ColorState: not null }) return snapshot;
+        var colors = CurrentCharacteristics.Colors(spell);
+        return snapshot with { Colors = ColorOrder.Where(colors.Contains).Select(color => color.ToString()).ToArray() };
     }
 
     private static CardSnapshotDto WithLiveCopiedSize(Majik.Core.Spells.Spell copy, CardSnapshotDto snapshot) =>
@@ -1171,12 +1179,12 @@ public static class StateSnapshotter
         Majik.Core.Stack.StackEntry entry => SnapshotStackObjectCore(entry.Object, viewer) with { Id = entry.EntryId },
         Majik.Core.Spells.Spell { IsCopy: true, CopiedAppearance: CardObservation observation } copy
             when observation.For(viewer) is { } captured => new StackObjectDto(copy.Id, "Spell", copy.Controller.Id,
-                captured.Name, Card: WithLiveCopiedSize(copy, captured with
+                captured.Name, Card: WithStackColors(copy, WithLiveCopiedSize(copy, captured with
                 {
                     InstanceId = copy.Id,
                     ManaValue = captured.IsFaceDown ? 0 : Rules.SpellManaValue.Of(copy),
                     IsToken = false, // CR 111.12 — a permanent spell copy becomes a token only as it resolves.
-                }))
+                })))
             {
                 KickerAnnouncement = captured.IsFaceDown ? null : KickerAnnouncement(copy, viewer),
             },

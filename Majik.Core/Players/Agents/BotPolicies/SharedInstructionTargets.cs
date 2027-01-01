@@ -45,6 +45,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 or EffectDef.GraveyardToLibraryBottom or EffectDef.ReorderLibraryTop { Owner: Drawers.Target }
                 or EffectDef.CounterSpell { HasInstructionValue: true }
                 or EffectDef.CreateRole
+                or EffectDef.ChangeColors
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;
 

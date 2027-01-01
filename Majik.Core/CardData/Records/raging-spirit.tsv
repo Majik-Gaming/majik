@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raging Spirit	hash	9f139d200341fb7b	
+Raging Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Spirit 3/3
+Raging Spirit	1	family:simple-activation(change-colors;{2}: This creature becomes colorless until end of turn.)	{2}: This creature becomes colorless until end of turn.

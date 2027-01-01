@@ -215,7 +215,7 @@ public partial class ZoneService
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
             destination == ZoneType.Battlefield ? spell.Controller : null, tapped, null, attachment, false,
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
-            destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null,
+            destination == ZoneType.Battlefield ? SpellColorState.OnEntry(spell, Definitions.PermanentCardGiftDef.EntryStamp(spell)) : null,
             onSettledEntry: onSettledEntry);
 
     // CR 608.2n, 616.1. Offer the ordinary graveyard move to all replacements.
