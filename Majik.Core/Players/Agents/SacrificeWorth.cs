@@ -16,25 +16,54 @@ internal static class SacrificeWorth
     internal static int Count(EffectDef.PlayerSacrifices effect) => effect.Count is QuantityDef.Fixed count ? count.Value : 1;
 
     /// <summary>What <paramref name="victim"/> gives up: nothing with nothing of the kind.</summary>
-    internal static int Loss(EffectDef.PlayerSacrifices effect, Player victim)
-    {
-        var chosen = new List<Permanent>();
-        var loss = Take(effect.Matches, Count(effect));
-        if (effect.Also is not null) loss += Take(effect.MatchesAlso, 1);
-        return loss;
+    internal static int Loss(EffectDef.PlayerSacrifices effect, Player victim, int? count = null, Permanent? excluded = null) =>
+        PossibleLoss(effect, victim, count, excluded) ?? 0;
 
-        int Take(Func<Permanent, bool> kind, int many)
+    // A legal sacrifice can be free, for example a creature with undying and no counter.
+    internal static int? PossibleLoss(EffectDef.PlayerSacrifices effect, Player victim, int? count = null,
+        Permanent? excluded = null)
+    {
+        int? total = null;
+        foreach (var pick in Picks(effect, victim, count ?? Count(effect), excluded))
+            total = total.GetValueOrDefault() + Math.Max(0, SacrificeTradePolicy.CostOfGivingUp(pick));
+        return total;
+    }
+
+    internal static IEnumerable<Permanent> Picks(EffectDef.PlayerSacrifices effect, Player victim, int count,
+        Permanent? excluded = null)
+    {
+        if (effect.Also is null)
         {
-            var sum = 0;
-            foreach (var permanent in SacrificeChoice.Eligible(victim, permanent => !chosen.Contains(permanent) && kind(permanent)))
-            {
-                if (many-- <= 0) break;
-                chosen.Add(permanent);
-                // One that was leaving is no loss, one that comes back with a counter a gain that no bot counts on.
-                sum += Math.Max(0, SacrificeTradePolicy.CostOfGivingUp(permanent));
-            }
-            return sum;
+            var eligible = SacrificeChoice.Eligible(victim, excluded is null ? effect.Matches
+                : permanent => permanent != excluded && effect.Matches(permanent));
+            return eligible.Take(count);
         }
+
+        var kinds = effect.Kinds(count);
+        var open = SacrificeChoice.Eligible(victim,
+            permanent => permanent != excluded && (effect.Matches(permanent) || effect.MatchesAlso(permanent))).ToList();
+        var chosen = new List<Permanent>(kinds.Length);
+        for (var i = 0; i < kinds.Length; i++)
+        {
+            if (SacrificeChoice.CompletingChoices(kinds, i, open) is not [var pick, ..]) continue;
+            chosen.Add(pick);
+            open.Remove(pick);
+        }
+        return chosen;
+    }
+
+    internal static int OnEntry(EffectDef.PlayerSacrifices effect, GameContext game, ICard card)
+    {
+        var net = 0;
+        foreach (var seat in Named(effect, game, game.Self))
+        {
+            if (seat.HasLost) continue;
+            var loss = PossibleLoss(effect, seat);
+            if (loss is null && seat == game.Self && card is Permanent entrant && effect.Matches(entrant))
+                loss = SacrificeTradePolicy.CardValue(card) + 2;
+            net += ContextOpponents.AreOpposed(game.Self, seat) ? loss.GetValueOrDefault() : -loss.GetValueOrDefault();
+        }
+        return net;
     }
 
     /// <summary>What <paramref name="named"/> give up between them, seen by <paramref name="self"/>: an opponent's loss

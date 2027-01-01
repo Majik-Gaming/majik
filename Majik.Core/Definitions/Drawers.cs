@@ -39,7 +39,7 @@ public abstract partial record Drawers : IDefinitionData
     public sealed record TriggeringPlayer(EventPlayerWording Wording = EventPlayerWording.ThatPlayer) : Drawers
     {
         private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
-            context.Resolution.TriggeringPlayer is { } player ? [player] : [];
+            context.Resolution.EventPlayer(Wording) is { } player ? [player] : [];
 
         internal override string SourceIn(DefinitionSourceWriter writer) => Wording == EventPlayerWording.ThatPlayer
             ? "new Drawers.TriggeringPlayer()" : $"new Drawers.TriggeringPlayer(EventPlayerWording.{Wording})";

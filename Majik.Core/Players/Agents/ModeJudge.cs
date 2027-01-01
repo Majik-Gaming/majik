@@ -492,7 +492,7 @@ public static class ModeJudge
         private double Given(EffectDef.PlayerSacrifices effect, Player player)
         {
             var total = 0.0;
-            foreach (var choice in Primitives.SacrificeChoice.Eligible(player, effect.Matches).Take(SacrificeWorth.Count(effect)))
+            foreach (var choice in SacrificeWorth.Picks(effect, player, SacrificeWorth.Count(effect)))
                 if (SacrificeTradePolicy.CostOfGivingUp(choice) > 0)
                     total += Signed(choice, self, GivenUp);
             return total;

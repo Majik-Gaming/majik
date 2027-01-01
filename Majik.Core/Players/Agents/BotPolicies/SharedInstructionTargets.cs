@@ -43,6 +43,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
             effect = printed is EffectDef.PlayerSacrifices { Who: Drawers.Target sacrificing } && sacrificing.Slot == slot
+                || printed is EffectDef.Instructions { HasInstructionValue: true } sacrifice
+                    && HoldLosingSacrifice.HasEdict(sacrifice)
                 ? printed : LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
         if (effect is EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.X }

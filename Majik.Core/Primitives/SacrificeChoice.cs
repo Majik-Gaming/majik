@@ -130,15 +130,21 @@ public static class SacrificeChoice
         {
             var open = Eligible(player, permanent => !chosen.Contains(permanent),
                 new(rc.SourceCard ?? rc.Source, IsCost: false));
-            var most = Most(kinds, i, open, without: null);
-            var legal = open
-                .Where(permanent => kinds[i].Kind(permanent) && 1 + Most(kinds, i + 1, open, permanent) == most)
-                .ToHashSet();
+            var legal = CompletingChoices(kinds, i, open).ToHashSet();
             if (await ChooseAsync(rc, player, legal.Contains, kinds[i].Description).ConfigureAwait(false) is { } one)
                 chosen.Add(one);
         }
 
         return chosen;
+    }
+
+    internal static IReadOnlyList<Permanent> CompletingChoices(
+        IReadOnlyList<(Func<Permanent, bool> Kind, string Description)> kinds, int index, IReadOnlyList<Permanent> open)
+    {
+        if (index == kinds.Count - 1) return [.. open.Where(kinds[index].Kind)];
+        var most = Most(kinds, index, open, without: null);
+        return [.. open.Where(permanent => kinds[index].Kind(permanent)
+            && 1 + Most(kinds, index + 1, open, permanent) == most)];
     }
 
     // CR 609.3 — how many of the kinds from `from` on different permanents can fill: a maximum
@@ -204,7 +210,12 @@ public static class SacrificeChoice
     internal static Majik.Core.Decisions.ChooseSome<ICard>? SomeDecision(
         ResolutionContext rc, Player player, Func<Permanent, bool> kind, int count, string description)
     {
-        var eligible = Eligible(player, kind, new(rc.SourceCard ?? rc.Source, IsCost: false));
+        return SomeDecision(rc, player, Eligible(player, kind, new(rc.SourceCard ?? rc.Source, IsCost: false)), count, description);
+    }
+
+    internal static Majik.Core.Decisions.ChooseSome<ICard>? SomeDecision(
+        ResolutionContext rc, Player player, IReadOnlyList<Permanent> eligible, int count, string description)
+    {
         if (eligible.Count == 0) return null;
         return new Majik.Core.Decisions.ChooseSome<ICard>(
             player,

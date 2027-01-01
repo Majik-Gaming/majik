@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 
@@ -18,11 +19,13 @@ internal readonly record struct WatchedDamageHit(object Recipient, ObjectRef? Re
     }
 }
 
-internal sealed class WatchedDamageOccurrence(Card? named, ObjectRef? namedObject, Player? player) : GameEvent
+internal sealed class WatchedDamageOccurrence(Card? named, ObjectRef? namedObject, Player? player,
+    TriggeringObject? source) : GameEvent
 {
     internal Card? Named { get; } = named;
     internal ObjectRef? NamedObject { get; } = namedObject;
     internal Player? Player { get; } = player;
+    internal TriggeringObject? Source { get; } = source;
 }
 
 /// <summary>Keep the first firing snapshot and fold only packets the ability actually watched (CR 120.9, 603.2c).</summary>
@@ -35,6 +38,12 @@ internal sealed class WatchedDamageBatch
     }
 
     internal readonly record struct Key(ITriggeredAbility Ability, End Dealer, End Recipient);
-    internal readonly record struct Receipt(TriggerManager Manager, TriggerMatch Match, int Amount, int Minimum);
+    // The condition is matched before damage applies. Use the public event once that same packet is published.
+    internal sealed class Packet
+    {
+        internal DamageDealtEvent? Event { get; set; }
+    }
+
+    internal readonly record struct Receipt(TriggerManager Manager, TriggerMatch Match, int Amount, int Minimum, Packet First);
     internal OrderedDictionary<Key, Receipt> Receipts { get; } = [];
 }

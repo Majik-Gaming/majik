@@ -508,6 +508,7 @@ public static partial class CastJudge
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
         if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
+        if (KickedSpellWorth.WorthSacrificeEntry(game, card, additional, kicks) is { } sacrifice) return sacrifice;
 
         if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
             && (DoubleCountersPolicy.WorthKicker(printed, card, game)

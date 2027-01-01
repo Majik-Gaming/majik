@@ -135,6 +135,7 @@ public abstract partial record TriggerDef
             if (occurrence is WatchedDamageOccurrence damage)
             {
                 firing.SetTriggeringPlayer(damage.Player);
+                if (damage.Source is { } source) firing.SetTriggeringDamageSource(source);
                 if (damage.Named is Card named && damage.NamedObject is { } reference)
                     firing.SetTriggeringObject(named, reference);
                 return true;

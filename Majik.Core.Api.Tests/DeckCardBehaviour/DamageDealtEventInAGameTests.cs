@@ -123,7 +123,7 @@ public sealed class DamageDealtEventInAGameTests
         seen.Where(e => ReferenceEquals(e.TargetCard, obliterator)).Should().HaveCount(1, "nothing else damaged the Obliterator, and no code published a second event");
         lock (triggered)
             triggered.Where(e => ReferenceEquals(e.Ability.Source, obliterator)).Should().ContainSingle(
-                $"Phyrexian Obliterator's trigger fires on damage from a {kind}");
+                $"Phyrexian Obliterator's trigger fires on damage from a {kind}").Subject.TriggeringEvent.Should().BeSameAs(hit);
         lock (sacrifices)
         {
             sacrifices.Should().HaveCount(amount);

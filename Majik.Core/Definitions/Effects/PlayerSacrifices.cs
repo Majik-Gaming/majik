@@ -77,6 +77,10 @@ public abstract partial record EffectDef
 
         internal bool MatchesAlso(Permanent permanent) => Also is not null && Matches(Also, permanent);
 
+        internal (Func<Permanent, bool> Kind, string Description)[] Kinds(int count) =>
+            [.. Enumerable.Repeat<(Func<Permanent, bool>, string)>((Matches, Question(What, 1)), count),
+                (MatchesAlso, Question(Also!, 1))];
+
         private static bool Matches(ObjectFilter kind, Permanent permanent) =>
             LiveDefinition.Matches(kind, new LiveScope(null, null, permanent.ActiveEffects), permanent);
 
@@ -113,6 +117,8 @@ public abstract partial record EffectDef
                 ? -worth.ForController(worth.Controller.Zones.Battlefield.CardsView.OfType<Permanent>()
                     .Where(land => CurrentCharacteristics.HasType(land, CardType.Land))
                     .Select(SacrificeTradePolicy.CostOfGivingUp).DefaultIfEmpty(0).Min()) : 0;
+
+        internal override void ProjectSequenceWorth(ref SequenceWorth worth) => worth.Add(this);
 
         internal override double ModeWorth(ModeJudge.View view) => view.Sacrifices(this);
 
@@ -161,15 +167,17 @@ public abstract partial record EffectDef
         private async ValueTask SacrificeSeveral(EffectContext context, IReadOnlyList<Player> players, int count)
         {
             var resolution = context.Resolution;
-            var kinds = Also is null ? new[] { (What, count) } : new[] { (What, count), (Also, 1) };
-            var chosen = await EachPlayer.ChooseEachInTurnAsync(resolution, players, kinds.Length,
+            var kinds = Also is null ? null : Kinds(count);
+            var chosen = await EachPlayer.ChooseEachInTurnAsync(resolution, players, kinds?.Length ?? 1,
                 (player, kind, earlier, own) =>
                 {
-                    var (filter, many) = kinds[kind];
+                    var question = Said(kinds is null ? Question(What, count) : kinds[kind].Description,
+                        earlier.Select(answer => (answer.Player, string.Join(" and ", answer.Answer.Select(card => card.Name)))));
+                    if (kinds is null) return SacrificeChoice.SomeDecision(resolution, player, Matches, count, question);
+                    var open = SacrificeChoice.Eligible(player, permanent => !own.Contains(permanent),
+                        new(resolution.SourceCard ?? resolution.Source, IsCost: false));
                     return SacrificeChoice.SomeDecision(resolution, player,
-                        permanent => !own.Contains(permanent) && Matches(filter, permanent), many,
-                        Said(Question(filter, many), earlier.Select(answer =>
-                            (answer.Player, string.Join(" and ", answer.Answer.Select(card => card.Name))))));
+                        SacrificeChoice.CompletingChoices(kinds, kind, open), 1, question);
                 }).ConfigureAwait(false);
             await EachPlayer.SacrificeAsync(resolution, [.. chosen.SelectMany(answer =>
                 answer.Answer.Select(card => new Decisions.Answered<ICard?>(answer.Player, card)))]).ConfigureAwait(false);
