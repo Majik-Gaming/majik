@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SphinxsDisciple", "name": "Sphinx's Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+        "effect": {"$type": "Draw", "count": 1},
+        "word": "Inspired"
+      }
+    ]
+  }]}
+}

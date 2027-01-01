@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aerie Worshippers	hash	6526d70c2d4da860	
+Aerie Worshippers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Cleric 2/4
+Aerie Worshippers	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ you may pay {2}{U}. If you do^ create a 2/2 blue Bird enchantment creature token with flying.)	Inspired — Whenever this creature becomes untapped, you may pay {2}{U}. If you do, create a 2/2 blue Bird enchantment creature token with flying.

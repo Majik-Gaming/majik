@@ -278,6 +278,7 @@ Deceiver Exarch	2	an opponent	ModalTriggerThreeSeatTests.TheTapModeCanTargetEith
 Deception	1	target opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Target opponent discards two cards.
 Deep-Cavern Bat	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
 Deep-Sea Serpent	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
+Deepwater Hypnotist	1	an opponent	ThreeSeatBecomesUntappedTests.TheUntapTriggerWeakensTheThirdSeatsCreatureAlone	Inspired — Whenever this creature becomes untapped, target creature an opponent controls gets -3/-0 until end of turn.
 Defiant Bloodlord	2	target opponent	CapturedDamageAndLifeThreeSeatTests.FiringsMayAimAtEitherOpponentAndUseTheirOwnAmounts	Whenever you gain life, target opponent loses that much life.
 Delete	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Delete deals X damage to each nonartifact creature and each player.
 Delirium Skeins	1	each player	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Each player discards three cards.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+God-Favored General	hash	94a2ebefd7f66e5b	
+God-Favored General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/1
+God-Favored General	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ you may pay {2}{W}. If you do^ create two 1/1 white Soldier enchantment creature tokens.)	Inspired — Whenever this creature becomes untapped, you may pay {2}{W}. If you do, create two 1/1 white Soldier enchantment creature tokens.

@@ -58,7 +58,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionFor(frame) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
-        && (!frame.Optional || frame.When is not TriggerDef.ControlState && (then.MayBeOptional(frame.Effect) || IsOptionalHitToken(frame)))
+        && (!frame.Optional || frame.When is not TriggerDef.ControlState && (then.MayBeOptionalIn(frame) || IsOptionalHitToken(frame)))
         && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })
@@ -66,7 +66,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 }
             or TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep } });
 
-    private static bool IsOptionalHitToken(TriggeredAbilityDef frame) =>
+    internal static bool IsOptionalHitToken(TriggeredAbilityDef frame) =>
         frame.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
         && frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0, Fate: null };
 

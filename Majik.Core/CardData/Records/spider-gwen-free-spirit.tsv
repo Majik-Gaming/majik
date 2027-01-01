@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Gwen, Free Spirit	hash	17bfd06e7d8e5510	
+Spider-Gwen, Free Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Spider Human Hero 2/3
+Spider-Gwen, Free Spirit	1	family:combat-keyword(reach)	Reach
+Spider-Gwen, Free Spirit	2	family:triggered(watched-event;Whenever ~ becomes tapped^ you may discard a card. If you do^ draw a card.)	Whenever Spider-Gwen becomes tapped, you may discard a card. If you do, draw a card.

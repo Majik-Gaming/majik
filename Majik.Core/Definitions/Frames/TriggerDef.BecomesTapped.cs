@@ -11,20 +11,26 @@ namespace Majik.Core.Definitions;
 public abstract partial record TriggerDef
 {
     /// <summary>
-    /// CR 603.2e, 701.26a. A real tap of the source, its host, or one matching permanent: it watches
-    /// <see cref="PermanentTappedEvent"/>, which follows the state change, a tap paid during announcement
-    /// included; the firing then waits for priority (CR 603.3b). It stamps the tapped incarnation. Tapping
-    /// for mana is another trigger event (CR 106.12a).
+    /// CR 603.2e, 701.26a, 701.26b. A real tap, or with <paramref name="Untapped"/> a real untap, of the source, its
+    /// host, or one matching permanent: it watches <see cref="PermanentTappedEvent"/> or
+    /// <see cref="PermanentUntappedEvent"/>, which follow the state change, a price paid during announcement included
+    /// (CR 107.6); the firing then waits for priority (CR 603.3b). A permanent that entered that way, or that a stun
+    /// counter kept tapped (CR 122.1d), did not become so. The untap step's untaps wait for the upkeep
+    /// (CR 502.4, 503.1a). It stamps the incarnation that changed. Tapping for mana is another trigger event
+    /// (CR 106.12a).
     /// </summary>
     public sealed record BecomesTapped(string? PrintedReference = null, ObjectFilter? What = null,
-        TriggerPlayer Whose = TriggerPlayer.APlayer, bool Another = false, string? Attached = null, bool SaysWhen = false)
-        : TriggerDef
+        TriggerPlayer Whose = TriggerPlayer.APlayer, bool Another = false, string? Attached = null, bool SaysWhen = false,
+        bool Untapped = false) : TriggerDef
     {
         internal override Referent Referent => PrintedReference is not null ? Referent.Source : Referent.TriggeringPermanent;
-        internal override string Words => BecomesTappedTriggerFamily.Subject(this) + BecomesTappedTriggerFamily.Verb;
+        internal override string Words => BecomesTappedTriggerFamily.Subject(this) + BecomesTappedTriggerFamily.VerbOf(this);
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new TapWatch(this);
         internal override Players.Agents.CombatForecastRule? CombatForecast =>
-            Attached is null ? null : Players.Agents.TappedHostValue.Instance;
+            Attached is null || Untapped ? null : Players.Agents.TappedHostValue.Instance;
+
+        /// <summary>Whether it watches a tap of the permanent's host, which a tap for mana makes too.</summary>
+        internal bool WatchesHostTaps => Attached is not null && !Untapped;
 
         internal bool NamesControllerAs(string words) => Attached switch
         {
@@ -41,12 +47,13 @@ public abstract partial record TriggerDef
             words.Attached is null ? null : new Affected.AttachedHost(
                 words.Attached == "equipped creature" ? Attachment.Equipped : Attachment.Enchanted));
 
-        public Type EventType => typeof(PermanentTappedEvent);
+        public Type EventType => words.Untapped ? typeof(PermanentUntappedEvent) : typeof(PermanentTappedEvent);
 
         public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
         {
-            if (occurrence is not PermanentTappedEvent tap) return false;
-            var tapped = tap.Permanent;
+            var tapped = words.Untapped ? (occurrence as PermanentUntappedEvent)?.Permanent
+                : (occurrence as PermanentTappedEvent)?.Permanent;
+            if (tapped is null) return false;
             var source = ability.Source as Permanent;
             if (words.PrintedReference is not null)
             {

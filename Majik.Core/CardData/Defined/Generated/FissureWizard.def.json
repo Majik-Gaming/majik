@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FissureWizard", "name": "Fissure Wizard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+    }]
+  }]}
+}

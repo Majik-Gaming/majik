@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mesmeric Orb	hash	c7ba9ef5a263bbda	
+Mesmeric Orb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Mesmeric Orb	1	family:triggered(watched-event;Whenever a permanent becomes untapped^ that permanent's controller mills a card.)	Whenever a permanent becomes untapped, that permanent's controller mills a card.

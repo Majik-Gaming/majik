@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yuyan Archers	hash	a9c9eb8a93283a03	
+Yuyan Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Archer 3/1
+Yuyan Archers	1	family:combat-keyword(reach)	Reach
+Yuyan Archers	2	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

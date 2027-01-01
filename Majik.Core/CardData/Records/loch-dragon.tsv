@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loch Dragon	hash	155b7b3acf342ff6	
+Loch Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R}{U/R}{U/R} Creature — Dragon 3/2
+Loch Dragon	1	family:combat-keyword(flying)	Flying
+Loch Dragon	2	family:triggered(watched-event;Whenever ~ enters or attacks^ you may discard a card. If you do^ draw a card.)	Whenever this creature enters or attacks, you may discard a card. If you do, draw a card.

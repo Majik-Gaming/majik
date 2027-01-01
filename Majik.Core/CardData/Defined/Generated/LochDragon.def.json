@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LochDragon", "name": "Loch Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U/R}{U/R}{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      }
+    ]
+  }]}
+}

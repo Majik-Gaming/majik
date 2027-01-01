@@ -248,13 +248,14 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
         {
-            if (word is not null || condition is not null
-                || session.Read<EffectDef.Draw>(NodeKind.Effect, new Phrase(effect[OptionalDiscard.Length..], phrase.Card))
-                    is not { Count: QuantityDef.Fixed { Value: 1 or 2 } } draw)
-                return null;
-
-            var frame = new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw));
-            return OptionalDiscardDrawPartition.Matches(frame) ? (frame, []) : null;
+            if (word is null && condition is null
+                && session.Read<EffectDef.Draw>(NodeKind.Effect, new Phrase(effect[OptionalDiscard.Length..], phrase.Card))
+                    is { Count: QuantityDef.Fixed { Value: 1 or 2 } } draw
+                && new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw)) is var pair
+                && OptionalDiscardDrawPartition.Matches(pair))
+                return (pair, []);
+            // Every other pair is the product's (OptionalDiscardDrawRow).
+            return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
         }
         // CR 201.5a: the mark is the granting card's name in a quote, and "it" is the attacking creature that has the ability.
         if (word is null && condition is null && effect == FightGranterWords && trigger is TriggerDef.AttacksSelf { While: null })

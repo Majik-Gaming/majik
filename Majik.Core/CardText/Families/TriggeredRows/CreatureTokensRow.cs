@@ -52,9 +52,20 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             || frame.Effect is EffectDef.Instructions steps && steps.Steps.Any(TokenBatchCount.IsVariableCreation))
         && WatchedEventPartition.Matches(frame);
 
+    // "You may create a ... creature token" (CR 603.5): asked once as the ability resolves, for a printed number of them.
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens
-        { Abilities: [QuotedAbilityDef] } or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } };
+        { Abilities: [QuotedAbilityDef] } or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } }
+            or EffectDef.CreateCreatureTokens
+            {
+                Count: QuantityDef.Fixed, Abilities: [], Fate: null, TappedAndAttacking: false, Attachment: null,
+                MayByTriggeringController: false,
+            };
+
+    // A plain optional token is played as a creature becomes tapped or untapped; on other events the card stays refused.
+    internal override bool MayBeOptionalIn(TriggeredAbilityDef frame) => MayBeOptional(frame.Effect)
+        && (frame.Effect is not EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities: [] }
+            || frame is { If: null, When: TriggerDef.BecomesTapped });
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }

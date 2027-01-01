@@ -66,11 +66,17 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
             : IsSelf(words) ? new[] { source }
             : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
             : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you,
-                words[..words.IndexOf(IfYouDo, StringComparison.Ordinal)].Contains("{U}", StringComparison.Ordinal)
-                    ? "Island" : "Forest"));
+                Land(words[..words.IndexOf(IfYouDo, StringComparison.Ordinal)])));
         _scenes[game] = ([.. payers], instruction);
         instruction.Arrange(game, you, source, head, Paid(words));
     }
+
+    // The basic land of the price's colour; a price with none is paid with any.
+    private static string Land(string price) =>
+        price.Contains("{W}", StringComparison.Ordinal) ? "Plains"
+        : price.Contains("{U}", StringComparison.Ordinal) ? "Island"
+        : price.Contains("{B}", StringComparison.Ordinal) ? "Swamp"
+        : price.Contains("{R}", StringComparison.Ordinal) ? "Mountain" : "Forest";
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

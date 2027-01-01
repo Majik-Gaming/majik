@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ecstatic Electromancer	hash	48b2bcf68aa5789c	
+Ecstatic Electromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R}{U/R} Creature — Goblin Wizard 2/3
+Ecstatic Electromancer	1	family:prowess(prowess)	Prowess
+Ecstatic Electromancer	2	family:triggered(watched-event;Whenever ~ enters or attacks^ you may discard a card. If you do^ draw a card.)	Whenever this creature enters or attacks, you may discard a card. If you do, draw a card.

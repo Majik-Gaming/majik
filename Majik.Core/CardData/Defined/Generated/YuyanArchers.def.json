@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "YuyanArchers", "name": "Yuyan Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Archer"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      }
+    ]
+  }]}
+}

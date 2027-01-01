@@ -1,0 +1,6 @@
+card	line	proved by	text
+Big Wheel	hash	6f14a7b50183c3ea	
+Big Wheel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact — Vehicle 4/4
+Big Wheel	1	family:combat-keyword(trample)	Trample
+Big Wheel	2	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this Vehicle enters, you may discard a card. If you do, draw a card.
+Big Wheel	3	family:crew(2)	Crew 2

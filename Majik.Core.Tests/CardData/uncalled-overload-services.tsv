@@ -435,8 +435,6 @@ Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
-Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
-Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
 Screaming Nemesis	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	Stack	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	TriggerManager	Factory:owner/name/args	-	-

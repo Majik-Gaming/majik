@@ -13,5 +13,6 @@ internal sealed class TriggerDefBecomesTappedCase : RecordCase<TriggerDef.Become
         new TriggerDef.BecomesTapped("this artifact"),
         new TriggerDef.BecomesTapped(What: ObjectFilter.Is(CardType.Creature), Whose: TriggerPlayer.You),
         new TriggerDef.BecomesTapped(What: ObjectFilter.Is(CardType.Land), Attached: "enchanted land", SaysWhen: true),
+        new TriggerDef.BecomesTapped("this creature", Untapped: true),
     ];
 }

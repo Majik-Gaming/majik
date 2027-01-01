@@ -14,7 +14,7 @@ internal sealed class YouDiscardCardRow : WatchedTriggerEventRow<TriggerDef.YouD
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) => Discards(effect);
 
     private static bool Discards(EffectDef effect) => effect is EffectDef.Discard or EffectDef.DrawIfYouDoDiscard
-        or EffectDef.DiscardThenDraw or EffectDef.DiscardThenDrawThatMany
+        or EffectDef.DiscardThenDraw or EffectDef.DiscardThenDrawThatMany or EffectDef.OptionalDiscardDraw
         or EffectDef.PlayersDiscard { Who: Drawers.You or Drawers.Each { Group: DamagedPlayers.Each } }
         or EffectDef.KeywordAction { Action: KeywordActionKind.Connive }
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Discards)
