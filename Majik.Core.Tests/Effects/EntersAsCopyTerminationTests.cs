@@ -319,8 +319,10 @@ public sealed class EntersAsCopyTerminationTests
         for (var i = 0; i < (board == "chain" ? 2 : 1); i++)
             entrants.Add(await Bounded(() => game.EnterAsync(game.Bob, clone)));
 
+        // A Clone that copied nothing is no better than the entrant itself, so the bot declines it.
+        var declines = policy == "decline" || (policy == "bot" && clone == "Clone");
         foreach (var entrant in entrants)
-            CopyEntryGame.CopyEffectsOn(game, entrant).Should().Be(policy == "decline" ? 0 : 1);
+            CopyEntryGame.CopyEffectsOn(game, entrant).Should().Be(declines ? 0 : 1);
         if (asks is not null) asks.Count.Should().Be(entrants.Count, "one distinct clone ability: one ask each");
     }
 
