@@ -67,7 +67,9 @@ public sealed class LastCombatTests
                     Combats.Add(string.Join(",", _allowed.Order()));
                     _allowed.Clear();
                 }
-                if (step.StepType == StepStateType.EndOfCombat && Creature.Zone == ZoneType.Battlefield) Creature.Untap();
+                // CR 701.26b. A combat that did not tap this creature leaves it ready.
+                if (step.StepType == StepStateType.EndOfCombat && Creature.Zone == ZoneType.Battlefield && Creature.IsTapped)
+                    Creature.Untap();
             });
         }
 

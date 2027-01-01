@@ -2,3 +2,4 @@
 GameFacade.OnEngineDiagnostic	EventBusErrorSinkTests.cs	its subject is the host's sink; the class runs alone (#5023)
 GameFacade.OnEventHandlerError	EventBusErrorSinkTests.cs	its subject is the host's hook; the class runs alone (#5023)
 GameFacade.OnEventHandlerError	DeckCoverage/RealGameProbe.cs	the probe's one hook: an exception is attributed to the probe game of its flow, others go to the hook before (#5023)
+GameFacade.OnEventHandlerError	ProvingGamesInitializer.cs	set once for the process: an exception is attributed to the test of its flow, as RealGameProbe does (#5023)

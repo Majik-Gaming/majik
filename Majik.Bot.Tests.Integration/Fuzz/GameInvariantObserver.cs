@@ -71,7 +71,9 @@ public sealed class GameInvariantObserver : IDisposable
                 set = new HashSet<ITriggeredAbility>();
                 _fired[fired.TriggeringEvent] = set;
             }
-            set.Add(fired.Ability);
+            // CR 603.3. An ability can fire again while its first occurrence is still waiting.
+            // Match the firing to its registration, which is what the source card carries.
+            set.Add(fired.Ability is TriggeredAbility trigger ? trigger.RegisteredOriginal : fired.Ability);
             return;
         }
 
