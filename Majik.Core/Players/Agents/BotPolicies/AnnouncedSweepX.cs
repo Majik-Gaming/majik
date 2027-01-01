@@ -11,5 +11,8 @@ internal sealed class AnnouncedSweepX() : XChoice(25)
         question.Activation is { Definition: ActivatedAbilityDef frame } activation
         && GroupDamageWorth.AnnouncedShapeOf(frame.Effect) is { } damage
             ? GroupDamageWorth.BestX(activation, question.Game, damage, question.Game.SuggestedActivationX ?? 0).X
-            : null;
+            // A spell that reads X beside another amount in one sentence.
+            : question is { Activation: null, Definition: { Effect: EffectDef.DealDamageTogether { ReadsAnnouncedX: true } } spell }
+                ? SweepForecast.OfCast(spell, question.Game, question.Source, question.Alternative)?.Choice
+                : null;
 }

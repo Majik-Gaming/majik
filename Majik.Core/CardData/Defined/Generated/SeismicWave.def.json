@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SeismicWave", "name": "Seismic Wave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamageTogether",
+        "first": {"amount": 2, "recipient": {"$type": "Target", "slot": 0}, "printedSource": "Seismic Wave"},
+        "second": {
+          "amount": 1,
+          "recipient": {"$type": "ControlledByTarget",
+            "group": {
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Artifact"}},
+                "ControlledByYou"
+              ]}},
+              "distributive": true
+            },
+            "slot": 1
+          }
+        }
+      },
+      "targets": [{"description": "any target"}, {"description": "target opponent"}]
+    }
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tropical Storm	hash	cfc57806d06a4692	
+Tropical Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Sorcery
+Tropical Storm	1	family:spell-instruction(damage;Tropical Storm deals X damage to each creature with flying and 1 additional damage to each blue creature)	Tropical Storm deals X damage to each creature with flying and 1 additional damage to each blue creature.

@@ -33,8 +33,10 @@ internal sealed partial record FixedGroupDamageWords(int Amount, string Group, D
     [
         "each creature that player controls", "each creature defending player controls",
         "each creature without flying defending player controls", "each creature with flying your opponents control",
-        "each non-Vampire creature",
+        "each non-Vampire creature", TargetedCombatants,
     ];
+
+    private const string TargetedCombatants = "each attacking or blocking creature target player controls";
 
     /// <summary>"You may have it deal ...": the words are read after "you may have" is taken off.</summary>
     internal bool Optional { get; init; }
@@ -96,9 +98,10 @@ internal sealed partial record FixedGroupDamageWords(int Amount, string Group, D
                     .WithSubtype(type).Build(), seat));
         }
 
-        if (Group == "each attacking creature without flying")
+        if (Group is "each attacking creature without flying" or TargetedCombatants)
         {
-            var foe = game.Players.First(seat => seat != you);
+            // The targeted player is the one these games choose, and their creatures attack.
+            var foe = Group == TargetedCombatants ? InstructionGame.Opponent(game, you) : game.Players.First(seat => seat != you);
             var attackers = foe.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(card => card.Name is "Fixture Ground" or "Fixture Flyer").ToArray();
             game.SetTurn(foe, StateMachine.StepStateType.DeclareBlockers);
@@ -148,6 +151,7 @@ internal sealed partial record FixedGroupDamageWords(int Amount, string Group, D
                 => (creature || walker) && card.Controller is { } theirs && ContextOpponents.AreOpposed(you, theirs),
             "each creature with flying your opponents control"
                 => creature && flying && card.Controller is { } flier && ContextOpponents.AreOpposed(you, flier),
+            TargetedCombatants => creature && (card.IsAttacking() || card.IsBlocking()) && card.Controller == NamedSeat,
             "each creature that player controls" or "each creature defending player controls"
                 => creature && card.Controller == NamedSeat,
             "each creature without flying defending player controls" => creature && !flying && card.Controller == NamedSeat,
@@ -172,8 +176,9 @@ internal sealed partial record FixedGroupDamageWords(int Amount, string Group, D
     internal Action<int> Watch(TestGame game, Player you, Permanent source, DamageSourceInfo? remembered = null)
     {
         var original = remembered?.Object is { } exact && source.Ref != exact ? null : source;
-        var expected = Recipients(game, you, original, remembered);
+        var words = Group == TargetedCombatants ? this with { Named = InstructionGame.Opponent(game, you) } : this;
+        var expected = words.Recipients(game, you, original, remembered);
         var receipts = game.Record<DamageDealtEvent>();
-        return times => Check(receipts.Where(hit => hit.SourceCard == source && hit.DamageType == DamageType.Ability), times, expected);
+        return times => words.Check(receipts.Where(hit => hit.SourceCard == source && hit.DamageType == DamageType.Ability), times, expected);
     }
 }

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "StructuralAssault", "name": "Structural Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Artifact"
+      }}}}},
+      {
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "TurnCount", "fact": "ArtifactsPutIntoGraveyards"},
+          "then": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            },
+            "printedSource": "Structural Assault"
+          },
+          "amountPlacement": "EqualToAfterInstruction"
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

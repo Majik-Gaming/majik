@@ -1,0 +1,4 @@
+card	line	proved by	text
+Calamitous Cave-In	hash	7088ccbce0566b90	
+Calamitous Cave-In	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Calamitous Cave-In	1	family:spell-instruction(damage;Calamitous Cave-In deals X damage to each creature and each planeswalker%2C where X is the number of Caves you control plus the number of Cave cards in your graveyard)	Calamitous Cave-In deals X damage to each creature and each planeswalker, where X is the number of Caves you control plus the number of Cave cards in your graveyard.

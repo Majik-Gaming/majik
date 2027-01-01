@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiating Lightning	hash	d3c447e5bb483ae5	
+Radiating Lightning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Radiating Lightning	1	family:spell-instruction(damage;Radiating Lightning deals 3 damage to target player and 1 damage to each creature that player controls)	Radiating Lightning deals 3 damage to target player and 1 damage to each creature that player controls.

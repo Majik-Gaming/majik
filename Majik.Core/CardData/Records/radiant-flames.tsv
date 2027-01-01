@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiant Flames	hash	c7963b9e0d7eccf5	
+Radiant Flames	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Radiant Flames	1	family:spell-instruction(damage;converge — Radiant Flames deals X damage to each creature%2C where X is the number of colors of mana spent to cast this spell)	Converge — Radiant Flames deals X damage to each creature, where X is the number of colors of mana spent to cast this spell.

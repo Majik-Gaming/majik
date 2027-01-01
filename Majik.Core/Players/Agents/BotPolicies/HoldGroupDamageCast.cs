@@ -17,6 +17,9 @@ internal sealed class HoldGroupDamageCast() : CastHold(93, 93)
             return GroupDamageWorth.ForCast(damage, cast.Game, cast.Card, destroyable: destroyable) <= 0;
         }
 
+        if (cast.Definition is { } spell && SweepForecast.OfCast(spell, cast.Game, cast.Card) is { } forecast)
+            return forecast.Value <= 0;
+
         if (cast.Card is not Permanent { Definition: { } definition } entrant) return false;
         foreach (var ability in (definition.AnnouncedFace(entrant) ?? definition.Faces[0]).Abilities)
             if (ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf or TriggerDef.YourStep, If: null, Optional: false } trigger

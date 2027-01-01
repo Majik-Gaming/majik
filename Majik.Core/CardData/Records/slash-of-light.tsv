@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slash of Light	hash	ba847f23090e4be1	
+Slash of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Slash of Light	1	family:spell-instruction(damage;Slash of Light deals damage equal to the number of creatures you control plus the number of Equipment you control to target creature)	Slash of Light deals damage equal to the number of creatures you control plus the number of Equipment you control to target creature.

@@ -24,6 +24,9 @@ internal sealed partial class CountedWords
     private readonly Match _noun;
     private readonly string _special;
 
+    // "... plus the number of artifacts on the battlefield": the second count, added to this one (CR 608.2h).
+    private CountedWords? _plus;
+
     private CountedWords(string verb, Match noun, string special = "") => (_verb, _noun, _special) = (verb, noun, special);
 
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
@@ -36,6 +39,14 @@ internal sealed partial class CountedWords
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var nounWords = sentence.Groups["noun"].Value;
+        if (nounWords.Split(" plus the number of ") is [var first, var second])
+        {
+            string With(string part) => instruction[..^nounWords.Length] + part;
+            if (Of(With(first), readsTokenCounts) is not { } one || Of(With(second), readsTokenCounts) is not { } other)
+                return null;
+            one._plus = other;
+            return one;
+        }
         if (nounWords is "opponents you have" or "creature that died this turn")
             return new(sentence.Groups["verb"].Value, Match.Empty, nounWords);
         var noun = Noun().Match(nounWords);
@@ -65,6 +76,7 @@ internal sealed partial class CountedWords
     /// words name a kind.</summary>
     internal void Arrange(TestGame game)
     {
+        _plus?.Arrange(game);
         if (_special == "opponents you have") return;
         if (_special == "creature that died this turn")
         {
@@ -179,7 +191,8 @@ internal sealed partial class CountedWords
             ZoneType.Hand => seat.Zones.Hand.GetCards(),
             _ => permanents.Where(p => p.Controller == seat && excluded?.Contains(p) != true).Cast<ICard>(),
         }).Where(card => Counts(card, source));
-        return DistinctNames ? counted.Select(card => card.Name).Distinct(StringComparer.Ordinal).Count() : counted.Count();
+        return (DistinctNames ? counted.Select(card => card.Name).Distinct(StringComparer.Ordinal).Count() : counted.Count())
+            + (_plus?.Count(game, you, source, excluded) ?? 0);
     }
 
     /// <summary>What one resolution does with <paramref name="count"/> counted: the cards "you" draw, the life "you" gain

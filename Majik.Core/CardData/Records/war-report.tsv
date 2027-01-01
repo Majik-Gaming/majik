@@ -1,0 +1,4 @@
+card	line	proved by	text
+War Report	hash	63af4da8fc8ec35e	
+War Report	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+War Report	1	family:spell-instruction(counted;you gain life equal to the number of creatures on the battlefield plus the number of artifacts on the battlefield)	You gain life equal to the number of creatures on the battlefield plus the number of artifacts on the battlefield.

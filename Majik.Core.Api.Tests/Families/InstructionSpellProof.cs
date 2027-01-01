@@ -21,12 +21,16 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     {
         var printed = Family.TryRender(node) ?? "";
         var counted = CountedBoostWords.Of(Words(node)) is not null || InstructionSpellFamily.PartitionOf(node) == "damage";
-        var cost = counted ? "{1}" : "{X}";
+        // "Deals X damage" with no "where X is" is the announced X (CR 107.3a).
+        var cost = counted && !(Words(node).Contains(" deals X damage ", StringComparison.Ordinal)
+            && !Words(node).Contains("where X is", StringComparison.Ordinal)) ? "{1}" : "{X}";
         if (InstructionSpellFamily.PartitionOf(node) == ConditionedSpellRow.Name
             && Words(node).IndexOf(ConditionedSpellRow.BasisSeparator, StringComparison.Ordinal) is >= 0 and var split)
             printed = Words(node)[..split] + ".\n" + printed;
         if (printed.Contains("the sacrificed creature's power", StringComparison.Ordinal))
             printed = "As an additional cost to cast this spell, sacrifice a creature.\n" + printed;
+        if (printed.Contains(CountedBoostWords.ExiledPower, StringComparison.Ordinal))
+            printed = "As an additional cost to cast this spell, exile a creature card from your graveyard.\n" + printed;
         if (node.Rest is not { } label)
             return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
                 ManaCost = cost, OracleText = printed };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiant Epicure	hash	285df09087808152	
+Radiant Epicure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Wizard 5/5
+Radiant Epicure	1	family:triggered(watched-event;Converge — When ~ enters^ each opponent loses X life and you gain X life^ where X is the number of colors of mana spent to cast this spell.)	Converge — When this creature enters, each opponent loses X life and you gain X life, where X is the number of colors of mana spent to cast this spell.
