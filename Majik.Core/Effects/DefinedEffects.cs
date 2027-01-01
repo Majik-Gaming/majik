@@ -41,6 +41,7 @@ internal readonly record struct LiveScope(
 {
     internal ICard? CostSource { get; init; }
     internal ObjectRef? TargetSource { get; init; }
+    internal bool InCharacteristicSelector { get; init; }
 
     /// <summary>The object the resolving ability is of (CR 113.7a, 400.7): the source as it was, also once it has left or
     /// come back. Null outside a resolution, where <see cref="Source"/> is that object.</summary>
@@ -128,7 +129,10 @@ internal static class DefinedEffects
     public static bool Picks(IDefinedEffect effect, ContinuousEffectsService effects, Permanent permanent) =>
         LiveDefinition.Picks(
             effect.Def.Affects,
-            new LiveScope(effect.Anchor, effect.You, effects, ((ContinuousEffect)effect).Layer <= Layer.Type),
+            new LiveScope(effect.Anchor, effect.You, effects, ((ContinuousEffect)effect).Layer <= Layer.Type)
+            {
+                InCharacteristicSelector = ((ContinuousEffect)effect).ChangesCharacteristics,
+            },
             permanent);
 
     // CR 613.11: selectors of rules see characteristics after all layers have settled.

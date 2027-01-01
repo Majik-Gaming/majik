@@ -7,4 +7,6 @@ internal sealed class EntryWork
     internal int DayNightReads;
     internal int SpeedReads;
     internal int UpFaceReads;
+    internal int ControlCounts;
+    internal int ControlCountReads;
 }

@@ -639,7 +639,8 @@ public sealed partial class ContinuousEffectsService
         private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<string>? Values) _keywords;
         private readonly (long Generation, Dictionary<(Player Player, CardType Type), int>? Counts,
-            Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
+            Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield,
+            Dictionary<(Player You, ObjectFilter Matching, int Cap), int>? ControlledTypes)
             _declarations;
         private readonly PlayerGuardMemo? _playerGuards;
         private readonly EntryProjection? _entry;
