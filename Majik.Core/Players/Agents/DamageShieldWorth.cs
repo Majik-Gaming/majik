@@ -168,6 +168,9 @@ internal static class DamageShieldWorth
                 || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
             if (!shield.CombatOnly)
                 Add(source, ComingFrom(effect, entry, source, recipient), combat: false);
+            // No pool from this entry can cover a hit above it. Only combat could use a surplus (CR 117.3b).
+            if (life + poison == covered && (start != 0 || game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false }))
+                continue;
             var (points, combatPoints) = WaitingShields(game, entry, source, effect, recipient);
             var used = Math.Min(points, life + poison - covered);
             covered += used;
@@ -300,7 +303,7 @@ internal static class DamageShieldWorth
                 _ => default,
             };
             if (shares is not { Count: > 0 }) return default;
-            var targets = LegalTargets(game, entry, slot ?? divided.TargetSlot + offset);
+            var targets = LegalTargets(game, entry, slot ?? divided.TargetSlot + offset, recipient);
             foreach (var share in shares)
                 if ((uint)share.TargetSlotPosition < (uint)targets.Count
                     && ReferenceEquals(targets[share.TargetSlotPosition], recipient))
@@ -314,9 +317,22 @@ internal static class DamageShieldWorth
         return shield.CombatOnly ? (0, amount) : (amount, 0);
     }
 
-    private static IReadOnlyList<object?> LegalTargets(GameContext game, IStackObject entry, int slot)
+    private static IReadOnlyList<object?> LegalTargets(GameContext game, IStackObject entry, int slot, object? recipient = null)
     {
-        if (entry is Spell spell) return spell.LegalTargetsInSlot(slot, game);
+        // Direct and divided shields can only help a named object. Radiance must still recheck its anchor
+        // even when the recipient is not a target (CR 608.2b, 615.11).
+        if (entry is Spell spell) return spell.LegalTargetsInSlot(slot, game, recipient);
+        if (recipient is not null)
+        {
+            var held = entry switch
+            {
+                ActivatedAbility ability => ability.HeldTargetsForChange,
+                TriggeredAbility trigger => trigger.HeldTargetsForChange,
+                _ => null,
+            };
+            if (held is null || (uint)slot >= (uint)held.Slots.Count || !held.Slots[slot].Any(target => target.Names(recipient)))
+                return [];
+        }
         var targets = entry switch
         {
             ActivatedAbility ability => ability.RecheckTargets(game).Legal,
@@ -328,7 +344,7 @@ internal static class DamageShieldWorth
 
     private static bool WaitsForRecipient(GameContext game, IStackObject entry, object recipient,
         EffectDef.PreventDamage shield, int offset) =>
-        shield.Recipient is Affected.Target target && LegalTargets(game, entry, target.Slot + offset).Contains(recipient)
+        shield.Recipient is Affected.Target target && LegalTargets(game, entry, target.Slot + offset, recipient).Contains(recipient)
         || shield.Recipient is Affected.SharingAColor radiance && LegalTargets(game, entry, radiance.Slot + offset)
             .OfType<Permanent>().Any(anchor => Affected.SharingAColor.Group(anchor, game.AllPlayers).Contains(recipient))
         || shield.Recipient is Affected.Each each && recipient is Permanent permanent && each.IncludesFor(entry, permanent)

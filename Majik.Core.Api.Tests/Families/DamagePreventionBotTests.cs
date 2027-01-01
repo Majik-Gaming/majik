@@ -143,6 +143,49 @@ public sealed class DamagePreventionBotTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Tables))]
+    public async Task AlabasterPotionPaysTheNextLegalXUnderVoidWinnower(bool client, int seats, bool lands)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        game.Place(game.Bob, "Void Winnower");
+        var bear = game.Place(you, "Grizzly Bears");
+        game.Place(you, "Alabaster Potion", ZoneType.Hand);
+        Mana(game, you, lands, "5WW", "Plains", "Plains", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes");
+        await Threat(game, game.Bob, "Lightning Bolt", "R", bear);
+
+        var bot = Bot(you, client);
+        game.SetAgent(you, bot);
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await Decide(game, you, bot));
+        Assert.True(await game.ActAsync(you, cast));
+        var spell = Assert.IsType<StackSpell>(game.Services.Stack.Top);
+        Assert.Same(bear, Assert.Single(spell.ChosenTargets));
+        // Two points save the Bears, but X = 2 gives the spell an even mana value (CR 202.3e, 601.2e).
+        Assert.Equal(3, spell.ChosenX);
+        game.SetAgent(you, game.Script(you));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, bear.Zone);
+    }
+
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public async Task StreamOfLifeWaitsForMoreThanOneLifeUnlessLow(bool client, int seats, bool lands)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        game.SetTurn(you, turn: 2);
+        game.Place(you, "Stream of Life", ZoneType.Hand);
+        Mana(game, you, lands, "1G", "Forest", "Forest");
+        var bot = Bot(you, client);
+        Assert.IsType<PriorityAction.PassAction>(await Decide(game, you, bot));
+
+        you.LifeTotal = 2;
+        Assert.IsType<PriorityAction.CastSpell>(await Decide(game, you, bot));
+        game.Place(game.Bob, "Sulfuric Vortex");
+        Assert.IsType<PriorityAction.PassAction>(await Decide(game, you, Bot(you, client)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Tables))]
     public async Task StreamOfLifeSpendsEveryPayableXOnItself(bool client, int seats, bool lands)
     {
         using var game = Table(seats);
@@ -282,6 +325,43 @@ public sealed class DamagePreventionBotTests(ITestOutputHelper output)
         game.Place(game.Alice, "Stream of Life", ZoneType.Hand);
         Mana(game, game.Alice, lands, "G", "Forest");
         Assert.IsType<PriorityAction.PassAction>(await Decide(game, game.Alice, Bot(game.Alice, client)));
+    }
+
+    [Fact]
+    public async Task UnrelatedWaitingShieldsDoNotRecheckEveryCandidate()
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        game.Place(you, "Remedy", ZoneType.Hand);
+        game.AddMana(you, "1W");
+        var bear = game.Place(you, "Grizzly Bears");
+        for (var i = 0; i < 19; i++) game.Place(you, "Hill Giant");
+        await Threat(game, game.Bob, "Shock", "R", bear);
+        for (var i = 0; i < 9; i++)
+        {
+            var other = game.Place(game.Bob, "Grizzly Bears");
+            if (i % 2 == 0)
+                await Threat(game, game.Bob, "Mending Hands", "W", other);
+            else
+            {
+                var healer = (Permanent)game.Place(game.Bob, "Samite Healer");
+                healer.ClearSummoningSickness();
+                var ability = Assert.Single(healer.EffectiveAbilities.OfType<ActivatedAbility>());
+                Assert.True(await game.ActivateAsync(game.Bob, ability, other));
+            }
+        }
+
+        var context = game.Context(you);
+        var bot = Bot(you, client: false);
+        // A second proposal without playing the first looks like a failed cast to the same bot.
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            var decision = bot.ChoosePriorityActionAsync(context);
+            Assert.True(decision.IsCompletedSuccessfully);
+            Assert.IsType<PriorityAction.CastSpell>(decision.Result);
+        }, beforeEachPass: () => bot = Bot(you, client: false));
+        output.WriteLine($"Ten stack entries: {bytes.ObservedBytes:N0} bytes");
+        bytes.AtMost(3_000_000);
     }
 
     [Theory]

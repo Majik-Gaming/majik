@@ -228,8 +228,9 @@ public class Spell : ISpell, IHoldsObjects
     public bool IsTargetLegal(int index, GameContext? game) => LegalTarget(index, game) is not null;
 
     // CR 608.2b: a forecast sees the same targets as resolution, with each announced position preserved.
-    internal IReadOnlyList<object?> LegalTargetsInSlot(int slot, GameContext game)
+    internal IReadOnlyList<object?> LegalTargetsInSlot(int slot, GameContext game, object? recipient = null)
     {
+        if (recipient is not null && !_chosen.AllHeld.Any(target => target.Names(recipient))) return [];
         if (_slotSizes.IsDefault)
             return (uint)slot < (uint)_chosen.Count ? [LegalTarget(slot, game)] : [];
         if ((uint)slot >= (uint)_slotSizes.Length || _slotSizes[slot] == 0) return [];

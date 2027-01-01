@@ -109,7 +109,7 @@ public static class AimedByXPolicy
 
     internal static int? FindX(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits,
-        int highest = int.MaxValue)
+        int highest = int.MaxValue, int? startingAt = null)
     {
         var caster = game.Self;
         var cast = CurrentCast(game, card);
@@ -181,8 +181,19 @@ public static class AimedByXPolicy
             else if (costs.Any(cost => cost is IVariableXAdditionalCost))
                 most = Math.Min(most, Math.Max(0, caster.LifeTotal - 1));
             most = LifeLossRule.CapX(game, caster, card, definition, Math.Min(most, game.SuggestedActivationX ?? most));
-            for (var x = Math.Min(most, highest); x >= 0; x--)
-                if (Payable(x)) return x;
+            // A shield needs the first legal, payable amount that saves its recipient (CR 601.2e).
+            // A mana-value restriction can rule out the exact amount without ruling out the next one.
+            var upper = Math.Min(most, highest);
+            if (startingAt is int least)
+            {
+                for (var x = least; x <= upper; x++)
+                    if (Payable(x)) return x;
+            }
+            else
+            {
+                for (var x = upper; x >= 0; x--)
+                    if (Payable(x)) return x;
+            }
         }
         catch (InvalidOperationException)
         {

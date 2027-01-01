@@ -68,10 +68,10 @@ internal sealed class ShieldAndLifeX() : XChoice(11, 11)
         if (useful == 0 || useful == largest) return useful;
         // An effect can restrict this cast's announcement even when the mana would pay it (CR 601.2e).
         return AimedByXPolicy.FindX(game, card, definition, question.Alternative, null, null,
-            x => x == useful, highest: useful) ?? largest;
+            static _ => true, highest: largest, startingAt: useful) ?? largest;
     }
 
-    internal static bool BenefitsSelf(GameContext game, ICard source, SpellDefinition definition, int x) =>
-        x > 0 && game.Self.PreviewLifeGain(x) > 0 && definition.TargetRequests is [var request]
+    internal static bool BenefitsSelf(GameContext game, ICard source, SpellDefinition definition, int x, int minimumGain = 1) =>
+        x > 0 && game.Self.PreviewLifeGain(x) >= minimumGain && definition.TargetRequests is [var request]
         && TargetEvaluator.StillLegal(request.Spec, game.Self, game, new TargetChooser(game.Self, source, SourceIsSpell: true, X: x));
 }
