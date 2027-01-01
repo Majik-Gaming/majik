@@ -24,10 +24,13 @@ internal static class QuotedConditionalGrantGames
         TriggeredAbilityDef frame)
     {
         var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, entity)!;
+        var commanders = condition is ConditionDef.YouControlYourCommander
+            ? Enumerable.Range(0, Table.MinimumSeats).Select(_ => new[] { "Isamaru, Hound of Konda" }).ToArray()
+            : null;
         foreach (var variant in new[] { Variant.Plain, Variant.ControlChange })
         foreach (var enabled in new[] { false, true })
         {
-            using var game = Table.New(variant, ScenarioKit.Library);
+            using var game = Table.New(variant, ScenarioKit.Library, commanders: commanders);
             var table = Table.Of(game);
             var bearer = table.Arrive(name);
             if (condition is ConditionDef.GraveyardCount graveyard)

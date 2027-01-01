@@ -33,15 +33,15 @@ internal sealed class PlayerSacrificesEffectGame : TriggeredEffectGame
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) =>
-        permanent.Name is "Runeclaw Bear" or "Darksteel Citadel" or "Rhystic Study" or "Mind Stone";
+        permanent.Name is "Runeclaw Bear" or "Darksteel Citadel" or "Snow-Covered Forest" or "Rhystic Study" or "Mind Stone";
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
         var read = SacrificeInstructionGame.Read(words.OwnWords!)!;
         var fodder = SacrificeInstructionGame.Fodder(read.Kind);
-        var lost = game.Players.Select((_, i) => now[i].Graveyard.Count(name => name == fodder)
-            - was[i].Graveyard.Count(name => name == fodder)).ToArray();
+        var lost = game.Players.Select((_, i) => was[i].Battlefield.Count(name => name == fodder)
+            - now[i].Battlefield.Count(name => name == fodder)).ToArray();
         if (read.Who is "that player" or "its controller" or "that creature's controller" or "defending player" or "target player" or "target opponent")
         {
             Assert.Equal(firings * read.Count, lost.Sum());

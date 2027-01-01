@@ -29,14 +29,15 @@ internal sealed class PlayerSacrificesInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) => words switch
     {
         Aimed => at is SelfBecomesTargetEventGame ? null : "CR 603.2: only a targeting event names the spell or ability's controller.",
-        Dealt => at is DamageReceivedSelfEventGame ? null : "CR 603.2, 120.3: only damage dealt to it names a source's controller and an amount.",
+        Dealt => "CR 603.2, 120.3: these event heads do not name the damage source.",
         _ when words.StartsWith("that player ", StringComparison.Ordinal) => at.NoNamedPlayer(head),
         _ when words.StartsWith("defending player ", StringComparison.Ordinal) =>
             at is SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame
             || at is BlockChangeEventGame && BlockChangeEventGame.NamesDefender(head)
                 ? null : "CR 508.5: this event does not identify a defending player.",
-        _ when OfTheObject(words) => at is WatchedEntryEventGame or WatchedDepartureEventGame
-            ? null : "CR 608.2h: the instruction is proved for a permanent entering or leaving.",
+        _ when OfTheObject(words) => at is WatchedEntryEventGame
+            || at is WatchedDepartureEventGame && !WatchedDepartureEventGame.WatchesReturnsToHand(head)
+                ? null : "CR 608.2h: this event does not identify one entering or departing permanent.",
         _ => null,
     };
 

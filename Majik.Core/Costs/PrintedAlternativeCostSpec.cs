@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData.SpellTemplates;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -96,7 +98,8 @@ public sealed record PrintedAlternativeCostSpec(
     Seq<AlternativeCostPart> Parts,
     AlternativeCostTurn Turn = AlternativeCostTurn.Any,
     CardSubtype? ControlsSubtype = null,
-    AlternativePriceKeyword? Keyword = null) : IDefinitionData
+    AlternativePriceKeyword? Keyword = null,
+    int? MinimumBattlefieldCreatures = null) : IDefinitionData
 {
     /// <summary>Whether a part's chosen card defines X (CR 107.3b).</summary>
     public bool DeclaresX => Parts.Any(p => p.ManaValueIsX);
@@ -120,14 +123,18 @@ public sealed record PrintedAlternativeCostSpec(
             AlternativeCostTurn.Yours => "If it's your turn, you",
             _ => ControlsSubtype is { } subtype ? $"If you control a {subtype}, you" : "You",
         };
-        return $"{condition} may {char.ToLowerInvariant(Words[0])}{Words[1..]} {PrintedAlternativeCostParser.Phrase}.";
+        var battlefield = MinimumBattlefieldCreatures is { } minimum
+            ? $" if there are {CardCount.Words(minimum, extended: true)![..^6]} or more creatures on the battlefield"
+            : "";
+        return $"{condition} may {char.ToLowerInvariant(Words[0])}{Words[1..]} {PrintedAlternativeCostParser.Phrase}{battlefield}.";
     }
 
     /// <summary>The condition other than the turn: the caster controls a
     /// permanent of the named subtype, if one is named.</summary>
     public bool ConditionHolds(Player caster) =>
-        ControlsSubtype is not { } subtype
-        || Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Any(p => CurrentCharacteristics.HasSubtype(p, subtype));
+        (ControlsSubtype is not { } subtype
+            || Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Any(p => CurrentCharacteristics.HasSubtype(p, subtype)))
+        && (MinimumBattlefieldCreatures is not { } minimum || EveryBattlefield.Creatures(caster, null).Count >= minimum);
 }
 
 /// <summary>
@@ -162,6 +169,9 @@ public static class PrintedAlternativeCostParser
     private static readonly Regex Sacrifice = new(@"^sacrifice (?<n>\w+) (?<kind>[\w' -]+)$", Options);
     private static readonly Regex ControlsA = new(@"^(?:if )?you control an? (?<subtype>\w+)$", Options);
 
+    private static readonly Regex BattlefieldCount = new(
+        @"^there are (?<count>[a-z]+) or more creatures on the battlefield$", Options);
+
     /// <summary>The words every printed alternative cost for the card's own
     /// spell has, whatever its parts and conditions.</summary>
     public const string Phrase = "rather than pay this spell's mana cost";
@@ -184,6 +194,7 @@ public static class PrintedAlternativeCostParser
 
         var turn = AlternativeCostTurn.Any;
         CardSubtype? controls = null;
+        int? minimumBattlefieldCreatures = null;
         foreach (var condition in new[] { line.Groups["pre"], line.Groups["post"] })
         {
             if (!condition.Success) continue;
@@ -192,6 +203,9 @@ public static class PrintedAlternativeCostParser
             else if (text.Equals("If it's your turn", StringComparison.OrdinalIgnoreCase)) turn = AlternativeCostTurn.Yours;
             else if (ControlsA.Match(text) is { Success: true } c
                      && Enum.TryParse<CardSubtype>(c.Groups["subtype"].Value, ignoreCase: false, out var subtype)) controls = subtype;
+            else if (condition.Name == "post" && BattlefieldCount.Match(text) is { Success: true } total
+                     && CardCount.Read(total.Groups["count"].Value.ToLowerInvariant() + " cards", extended: true) is { } minimum)
+                minimumBattlefieldCreatures = minimum;
             else return null;
         }
 
@@ -250,9 +264,10 @@ public static class PrintedAlternativeCostParser
         // this spell's mana cost") is not read here: the cards that print one
         // also print what changes when it is paid (the Mastery cycle), or a
         // condition on the turn's events (the Trap cycle).
-        if (parts.Count == 0 && life == 0) return null;
+        if (parts.Count == 0 && life == 0 && (minimumBattlefieldCreatures is null || mana.IsZero)) return null;
         return new PrintedAlternativeCostSpec(
-            char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls);
+            char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls,
+            MinimumBattlefieldCreatures: minimumBattlefieldCreatures);
     }
 
     internal static PrintedAlternativeCostSpec? TryParseKeyword(string line) => TurnCastPrice.Read(line);

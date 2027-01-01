@@ -1,4 +1,4 @@
-# 73 cards that make a player give up permanents of their choice are now playable: everybody named chooses in turn, and all of it is sacrificed at once.
+# 75 cards that make a player give up permanents of their choice are now playable: everybody named chooses in turn, and all of it is sacrificed at once.
 Abyssal Gatekeeper
 Abyssal Gorestalker
 Abzan Advantage
@@ -10,6 +10,7 @@ Angrath's Rampage
 Anowon, the Ruin Sage
 Barter in Blood
 Benalish Sleeper
+Blasphemous Edict
 Blighted Fen
 Braids, Cabal Minion
 Burning Sands
@@ -63,6 +64,7 @@ Simplify
 Slum Reaper
 Stoneshaker Shaman
 Storm Fleet Arsonist
+Susurian Dirgecraft
 Tainted Aether
 Tectonic Break
 Thresher Beast

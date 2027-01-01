@@ -1,5 +1,5 @@
 card	line	proved by	text
 Blasphemous Edict	hash	6c7a54099a0c15a1	
-Blasphemous Edict	0	-	{3}{B}{B} Sorcery
-Blasphemous Edict	1	-	You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.
+Blasphemous Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Blasphemous Edict	1	family:alternative-cast-price(You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.)	You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.
 Blasphemous Edict	2	family:spell-instruction(player-sacrifices;each player sacrifices thirteen creatures of their choice)	Each player sacrifices thirteen creatures of their choice.

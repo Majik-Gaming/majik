@@ -49,6 +49,7 @@ internal sealed class PlayerSacrificesSpellGame : BoardSpellGame
         var noun = SacrificeNounWords.Print(kind, plural: false)!;
         // No card is an attacking one until it attacks.
         if (noun.StartsWith("attacking", StringComparison.Ordinal)) return "Grizzly Bears";
+        if (noun == "permanent") return "Forest";
         bool Ends(string word) => noun.EndsWith(word, StringComparison.Ordinal);
         if (noun.Contains(" or ", StringComparison.Ordinal))
             return Ends("artifact") ? "Mind Stone" : Ends("enchantment") ? "Glorious Anthem"
@@ -80,21 +81,39 @@ internal sealed class PlayerSacrificesSpellGame : BoardSpellGame
         // CR 508.1: the words of an attacking creature are said during a combat of the named player's.
         if (SacrificeNounWords.Print(effect.What, plural: false)!.Contains("attacking", StringComparison.Ordinal))
             LiveAttack.Declare(foe, game.Players.First(seat => seat != foe), [.. placed[foe][0].Cast<Permanent>()]);
-        var tokens = spares
+        var takesToken = effect.Also is null && count == 1
+            && SacrificeNounWords.Print(effect.What, plural: false) == "creature";
+        var tokens = spares || takesToken
             ? game.Players.ToDictionary(seat => seat, seat => Token(game, seat, kinds[0].Name, ZoneType.Battlefield)) : null;
+        bool SpendsToken(Player seat) => takesToken && asked[seat] > 0;
+        var decoys = game.Players.ToDictionary(seat => seat, seat =>
+            new[] { "Forest", "Mind Stone", "Storm Crow", "Grizzly Bears", "Watchwolf" }
+                .Where(name => game.Place(seat, name, ZoneType.Exile) is Permanent probe
+                    && !effect.Matches(probe) && !effect.MatchesAlso(probe))
+                .Select(name => game.Place(seat, name)).ToArray());
         foreach (var seat in game.Players)
             for (var i = 0; i < asked[seat]; i++)
                 foreach (var kind in kinds)
                     game.Script(seat).QueueChoice(options =>
-                        [.. options.OrderByDescending(option => option is Permanent { IsToken: true }).Take(kind.Count)]);
+                        [.. options.OrderByDescending(option => option is Card card && decoys[seat].Contains(card))
+                            .ThenByDescending(option => option is Permanent { IsToken: true }).Take(kind.Count)]);
 
         string Seen() => string.Join(", ", game.Players.Select(seat =>
             string.Join("+", placed[seat].Select(cards => cards.Count(card => card.Zone == ZoneType.Battlefield)))
-            + (tokens is null ? "" : $"/{tokens[seat].Zone}")));
+            + (tokens is null ? "" : $"/{tokens[seat].Zone == ZoneType.Battlefield}")
+            + $"/{decoys[seat].Count(card => card.Zone == ZoneType.Battlefield)}"));
         var expected = string.Join(", ", game.Players.Select(seat =>
-            string.Join("+", placed[seat].Select((cards, i) => cards.Count - kinds[i].Count * asked[seat]))
-            + (tokens is null ? "" : $"/{ZoneType.Battlefield}")));
-        return new Board(Seen, expected) { Chosen = effect.Who is Drawers.Target ? [foe] : [] };
+            string.Join("+", placed[seat].Select((cards, i) => cards.Count - kinds[i].Count * asked[seat] + (SpendsToken(seat) ? 1 : 0)))
+            + (tokens is null ? "" : $"/{!SpendsToken(seat)}")
+            + $"/{decoys[seat].Length}"));
+        var targeted = effect.Who is Drawers.Target;
+        return new Board(Seen, expected)
+        {
+            Chosen = targeted ? [foe] : [],
+            Slots = targeted
+                ? [new TargetSlot([foe], null)]
+                : [],
+        };
     }
 
     private static bool Names(Drawers who, Player caster, Player seat, Player foe) => who switch

@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -26,10 +28,23 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
         return new(match.Groups[1].Value.ToLowerInvariant(), count, match.Groups[3].Value);
     }
 
+    internal const string EntryFodder = "Runeclaw Bear";
+
+    // CR 701.21a: an entering permanent can be chosen for its own trigger.
+    internal static IEnumerable<string> FodderForEntry(string name, int entrants = 1) =>
+        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>()
+            .Where(frame => frame.When is TriggerDef.EntersSelf)
+            .Select(frame => frame.Effect)
+            .OfType<EffectDef.PlayerSacrifices>()
+            .Where(effect => effect.Who is Drawers.Each { Group: DamagedPlayers.Each })
+            .SelectMany(effect => Enumerable.Repeat(EntryFodder,
+                (effect.Count is QuantityDef.Fixed count ? count.Value : 1) * entrants)) ?? [];
+
     /// <summary>A card of the kind the words name, under a name no event's own game puts out.</summary>
     internal static string Fodder(string kind) =>
         kind.Contains("Swamp", StringComparison.Ordinal) ? "Swamp"
         : kind.Contains("nonland", StringComparison.Ordinal) ? "Mind Stone"
+        : kind == "land" ? "Snow-Covered Forest"
         : kind.Contains("land", StringComparison.Ordinal) ? "Darksteel Citadel"
         : kind.Contains("creature", StringComparison.Ordinal) ? "Runeclaw Bear"
         : kind.Contains("enchantment", StringComparison.Ordinal) ? "Rhystic Study" : "Mind Stone";
@@ -39,7 +54,7 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
     internal static void Feed(TestGame game, Player seat, string kind, int copies, int each)
     {
         var fodder = Fodder(kind);
-        if (!kind.Contains(" token", StringComparison.Ordinal))
+        if (kind != "creature" && !kind.Contains(" token", StringComparison.Ordinal))
             for (var i = 0; i < copies; i++) game.Place(seat, fodder);
         else
         {
@@ -47,9 +62,20 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
             using var scope = game.Game.EnterScope();
             TokenFactory.CreateCopies(model, seat, copies, game.Services.Zones);
         }
+        // Prefer an excluded permanent if a competing reading offers it (CR 701.21a).
+        Permanent? decoy = null;
+        if (kind.Contains("nontoken creature", StringComparison.Ordinal))
+        {
+            var model = (Permanent)game.Place(seat, "Memnite", ZoneType.Exile);
+            using var scope = game.Game.EnterScope();
+            decoy = TokenFactory.CreateCopies(model, seat, 1, game.Services.Zones).Single();
+        }
+        else if (kind.Contains("nonbasic land", StringComparison.Ordinal))
+            decoy = (Permanent)game.Place(seat, "Snow-Covered Forest");
         for (var i = 0; i < copies; i++)
             game.Script(seat).QueueChoice(options =>
-                [.. options.OrderByDescending(option => option is ICard card && card.Name == fodder).Take(each)]);
+                [.. options.OrderByDescending(option => ReferenceEquals(option, decoy))
+                    .ThenByDescending(option => option is ICard card && card.Name == fodder).Take(each)]);
     }
 
     internal bool Names(Player seat, Player you, Player? named) => Who switch

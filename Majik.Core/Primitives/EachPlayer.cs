@@ -143,7 +143,7 @@ public static class EachPlayer
                 (player, earlier) => decisionFor(player, 0, earlier, [])).ConfigureAwait(false);
 
         var all = new List<Answered<IReadOnlyList<ICard>>>(players.Count);
-        foreach (var player in players)
+        foreach (var player in EachPlayer.Of(rc, players).Where(players.Contains))
         {
             var own = new List<ICard>();
             for (var choice = 0; choice < choices && !player.HasLost; choice++)

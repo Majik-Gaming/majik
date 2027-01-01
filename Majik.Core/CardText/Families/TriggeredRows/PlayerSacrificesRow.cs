@@ -154,14 +154,7 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
         if (sacrifice.Count is null) words = Article(what);
         else
         {
-            var count = sacrifice.Count switch
-            {
-                QuantityDef.Fixed { Value: > 1 } fixedCount when CardCount.Words(fixedCount.Value, extended: true) is { } cards
-                    => cards[..^" cards".Length],
-                var x when x == QuantityDef.AnnouncedX => "X",
-                var damage when QuantityDef.TriggeringEventAmount.IsDamage(damage) => "that many",
-                _ => null,
-            };
+            var count = sacrifice.Count.SacrificeCountWords;
             words = count is not null && SacrificeNounWords.Print(what, plural: true) is { } noun ? $"{count} {noun}" : null;
         }
         return words is null ? null : words + Choice + keyword;

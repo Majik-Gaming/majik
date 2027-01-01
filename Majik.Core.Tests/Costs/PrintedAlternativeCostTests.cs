@@ -177,7 +177,7 @@ public class PrintedAlternativeCostTests
     private static readonly string[] UnreadCards =
     [
         "Admiral's Order", "Angelic Favor", "Archive Trap", "Arrow Volley Trap", "Baleful Mastery",
-        "Baloth Cage Trap", "Blasphemous Edict", "Bringer of the Black Dawn", "Bringer of the Blue Dawn",
+        "Baloth Cage Trap", "Bringer of the Black Dawn", "Bringer of the Blue Dawn",
         "Bringer of the Green Dawn", "Bringer of the Red Dawn", "Bringer of the White Dawn", "Cobra Trap",
         "Devastating Mastery", "Fervent Mastery", "Inferno Trap", "Ingenious Mastery", "Invigorate", "Land Grant",
         "Lashknife", "Lavaball Trap", "Lethargy Trap", "Mindbreak Trap", "Needlebite Trap", "Nemesis Trap",

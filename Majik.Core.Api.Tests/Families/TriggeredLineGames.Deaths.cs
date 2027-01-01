@@ -243,6 +243,11 @@ internal static partial class TriggeredLineGames
                 if (entry is { Decision: YesNo { Offer: not null } question, Answer: bool accepted })
                     payments.Add((question.For, accepted));
             };
+        if (Departing(words.Trigger).Subject.Contains("with deathtouch", StringComparison.Ordinal))
+        {
+            using var scope = game.Game.EnterScope();
+            EffectDef.GrantKeywords.GrantTo(source, "Deathtouch");
+        }
         var victims = Victims(game, words, you);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);

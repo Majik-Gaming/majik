@@ -329,6 +329,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
             && returned.From.Includes(permanent, you)
             && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)
             return ZoneType.Hand;
+        if (effect is EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Each } } sacrifice
+            && sacrifice.Matches(permanent)
+            && permanent.Controller is { } controller
+            && controller.Zones.Battlefield.GetCards().OfType<Permanent>().Count(sacrifice.Matches)
+                <= (sacrifice.Count is QuantityDef.Fixed count ? count.Value : 1))
+            return ZoneType.Graveyard;
         if (effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
             || !sweep.Includes(permanent, you)) return null;
 

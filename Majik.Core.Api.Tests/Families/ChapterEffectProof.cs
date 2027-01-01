@@ -143,7 +143,7 @@ internal abstract partial class ChapterEffectProof
                 {
                     var pick = scene.Game.Place(player, card);
                     _picks.Add(pick);
-                    scene.Game.Script(player).QueueChoice(options => options.Contains(pick) ? [pick] : []);
+                    scene.Game.Script(player).QueueChoice(options => options.Contains(pick) ? [pick] : options.Take(1).ToArray());
                 }
         }
 
