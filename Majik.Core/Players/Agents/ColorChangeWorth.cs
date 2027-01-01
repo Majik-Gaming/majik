@@ -39,6 +39,23 @@ internal static class ColorChangeWorth
         return false;
     }
 
+    internal static bool IsActivation(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame } && ChangesColors(frame.Effect);
+
+    internal static bool HasActivation(Player player)
+    {
+        var cards = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < cards.Count; i++)
+        {
+            if (cards[i] is not Card { IsPresentOnBattlefield: true } card) continue;
+            var abilities = card.AbilitiesOfEveryFace;
+            for (var j = 0; j < abilities.Count; j++)
+                if (abilities[j] is IActivatedAbility activation && IsActivation(activation)) return true;
+        }
+
+        return false;
+    }
+
     internal static (ManaColor Color, int Value) Best(GameContext game, EffectDef.ChangeColors change, IReadOnlyList<object> targets)
     {
         if (change.Choice == ColorChangeChoice.Fixed)

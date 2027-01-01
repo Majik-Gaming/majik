@@ -138,8 +138,10 @@ public sealed class SpellColorsInAGameTests
         var target = await CannotBeCounteredGames.Cast(game, game.Bob, opt, "U", []);
         var name = colorInTarget ? "Blue Elemental Blast" : "Hydroblast";
         if (colorInTarget) await Recolor(game, "Chaoslace", target);
-        game.Script(game.Alice).QueueModes(0);
-        await ScenarioKit.Cast(game, game.Alice, name, "U", target);
+        game.Script(game.Alice).QueueMode(0);
+        var blast = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "U");
+        Assert.True(await game.CastAsync(game.Alice, blast, target), WatchedAttackCohortInAGameTests.CastRefusals(game));
         if (!colorInTarget) await Recolor(game, "Chaoslace", target);
         var counters = game.Record<SpellCounteredEvent>();
         await game.ResolveAsync();

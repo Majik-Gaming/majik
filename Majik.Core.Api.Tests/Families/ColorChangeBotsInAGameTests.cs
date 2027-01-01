@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -79,7 +80,7 @@ public sealed class ColorChangeBotsInAGameTests
         IPlayerAgent bot = shipped ? BotSeat.Create(you, "Midrange", seed: 7610, strategy: "heuristic") : new HeuristicBotAgent();
         game.SetAgent(you, bot);
         game.AddMana(you, "1U");
-        var before = you.Zones.Hand.Count;
+        var draws = game.Record<CardDrawnEvent>();
 
         var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(cantrip, action.Card);
@@ -87,6 +88,6 @@ public sealed class ColorChangeBotsInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Graveyard, cantrip.Zone);
-        Assert.Equal(before, you.Zones.Hand.Count);
+        Assert.Same(you, Assert.Single(draws).Player);
     }
 }
