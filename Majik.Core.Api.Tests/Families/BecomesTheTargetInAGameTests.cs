@@ -194,6 +194,7 @@ public sealed class BecomesTheTargetInAGameTests
         game.SetTurn(you);
 
         await Cast(game, you, "Giant Growth", bears);
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
 
         var firings = game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(firing => firing.Source).ToArray();
         Assert.Equal(2, firings.Length);
@@ -550,6 +551,26 @@ public sealed class BecomesTheTargetInAGameTests
     }
 
     // ---- tokens: MACO Strike Team, Silverfur Partisan, Swarm Shambler.
+
+    // Released with this batch: its dies line needed the same definition form for a tapped token (CR 110.5b).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task GravpackMonoistLeavesATappedRobot(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var monoist = Put(game, you, "Gravpack Monoist");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Lightning Bolt", monoist);
+        await game.ResolveAsync();
+
+        var robot = Assert.Single(Tokens(game, you));
+        Assert.True(robot.IsTapped);
+        Assert.Equal((2, 2), (Power(robot), Toughness(robot)));
+        Assert.Contains(CardType.Artifact, robot.CardTypes);
+    }
 
     // MACO Strike Team, ruling of 2026-10-07: it resolves even if the spell is countered.
     [Theory]
