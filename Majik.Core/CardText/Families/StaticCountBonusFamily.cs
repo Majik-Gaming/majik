@@ -69,6 +69,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         if (Line().Match(line) is not { Success: true } m || !m.Groups["each"].Success && !m.Groups["where"].Success)
             return null;
 
+        var source = NamedQualityWords.SourceFor(line, card);
         var subject = m.Groups["subject"].Value;
         string cited;
         if (m.Groups["verb"].Value == "gets")
@@ -94,20 +95,25 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         }
         var noun = m.Groups["each"].Success ? m.Groups["each"].Value : CiteWhere(m.Groups["where"].Value);
         var reading = new LineReading(Name,
-            $"{(m.Groups["domain"].Success ? Domain : "")}{cited} {m.Groups["power"].Value}/{m.Groups["toughness"].Value}{keywords}; {noun}");
+            $"{(m.Groups["domain"].Success ? Domain : "")}{cited} {m.Groups["power"].Value}/{m.Groups["toughness"].Value}{keywords}; {noun}")
+        {
+            NamedSource = source,
+        };
         return PrintLine(reading) == line ? reading : null;
     }
 
-    private static Parts? Parse(string parameters)
+    private static Parts? Parse(LineReading reading)
     {
+        var parameters = reading.Parameters;
+        var card = reading.NamedSource;
         if (Cited().Match(parameters) is not { Success: true } m) return null;
         if (TermOf(m.Groups["power"].Value) is not { } power || TermOf(m.Groups["toughness"].Value) is not { } toughness)
             return null;
         var isWhere = power.Number is null || toughness.Number is null;
         var noun = m.Groups["noun"].Value;
         // "Artifact and/or enchantment" counts a permanent that is both once, as "artifact or enchantment" does.
-        var value = isWhere ? WhereValue(noun)
-            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal));
+        var value = isWhere ? WhereValue(noun, card)
+            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: card);
         if (value is null) return null;
         // "+0/+0 for each" changes nothing.
         if (!isWhere && power.Number == 0 && toughness.Number == 0) return null;
@@ -149,7 +155,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     internal static string WhereWords(string cite) => cite.StartsWith("the ", StringComparison.Ordinal) || cite == "your life total"
         ? cite : NumberOf + cite;
 
-    internal static Quantity? WhereValue(string cite) => CountNoun.LiveValue(WhereWords(cite)) is { } value
+    internal static Quantity? WhereValue(string cite, CardEntity? card = null) => CountNoun.LiveValue(WhereWords(cite), card) is { } value
         ? value == Quantity.YourLife ? Quantity.Nonnegative(value) : value
         : null;
 
@@ -186,7 +192,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (reading.Self is not null || reading.Rest is not null || Parse(reading) is not { } parts) return null;
         var group = parts.Members is not null;
         var subject = parts.Subject switch
         {
@@ -201,7 +207,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && TryRender(reading) is not null && Parse(reading.Parameters) is { } parts
+        reading.Family == Name && TryRender(reading) is not null && Parse(reading) is { } parts
             ? Seq.Of<AbilityDef>(new AbilityDef.Static(Effect(parts))) : null;
 
     private static ContinuousEffectDef Effect(Parts parts)

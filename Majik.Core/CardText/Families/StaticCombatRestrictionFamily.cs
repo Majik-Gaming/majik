@@ -117,13 +117,13 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         reading.Parameters[Declaration.Length..].Replace("%2C", ",", StringComparison.Ordinal);
 
     private static RuleEffects.StaticCombatRule? ParseDeclaration(LineReading reading) =>
-        AttachedBanFrame(DeclarationText(reading)) ?? DeclarationFrame(DeclarationText(reading));
+        AttachedBanFrame(DeclarationText(reading), reading.NamedSource) ?? DeclarationFrame(DeclarationText(reading), reading.NamedSource);
 
     private LineReading? ReadDeclaration(string text, CardEntity card)
     {
         if ((AttachedBanFrame(text, card) ?? DeclarationFrame(text, card)) is not { } frame || WriteDeclaration(frame, card.Name) is null
             || frame.Characteristics.Count > 0 && new StaticBonusFamily().Read(card, text) is not null) return null;
-        return new(Name, Declaration + text);
+        return new LineReading(Name, Declaration + text) { NamedSource = NamedQualityWords.SourceFor(text, card) };
     }
 
     private static FrameDef? Frame(LineReading reading) =>

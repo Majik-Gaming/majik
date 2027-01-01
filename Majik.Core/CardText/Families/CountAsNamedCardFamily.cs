@@ -24,21 +24,21 @@ public sealed class CountAsNamedCardFamily : WholeLineFamily, IAbilitySourceWrit
     {
         if (!text.StartsWith(Start, StringComparison.Ordinal) || !text.EndsWith('.')) return null;
         var words = text[Start.Length..^1];
-        return Parse(words) is not null ? new(Name, words) : null;
+        return Parse(words, card) is not null ? new LineReading(Name, words) { NamedSource = NamedQualityWords.SourceFor(text, card) } : null;
     }
 
-    private static CountAsNamedCardDef? Parse(string words)
+    private static CountAsNamedCardDef? Parse(string words, CardEntity? card)
     {
         var at = words.IndexOf(Join, StringComparison.Ordinal);
-        if (at < 0 || NamedQualityWords.ReadName(words.AsSpan(0, at)) is not { } spell
-            || NamedQualityWords.ReadName(words.AsSpan(at + Join.Length)) is not { } counted) return null;
+        if (at < 0 || NamedQualityWords.ReadName(words.AsSpan(0, at), card) is not { } spell
+            || NamedQualityWords.ReadName(words.AsSpan(at + Join.Length), card) is not { } counted) return null;
         return new(spell.Name, counted.Name);
     }
 
-    protected override string? PrintLine(LineReading reading) => Parse(reading.Parameters) is { } names
+    protected override string? PrintLine(LineReading reading) => Parse(reading.Parameters, reading.NamedSource) is { } names
         ? Start + names.Spell + Join + names.CountedName + "." : null;
 
-    public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading.Parameters) is { } names
+    public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading.Parameters, reading.NamedSource) is { } names
         ? Seq.Of<AbilityDef>(names) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>

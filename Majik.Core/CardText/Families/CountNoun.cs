@@ -89,17 +89,17 @@ internal static partial class CountNoun
         count is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } ? group : null;
 
     // CR 105.2, 107.1b, 202.3: read the number itself; the consumer applies the sign of a bonus.
-    internal static Quantity? LiveValue(string words)
+    internal static Quantity? LiveValue(string words, Majik.Core.CardData.CardEntity? card = null)
     {
         if (words == Life) return Quantity.YourLife;
         if (words.StartsWith(Number, StringComparison.Ordinal))
-            return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal));
+            return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal), card: card);
         if (words.StartsWith(GreatestMana, StringComparison.Ordinal)
-            && Read(words[GreatestMana.Length..], plural: true) is Quantity.CountOf
+            && Read(words[GreatestMana.Length..], plural: true, card: card) is Quantity.CountOf
                 { Selector: ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard } selector })
             return Quantity.GreatestManaValue(selector);
         return words.StartsWith(TotalMana, StringComparison.Ordinal)
-            && BattlefieldGroup(Read(words[TotalMana.Length..], plural: true)) is { } group
+            && BattlefieldGroup(Read(words[TotalMana.Length..], plural: true, card: card)) is { } group
             ? Quantity.TotalManaValue(group) : null;
     }
 
@@ -112,7 +112,7 @@ internal static partial class CountNoun
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
         if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
-            return Battlefield(words[colors.Length..], plural: true, asItResolves)?.Filter is ZoneSelector group
+            return Battlefield(words[colors.Length..], plural: true, asItResolves, card)?.Filter is ZoneSelector group
                 ? Quantity.ColorsAmong(group) : null;
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
             return Quantity.Count(Selector.Permanents(bearer & ObjectFilter.YouControl));

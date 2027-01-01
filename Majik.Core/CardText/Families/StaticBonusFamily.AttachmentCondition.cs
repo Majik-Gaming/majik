@@ -20,16 +20,20 @@ public sealed partial class StaticBonusFamily
             || LineText.IsA(card, "Creature")
             || !card.TypeLine.Contains("Aura", StringComparison.Ordinal) && !card.TypeLine.Contains("Equipment", StringComparison.Ordinal))
             return null;
-        if (AttachmentPartsOf(line) is not { } parts
+        var source = NamedQualityWords.SourceFor(line, card);
+        if (AttachmentPartsOf(line, source) is not { } parts
             || !card.TypeLine.Contains(parts.Equipment ? "Equipment" : "Aura", StringComparison.Ordinal))
             return null;
-        return new LineReading(Name, AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal));
+        return new LineReading(Name, AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal))
+        {
+            NamedSource = source,
+        };
     }
 
-    private static Parts? ParseAttachmentClause(string parameters) =>
-        AttachmentPartsOf(parameters[AttachmentClause.Length..].Replace("%2C", ",", StringComparison.Ordinal));
+    private static Parts? ParseAttachmentClause(string parameters, CardEntity? card) =>
+        AttachmentPartsOf(parameters[AttachmentClause.Length..].Replace("%2C", ",", StringComparison.Ordinal), card);
 
-    private static Parts? AttachmentPartsOf(string line)
+    private static Parts? AttachmentPartsOf(string line, CardEntity? card)
     {
         if (!StaticClause.TryStripLabel(line, out var clause, out var label)) return null;
         var sentences = clause.Split(". ", StringSplitOptions.None);
@@ -38,7 +42,7 @@ public sealed partial class StaticBonusFamily
         for (var i = 0; i < sentences.Length; i++)
         {
             var sentence = i == sentences.Length - 1 ? sentences[i] : sentences[i] + ".";
-            var arm = ReadAttachmentArm(sentence, subject, arms.Count == 1 && sentences.Length == 2 ? arms[0].AttachmentFilter : null);
+            var arm = ReadAttachmentArm(sentence, subject, arms.Count == 1 && sentences.Length == 2 ? arms[0].AttachmentFilter : null, card);
             if (arm is null || subject is not null && subject != arm.Subject) return null;
             subject = arm.Subject;
             arms.Add(arm.Parts);
@@ -51,19 +55,19 @@ public sealed partial class StaticBonusFamily
 
     private sealed record AttachmentArm(string Subject, Parts Parts);
 
-    private static AttachmentArm? ReadAttachmentArm(string sentence, string? previous, ObjectFilter? otherwise)
+    private static AttachmentArm? ReadAttachmentArm(string sentence, string? previous, ObjectFilter? otherwise, CardEntity? card)
     {
         if (sentence.StartsWith(Otherwise, StringComparison.Ordinal))
-            return otherwise is null ? null : ReadAttachmentBody(sentence[Otherwise.Length..], previous, null, afterOtherwise: !otherwise);
+            return otherwise is null ? null : ReadAttachmentBody(sentence[Otherwise.Length..], previous, null, card, afterOtherwise: !otherwise);
 
         AttachmentArm? found = null;
         foreach (var (guard, body) in AttachmentGuards(sentence))
         {
-            if (ReadAttachmentBody(body, previous, guard) is not { } read) continue;
+            if (ReadAttachmentBody(body, previous, guard, card) is not { } read) continue;
             if (found is not null) return null;
             found = read;
         }
-        return found ?? ReadAttachmentBody(sentence, previous, null);
+        return found ?? ReadAttachmentBody(sentence, previous, null, card);
     }
 
     private static IEnumerable<(StaticClause.Guard Guard, string Body)> AttachmentGuards(string sentence)
@@ -73,7 +77,8 @@ public sealed partial class StaticBonusFamily
         foreach (var guard in StaticClause.SplitGuard(sentence)) yield return guard;
     }
 
-    private static AttachmentArm? ReadAttachmentBody(string body, string? previous, StaticClause.Guard? guard, ObjectFilter? afterOtherwise = null)
+    private static AttachmentArm? ReadAttachmentBody(string body, string? previous, StaticClause.Guard? guard,
+        CardEntity? card, ObjectFilter? afterOtherwise = null)
     {
         if (StaticClause.MatchGroupBonus(body) is not { Success: true } match
             || StaticClause.ReadGroupParts(match, IsAttachedKeyword) is not { } parts) return null;
@@ -82,7 +87,7 @@ public sealed partial class StaticBonusFamily
         var antecedent = subject == "it" ? previous ?? (guard is { } when ? StaticClause.AttachmentInGuard(when.Words) : null) : subject;
         if (antecedent is not ("equipped creature" or "enchanted creature" or "enchanted permanent" or "enchanted artifact")) return null;
         var filter = afterOtherwise;
-        if (guard is { } test && (filter = StaticClause.ReadAttachmentGuard(test.Words, antecedent)) is null) return null;
+        if (guard is { } test && (filter = StaticClause.ReadAttachmentGuard(test.Words, antecedent, card)) is null) return null;
         var text = StaticClause.PrintBonus(parts.Size?.ToString(), parts.Keywords, additional: match.Groups["additional"].Success);
         var written = $"{(first ? subject : SliceInfo.Sentence(subject))} {text}";
         if (written + "." != body || afterOtherwise is not null && subject != "it") return null;

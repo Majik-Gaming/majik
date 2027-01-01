@@ -69,9 +69,12 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         if (!size.EndsWith('.')) return null;
         var (stats, value) = Split(size[..^1]);
         if (value is null) return null;
-        var reading = new LineReading(Name, Prefix(stats) + word + value, OwnName);
+        var reading = new LineReading(Name, Prefix(stats) + word + value, OwnName)
+        {
+            NamedSource = NamedQualityWords.SourceFor(value, card),
+        };
         // The stars the line supplies are the ones the card prints.
-        if (Parse(reading.Parameters) is not var (_, _, quantity) || !PrintsTheStars(stats, quantity, card)) return null;
+        if (Parse(reading) is not var (_, _, quantity) || !PrintsTheStars(stats, quantity, card)) return null;
         return PrintLine(reading) == line ? reading : null;
     }
 
@@ -123,8 +126,9 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         _ => "",
     };
 
-    private static (Stats Stats, string Word, Quantity Value)? Parse(string parameters)
+    private static (Stats Stats, string Word, Quantity Value)? Parse(LineReading reading)
     {
+        var parameters = reading.Parameters;
         Stats? stats = null;
         foreach (var each in Enum.GetValues<Stats>())
             if (parameters.StartsWith(Prefix(each), StringComparison.Ordinal)) stats = each;
@@ -134,14 +138,14 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         var words = afterStats[word.Length..];
         // One family for a line: the Forest count of both stars has a family of its own.
         if (kind == Stats.Each && words == Number + "Forests you control") return null;
-        var value = Value(words);
+        var value = Value(words, reading.NamedSource);
         if (word == StrangeNewWorlds && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }
             || word == Vivid && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Color }
             || word == TopOfTheFoodChain && value is not Quantity.GreatestManaValueOf) return null;
         return value is null ? null : (kind, word, value);
     }
 
-    private static Quantity? Value(string words)
+    private static Quantity? Value(string words, CardEntity? card)
     {
         if (words.StartsWith(Twice, StringComparison.Ordinal))
             return Counted(words[Twice.Length..]) is { } twice ? twice * 2 : null;
@@ -149,25 +153,26 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
             return Counted(plus.Groups["noun"].Value) is { } counted
                 ? Quantity.Of(int.Parse(plus.Groups["k"].Value, CultureInfo.InvariantCulture)) + counted : null;
         if (!words.StartsWith(Number, StringComparison.Ordinal) || !words.Contains(PlusNumber, StringComparison.Ordinal))
-            return CountNoun.LiveValue(words);
+            return CountNoun.LiveValue(words, card);
         var nouns = words[Number.Length..].Split(PlusNumber);
         return nouns.Length == 2 && Counted(nouns[0]) is { } first && Counted(nouns[1]) is { } second ? first + second : null;
 
-        static Quantity? Counted(string noun) => CountNoun.Read(noun, plural: true, andOr: noun.Contains(" and/or ", StringComparison.Ordinal));
+        Quantity? Counted(string noun) => CountNoun.Read(noun, plural: true,
+            andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: card);
     }
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Rest is not null || Parse(reading.Parameters) is not var (stats, word, _)) return null;
+        if (reading.Rest is not null || Parse(reading) is not var (stats, word, _)) return null;
         var value = reading.Parameters[(Prefix(stats).Length + word.Length)..];
         var ending = stats switch { Stats.Each => BothEnding, Stats.Toughness => ToughnessEnding, _ => PowerEnding };
         return Label(word) + OwnName + ending + value + (stats == Stats.Next ? AndNext : "") + ".";
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && Parse(reading.Parameters) is var (stats, _, value)
+        reading.Family == Name && Parse(reading) is var (stats, _, value)
             ? Seq.Of<AbilityDef>(stats switch
             {
                 Stats.Each => new CountedPowerToughnessDef(value, value),

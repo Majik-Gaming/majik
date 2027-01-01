@@ -15,6 +15,10 @@ namespace Majik.Core.CardText;
 /// writes them back.</param>
 public sealed record LineReading(string Family, string Parameters, string? Self = null, string? Rest = null)
 {
+    // A name qualifier can refer to the supplied card even when it is outside the embedded pool (CR 201.2a).
+    // Kept for re-reading a detached line, independently of how the line refers to the source object (Self).
+    internal CardData.CardEntity? NamedSource { get; init; }
+
     // A face in a fused pair gets a face-qualified citation. Other readings retain their established citations.
     internal bool FuseFace { get; init; }
 }

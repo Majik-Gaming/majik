@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -22,7 +23,7 @@ internal static partial class StaticClause
 
     // CR 109.5, 301.5f, 303.4m. An attached clause can ask about the source's controller or the object it is on.
     // The latter is the candidate selected by AttachedTo; the former keeps the ability source as its subject.
-    internal static ObjectFilter? ReadAttachmentGuard(string words, string subject)
+    internal static ObjectFilter? ReadAttachmentGuard(string words, string subject, CardEntity? card = null)
     {
         if (AttachmentQualityOf(words, subject) is { } quality) return quality;
         if (words == AnotherAuraAttached + subject)
@@ -38,12 +39,12 @@ internal static partial class StaticClause
             && words.Length > NamedEquipment.Length + EquippedToYourCreature.Length)
         {
             if (NamedQualityWords.ReadName(words.AsSpan(NamedEquipment.Length, words.Length - NamedEquipment.Length
-                - EquippedToYourCreature.Length)) is not { } name) return null;
+                - EquippedToYourCreature.Length), card) is not { } name) return null;
             var host = new ObjectFilter.AttachedToMatching(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl);
             var witness = ObjectFilter.Is(CardSubtype.Equipment) & (name & host);
             return new ObjectFilter.SourceMatches(ObjectFilter.OnTheBattlefield(witness));
         }
-        if (ReadCondition(words, null) is { } condition
+        if (ReadCondition(words, card) is { } condition
             && (AsksOnlyPlayerFacts(condition) || condition is ConditionDef.YourTurn or ConditionDef.YouControl
                 or ConditionDef.YouControlAtLeast or ConditionDef.YouControlBoth or ConditionDef.OpponentControls
                 or ConditionDef.GraveyardCount)
@@ -53,7 +54,7 @@ internal static partial class StaticClause
         // Snow Devil joins a bearer status to a separate question about the Aura's controller.
         var and = words.IndexOf(" and ", StringComparison.Ordinal);
         return and > 0 && AttachmentQualityOf(words[..and], subject) is { } left
-            && ReadAttachmentGuard(words[(and + 5)..], subject) is ObjectFilter.SourceMatches right ? left & right : null;
+            && ReadAttachmentGuard(words[(and + 5)..], subject, card) is ObjectFilter.SourceMatches right ? left & right : null;
     }
 
     internal static bool LegalAttachmentGuard(ObjectFilter guard)

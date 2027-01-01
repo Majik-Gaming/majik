@@ -42,12 +42,11 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
         if (!LineText.IsA(card, "Creature")
             && (!m.Groups["where"].Success || !card.TypeLine.EndsWith(" Vehicle", StringComparison.Ordinal))) return null;
         var noun = m.Groups["where"].Success ? StaticCountBonusFamily.CiteWhere(m.Groups["where"].Value) : m.Groups["each"].Value;
-        // A detached definition can name its own source even when that source is outside the embedded pool.
-        var self = noun.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal)
-            && NamedQualityWords.ReadName(card.Name) is null ? card.Name : OwnName;
         var reading = new LineReading(Name,
-            $"{(m.Groups["domain"].Success ? Domain : "")}{m.Groups["power"].Value}/{m.Groups["toughness"].Value} {noun}",
-            self);
+            $"{(m.Groups["domain"].Success ? Domain : "")}{m.Groups["power"].Value}/{m.Groups["toughness"].Value} {noun}", OwnName)
+        {
+            NamedSource = NamedQualityWords.SourceFor(noun, card),
+        };
         return PrintLine(reading) == m.Value ? reading : null;
     }
 
@@ -61,9 +60,8 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
         var where = power.Number is null || toughness.Number is null;
         if (!where && (power.Number == 0 && toughness.Number == 0
             || power is { Number: 0, Sign: '-' } || toughness is { Number: 0, Sign: '-' })) return null;
-        var source = reading.Self is not (null or OwnName) ? new CardEntity { Name = reading.Self } : null;
-        var value = where ? StaticCountBonusFamily.WhereValue(noun)
-            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: source);
+        var value = where ? StaticCountBonusFamily.WhereValue(noun, reading.NamedSource)
+            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: reading.NamedSource);
         return value is null ? null : (m.Groups["domain"].Success, power, toughness, noun, value, where);
     }
 

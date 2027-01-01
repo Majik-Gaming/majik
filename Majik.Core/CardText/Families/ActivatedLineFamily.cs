@@ -97,7 +97,10 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         if (Leaves(card, line)) return null;
         if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line || !QuoteIsRead(line, frame)) return null;
         if (SelfWords(frame).Any(words => !NamesTheSource(words, frame, card))) return null;
-        var reading = new LineReading(Name, Parameters(PartitionOfFrame(frame), line), NameIn(frame));
+        var reading = new LineReading(Name, Parameters(PartitionOfFrame(frame), line), NameIn(frame))
+        {
+            NamedSource = NamedQualityWords.SourceFor(line, card),
+        };
         // A line that cannot be rebuilt from its reading, or written into a definition, is not claimed.
         return From(reading) is not null && Write(frame, card.Name) is not null ? reading : null;
     }
@@ -107,7 +110,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     {
         if (reading.Family != Name || reading.Rest is not null || Split(reading.Parameters) is not var (partition, line)
             || !Fits(line)) return null;
-        var card = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
+        var card = reading.NamedSource ?? new CardEntity { Name = reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
         return Parse(card, line) is { } frame && Reads(frame) && QuoteIsRead(line, frame) && NameIn(frame) == reading.Self
             && PartitionOfFrame(frame) == partition && Render(frame) == line ? frame : null;
     }

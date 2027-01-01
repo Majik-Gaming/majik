@@ -92,7 +92,7 @@ public sealed partial class StaticCombatRestrictionFamily
         if (when is not null)
         {
             var filter = host is not null
-                ? StaticClause.ReadAttachmentGuard(when, name)
+                ? StaticClause.ReadAttachmentGuard(when, name, NamedQualityWords.SourceFor(when, card))
                     ?? (when == name + " has defender" ? ObjectFilter.HasKeyword("Defender") : null)
                     ?? (when.StartsWith("its power is ", StringComparison.Ordinal) ? StaticClause.ReadDeclarationCondition(when, card) : null)
                 : StaticClause.ReadDeclarationCondition(when, card) is { } condition ? new ObjectFilter.SourceMatches(condition) : null;
