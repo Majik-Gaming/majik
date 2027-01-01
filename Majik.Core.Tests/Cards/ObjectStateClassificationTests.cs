@@ -359,6 +359,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(CastPermissions) ? new CastPermissions { RuntimeExileCastCost = ManaCost.Parse("{1}") }
                 : type == typeof(IReadOnlyList<ManaColor>) ? new[] { ManaColor.Red }
                 : type == typeof(IReadOnlyDictionary<ManaColor, int>) ? new Dictionary<ManaColor, int> { [ManaColor.Red] = 1 }
+                : type == typeof(ImmutableHashSet<ManaColor>) ? ImmutableHashSet.Create(ManaColor.Red)
                 : type == typeof(ImmutableArray<SquadPayment>)
                     ? ImmutableArray.Create(new SquadPayment(new SquadInstance("Goblin", 0, ManaCost.Parse("{2}")), 3))
                 : type == typeof(ImmutableArray<OffspringPayment>)

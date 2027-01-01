@@ -129,6 +129,9 @@ internal enum TriggerOffer : long
     DamageSourceController = 1L << 43,
     DamageSpellController = 1L << 44,
 
+    /// <summary>The player named by the trigger is an opponent of its controller (CR 102.2, 109.5).</summary>
+    NamedOpponent = 1L << 54,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -446,8 +449,10 @@ internal static class TriggerProduct
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much", StringComparison.Ordinal)
+                || words.Contains("that amount of damage", StringComparison.Ordinal)
                 || namesTokenCreator
                 ? AmountKind(offers) : TriggerAmountKind.None,
+            HasNamedPlayer = (offers & TriggerOffer.Player) != 0,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
             HasTargetingEntry = (offers & TriggerOffer.TargetingObject) != 0,
@@ -565,7 +570,7 @@ internal static class TriggerProduct
             var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
             if (selector is DefendingPlayerPermanentSelector or ZoneSelector { Graveyard: GraveyardTargetScope.DefendingPlayer })
                 needs |= TriggerOffer.DefendingPlayer;
-            if (selector is ZoneSelector { Graveyard: GraveyardTargetScope.TriggeringPlayer })
+            if (selector is TriggeringPlayerPermanentSelector or ZoneSelector { Graveyard: GraveyardTargetScope.TriggeringPlayer })
                 needs |= TriggerOffer.Player;
             if (target.Rules.NotItsSource || selector is GraveyardManaValueSelector { Maximum: QuantityDef.SourcePower }
                 || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))

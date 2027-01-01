@@ -60,7 +60,7 @@ public static partial class TargetCandidateService
         if (d.Contains("colorless spell"))
         {
             var before = rider;
-            rider = s => (before?.Invoke(s) ?? true) && CardColors.GetColors(s.Card).Count == 0;
+            rider = s => (before?.Invoke(s) ?? true) && CurrentCharacteristics.Colors(s).Count == 0;
         }
         return rider;
     }

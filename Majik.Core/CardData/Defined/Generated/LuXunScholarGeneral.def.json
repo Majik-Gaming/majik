@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "LuXunScholarGeneral", "name": "Lu Xun, Scholar General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Horsemanship"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "Lu Xun"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

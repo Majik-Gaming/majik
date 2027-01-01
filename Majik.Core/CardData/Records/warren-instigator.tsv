@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warren Instigator	hash	6d616f11a428e7bf	
+Warren Instigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Goblin Berserker 1/1
+Warren Instigator	1	family:combat-keyword(double strike)	Double strike
+Warren Instigator	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you may put a Goblin creature card from your hand onto the battlefield.)	Whenever this creature deals damage to an opponent, you may put a Goblin creature card from your hand onto the battlefield.

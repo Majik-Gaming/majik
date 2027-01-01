@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Deathlace", "name": "Deathlace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": ["Black"], "choice": "Fixed", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target spell or permanent",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject", "permanent": "AnyObject"}
+      }]
+    }
+  }]}
+}

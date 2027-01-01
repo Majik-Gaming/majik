@@ -231,9 +231,15 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         (IsCountedDamageText(phrase.Text) ? ReadCounted(phrase, session) : null) ?? ReadDamage(phrase, session);
 
+    private const string ThatAmount = " that amount of damage to ";
+    private const string ThatMuch = " that much damage to ";
+
     private static EffectDef.DealDamage? ReadDamage(Phrase phrase, Grammar.Session session, bool counted = false)
     {
         var text = phrase.Text;
+        if (text.Contains(ThatAmount, StringComparison.Ordinal))
+            return ReadDamage(phrase with { Text = text.Replace(ThatAmount, ThatMuch, StringComparison.Ordinal) }, session, counted)
+                is { Amount: QuantityDef.TriggeringEventAmount } reflected ? reflected with { SaysThatAmount = true } : null;
         // "have it deal 2" after "you may", "it deals 2" otherwise: the frame prints back which.
         var have = text.StartsWith(Have, StringComparison.Ordinal);
         var entrantOrDepartedCreatureDealsItsPower = phrase.Referent is Referent.TriggeringPermanent or Referent.None
@@ -345,12 +351,13 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (effect is EffectDef.WhereX bound && bound.CountedDamage() is { } hit) return RenderCounted(bound, hit, renderer);
         if (effect is EffectDef.DealDamageTogether both) return IsTwoAmounts(both) ? RenderTwoAmounts(both, renderer) : null;
         if (effect is not EffectDef.DealDamage damage) return null;
-        return RecipientWords(damage, renderer) is { } recipient
+        var words = RecipientWords(damage, renderer) is { } recipient
             ? SourceDamagePhrase.Print(damage.PrintedSource ?? "it", damage.Amount,
                 damage.PerAttached is null ? recipient : recipient + ForEachAura, sourcePower: true,
                 eventDamage: true,
                 triggeringPossessive: damage.Dealer is Affected.TriggeringPermanent)
             : null;
+        return damage.SaysThatAmount ? words?.Replace(ThatMuch, ThatAmount, StringComparison.Ordinal) : words;
     }
 
     // A counted sweep of two card types says "each" of both, as a fixed one does.

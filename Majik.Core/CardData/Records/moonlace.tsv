@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moonlace	hash	0b2ac7906022d6ae	
+Moonlace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Moonlace	1	family:spell-instruction(change-colors;target spell or permanent becomes colorless)	Target spell or permanent becomes colorless.

@@ -34,6 +34,7 @@ public sealed class SnowIsNotGenericGuardTests
         ["WithMinimumTotal"] = c => c.WithMinimumTotal(20),
         ["AddGenericCost"] = c => c.AddGenericCost(3),
         ["TimesFixed"] = c => c.TimesFixed(1),
+        ["RepeatSymbols"] = c => c.RepeatSymbols(1),
         ["WithX"] = c => c.WithX(2),
         ["WithXPaid"] = c => c.WithXPaid(2),
         ["Combine"] = c => ManaCost.Parse("{1}").Combine(c),
@@ -96,6 +97,15 @@ public sealed class SnowIsNotGenericGuardTests
         var repeated = ManaCost.Parse("{1}{S}{W}").TimesFixed(3);
 
         repeated.Should().Be(ManaCost.Parse("{3}{S}{S}{S}{W}{W}{W}"));
+        repeated.Snow.Should().Be(3);
+    }
+
+    [Fact]
+    public void ARepeatedCostWithAHybridSymbol_RepeatsItsSnowSymbols()
+    {
+        var repeated = ManaCost.Parse("{1}{S}{W/U}").RepeatSymbols(3);
+
+        repeated.Should().Be(ManaCost.Parse("{3}{S}{S}{S}{W/U}{W/U}{W/U}"));
         repeated.Snow.Should().Be(3);
     }
 

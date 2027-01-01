@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RonomHulk", "name": "Ronom Hulk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "ProtectionDef", "text": "snow"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{1}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      }
+    ]
+  }]}
+}

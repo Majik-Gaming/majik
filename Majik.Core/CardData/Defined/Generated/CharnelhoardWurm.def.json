@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "CharnelhoardWurm", "name": "Charnelhoard Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

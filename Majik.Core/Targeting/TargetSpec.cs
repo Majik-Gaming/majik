@@ -159,6 +159,10 @@ public sealed record TargetSpec(
         new(new TriggeringPlayerPermanentSelector(CardType.Creature), 1, 1, TargetRules.None)
             { Description = "target creature that player controls" };
 
+    internal static TargetSpec LandThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Land), 1, 1, TargetRules.None)
+            { Description = "target land that player controls" };
+
     internal static TargetSpec PlaneswalkerThatPlayerControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Planeswalker), 1, 1, TargetRules.None)
             { Description = "target planeswalker that player controls" };
@@ -170,6 +174,10 @@ public sealed record TargetSpec(
     internal static TargetSpec ArtifactThatPlayerControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
             { Description = "target artifact that player controls" };
+
+    internal static TargetSpec EnchantmentThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Enchantment), 1, 1, TargetRules.None)
+            { Description = "target enchantment that player controls" };
 
     internal static TargetSpec EquipmentThatPlayerControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact, CardSubtype.Equipment), 1, 1, TargetRules.None)

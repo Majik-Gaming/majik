@@ -129,6 +129,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileCard)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileByType)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "change-colors")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.AdditionalBlock)]
@@ -556,6 +557,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ExileCard)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ExileByType)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "change-colors")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.AdditionalBlock)]
@@ -578,6 +580,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ExileCard)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ExileByType)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "chosen-protection")]
+    [InlineData("change-colors")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "change-colors")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SimpleInstructionRows.AdditionalBlock)]
@@ -594,6 +598,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ExileCard)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ExileByType)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "chosen-protection")]
+    [InlineData("change-colors")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "change-colors")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SimpleInstructionRows.AdditionalBlock)]
@@ -610,6 +616,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ExileCard)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ExileByType)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "chosen-protection")]
+    [InlineData("change-colors")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "change-colors")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SimpleInstructionRows.AdditionalBlock)]
@@ -660,6 +668,26 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         Assert.Equal(2, entries.Length);
         var remaining = Assert.Single(entries, move => move.Card.Zone == ZoneType.Battlefield);
         Assert.Same(host, Assert.IsAssignableFrom<Permanent>(remaining.Card).AttachedTo);
+    }
+
+    // CR 118.11, 614.6: Rest in Peace redirects the discard without stopping either part of the ability.
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = "change-colors")]
+    public async Task TheMongrelChangesColorAndPowerWhenTheDiscardGoesToExile()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Rest in Peace");
+        var mongrel = (Permanent)game.Place(game.Alice, "Wild Mongrel");
+        var discard = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        game.Script(game.Alice).QueueFromHand(discard);
+        InstructionGame.QueueColor(game, game.Alice);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(mongrel.Abilities.OfType<IActivatedAbility>())));
+        Assert.Equal(ZoneType.Exile, discard.Zone);
+        await game.ResolveAsync();
+
+        Assert.Equal([Majik.Core.ValueObjects.ManaColor.Red], CurrentCharacteristics.Colors(mongrel));
+        Assert.Equal(3, mongrel.GetEffectivePower());
+        Assert.Equal(3, mongrel.GetEffectiveToughness());
     }
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
@@ -1001,8 +1029,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 var life = table.You.LifeTotal;
                 var battlefield = table.You.Zones.Battlefield.Count;
                 var tapped = source.IsTapped;
+                var stackBefore = game.Services.Stack.GetAll().ToArray();
                 (await game.ActivateAsync(table.You, ability)).Should().BeFalse($"{line} is short of {missing}");
-                game.Services.Stack.Count.Should().Be(0);
+                game.Services.Stack.GetAll().Should().Equal(stackBefore);
                 table.You.ManaPool.Total.Should().Be(mana);
                 table.You.LifeTotal.Should().Be(life);
                 table.You.Zones.Battlefield.Count.Should().Be(battlefield);

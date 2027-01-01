@@ -79,6 +79,9 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
             _worth -= SacrificeTradePolicy.GiveUpValue(permanent);
     }
 
+    internal void Recolor(EffectDef.ChangeColors change) =>
+        _worth += (friendly ? 1 : -1) * ColorChangeWorth.Best(game, change, [permanent]).Value;
+
     internal void Put(EffectDef.PutCounters put)
     {
         if (put.Counter == CounterType.Stun)

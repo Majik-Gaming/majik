@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scuttlemutt	hash	f86b68508c8dc910	
+Scuttlemutt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 2/2
+Scuttlemutt	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Scuttlemutt	2	family:simple-activation(change-colors;{T}: Target creature becomes the color or colors of your choice until end of turn.)	{T}: Target creature becomes the color or colors of your choice until end of turn.

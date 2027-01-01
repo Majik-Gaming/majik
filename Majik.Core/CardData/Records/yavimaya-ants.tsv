@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yavimaya Ants	hash	4059a91b19920a43	
+Yavimaya Ants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Insect 5/1
+Yavimaya Ants	1	family:combat-keyword(trample;haste)	Trample, haste
+Yavimaya Ants	2	family:cumulative-upkeep( {G}{G})	Cumulative upkeep {G}{G}

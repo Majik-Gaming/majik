@@ -22,7 +22,8 @@ internal sealed class PlayersDiscardRow : TriggerInstructionRow
         { UnlessKind: null, Who: Drawers.Target or Drawers.Each or Drawers.TriggeringPlayer or Drawers.DefendingPlayer or Drawers.You } discard
         && (discard.Amount != DiscardAmount.Fixed || CardCount.Words(discard.Count, extended: true) is not null);
 
-    internal override bool Joins(EffectDef effect) => false;
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.PlayersDiscard
+        { Who: Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatOpponent }, Amount: DiscardAmount.Fixed };
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.PlayersDiscard
         { Who: Drawers.Target or Drawers.TriggeringPlayer, Amount: DiscardAmount.Fixed };
     internal override string OptionalWords(string words) => Players.Optional(words);
@@ -34,6 +35,13 @@ internal sealed class PlayersDiscardRow : TriggerInstructionRow
         TargetSlot(effect) is not null ? targets is [var target] && LoseLifeEffectFamily.IsPlayer(target) : base.Takes(effect, targets);
 
     internal override TriggerOffer Needs(EffectDef effect) => NamedPlayerWords.Needs((effect as EffectDef.PlayersDiscard)?.Who);
+
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["that opponent discards "];
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        grammar is Grammar.Session session && phrase.Text.StartsWith(JoinedWords[0], StringComparison.Ordinal)
+            ? Read(phrase, session) : null;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session);

@@ -70,6 +70,7 @@ internal static class DamageEventCombatRisk
             var attack = ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), defending);
             if (attack.DestroysDealer || attack.Poison > 0 && attack.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
                 || attack.Board > 0 && attack.Board >= attacker.CombatDamagePower()
+                    && attacker.CombatDamagePower() < defending.LifeTotal // a hit that beats a player is worth its price
                 || Able(attacker, defenders).Any(blocker => OfBlock(you, blocker, attacker).Poison is > 0 and var poison
                     && poison + you.PoisonCounters >= Player.LethalPoisonCounters)) return true;
         }
@@ -194,7 +195,7 @@ internal static class DamageEventCombatRisk
     /// <summary>The poison counters of one hit that has met its replacements and arrives at the player.</summary>
     internal static int MovedPoison(Player you, Permanent source, object? recipient, int damage) =>
         recipient == you ? OpponentThreat.HarmOf(source, damage, singleHit: true).Poison
-            + CombatHitBlockValue.For(you, source, damage).Poison : 0;
+            + CombatHitBlockValue.FromCombatTriggers(you, source, damage).Poison : 0;
 
     private static bool DrawsOut(Player you, Permanent blocker, Permanent attacker)
     {

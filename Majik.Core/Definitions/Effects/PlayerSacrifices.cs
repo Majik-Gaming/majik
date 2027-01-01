@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
@@ -27,6 +28,12 @@ public abstract partial record EffectDef
         // After "becomes the target" the player who sacrifices is whoever aimed: a card of theirs, and no life.
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, -1, 0);
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is Drawers.You && What is ObjectFilter.HasCardType { Type: CardType.Land }
+                ? -worth.ForController(worth.Controller.Zones.Battlefield.CardsView.OfType<Permanent>()
+                    .Where(land => CurrentCharacteristics.HasType(land, CardType.Land))
+                    .Select(SacrificeTradePolicy.CostOfGivingUp).DefaultIfEmpty(0).Min()) : 0;
 
         internal override ValueTask Resolve(EffectContext context) => OpponentsSacrifice.SacrificeOfTheirChoice(context,
             Who.Resolve(context), What,

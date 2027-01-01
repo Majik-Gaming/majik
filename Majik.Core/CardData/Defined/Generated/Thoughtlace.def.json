@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Thoughtlace", "name": "Thoughtlace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": ["Blue"], "choice": "Fixed", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target spell or permanent",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject", "permanent": "AnyObject"}
+      }]
+    }
+  }]}
+}

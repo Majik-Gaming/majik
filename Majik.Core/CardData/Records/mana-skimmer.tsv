@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mana Skimmer	hash	d22a785109115017	
+Mana Skimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Leech 2/2
+Mana Skimmer	1	family:combat-keyword(flying)	Flying
+Mana Skimmer	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ tap target land that player controls. That land doesn't untap during its controller's next untap step.)	Whenever this creature deals damage to a player, tap target land that player controls. That land doesn't untap during its controller's next untap step.

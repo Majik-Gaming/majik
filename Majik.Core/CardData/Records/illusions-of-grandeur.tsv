@@ -1,0 +1,6 @@
+card	line	proved by	text
+Illusions of Grandeur	hash	7274ffdb11309a32	
+Illusions of Grandeur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Illusions of Grandeur	1	family:cumulative-upkeep( {2})	Cumulative upkeep {2}
+Illusions of Grandeur	2	family:enters-gain-life(20)	When this enchantment enters, you gain 20 life.
+Illusions of Grandeur	3	family:triggered(watched-event;When ~ leaves the battlefield^ you lose 20 life.)	When this enchantment leaves the battlefield, you lose 20 life.
