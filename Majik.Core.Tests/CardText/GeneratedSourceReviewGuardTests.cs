@@ -647,13 +647,15 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     // not a later one that meets the limit of the whole scan.
     private const long FamilyBudget = 532;
 
-    // The frames that read many wordings, each a row, and so grow with every row; and the modes, which ask every family.
+    // Frames and readers that screen for their own lines before parsing them whole with the shared grammar
+    // grow with the wordings they read. Modal spells also ask every family to read each mode.
     private static readonly Dictionary<string, long> FrameBudgets = new(StringComparer.Ordinal)
     {
         ["triggered"] = 19445,
         ["ordered-steps-spell"] = 10558,
         ["spell-instruction"] = 11821,
         ["simple-activation"] = 8041,
+        ["pump-activation"] = 1142,
         ["modal-spell"] = 7785,
     };
 
