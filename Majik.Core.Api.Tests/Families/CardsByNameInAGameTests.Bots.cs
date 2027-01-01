@@ -1,4 +1,6 @@
 using Majik.Bot;
+using Majik.Core.Cards;
+using Majik.Core.StateMachine;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -112,6 +114,44 @@ public sealed partial class CardsByNameInAGameTests
 
         Assert.Equal(ZoneType.Graveyard, enemy.Zone);
         Assert.Equal(ZoneType.Battlefield, friendly.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseANameCountToTurnALosingBlockIntoAWin(bool clientBot)
+    {
+        const string name = "Muscle Burst";
+        using var table = TestGame.AtLeastSeats(4);
+        using var game = new TestGame(seed: 193);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 193, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        var blocker = (Permanent)game.Place(you, "Grizzly Bears");
+        var spectator = (Permanent)game.Place(you, "Rumbling Baloth");
+        var attacker = (Permanent)game.Place(opponent, "Honey Mammoth");
+        attacker.ClearSummoningSickness();
+        game.Place(you, name, ZoneType.Graveyard);
+        game.Place(opponent, name, ZoneType.Graveyard);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.SetTurn(opponent, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(opponent, you, attacker);
+        LiveAttack.Block(blocker, attacker);
+        game.SetTurn(opponent, StepStateType.DeclareBlockers);
+        game.AddMana(you, "1G");
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        var pending = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Same(blocker, Assert.Single(pending.ChosenTargets));
+        await game.ResolveAsync();
+
+        Assert.Equal(7, blocker.GetEffectivePower());
+        Assert.Equal(7, blocker.GetEffectiveToughness());
+        Assert.Equal(4, spectator.GetEffectivePower());
     }
 
     [Theory]

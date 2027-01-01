@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -30,7 +31,7 @@ public sealed class CardsByNameForkTests
         var stack = Assert.IsType<Spell>(fork.Game.Services.Stack.Top);
         Assert.Equal(2, Assert.Single(stack.RetargetRequests!)!.MaxTargets);
         Assert.Equal(new[] { fork.State.CardMap[first.InstanceId], fork.State.CardMap[second.InstanceId] },
-            stack.ChosenTargets!.Cast<Cards.Card>());
+            stack.ChosenTargets.Cast<ICard>());
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         Assert.Equal(ZoneType.Hand, fork.State.CardMap[first.InstanceId].Zone);
         Assert.Equal(ZoneType.Hand, fork.State.CardMap[second.InstanceId].Zone);
