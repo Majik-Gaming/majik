@@ -25,6 +25,10 @@ public static class BotPlayRunner
 {
     private const int PermanentLimit = 2_000;
 
+    /// <summary>The last turn of a dealt game in a test of something else than its cards. Every released card deals other
+    /// decks, and a board that doubles at each upkeep takes minutes to the format's own last turn.</summary>
+    public const int ShortGameTurns = 12;
+
     /// <summary>Every game of a cycle: each deck plays <paramref name="gamesPerDeck"/> games, each
     /// round at other tables. A short last table is filled with decks of the same round.</summary>
     /// <param name="firstIndex">The number of the first game, so that later rounds' games keep
@@ -55,16 +59,18 @@ public static class BotPlayRunner
         }
     }
 
+    /// <param name="maxTurns">The game ends after this turn: its own <see cref="BotPlayGame.MaxTurns"/>, or
+    /// <see cref="ShortGameTurns"/> in a test that runs on every pull request.</param>
     /// <param name="record">Whether each card's part in the game is recorded
     /// (<see cref="GateGameResult.Coverage"/>). It does not change the game.</param>
     /// <param name="configure">Called with the game before it starts.</param>
-    public static async Task<GateGameResult> PlayAsync(BotPlayGame game, bool record = true,
+    public static async Task<GateGameResult> PlayAsync(BotPlayGame game, int maxTurns, bool record = true,
         Action<GameFacade>? configure = null)
     {
         var recorder = record ? new CoverageRecorder(game) : null;
         var result = await FullGameGateRunner.RunDecksAsync(
             game.Decks.Select(d => new CommanderGateDeck(d.Name, d.List)).ToArray(),
-            game.Format, game.Seed, game.MaxTurns, HangGuard.Bound,
+            game.Format, game.Seed, maxTurns, HangGuard.Bound,
             recorder is null ? null : recorder.Watch,
             facade =>
             {
@@ -79,7 +85,7 @@ public static class BotPlayRunner
     public static async Task<BotPlayRun> RunAsync(IReadOnlyList<BotPlayGame> games, int parallel,
         Func<bool> outOfTime, Func<BotPlayGame, Task<GateGameResult>>? play = null)
     {
-        play ??= game => PlayAsync(game);
+        play ??= game => PlayAsync(game, game.MaxTurns);
         var played = new ConcurrentBag<(BotPlayGame, GateGameResult)>();
         var left = new ConcurrentBag<BotPlayGame>();
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
