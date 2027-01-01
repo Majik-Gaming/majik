@@ -86,7 +86,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         var suspect = phrase.Text.EndsWith(SuspectIt, StringComparison.Ordinal);
         var printed = suspect ? phrase.Text[..^SuspectIt.Length] : phrase.Text;
         var text = SliceInfo.Lower(printed);
-        if (!suspect && text.Contains(NamedQualityWords.Named, StringComparison.Ordinal) && ReadNamedReturn(text) is { } named)
+        if (!suspect && text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal) && ReadNamedReturn(text, phrase.Card) is { } named)
             return named;
         if (phrase.Referent == Referent.DepartedSource && ReadOwnReturn(text) is { } own)
             return new(new Affected.DepartedSource(), own);
@@ -120,14 +120,14 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
             new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to) { SuspectReturned = suspect };
     }
 
-    private static EffectDef.ReturnFromGraveyard? ReadNamedReturn(string text)
+    private static EffectDef.ReturnFromGraveyard? ReadNamedReturn(string text, Majik.Core.CardData.CardEntity? card)
     {
         if (text.StartsWith(YourNamedPrefix, StringComparison.Ordinal) && text.EndsWith(YourNamedSuffix, StringComparison.Ordinal)
-            && NamedQualityWords.ReadCard(text.AsSpan(YourNamedPrefix.Length, text.Length - YourNamedPrefix.Length - YourNamedSuffix.Length), plural: true)
+            && NamedQualityWords.ReadCard(text.AsSpan(YourNamedPrefix.Length, text.Length - YourNamedPrefix.Length - YourNamedSuffix.Length), plural: true, card: card)
                 is ObjectFilter.HasName yours)
             return new(new Affected.YourGraveyardCards(yours), new ReturnTo.Battlefield());
         if (text.StartsWith(EachNamedPrefix, StringComparison.Ordinal) && text.EndsWith(EachNamedSuffix, StringComparison.Ordinal)
-            && NamedQualityWords.ReadCard(text.AsSpan(EachNamedPrefix.Length, text.Length - EachNamedPrefix.Length - EachNamedSuffix.Length), plural: true)
+            && NamedQualityWords.ReadCard(text.AsSpan(EachNamedPrefix.Length, text.Length - EachNamedPrefix.Length - EachNamedSuffix.Length), plural: true, card: card)
                 is ObjectFilter.HasName each)
             return new(new Affected.AllGraveyardCards(each), new ReturnTo.Battlefield { UnderOwnersControl = true });
         return null;

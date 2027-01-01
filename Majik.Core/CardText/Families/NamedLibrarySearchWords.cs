@@ -12,12 +12,12 @@ internal static class NamedLibrarySearchWords
     private const string Any = "any number of ";
     private const string UpTo = "up to ";
 
-    internal static EffectDef.SearchForLands? Read(string text)
+    internal static EffectDef.SearchForLands? Read(string text, Majik.Core.CardData.CardEntity? card = null)
     {
         if (text.Length <= Head.Length || text[0] is not ('s' or 'S')
             || !text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
             || !text.EndsWith(Tail, StringComparison.Ordinal)
-            || !text.Contains(NamedQualityWords.Named, StringComparison.Ordinal)) return null;
+            || !text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal)) return null;
 
         var body = text.AsSpan((Head.Length + 1)..^Tail.Length);
         var upTo = body.StartsWith(UpTo, StringComparison.Ordinal);
@@ -42,7 +42,7 @@ internal static class NamedLibrarySearchWords
         {
             var tail = Destination(destination, several, saysCard);
             if (!body.EndsWith(tail, StringComparison.Ordinal)) continue;
-            if (NamedQualityWords.ReadCard(body[..^tail.Length], several, alternatives: !several) is not { } finds) return null;
+            if (NamedQualityWords.ReadCard(body[..^tail.Length], several, alternatives: !several, card: card) is not { } finds) return null;
             var search = new EffectDef.SearchForLands(finds, destination) { Count = count, UpTo = upTo || any, SaysCard = saysCard };
             return Print(search) is { } printed && printed.AsSpan(1).SequenceEqual(text.AsSpan(1)) ? search : null;
         }

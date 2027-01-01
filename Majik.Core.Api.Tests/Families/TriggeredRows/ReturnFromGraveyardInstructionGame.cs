@@ -31,9 +31,9 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override IReadOnlyList<string> Words =>
     [
         "return target artifact card from your graveyard to your hand",
-        "return target card named Fixture Trinket from your graveyard to your hand",
-        "return all cards named Fixture Trinket from your graveyard to the battlefield",
-        "each player returns all cards named Fixture Trinket from their graveyard to the battlefield",
+        "return target card named Darksteel Relic from your graveyard to your hand",
+        "return all cards named Darksteel Relic from your graveyard to the battlefield",
+        "each player returns all cards named Darksteel Relic from their graveyard to the battlefield",
         "return another target artifact card from your graveyard to your hand",
         "return up to one target artifact card from your graveyard to your hand",
         "return up to two target artifact cards from your graveyard to your hand",

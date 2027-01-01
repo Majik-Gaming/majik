@@ -58,11 +58,14 @@ internal static partial class TriggeredIfWitness
         || condition == Kicked + " twice"
         || condition?.StartsWith(Kicked + " with its ", StringComparison.Ordinal) == true;
 
+    internal static bool NeedsSourceOnBattlefield(string? condition) => condition is SourcePresent or CreaturePresent;
+
     public static bool Knows(string condition) =>
         NoManaSpentConditionGame.IsWording(condition) ||
         IsKicked(condition) || condition is EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
-        || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or SourcePresent or CreaturePresent or NoGrowthCounter or NoChargeCounters
+        || NeedsSourceOnBattlefield(condition)
+        || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
             or DungeonTurnConditionGame.Death or TurnActionConditionGame.Cast
         || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered or NoOtherCreatures
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
@@ -276,7 +279,7 @@ internal static partial class TriggeredIfWitness
             Assert.Equal(ConditionPhrases.Condition(condition, card: null), frame.If);
             return;
         }
-        if (condition is SourcePresent or CreaturePresent)
+        if (NeedsSourceOnBattlefield(condition))
         {
             Assert.Equal(new ConditionDef.SourceInZone(ZoneType.Battlefield), frame.If);
             return;

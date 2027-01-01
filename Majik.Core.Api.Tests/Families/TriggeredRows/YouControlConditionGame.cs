@@ -11,7 +11,7 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
     internal const string NoUntappedLands = "you control no untapped lands";
     internal const string ExactlyOneCreature = "you control exactly one creature";
     internal const string TwoTappedCreatures = "you control two or more tapped creatures";
-    private const string NamedCreature = "you control another creature named Fixture Named Creature";
+    private const string NamedCreature = "you control another creature named Grizzly Bears";
 
     internal override string Id => "you-control";
 
@@ -24,9 +24,9 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
     {
         if (text == NamedCreature)
         {
-            const string name = "Fixture Named Creature";
-            Remove(game, you, card => card.Name is name or "Fixture Named Creature Lookalike");
-            Put(game, you, Creature(1, met ? name : "Fixture Named Creature Lookalike"));
+            const string name = "Grizzly Bears";
+            Remove(game, you, card => card.Name is name or "Grizzly Bears Lookalike");
+            Put(game, you, Creature(1, met ? name : "Grizzly Bears Lookalike"));
             return;
         }
         if (text == NoUntappedLands)

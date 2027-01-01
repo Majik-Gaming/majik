@@ -37,11 +37,10 @@ internal static partial class StaticClause
             && words.EndsWith(EquippedToYourCreature, StringComparison.Ordinal)
             && words.Length > NamedEquipment.Length + EquippedToYourCreature.Length)
         {
-            var name = words[NamedEquipment.Length..^EquippedToYourCreature.Length];
-            if (!char.IsUpper(name[0]) || name.Any(c => !(char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' or '’' or ',')))
-                return null;
+            if (NamedQualityWords.ReadName(words.AsSpan(NamedEquipment.Length, words.Length - NamedEquipment.Length
+                - EquippedToYourCreature.Length)) is not { } name) return null;
             var host = new ObjectFilter.AttachedToMatching(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl);
-            var witness = ObjectFilter.Is(CardSubtype.Equipment) & (ObjectFilter.Named(name) & host);
+            var witness = ObjectFilter.Is(CardSubtype.Equipment) & (name & host);
             return new ObjectFilter.SourceMatches(ObjectFilter.OnTheBattlefield(witness));
         }
         if (ReadCondition(words, null) is { } condition

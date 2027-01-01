@@ -50,12 +50,12 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     };
 
     public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar) =>
-        ReadLibrary(phrase.Text) ?? QualifiedSearchWords.Read(phrase.Text);
+        ReadLibrary(phrase.Text, phrase.Card) ?? QualifiedSearchWords.Read(phrase.Text, phrase.Card);
 
-    internal static EffectDef.SearchForLands? ReadLibrary(string text)
+    internal static EffectDef.SearchForLands? ReadLibrary(string text, Majik.Core.CardData.CardEntity? card = null)
     {
-        if (text.Contains(NamedQualityWords.Named, StringComparison.Ordinal))
-            return NamedLibrarySearchWords.Read(text);
+        if (text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
+            return NamedLibrarySearchWords.Read(text, card);
         if (text.Length <= Head.Length || !(text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
                 || text.AsSpan(1).StartsWith(EachPlayer, StringComparison.Ordinal)
                 || text.AsSpan(1).StartsWith(EachOpponent, StringComparison.Ordinal))

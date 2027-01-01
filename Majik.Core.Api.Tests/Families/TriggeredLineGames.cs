@@ -1585,7 +1585,9 @@ internal static partial class TriggeredLineGames
         await game.BeginStepAsync(step);
         before.Should().NotBeNull($"priority comes in {step} with the ability on the stack");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
-        Compare(game, you, words, before!, after!);
+        // CR 603.4: an intervening condition that requires the source on the battlefield fails after it leaves.
+        var firings = sourceLeaves && TriggeredIfWitness.NeedsSourceOnBattlefield(words.If) ? 0 : 1;
+        Compare(game, you, words, before!, after!, firings);
     }
 
     // CR 113.7a, 400.7: the source is exiled from wherever it is once the ability has triggered.

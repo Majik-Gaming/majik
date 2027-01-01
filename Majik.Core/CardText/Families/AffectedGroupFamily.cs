@@ -316,7 +316,8 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private const string OnTheBattlefield = " on the battlefield";
 
     /// <summary>"Creatures on the battlefield" or "Gates you control" after "the number of" (CR 608.2h).</summary>
-    internal static Affected.Each? ReadBattlefieldCount(string words, bool singular = false, bool counted = false)
+    internal static Affected.Each? ReadBattlefieldCount(string words, bool singular = false, bool counted = false,
+        Majik.Core.CardData.CardEntity? card = null)
     {
         var location = counted ? words.IndexOf(OnTheBattlefield, StringComparison.Ordinal)
             : words.EndsWith(OnTheBattlefield, StringComparison.Ordinal) ? words.Length - OnTheBattlefield.Length : -1;
@@ -324,7 +325,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 : words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words))
             && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = ReadSweepGroup((singular ? "each " : "all ")
-            + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), counted: counted);
+            + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), card, counted: counted);
         return group is { ManaValue: null } && PrintBattlefieldCount(group, counted) == words ? group : null;
     }
 
@@ -384,7 +385,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (NamedQualifier(tail) is not null)
         {
             var namedController = ReadNamedController(ref tail);
-            if (NamedQualityWords.ReadName(tail.AsSpan(NamedWords.Length)) is not { } named) return null;
+            if (NamedQualityWords.ReadName(tail.AsSpan(NamedWords.Length), phrase.Card) is not { } named) return null;
             var qualified = filter & named;
             return namedController is null ? qualified : qualified & namedController;
         }
@@ -675,7 +676,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar, bool declaration)
     {
         if (EntryHistoryPhrase.Read(text) is { } entry) return entry;
-        if (NamedQualifier(text) is { } name) return NamedQualityWords.ReadName(name);
+        if (NamedQualifier(text) is { } name) return NamedQualityWords.ReadName(name, phrase.Card);
 
         if (each && member.Noun.Equals(Creature) && ThatIs.Match(text) is { Success: true } either
             && SubtypeOf(either.Groups[2].Value) is { } one && SubtypeOf(either.Groups[4].Value) is { } two
@@ -716,9 +717,6 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         2 => $"{keywords[0]} and/or {keywords[1]}",
         _ => $"{string.Join(", ", keywords.Take(keywords.Count - 1))}, and/or {keywords[^1]}",
     };
-
-    private static IEnumerable<string> OwnNames(Majik.Core.CardData.CardEntity? card) =>
-        card is null ? [] : card.Name.Split(" // ").Concat(card.Faces.Select(f => f.Name));
 
     public string Render(Affected.Each node, IRenderer renderer)
     {

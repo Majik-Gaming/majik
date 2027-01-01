@@ -47,7 +47,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     public EffectDef? Read(Phrase words, IGrammar grammar)
     {
         // A search is a step where it puts a card on top or the spell then shuffles itself in; the ordered family says so.
-        if (LandSearchEffectFamily.ReadLibrary(words.Text) is { } search) return search;
+        if (LandSearchEffectFamily.ReadLibrary(words.Text, words.Card) is { } search) return search;
         if (ShuffleSelfWords.Read(words) is { } shuffled) return shuffled;
         // The grammar is tried apart, so that a step it reads and this one does not take declares no target. No listed
         // step has a claimed verb, so those words are not parsed twice (GeneratedSourceReviewGuardTests).

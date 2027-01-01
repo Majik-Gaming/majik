@@ -48,7 +48,7 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
               && LandQuality.Words(search.Finds) is null && LandSearchEffectFamily.Sought(search) is not null);
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
-        LandSearchEffectFamily.ReadLibrary(phrase.Text);
+        LandSearchEffectFamily.ReadLibrary(phrase.Text, phrase.Card);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.SearchForLands { Zones: SearchZones.Library } search ? LandSearchEffectFamily.Print(search) : null;

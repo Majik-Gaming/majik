@@ -191,7 +191,7 @@ internal static class GraveyardTargetPhrase
             if (max > 1 && text.EndsWith(" each", StringComparison.Ordinal)) text = text[..^" each".Length];
         }
 
-        var named = NamedQualityWords.Split(text);
+        var named = NamedQualityWords.Split(text, context.Card);
         if (named is { } quality) text = quality.Noun;
         var noun = max > 1 ? "cards" : "card";
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;

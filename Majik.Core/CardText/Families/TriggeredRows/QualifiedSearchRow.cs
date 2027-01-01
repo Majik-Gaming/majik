@@ -30,7 +30,7 @@ internal static class QualifiedSearchWords
     private const string BasicOrNamed = "basic land card or a ";
     private static readonly ObjectFilter BasicLand = LandQuality.Of(true, []);
 
-    internal static EffectDef.SearchForLands? Read(string text)
+    internal static EffectDef.SearchForLands? Read(string text, Majik.Core.CardData.CardEntity? card = null)
     {
         if (text.Length == 0 || text[0] is not ('s' or 'S')) return null;
         var body = text.AsSpan(1);
@@ -64,7 +64,7 @@ internal static class QualifiedSearchWords
             body = body[(article + 1)..];
         }
 
-        if (ReadQuality(body) is not { } finds) return null;
+        if (ReadQuality(body, card) is not { } finds) return null;
         var search = new EffectDef.SearchForLands(finds, FoundLandsGo.IntoYourHand)
         {
             Count = count, UpTo = several, Zones = Both, ConditionalShuffle = conditional,
@@ -94,12 +94,12 @@ internal static class QualifiedSearchWords
             + (search.ConditionalShuffle ? ConditionalShuffle : UnconditionalShuffle);
     }
 
-    private static ObjectFilter? ReadQuality(ReadOnlySpan<char> words)
+    private static ObjectFilter? ReadQuality(ReadOnlySpan<char> words, Majik.Core.CardData.CardEntity? card)
     {
         if (words.StartsWith(BasicOrNamed, StringComparison.Ordinal)
-            && NamedQualityWords.ReadCard(words[BasicOrNamed.Length..], plural: false) is { } alternate)
+            && NamedQualityWords.ReadCard(words[BasicOrNamed.Length..], plural: false, card: card) is { } alternate)
             return BasicLand | alternate;
-        if (NamedQualityWords.ReadCard(words, plural: false) is { } named) return named;
+        if (NamedQualityWords.ReadCard(words, plural: false, card: card) is { } named) return named;
         if (words.SequenceEqual("basic land card")) return BasicLand;
         const string ManaValue = "artifact card with mana value ";
         const string AtMost = " or less";

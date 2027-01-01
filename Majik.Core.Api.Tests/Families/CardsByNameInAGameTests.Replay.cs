@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
@@ -63,6 +64,13 @@ public sealed partial class CardsByNameInAGameTests
             spell.ChosenTargets.OfType<Majik.Core.Cards.ICard>().Select(target => target.Name));
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = replay.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var resolved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        replay.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.FromZone == ZoneType.Stack && move.ToZone == ZoneType.Graveyard
+                && ReferenceEquals(move.ArrivedCard, spell.Card))
+                resolved.TrySetResult();
+        });
         await replay.ConcedeAsync(replay.Seats[2].Id).WaitAsync(HangGuard.Bound);
         Assert.True(replay.Seats[2].HasLost);
         Assert.Equal(3, Assert.Single(spell.RetargetRequests!)!.MaxTargets);
@@ -78,6 +86,7 @@ public sealed partial class CardsByNameInAGameTests
             var answering = replay.Seats.Single(seat => replay.RemoteAgentOf(seat.Id).HasPending);
             await replay.SubmitAsync(new PassPriorityCommand { PlayerId = answering.Id }).WaitAsync(HangGuard.Bound);
         }
+        await resolved.Task.WaitAsync(HangGuard.Bound);
         Assert.Empty(replay.LiveStack.GetAll());
         Assert.Equal(ZoneType.Hand, replayedYours.Zone);
         Assert.Equal(ZoneType.Hand, replayedBobs.Zone);
