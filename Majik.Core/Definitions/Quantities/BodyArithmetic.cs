@@ -9,6 +9,7 @@ public abstract partial record QuantityDef
     /// <summary>Compute with signed characteristics before applying the final instruction (CR 107.1b, 608.2h).</summary>
     internal sealed record BodyArithmetic(QuantityDef Power, QuantityDef Toughness, bool Difference) : QuantityDef
     {
+        internal override TriggerOffer EventAmountOffer => Power.EventAmountOffer | Toughness.EventAmountOffer;
         internal override TriggerOffer ObjectAmountOffer => Power.ObjectAmountOffer | Toughness.ObjectAmountOffer;
         internal override bool ReadsTargetSlot => Power.ReadsTargetSlot || Toughness.ReadsTargetSlot;
         internal override bool RequiresCreatureTarget => Power.RequiresCreatureTarget || Toughness.RequiresCreatureTarget;

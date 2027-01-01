@@ -273,7 +273,7 @@ internal sealed partial record PrintedActivation(
         var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
         var gainsPaidToughness = instruction == "You gain life equal to the sacrificed creature's toughness";
-        var gainsSourcePower = instruction == "You gain life equal to this creature's power";
+        var gainsSourcePower = instruction is "You gain life equal to this creature's power" or "You gain life equal to its power";
         var opponentsLosePaidPower = instruction == "Each opponent loses life equal to the sacrificed creature's power";
         var (tokens, tokenCount, predefined) = ReadTokenBatch(instruction);
         var putting = PuttingFromHand().Match(instruction);
