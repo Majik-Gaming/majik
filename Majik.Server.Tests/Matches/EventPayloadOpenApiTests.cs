@@ -58,6 +58,7 @@ public class EventPayloadOpenApiTests : IClassFixture<TestAppFactory>
         "ZonesSearchedPayload",
         "SurveilPayload",
         "CardCycledPayload",
+        "CoinFlippedPayload",
         "ExtraTurnAddedPayload",
         "LoopSafetyNetTrippedPayload",
     };

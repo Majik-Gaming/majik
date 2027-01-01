@@ -76,11 +76,27 @@ public sealed class CoinFlipFacadeTests
         {
             var results = new List<CoinFlippedEvent>();
             game.EventBus.Subscribe<CoinFlippedEvent>(results.Add);
+            var envelopes = new List<EventEnvelope>();
+            using var eventSubscription = game.SubscribeEnvelopes(envelope =>
+            {
+                if (envelope.Public.Type == nameof(CoinFlippedEvent)) envelopes.Add(envelope);
+            });
             await Submit(game, channel, question, new ChooseModeCommand((int)side));
             var flip = Assert.Single(results);
             Assert.Equal(side, flip.Call);
             Assert.Same(game.Alice, flip.Flipper);
             Assert.Equal(flip.Call == flip.Face, flip.Won);
+            var envelope = Assert.Single(envelopes);
+            Assert.Null(envelope.PerPlayer);
+            var payload = envelope.Public.Payload;
+            Assert.Equal(new[] { "batch", "call", "face", "flipperId", "index", "won" },
+                payload.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(flip.Flipper.Id, payload.GetProperty("flipperId").GetGuid());
+            Assert.Equal(flip.Batch, payload.GetProperty("batch").GetInt64());
+            Assert.Equal(flip.Index, payload.GetProperty("index").GetInt32());
+            Assert.Equal(side.ToString(), payload.GetProperty("call").GetString());
+            Assert.Equal(flip.Face.ToString(), payload.GetProperty("face").GetString());
+            Assert.Equal(flip.Won, payload.GetProperty("won").GetBoolean());
             return (flip.Face, flip.Won!.Value, game.Alice.LifeTotal, Fingerprint(game));
         }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Tests.NodePilot;
@@ -397,6 +398,10 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
             Assert.True(flip.FirstThisTurn);
             Assert.Null(flip.Call);
             Assert.Null(flip.Won);
+            var payload = EventPayloadBuilder.Build(flip, game.Bob);
+            Assert.Equal(flip.Face.ToString(), payload.GetProperty("face").GetString());
+            Assert.Equal(JsonValueKind.Null, payload.GetProperty("call").ValueKind);
+            Assert.Equal(JsonValueKind.Null, payload.GetProperty("won").ValueKind);
         });
     }
 
