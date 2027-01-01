@@ -133,7 +133,7 @@ internal abstract partial class ChapterEffectProof
 
         internal OpponentSacrifices(EffectDef.PlayerSacrifices effect, int chapters, Scene scene)
         {
-            var card = PlayerSacrificesSpellGame.PermanentThat(effect);
+            var card = PlayerSacrificesSpellGame.PermanentThat(scene.Game, effect.What);
             _own = scene.Game.Place(scene.You, card);
             _otherKind = scene.Game.Place(scene.Game.Bob, "Forest");
             var opponents = scene.Game.Players.Where(player => player != scene.You).ToList();

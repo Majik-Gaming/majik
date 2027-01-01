@@ -40,7 +40,8 @@ public abstract partial record TriggerDef
             : !Receiving && Frequency is DamageFrequency.Dealer or DamageFrequency.Pair && By.Kind == DamageSubjectKind.Permanent
                 ? By : null;
 
-        internal bool NamesPlayer => To.Kind == DamageSubjectKind.Player
+        // "Damage to you" names no player: a "that player" after it is whoever dealt it.
+        internal bool NamesPlayer => To.Kind == DamageSubjectKind.Player && To.Whose != TriggerPlayer.You
             && Frequency is DamageFrequency.Pair or DamageFrequency.Recipient;
         internal bool NamesDealerController => Frequency is DamageFrequency.Pair or DamageFrequency.Dealer
             && By.Kind is DamageSubjectKind.Source or DamageSubjectKind.Spell or DamageSubjectKind.InstantOrSorcery;

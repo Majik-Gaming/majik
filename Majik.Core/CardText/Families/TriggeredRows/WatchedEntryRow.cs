@@ -15,8 +15,7 @@ internal sealed class WatchedEntryRow : TriggerEventRow
     // "One or more" names no one entrant (CR 603.2c). A copy with its own ability still sees its own entry.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry
-            // "Its controller" is whoever controls the entrant as the ability resolves (CR 608.2h).
-            ? TriggerOffer.Object | TriggerOffer.ObjectController | (!entry.OrSelf && NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None)
+            ? TriggerOffer.Object | (!entry.OrSelf && NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None)
                 | (CreatureOnly(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
                     ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
                 | (NamesCreature(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")

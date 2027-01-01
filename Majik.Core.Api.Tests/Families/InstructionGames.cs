@@ -46,6 +46,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool DealsDamage => DamageWords().IsMatch(Words);
     internal CountDamageWords? CountedDamage => Words.Contains(" damage", StringComparison.Ordinal) ? CountDamageWords.Read(Words) : null;
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
+    internal SacrificeInstructionGame? Sacrificing => SacrificeInstructionGame.Read(Words);
 
     internal FixedKeywordWords? Keyword => FixedKeywordWords.Read(Words);
     private const string GainsProtection = " gains protection from ";
@@ -94,6 +95,7 @@ internal sealed partial record InstructionGame(string Words)
         || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
         || TopTakeObserver.Reads(words) || TopOrderObserver.Reads(words) || LookAssignmentsObserver.Reads(words)
         || words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase)
+        || SacrificeInstructionGame.Read(words) is not null
             ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
@@ -226,6 +228,7 @@ internal sealed partial record InstructionGame(string Words)
         if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
+        if (Sacrificing is { } sacrifices) return sacrifices.Watch(game, you, chosen as Player);
         if (QualifiedLibrarySearchObserver.Reads(Words)) return new QualifiedLibrarySearchObserver(Words).Watch(game, you);
         if (LibraryMove is { } move) return move.Watch(game, chosen is Card target ? [target] : source is null ? [] : [source]);
         var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();

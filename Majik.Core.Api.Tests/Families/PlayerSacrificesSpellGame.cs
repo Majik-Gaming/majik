@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -34,37 +35,65 @@ internal sealed class PlayerSacrificesSpellGame : BoardSpellGame
     private static EffectDef.PlayerSacrifices Reading(string words) =>
         (EffectDef.PlayerSacrifices)new PlayerSacrificesRow().Read(new Phrase(words), Grammar.Engine.Start(null))!;
 
-    /// <summary>A card of the kind, one that matches <paramref name="effect"/> once it is on the battlefield.</summary>
-    internal static string PermanentThat(EffectDef.PlayerSacrifices effect)
+    private static readonly string[] Cards =
+        ["Grizzly Bears", "Darksteel Myr", "Mind Stone", "Glorious Anthem", "Forest", "Jace Beleren", "Storm Crow", "Watchwolf"];
+
+    // Planeswalkers are legendary (CR 704.5j), so each one a seat holds has its own name.
+    private static readonly string[] Walkers =
+        ["Jace Beleren", "Liliana Vess", "Chandra Nalaar", "Garruk Wildspeaker", "Ajani Goldmane"];
+
+    /// <summary>A card that is of <paramref name="kind"/> once it is on the battlefield: of the kinds an "or" names the
+    /// last, so that a reading of fewer kinds finds nothing to take.</summary>
+    internal static string PermanentThat(TestGame game, ObjectFilter kind)
     {
-        var noun = SacrificeNounWords.Print(effect.What, plural: false)!;
-        bool Names(string word) => noun.Contains(word, StringComparison.Ordinal);
-        return Names("flying") ? "Storm Crow" : Names("artifact") ? "Mind Stone" : Names("enchantment") ? "Glorious Anthem"
-            : Names("land") ? "Forest" : Names("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
+        var noun = SacrificeNounWords.Print(kind, plural: false)!;
+        // No card is an attacking one until it attacks.
+        if (noun.StartsWith("attacking", StringComparison.Ordinal)) return "Grizzly Bears";
+        bool Ends(string word) => noun.EndsWith(word, StringComparison.Ordinal);
+        if (noun.Contains(" or ", StringComparison.Ordinal))
+            return Ends("artifact") ? "Mind Stone" : Ends("enchantment") ? "Glorious Anthem"
+                : Ends("land") ? "Forest" : Ends("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
+        var probe = new EffectDef.PlayerSacrifices(new Drawers.Each(DamagedPlayers.Each), kind);
+        // A token of the card, as a filter that spares tokens must still name the card.
+        return Cards.First(name => probe.Matches(Held(game, name))
+            || probe.Matches((Permanent)Token(game, game.Alice, name, ZoneType.Exile)));
+
+        static Permanent Held(TestGame game, string name) => (Permanent)game.Place(game.Alice, name, ZoneType.Exile);
     }
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var effect = Reading(words);
-        var name = PermanentThat(effect);
-        var spares = !effect.Matches((Permanent)Token(game, foe, name, ZoneType.Exile));
-        var count = effect.Count is QuantityDef.Fixed fixedCount ? fixedCount.Value : 1;
+        var count = effect.Count is QuantityDef.Fixed fixedCount ? fixedCount.Value
+            : effect.Count == QuantityDef.AnnouncedX ? FixtureX : 1;
+        (string Name, int Count)[] kinds = effect.Also is { } also
+            ? [(PermanentThat(game, effect.What), count), (PermanentThat(game, also), 1)]
+            : [(PermanentThat(game, effect.What), count)];
+        var spares = !effect.Matches((Permanent)Token(game, foe, kinds[0].Name, ZoneType.Exile));
         // How often each seat is asked: once for each resolving spell that names it.
         var asked = game.Players.ToDictionary(seat => seat, seat => casters.Count(caster => Names(effect.Who, caster, seat, foe)));
-        var placed = game.Players.ToDictionary(seat => seat, seat => Enumerable.Range(0, count * casters.Count + 1)
-            // A planeswalker gets its loyalty as it enters (CR 306.5b).
-            .Select(_ => name == "Jace Beleren" ? (Card)game.Enter(seat, name) : game.Place(seat, name)).ToList());
-        var tokens = spares ? game.Players.ToDictionary(seat => seat, seat => Token(game, seat, name, ZoneType.Battlefield)) : null;
+        var placed = game.Players.ToDictionary(seat => seat, seat => kinds.Select(kind =>
+            Enumerable.Range(0, kind.Count * casters.Count + 1)
+                // A planeswalker gets its loyalty as it enters (CR 306.5b).
+                .Select(i => kind.Name == Walkers[0] ? (Card)game.Enter(seat, Walkers[i]) : game.Place(seat, kind.Name))
+                .ToList()).ToList());
+        // CR 508.1: the words of an attacking creature are said during a combat of the named player's.
+        if (SacrificeNounWords.Print(effect.What, plural: false)!.Contains("attacking", StringComparison.Ordinal))
+            LiveAttack.Declare(foe, game.Players.First(seat => seat != foe), [.. placed[foe][0].Cast<Permanent>()]);
+        var tokens = spares
+            ? game.Players.ToDictionary(seat => seat, seat => Token(game, seat, kinds[0].Name, ZoneType.Battlefield)) : null;
         foreach (var seat in game.Players)
-            for (var i = 0; i < asked[seat] * count; i++)
-                game.Script(seat).QueueChoice(options =>
-                    [.. options.OrderByDescending(option => option is Permanent { IsToken: true }).Take(1)]);
+            for (var i = 0; i < asked[seat]; i++)
+                foreach (var kind in kinds)
+                    game.Script(seat).QueueChoice(options =>
+                        [.. options.OrderByDescending(option => option is Permanent { IsToken: true }).Take(kind.Count)]);
 
         string Seen() => string.Join(", ", game.Players.Select(seat =>
-            $"{placed[seat].Count(card => card.Zone == ZoneType.Battlefield)}"
+            string.Join("+", placed[seat].Select(cards => cards.Count(card => card.Zone == ZoneType.Battlefield)))
             + (tokens is null ? "" : $"/{tokens[seat].Zone}")));
         var expected = string.Join(", ", game.Players.Select(seat =>
-            $"{placed[seat].Count - count * asked[seat]}" + (tokens is null ? "" : $"/{ZoneType.Battlefield}")));
+            string.Join("+", placed[seat].Select((cards, i) => cards.Count - kinds[i].Count * asked[seat]))
+            + (tokens is null ? "" : $"/{ZoneType.Battlefield}")));
         return new Board(Seen, expected) { Chosen = effect.Who is Drawers.Target ? [foe] : [] };
     }
 

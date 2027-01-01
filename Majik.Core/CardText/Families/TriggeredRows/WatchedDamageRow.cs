@@ -36,9 +36,12 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
         if (damage.NamesPlayer)
             offers |= TriggerOffer.Player;
         else if (damage.NamesDealerController)
+        {
             offers |= damage.By.Kind is DamageSubjectKind.Spell or DamageSubjectKind.InstantOrSorcery
                 ? TriggerOffer.DamageSourceController | TriggerOffer.DamageSpellController
                 : TriggerOffer.DamageSourceController;
+            if (damage.To is { Kind: DamageSubjectKind.Player, Whose: TriggerPlayer.You }) offers |= TriggerOffer.Player;
+        }
         return offers;
     }
 

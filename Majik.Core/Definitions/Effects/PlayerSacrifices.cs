@@ -80,12 +80,19 @@ public abstract partial record EffectDef
             LiveDefinition.Matches(kind, new LiveScope(null, null, permanent.ActiveEffects), permanent);
 
         // Whether a spell cast now, that names no target, has anybody to take anything from (#4318).
-        internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell => Who is Drawers.Each each
-            ? probe => (each.Group == DamagedPlayers.Each ? ApnapOrdering.Players(probe.Ctx) : ApnapOrdering.Opponents(probe.Ctx, probe.Caster))
-                .Any(player => SacrificeChoice.Controlled(player).Any(permanent =>
-                    (Matches(permanent) || MatchesAlso(permanent))
-                    && SacrificeChoice.CanSacrifice(player, permanent, new(probe.Spell, IsCost: false))))
-            : null;
+        internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell => Who switch
+        {
+            Drawers.Each { Group: DamagedPlayers.Opponents } => probe => Takes(probe, ApnapOrdering.Opponents(probe.Ctx, probe.Caster)),
+            Drawers.Each => probe => Takes(probe, ApnapOrdering.Players(probe.Ctx)),
+            Drawers.EachOtherPlayer => probe => Takes(probe,
+                ApnapOrdering.Players(probe.Ctx).Where(player => !ReferenceEquals(player, probe.Caster))),
+            _ => null,
+        };
+
+        private bool Takes(SpellEmptinessProbe probe, IEnumerable<Player> players) =>
+            players.Any(player => SacrificeChoice.Controlled(player).Any(permanent =>
+                (Matches(permanent) || MatchesAlso(permanent))
+                && SacrificeChoice.CanSacrifice(player, permanent, new(probe.Spell, IsCost: false))));
 
         internal override bool HasInstructionValue => Who is Drawers.Each or Drawers.EachOtherPlayer or Drawers.Target;
 

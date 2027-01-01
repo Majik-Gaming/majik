@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal static class QuotedConditionalGrantGames
 {
     internal static bool Plays(TriggeredAbilityDef frame) => frame.Effect is EffectDef.MayPutFromHand
+        or EffectDef.PlayerSacrifices { Who: Drawers.TriggeringPlayer }
         || frame is { When: TriggerDef.ObjectLeaves, Effect: EffectDef.Instructions
             { Steps: [EffectDef.LoseLife { Who: LifeLosers.EachOpponent }, EffectDef.GainLife] } };
 
@@ -48,6 +50,15 @@ internal static class QuotedConditionalGrantGames
             Assert.True(await game.CastAsync(foe, cast, bearer));
             await game.ResolveAsync();
             return entrant.Zone == (enabled ? ZoneType.Battlefield : ZoneType.Hand);
+        }
+
+        // "That player" is the one the bearer hits; with the condition false the bearer has no such ability (CR 611.3a).
+        if (frame.Effect is EffectDef.PlayerSacrifices)
+        {
+            var fodder = game.Place(foe, "Grizzly Bears");
+            DamageFunnel.Deal(foe, 1, bearer, combat: true, events: game.Services.EventBus);
+            await game.ResolveAsync();
+            return fodder.Zone == (enabled ? ZoneType.Graveyard : ZoneType.Battlefield);
         }
 
         var oldLife = game.Players.ToDictionary(player => player, player => player.LifeTotal);

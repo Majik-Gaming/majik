@@ -32,12 +32,17 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.PlayerSacrifices { Who: var who } sacrifice
         && who is not (Drawers.You or Drawers.YouAnd) && What(sacrifice) is not null;
 
-    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Trigger;
-    internal override bool Joins(EffectDef effect) => effect is EffectDef.PlayerSacrifices;
-    // A spell's steps ask each row; a trigger's ask the shared rows whole.
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell;
+    internal override bool Joins(EffectDef effect) => false;
+    // A spell's steps ask each row for its own words.
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         host == InstructionHost.Spell && phrase.Text.Contains(Choice, StringComparison.Ordinal)
             ? InstructionRows.Read(phrase, grammar, host, TriggerOffer.Source) : null;
+
+    // "Its controller" is proved for a permanent that entered or left.
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.PlayerSacrifices { Who: Drawers.ObjectController }
+        || trigger is TriggerDef.ObjectEnters or TriggerDef.ObjectLeaves;
 
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.PlayerSacrifices { Who: Drawers.Target };
@@ -50,8 +55,10 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         TargetSlot(effect) is not null ? targets is [var target] && LoseLifeEffectFamily.IsPlayer(target) : base.Takes(effect, targets);
 
-    internal override TriggerOffer Needs(EffectDef effect) =>
-        NamedPlayerWords.Needs((effect as EffectDef.PlayerSacrifices)?.Who) | effect.EventAmountNeeds;
+    // "Its controller" needs only the object: its controller is whoever controls it as the ability resolves (CR 608.2h).
+    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.PlayerSacrifices { Who: Drawers.ObjectController }
+        ? TriggerOffer.Object
+        : NamedPlayerWords.Needs((effect as EffectDef.PlayerSacrifices)?.Who) | effect.EventAmountNeeds;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session);
