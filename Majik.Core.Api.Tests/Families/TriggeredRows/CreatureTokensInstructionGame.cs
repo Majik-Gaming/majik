@@ -71,7 +71,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         ?? (words == ExileCreatedTokensEffectGame.VariableWords && at is not YourCastEventGame
             ? "CR 106.1, 601.2h: the instruction needs the mana paid for the actual cast." : null)
         ?? (words == AttackingTokenBatchInAGameTests.Words && at is not YouAttackEventGame
-            ? "CR 508.6, 508.8: this batch is proved after its controller declares attackers and adds to their attack history." : null);
+            ? "CR 508.6, 508.8: this batch is proved after its controller declares attackers and adds to their attack history." : null)
+        ?? (words == OptionalToken && at is not (BecomesTappedEventGame or WatchedCombatDamageEventGame)
+            ? "CR 603.5: no other event has a game of this offer yet." : null);
 
     internal override IReadOnlyList<string> Words =>
         [.. Wordings.Keys, AttachThen, AttachAnd, AttackingTokenBatchInAGameTests.Words,

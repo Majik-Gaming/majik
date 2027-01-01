@@ -1,5 +1,0 @@
-card	line	proved by	text
-Fable of Wolf and Owl	hash	b2181dffc8809153	
-Fable of Wolf and Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/U}{G/U}{G/U} Enchantment
-Fable of Wolf and Owl	1	family:triggered(watched-event;Whenever you cast a green spell^ you may create a 2/2 green Wolf creature token.)	Whenever you cast a green spell, you may create a 2/2 green Wolf creature token.
-Fable of Wolf and Owl	2	family:triggered(watched-event;Whenever you cast a blue spell^ you may create a 1/1 blue Bird creature token with flying.)	Whenever you cast a blue spell, you may create a 1/1 blue Bird creature token with flying.

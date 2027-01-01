@@ -1,4 +1,0 @@
-card	line	proved by	text
-Lys Alana Huntmaster	hash	c60ff10fde499e23	
-Lys Alana Huntmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elf Warrior 3/3
-Lys Alana Huntmaster	1	family:triggered(watched-event;Whenever you cast an Elf spell^ you may create a 1/1 green Elf Warrior creature token.)	Whenever you cast an Elf spell, you may create a 1/1 green Elf Warrior creature token.

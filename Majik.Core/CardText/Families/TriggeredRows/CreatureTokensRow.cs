@@ -62,6 +62,11 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
                 MayByTriggeringController: false,
             };
 
+    // A plain optional token is played as a creature becomes tapped or untapped; on other events the card stays refused.
+    internal override bool MayBeOptionalIn(TriggeredAbilityDef frame) => MayBeOptional(frame.Effect)
+        && (frame.Effect is not EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities: [] }
+            || frame is { If: null, When: TriggerDef.BecomesTapped });
+
     internal override TriggerOffer Needs(EffectDef effect) =>
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }
             ? TriggerOffer.NoLandToken : TriggerOffer.NewToken)

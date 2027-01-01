@@ -1,4 +1,0 @@
-card	line	proved by	text
-Snake Pit	hash	738341f0604c54d8	
-Snake Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
-Snake Pit	1	family:triggered(watched-event;Whenever an opponent casts a blue or black spell^ you may create a 1/1 green Snake creature token.)	Whenever an opponent casts a blue or black spell, you may create a 1/1 green Snake creature token.

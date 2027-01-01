@@ -1,4 +1,0 @@
-card	line	proved by	text
-Flaring Cinder	hash	2c5bcb3e4f1863b2	
-Flaring Cinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R}{U/R} Creature — Elemental Sorcerer 3/2
-Flaring Cinder	1	family:triggered(watched-event;When ~ enters and whenever you cast a spell with mana value 4 or greater^ you may discard a card. If you do^ draw a card.)	When this creature enters and whenever you cast a spell with mana value 4 or greater, you may discard a card. If you do, draw a card.

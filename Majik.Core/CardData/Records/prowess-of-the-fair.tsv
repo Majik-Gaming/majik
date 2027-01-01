@@ -1,4 +1,0 @@
-card	line	proved by	text
-Prowess of the Fair	hash	d1caeb6b825d3d57	
-Prowess of the Fair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Kindred Enchantment — Elf
-Prowess of the Fair	1	family:triggered(watched-event;Whenever another nontoken Elf is put into your graveyard from the battlefield^ you may create a 1/1 green Elf Warrior creature token.)	Whenever another nontoken Elf is put into your graveyard from the battlefield, you may create a 1/1 green Elf Warrior creature token.

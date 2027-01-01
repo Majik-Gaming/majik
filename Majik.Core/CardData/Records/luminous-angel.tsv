@@ -1,5 +1,0 @@
-card	line	proved by	text
-Luminous Angel	hash	aeecdf019794ecf4	
-Luminous Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W}{W} Creature — Angel 4/4
-Luminous Angel	1	family:combat-keyword(flying)	Flying
-Luminous Angel	2	family:triggered(watched-event;At the beginning of your upkeep^ you may create a 1/1 white Spirit creature token with flying.)	At the beginning of your upkeep, you may create a 1/1 white Spirit creature token with flying.

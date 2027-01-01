@@ -19,6 +19,13 @@ internal sealed class OptionalDiscardDrawRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.OptionalDiscardDraw;
     internal override bool Matches(EffectDef effect) => Records(effect);
 
+    // The events whose games play the offer: the source's own. A card on another, with a condition, or on a land's attack
+    // stays refused.
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null
+        && trigger is TriggerDef.EntersSelf or TriggerDef.DiesSelf
+            or TriggerDef.AttacksSelf { While: null, PrintedReference: not "this land" }
+            or TriggerDef.EntersOrAttacksSelf or TriggerDef.CombatDamageSelf or TriggerDef.BecomesTapped;
+
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => phrase.Text switch
     {
         OneCard => new EffectDef.OptionalDiscardDraw(new EffectDef.Draw(QuantityDef.Of(1))),

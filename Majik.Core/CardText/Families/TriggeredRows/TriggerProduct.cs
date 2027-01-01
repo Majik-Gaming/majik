@@ -276,6 +276,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
 
+    /// <summary>As <see cref="MayBeOptional(EffectDef)"/>, for a row that plays the choice only on some frames.</summary>
+    internal virtual bool MayBeOptionalIn(TriggeredAbilityDef frame) => MayBeOptional(frame.Effect);
+
     /// <summary>Whether <see cref="Read"/> takes its own "you may", the choice being part of the record.</summary>
     internal virtual bool SaysItsOwnMay => false;
 

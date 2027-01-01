@@ -1,48 +1,34 @@
 # Cards that act when they become untapped or tapped, and cards that may discard to draw or may make a token.
 Academy Raider
 Aerie Worshippers
-Akki Ronin
 Big Wheel
-Boundary Lands Ranger
 Deepwater Hypnotist
 Discerning Peddler
 Ecstatic Electromancer
-Fable of Wolf and Owl
 Fissure Wizard
-Flaring Cinder
 Forlorn Pseudamma
 God-Favored General
 Hollowsage
-Iceman and Firestar
 Immersturm Raider
 Keldon Raider
 Key to the City
 King Macar, the Gold-Cursed
-Kiora, the Rising Tide
 Kragma Butcher
 Loch Dragon
-Luminous Angel
-Lys Alana Huntmaster
 Mesmeric Orb
 Oreskos Sun Guide
 Pain Seer
 Pheres-Band Raiders
 Pheres-Band Tromper
 Plundering Predator
-Prowess of the Fair
-Quicksmith Genius
 Reckless Racer
 Rescue Leopard
 Satyr Nyx-Smith
-Snake Pit
 Sphinx's Disciple
 Spider-Gwen, Free Spirit
 Stonybrook Schoolmaster
 Viashino Racketeer
 Volatile Wanderglyph
 Wake Thrasher
-Wandering Champion
 Warchanter of Mogis
-Whiskerquill Scribe
-Wirewood Hivemaster
 Yuyan Archers

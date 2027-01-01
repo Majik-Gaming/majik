@@ -15,6 +15,12 @@ internal sealed class OptionalDiscardDrawInstructionGame : TriggerInstructionGam
 
     internal override string Id => "may-discard-to-draw";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is SelfEntryEventGame or SelfDeathEventGame or SelfAttackEventGame and not FirstAttackEventGame or SelfEntryOrAttackEventGame
+            or SelfCombatDamageEventGame or BecomesTappedEventGame
+            ? at.Excludes(this, head, words)
+            : "CR 118.12: no other event has a game of this offer yet.";
+
     internal override IReadOnlyList<string> Words =>
     [
         "you may discard a card. If you do, draw a card",
