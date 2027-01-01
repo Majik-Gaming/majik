@@ -307,7 +307,7 @@ public sealed class CastRefusalTests : IDisposable
     {
         var mountains = Lands("Mountain", 4);
         var spell = _game.Place(Alice, new Artifact("Test Kicked", "{1}{R}{R}"), ZoneType.Hand);
-        spell.SetPrintedCastCosts(ManaCost.Parse("{1}"), evoke: null);
+        spell.SetPrintedCastCosts(ManaCost.Parse("{1}"));
 
         var cast = await Attempt(new PriorityAction.CastSpell(
             spell, [], AdditionalCosts: [new KickerAdditionalCost(spell, ManaCost.Parse("{1}"))]));

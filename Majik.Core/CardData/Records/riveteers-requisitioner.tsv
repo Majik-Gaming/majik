@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riveteers Requisitioner	hash	fa1905752a8156c5	
+Riveteers Requisitioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Rogue 3/1
+Riveteers Requisitioner	1	family:treasure(you;1;this dies)	When this creature dies, create a Treasure token.
+Riveteers Requisitioner	2	family:alternative-cast-price(Blitz {2}{R})	Blitz {2}{R}

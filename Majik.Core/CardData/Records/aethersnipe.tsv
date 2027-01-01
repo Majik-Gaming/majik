@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aethersnipe	hash	e3fb4b8a80c93d72	
+Aethersnipe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Elemental 4/4
+Aethersnipe	1	family:triggered(watched-event;When ~ enters^ return target nonland permanent to its owner's hand.)	When this creature enters, return target nonland permanent to its owner's hand.
+Aethersnipe	2	family:alternative-cast-price(Evoke {1}{U}{U})	Evoke {1}{U}{U}

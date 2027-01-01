@@ -73,11 +73,11 @@ public static class AbilityPresence
     /// kinds <see cref="CastOptions"/> lists; these are never among them.</summary>
     private static readonly HashSet<string> CastTimeWays = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Dash", "Blitz", "Overload", "Surge",
+        "Overload", "Surge",
         "Emerge", "Bestow", "Foretell", "Plot", "Disturb", "Mutate", "Entwine", "Escalate", "Replicate", "Splice",
         "Buyback", "Retrace", "Jump-start", "Megamorph", "Morph", "Disguise", "Cleave", "Squad",
         "Bargain", "Casualty", "Prototype", "Miracle", "Awaken", "Freerunning", "Prowl", "Aftermath", "Fuse",
-        "Warp", "Sneak", "Impending", "Demonstrate",
+        "Sneak", "Impending", "Demonstrate",
     };
 
     /// <summary>Abilities activated from the hand or a graveyard (CR 602.1, 702.29, 702.84 …).</summary>
@@ -277,11 +277,12 @@ public static class AbilityPresence
                 ? new LineVerdict(l, Presence.Present, "spectacle cast option")
                 : new LineVerdict(l, Presence.Absent, "Spectacle: this spectacle cost is never offered to a player seat");
         }
-        if (string.Equals(k, "Evoke", StringComparison.OrdinalIgnoreCase))
+        if (Enum.TryParse<AlternativePriceKeyword>(k, ignoreCase: true, out var price)
+            && TurnCastPrice.Of(price) is { } row)
         {
-            return card is Card { PrintedEvoke: not null } || castOptionKinds.Contains("Evoke")
-                ? new LineVerdict(l, Presence.Present, "evoke cast option")
-                : new LineVerdict(l, Presence.Absent, "Evoke: this evoke cost is never offered to a player seat");
+            return card is Card { PrintedTurnPrice.Keyword: var printed } && printed == price || castOptionKinds.Contains(row.Kind)
+                ? new LineVerdict(l, Presence.Present, $"{row.Id} cast option")
+                : new LineVerdict(l, Presence.Absent, $"{row.Kind}: this {row.Id} cost is never offered to a player seat");
         }
         if (string.Equals(k, CastOptions.OffspringKind, StringComparison.OrdinalIgnoreCase))
         {

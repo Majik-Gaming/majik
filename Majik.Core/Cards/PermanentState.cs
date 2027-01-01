@@ -36,7 +36,7 @@ public sealed class PermanentState
         && AttachmentList.Count == 0 && _asItEnded is null
         && MarkedDamage == 0 && !DealtDeathtouchDamage && !WasDealtDamageThisTurn && RegenerationShields == 0
         && !LoyaltyAbilityActivatedThisTurn && !ExertedThisTurn && LoyaltyBody is null
-        && !EvokeWasPaid && !BlitzWasPaid && !IsMonstrous && !IsRenowned && Power is null && Toughness is null;
+        && PricePaid is null && !IsMonstrous && !IsRenowned && Power is null && Toughness is null;
 
     // CR 613 — counter mutations gate layered effects; invalidate the
     // memoization cache whenever the bag changes.
@@ -316,11 +316,8 @@ public sealed class PermanentState
     /// card a non-planeswalker permanent has.</summary>
     internal int? LoyaltyBody { get; set; }
 
-    /// <summary>CR 702.74a — its evoke cost was paid.</summary>
-    public bool EvokeWasPaid { get; internal set; }
-
-    /// <summary>CR 702.152a — its blitz cost was paid.</summary>
-    public bool BlitzWasPaid { get; internal set; }
+    /// <summary>See <see cref="Permanent.PricePaid"/>.</summary>
+    public AlternativePriceKeyword? PricePaid { get; internal set; }
 
     /// <summary>CR 701.37b — this battlefield object has become monstrous.</summary>
     public bool IsMonstrous { get; internal set; }

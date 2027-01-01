@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Heelcutter	hash	b7095d9f2163bba6	
+Goblin Heelcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Berserker 3/2
+Goblin Heelcutter	1	family:triggered(attacks;Whenever ~ attacks^ target creature can't block this turn.)	Whenever this creature attacks, target creature can't block this turn.
+Goblin Heelcutter	2	family:alternative-cast-price(Dash {2}{R})	Dash {2}{R}

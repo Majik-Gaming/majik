@@ -17,6 +17,10 @@ public sealed record ProtectionGrantDef : AbilityDef
     }
 
     public string Text { get; }
+
+    // CR 702.16b-f: targeting, Auras, Equipment, damage and blocking. None of them is part of paying a cost, and no
+    // filter asks for a protection by keyword name, so a payment sees nothing of it.
+    internal override PaymentSight PaymentSight => PaymentSight.Nothing;
     [DefinitionDerived("The constructor parses the single protection quality from Text.")]
     public ProtectionQuality Quality { get; }
 

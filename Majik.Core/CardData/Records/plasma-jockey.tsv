@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plasma Jockey	hash	0f04dfd795f0576e	
+Plasma Jockey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Warrior 3/1
+Plasma Jockey	1	family:triggered(attacks;Whenever ~ attacks^ target creature an opponent controls can't block this turn.)	Whenever this creature attacks, target creature an opponent controls can't block this turn.
+Plasma Jockey	2	family:alternative-cast-price(Blitz {2}{R})	Blitz {2}{R}

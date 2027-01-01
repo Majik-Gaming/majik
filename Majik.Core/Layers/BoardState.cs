@@ -194,6 +194,16 @@ public sealed record BoardObject(
 
     public CardSubtype? ChosenCreatureType { get; init; }
 
+    private readonly byte _pricePaid;
+
+    /// <summary>CR 400.7: the keyword whose alternative cost was paid for this object. One byte: there is one of these rows
+    /// for every object of every board a game reads.</summary>
+    internal AlternativePriceKeyword? PricePaid
+    {
+        get => _pricePaid == 0 ? null : (AlternativePriceKeyword)(_pricePaid - 1);
+        init => _pricePaid = value is { } keyword ? checked((byte)((int)keyword + 1)) : (byte)0;
+    }
+
     /// <summary>CR 607.2d, 607.5a: the color the permanent chose as it entered, for the abilities that came with the choice.</summary>
     public ValueObjects.ManaColor? ChosenColor { get; init; }
 

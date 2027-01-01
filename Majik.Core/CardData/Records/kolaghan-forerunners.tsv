@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kolaghan Forerunners	hash	63c6d75bd2f410bb	
+Kolaghan Forerunners	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Berserker */3
+Kolaghan Forerunners	1	family:combat-keyword(trample)	Trample
+Kolaghan Forerunners	2	family:counted-size(power the number of creatures you control)	Kolaghan Forerunners's power is equal to the number of creatures you control.
+Kolaghan Forerunners	3	family:alternative-cast-price(Dash {2}{R})	Dash {2}{R}

@@ -70,11 +70,12 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
             if (takenBack) drifter.ChangeController(t.Alice);
         });
         (await t.ActAsync(t.Alice, new PriorityAction.CastSpell(drifter, [],
-            AlternativeCost: new EvokeAlternativeCost(ManaCost.Parse("2U"))))).Should().BeTrue();
+            AlternativeCost: PrintedAlternativeCost.For(drifter.PrintedTurnPrice!)))).Should().BeTrue();
         await t.ResolveAsync();
 
         fired.Should().Be(2);
-        Stayed(t, drifter, takenBack);
+        // CR 702.74a — "its controller sacrifices it": whoever that is as the trigger resolves.
+        drifter.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     /// <summary>"When this land enters, sacrifice it unless you pay {1}."</summary>
@@ -395,10 +396,10 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
     {
         using var t = Seats(seats);
         t.SetTurn(t.Alice);
-        var underdog = (Permanent)t.Game.CreateCard(t.Alice, "Tenacious Underdog");
-        underdog.BlitzWasPaid = true; // no blitz cost is offered yet (#4859)
-        t.Enter(t.Alice, (Card)underdog);
-        underdog.BlitzWasPaid = true;
+        var underdog = (Permanent)t.Place(t.Alice, "Tenacious Underdog", ZoneType.Hand);
+        t.AddMana(t.Alice, "2BB");
+        (await t.ActAsync(t.Alice, new PriorityAction.CastSpell(underdog, [],
+            AlternativeCost: PrintedAlternativeCost.For(underdog.PrintedTurnPrice!)))).Should().BeTrue();
         await t.ResolveAsync();
         await TakenBeforeTheEndStep(t, underdog, takenBack);
     }

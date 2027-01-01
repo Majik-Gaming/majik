@@ -6,6 +6,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Game.Casting;
 
@@ -172,6 +173,7 @@ internal static class CastCosts
         proposed is not null
         && proposed.GetType() == permitted.GetType()
         && proposed.AlternativeManaCost.Equals(permitted.AlternativeManaCost)
+        && (permitted is not PrintedAlternativeCost printed || printed.Spec.Equals(((PrintedAlternativeCost)proposed).Spec))
         && (permitted is not GraveyardCastAlternativeCost graveyard
             || graveyard.SameRidersAs((GraveyardCastAlternativeCost)proposed));
 
@@ -233,16 +235,14 @@ internal static class CastCosts
             CastConvertedCost converted => converted.CanCastFor(card, caster),
             // The keyword was checked before proposal, while the card could still have it.
             FaceDownCastCost => true,
-            // CR 702.74a
-            EvokeAlternativeCost evoke => concrete.PrintedEvoke is { } own
-                && own.ManaCost.Equals(evoke.AlternativeManaCost) && own.PitchColor == evoke.PitchColor
-                && evoke.ConditionsHold(card, caster),
             SpectacleAlternativeCost spectacle => spectacle.Spec.Equals(concrete.PrintedTurnPrice)
                 && spectacle.Opponents.All(game.AllPlayers.Contains),
             SurgeAlternativeCost surge => surge.Spec.Equals(concrete.PrintedTurnPrice)
                 && surge.IsBoundTo(game.TurnState),
+            // CR 702.185a: warp is a price of a cast from the hand alone.
             PrintedAlternativeCost printed => printed.Spec.Equals(
-                printed.Spec.Keyword is null ? concrete.PrintedAlternativeCost : concrete.PrintedTurnPrice),
+                    printed.Spec.Keyword is null ? concrete.PrintedAlternativeCost : concrete.PrintedTurnPrice)
+                && (proposal.From == ZoneType.Hand || TurnCastPrice.Of(printed.Spec.Keyword) is not { HandOnly: true }),
             // CR 702.94a
             MiracleAlternativeCost miracle => miracle.AlternativeManaCost.Equals(concrete.RuntimeMiracleCost),
             EnergyAlternativeCost energy => EnergyAltCostProbe.DefaultLookup(card) == energy.EnergyAmount,

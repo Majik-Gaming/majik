@@ -95,9 +95,8 @@ public static partial class BotDecisionCodec
         // public offer as a choice produced by the client bot.
         var offerId = cast.PermissionOfferId ?? (cast.AlternativeCost switch
         {
-            PrintedAlternativeCost price when TurnCastPrice.Of(price.Spec.Keyword) is { } row => row.Id,
-            EvokeAlternativeCost { ExiledCard: { } pitch } => CastOptions.EvokeIdPrefix + pitch.InstanceId,
-            EvokeAlternativeCost => CastOptions.EvokeId,
+            PrintedAlternativeCost price when TurnCastPrice.Of(price.Spec.Keyword) is { } row =>
+                price.NamedCard is { } pitched ? $"{row.Id}:{pitched.InstanceId}" : row.Id,
             _ => null,
         });
         var offeredPrice = cast.OffspringOfferId is not null || offerId is not null;

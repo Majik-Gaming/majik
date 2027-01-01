@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Starwinder", "name": "Starwinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "Draw", "count": "TriggeringCombatDamage"},
+        "optional": true
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{U}{U}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

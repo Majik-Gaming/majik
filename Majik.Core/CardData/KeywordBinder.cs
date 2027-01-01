@@ -313,14 +313,13 @@ public static class KeywordBinder
             if (creature.Controller == null) creature.SetController(controller);
             Majik.Core.Keywords.MobilizeHelper.AttachTo(creature, mobilized);
         }
-        else if (kw.Name.Equals("Evoke", StringComparison.OrdinalIgnoreCase))
+        else if (Costs.TurnCastPrice.ReadKind(kw.Name + " ") is { Brings: not Costs.PriceBrings.Nothing } price)
         {
-            // CR 702.74a — "When this creature enters, if its evoke cost
-            // was paid, sacrifice it." The intervening-if reads
-            // Creature.EvokeWasPaid, set only when the evoke cost was
-            // paid; the evoke cost itself is wired per card.
+            // CR 702.74a, 702.109a, 702.152a — what the keyword's price brings, each conditional on that price being paid.
             if (creature.Controller == null) creature.SetController(controller);
-            card.AddAbility(EvokeFactory.Build(creature));
+            if (Keywords.PaidPriceAbilities.IsAttached(creature, price)) return;
+            foreach (var brought in Keywords.PaidPriceAbilities.BroughtTo(creature, controller, price))
+                card.AddAbility(brought);
         }
     }
 

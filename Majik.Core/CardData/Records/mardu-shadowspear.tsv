@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mardu Shadowspear	hash	a3de9094cccdc56a	
+Mardu Shadowspear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Warrior 1/1
+Mardu Shadowspear	1	family:triggered(watched-event;Whenever ~ attacks^ each opponent loses 1 life.)	Whenever this creature attacks, each opponent loses 1 life.
+Mardu Shadowspear	2	family:alternative-cast-price(Dash {1}{B})	Dash {1}{B}

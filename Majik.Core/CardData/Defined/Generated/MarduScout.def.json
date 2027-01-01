@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MarduScout", "name": "Mardu Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{1}{R}", "life": 0, "parts": [], "keyword": "Dash"
+    }}]
+  }]}
+}

@@ -179,7 +179,7 @@ public class ManaUnitSelectionTests
         // {0}: a card with no mana cost can't be cast at all (CR 118.6).
         var creature = new Creature("Test Creature", manaCost: "{0}", power: 1, toughness: 1) { Owner = _alice };
         _game.Place(_alice, creature, ZoneType.Hand);
-        creature.SetPrintedCastCosts(ManaCost.Parse("RR"), evoke: null);
+        creature.SetPrintedCastCosts(ManaCost.Parse("RR"));
         _alice.AddManaToPool(ManaCost.Parse("RR"),
             restriction: new SpendRestriction("creature spells", s => s.Card.HasType(CardType.Creature)));
         var agent = new ScriptedAgent();
@@ -219,7 +219,7 @@ public class ManaUnitSelectionTests
         var flow = new Majik.Core.Game.SpellCastFlow(stack, _game.Services.Zones, bus);
         var instant = new Instant("Test Kicked", manaCost: "{0}") { Owner = _alice };
         _game.Place(_alice, instant, ZoneType.Hand);
-        instant.SetPrintedCastCosts(ManaCost.Parse("1"), evoke: null);
+        instant.SetPrintedCastCosts(ManaCost.Parse("1"));
         var boseiju = OnBattlefield(BoseijuWhoSheltersAllFactory.Create(_alice));
         Activate(boseiju, _ => true);
         var agent = new ScriptedAgent();
