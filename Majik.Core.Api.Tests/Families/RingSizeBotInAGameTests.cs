@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Both bots and "base power and toughness 5/5 until end of turn" (CR 613.4b): for a creature of their own that it
 /// makes bigger in a fight, never for one of an opponent.</summary>
+[OwnCardRows("which ability of its own creature a bot keeps, and how it fights with it")]
 public sealed class RingSizeBotInAGameTests
 {
     private const int Seed = 527;
