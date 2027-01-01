@@ -7,7 +7,6 @@ internal sealed class RevealSearchDepartureCases : DepartureCase.Named
     [
         new("Circuit Mender", new(1, 1, 1)),
         new("City Pigeon", new(1, 1, 1)),
-        new("Delusions of Mediocrity", new(1, 1, 1)),
         new("Featherbrained Filcher", new(1, 1, 1)),
         new("Firemaw Kavu", new(1, 1, 1)),
         new("Papercraft Decoy", new(1, 1, 1)),

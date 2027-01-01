@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -30,9 +31,15 @@ public abstract partial record EffectDef
         RedrawDiscard Selection = RedrawDiscard.AnyNumber, QuantityDef? DrawCount = null, bool SaysEqual = false,
         StepJoin Join = StepJoin.CommaThen) : EffectDef
     {
+        public Drawers.TriggeringPlayer? Who { get; init; }
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is not null && worth.NamedPlayer is { } player
+                ? WatchedDamageValue.RedrawWorth(worth.Actor, player, player.Zones.Hand.Count, player.Zones.Hand.Count) : 0;
+
         internal bool AsksToDiscardHand => Selection is RedrawDiscard.OptionalWholeHand or RedrawDiscard.OptionalWholeHandThen;
 
-        internal override DiscardThenDrawThatMany? WholeHandRedraw() => Selection == RedrawDiscard.WholeHand ? this : null;
+        internal override DiscardThenDrawThatMany? WholeHandRedraw() => Selection == RedrawDiscard.WholeHand && Who is null ? this : null;
 
         internal override BotIntent Intent => Selection == RedrawDiscard.AnyNumber
             ? BotIntent.CardAdvantage : BotIntent.Discard | BotIntent.Draw;
@@ -43,10 +50,11 @@ public abstract partial record EffectDef
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
         {
-            if (AsksToDiscardHand || !ReferenceEquals(player, probe.Controller)) return 0;
+            var drawer = Who is Drawers.TriggeringPlayer ? probe.TriggeringPlayer : probe.Controller;
+            if (AsksToDiscardHand || !ReferenceEquals(player, drawer)) return 0;
             return DrawCount is { } amount ? Math.Max(0, amount.Evaluate(probe.Context()))
                 : Math.Max(0, player.Zones.Hand.Count
-                    - (probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0));
+                    - (Who is null && probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0));
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
@@ -54,16 +62,19 @@ public abstract partial record EffectDef
             if (Selection == RedrawDiscard.AnyNumber) return "new EffectDef.DiscardThenDrawThatMany()";
             var amount = DrawCount?.SourceIn(writer);
             if (DrawCount is not null && amount is null) return null;
+            var who = Who?.SourceIn(writer);
+            if (Who is not null && who is null) return null;
             return $"new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.{Selection}"
                 + (amount is not null ? $", {amount}" : "")
                 + (SaysEqual ? ", SaysEqual: true" : "")
-                + (Join == StepJoin.CommaThen ? "" : $", Join: EffectDef.StepJoin.{Join}") + ")";
+                + (Join == StepJoin.CommaThen ? "" : $", Join: EffectDef.StepJoin.{Join}") + ")"
+                + (who is null ? "" : $" {{ Who = {who} }}");
         }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            var player = context.Controller;
-            if (player.HasLost) return;
+            var player = Who is null ? context.Controller : context.Resolution.TriggeringPlayer;
+            if (player is null || player.HasLost) return;
             var rc = context.Resolution;
             if (AsksToDiscardHand)
             {

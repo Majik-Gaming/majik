@@ -43,6 +43,20 @@ public abstract partial record CostDef
                 SourceHasLeft = context.SourceHasLeft,
             };
 
+        internal override bool CanRepeatForUpkeep => Group is null;
+
+        internal override (ValueObjects.ManaCost? Mana, ICost? Other) BindRepeatedUpkeep(CostContext context, int count)
+        {
+            var total = checked(Count * count);
+            var noun = count == 1 ? Noun : Noun switch
+            {
+                "a land" => $"{total} lands",
+                "a creature" => $"{total} creatures",
+                _ => $"{total} permanents matching “{Noun}”",
+            };
+            return (null, new Sacrifice(Filter, total, noun).Bind(context));
+        }
+
         internal ICost BindForReturn(CostContext context, ReturnedUnder under) =>
             new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group, under) { Resolving = true };
 

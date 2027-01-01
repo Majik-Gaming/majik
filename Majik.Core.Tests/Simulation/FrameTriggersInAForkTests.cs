@@ -833,6 +833,11 @@ public sealed partial class FrameTriggersInAForkTests
                 carried.TriggeringAmount.Should().Be(3);
                 ((Permanent)carried.Source).AttachedTo.Should().BeSameAs(Of(copy.Game, bearer.AttachedTo!));
             }
+            if (shape.When is TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self })
+            {
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
+                carried.TriggeringAmount.Should().Be(2);
+            }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.EnchantedCreatureControllersUpkeep)

@@ -53,7 +53,7 @@ public sealed class CombatDamageTokensReaderTests
 
     [Theory]
     [InlineData("this creature", "Another Name")]
-    [InlineData("combat damage", "damage")]
+    [InlineData("combat damage to a player", "damage to a creature")]
     [InlineData("combat damage to a player", "combat damage to a player or planeswalker")]
     [InlineData("Whenever", "When")]
     [InlineData("create that many", "you may create that many")]

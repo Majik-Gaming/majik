@@ -1,0 +1,35 @@
+# Cards now trigger when they deal damage to a player, including outside combat.
+Abyssal Specter
+Arm with Aether
+Barbed Shocker
+Charnelhoard Wurm
+Fear of Burning Alive
+Francisco, Fowl Marauder
+Fungal Shambler
+Goblin Lackey
+Hunting Cheetah
+Hypnotic Specter
+Looter il-Kor
+Lu Xun, Scholar General
+Mana Skimmer
+Marsh Viper
+Nicol Bolas
+Niv-Mizzet, Dracogenius
+Odylic Wraith
+Order of Yawgmoth
+Pit Scorpion
+Reef Pirates
+Ruinous Minotaur
+Saltwater Stalwart
+Shocker
+Sigil of Sleep
+Skullknocker Ogre
+Soltari Visionary
+Surge Mare
+The Thing, Ben Grimm
+Thieving Magpie
+Thieving Otter
+Vedalken Heretic
+Warren Instigator
+Wei Night Raiders
+Zhang Liao, Hero of Hefei

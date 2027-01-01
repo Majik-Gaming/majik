@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WildMongrel", "name": "Wild Mongrel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "ChangeColors",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "colors": [], "choice": "One", "duration": "UntilEndOfTurnDuration"
+        }
+      ]}
+    }]
+  }]}
+}

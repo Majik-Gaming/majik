@@ -322,8 +322,8 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var name = subject.Shown;
         // A creature that can attack only on an empty board proves flying by blocking a flier instead.
-        var needsEmptyBoard = EmbeddedCardRepository.Shared.GetByName(subject.Name)?.OracleText?
-            .Contains("can't attack if there's another creature on the battlefield.", StringComparison.Ordinal) == true;
+        var printed = EmbeddedCardRepository.Shared.GetByName(subject.Name)?.OracleText;
+        var needsEmptyBoard = printed?.Contains("can't attack if there's another creature on the battlefield.", StringComparison.Ordinal) == true;
         if (subject.Definition is not null || !subject.Prints("defender") && !needsEmptyBoard)
         {
             using (var g = NewGame(subject.Variant))
@@ -350,12 +350,14 @@ public sealed partial class CombatKeywordLinesInAGameTests
             using (var g = NewGame(subject.Variant))
             {
                 var card = subject.Put(g);
-                var crow = Other(g, Foe(g), "Storm Crow");
+                // The legal flying blocker must also satisfy the attacker's printed color restriction (CR 509.1b).
+                var forbidsBlue = printed?.Contains("can't be blocked by blue creatures", StringComparison.Ordinal) == true;
+                var flier = Other(g, Foe(g), forbidsBlue ? "Suntail Hawk" : "Storm Crow");
                 var spider = Other(g, Foe(g), "Giant Spider");
-                var fought = await Fight(g, You(g), WithAttackCompany(g, card), (crow, card), (spider, card));
+                var fought = await Fight(g, You(g), WithAttackCompany(g, card), (flier, card), (spider, card));
                 subject.Check(g, () =>
                 {
-                    fought.Blocked(crow, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
+                    fought.Blocked(flier, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
                     fought.Blocked(spider, card).Should().BeTrue($"a creature with reach blocks {name} (CR 702.9b, 702.17b)");
                     fought.Refused.Should().BeEmpty();
                 });
@@ -1101,6 +1103,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
         Permanent? attacked, int castDamageToEachOpponent, (Permanent Blocker, Permanent Attacker)[] blocks)
     {
         var defender = attacker == You(g) ? Foe(g) : You(g);
+        // The upkeep family plays this separate price. Keep the combat fixture's attackers available.
+        g.Services.Triggers.AddAbilitySuppression(attackers, ability =>
+            ability is TriggeredAbility { DefinedEffect: EffectDef.CumulativeUpkeep, Source: Permanent source }
+            && attackers.Contains(source));
+
         var attacks = g.Record<CreatureAttacksEvent>();
         var blocked = g.Record<CreatureBlocksEvent>();
         var damage = g.Record<CombatDamageDealtEvent>();

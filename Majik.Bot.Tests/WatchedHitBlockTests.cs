@@ -1,9 +1,12 @@
 using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
@@ -24,6 +27,27 @@ public sealed class WatchedHitBlockTests
         var costs = CombatHitBlockValue.Unblocked(game.Bob, [attacker]);
 
         Assert.Equal(2, costs[attacker].Poison);
+    }
+
+    [Fact]
+    public void EachWatchedHitUsesItsOwnDamageAfterPrevention()
+    {
+        using var game = new TestGame();
+        var hit = new TriggerDef.WatchedDamage(new(DamageSubjectKind.Self),
+            new(DamageSubjectKind.Player, TriggerPlayer.AnOpponent), DamageFrequency.Pair);
+        var tokens = new EffectDef.CreateCreatureTokens(new QuantityDef.TriggeringEventAmount(TriggerAmountKind.DamageDealt),
+            1, 1, ManaColor.Green, Seq.Of(CardSubtype.Insect), default);
+        var definition = CardDefinition.Creature("Striker", "", 4, 4).WithKeyword("Double strike")
+            .WithAbility(new TriggeredAbilityDef(hit, tokens)).Build();
+        var attacker = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var reduced = CombatHitBlockValue.For(game.Bob, attacker, 3).Points;
+        var full = CombatHitBlockValue.For(game.Bob, attacker, 4).Points;
+        Assert.InRange(reduced, 1, full - 1);
+        game.Services.Replacements.Register(new FiniteDamageShield(game.Bob, 1));
+
+        var costs = CombatHitBlockValue.Unblocked(game.Bob, [attacker]);
+
+        Assert.Equal(reduced + full, costs[attacker].Points);
     }
 
     // Toxic 2 gives its counters with the damage, and the ability gives another (CR 702.164c).

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "FungalShambler", "name": "Fungal Shambler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{G}{U}", "types": ["Creature"], "subtypes": ["Fungus", "Beast"], "power": 6,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {
+            "effect": {"$type": "PlayersDiscard",
+              "who": {"$type": "TriggeringPlayer", "wording": "ThatOpponent"},
+              "count": 1
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

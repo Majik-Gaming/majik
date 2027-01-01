@@ -75,7 +75,7 @@ internal static class CounterWords
     private static readonly CounterWord[] OtherRules =
     [
         new("-0/-1", CounterType.MinusZeroMinusOne, CounterWordKind.Size, -1),
-        new("age", new CounterType("Age"), CounterWordKind.Rule, -1),
+        new("age", CounterType.Age, CounterWordKind.Rule, -1),
         // CR 310.11. Removing the last defense counter advances a Siege for its controller.
         new("defense", CounterType.Defense, CounterWordKind.Rule, -1),
         new("fade", new CounterType("Fade"), CounterWordKind.Rule),

@@ -21,6 +21,7 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
     internal const string AuraDealt = "Whenever enchanted creature deals damage";
     private const string AuraHurtWhenever = "Whenever enchanted creature is dealt damage";
     private const string AuraHurtOrTapped = "When enchanted creature becomes tapped or is dealt damage";
+    internal const string SelfHitsPlayer = "Whenever this creature deals damage to a player";
     private const string AnyCreatureHurt = "Whenever a creature is dealt damage";
     private const string CreatureHitsYou = "Whenever a creature deals damage to you";
     private const string SourceHitsSelf = "Whenever a source deals damage to this creature";
@@ -36,10 +37,10 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
     internal override IReadOnlyList<string> HostedHeads => [AuraHurt, AuraDealt];
 
     internal override bool PlaysPrintedHead(string head) => head is AuraHurtWhenever or AuraHurtOrTapped
-        or AnyCreatureHurt or CreatureHitsYou or SourceHitsSelf or NoncreatureDealt or SourceHitsForFive or OpponentsHurt
+        or SelfHitsPlayer or AnyCreatureHurt or CreatureHitsYou or SourceHitsSelf or NoncreatureDealt or SourceHitsForFive or OpponentsHurt
         || base.PlaysPrintedHead(head);
 
-    internal override bool NamesPlayer(string head) => head is PlayerHurt or SourceHit or SourceHitsForFive or CreatureHitsYou;
+    internal override bool NamesPlayer(string head) => head is PlayerHurt or SourceHit or SourceHitsForFive or CreatureHitsYou or SelfHitsPlayer;
     internal static bool NamesCreature(string head) => head is CreatureHurt or CreatureDealt;
     internal static Permanent NamedCreature(TestGame game, Permanent source) =>
         Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Services.Triggers.WaitingOrDelayed
@@ -60,7 +61,7 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
     {
         var opponent = game.Players.Last(seat => seat != you);
         var dealerOwner = head is CreatureHitsYou or SourceHit ? opponent : you;
-        var dealer = head == NoncreatureDealt
+        var dealer = head == SelfHitsPlayer ? source : head == NoncreatureDealt
             ? (Permanent)game.Place(dealerOwner, DefinitionBuild.Build(CardDefinition.Artifact("Damage dealer", "").Build(), dealerOwner))
             : game.Place(dealerOwner, new Creature("Fixture Grunt", "", 1, 9));
         var recipient = head == SourceHitsSelf ? source : game.Place(opponent, new Creature("Fixture Grunt", "", 1, 9));

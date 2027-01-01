@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Chaoslace", "name": "Chaoslace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": ["Red"], "choice": "Fixed", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target spell or permanent",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject", "permanent": "AnyObject"}
+      }]
+    }
+  }]}
+}

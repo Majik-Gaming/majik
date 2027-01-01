@@ -65,6 +65,9 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
 
     internal void Ban(EffectDef.PermanentBan ban) => _worth -= PermanentBanWorth.Lasting(game.Self, permanent, ban.Rules);
 
+    internal void Recolor(EffectDef.ChangeColors change) =>
+        _worth += (friendly ? 1 : -1) * ColorChangeWorth.Best(game, change, [permanent]).Value;
+
     internal void Put(EffectDef.PutCounters put)
     {
         if (put.Counter == CounterType.Stun)

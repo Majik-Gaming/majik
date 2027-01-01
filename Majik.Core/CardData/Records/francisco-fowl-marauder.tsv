@@ -1,0 +1,7 @@
+card	line	proved by	text
+Francisco, Fowl Marauder	hash	6623944fb8f5b152	
+Francisco, Fowl Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Bird Pirate 0/1
+Francisco, Fowl Marauder	1	family:combat-keyword(flying)	Flying
+Francisco, Fowl Marauder	2	family:blocking-restriction(cant-block)	Francisco can't block.
+Francisco, Fowl Marauder	3	family:triggered(watched-event;Whenever one or more Pirates you control deal damage to a player^ ~ explores.)	Whenever one or more Pirates you control deal damage to a player, Francisco explores.
+Francisco, Fowl Marauder	4	family:partner(this)	Partner

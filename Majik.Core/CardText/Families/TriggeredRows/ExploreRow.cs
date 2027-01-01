@@ -31,6 +31,7 @@ internal sealed class ExploreRow : TriggerInstructionRow
                 What: ObjectFilter.HasCardType { Type: CardType.Creature } }
                 && effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.TriggeringPermanent { PrintedReference: "that creature" } }
             || trigger is TriggerDef.EntersSelf or TriggerDef.EntersOrDiesSelf or TriggerDef.CombatDamageSelf or TriggerDef.DiesSelf
+                or TriggerDef.WatchedDamage { Receiving: false, Frequency: DamageFrequency.Recipient, To.Kind: DamageSubjectKind.Player }
                 && effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.ThisObject }
             || trigger is TriggerDef.DiesSelf
                 && effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.Target });

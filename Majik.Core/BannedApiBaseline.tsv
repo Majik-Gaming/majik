@@ -783,8 +783,6 @@ class test: Artifact	CardData/Factories/GoblinEngineerFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinEngineerFactory.cs	3
 non-static card lambda	CardData/Factories/GoblinGuideFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinInstigatorFactory.cs	1
-class test: Creature	CardData/Factories/GoblinLackeyFactory.cs	1
-non-static card lambda	CardData/Factories/GoblinLackeyFactory.cs	2
 non-static card lambda	CardData/Factories/GoblinLoreFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinMatronFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GoblinPiledriverFactory.cs	1

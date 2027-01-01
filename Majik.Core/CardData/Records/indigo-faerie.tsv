@@ -1,0 +1,5 @@
+card	line	proved by	text
+Indigo Faerie	hash	7766632c6a4afe15	
+Indigo Faerie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Wizard 1/1
+Indigo Faerie	1	family:combat-keyword(flying)	Flying
+Indigo Faerie	2	family:simple-activation(change-colors;{U}: Target permanent becomes blue in addition to its other colors until end of turn.)	{U}: Target permanent becomes blue in addition to its other colors until end of turn.

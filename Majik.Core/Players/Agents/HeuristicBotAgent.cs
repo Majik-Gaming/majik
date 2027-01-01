@@ -131,6 +131,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 return Task.FromResult<PriorityAction>(shared);
             if (ProposeActivation(ctx, SkipTurnWorth.LethalInCombat(ctx)) is { } lethal)
                 return Task.FromResult<PriorityAction>(lethal);
+            if (ctx.CurrentPhase is StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers
+                && ColorChangeWorth.HasActivation(ctx.Self)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, colorsOnly: true)) is { } recolor)
+                return Task.FromResult<PriorityAction>(recolor);
             if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
@@ -665,7 +669,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
-        bool banWindow = false, bool sharedOnly = false)
+        bool banWindow = false, bool sharedOnly = false, bool colorsOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -677,6 +681,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
         if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
+        if (colorsOnly) abilities = abilities.Where(ColorChangeWorth.IsActivation);
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
@@ -720,7 +725,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static bool IsCombatCast(ICard card, GameContext game) =>
-        TurnChangePolicy.IsForCombat(card, game) || PhaseOutPolicy.ProtectsInCombat(game, card);
+        TurnChangePolicy.IsForCombat(card, game) || PhaseOutPolicy.ProtectsInCombat(game, card)
+        || card is Card { Definition: { } definition } && ColorChangeWorth.ChangesColors(definition.Faces[0].Spell?.Effect);
 
     private static bool IsCastableSpell(ICard c) =>
         CurrentCharacteristics.HasType(c, CardType.Creature)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wei Night Raiders	hash	d474f056e79b145c	
+Wei Night Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Soldier 2/2
+Wei Night Raiders	1	family:combat-keyword(horsemanship)	Horsemanship
+Wei Night Raiders	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that player discards a card.)	Whenever this creature deals damage to an opponent, that player discards a card.

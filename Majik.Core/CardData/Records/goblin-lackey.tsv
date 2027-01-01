@@ -1,4 +1,4 @@
 card	line	proved by	text
 Goblin Lackey	hash	aa8997806e579592	
-Goblin Lackey	0	-	{R} Creature — Goblin 1/1
-Goblin Lackey	1	-	Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.
+Goblin Lackey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 1/1
+Goblin Lackey	1	family:triggered(watched-event;Whenever ~ deals damage to a player^ you may put a Goblin permanent card from your hand onto the battlefield.)	Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.

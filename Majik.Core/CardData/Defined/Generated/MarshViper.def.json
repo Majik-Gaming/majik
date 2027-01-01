@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MarshViper", "name": "Marsh Viper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "PutCounters", "who": "TriggeringPlayer", "counter": {"name": "Poison"}, "count": 2}
+    }]
+  }]}
+}
