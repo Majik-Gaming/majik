@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aether Membrane	hash	3dc1cd8d3cd77283	
+Aether Membrane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Wall 0/5
+Aether Membrane	1	family:combat-keyword(defender;reach;separator=semicolon)	Defender; reach
+Aether Membrane	2	family:triggered(delayed-combat-action;Whenever ~ blocks a creature^ return that creature to its owner's hand at end of combat.)	Whenever this creature blocks a creature, return that creature to its owner's hand at end of combat.

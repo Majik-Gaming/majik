@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Deathgazer", "name": "Deathgazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}}
+        ]},
+        "perPair": true
+      },
+      "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+        "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+      }
+    }]
+  }]}
+}

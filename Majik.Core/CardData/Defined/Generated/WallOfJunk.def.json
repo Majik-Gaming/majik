@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WallOfJunk", "name": "Wall of Junk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "onlyBlocks": true,
+          "saysWhen": true
+        },
+        "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "EndOfCombat",
+          "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+        }
+      }
+    ]
+  }]}
+}

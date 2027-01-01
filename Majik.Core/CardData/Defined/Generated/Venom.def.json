@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Venom", "name": "Venom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Either",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "host": {"attachment": "Enchanted"},
+          "opposite": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+          ]},
+          "perPair": true
+        },
+        "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+          "subjects": [{"$type": "TriggeringPermanent", "printedReference": "the other creature"}]
+        }
+      }
+    ]
+  }]}
+}

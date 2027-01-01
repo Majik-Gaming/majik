@@ -29,7 +29,9 @@ public abstract partial record TriggerDef
             PerPair && PrintedReference is not null
                 && (words.StartsWith("that creature", StringComparison.Ordinal)
                     || words.StartsWith("have that creature ", StringComparison.Ordinal)
-                    || words == "exile that creature")
+                    || words == "exile that creature"
+                    || TokenFateWords.TryReadInstruction(words, out _, out _, out _, out var subject, out _)
+                        && (subject is "that creature" or "the other creature" || subject.StartsWith("that ", StringComparison.Ordinal)))
                 ? Referent.TriggeringPermanent : Referent;
 
         internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.BlockChangeValue.Instance;
@@ -37,6 +39,9 @@ public abstract partial record TriggerDef
 
         // Most attachment instructions name their bearer. This form instead holds the paired attacker.
         internal bool NamesPartner(EffectDef? effect) => PrintedReference is not null
+            || PerPair && effect is EffectDef.DelayedObjectAction delay
+                && delay.Subjects.Any(subject => subject is Affected.TriggeringPermanent
+                    { PrintedReference: "the other creature" or "that creature" or "that Wall" })
             || Host is not null && effect is EffectDef.DoesNotUntapNextStep
             { Who: Affected.TriggeringPermanent { PrintedReference: "that creature" } };
 

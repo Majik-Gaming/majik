@@ -227,9 +227,10 @@ internal static class TriggerProductGame
     /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
     internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
         .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
-            TriggeredLineFamily.Host(Self(head)), out _);
+            TriggeredLineFamily.Host(Self(head, words)), out _);
 
-    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal)
+    private static string Self(string head, string words) => head.Contains("this Aura", StringComparison.Ordinal)
+        || head == AttachedAttackEventGame.Enchanted && words.Contains("this Aura", StringComparison.Ordinal)
         || head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell ? "this Aura"
         : head.Contains("this Equipment", StringComparison.Ordinal) ? "this Equipment" : "this creature";
 
@@ -262,10 +263,10 @@ internal static class TriggerProductGame
         var card = (on is EnchantedPlayerAttackedEventGame
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
-                : Self(head) == "this Aura" || head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
+                : Self(head, words) == "this Aura" || head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : Self(head) == "this Equipment" || on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
+                : Self(head, words) == "this Equipment" || on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(maxSpeed ? new MaxSpeedDef(frame) : frame);

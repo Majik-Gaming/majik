@@ -44,10 +44,12 @@ public partial class TriggerManager
     private int _declarationForecastCount;
     private int _blockChangeListeners;
     private int _blockSizeListeners;
+    private int _delayedCombatForecastCount;
     private int _hostTapListeners;
 
     internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
     internal bool HasBlockSizeListeners => _blockSizeListeners != 0;
+    internal bool HasDelayedCombatForecast => _delayedCombatForecastCount != 0;
 
     /// <summary>Whether an Aura or Equipment in this game watches its host become tapped (CR 603.2e).</summary>
     internal bool HasHostTapListeners => _hostTapListeners != 0;
@@ -67,7 +69,10 @@ public partial class TriggerManager
         && (!frame.Optional && ability.OptionalPrompt is null
             || frame.CombatForecast?.IncludesOptional(frame.Effect) == true
             || CombatHitValue.IncludesOptional(frame))
-        && (frame.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
+        && (frame.CombatForecast is not null || WatchesCombat(ability.Condition.EventType) || ForecastsCombatEnd(frame));
+
+    private static bool ForecastsCombatEnd(TriggeredAbilityDef? frame) => frame?.Effect is EffectDef.DelayedObjectAction
+        { Timing: TokenFateTiming.EndOfCombat };
 
     // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
     private static bool WatchesCombat(Type watched) =>
@@ -467,6 +472,7 @@ public partial class TriggerManager
         {
             (_combatForecastTriggers ??= []).Add(trigger);
             if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
+            if (ForecastsCombatEnd(trigger.Definition)) _delayedCombatForecastCount++;
             if (trigger.Definition?.When is TriggerDef.BecomesTapped { WatchesHostTaps: true }) _hostTapListeners++;
             if (trigger.Definition?.CombatForecast is { } rule)
             {
@@ -517,6 +523,7 @@ public partial class TriggerManager
                 }
                 else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount--;
                 if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
+                if (ForecastsCombatEnd(trigger.Definition)) _delayedCombatForecastCount--;
                 if (trigger.Definition?.When is TriggerDef.BecomesTapped { WatchesHostTaps: true }) _hostTapListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
@@ -1921,6 +1928,7 @@ public partial class TriggerManager
         _declarationForecastCount = 0;
         _blockChangeListeners = 0;
         _blockSizeListeners = 0;
+        _delayedCombatForecastCount = 0;
         _hostTapListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;

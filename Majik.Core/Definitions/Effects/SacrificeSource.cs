@@ -46,8 +46,10 @@ public abstract partial record EffectDef
             if (context.SourceCard is not { } source) return;
             if (AtEndOfCombat)
             {
-                var named = context.Resolution.SourceIsStillThatPermanent(source) ? new[] { source } : [];
-                CombatFate.Schedule(context.Resolution, source, Abilities.About.Objects(named));
+                var (card, original) = Object.NamedObject(context);
+                var about = card is not null && original is { } reference
+                    ? Abilities.About.Objects(new Abilities.TriggeringObject(card, reference)) : Abilities.About.Objects();
+                CombatFate.Schedule(context.Resolution, source, about);
             }
             else
                 await Fx.SacrificeIfYouControlAsync(context.Resolution, source, context.Controller).ConfigureAwait(false);

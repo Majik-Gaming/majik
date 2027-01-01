@@ -9,7 +9,7 @@ internal sealed class AttachedAttackRow : TriggerEventRow
     internal override bool ReservesRecords => true;
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
-        TriggerOffer.Source | TriggerOffer.Once | TriggerOffer.NewToken | ObjectAttackRow.AttackerOffers;
+        TriggerOffer.Source | TriggerOffer.Once | TriggerOffer.NewToken | TriggerOffer.SourcePermanent | ObjectAttackRow.AttackerOffers;
 
     internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
         CounterThenRevealFirstLandRow.CounterOf(effect) is null;

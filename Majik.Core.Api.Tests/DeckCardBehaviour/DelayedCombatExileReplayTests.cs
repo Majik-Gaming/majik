@@ -18,7 +18,14 @@ public sealed class DelayedCombatExileReplayTests
     [Theory]
     [InlineData("Geist of Saint Traft", "Angel Token")]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan")]
-    public async Task ReplayRestoresTheDelayedRegistrationAndExilesTheSameToken(string card, string token)
+    public Task ReplayRestoresTheDelayedRegistrationAndExilesTheSameToken(string card, string token) =>
+        Replay(card, token, ZoneType.Exile);
+
+    [Fact]
+    public Task ReplayResumesWithTheReturnAbilityOnTheStack() =>
+        Replay("Grizzly Bears", "Grizzly Bears", ZoneType.Hand, blocker: "Wall of Tears");
+
+    private static async Task Replay(string attacker, string named, ZoneType destination, string? blocker = null)
     {
         const int seed = 5112;
         using var stop = new CancellationTokenSource();
@@ -26,23 +33,24 @@ public sealed class DelayedCombatExileReplayTests
         using var live = Position();
         var livePrompts = Channel.CreateUnbounded<PromptDto>();
         using var liveSub = live.SubscribePrompts(p => livePrompts.Writer.TryWrite(p));
-        var liveExiles = new List<ObjectRef>();
-        ObserveExile(live, liveExiles);
+        var liveMoves = new List<ObjectRef>();
+        ObserveMove(live, liveMoves);
         try
         {
             await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed), ct: stop.Token);
             var prompt = await Next(livePrompts);
-            while (live.CurrentPhase != StepStateType.DeclareBlockers)
-                prompt = await Answer(live, livePrompts, prompt);
+            var saveAt = blocker is null ? StepStateType.DeclareBlockers : StepStateType.EndOfCombat;
+            while (live.CurrentPhase != saveAt)
+                prompt = await Answer(live, livePrompts, prompt, blocker);
             var expected = Registration(live);
             var saved = live.SaveSnapshot();
 
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
-            var replayExiles = new List<ObjectRef>();
+            var replayMoves = new List<ObjectRef>();
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
             using var replay = await GameFacade.FromSnapshot(saved, Position, facade =>
             {
-                ObserveExile(facade, replayExiles);
+                ObserveMove(facade, replayMoves);
                 facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p));
             }, ct: stop.Token).WaitAsync(HangGuard.Bound);
             var resumed = await Next(replayPrompts);
@@ -51,36 +59,46 @@ public sealed class DelayedCombatExileReplayTests
 
             await AdvancePastCombat(live, livePrompts, prompt);
             await AdvancePastCombat(replay, replayPrompts, resumed);
-            Assert.Equal(expected.Token, Assert.Single(liveExiles));
-            Assert.Equal(expected.Token, Assert.Single(replayExiles));
+            Assert.Equal(expected.Named, Assert.Single(liveMoves));
+            Assert.Equal(expected.Named, Assert.Single(replayMoves));
+            Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
+                StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
         }
         finally
         {
             await stop.CancelAsync();
         }
 
-        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [card]), new Seat()).Facade;
+        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [attacker]),
+            new Seat(Battlefield: blocker is null ? [] : [blocker])).Facade;
 
-        (int? Slot, ObjectRef? Source, ObjectRef Token) Registration(GameFacade facade)
+        (int? Slot, ObjectRef? Source, ObjectRef Named) Registration(GameFacade facade)
         {
-            var delayed = Assert.Single(facade.Triggers.Registered.OfType<DelayedTriggeredAbility>());
+            var delayed = blocker is null ? Assert.Single(facade.Triggers.Registered.OfType<DelayedTriggeredAbility>())
+                : Assert.IsType<DelayedTriggeredAbility>(facade.LiveStack.Top);
             var tracked = Assert.Single(delayed.About.Named);
-            Assert.Equal(token, tracked.Current?.Name);
+            Assert.Equal(named, tracked.Current?.Name);
             return (delayed.ReplayTriggerSlot, delayed.CreationSource.Object, tracked.Ref);
         }
 
-        void ObserveExile(GameFacade facade, List<ObjectRef> exits) => facade.EventBus.Subscribe<CardMovedEvent>(e =>
+        void ObserveMove(GameFacade facade, List<ObjectRef> exits) => facade.EventBus.Subscribe<CardMovedEvent>(e =>
         {
-            if (e is { ToZone: ZoneType.Exile, ObjectThatLeft: { } before } && e.Card.Name == token) exits.Add(before);
+            if (e is { FromZone: ZoneType.Battlefield, ObjectThatLeft: { } before }
+                && e.ToZone == destination && e.Card.Name == named) exits.Add(before);
         });
     }
 
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
-    private static async Task<PromptDto> Answer(GameFacade facade, Channel<PromptDto> prompts, PromptDto prompt)
+    private static async Task<PromptDto> Answer(GameFacade facade, Channel<PromptDto> prompts, PromptDto prompt,
+        string? blocker = null)
     {
-        var command = SnapshotReplayTests.NextCommand(facade, prompt);
+        var command = blocker is not null && prompt.ExpectedKinds.Contains(nameof(DeclareBlockersCommand))
+            ? new DeclareBlockersCommand([new(
+                facade.Bob.Zones.Battlefield.GetCards().Single(card => card.Name == blocker).InstanceId,
+                facade.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == "Grizzly Bears").InstanceId)])
+            : SnapshotReplayTests.NextCommand(facade, prompt);
         await facade.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         return await Next(prompts);
     }

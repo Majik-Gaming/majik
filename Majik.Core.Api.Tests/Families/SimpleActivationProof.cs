@@ -83,6 +83,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
         if (definition is not null) builder.WithAbility(definition);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            await DelayedCombatActivationGame.Play(game, you, source, line,
+                source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault());
+            return;
+        }
         if (alreadySuspected) SuspectAction.Apply(source, source.Ref);
 
         if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
@@ -126,6 +132,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (DelayedCombatActivationGame.Reads(Line(node))) return;
         if (scene.Facts.GetValueOrDefault("shared timing") is ValueTuple<(bool, bool, bool, bool), (bool, bool, bool, bool)> timing)
             timing.Item1.Should().Be(timing.Item2, Line(node));
         if (scene.Facts.TryGetValue("delayed copies", out var events))

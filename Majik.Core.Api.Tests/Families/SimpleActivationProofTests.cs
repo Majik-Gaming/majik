@@ -730,6 +730,12 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         }
         var (game, table, source) = Open(name, variant);
         using var opened = game;
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            var delayed = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+            await DelayedCombatActivationGame.Play(game, table.You, source, line, delayed);
+            return;
+        }
         // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is
         // not about (Niv-Mizzet, the Firemind): it is answered with the source.
         game.Script(table.You).OtherTargets = _ => [source];

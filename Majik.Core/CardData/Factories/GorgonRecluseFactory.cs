@@ -86,10 +86,10 @@ public static class GorgonRecluseFactory
             rc =>
             {
                 // CR 603.7 — a delayed triggered ability for the next end of combat step.
-                if (ResolvingGame.Triggers(rc, triggers) is { } inPlay
-                    && rc.TriggeringObject is { } thatCreature)
-                    EndOfCombat.Do($"{CardName}: destroy that creature", abilitySource, rc.You(abilitySource)!,
-                        inPlay, thatCreature, Fx.MoveToGraveyardAsync);
+                if (rc.TriggeringObject is { } thatCreature)
+                    DelayedActions.Schedule(rc, abilitySource, rc.Controller, About.Objects(thatCreature),
+                        Majik.Core.Definitions.TokenFateAction.Destroy, Majik.Core.Definitions.TokenFateTiming.EndOfCombat,
+                        $"{CardName}: destroy that creature at end of combat", triggers);
             });
 
         var trigger = new TriggeredAbility(

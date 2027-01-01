@@ -172,6 +172,10 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         var (left, right) = (noun[..or], noun[(or + 1)..]);
         if (left is [var one] && right is [var two] && CardTypePair(one, two) is { } types) return types;
 
+        if (left is [var firstColor] && right is [var secondColor, "creature"]
+            && Color(firstColor) is { } a && Color(secondColor) is { } b && a != b)
+            return ObjectFilter.Is(CardType.Creature) & (ObjectFilter.Is(a) | ObjectFilter.Is(b));
+
         var nontoken = left is ["nontoken", _];
         var creature = right is [_, "creature"];
         if (left.Count != (nontoken ? 2 : 1) || right.Count != (creature ? 2 : 1)
@@ -191,6 +195,13 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
             return CardTypePair(one, two) is null ? null : $"{one} or {two}";
         }
 
+        if (what is ObjectFilter.And
+            {
+                A: ObjectFilter.HasCardType { Type: CardType.Creature },
+                B: ObjectFilter.Or { A: ObjectFilter.HasColor firstColor, B: ObjectFilter.HasColor secondColor },
+            } && firstColor.Color != secondColor.Color)
+            return $"{firstColor.Color.ToString().ToLowerInvariant()} or {secondColor.Color.ToString().ToLowerInvariant()} creature";
+
         var nontoken = what is ObjectFilter.And { A: ObjectFilter.Not { A: ObjectFilter.IsAToken } };
         if (nontoken) what = ((ObjectFilter.And)what).B;
         var creature = what is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature } };
@@ -199,6 +210,12 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
             ? $"{(nontoken ? "nontoken " : "")}{first.Subtype} or {second.Subtype}{(creature ? " creature" : "")}"
             : null;
     }
+
+    private static ValueObjects.ManaColor? Color(string word) =>
+        Enum.TryParse<ValueObjects.ManaColor>(word, ignoreCase: true, out var color)
+        && color is ValueObjects.ManaColor.White or ValueObjects.ManaColor.Blue or ValueObjects.ManaColor.Black
+            or ValueObjects.ManaColor.Red or ValueObjects.ManaColor.Green && color.ToString().ToLowerInvariant() == word
+            ? color : null;
 
     // The pairs of card types the pool prints of one permanent (CR 205.2a), in the order it prints them.
     private static ObjectFilter? CardTypePair(string one, string two) => (one, two) switch

@@ -10,5 +10,5 @@ internal sealed class SelfCombatDeclarationRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken;
     internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
-        effect is EffectDef.SacrificeSource { AtEndOfCombat: true };
+        effect is EffectDef.SacrificeSource { AtEndOfCombat: true } or EffectDef.DelayedObjectAction;
 }

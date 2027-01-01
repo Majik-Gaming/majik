@@ -63,8 +63,9 @@ public static class BriefTokenPolicy
     internal static bool Takes(DelayedTriggeredAbility delayed, Permanent permanent) =>
         permanent.IsToken && delayed.Program switch
         {
-            TriggerProgram.EndOfCombatExileProgram or TriggerProgram.NextEndStepExileProgram => true,
-            TriggerProgram.EndOfCombatSacrificeProgram or TriggerProgram.NextEndStepSacrificeProgram =>
+            TriggerProgram.DelayedActionProgram action => DelayedCombatValue.WillLeave(permanent, action.Action, delayed.Controller),
+            TriggerProgram.NextEndStepExileProgram => true,
+            TriggerProgram.NextEndStepSacrificeProgram =>
                 delayed.Controller == permanent.Controller,
             _ => false,
         } && delayed.About.Names(permanent);
@@ -72,7 +73,7 @@ public static class BriefTokenPolicy
     // One made in the step it waits for, or after it, waits for the next such step (CR 603.7b).
     private static bool IsDueThisTurn(DelayedTriggeredAbility delayed, Game.Game game) => delayed.Program switch
     {
-        TriggerProgram.EndOfCombatExileProgram or TriggerProgram.EndOfCombatSacrificeProgram =>
+        TriggerProgram.DelayedActionProgram { Timing: TokenFateTiming.EndOfCombat } =>
             game.CurrentStep < StepStateType.EndOfCombat || AdditionalCombatQueue.CombatAhead(game, game.CurrentStep),
         TriggerProgram.NextEndStepExileProgram { YourStep: true } or TriggerProgram.NextEndStepSacrificeProgram { YourStep: true } =>
             game.CurrentStep < StepStateType.End && game.Services.Effects.ActivePlayer == delayed.Controller,
