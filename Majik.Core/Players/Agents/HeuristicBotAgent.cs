@@ -343,8 +343,30 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
         return CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, best.Card, best.Alt, ctx)
+            ?? OfferedPrice(best.Card, best.Alt, ctx)
             ?? new PriorityAction.CastSpell(best.Card, [], AlternativeCost: best.Alt,
                 AdditionalCosts: KickedSpellWorth.Payable(best.Card, best.Alt, ctx));
+    }
+
+    /// <summary>The cast for a keyword's price as the priority prompt offers it, so that a recorded game names the same
+    /// offer (a card in a graveyard has its own). The card's own way comes before another effect's permission.</summary>
+    private static PriorityAction.CastSpell? OfferedPrice(ICard card, IAlternativeCost? alternative, GameContext ctx)
+    {
+        if (alternative is not PrintedAlternativeCost price || TurnCastPrice.Of(price.Spec.Keyword) is null) return null;
+        var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+        foreach (var way in CastOptions.Candidates(ctx.Self, ctx, card).OrderBy(static way => way.ZonePermissionId is null ? 0 : 1))
+            if (way.Alternative is PrintedAlternativeCost offered && offered.Spec.Equals(price.Spec)
+                && ReferenceEquals(offered.NamedCard, price.NamedCard) && way.Additional is null && dry.Offer(way) is not null)
+                return new PriorityAction.CastSpell(card, [], AlternativeCost: way.Alternative,
+                    AdditionalCosts: KickedSpellWorth.Payable(card, way.Alternative, ctx), MdfcBackFace: way.BackFace)
+                {
+                    LibraryHaste = way.LibraryHaste,
+                    ZonePermissionId = way.ZonePermissionId,
+                    PermissionLife = way.PermissionLife,
+                    PricedPermission = way.PricedPermission,
+                    PermissionOfferId = way.Id,
+                };
+        return null;
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,

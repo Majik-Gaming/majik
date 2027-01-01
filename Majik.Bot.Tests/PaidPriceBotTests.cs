@@ -130,9 +130,39 @@ public sealed class PaidPriceBotTests
     public async Task AWarpThatWouldDoNothing_IsNotCast(bool clientBot, int seats) =>
         Assert.Equal("none", await Way(clientBot, seats, "Bygone Colossus", ["Wastes", "Wastes", "Wastes"]));
 
+    // CR 119.4, 704.5a. "Pay 2 life" can be paid with 2 life, and loses the game.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task APriceWithLife_IsNotPaidWithTheLastOfIt(bool clientBot, int seats)
+    {
+        foreach (var name in new[] { "Tenacious Underdog", "Timeline Culler" })
+            foreach (var life in new[] { 2, 3 })
+                Assert.Equal(life == 2 ? "none" : name == "Timeline Culler" ? "Warp" : "Blitz",
+                    await Way(clientBot, seats, name, ["Swamp", "Swamp", "Wastes", "Wastes"],
+                        arrange: game => game.Alice.LoseLife(game.Alice.LifeTotal - life), from: ZoneType.Graveyard));
+    }
+
+    // CR 601.2b. The bot names the card it exiles: the one its hand misses least, here a second copy.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnEvokeWithACardFromHand_NamesTheCardTheHandMissesLeast(bool clientBot, int seats)
+    {
+        ICard? named = null;
+        var way = await Way(clientBot, seats, "Grief", [], arrange: game =>
+        {
+            foreach (var other in new[] { "Hypnotic Specter", "Walking Corpse", "Walking Corpse" })
+                game.Place(game.Alice, other, ZoneType.Hand);
+            game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        }, chosen: cast => named = (cast.AlternativeCost as PrintedAlternativeCost)?.NamedCard);
+
+        Assert.Equal("Evoke", way);
+        Assert.Equal("Walking Corpse", named?.Name);
+    }
+
     // The way the bot casts the one card in its hand: a keyword's name, "mana", or "none".
     private static async Task<string> Way(bool clientBot, int seats, string name, string[] lands,
-        StepStateType step = StepStateType.PreCombatMain, Action<TestGame>? arrange = null)
+        StepStateType step = StepStateType.PreCombatMain, Action<TestGame>? arrange = null,
+        ZoneType from = ZoneType.Hand, Action<PriorityAction.CastSpell>? chosen = null)
     {
         var seat = new TestSeat(Deck: ["Island", "Island", "Island"]);
         var extra = seats == 4 ? seat : null;
@@ -140,12 +170,14 @@ public sealed class PaidPriceBotTests
         game.SetTurn(game.Alice, step);
         foreach (var land in lands) game.Place(game.Alice, land);
         arrange?.Invoke(game);
-        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var card = game.Place(game.Alice, name, from);
         IPlayerAgent bot = clientBot ? new BotPlayerAgent(game.Alice, new BotConfig("Default"))
             : new HeuristicBotAgent(AlternativeCostProbeRegistry.CreateDefault());
         game.SetAgent(game.Alice, bot);
         using var scope = game.Game.EnterScope();
-        return await bot.ChoosePriorityActionAsync(game.Context(game.Alice)) switch
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        if (action is PriorityAction.CastSpell taken) chosen?.Invoke(taken);
+        return action switch
         {
             PriorityAction.CastSpell cast when ReferenceEquals(cast.Card, card) =>
                 cast.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: { } keyword } ? keyword.ToString() : "mana",

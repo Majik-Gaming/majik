@@ -151,7 +151,7 @@ public class PlayPermissionsAreOfferedTests
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
     {
-        typeof(AdventureAlternativeCost), 
+        typeof(AdventureAlternativeCost),
         typeof(DiscardedThisTurnAlternativeCost), typeof(EnergyAlternativeCost),
         typeof(ExileColoredCardAlternativeCost), typeof(ExileTwoColoredCardsAlternativeCost),
         typeof(FlashAlternativeCost), typeof(MiracleAlternativeCost),

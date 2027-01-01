@@ -251,7 +251,7 @@ public static class EntersAttacking
             onSettledEntry: PaidAttackerEntry(spell));
 
     internal static Action<Permanent, ObjectRef>? PaidAttackerEntry(Spells.Spell spell) =>
-        spell.Program?.Alternative.SneakTarget is { } fixedTarget
+        spell.PaidAlternative?.SneakTarget is { } fixedTarget
             ? (entrant, reference) =>
             {
                 if (!TrackedObject.StillNames(entrant, reference) || CombatStatus.Of(entrant) is not { } combat

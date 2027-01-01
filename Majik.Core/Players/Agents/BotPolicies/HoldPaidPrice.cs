@@ -58,7 +58,7 @@ internal sealed class HoldPaidPrice() : CastHold(99, 99)
         return price.NamedCard is not { } named || ReferenceEquals(named, LeastMissed(game.Self, card, price));
     }
 
-    private static ICard? LeastMissed(Player self, ICard spell, PrintedAlternativeCost price)
+    internal static ICard? LeastMissed(Player self, ICard spell, PrintedAlternativeCost price)
     {
         var lands = self.Zones.Battlefield.CardsView.Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
         var hand = self.Zones.Hand.GetCards();

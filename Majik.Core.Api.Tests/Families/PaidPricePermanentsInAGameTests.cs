@@ -604,6 +604,29 @@ public sealed class PaidPricePermanentsInAGameTests
         Assert.Equal(ZoneType.Exile, colossus.Zone);
     }
 
+    // CR 702.185a: the card may be cast after the turn it was exiled on has ended, also by one who could cast it at once.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Warp_TheExiledCard_IsNotCastOnTheSameTurn_EvenWithFlash(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        game.Place(you, "Shimmer Myr");
+        var colossus = game.Place(you, "Bygone Colossus", ZoneType.Hand);
+        game.AddMana(you, "3");
+        await Cast(game, you, colossus, "warp");
+        await EndStep(game);
+        Assert.Equal(ZoneType.Exile, colossus.Zone);
+        game.AddMana(you, "9");
+
+        Assert.Empty(Offers(game, you, colossus));
+
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(you, "9");
+        Assert.Single(Offers(game, you, colossus));
+    }
+
     private static void CopyWhenCast(TestGame game, ICard card)
     {
         var copied = false;
