@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pit Scorpion	hash	61f7ec928eaa7556	
+Pit Scorpion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Scorpion 1/1
+Pit Scorpion	1	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player gets a poison counter.)	Whenever this creature deals damage to a player, that player gets a poison counter.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "VodalianMystic", "name": "Vodalian Mystic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": [], "choice": "One", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target instant or sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]}}
+      }]
+    }]
+  }]}
+}

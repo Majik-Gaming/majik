@@ -215,7 +215,7 @@ public partial class ZoneService
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
             destination == ZoneType.Battlefield ? spell.Controller : null, tapped, null, attachment, false,
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
-            destination == ZoneType.Battlefield ? Spells.PaidCostsOnEntry.Of(spell, ctx) : null,
+            destination == ZoneType.Battlefield ? SpellColorState.OnEntry(spell, Spells.PaidCostsOnEntry.Of(spell, ctx)) : null,
             onSettledEntry: onSettledEntry,
             pricePaid: destination == ZoneType.Battlefield ? Spells.PaidCostsOnEntry.PriceOf(spell) : null);
 

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "NivMizzetDracogenius", "name": "Niv-Mizzet, Dracogenius",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Wizard"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "Niv-Mizzet"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}{R}"}],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Niv-Mizzet"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

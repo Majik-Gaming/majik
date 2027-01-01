@@ -82,7 +82,7 @@ public static class GoblinRecruiterFactory
     /// to the battlefield automatically queues the ability. The
     /// <paramref name="zoneService"/> parameter is
     /// accepted for signature parity with
-    /// <see cref="GoblinMatronFactory"/> / <see cref="GoblinLackeyFactory"/>;
+    /// <see cref="GoblinMatronFactory"/>;
     /// the library re-order does not currently need either (Library is
     /// controller-owned and the move stays inside that zone).
     /// </summary>

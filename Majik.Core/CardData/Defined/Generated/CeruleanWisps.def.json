@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CeruleanWisps", "name": "Cerulean Wisps",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ChangeColors",
+            "who": {"$type": "Target", "slot": 0},
+            "colors": ["Blue"], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "ThatCreature"
+          }
+        ]}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -328,12 +328,13 @@ public abstract record ProtectionQuality
         {
             Entering { Copy: { } copy } => copy.Values.Colors,
             _ when LastKnown(source)?.DamageCharacteristics is { } last => last.Colors,
-            _ => Card(source) switch
-            {
-                Permanent p => p.GetEffectiveColors(),
-                { } c => CardColors.GetColors(c),
-                null => new HashSet<ManaColor>(),
-            },
+            Majik.Core.Spells.ISpell spell => CurrentCharacteristics.Colors(spell),
+            // CR 707.10: a copy and its original have one card, so the spell that resolves answers for it.
+            DamageSourceInfo or ICard and not Permanent { IsPresentOnBattlefield: true }
+                when DamageSourceScope.Current is Majik.Core.Spells.ISpell spell && ReferenceEquals(Card(source), spell.Card)
+                => CurrentCharacteristics.Colors(spell),
+            _ => Card(source) is { } card ? CurrentCharacteristics.Colors(card)
+                : System.Collections.Immutable.ImmutableHashSet<ManaColor>.Empty,
         };
 
         public static IReadOnlyCollection<CardType> Types(object source) => source switch

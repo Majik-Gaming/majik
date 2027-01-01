@@ -15,6 +15,20 @@ internal static class CombatHitBlockValue
 
     private static Cost For(Player defender, Permanent attacker, CombatHitValue.Hits damage)
     {
+        var combat = FromCombatTriggers(defender, attacker, damage);
+        if (damage.First <= 0 || defender.Game?.Services.Triggers.HasWatchedPlayerHits != true) return combat;
+
+        var first = WatchedDamageValue.AfterDamage(defender, attacker, defender, damage.First);
+        var second = damage.Second > 0 ? WatchedDamageValue.AfterDamage(defender, attacker, defender, damage.Second) : default;
+        return new(combat.Points + int.CreateSaturating(first.Board) + int.CreateSaturating(second.Board),
+            combat.Poison + first.Poison + second.Poison);
+    }
+
+    internal static Cost FromCombatTriggers(Player defender, Permanent attacker, int damage) =>
+        FromCombatTriggers(defender, attacker, new CombatHitValue.Hits(damage));
+
+    private static Cost FromCombatTriggers(Player defender, Permanent attacker, CombatHitValue.Hits damage)
+    {
         if (damage.First <= 0 || defender.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers)
             return default;
         var points = 0;
@@ -26,14 +40,15 @@ internal static class CombatHitBlockValue
                 || trigger.Source is not Permanent { Controller: { } controller } source) continue;
             var hits = !frame.OnceEachTurn && damage.Second > 0 ? 2 : 1;
             if (PoisonOf(frame) is > 0 and var given)
-            {
-                if (defender.Replacements?.Prohibits(new PlayerCounterAddIntent(defender, CounterType.Poison, given)
-                    { PutBy = controller, ByEffect = true }) != true) poison += given * hits;
-            }
+                poison += PoisonArriving(defender, given, controller) * hits;
             else points -= CombatHitValue.ForHits(frame, defender, controller, attacker, defender, source, damage);
         }
         return new(points, poison);
     }
+
+    internal static int PoisonArriving(Player player, int amount, Player controller) =>
+        player.Replacements?.Prohibits(new PlayerCounterAddIntent(player, CounterType.Poison, amount)
+            { PutBy = controller, ByEffect = true }) == true ? 0 : amount;
 
     private static int PoisonOf(Definitions.TriggeredAbilityDef frame) =>
         frame.Effect.CountersPlaced() is { Who: Definitions.Affected.TriggeringPlayer } counters
@@ -43,7 +58,9 @@ internal static class CombatHitBlockValue
     /// poison needs no second projection of the combat.</summary>
     internal static bool CanPoison(Player defender)
     {
-        if (defender.Game?.Services.Triggers.CombatForecastTriggers is not { } triggers) return false;
+        if (defender.Game?.Services.Triggers is not { } manager) return false;
+        if (manager.HasWatchedPlayerPoison) return true;
+        var triggers = manager.CombatForecastTriggers;
         for (var i = 0; i < triggers.Count; i++)
             if (triggers[i].Definition is { } frame && CombatHitValue.Watches(frame) && PoisonOf(frame) > 0) return true;
         return false;

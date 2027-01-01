@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 
 namespace Majik.Core.Abilities;
@@ -7,16 +8,72 @@ namespace Majik.Core.Abilities;
 public partial class TriggerManager
 {
     private List<TriggeredAbility>? _watchedDamage;
-    internal bool HasWatchedDamage => _watchedDamage is { Count: > 0 };
-    internal IReadOnlyList<TriggeredAbility> WatchedDamage =>
-        (IReadOnlyList<TriggeredAbility>?)_watchedDamage ?? Array.Empty<TriggeredAbility>();
+    private Dictionary<object, List<TriggeredAbility>>? _watchedSelfDamage;
+    private int _watchedPlayerHits;
+    private int _watchedPlayerPoison;
+    internal bool HasWatchedPlayerHits => _watchedPlayerHits != 0;
+    internal bool HasWatchedPlayerPoison => _watchedPlayerPoison != 0;
+    internal bool HasWatchedDamage => _watchedDamage is { Count: > 0 } || _watchedSelfDamage is { Count: > 0 };
+
+    private void AddDamageWatch(TriggeredAbility ability)
+    {
+        CountPlayerHitWatch(ability, 1);
+        if (ability.Definition?.When is not TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self })
+        {
+            (_watchedDamage ??= []).Add(ability);
+            return;
+        }
+
+        var bySource = _watchedSelfDamage ??= new(ReferenceEqualityComparer.Instance);
+        if (!bySource.TryGetValue(ability.Source, out var own)) bySource.Add(ability.Source, own = []);
+        own.Add(ability);
+    }
+
+    private void RemoveDamageWatch(TriggeredAbility ability)
+    {
+        CountPlayerHitWatch(ability, -1);
+        if (_watchedSelfDamage?.TryGetValue(ability.Source, out var own) == true && own.Remove(ability))
+        {
+            if (own.Count == 0) _watchedSelfDamage.Remove(ability.Source);
+        }
+        else _watchedDamage?.Remove(ability);
+    }
+
+    private void CountPlayerHitWatch(TriggeredAbility ability, int change)
+    {
+        if (ability.Definition is not { When: TriggerDef.WatchedDamage
+            { To.Kind: DamageSubjectKind.Player, Kind: not DealtDamage.Noncombat } } frame) return;
+        _watchedPlayerHits += change;
+        if (frame.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter }
+            && counter == CounterType.Poison)
+            _watchedPlayerPoison += change;
+    }
+
+    // CR 603.2: a self watch can match only its source. An unrelated source never visits its list.
+    internal DamageWatches DamageWatchesOf(object? dealer) =>
+        new(_watchedDamage, dealer is null ? null : _watchedSelfDamage?.GetValueOrDefault(dealer));
+
+    internal readonly struct DamageWatches(List<TriggeredAbility>? general, List<TriggeredAbility>? own)
+    {
+        public Enumerator GetEnumerator() => new(general, own);
+
+        internal struct Enumerator(List<TriggeredAbility>? general, List<TriggeredAbility>? own)
+        {
+            private int _index = -1;
+
+            public TriggeredAbility Current => _index < (general?.Count ?? 0)
+                ? general![_index] : own![_index - (general?.Count ?? 0)];
+
+            public bool MoveNext() => ++_index < (general?.Count ?? 0) + (own?.Count ?? 0);
+        }
+    }
 
     internal void CaptureDamage(ref WatchedDamageBatch? batch, in WatchedDamageHit hit)
     {
-        if (_watchedDamage is not { Count: > 0 } watchers) return;
+        if (!HasWatchedDamage) return;
         WatchedSubjectMatches dealers = default;
         WatchedSubjectMatches recipients = default;
-        foreach (var watcher in watchers)
+        foreach (var watcher in DamageWatchesOf(hit.Dealer))
         {
             if (watcher.Definition?.When is not TriggerDef.WatchedDamage rule
                 || watcher.ControllerNow() is not { HasLost: false } you

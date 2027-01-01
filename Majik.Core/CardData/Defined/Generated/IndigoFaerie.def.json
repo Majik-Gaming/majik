@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IndigoFaerie", "name": "Indigo Faerie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "Target", "slot": 0},
+          "colors": ["Blue"], "choice": "Fixed", "duration": "UntilEndOfTurnDuration", "inAddition": true
+        },
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

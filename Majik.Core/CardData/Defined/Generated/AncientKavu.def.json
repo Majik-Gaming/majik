@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AncientKavu", "name": "Ancient Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "colors": [], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

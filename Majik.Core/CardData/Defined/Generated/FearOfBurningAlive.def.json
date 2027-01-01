@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "FearOfBurningAlive", "name": "Fear of Burning Alive",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature", "Enchantment"], "subtypes": ["Nightmare"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 4, "players": "Opponents", "printedSource": "it"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Source", "whose": "You"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair", "kind": "Noncombat"
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature", "saysThatAmount": true
+        },
+        "targets": [{
+          "description": "target creature that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Creature"}
+        }],
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        },
+        "word": "Delirium"
+      }
+    ]
+  }]}
+}
