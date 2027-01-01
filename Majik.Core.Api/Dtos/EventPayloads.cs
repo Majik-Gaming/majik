@@ -522,6 +522,15 @@ public sealed record CardCycledPayload(
     Guid CardId,
     string CardName);
 
+/// <summary>CR 705.1–3 — one retained result. A face-only flip has no call or winner.</summary>
+public sealed record CoinFlippedPayload(
+    Guid FlipperId,
+    long Batch,
+    int Index,
+    string? Call,
+    string Face,
+    bool? Won);
+
 /// <summary>CR 500.7 — an extra turn was added for a player.</summary>
 public sealed record ExtraTurnAddedPayload(Guid PlayerId);
 
@@ -587,6 +596,7 @@ public sealed record EventPayloadCatalog(
     ZonesSearchedPayload ZonesSearched,
     SurveilPayload Surveil,
     CardCycledPayload CardCycled,
+    CoinFlippedPayload CoinFlipped,
     ExtraTurnAddedPayload ExtraTurnAdded,
     LoopSafetyNetTrippedPayload LoopSafetyNetTripped)
 {

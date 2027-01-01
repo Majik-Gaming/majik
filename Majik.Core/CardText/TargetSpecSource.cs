@@ -18,6 +18,7 @@ internal static class TargetSpecSource
             return null;
         if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
         if (spec == TargetSpec.CreatureThatPlayerControls) return "TargetSpec.CreatureThatPlayerControls";
+        if (spec == TargetSpec.UpToOneCreatureDefendingPlayerControls) return "TargetSpec.UpToOneCreatureDefendingPlayerControls";
         if (spec == TargetSpec.LandThatPlayerControls) return "TargetSpec.LandThatPlayerControls";
         if (spec == TargetSpec.CreatureDefendingPlayerControls) return "TargetSpec.CreatureDefendingPlayerControls";
         if (spec == TargetSpec.ArtifactThatPlayerControls) return "TargetSpec.ArtifactThatPlayerControls";

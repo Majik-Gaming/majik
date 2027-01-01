@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -22,6 +23,8 @@ public abstract partial record Affected
 
         // CR 303.4m names the attached object. CR 301.5f specifies an attached creature.
         internal override bool OnlyWhileACreature => Attachment == Definitions.Attachment.Equipped;
+
+        internal override TriggerOffer DeclarationOffers => TriggerOffer.Host;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new Affected.AttachedHost(Attachment.{Attachment})"

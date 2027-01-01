@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alluring Siren	hash	4349bedaf7ad97d0	
+Alluring Siren	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Siren 1/1
+Alluring Siren	1	family:simple-activation(declaration-requirement;{T}: Target creature an opponent controls attacks you this turn if able.)	{T}: Target creature an opponent controls attacks you this turn if able.

@@ -253,7 +253,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         (string Card, int[] OpenLines)[] refused =
         [
             ("Bloodlord of Vaasgoth", [3]),
-            ("Burning-Tree Bloodscale", [2, 3]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
+            ("Burning-Tree Bloodscale", [2]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
             ("Skarrgan Firebird", [3]), ("Twins of Discord", [1, 2]),
         ];
 

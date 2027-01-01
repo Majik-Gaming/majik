@@ -37,7 +37,7 @@ public class EntersAsCopyGeneralizedTests
     [Fact]
     public void SparkDouble_Identity_Illusion_0_0_Blue3U()
     {
-        var sd = SparkDoubleFactory.Create(_alice);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice);
         sd.Name.Should().Be("Spark Double");
         sd.HasType(CardType.Creature).Should().BeTrue();
         sd.HasSubtype(CardSubtype.Illusion).Should().BeTrue();
@@ -66,7 +66,7 @@ public class EntersAsCopyGeneralizedTests
         _alice.Zones.Battlefield.AddCard(bear);
         bear.SetZone(ZoneType.Battlefield);
 
-        var sd = SparkDoubleFactory.Create(_alice).Bound(bus, effects);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice).Bound(bus, effects);
         sd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sd);
 
@@ -94,7 +94,7 @@ public class EntersAsCopyGeneralizedTests
         _alice.Zones.Battlefield.AddCard(legend);
         legend.SetZone(ZoneType.Battlefield);
 
-        var sd = SparkDoubleFactory.Create(_alice).Bound(bus, effects);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice).Bound(bus, effects);
         sd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sd);
 
@@ -118,7 +118,7 @@ public class EntersAsCopyGeneralizedTests
         _bob.Zones.Battlefield.AddCard(enemyBear);
         enemyBear.SetZone(ZoneType.Battlefield);
 
-        var sd = SparkDoubleFactory.Create(_alice).Bound(bus, effects);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice).Bound(bus, effects);
         sd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sd);
 
@@ -156,7 +156,7 @@ public class EntersAsCopyGeneralizedTests
         _alice.Zones.Battlefield.AddCard(sorcerer);
         sorcerer.SetZone(ZoneType.Battlefield);
 
-        var sd = SparkDoubleFactory.Create(_alice).Bound(bus, effects);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice).Bound(bus, effects);
         sd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sd);
 
@@ -201,7 +201,7 @@ public class EntersAsCopyGeneralizedTests
         ral.MdfcState!.Transform();
         ral.IsEffectivePlaneswalker().Should().BeTrue("Ral is flipped to its PW back");
 
-        var sd = SparkDoubleFactory.Create(_alice).Bound(bus, effects);
+        var sd = NamedCardFactory.BuildRequired<Creature>("Spark Double", _alice).Bound(bus, effects);
         sd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sd);
 

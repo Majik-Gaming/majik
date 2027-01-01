@@ -1,0 +1,5 @@
+card	line	proved by	text
+Creepy Doll	hash	19050040a6b795cd	
+Creepy Doll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 1/1
+Creepy Doll	1	family:indestructible(this)	Indestructible
+Creepy Doll	2	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ flip a coin. If you win the flip^ destroy that creature.)	Whenever this creature deals combat damage to a creature, flip a coin. If you win the flip, destroy that creature.

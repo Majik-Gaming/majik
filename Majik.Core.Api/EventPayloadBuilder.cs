@@ -385,6 +385,8 @@ public static class EventPayloadBuilder
             PlayerId: x.Player.Id,
             CardId: x.Card.InstanceId,
             CardName: x.Card.Name)),
+        CoinFlippedEvent x => Serialize(new CoinFlippedPayload(
+            x.Flipper.Id, x.Batch, x.Index, x.Call?.ToString(), x.Face.ToString(), x.Won)),
         ExtraTurnAddedEvent x => Serialize(new ExtraTurnAddedPayload(x.Player.Id)),
         Majik.Core.Game.LoopSafetyNetTrippedEvent x => Serialize(new LoopSafetyNetTrippedPayload(
             Message: x.Message,

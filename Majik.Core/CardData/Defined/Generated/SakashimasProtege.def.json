@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SakashimasProtege", "name": "Sakashima's Protege",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "EntersAsCopyDef", "origin": "Sakashima's Protege", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": ["CopyKind"], "filter": "EnteredThisTurn"
+      }
+    ]
+  }]}
+}

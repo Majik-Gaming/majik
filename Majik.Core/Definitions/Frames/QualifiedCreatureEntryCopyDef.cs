@@ -14,10 +14,9 @@ public sealed record QualifiedCreatureEntryCopyDef(
     {
         if (AddedKeyword.Value is not null || !GrantedAbility.WorksFromItsMarker(AddedKeyword.Name))
             throw new NotSupportedException($"The copy exception requires a standalone keyword marker: {AddedKeyword.Name}.");
-        var rule = new EntersAsCopy(
-            new CopySources(ZoneType.Battlefield, CopyFrom.You, [new CopyKind(CardType.Creature)])
-                { MinimumPower = MinimumPower },
-            new CopyExceptions(AddSubtypes: [AddedSubtype], AddKeywords: [AddedKeyword.Name]));
-        EntersAsCopyDef.Register(context, rule, Origin);
+        // Keep the existing stored frame and proof key as a conversion to the shared frame.
+        new EntersAsCopyDef(Origin, ZoneType.Battlefield, CopyFrom.You, Seq.Of(new CopyKind(CardType.Creature)),
+            new CopyExceptionsDef(AddSubtypes: Seq.Of(AddedSubtype), AddKeywords: Seq.Of(AddedKeyword.Name)))
+        { MinimumPower = MinimumPower }.Materialize(context);
     }
 }

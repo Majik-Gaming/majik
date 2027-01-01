@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talruum Piper	hash	cc16862dc88b1b86	
+Talruum Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Minotaur 3/3
+Talruum Piper	1	family:static-combat-restriction(declaration All creatures with flying able to block this creature do so.)	All creatures with flying able to block this creature do so.

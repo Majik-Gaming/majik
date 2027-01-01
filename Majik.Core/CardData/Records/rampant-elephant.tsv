@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rampant Elephant	hash	6774cde6484d8b57	
+Rampant Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant 2/2
+Rampant Elephant	1	family:simple-activation(declaration-requirement;{G}: Target creature blocks this creature this turn if able.)	{G}: Target creature blocks this creature this turn if able.

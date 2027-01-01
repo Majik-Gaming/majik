@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MercurialPretender", "name": "Mercurial Pretender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Mercurial Pretender", "zone": "Battlefield",
+      "from": "You",
+      "anyOf": [{"type": "Creature"}],
+      "except": {"addAbilities": [{"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }]}
+    }]
+  }]}
+}

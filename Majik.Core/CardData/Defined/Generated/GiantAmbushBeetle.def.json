@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GiantAmbushBeetle", "name": "Giant Ambush Beetle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B/G}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": [],
+          "requirement": {
+            "action": "Block", "lasts": "UntilEndOfTurnDuration",
+            "opposite": {"$type": "ThisObject", "printedReference": "it"}
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

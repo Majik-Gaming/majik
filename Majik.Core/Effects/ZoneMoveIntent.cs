@@ -46,6 +46,8 @@ public record ZoneMoveIntent(
     internal bool Sacrificed { get; init; }
     internal Primitives.SacrificeCause SacrificeCause { get; init; }
 
+    internal EntersAsCopyReplacement.EntryExtras? CopyEntryExtras { get; init; }
+
     /// <summary>The resolving permanent spell's X, available during this entry (CR 107.3m).</summary>
     internal int? CastX { get; init; }
 

@@ -1,7 +1,5 @@
 using Majik.Core.CardText;
-using Majik.Core.Cards;
-using Majik.Core.Effects;
-using Majik.Core.Zones;
+using Majik.Core.Layers;
 
 namespace Majik.Core.Definitions;
 
@@ -29,18 +27,9 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            if (context.ChosenPlayer is not { } player) return ValueTask.CompletedTask;
-            var group = Who.Resolve(context);
-            using var change = Affecting.ChangeTogether(group);
-            foreach (var pick in group)
-            {
-                if (pick is not Permanent { IsPresentOnBattlefield: true } permanent) continue;
-                var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
-                effects?.Register(RuleEffects.MustAttackPlayerThisCombat(permanent, player));
-            }
-            return ValueTask.CompletedTask;
-        }
+        private RestrictCombat Clause() =>
+            RestrictCombat.Requires(Who, new(DeclarationAction.Attack, DurationDef.UntilEndOfCombat, Player: AttackPlayer.Chosen));
+
+        internal override ValueTask Resolve(EffectContext context) => Clause().Resolve(context);
     }
 }

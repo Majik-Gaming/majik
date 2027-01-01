@@ -1,0 +1,5 @@
+card	line	proved by	text
+Machine God's Effigy	hash	c560109e06b987a2	
+Machine God's Effigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Machine God's Effigy	1	family:enters-as-copy(;this artifact;;any;Battlefield/Anyone;:Creature:;it+subject;set=Artifact|ability=%7BT%7D%3A%20Add%20%7BU%7D.)	You may have this artifact enter as a copy of any creature on the battlefield, except it's an artifact and it has "{T}: Add {U}."
+Machine God's Effigy	2	family:tap-for-mana(U)	{T}: Add {U}.
