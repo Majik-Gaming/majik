@@ -47,6 +47,18 @@ internal static class PaidCostsOnEntry
             ? static card => card.MarkCastForMadness() : null),
     ];
 
+    /// <summary>The stamps a copy is not told: facts of the cast itself (CR 702.138b, 707.10) and the gift, which has its
+    /// own stamp. Every stamp is here or in <see cref="RecordedOnTheCard"/>.</summary>
+    internal static readonly ImmutableArray<string> StaysBehind =
+    [
+        nameof(CastStamps.PendingCastColors), nameof(CastStamps.PendingCastColorCounts), nameof(CastStamps.ManaSpent),
+        nameof(CastStamps.PendingDelveExiledCount), nameof(CastStamps.WasCast), nameof(CastStamps.CasterSeatId),
+        nameof(CastStamps.WasCastDuringOwnMainPhase), nameof(CastStamps.WasCastFromHand),
+        nameof(CastStamps.WasCastFromLibrary), nameof(CastStamps.WasCastFromGraveyard), nameof(CastStamps.WasCastForEscape),
+        nameof(CastStamps.WasCastFromSuspend), nameof(CastStamps.WasPlacedFromLibrary),
+        nameof(CastStamps.HasGiftPromised), nameof(CastStamps.PermanentGiftRecipientId),
+    ];
+
     /// <summary>What the cards record of the costs of <paramref name="spell"/>, applied to a token of its copy; null when
     /// there is none.</summary>
     internal static Action<Card>? CopiedCosts(Spell spell)

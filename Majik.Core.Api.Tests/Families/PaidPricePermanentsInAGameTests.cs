@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -378,6 +379,63 @@ public sealed class PaidPricePermanentsInAGameTests
         await EndStep(game);
         Assert.NotEqual(ZoneType.Battlefield, token.Zone);
         Assert.NotEqual(ZoneType.Battlefield, card.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfASurgedSpell_KnowsSurgeWasPaid(int seats)
+    {
+        // CR 707.10, 702.117a. No playable permanent asks whether surge was paid, so the fact itself is read.
+        using var game = Table(seats);
+        var you = game.Alice;
+        var freerunner = (Creature)game.Place(you, "Goblin Freerunner", ZoneType.Hand);
+        var opt = game.Place(you, "Opt", ZoneType.Hand);
+        game.AddMana(you, "U");
+        Assert.True(await game.CastAsync(you, opt));
+        await game.ResolveAsync();
+        game.AddMana(you, "1R");
+
+        Assert.True(await game.ActAsync(you, Assert.Single(Offers(game, you, freerunner), o => o.AlternativeCost is not null)));
+        SpellCopier.PushCopyOfTopSpell(game.Services.Stack, game.Services.Stack.GetAll().OfType<Spell>().Single(), game.Bob);
+        await game.ResolveAsync();
+
+        Assert.True(freerunner.WasCastForSurge);
+        Assert.True(Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), c => c.IsToken).WasCastForSurge);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfASpellCastForItsMadnessCost_KnowsItWasPaid(int seats)
+    {
+        // CR 707.10, 702.35a. No playable permanent asks whether madness was paid, so the fact itself is read.
+        using var game = Table(seats);
+        var you = game.Alice;
+        var rootwalla = (Creature)game.Place(you, "Basking Rootwalla", ZoneType.Hand);
+        var rot = game.Place(you, "Mind Rot", ZoneType.Hand);
+        game.Script(you).OtherDeclarativeYesNoAnswer = static _ => true;
+        game.Script(you).OtherOptionalAnswer = static () => true;
+        game.Script(you).QueueMode(0);
+        game.AddMana(you, "2B");
+        CopyWhenCast(game, rootwalla);
+
+        Assert.True(await game.CastAsync(you, rot, you));
+        await game.ResolveAsync();
+
+        Assert.True(rootwalla.WasCastForMadnessCost);
+        Assert.True(Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), c => c.IsToken).WasCastForMadnessCost);
+    }
+
+    private static void CopyWhenCast(TestGame game, ICard card)
+    {
+        var copied = false;
+        game.Services.EventBus.Subscribe<SpellCastEvent>(cast =>
+        {
+            if (copied || !ReferenceEquals(cast.Spell.Card, card)) return;
+            copied = true;
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, (Spell)cast.Spell, game.Bob);
+        });
     }
 
     private static TestGame Table(int seats)
