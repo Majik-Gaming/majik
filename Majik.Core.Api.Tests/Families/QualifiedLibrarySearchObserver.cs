@@ -123,6 +123,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
     }
 
     internal int Count => _count;
+    internal bool FindsByName => _names.Length > 0;
     internal bool GoesToHand => _destination == ZoneType.Hand;
 
     // CR 101.4: who the words have search, in turn order.

@@ -49,6 +49,7 @@ public sealed class CountedDamageAllocationTests(ITestOutputHelper output)
                 using var game = new TestGame(carol: new(), dave: new(), seed: 1993);
                 var you = game.Alice;
                 for (var n = 0; n < count; n++) game.Place(you, "Ornithopter", ZoneType.Graveyard);
+                game.Place(you, "Ornithopter", ZoneType.Exile);
                 var filter = named ? ObjectFilter.OwnedByYou & ObjectFilter.Named("Ornithopter") : ObjectFilter.OwnedByYou;
                 QuantityDef amount = new QuantityDef.InView(Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, filter)));
                 var reads = 0;
