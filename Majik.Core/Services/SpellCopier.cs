@@ -148,6 +148,8 @@ public static class SpellCopier
             retained = SpellCopyValues.Capture(spell, retained.Appearance);
         var copiesHiddenSpell = retained?.FaceDown ?? spell.Card is Permanent { IsFaceDown: true };
         var card = copiesHiddenSpell ? AnonymousSpell(controller) : retained?.BuildCard(spell, controller) ?? spell.Card;
+        // A copy takes over what was decided and paid for the spell. It isn't cast, so nothing of the cast itself comes along:
+        // where from, by which permission (CR 702.138b), with which mana.
         var copy = new Spell(card, controller)
         {
             IsCopy = true,
@@ -157,7 +159,6 @@ public static class SpellCopier
             Kicks = spell.Kicks,
             SquadPaid = spell.SquadPaid,
             GiftRecipient = spell.GiftRecipient,
-            WasCastForEscape = spell.WasCastForEscape,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.
             CopiedManaValueBasis = retained?.ManaValueBasis ?? ManaValueBasisOfCopy(spell),

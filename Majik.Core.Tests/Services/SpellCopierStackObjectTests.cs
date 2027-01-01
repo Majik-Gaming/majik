@@ -69,6 +69,26 @@ public class SpellCopierStackObjectTests
         log.Should().BeEmpty();
     }
 
+    // CR 707.10: a copy takes over decisions and prices, but it isn't cast. Every fact of a cast is named WasCast….
+    [Fact]
+    public void NoFactOfTheCast_ReachesTheCopy()
+    {
+        var facts = typeof(Majik.Core.Spells.Spell).GetProperties()
+            .Where(fact => fact.CanWrite && fact.Name.StartsWith("WasCast", System.StringComparison.Ordinal)).ToArray();
+        facts.Should().NotBeEmpty();
+        var original = BuildSpell(_alice, [], "orig");
+        foreach (var fact in facts) fact.SetValue(original, true);
+        original.ManaSpent = Majik.Core.Mana.ManaSpent.Of(
+            [new(Majik.Core.ValueObjects.ManaColor.Red, default, null, null, Majik.Core.Mana.ManaDuration.Step)]);
+
+        SpellCopier.PushCopyOfTopSpell(_game.Services.Stack, original);
+
+        var copy = _game.Services.Stack.Top.Should().BeOfType<Majik.Core.Spells.Spell>().Subject;
+        copy.IsCopy.Should().BeTrue();
+        facts.Where(fact => (bool)fact.GetValue(copy)!).Select(fact => fact.Name).Should().BeEmpty();
+        copy.ManaSpent.IsEmpty.Should().BeTrue();
+    }
+
     [Fact]
     public void Copy_ResolvesFirst_ThenCeasesToExist_LeavingOriginalUntouched()
     {
