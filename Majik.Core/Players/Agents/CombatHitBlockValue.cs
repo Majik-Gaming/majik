@@ -27,7 +27,7 @@ internal static class CombatHitBlockValue
                 if (defender.Replacements?.Prohibits(new PlayerCounterAddIntent(defender, CounterType.Poison, given)
                     { PutBy = controller, ByEffect = true }) != true) poison += given * hits;
             }
-            else points -= CombatHitValue.Value(frame, defender, controller, attacker, defender, source) * hits;
+            else points -= CombatHitValue.Value(frame, defender, controller, attacker, defender, source, damage) * hits;
         }
         return new(points, poison);
     }

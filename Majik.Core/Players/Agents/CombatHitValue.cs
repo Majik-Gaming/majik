@@ -32,7 +32,11 @@ internal static class CombatHitValue
     {
         if (attacker.Controller is not { } actor || MatchingFrame(trigger, attacker, defender) is not { } frame
             || trigger.Source is not Permanent { Controller: { } controller } source) return 0;
-        var worth = Value(frame, actor, controller, attacker, defender, source);
+        var damage = StandingDamageForecast.Arriving(defender.Replacements, defender, attacker.CombatDamagePower(), attacker,
+            combat: true);
+        // A hit of no damage is no event (CR 120.8).
+        if (damage <= 0) return 0;
+        var worth = Value(frame, actor, controller, attacker, defender, source, damage);
         return !frame.OnceEachTurn && CombatAbilities.HasDoubleStrike(attacker) ? worth * 2d : worth;
     }
 
@@ -75,7 +79,10 @@ internal static class CombatHitValue
         return CardData.ContextOpponents.AreOpposed(actor, recipient) ? -value : value;
     }
 
-    internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender, ICard source)
+    /// <param name="damage">What this hit would deal to <paramref name="defender"/>, which is the firing's "that much"
+    /// (CR 510.2, 603.2); null where the forecast has no number, and a target bounded by it then has no candidate.</param>
+    internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender,
+        ICard source, int? damage)
     {
         var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional));
         if (frame.Targets.Count == 0) return worth;
@@ -85,6 +92,7 @@ internal static class CombatHitValue
         {
             ThatPlayer = defender,
             DefendingPlayer = defender,
+            EventAmount = damage,
         };
         int? targeted = null;
         foreach (var target in frame.Targets)

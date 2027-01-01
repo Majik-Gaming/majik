@@ -12,6 +12,7 @@ public abstract partial record QuantityDef
         internal override bool ReadsTargetSlot => Inner.ReadsTargetSlot;
 
         internal override TriggerOffer EventAmountOffer => Inner.EventAmountOffer;
+        internal override bool ReadsFiringAmount => Inner.ReadsFiringAmount;
 
         internal override int Evaluate(EffectContext context) => Inner.Evaluate(context) * Multiplier;
 

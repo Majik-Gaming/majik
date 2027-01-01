@@ -283,17 +283,48 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
         Assert.Equal(0, GraveyardReturnPolicy.ReserveBest(secondOffer, ref reserved));
     }
 
+    // CR 603.3d: with no event there is no "that much", so the bound admits nothing, and nothing is thrown.
     [Fact]
-    public void ACombatDamageBoundRequiresItsFiring()
+    public void ACombatDamageBoundAdmitsNothingWithoutItsFiring()
     {
         using var game = NewGame(false);
         var you = game.Alice;
         var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, Warsinger));
         var trigger = Assert.Single(source.Abilities.OfType<TriggeredAbility>());
         var target = Assert.Single(trigger.TargetRequests).Spec;
+        // A card of mana value 0 is the one a bound of 0 would admit.
+        var free = game.Place(you, "Ornithopter", ZoneType.Graveyard);
         var choiceWithoutFiring = new TargetChooser(you, source);
 
-        Assert.Throws<InvalidOperationException>(() => TargetEvaluator.Pool(target, game.Context(you), choiceWithoutFiring));
+        Assert.Empty(TargetEvaluator.Pool(target, game.Context(you), choiceWithoutFiring));
+        Assert.False(TargetEvaluator.IsCandidate(target, free, game.Context(you), choiceWithoutFiring));
+    }
+
+    // The same for every number a firing carries as its amount, negated or scaled too; one counted from the game has it.
+    [Fact]
+    public void EveryBoundThatReadsTheFiringsAmountHasNoneWithoutIt()
+    {
+        using var game = NewGame(false);
+        var damage = new QuantityDef.TriggeringCombatDamage();
+        var reads = new (QuantityDef Number, int WithThree)[]
+        {
+            (damage, 3),
+            (new QuantityDef.TriggeringSpellManaValue(), 3),
+            (new QuantityDef.TriggeringCastTargetCount(), 3),
+            (new QuantityDef.TriggeringEventAmount(TriggerAmountKind.LifeGain), 3),
+            (new QuantityDef.Scaled(damage, 2), 6),
+            (new QuantityDef.Negated(damage), -3),
+        };
+        var graveyard = new ZoneSelector(ZoneType.Graveyard, ObjectFilter.OwnedByYou);
+        int Maximum(QuantityDef number, int? amount) =>
+            new GraveyardManaValueSelector(graveyard, number).ReadMaximum(game.Context(game.Alice), game.Alice, null, null, amount);
+
+        foreach (var (number, withThree) in reads)
+        {
+            Assert.Equal(-1, Maximum(number, null));
+            Assert.Equal(withThree, Maximum(number, 3));
+        }
+        Assert.Equal(2, Maximum(QuantityDef.Of(2), null));
     }
 
     [Theory]

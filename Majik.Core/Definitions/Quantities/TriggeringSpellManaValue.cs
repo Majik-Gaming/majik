@@ -14,6 +14,8 @@ public abstract partial record QuantityDef
 
         internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringSpellManaValue;
 
+        internal override bool ReadsFiringAmount => true;
+
         // A cast trigger's firing amount is the announced mana value (TriggeredAbility.TriggeringSpellManaValue).
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
 
