@@ -114,12 +114,10 @@ public sealed partial class EntrantOwnStaticsInAGameTests
         if (granted)
         {
             // The arriving body gets the keyword only in layer 6.
-            var grant = CardDefinition.Creature("Keyword Source", "{2}", 2, 2)
-                .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(
-                    Selector.Permanents(ObjectFilter.Is(CardType.Artifact)),
-                    new LayerPart.Abilities(AbilityChange.AddKeywords(Keywords.DayboundNightbound.DayboundKeyword,
-                        Keywords.SpeedRules.Start))))).Build();
-            game.Place(game.Alice, DefinitionBuild.Build(grant, game.Alice));
+            var grant = ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)),
+                new LayerPart.Abilities(AbilityChange.AddKeywords(Keywords.DayboundNightbound.DayboundKeyword,
+                    Keywords.SpeedRules.Start)));
+            game.Services.Effects.Register(new DefinedEffect(grant, Layer.Abilities, anchor: null, you: game.Alice));
         }
         game.Game.DayNight.IsNeither.Should().BeTrue();
 
