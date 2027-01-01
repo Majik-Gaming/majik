@@ -31,7 +31,11 @@ public sealed class PhasedBattlefieldGuardTests
                 || reader.DefineOn(card, reading!)?.Any(ability => ability is
                     TriggeredAbilityDef { Effect: EffectDef.PhaseOut }
                     or TriggeredAbilityDef { Effect: EffectDef.Instructions { Steps: [.., EffectDef.PhaseOut] } }
-                    or ActivatedAbilityDef { Effect: EffectDef.PhaseOut }) == true,
+                    or ActivatedAbilityDef { Effect: EffectDef.PhaseOut }
+                    or ActivatedAbilityDef { Effect: EffectDef.FlipCoins
+                    {
+                        Called: true, Clauses: [{ Outcome: CoinOutcome.Win, Effect: EffectDef.PhaseOut }, ..],
+                    } }) == true,
                 $"{card.Name}, line {line.Number}: {reader.Id}");
         }
     }

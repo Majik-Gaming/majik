@@ -49,7 +49,7 @@ public static class RalMonsoonMageFactory
     private const int UltimateExileCount = 8;
 
     public static Creature Create(Player owner) =>
-        Create(owner, effects: null, replacements: null, coinLoses: null);
+        Create(owner, effects: null, replacements: null);
 
     public static Creature Create(CardBuildContext ctx)
     {
@@ -57,14 +57,11 @@ public static class RalMonsoonMageFactory
         return Create(ctx.Owner, ctx.Services.Effects, ctx.Services.Replacements);
     }
 
-    /// <summary>Build Ral against whatever services are supplied.
-    /// <paramref name="coinLoses"/> stands in for the game's seeded coin
-    /// (true: you lose the flip).</summary>
+    /// <summary>Build Ral against whatever services are supplied.</summary>
     internal static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
-        ReplacementBus? replacements,
-        Func<bool>? coinLoses = null)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -95,7 +92,7 @@ public static class RalMonsoonMageFactory
                 loyalty: BackLoyalty));
 
         card.AddFrontFaceAbility(InstantAndSorceryReduction());
-        card.AddFrontFaceAbility(CoinFlipTrigger(card, owner, effects, coinLoses));
+        card.AddFrontFaceAbility(CoinFlipTrigger(card, owner, effects));
 
         // CR 614.1c, 614.12 — the back face's "enters with": on top of the
         // printed loyalty (CR 306.5b), when he enters with that face up.
@@ -122,7 +119,7 @@ public static class RalMonsoonMageFactory
         description: "Instant and sorcery spells you cast cost {1} less to cast.");
 
     private static TriggeredAbility CoinFlipTrigger(
-        Permanent card, Player owner, ContinuousEffectsService? effects, Func<bool>? coinLoses)
+        Permanent card, Player owner, ContinuousEffectsService? effects)
     {
         var condition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
         {
@@ -140,8 +137,10 @@ public static class RalMonsoonMageFactory
                 // CR 113.7a — the coin is flipped even if Ral has left, or
                 // come back as another object; only the win needs him.
                 var you = rc.Controller;
-                var loses = Majik.Core.Random.GameRandomRegistry.FlipCoin(you, coinLoses);
-                if (loses)
+                var results = await CoinFlipAction.ResolveAsync(rc, [new(you, 0, Called: true)], FrontName)
+                    .ConfigureAwait(false);
+                if (results.Length == 0) return;
+                if (results[0].Won == false)
                 {
                     Fx.DealDamageFrom(card, you, 1);
                     return;

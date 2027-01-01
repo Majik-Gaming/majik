@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StitchInTime", "name": "Stitch in Time",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+      "clauses": [{"outcome": "Win", "effect": "TakeExtraTurn"}]
+    }}
+  }]}
+}
