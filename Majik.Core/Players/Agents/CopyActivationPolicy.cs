@@ -66,6 +66,8 @@ public static class CopyActivationPolicy
             ? LiveDefinition.Evaluate(size, new LiveScope(candidates.Entrant, you, effects)) : (int?)null;
         var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
+        var quoted = candidates.Exceptions.AddAbilities.Sum(frame => frame is TriggeredAbilityDef
+            { When: TriggerDef.BecomesTarget, Effect: EffectDef.SacrificeSource } ? -1 : 1);
         if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
 
         // A copy with a printed body can decline a worse creature. Score each visible choice once.
@@ -79,7 +81,8 @@ public static class CopyActivationPolicy
         }
         return best;
 
-        int Score(Permanent candidate) => Worth(candidate, candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec));
+        int Score(Permanent candidate) =>
+            Worth(candidate, candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec)) + quoted;
 
         // The entrant's own body and each proposed copy are weighed alike. Flash does nothing on the battlefield.
         int Worth(Permanent of, CopySpec spec)
@@ -87,7 +90,8 @@ public static class CopyActivationPolicy
             var values = spec.Values;
             var keywords = values.Abilities.Count(ability => ability.Def is not AbilityDef.Keyword { Name: "Flash" });
             var defender = values.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-            return (values.Types.Contains(CardType.Creature) ? Body() : 0) + keywords + CopyEffects.RebindablePrintedAbilities(of).Count;
+            var loyalty = values.Types.Contains(CardType.Planeswalker) ? spec.BackFaceLoyalty ?? of.PrintedLoyalty ?? 0 : 0;
+            return (values.Types.Contains(CardType.Creature) ? Body() : 0) + loyalty + keywords + CopyEffects.RebindablePrintedAbilities(of).Count;
 
             int Body()
             {

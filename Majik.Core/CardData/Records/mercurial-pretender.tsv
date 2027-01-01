@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mercurial Pretender	hash	86cdd27e4b6c1254	
+Mercurial Pretender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Shapeshifter 0/0
+Mercurial Pretender	1	family:enters-as-copy(;this creature;;a;Battlefield/You;:Creature:;it+subject;ability=%7B2%7D%7BU%7D%7BU%7D%3A%20Return%20this%20creature%20to%20its%20owner%27s%20hand.)	You may have this creature enter as a copy of a creature you control, except it has "{2}{U}{U}: Return this creature to its owner's hand."

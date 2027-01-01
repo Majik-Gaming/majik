@@ -15,6 +15,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -29,6 +30,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class EntersAsCopyInAGameTests
 {
     private const string Voq = "Voq, Torchbearer";
+    private const int ChosenX = 2;
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
@@ -59,6 +61,8 @@ public sealed class EntersAsCopyInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var frame = FrameOf(name);
         var opponent = game.Game.PlayersAsSetUp[^1];
+        var mana = (row.ManaCost ?? "").Replace("{U/P}", "U").Replace("{", "").Replace("}", "");
+        var paid = frame.AtMostManaSpent ? ManaCost.Parse(mana.Replace("X", "", StringComparison.Ordinal)).TotalValue + ChosenX : 0;
         List<ICard> board = [];
         foreach (var player in new[] { game.Alice, opponent })
         {
@@ -68,9 +72,10 @@ public sealed class EntersAsCopyInAGameTests
             board.Add(game.Place(player, "Mountain"));
             board.Add(game.Place(player, "Bonesplitter"));
             board.Add(game.Place(player, "Goblin Piker"));
+            board.Add(game.Place(player, "Hill Giant"));
             board.Add(game.Place(player, "Llanowar Elves", ZoneType.Graveyard));
             board.Add(game.Place(player, "Forest", ZoneType.Graveyard));
-            if (frame.Filter is not null)
+            if (frame.Filter is ObjectFilter.GraveyardArrival)
             {
                 var recent = game.Place(player, "Hill Giant");
                 ScenarioKit.Leave(game, recent);
@@ -79,10 +84,27 @@ public sealed class EntersAsCopyInAGameTests
             board.Add(game.Place(player, "Kazandu Blademaster"));
         }
 
+        game.SetTurn(game.Alice);
+        ICard? recentEntry = null;
+        if (frame.Filter is ObjectFilter.EnteredThisTurn)
+        {
+            recentEntry = await game.EnterAsync(opponent, "Hill Giant");
+            board.Add(recentEntry);
+        }
+        if (frame.RequiresAttack)
+            game.Game.BeginCombat(game.Alice).DeclareAttackers([new((Permanent)board[0], opponent)]);
+        if (frame.CopyDonorCounters)
+        {
+            var bears = (Permanent)board[0];
+            bears.Counters.Add(CounterType.PlusOnePlusOne, 2);
+            bears.Counters.Add(CounterType.Shield, 1);
+        }
+
         var expected = board.Where(card => card.Zone == frame.Zone
             && (frame.From == CopyFrom.Anyone || frame.From == CopyFrom.You == ReferenceEquals(Holder(card), game.Alice))
             && frame.AnyOf.Any(kind => kind.Matches(card))
-            && (frame.Filter is null || card.Name == "Hill Giant")).ToList();
+            && (!frame.AtMostManaSpent || CurrentCharacteristics.ManaValue(card) <= paid)
+            && (frame.Filter is null || (recentEntry is null ? card.Name == "Hill Giant" : ReferenceEquals(card, recentEntry)))).ToList();
         expected.Should().NotBeEmpty("the table holds something every claim names");
         var offers = new List<IReadOnlyList<ICard>>();
         ICard? chosen = null;
@@ -91,11 +113,12 @@ public sealed class EntersAsCopyInAGameTests
         {
             offers.Add(cards);
             // The counted-size case copies Grizzly Bears, whose printed 2/2 differs from the one land counted.
-            return chosen = frame.Except?.CountedSize is null ? cards[^1] : cards.First(card => card.Name == "Grizzly Bears");
+            return chosen = frame.Except?.CountedSize is not null || frame.CopyDonorCounters
+                ? cards.First(card => card.Name == "Grizzly Bears") : cards[^1];
         });
         var targeting = game.Record<TargetsChosenEvent>();
 
-        var entered = await EnterTheCard(game, row);
+        var entered = await EnterTheCard(game, row, mana);
 
         offers.Should().ContainSingle().Which.Should().BeEquivalentTo(expected);
         targeting.Should().BeEmpty("a copy choice has no target (CR 115.10a)");
@@ -103,14 +126,33 @@ public sealed class EntersAsCopyInAGameTests
         var actual = game.Services.Effects.Compute(entered);
         var source = (Card)chosen!;
         actual.Name.Should().Be(frame.Except?.Name ?? source.Name);
-        actual.Types.Should().Contain(Enum.GetValues<CardType>().Where(source.HasType));
-        foreach (var subtype in Enum.GetValues<CardSubtype>().Where(source.HasSubtype)) actual.Subtypes.Should().Contain(subtype);
+        if (frame.Except is { SetTypes.Count: > 0 } set)
+        {
+            actual.Types.Should().BeEquivalentTo(set.SetTypes);
+            actual.Subtypes.Should().NotContain(subtype => CreatureTypes.IsCreatureType(subtype));
+        }
+        else
+        {
+            actual.Types.Should().Contain(Enum.GetValues<CardType>().Where(source.HasType));
+            foreach (var subtype in Enum.GetValues<CardSubtype>().Where(source.HasSubtype)) actual.Subtypes.Should().Contain(subtype);
+        }
         if (frame.Except is { } exceptions)
         {
             foreach (var supertype in exceptions.AddSupertypes) actual.Supertypes.Should().Contain(supertype);
+            foreach (var supertype in exceptions.RemoveSupertypes) actual.Supertypes.Should().NotContain(supertype);
             foreach (var type in exceptions.AddTypes) actual.Types.Should().Contain(type);
             foreach (var subtype in exceptions.AddSubtypes) actual.Subtypes.Should().Contain(subtype);
             foreach (var keyword in exceptions.AddKeywords) entered.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);
+            CopyEffects.RebindablePrintedAbilities(entered).Count.Should().BeGreaterThanOrEqualTo(exceptions.AddAbilities.Count);
+        }
+        if (frame.EntryCounters.Count > 0 || frame.PlusOneCounterIfCreature)
+            entered.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(frame.EntryCounters.Count > 0 ? ChosenX : 1);
+        if (frame.CounterIfOwnDonor is { } counter)
+            entered.Counters.Count(counter).Should().Be(ReferenceEquals(source.Controller, game.Alice) ? 1 : 0);
+        if (frame.CopyDonorCounters)
+        {
+            entered.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
+            entered.Counters.Count(CounterType.Shield).Should().Be(1);
         }
         if (frame.Except?.PowerToughness is var (power, toughness))
             (entered.GetEffectivePower(), entered.GetEffectiveToughness()).Should().Be((power, toughness));
@@ -553,15 +595,25 @@ public sealed class EntersAsCopyInAGameTests
     {
         var family = new EntersAsCopyFamily();
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var line = row.OracleText!.Split('\n').Select(text => family.Read(row, text)).Single(read => read is not null)!;
+        var line = Majik.Core.CardText.PrintedLines.Of(row).Select(printed => family.Read(row, printed.Text))
+            .Single(read => read is not null)!;
         return (EntersAsCopyDef)family.DefineOn(row, line)!.Value.Single();
     }
 
-    private static async Task<Permanent> EnterTheCard(TestGame game, CardEntity row) =>
-        row.TypeLine.Contains("Land", StringComparison.Ordinal)
-            ? await Land(game, row.Name)
-            : await CastAndResolve(game, game.Alice, row.Name,
-                row.ManaCost!.Replace("{U/P}", "U").Replace("{", "").Replace("}", ""));
+    private static async Task<Permanent> EnterTheCard(TestGame game, CardEntity row, string mana)
+    {
+        if (row.TypeLine.Contains("Land", StringComparison.Ordinal)) return await Land(game, row.Name);
+        Card card;
+        if (mana.Contains('X'))
+        {
+            card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+            var funds = mana.Replace("X", new string('C', ChosenX), StringComparison.Ordinal);
+            await ScenarioKit.CastForX(game, game.Alice, card, ChosenX, funds);
+        }
+        else card = await ScenarioKit.Cast(game, game.Alice, row.Name, mana);
+        await game.ResolveAsync();
+        return (Permanent)card;
+    }
 
     private static async Task<Permanent> Land(TestGame game, string name)
     {

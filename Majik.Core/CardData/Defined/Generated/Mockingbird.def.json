@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Mockingbird", "name": "Mockingbird",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{U}", "types": ["Creature"], "subtypes": ["Bird", "Bard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "EntersAsCopyDef", "origin": "Mockingbird", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addSubtypes": ["Bird"], "addKeywords": ["Flying"]},
+        "atMostManaSpent": true
+      }
+    ]
+  }]}
+}

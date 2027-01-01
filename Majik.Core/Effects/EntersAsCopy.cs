@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -40,11 +42,13 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
 
     public ObjectFilter? Filter { get; init; }
 
+    internal bool AtMostManaSpent { get; init; }
+
     /// <summary>
     /// What <paramref name="controller"/> may choose now (CR 614.12, 707.5): the
     /// controller's own first, then the other players' in seat order.
     /// </summary>
-    internal IReadOnlyList<Permanent> CandidatesFor(Player controller, ICard entering)
+    internal IReadOnlyList<Permanent> CandidatesFor(Player controller, ICard entering, int? manaSpent = null)
     {
         var others = controller.Game?.Players.Where(p => !ReferenceEquals(p, controller) && !p.HasLost) ?? [];
         IEnumerable<Player> players = From switch
@@ -60,9 +64,10 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
             .OfType<Permanent>()
             // CR 614.12a: the choice is made before the permanent enters, so a card entering from a graveyard is
             // still a card there and may be chosen. On the battlefield the entrant is not one of them yet.
-            .Where(p => (Zone == ZoneType.Graveyard || !ReferenceEquals(p, entering)) && AnyOf.Any(kind => kind.Matches(p))
+            .Where(p => (Zone == ZoneType.Graveyard || p.IsPresentOnBattlefield && !ReferenceEquals(p, entering)) && AnyOf.Any(kind => kind.Matches(p))
                 && (Filter is null || LiveDefinition.Matches(Filter, scope, p))
-                && (MinimumPower is not { } power || p.GetEffectivePower() >= power))
+                && (MinimumPower is not { } power || p.GetEffectivePower() >= power)
+                && (manaSpent is not { } limit || CurrentCharacteristics.ManaValue(p) <= limit))
             .ToList();
     }
 }
@@ -109,6 +114,14 @@ public sealed record EntersAsCopy(
 {
     /// <summary>Whether the effect that replaces the entrant's copiable values expires in cleanup (CR 514.2).</summary>
     public bool UntilEndOfTurn { get; init; }
+
+    internal bool RequiresAttack { get; init; }
+    internal Seq<EntryCounterDef> EntryCounters { get; init; }
+    internal CounterType? CounterIfOwnDonor { get; init; }
+    internal bool CopyDonorCounters { get; init; }
+
+    internal bool HasEntryExtras => EntersTapped || PlusOneCounterIfCreature || LoyaltyCounterIfPlaneswalker
+        || CounterIfOwnDonor is not null || CopyDonorCounters || EntryCounters.Count > 0;
 
     internal static EntersAsCopy TemporaryCreature(string addedKeyword) =>
         new(new CopySources(ZoneType.Battlefield, CopyFrom.Anyone, [new CopyKind(CardType.Creature)]),

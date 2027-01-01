@@ -1,8 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -24,6 +27,7 @@ public sealed class BotEntryCopyGamesTests
     [Theory]
     [InlineData(2, 7)]
     [InlineData(4, 7)]
+    [InlineData(4, 19)]
     public async Task BotsPlayTheCards(int seats, int seed)
     {
         var seat = new TestSeat(Deck: Deck);
@@ -39,6 +43,33 @@ public sealed class BotEntryCopyGamesTests
         var result = await game.PlayFromStartAsync(turns: 8 * seats);
 
         result.Should().NotBeNull();
-        copies.Should().Contain(["Ornithopter", "Island"], "an artifact and a land were copied");
+        copies.Should().NotBeEmpty();
+        if (seed == 7) copies.Should().Contain(["Ornithopter", "Island"], "an artifact and a land were copied");
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ANonlegendaryCopyIsWorthMaking(int seats, bool client)
+    {
+        var seat = new TestSeat(Deck: ["Island"]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        var you = game.Alice;
+        game.SetAgent(you, client ? new BotPlayerAgent(you, new BotConfig("Default")) : new HeuristicBotAgent());
+        for (var land = 0; land < 4; land++) game.Place(you, "Island");
+        var original = game.Place(you, "Isamaru, Hound of Konda");
+        game.Place(you, "Llanowar Elves");
+        game.Place(game.Bob, "Hill Giant");
+        var copy = (Permanent)game.Place(you, "Spark Double", ZoneType.Hand);
+
+        await game.RunTurnAsync(you);
+
+        copy.Zone.Should().Be(ZoneType.Battlefield);
+        copy.GetEffectiveName().Should().Be(original.Name);
+        copy.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();
+        copy.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        original.Zone.Should().Be(ZoneType.Battlefield);
     }
 }

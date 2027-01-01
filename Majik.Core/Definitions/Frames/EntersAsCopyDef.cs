@@ -1,4 +1,5 @@
 using Majik.Core.Effects;
+using Majik.Core.Counters;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -24,19 +25,34 @@ internal sealed record EntersAsCopyDef(
     bool EntersTapped = false) : FrameDef
 {
     public ObjectFilter? Filter { get; init; }
+    public int? MinimumPower { get; init; }
+    public bool UntilEndOfTurn { get; init; }
+    public bool RequiresAttack { get; init; }
+    public bool AtMostManaSpent { get; init; }
+    public bool PlusOneCounterIfCreature { get; init; }
+    public bool LoyaltyCounterIfPlaneswalker { get; init; }
+    public CounterType? CounterIfOwnDonor { get; init; }
+    public bool CopyDonorCounters { get; init; }
+    public Seq<EntryCounterDef> EntryCounters { get; init; }
 
     public Seq<CopyKind> AnyOf { get; } = AnyOf.Count > 0
         ? AnyOf : throw new ArgumentException("A copy line names what it may copy.", nameof(AnyOf));
 
     internal override void Materialize(FrameBuildContext context) =>
         Register(context, new EntersAsCopy(
-            new CopySources(Zone, From, [.. AnyOf]) { Filter = Filter },
+            new CopySources(Zone, From, [.. AnyOf]) { Filter = Filter, MinimumPower = MinimumPower, AtMostManaSpent = AtMostManaSpent },
             Except?.ToExceptions() ?? new CopyExceptions(),
-            EntersTapped), Origin);
+            EntersTapped, PlusOneCounterIfCreature, LoyaltyCounterIfPlaneswalker)
+        {
+            RequiresAttack = RequiresAttack,
+            UntilEndOfTurn = UntilEndOfTurn,
+            CounterIfOwnDonor = CounterIfOwnDonor,
+            CopyDonorCounters = CopyDonorCounters,
+            EntryCounters = EntryCounters,
+        }, Origin);
 
-    /// <summary>The one way a definition's "enters as a copy" becomes a replacement (CR 614.12), for this frame and
-    /// for the narrower frames of one wording each.</summary>
-    internal static void Register(FrameBuildContext context, EntersAsCopy rule, string origin)
+    /// <summary>CR 614.12. Every definition's copy entry registers the same replacement.</summary>
+    private static void Register(FrameBuildContext context, EntersAsCopy rule, string origin)
     {
         var services = context.Build.Services;
         context.Replace(new EntersAsCopyReplacement(context.Card, rule, services.Effects, services.Replacements, origin));

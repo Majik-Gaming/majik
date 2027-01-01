@@ -17,6 +17,9 @@ public sealed class EntersAsCopyFamilyReaderTests
         "Jwari Shapeshifter", "Malleable Impostor", "Masterwork of Ingenuity", "Mirror Image", "Mirrormade",
         "Phyrexian Metamorph", "Quicksilver Gargantuan", "Sculpting Steel", "Stunt Double", "Vesuva", "Voq, Torchbearer",
         "Waxen Shapethief",
+        "Altered Ego", "Auton Soldier", "Copycrook", "Dack's Duplicate", "Dominion Saboteur", "Machine God's Effigy",
+        "Mercurial Pretender", "Mockingbird", "Omni-Changeling", "Phantasmal Image", "Protean Raider", "Sakashima's Protege",
+        "Spark Double", "Undercover Operative",
     };
 
     [Theory]
@@ -31,16 +34,12 @@ public sealed class EntersAsCopyFamilyReaderTests
         Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
     }
 
-    // Lines the pool prints with a part this family does not carry (counters, a quoted ability, a power threshold,
-    // a duration, a condition): each is left unread, never read in part.
+    // A line with an unsupported clause is not claimed.
     [Theory]
-    [InlineData("Spark Double")]
-    [InlineData("Phantasmal Image")]
-    [InlineData("Machine God's Effigy")]
     [InlineData("Deceptive Frostkite")]
     [InlineData("Cursed Mirror")]
-    [InlineData("Protean Raider")]
-    [InlineData("Mockingbird")]
+    [InlineData("Flesh Duplicate")]
+    [InlineData("The Mimeoplasm")]
     public void ALineWithAPartNotCarriedIsNotRead(string name) =>
         Read(EmbeddedCardRepository.Shared.GetByName(name)!).Should().BeEmpty();
 
@@ -88,8 +87,8 @@ public sealed class EntersAsCopyFamilyReaderTests
     }
 
     private static IEnumerable<(string Line, LineReading Reading)> Read(CardEntity card) =>
-        from line in card.OracleText!.Split('\n')
-        let reading = Family.Read(card, line)
+        from printed in PrintedLines.Of(card)
+        let reading = Family.Read(card, printed.Text)
         where reading is not null
-        select (line, reading);
+        select (printed.Text, reading);
 }

@@ -237,6 +237,33 @@ internal static class QuotedAbility
         return mana.IsPlainTap && output is not null ? $"{{T}}: Add {output}." : null;
     }
 
+    // CR 707.9a: a copy brings each complete frame to its new bearer. A linked half or an ability
+    // referring to an outside granter cannot stand on its own.
+    internal static bool CanCopy(FrameDef frame) => frame switch
+    {
+        TriggeredAbilityDef { NamesGranter: false, FunctionsIn: Zones.ZoneType.Battlefield } trigger =>
+            trigger.When is not TriggerDef.Reflexive && !trigger.Reads.Any() && trigger.Sets is null,
+        ActivatedAbilityDef { ActivatedFrom: null } activation => !activation.Reads.Any() && activation.Sets is null,
+        TapManaDef { IsPlainTap: true, SacrificeSelf: false } => true,
+        QuotedAbilityDef { Join: TokenQuoteJoin.With, CanBind: true, Reference: TokenQuoteReference.Creature or TokenQuoteReference.Token } quote =>
+            quote.Abilities.All(ability => ability is AbilityDef.Keyword),
+        _ => false,
+    };
+
+    private static readonly CardEntity CopyBearer = new() { Name = "", TypeLine = "Artifact Enchantment Creature" };
+
+    internal static FrameDef? ReadCopy(string words) =>
+        (Read(words, CopyBearer) ?? ReadGiven(words, CopyBearer) as FrameDef
+            ?? (words.StartsWith("This ", StringComparison.Ordinal)
+                ? ReadPermanent(words, default, null, null, legendary: false, TokenQuoteJoin.With) : null))
+            is { } frame && CanCopy(frame) && PrintCopy(frame) == words ? frame : null;
+
+    internal static string? PrintCopy(FrameDef frame) => CanCopy(frame)
+        ? frame is QuotedAbilityDef quote ? TryRender(quote) : PrintGiven(frame, CopyBearer) : null;
+
+    internal static string? SourceOfCopy(FrameDef frame, DefinitionSourceWriter writer) =>
+        frame is QuotedAbilityDef quote ? SourceOf(quote, writer) : SourceOfGiven(frame, writer);
+
     internal static string? SourceOfGiven(AbilityDef ability, DefinitionSourceWriter writer) => ability switch
     {
         TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
