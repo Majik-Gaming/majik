@@ -34,6 +34,7 @@ internal sealed class GainControlSpellGame : BoardSpellGame
         var picked = bounded && !atMost ? exact : lesser;
         List<object> legal = words.Contains("power 2 or less", StringComparison.Ordinal) ? [lesser, artifact, black]
             : words.Contains("monocolored creature", StringComparison.Ordinal) ? [lesser, exact, greater, black]
+            : words.Contains("nonartifact, nonblack creature", StringComparison.Ordinal) ? [lesser, exact, greater]
             : !bounded ? [lesser, exact, greater, artifact, black]
             : atMost ? [lesser, exact, artifact, black] : [exact, artifact, black];
         picked.Tap();
