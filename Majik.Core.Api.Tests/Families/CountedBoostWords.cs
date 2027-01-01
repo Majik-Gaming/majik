@@ -127,6 +127,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     case "basic land types among lands you control":
                         game.Place(seat, "Stomping Ground");
                         game.Place(seat, index == 0 ? "Forest" : "Island");
+                        // One land more than there are types on every seat, so a reading that counts the lands fails.
+                        if (copy == 0) game.Place(seat, "Mountain");
                         break;
                     case "creature in your party":
                     case "creatures in your party":

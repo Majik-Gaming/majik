@@ -76,11 +76,31 @@ internal static class DamageShieldWorth
 
     private static int For(GameContext game, EffectDef.PreventDamage shield, object recipient, ActivatedAbility? activation)
     {
-        if (recipient is Player player && player != game.Self
-            || recipient is Permanent permanent && permanent.Controller != game.Self) return 0;
+        if (!IsOwn(game, recipient)) return 0;
         var pool = AmountForecast.For(shield.Amount, game.Self, null, null) ?? 0;
-        if (pool <= 0) return 0;
+        return pool <= 0 ? 0 : Worth(game, On(game, shield, recipient), recipient, pool, activation);
+    }
 
+    /// <summary>CR 615.7: for a spell's shields of up to <paramref name="total"/> points on the recipient, the fewest worth
+    /// anything now and what the whole total is worth; none when even that is worth nothing. The damage is read once.</summary>
+    internal static (int Least, int Whole) OfUpTo(GameContext game, object recipient, int total)
+    {
+        if (!IsOwn(game, recipient) || total <= 0) return default;
+        var coming = On(game, new EffectDef.PreventDamage(new Affected.Target(0), new QuantityDef.Fixed(total)), recipient);
+        var whole = Worth(game, coming, recipient, total, activation: null);
+        // A hit that kills takes what saves from it; any other damage is worth a single point.
+        return whole <= 0 ? default : (Math.Max(1, coming.Needed), whole);
+    }
+
+    private static bool IsOwn(GameContext game, object recipient) =>
+        !(recipient is Player player && player != game.Self
+            || recipient is Permanent permanent && permanent.Controller != game.Self);
+
+    // What would reach the recipient: how much no waiting shield covers, and how many points keep it alive.
+    private readonly record struct Coming(int Uncovered, int Needed);
+
+    private static Coming On(GameContext game, EffectDef.PreventDamage shield, object recipient)
+    {
         var preview = game.Self.Replacements?.PreviewProposedDamageSequence(greatest: false);
         var life = 0;
         var poison = 0;
@@ -133,27 +153,16 @@ internal static class DamageShieldWorth
             var poisonNeeded = poison > 0 ? poison + you.PoisonCounters - Player.LethalPoisonCounters + 1 : 0;
             var lifeNeeded = life > 0 ? life - you.LifeTotal + 1 : 0;
             var lethal = Math.Max(0, poisonNeeded) + Math.Max(0, lifeNeeded);
-            var needed = Math.Max(0, lethal - covered);
-            return !CanPrevent(needed) ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison - covered);
+            return new(life + poison - covered, Math.Max(0, lethal - covered));
         }
-        if (recipient is not Permanent target) return 0;
+        if (recipient is not Permanent target) return default;
 
         // For a creature, value the shield when it changes survival. If one point of a deathtouch hit gets
         // through, there is still lethal damage. Other permanents lose loyalty or defense for every point.
-        if (!target.IsEffectivelyCreature()) return Math.Min(pool, life + poison - covered);
+        if (!target.IsEffectivelyCreature()) return new(life + poison - covered, 0);
         var damage = life + poison;
         var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
-        var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1) - covered;
-        return neededToSave > 0 && CanPrevent(neededToSave, target) ? SacrificeTradePolicy.Value(target) + 1 : 0;
-
-        bool CanPrevent(int needed, Permanent? saving = null)
-        {
-            var uses = 1 + Math.Max(0, needed - 1) / pool;
-            if (uses > 1 && (activation is null || !CanAffordRepeats(game, activation, uses, saving))) return false;
-            var price = activation is null ? 0L : (long)uses * BotLifePolicy.ActivationLifePaidBy(activation, game.Self);
-            return price == 0 || !LifePayment.IsLethal(game.Self,
-                (int)Math.Clamp(LifeComingAt(game) - (saving is null ? (long)uses * pool : 0) + price, 0, int.MaxValue));
-        }
+        return new(damage - covered, Math.Max(deathtouchDamage, damage - remaining + 1) - covered);
 
         void Add(Card source, int amount, bool combat)
         {
@@ -164,6 +173,25 @@ internal static class DamageShieldWorth
             if (recipient is Player && judged.SourceInfo?.PoisonToPlayers == true) poison += judged.Amount;
             else life += judged.Amount;
             if (judged.SourceInfo?.Deathtouch == true) deathtouchDamage += judged.Amount;
+        }
+    }
+
+    private static int Worth(GameContext game, Coming coming, object recipient, int pool, ActivatedAbility? activation)
+    {
+        if (recipient is Player)
+            return !CanPrevent(coming.Needed) ? 0
+                : coming.Needed > 0 ? SacrificeGain.Win : Math.Min(pool, coming.Uncovered);
+        if (recipient is not Permanent target) return 0;
+        if (!target.IsEffectivelyCreature()) return Math.Min(pool, coming.Uncovered);
+        return coming.Needed > 0 && CanPrevent(coming.Needed, target) ? SacrificeTradePolicy.Value(target) + 1 : 0;
+
+        bool CanPrevent(int needed, Permanent? saving = null)
+        {
+            var uses = 1 + Math.Max(0, needed - 1) / pool;
+            if (uses > 1 && (activation is null || !CanAffordRepeats(game, activation, uses, saving))) return false;
+            var price = activation is null ? 0L : (long)uses * BotLifePolicy.ActivationLifePaidBy(activation, game.Self);
+            return price == 0 || !LifePayment.IsLethal(game.Self,
+                (int)Math.Clamp(LifeComingAt(game) - (saving is null ? (long)uses * pool : 0) + price, 0, int.MaxValue));
         }
     }
 

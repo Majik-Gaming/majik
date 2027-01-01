@@ -150,7 +150,6 @@ public sealed class CountedAmountsResolveInAGameTests
     [InlineData("You gain X life, where X is the number of creatures you control.")]
     [InlineData("You gain life equal to the greatest toughness among creatures you control.")]
     [InlineData("Draw a card for each opponent you have.")]
-    [InlineData("You gain 1 life for each creature your opponents control.")]
     [InlineData("Target player loses 1 life for each creature you control.")]
     [InlineData("Target opponent loses life equal to the number of creatures you control.")]
     public void AnAmountWithNoReadingYet_IsRefused(string line)

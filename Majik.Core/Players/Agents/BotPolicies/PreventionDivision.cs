@@ -12,8 +12,11 @@ internal static class PreventionDivision
     {
         var chosen = new List<object>();
         var remaining = total;
-        foreach (var (candidate, need, _) in candidates.Select(candidate => (candidate,
-                    Need: Need(game, candidate, total), Value: Value(game, candidate, total)))
+        foreach (var (candidate, need, _) in candidates.Select(candidate =>
+                {
+                    var (need, value) = DamageShieldWorth.OfUpTo(game, candidate, total);
+                    return (candidate, Need: need, Value: value);
+                })
                 .Where(pick => pick.Need > 0).OrderByDescending(pick => pick.Value))
         {
             if (need > remaining) continue;
@@ -30,9 +33,10 @@ internal static class PreventionDivision
         var shares = new int[targets.Count];
         Array.Fill(shares, 1);
         var remaining = total - targets.Count;
+        var worth = targets.Select(target => DamageShieldWorth.OfUpTo(game, target, total)).ToArray();
         for (var i = 0; i < targets.Count; i++)
         {
-            var need = Need(game, targets[i], total);
+            var need = worth[i].Least;
             if (need <= 1 || need - 1 > remaining) continue;
             shares[i] = need;
             remaining -= need - 1;
@@ -41,8 +45,10 @@ internal static class PreventionDivision
         var spare = 0;
         for (var i = 0; i < targets.Count; i++)
         {
-            if (targets[i] is not Player || Need(game, targets[i], total) == 0) continue;
-            var more = Math.Min(remaining, Incoming(game, targets[i], total) - shares[i]);
+            if (targets[i] is not Player || worth[i].Least == 0) continue;
+            // A lethal hit is worth a win, not a number of points: all of the total may be needed.
+            var absorbs = worth[i].Whole >= SacrificeGain.Win ? total : worth[i].Whole;
+            var more = Math.Min(remaining, absorbs - shares[i]);
             if (more <= 0) continue;
             shares[i] += more;
             remaining -= more;
@@ -50,23 +56,5 @@ internal static class PreventionDivision
         }
         shares[spare] += remaining;
         return shares;
-    }
-
-    // The smallest shield worth anything to the recipient now, up to the total; 0 when none is.
-    private static int Need(GameContext game, object recipient, int total)
-    {
-        for (var points = 1; points <= total; points++)
-            if (Value(game, recipient, points) > 0) return points;
-        return 0;
-    }
-
-    private static int Value(GameContext game, object recipient, int points) =>
-        DamageShieldWorth.For(game, new EffectDef.PreventDamage(new Affected.Target(0), new QuantityDef.Fixed(points)), recipient);
-
-    // How many of the total's points the damage on its way would use up on a player.
-    private static int Incoming(GameContext game, object player, int total)
-    {
-        var value = Value(game, player, total);
-        return value >= SacrificeGain.Win ? total : value;
     }
 }

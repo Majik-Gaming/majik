@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record Affected
 {
     /// <summary>"Target creature and each other creature that shares a color with it": one target, and the creatures
-    /// that share a color with it as the effect resolves (CR 115.1, 611.2c). The others are not targets. An illegal
+    /// that share a color with it as the effect resolves (CR 115.1, 615.11). The others are not targets. An illegal
     /// target takes them with it (CR 608.2b), and a colorless one shares no color with anything (CR 105.2c).</summary>
     public sealed record SharingAColor(int Slot) : Affected
     {

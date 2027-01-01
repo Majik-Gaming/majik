@@ -240,13 +240,15 @@ public sealed class DamagePreventionInAGameTests
         using var game = NewGame(seats);
         var mine = Put(game, game.Alice, "Grizzly Bears");
         var theirs = Put(game, game.Players[^1], "Grizzly Bears");
-        Put(game, game.Players[^1], "Hill Giant");
+        // A creature for every opponent, so that counting one opponent's is not enough.
+        foreach (var opponent in game.Players.Skip(1)) Put(game, opponent, "Hill Giant");
         var life = game.Alice.LifeTotal;
 
         await Cast(game, "Riot Control", "2W");
         await game.ResolveAsync();
 
-        Assert.Equal(life + 2, game.Alice.LifeTotal);
+        // The Bears and one Hill Giant for each of the other seats.
+        Assert.Equal(life + seats, game.Alice.LifeTotal);
         Assert.Equal((3, 3), (From(game, theirs, game.Alice, combat: true), From(game, theirs, game.Alice, combat: false)));
         Assert.Equal(0, From(game, theirs, mine, combat: true));
         Assert.Equal(0, From(game, mine, game.Players[^1], combat: true));
