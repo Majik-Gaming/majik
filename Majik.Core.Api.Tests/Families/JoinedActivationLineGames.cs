@@ -30,6 +30,7 @@ public sealed class JoinedActivationLineGames
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
+            || DelayedCombatActivationGame.Reads(line.Text)
             || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
             || ReadAttachedExile(Words(line.Text)) is not null || NamesARole(Words(line.Text)));
@@ -90,6 +91,11 @@ public sealed class JoinedActivationLineGames
         var you = game.Alice;
         var source = (Permanent)game.Place(you, name);
         var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            await DelayedCombatActivationGame.Play(game, you, source, line, ability);
+            return;
+        }
         game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
         var timing = line.IndexOf(". Activate ", StringComparison.Ordinal);
         var costOnly = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)] + "You gain 1 life"

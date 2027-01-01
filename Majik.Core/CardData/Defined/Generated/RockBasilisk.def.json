@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RockBasilisk", "name": "Rock Basilisk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{G}", "types": ["Creature"], "subtypes": ["Basilisk"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+        ]},
+        "perPair": true
+      },
+      "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+        "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+      }
+    }]
+  }]}
+}

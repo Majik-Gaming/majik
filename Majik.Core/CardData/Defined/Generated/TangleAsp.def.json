@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TangleAsp", "name": "Tangle Asp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "HasCardType", "type": "Creature"},
+        "perPair": true
+      },
+      "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+        "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+      }
+    }]
+  }]}
+}

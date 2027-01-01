@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phantom Whelp	hash	fdc25bc2a45b0b43	
+Phantom Whelp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion Dog 2/2
+Phantom Whelp	1	family:triggered(delayed-combat-action;When ~ attacks or blocks^ return it to its owner's hand at end of combat.)	When this creature attacks or blocks, return it to its owner's hand at end of combat.

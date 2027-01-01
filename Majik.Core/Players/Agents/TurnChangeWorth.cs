@@ -11,6 +11,16 @@ namespace Majik.Core.Players.Agents;
 /// already on the stack, or an attack with no eligible blockers, buys nothing.</summary>
 internal static class TurnChangeWorth
 {
+    /// <summary>Whether that much damage from it, unblocked, beats the player it attacks or, before the declaration, an
+    /// opponent it could be sent at (CR 508.1b).</summary>
+    internal static bool UnblockedDefeats(GameContext game, Permanent attacker, int damage)
+    {
+        if (damage <= 0) return false;
+        if (game.Combat?.AttackOf(attacker) is not null)
+            return game.Combat.DefenderOf(attacker) is Player attacked && DamageEventCombatRisk.Defeats(game.Self, attacked, damage);
+        return game.Opponents.Any(opponent => DamageEventCombatRisk.Defeats(game.Self, opponent, damage));
+    }
+
     internal static int Unblockable(GameContext game, Permanent attacker)
     {
         if (attacker.Controller != game.Self || !attacker.IsPresentOnBattlefield || !attacker.IsEffectivelyCreature()
