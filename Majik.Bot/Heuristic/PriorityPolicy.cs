@@ -582,7 +582,8 @@ public class PriorityPolicy
         var opponentHasCreature = ctx.AllPlayers
             .Where(p => !ReferenceEquals(p, self))
             .Any(p => p.Zones.Battlefield.GetCards().Any(c => c.HasType(Majik.Core.Cards.Types.CardType.Creature)));
-        if (opponentHasCreature || ctx.Stack.Count > 0)
+        if (opponentHasCreature || ctx.Stack.Count > 0
+            || Majik.Core.Players.Agents.BotPolicies.HoldPaidPrice.ActsUnaimed(card))
         {
             delta += _weights.Tempo * Math.Max(1, ApproxCmc(card));
         }

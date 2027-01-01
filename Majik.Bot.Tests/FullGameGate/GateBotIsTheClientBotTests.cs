@@ -86,6 +86,9 @@ public sealed class GateBotIsTheClientBotTests
             "Force of Negation", "Think Twice", "Opt",
             "Solitude", "Bonecrusher Giant", "Force of Vigor", "Llanowar Elves", "Skewer the Critics",
             "Rift Bolt", "Cling to Dust", "Wild Ride",
+            // CR 702.109a, 702.152a, 702.185a — each keyword's price, beside a mana cost these lands cannot pay. The
+            // two green creatures hold a dash and a blitz price below; the Culler prints its warp.
+            "Colossal Dreadmaw", "Craw Wurm", "Timeline Culler",
             // CR 118.9 — a printed alternative cost (sacrifice two of the three Mountains).
             "Fireblast",
             // CR 702.37 — holds the Morph binding below.
@@ -113,6 +116,9 @@ public sealed class GateBotIsTheClientBotTests
         // supported creature holds the binding.
         var bears = (Card)self.Zones.Hand.GetCards().Single(c => c.Name == "Grizzly Bears");
         bears.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{3}{R}")).CreateAbility(bears, self));
+        foreach (var (name, price) in new[] { ("Colossal Dreadmaw", "Dash {R}"), ("Craw Wurm", "Blitz {R}") })
+            ((Card)self.Zones.Hand.GetCards().Single(c => c.Name == name))
+                .SetPrintedTurnPrice(PrintedAlternativeCostParser.TryParseKeyword(price));
         facade.Place(self, Take("Think Twice"), ZoneType.Graveyard);
         // CR 702.138a — escape: Cling to Dust in the graveyard with five other
         // cards there to exile (Think Twice and four Wastes).

@@ -132,6 +132,14 @@ internal static class CastOptions
     public const string SuspendId = "suspend";
     /// <summary>CR 702.33 — cast with the kicker paid.</summary>
     public const string KickedKind = "Kicked";
+    /// <summary>CR 702.74 — cast for the evoke cost.</summary>
+    public const string EvokeKind = "Evoke";
+    /// <summary>CR 702.109 — cast for the dash cost.</summary>
+    public const string DashKind = "Dash";
+    /// <summary>CR 702.152 — cast for the blitz cost.</summary>
+    public const string BlitzKind = "Blitz";
+    /// <summary>CR 702.185 — cast for the warp cost.</summary>
+    public const string WarpKind = "Warp";
     /// <summary>CR 702.137 — cast for the spectacle cost.</summary>
     public const string SpectacleKind = "Spectacle";
     /// <summary>One half of a split card (CR 709.3).</summary>

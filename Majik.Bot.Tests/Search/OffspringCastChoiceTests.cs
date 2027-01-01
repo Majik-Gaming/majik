@@ -21,7 +21,8 @@ public class OffspringCastChoiceTests
         var pitch = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
         mouse.SetPrintedTurnPrice(PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a red card from your hand."));
         game.SetTurn(game.Alice);
-        game.AddMana(game.Alice, "RR");
+        // Colorless mana pays offspring and not the {1}{R} mana cost: a bot that can pay for the creature does not evoke it.
+        game.AddMana(game.Alice, "CC");
         var context = game.Context(game.Alice);
 
         var options = LegalActionEnumerator.ForPriority(context, game.Alice)
