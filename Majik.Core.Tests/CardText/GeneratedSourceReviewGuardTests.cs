@@ -375,6 +375,34 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void TheDeclaredSlotsAcceptTheirUsualData(string source) => Assert.Empty(UnexpectedText(source));
 
     [Fact]
+    public void ASearchKeepsBothWholeNames()
+    {
+        var row = WriterTestKit.Pool("Bogbrew Witch");
+        Assert.True(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Festering Newt"));
+        Assert.True(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Bubbling Cauldron"));
+        Assert.False(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Bubbling"));
+        Assert.False(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Bogbrew Witch"));
+    }
+
+    [Fact]
+    public void TwoNamedControlConditionsCannotBecomeOneName()
+    {
+        var row = WriterTestKit.Pool("Liu Bei, Lord of Shu");
+        Assert.Contains(WriterTestKit.Refused(row), reason => reason.Contains("line 2", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ACountingExceptionKeepsTheNameInEachRole()
+    {
+        var row = WriterTestKit.Row("Zz Fixture Counter", text:
+            "If this card is in a graveyard, effects from spells named Muscle Burst count it as a card named Flame Burst.");
+        Assert.Empty(UnexpectedText(
+            """new CountAsNamedCardDef("Muscle Burst", "Flame Burst");""", row));
+        Assert.Equal(2, UnexpectedText(
+            """new CountAsNamedCardDef("Flame Burst", "Muscle Burst");""", row).Count());
+    }
+
+    [Fact]
     public void AnAddedKeywordOfAStaticAbilityIsKeywordData()
     {
         Assert.Empty(UnexpectedText("AbilityChange.AddKeywords(\"Trample\", \"First strike\");"));

@@ -9,10 +9,12 @@ internal static class NamedQualityWords
     internal const string Named = " named ";
     private const string Or = " or ";
 
-    // The caller supplies the bounded span. A comma, an apostrophe or the word "or" can belong to the name.
+    // The caller supplies the bounded span. Commas, apostrophes and "or" can belong to a name, but a second
+    // named clause needs its own reader unless the whole span is itself a printed card name.
     internal static ObjectFilter.HasName? ReadName(ReadOnlySpan<char> name) =>
         !name.IsEmpty && char.IsLetterOrDigit(name[0]) && name.SequenceEqual(name.Trim())
-        && !name.ContainsAny('\r', '\n', '"') ? new(name.ToString()) : null;
+        && !name.ContainsAny('\r', '\n', '"')
+        && (!name.Contains(Named, StringComparison.Ordinal) || KnownName(name)) ? new(name.ToString()) : null;
 
     internal static (string Noun, ObjectFilter.HasName Name)? Split(string text)
     {

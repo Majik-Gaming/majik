@@ -8,6 +8,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
@@ -27,7 +28,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, PrintedPrice, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
         HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords, PrintedClause, HostReference, CounterPlacementSource,
-        DepartureController,
+        DepartureController, CountingSpellName, CountedCardName,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -78,6 +79,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(DurationDef.Conditional), "sourceWords", Rule.Source),
         Constructor(typeof(AbilityDef.Keyword), nameof(AbilityDef.Keyword.Name), Rule.Keyword),
         Constructor(typeof(ProtectionGrantDef), "text", Rule.ProtectionQualityText),
+        Constructor(typeof(CountAsNamedCardDef),
+            (nameof(CountAsNamedCardDef.Spell), Rule.CountingSpellName),
+            (nameof(CountAsNamedCardDef.CountedName), Rule.CountedCardName)),
         Constructor(typeof(ProtectionDef), "text", Rule.ProtectionQualityText),
         Constructor(typeof(GraveyardCreatureKeywordGrantDef), nameof(GraveyardCreatureKeywordGrantDef.KeywordName), Rule.PlainKeyword),
         Constructor(typeof(EffectDef.LoseKeyword), nameof(EffectDef.LoseKeyword.Keyword), Rule.PlainKeyword),
@@ -192,6 +196,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.KeywordFamily => EffectDef.ShareKeywords.SupportedFamily(value),
             Rule.FilterKeyword => Keywords.Contains(value),
             Rule.PrintedFilterName => IsPrintedFilterName(CardAt(literal), value),
+            Rule.CountingSpellName => IsPrintedCountingName(CardAt(literal), value, spell: true),
+            Rule.CountedCardName => IsPrintedCountingName(CardAt(literal), value, spell: false),
             Rule.TargetCreature => value == "target creature",
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
             // CR 208.2a: the starred numbers as the card prints them.
@@ -495,6 +501,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     internal static bool IsPrintedFilterName(CardEntity? card, string value)
     {
         if (card is null) return false;
+        // Compare whole typed operands read from the card, including each alternative in a search.
+        if (DefinitionGenerator.Generate(card).Card is { } readCard)
+            return ContainsNamedFilter(readCard.Definition, value);
+        // The source audit also sees single generated fragments on cards we cannot yet generate whole.
         // A count of the cards with one name (CR 201.2, 608.2h).
         if (PrintedLines.Of(card).Any(line => line.Text.Contains($"card named {value} in each graveyard", StringComparison.Ordinal)))
             return true;
@@ -532,6 +542,28 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             sentence.IndexOf(prefix, StringComparison.Ordinal) is >= 0 and var start
             && CountNoun.Read(sentence[(start + prefix.Length)..^1], plural) is Quantity.CountOf
                 { Selector: ZoneSelector { Filter: var filter } } && NamesOperand(filter);
+    }
+
+    private static bool ContainsNamedFilter(object? part, string name)
+    {
+        if (part is null) return false;
+        if (part is ObjectFilter.HasName filter) return filter.Name == name;
+        var type = part.GetType();
+        if (DefinitionValues.IsScalar(type)) return false;
+        var children = DefinitionValues.Components(type) is not null
+            ? DefinitionValues.Items(type, part)
+            : DefinitionSchema.Shared.Get(type).TakeApart(part);
+        return children?.Any(child => ContainsNamedFilter(child, name)) == true;
+    }
+
+    internal static bool IsPrintedCountingName(CardEntity? card, string value, bool spell)
+    {
+        if (card is null) return false;
+        var family = new CountAsNamedCardFamily();
+        return PrintedLines.Of(card).Any(line => family.Read(card, line) is { } reading
+            && family.Define(reading) is { Count: 1 } definitions
+            && definitions[0] is CountAsNamedCardDef names
+            && value == (spell ? names.Spell : names.CountedName));
     }
 
     /// <summary>A choice of a printed vote, as the vote reader takes it from the card.</summary>
