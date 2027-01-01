@@ -285,7 +285,7 @@ public sealed class SleepingEnchantmentsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ItStaysACreatureThroughCleanupAndAChangeOfControl(int seats)
+    public async Task ItStaysACreatureThroughCleanupControlChangeAndPhasing(int seats)
     {
         using var game = Table(seats);
         var card = Sleeper(game, "Opal Caryatid");
@@ -297,6 +297,13 @@ public sealed class SleepingEnchantmentsInAGameTests
         Assert.Same(game.Bob, card.Controller);
         IsCreature(card, 2, 2, CardSubtype.Soldier);
         await game.BeginStepAsync(StepStateType.Cleanup);
+        IsCreature(card, 2, 2, CardSubtype.Soldier);
+        // CR 702.26d: phasing is no zone change.
+        using (game.Game.EnterScope())
+        {
+            Majik.Core.Game.PhaseGroups.Apply([(Permanent)card], []);
+            Majik.Core.Game.PhaseGroups.Apply([], [(Permanent)card]);
+        }
         IsCreature(card, 2, 2, CardSubtype.Soldier);
     }
 
