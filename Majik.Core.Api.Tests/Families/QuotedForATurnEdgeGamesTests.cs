@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -20,7 +19,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Where an ability lent for a turn could be lent to too much or for too long: a land that came this turn, a source
 /// that is gone, a copy, a permanent phased out past the turn, a second loan of the same tap, a fork of the game, and what a
 /// person at the table is offered.</summary>
-[OwnCardRows("Each row is an interaction of the lent ability with another rule, not a line of the card.")]
 [Trait("NotAGuard", "Edge games of the quoted-abilities release.")]
 public sealed class QuotedForATurnEdgeGamesTests
 {
