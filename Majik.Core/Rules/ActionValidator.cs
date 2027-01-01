@@ -152,9 +152,11 @@ public class ActionValidator
     /// <summary>CR 117.1a / 601.3 — why a player with priority can't cast
     /// <paramref name="card"/> at this time, or null.</summary>
     internal static string? WhyCantCastNow(
-        ICard card, Player caster, bool sorcerySpeedAvailable, StateMachine.StepStateType step) =>
+        ICard card, Player caster, bool sorcerySpeedAvailable, StateMachine.StepStateType step,
+        bool instantPermission = false) =>
         CheckCastTimingGates(new CastSpellAction(
-            card, caster, sorcerySpeedAvailable, fromZone: null, targets: null, targetSpec: null, currentStep: step))
+            card, caster, sorcerySpeedAvailable, fromZone: null, targets: null, targetSpec: null, currentStep: step),
+            instantPermission)
             ?.ErrorMessage;
 
     /// <summary>CR 601.2a / 117.6 / 601.3 — why <paramref name="card"/> can't
@@ -166,10 +168,10 @@ public class ActionValidator
     /// speed restriction (intrinsic non-instant) AND external sorcery-speed
     /// restriction (Teferi, Time Raveler). Returns the first failure or
     /// null when both pass.</summary>
-    private static ValidationResult? CheckCastTimingGates(CastSpellAction action)
+    private static ValidationResult? CheckCastTimingGates(CastSpellAction action, bool instantPermission = false)
     {
         // CR 117.1 / 302.1 — non-instant non-Flash cards need sorcery speed.
-        if (!action.SorcerySpeedAvailable
+        if (!action.SorcerySpeedAvailable && !instantPermission
             && !TimingRules.CanCastAtInstantSpeed(action.Card, action.Player))
         {
             return ValidationResult.Invalid(

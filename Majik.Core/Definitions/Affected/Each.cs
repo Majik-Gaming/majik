@@ -35,11 +35,16 @@ public abstract partial record Affected
         /// <summary>The mana value the group's permanents are held to, beside <see cref="Filter"/>; null for any.</summary>
         public ManaValueBound? ManaValue { get; init; }
 
+        /// <summary>"... defending player controls": only the permanents of the player the firing's attack was against
+        /// (CR 508.5, 508.5a). With no such player, or one who has left, the group is empty (CR 800.4a).</summary>
+        public bool OfDefendingPlayer { get; init; }
+
         /// <summary>Whether the group includes this permanent in the current position, of a spell <paramref name="caster"/> casts
         /// or an ability of <paramref name="source"/>. A bound of X is not known before the announcement, so it does not narrow
-        /// the answer.</summary>
-        public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null) =>
+        /// the answer. A group of the defending player's needs <paramref name="defender"/>, and is empty without one.</summary>
+        public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null, Players.Player? defender = null) =>
             Filter is not TriggeringPlayerPermanentSelector
+            && (!OfDefendingPlayer || IsOfDefender(permanent, defender))
             && LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
             && (ManaValue?.Known(source) is not { } known || Within(permanent, known));
 
@@ -50,6 +55,7 @@ public abstract partial record Affected
         {
             if (Filter is TriggeringPlayerPermanentSelector eventGroup)
                 return waiting is TriggeredAbility firing && eventGroup.Matches(permanent, firing.TriggeringPlayer);
+            if (OfDefendingPlayer && !IsOfDefender(permanent, (waiting as TriggeredAbility)?.DefendingPlayer)) return false;
             var (source, named, x) = waiting switch
             {
                 ActivatedAbility activation => (activation.Source as Permanent, activation.SourceObject, activation.AnnouncedX),
@@ -63,7 +69,7 @@ public abstract partial record Affected
 
         /// <summary>Whether the group of <paramref name="entrant"/>'s own ability would include it, asked before it enters.</summary>
         internal bool IncludesItsSource(Permanent entrant, Players.Player controller) =>
-            Filter is ZoneSelector { Filter: var filter }
+            !OfDefendingPlayer && Filter is ZoneSelector { Filter: var filter }
             && LiveDefinition.Matches(filter, new LiveScope(entrant, controller, null), entrant)
             && (ManaValue?.Value.Printed is not { } printed || Within(entrant, printed));
 
@@ -71,6 +77,7 @@ public abstract partial record Affected
         /// <paramref name="x"/>.</summary>
         internal bool PicksAny(Players.Player caster, int x)
         {
+            if (OfDefendingPlayer) return false;
             var scope = new LiveScope(null, caster, null);
             var bound = ManaValue is { } held ? held.Value.Printed ?? x : 0;
             foreach (var player in scope.Players)
@@ -80,6 +87,9 @@ public abstract partial record Affected
                         return true;
             return false;
         }
+
+        private static bool IsOfDefender(Permanent permanent, Players.Player? defender) =>
+            defender is { HasLost: false } && ReferenceEquals(permanent.Controller, defender);
 
         private bool Within(Permanent permanent, int bound) => ManaValue!.Admits(permanent.GetEffectiveManaValue(), bound);
 
@@ -101,12 +111,14 @@ public abstract partial record Affected
                 || Filter != Selector.Permanents(held) || writer.Filter(held) is not { } filter) return null;
             var each = Distributive ? ", distributive: true" : "";
             var source = SourceReference is null ? "" : $", sourceReference: {writer.Self(SourceReference)}";
-            var bound = "";
+            var members = new List<string>(2);
             if (ManaValue is { } mana)
             {
                 if (mana.SourceIn(writer) is not { } value) return null;
-                bound = $" {{ ManaValue = {value} }}";
+                members.Add($"ManaValue = {value}");
             }
+            if (OfDefendingPlayer) members.Add("OfDefendingPlayer = true");
+            var bound = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
             return writer.Using("Majik.Core.Targeting", $"new Affected.Each(Selector.Permanents({filter}){each}{source}){bound}");
         }
 
@@ -119,7 +131,7 @@ public abstract partial record Affected
 
         internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game)
         {
-            if (game.Self.Game?.Services.Effects is not { } effects) return [];
+            if (OfDefendingPlayer || game.Self.Game?.Services.Effects is not { } effects) return [];
             var source = activation.Source as Permanent;
             var scope = new LiveScope(source, game.Self, effects);
             var known = ManaValue?.Known(source);
@@ -143,6 +155,11 @@ public abstract partial record Affected
             var picked = scope.Players
                 .SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
                 .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent));
+            if (OfDefendingPlayer)
+            {
+                var defender = context.Resolution.DefendingPlayer;
+                picked = picked.Where(permanent => IsOfDefender(permanent, defender));
+            }
             if (ManaValue is { } held)
             {
                 var bound = held.Value.Evaluate(context);

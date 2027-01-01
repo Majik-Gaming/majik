@@ -78,6 +78,10 @@ public sealed class CounterWordsTests
     public void TheSourceTakesAMinusCounter() =>
         Read("put a -1/-1 counter on this artifact")!.Counter.Should().Be(CounterType.MinusOneMinusOne);
 
+    [Fact]
+    public void AShieldCounterReadsForATarget() =>
+        Read("put a shield counter on target creature")!.Counter.Should().Be(CounterType.Shield);
+
     // A word outside the table is not read: keywords that count these counters, level and lore, counters with rules of
     // their own that have no games, player counters, and a keyword the engine does not run.
     [Theory]
@@ -90,7 +94,7 @@ public sealed class CounterWordsTests
     [InlineData("defense")]
     [InlineData("poison")]
     [InlineData("experience")]
-    [InlineData("shield")]
+    [InlineData("scream")]
     [InlineData("finality")]
     [InlineData("exalted")]
     [InlineData("-0/-1")]

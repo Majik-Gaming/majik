@@ -358,11 +358,12 @@ internal static class ConstructedTriggers
                             Count(found.Compared, $"keyword: {name}");
                         else Report($"the printed {name} price or stack exit is missing");
                     }
-                    else if (name == "Spectacle")
+                    else if (TurnCastPrice.ReadKind(line.Text) is not null)
                     {
-                        if (PrintedCastCostParser.Spectacle(line.Text) is { } spectacle && card.PrintedSpectacleCost == spectacle)
-                            Count(found.Compared, "keyword: Spectacle cost");
-                        else Report("the printed spectacle price is missing");
+                        if (AlternativeCastPriceFamily.ReadPrice(LineText.Bare(line.Text)) is { } price
+                            && price.Equals(card.PrintedTurnPrice))
+                            Count(found.Compared, $"keyword: {name} cost");
+                        else Report($"the printed {name} price is missing");
                     }
                     else if (IsTriggering(name))
                     {

@@ -59,6 +59,15 @@ public sealed partial class SpellParagraphsInAGameTests
     /// <summary>Whether the card's definition makes one spell of several paragraphs, which this class plays whole.</summary>
     internal static bool Composes(string card) => Spells.TryGetValue(card, out var spell) && SpellParagraphs.IsComposed(spell);
 
+    internal static bool DamagesThenCreatesARole(string name) => Composes(name)
+        && Lines(name).Select(line => line.Text).ToArray() is [var damage, var role]
+        && damage.EndsWith(" damage to target creature.", StringComparison.Ordinal)
+        && role.Contains(" Role token attached to ", StringComparison.Ordinal);
+
+    internal static bool DamagesThenMayDiscard(string name) => Composes(name)
+        && Lines(name).Select(line => line.Text).ToArray() is [var damage, "You may discard a card. If you do, draw a card."]
+        && damage.EndsWith(" damage to target creature.", StringComparison.Ordinal);
+
     internal static bool DestroysThenShrinks(string name) => Lines(name).Select(line => line.Text).ToArray() is [DestroyCreature, ShrinkAll];
 
     internal static bool CreatesQuotedLandfallTokenAfterDamage(string name) => Composes(name) && LandfallAfterDamage(name) is not null;
@@ -92,7 +101,7 @@ public sealed partial class SpellParagraphsInAGameTests
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         return [.. PrintedLines.Of(card).Where(l => l.Number > 0 && !UncounterableSibling.Is(card, l)
-            && !OwnSpellCostInAGameTests.PlaysCost(card, l))];
+            && !OwnSpellCostInAGameTests.PlaysCost(card, l) && !AlternativeCastPriceInAGameTests.PlaysPrice(card, l))];
     }
 
     private static CardEntity Row(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
@@ -105,6 +114,16 @@ public sealed partial class SpellParagraphsInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
+        if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, seats);
+            return;
+        }
+        if (DamagesThenMayDiscard(name))
+        {
+            await DiscardThenDrawSpellInAGameTests.PlaysTheOptionalDiscard(name, seats);
+            return;
+        }
         var lines = Lines(name).Select(line => line.Text).ToList();
         if (lines is [var timedExile, AdditionalLandPlaySpellInAGameTests.ExtraLand] && TimedTopPlayObserver.Reads(timedExile))
         {
@@ -132,6 +151,8 @@ public sealed partial class SpellParagraphsInAGameTests
             await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
         else if (ExileTopForPlaySpellGame.PumpsBeforeExiling(name))
             await ExileTopForPlaySpellGame.Plays(name, Variant.Plain, seats);
+        else if (lines is [var shield, var scry] && PutCountersSpellInAGameTests.ShieldsBeforeScry(shield, scry))
+            await PutCountersSpellInAGameTests.PutShieldBeforeScry(name, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is ["Assist", "Support X.", "Each creature with a +1/+1 counter on it gains trample until end of turn."])

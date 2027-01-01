@@ -2,3 +2,4 @@
 new PriorityLoop	Search/SandboxLivelockFixTests.cs	subject is PriorityLoop itself, built with a cast dispatcher that always fails
 GameFacade.OnEventHandlerError	FullGameGate/FullGameGateRunner.cs	the gate's one hook: an exception is attributed to the gate game of its flow, others go to the hook before (#5023)
 GameFacade.OnEventHandlerError	FullGameGate/FullGameGateRunnerTests.cs	its subject is the gate's hook; the class runs alone (#5023)
+GameFacade.OnEventHandlerError	ProvingGamesInitializer.cs	set once for the process: an exception is attributed to the test of its flow, as RealGameProbe does (#5023)

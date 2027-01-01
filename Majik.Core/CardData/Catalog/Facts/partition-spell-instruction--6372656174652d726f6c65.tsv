@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	create-role	Baseline	passed	CreateRoleSpellProofTests.ASpellCreatesThePrintedRoleAlreadyAttached	-
+spell-instruction	create-role	ControlChange	passed	CreateRoleSpellProofTests.TheRoleBelongsToTheCasterOfSomeoneElsesSpell	-
+spell-instruction	create-role	LastKnownInformation	passed	CreateRoleSpellProofTests.ACounteredSpellCanBeCastAgain	-
+spell-instruction	create-role	ThreeSeats	passed	CreateRoleSpellProofTests.TheCasterGetsTheRoleAtThreeSeats	-
+spell-instruction	create-role	Replacement	passed	CreateRoleSpellProofTests.TheRoleIsCreatedWhenTheSpellGoesToExile	-
+spell-instruction	create-role	Copy	passed	CreateRoleSpellProofTests.TheCopyRechecksTheCreaturesController	-

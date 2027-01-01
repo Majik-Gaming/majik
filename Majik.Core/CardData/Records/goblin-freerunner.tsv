@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Freerunner	hash	a1b569ec25bc9719	
+Goblin Freerunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Warrior Ally 3/2
+Goblin Freerunner	1	family:alternative-cast-price(Surge {1}{R})	Surge {1}{R}
+Goblin Freerunner	2	family:combat-keyword(menace)	Menace

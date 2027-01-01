@@ -21,6 +21,22 @@ public sealed partial class ContinuousEffectsService
         if ((PlayerFactReads & changed) != 0) BumpGeneration(changed);
     }
 
+    private (long Generation, bool Any) _shieldCounters = (-1, false);
+
+    // CR 122.1c. A combat search asks this for every line. Counters, zone changes and phasing all advance the generation.
+    internal bool AnyShieldCounter(Game.Game game)
+    {
+        if (_shieldCounters.Generation == _generation) return _shieldCounters.Any;
+        var any = false;
+        foreach (var player in game.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count && !any; i++) any = ShieldCounter.Protects(cards[i]);
+        }
+        _shieldCounters = (_generation, any);
+        return any;
+    }
+
     private sealed class PlayerGuardMemo
     {
         internal long Generation;

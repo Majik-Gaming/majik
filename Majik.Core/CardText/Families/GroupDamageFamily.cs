@@ -107,7 +107,8 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     internal override string? PrintSpell(SpellDef spell, string self)
     {
         if (spell is not { Targets.Count: 0, Effect: EffectDef.DealDamage { Recipient: Affected.Each group } damage }
-            || GroupDamagePhrase.Print(group, damage.Players) is not { } to) return null;
+            || GroupDamagePhrase.Print(group, damage.Players, wording: damage.Wording,
+                amount: (damage.Amount as QuantityDef.Fixed)?.Value) is not { } to) return null;
         string? parameters = null;
         if (damage.Amount == QuantityDef.AnnouncedX) parameters = $"{Announced};{to}";
         else if (damage.Amount.Printed is > 0 and var number && damage.Amount == QuantityDef.Of(number))
@@ -147,7 +148,9 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
                 return null;
         }
 
-        if (GroupDamagePhrase.Read(to) is not var (recipients, players)) return null;
-        return new(Seq<TargetSpec>.Empty, new EffectDef.DealDamage(recipients, amount) { Players = players });
+        if (GroupDamagePhrase.ReadWorded(to, (amount as QuantityDef.Fixed)?.Value) is not var (recipients, players, wording))
+            return null;
+        return new(Seq<TargetSpec>.Empty,
+            new EffectDef.DealDamage(recipients, amount) { Players = players, Wording = wording });
     }
 }

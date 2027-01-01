@@ -1,8 +1,8 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
-using Majik.Core.Services;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
@@ -11,7 +11,7 @@ public abstract partial record EffectDef
 {
     /// <summary>
     /// "Create a [name] Role token attached to [a creature]" (CR 111.10j to 111.10r, 303.7): the ability's controller creates
-    /// the Role already attached to the one creature <paramref name="Host"/> names as the ability resolves. It is never
+    /// each Role already attached to the creature <paramref name="Host"/> names for it as the ability resolves. It is never
     /// cast, and nothing is targeted by the token itself: the creature is this ability's target, its source, or the creature
     /// the event named. With no such creature, or one it can't enchant, no token is created (CR 303.4i, 608.2b). A player
     /// keeps one Role on a creature, the newest (CR 303.7a, 704.5z): that is the game's rule and no part of this.
@@ -25,11 +25,35 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Host.SelfWords;
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            Host.Resolve(context) is [Permanent host]
-                ? TokenFactory.CreatePredefinedAsync(Role, context.Controller, 1, context.Resolution, entersTapped: false,
-                    attachedTo: host)
-                : ValueTask.CompletedTask;
+        internal override int? JoinedTargetSlot => (Host as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) => Host is Affected.Target target
+            ? this with { Host = target with { Slot = slot } } : null;
+
+        internal override Affected? PermanentForFollowingStep() => Host;
+
+        internal override string? PermanentStepWords(string name, bool rider) => CreateRoleRow.Print(Role, name);
+
+        internal override bool HasInstructionValue => true;
+
+        // CR 303.4i: no creature, no Role. One that helps is of use only on a creature of the caster's.
+        internal override Func<SpellEmptinessProbe, bool> WouldChangeSpell => probe =>
+            (Role == PredefinedToken.CursedRole ? probe.Ctx.AllPlayers : [probe.Caster]).Any(player =>
+                player.Zones.Battlefield.CardsView.Any(card =>
+                    card is Permanent { IsPresentOnBattlefield: true } creature && creature.IsEffectivelyCreature()));
+
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Attach(this);
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var hosts = Host.Resolve(context);
+            if (Host is Affected.Target { Distributive: true })
+                return TokenFactory.CreateRolesAsync(Role, context.Controller, hosts.OfType<Permanent>().ToArray(), context.Resolution);
+            return hosts is [Permanent host] ? Attach(context, host) : ValueTask.CompletedTask;
+        }
+
+        internal ValueTask Attach(EffectContext context, Permanent host) =>
+            TokenFactory.CreateRolesAsync(Role, context.Controller, [host], context.Resolution);
 
         // A price for a Role on a creature that has left buys nothing (CR 303.4i, 400.7).
         internal override RecipientChange? DescribePaymentBenefit() =>
@@ -38,6 +62,8 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(GameContext game, object candidate)
         {
             if (candidate is not Permanent creature || !creature.IsEffectivelyCreature()) return null;
+            // A Role of the same player that waits on the stack arrives later and replaces this one (CR 303.7a, 704.5z).
+            if (Players.Agents.RoleAndIncubatorPolicy.AwaitsARole(game, creature)) return 0;
             var mine = ReferenceEquals(creature.Controller, game.Self);
             var gain = Worth(Role.TokenName, creature);
             // The controller keeps one Role on a creature: the one already there goes (CR 704.5z).
@@ -56,6 +82,9 @@ public abstract partial record EffectDef
             "Cursed" => creature.OwnPowerAndToughness() is var (power, toughness) ? 2 - power - toughness : 0,
             // "... if its toughness is 3 or less".
             "Young Hero" => creature.GetEffectiveToughness() <= 3 ? 100 + creature.GetEffectivePower() : 1,
+            "Monster" => (creature.HasEffectiveKeyword("Trample") ? 100 : 105) + creature.GetEffectivePower(),
+            "Royal" => 105 + creature.GetEffectivePower(),
+            "Wicked" or "Sorcerer" => 102 + creature.GetEffectivePower(),
             _ => 100 + creature.GetEffectivePower(),
         };
 

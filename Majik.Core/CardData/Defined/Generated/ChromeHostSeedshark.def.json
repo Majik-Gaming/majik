@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ChromeHostSeedshark", "name": "Chrome Host Seedshark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Shark"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": "TriggeringSpellManaValue"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloated Processor	hash	ec1708af15ffc4db	
+Bloated Processor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian 3/2
+Bloated Processor	1	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:put-counters-activation(Sacrifice another Phyrexian;1;this)	Sacrifice another Phyrexian: Put a +1/+1 counter on this creature.
+Bloated Processor	2	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:triggered(watched-event;When ~ dies^ incubate X^ where X is its power.)	When this creature dies, incubate X, where X is its power.

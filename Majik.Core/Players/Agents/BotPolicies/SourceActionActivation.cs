@@ -30,6 +30,8 @@ internal static class SourceActionActivation
     internal static int? Value(ActivatedAbility ability, EffectDef effect, GameContext game, Permanent source,
         Func<Permanent, bool>? givesUp)
     {
+        if (RoleAndIncubatorPolicy.Judges(effect, source))
+            return RoleAndIncubatorPolicy.Value(ability, source, game);
         if (ReturnsForLife(effect, ability))
         {
             var price = BotLifePolicy.ActivationLifePaidBy(ability, game.Self);

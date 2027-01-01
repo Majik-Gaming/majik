@@ -81,6 +81,9 @@ public sealed record PaymentOffer(
 
     internal bool UsesLiveCounterValue { get; init; }
 
+    /// <summary>How many cards the payment draws when that is all it buys (CR 118.12); 0 for any other benefit.</summary>
+    internal int CardsDrawn { get; init; }
+
     /// <summary>"Counter target spell unless its controller pays": the question
     /// names the spell that is countered otherwise (#3948).</summary>
     public static PaymentOffer CounterUnless(Player payer, ManaCost mana, object countered, ICard? source,

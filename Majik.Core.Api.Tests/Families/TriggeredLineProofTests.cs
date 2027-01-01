@@ -30,6 +30,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
     private const string KickedSweep = "kicked-sweep";
+    private const string Incubator = "incubator";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -79,6 +80,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (RoleAndIncubateInstructionInAGameTests.IsIncubationFixture(Line(node)))
+        {
+            scene.Facts[Incubator] = Line(node);
+            return;
+        }
         var frame = TriggeredLineFamily.Frame(node);
         // Exercise the optional branch and its exact payoff on their own witnesses.
         if (frame?.Effect is EffectDef.RevealTopIf { SharesCreatureType: true }
@@ -142,6 +148,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        if (scene.Facts.GetValueOrDefault(Incubator) is string incubation)
+            return RoleAndIncubateInstructionInAGameTests.IncubationFixture(scene.Game, incubation, omitLine ? null : frame);
         if (PermanentBanGame.IsDetain(Line(node)))
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
@@ -749,6 +757,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// the words say.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
+        if (name is "Bloated Processor" or "Chrome Host Seedshark" or "Essence of Orthodoxy" or "Furnace Gremlin" or "Tangled Skyline")
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlayTriggered(name, Table.MinimumSeats);
+            return;
+        }
         var row = EmbeddedCardRepository.Shared.GetByName(name);
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)

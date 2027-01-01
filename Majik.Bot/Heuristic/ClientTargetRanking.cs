@@ -324,7 +324,11 @@ internal static class ClientTargetRanking
         // CR 502.3: nor does holding one that stays tapped anyway.
         if (effect.Holds && target is Permanent held && RequiredTargetsPolicy.StaysTapped(held)) return 0;
         // CR 702.12b: nor does destroying an indestructible one.
-        if (effect.Destroys && target is Permanent lasting && CombatAbilities.HasIndestructible(lasting)) return 0;
+        if (effect.Destroys && target is Permanent lasting)
+        {
+            if (CombatAbilities.HasIndestructible(lasting)) return 0;
+            if (ShieldCounterValue.HasShield(lasting)) return 1;
+        }
 
         return target switch
         {

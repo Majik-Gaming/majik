@@ -19,6 +19,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -734,7 +735,9 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is { AddsABlock: false } || _printed.AttachedOperation is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
-                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host) is not null
+                    // CR 107.3a: an activation that pays {X} offers it.
+                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host
+                    | TriggerOffer.AnnouncedX) is not null
                 && Render(frame) == _line);
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
@@ -817,6 +820,14 @@ internal sealed partial class SimpleActivationGame
                 request.LegalCandidates.Should().Contain(detained, "detain may target a noncreature nonland permanent");
                 return [detained];
             };
+        else if (_instructionTarget is not null && _printed.SharedInstruction is { CreatesRole: true } role)
+            _game.Script(_you).QueueTargetChoice(request =>
+            {
+                if (role.Words.Contains("another target", StringComparison.Ordinal))
+                    Assert.DoesNotContain(_source, request.LegalCandidates);
+                Assert.Contains(_instructionTarget, request.LegalCandidates);
+                return [_instructionTarget];
+            });
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
@@ -1257,7 +1268,9 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is not { } instruction || FixedGroupDamageWords.Read(instruction.Words) is not { } group)
             return;
         var dealer = Majik.Core.Effects.DamageSourceInfo.Of(_source, _sourceBeforePayment);
-        _observeInstruction = group.Watch(_game, _you, _source, dealer);
+        // CR 107.3a: an X in the words is the announced one.
+        _observeInstruction = (group with { Amount = group.Amount == 0 ? AnnouncedX : group.Amount })
+            .Watch(_game, _you, _source, dealer);
     }
 
     internal void SourceChangedController(Player controller)

@@ -213,7 +213,7 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("When this creature enters, put six +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put two +1/+1 counter on target creature.")]
-    [InlineData("When this creature enters, put a shield counter on target creature.")]
+    [InlineData("When this creature enters, put a scream counter on target creature.")]
     [InlineData("When this creature enters the battlefield, put a +1/+1 counter on target creature.")]
     public void ALineOfAnotherShape_IsRefused(string line)
     {

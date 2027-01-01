@@ -106,7 +106,7 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
                 && SacrificeTradePolicy.CostOfGivingUp(body) >= lost) return true;
             if (candidate is Permanent { Controller: { } owner } target && ContextOpponents.AreOpposed(you, owner)
                 && SacrificeTradePolicy.CostOfGivingUp(target) >= lost
-                && (effect.Destroys && !CombatAbilities.HasIndestructible(target)
+                && (effect.Destroys && !ShieldCounter.SurvivesDestroy(target)
                     || definition.Effect is EffectDef.Exile
                     || effect.Damage > 0 && TargetedDamageActivationPolicy.Fells(target, effect.Damage, deathtouch: false)
                     || effect.Shrink > 0 && target.IsEffectivelyCreature() && effect.Shrink >= target.GetEffectiveToughness()))

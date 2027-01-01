@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thieves' Fortune	hash	9b13c4873f70127b	
+Thieves' Fortune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Kindred Instant — Rogue
+Thieves' Fortune	1	family:alternative-cast-price(Prowl {U})	Prowl {U}
+Thieves' Fortune	2	family:spell-instruction(look-and-distribute;look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order)	Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

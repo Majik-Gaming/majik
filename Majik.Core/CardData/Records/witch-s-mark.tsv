@@ -1,0 +1,5 @@
+card	line	proved by	text
+Witch's Mark	hash	5fd2a629383b54e8	
+Witch's Mark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Witch's Mark	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:discard-then-draw-spell(optional-2)	You may discard a card. If you do, draw two cards.
+Witch's Mark	2	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:spell-instruction(create-role;create a Wicked Role token attached to up to one target creature you control)	Create a Wicked Role token attached to up to one target creature you control.

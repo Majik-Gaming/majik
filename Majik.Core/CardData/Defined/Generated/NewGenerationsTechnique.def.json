@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "NewGenerationsTechnique", "name": "New Generation's Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{2}{G}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "return an unblocked attacker you control to its owner's hand"
+      }],
+      "keyword": "Sneak"
+    }}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+    }}
+  }]}
+}

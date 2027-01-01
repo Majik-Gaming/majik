@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stinkdrinker Bandit	hash	5c9b54b806924ad9	
+Stinkdrinker Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Goblin Rogue 2/1
+Stinkdrinker Bandit	1	family:alternative-cast-price(Prowl {1}{B})	Prowl {1}{B}
+Stinkdrinker Bandit	2	family:triggered(watched-event;Whenever a Rogue you control attacks and isn't blocked^ it gets +2/+1 until end of turn.)	Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1 until end of turn.

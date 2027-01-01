@@ -9,11 +9,12 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed class FixedGroupDamageEffectGame : TriggeredEffectGame
+internal class FixedGroupDamageEffectGame : TriggeredEffectGame
 {
-    private sealed record Witness(FixedGroupDamageWords Printed, Player Controller, Func<Permanent?> Source,
-        List<DamageDealtEvent> Receipts)
+    private sealed record Witness(Player Controller, Func<Permanent?> Source, List<DamageDealtEvent> Receipts,
+        List<CreatureAttacksEvent> Attacks, List<CombatDamageDealtEvent> Combat)
     {
+        public required FixedGroupDamageWords Printed { get; set; }
         public object[] Recipients { get; set; } = [];
         public DamageSourceInfo? DamageSource { get; set; }
         public int Before { get; set; }
@@ -26,15 +27,19 @@ internal sealed class FixedGroupDamageEffectGame : TriggeredEffectGame
     internal override (string Trigger, string Effect) Example =>
         ("When ~ enters", "it deals 2 damage to each creature and each player");
 
-    internal override TriggeredWords? Read(string trigger, string effect) => FixedGroupDamageWords.Read(effect) is not null
-        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect }
+    internal override TriggeredWords? Read(string trigger, string effect) => FixedGroupDamageWords.Read(effect) is { } read
+        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, Optional = read.Optional }
         : null;
+
+    /// <summary>The sentence of <paramref name="words"/> that deals the damage.</summary>
+    private protected virtual string DamageSentence(string words) => words;
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        var read = FixedGroupDamageWords.Read(words.OwnWords!)!;
+        var read = FixedGroupDamageWords.Read(DamageSentence(words.OwnWords!))!;
         read.Arrange(game, you);
-        _games.AddOrUpdate(game, new(read, you, source, game.Record<DamageDealtEvent>()));
+        _games.AddOrUpdate(game, new(you, source, game.Record<DamageDealtEvent>(), game.Record<CreatureAttacksEvent>(),
+            game.Record<CombatDamageDealtEvent>()) { Printed = read });
     }
 
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
@@ -46,10 +51,20 @@ internal sealed class FixedGroupDamageEffectGame : TriggeredEffectGame
         witness.DamageSource = source is null ? null
             : firing?.SourceObject is { } original ? DamageSourceInfo.Of(source, original)
             : DamageSourceInfo.Of(source);
+        // CR 508.5, 510.2: who was attacked, and who was dealt the combat damage.
+        if (witness.Printed.NamesDefendingPlayer)
+            witness.Printed = witness.Printed with { Named = witness.Attacks.Last(attack => attack.Attacker == source).DefendingPlayer };
+        if (witness.Printed.NamesThatPlayer)
+            witness.Printed = witness.Printed with { Named = witness.Combat.Last(hit => hit.Source == source && hit.TargetPlayer is not null).TargetPlayer };
         witness.Recipients = witness.Printed.Recipients(game, witness.Controller, source, witness.DamageSource);
         witness.Before = witness.Receipts.Count;
         foreach (var card in witness.Recipients.OfType<Permanent>())
+        {
             _changed.AddOrUpdate(card, witness);
+            // CR 704.5m, 704.5n: what is attached to a creature that dies of it does not stay as it was.
+            if (card.IsEffectivelyCreature() && witness.Printed.Amount >= card.GetEffectiveToughness())
+                foreach (var attached in card.Attachments.OfType<Permanent>()) _changed.AddOrUpdate(attached, witness);
+        }
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) => _changed.TryGetValue(permanent, out _);
@@ -60,7 +75,11 @@ internal sealed class FixedGroupDamageEffectGame : TriggeredEffectGame
         var witness = _games.GetValue(game, _ => throw new InvalidOperationException("The damage game was not arranged."));
         var source = witness.Source();
         var hits = witness.Receipts.Skip(witness.Before)
-            .Where(hit => hit.DamageType == DamageType.Ability && hit.SourceCard == source).ToArray();
+            // A card that was cycled is no permanent: its words' hits are every noncombat hit,
+            // and an instant or sorcery card's are labelled as a spell's (DamageFunnel).
+            .Where(hit => source is null
+                ? hit.DamageType != DamageType.Combat
+                : hit.DamageType == DamageType.Ability && hit.SourceCard == source).ToArray();
         witness.Printed.Check(hits, firings, witness.Recipients);
         for (var i = 0; i < game.Players.Count; i++)
         {

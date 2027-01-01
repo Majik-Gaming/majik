@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LeylineOfPunishment", "name": "Leyline of Punishment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      "OpeningHandActionDef", "CantGainLifeDef",
+      {"$type": "DamageSuppressionDef", "damage": "All"}
+    ]
+  }]}
+}

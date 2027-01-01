@@ -15,6 +15,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.TestSupport;
 using Xunit;
 
@@ -50,7 +51,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Bontu's Last Reckoning",
-            "Brainstorm", "Brainsurge",
+            "Bonecrusher Giant // Stomp", "Brainstorm", "Brainsurge",
             "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Burning Wish", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
             "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Bargain", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
             "Cunning Wish", "Death Wish",             "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
@@ -115,7 +116,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
-        + @"|^target player draws (?<td>a|two|three|four) cards?$|^loses (?<ls>\d+) life$"
+        + @"|^target player draws (?<td>a|two|three|four) cards?$|^loses (?<ls>\d+) life$|^[a-z][a-z \x27]*? deals (?<drain>\d+) damage to each opponent$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^put (?<back>a|two) cards? from your hand on top of your library(?: in any order)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
         + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
@@ -236,6 +237,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
             // A second verb keeps the subject of the first: the target player.
             else if (clause.Groups["ls"].Success)
                 events.Add($"life {target.Name} -{Group("ls")}");
+            // CR 120.4, 120.3a: every opponent is dealt the damage at once, then each loses that life.
+            else if (clause.Groups["drain"].Success)
+                events.AddRange(game.Players.Skip(1).Select(player => $"damage {player.Name} {Group("drain")}")
+                    .Concat(game.Players.Skip(1).Select(player => $"life {player.Name} -{Group("drain")}")));
             else if (clause.Groups["em"].Success)
                 events.AddRange(game.Players.SelectMany(player => Enumerable.Repeat($"mill {player.Name}", 2)));
             else if (Group("k") is "discard" or "mill")
@@ -269,6 +274,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (MakesARoleOrAnIncubator(printed))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
+            return;
+        }
         if (JoinedTurnDamageGame.Read(printed) is { } prevention)
         {
             foreach (var seats in new[] { 2, 4 })
@@ -322,6 +332,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
             return;
         }
+        if (GroupDamageAmongSteps().Match(printed) is { Success: true } groupDamage)
+        {
+            foreach (var seats in new[] { 2, 4 }) await DealsGroupDamageAmongItsSteps(name, seats, groupDamage);
+            return;
+        }
         if (SweepThenScry().Match(printed) is { Success: true } sweep)
         {
             foreach (var seats in new[] { 2, 4 }) await ShrinksTheTableBeforeScrying(name, seats, sweep);
@@ -336,7 +351,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
-            foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            foreach (var seats in new[] { 2, 4 })
+                if (name == "Call In a Professional")
+                    await new DamageHInAGameTests().TheActualSpellGetsThroughWithoutSpendingFinitePrevention(name, seats, "2R", 3, true);
+                else await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            return;
+        }
+        if (TurnProhibitionWithOptionalHit(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await PlayTurnProhibitionWithOptionalHit(seats, game => game.Place(game.Alice, name, ZoneType.Hand), "R");
             return;
         }
         if (SelfDamageSpellAndDamageWatcherGames.Plays(printed) is { Success: true } selfDamage)
@@ -362,6 +386,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (Family.LinesOf(name)[0].Reading.Rest is { } half)
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            if (row.Layout == "adventure" && half == "Stomp")
+            {
+                foreach (var seats in new[] { 2, 4 })
+                    await new CantBePreventedInAGameTests().Stomp_ThroughAShield_DealsTwoDamage(seats);
+                return;
+            }
             var line = PrintedLines.Of(row).FirstOrDefault(line =>
                 line.Face == half && (DestroysNonbasicThenDealsDamage(line.Text) || UntapsAfterGranting(line.Text)));
             foreach (var seats in new[] { 2, 4 })
@@ -490,6 +520,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    private static bool MakesARoleOrAnIncubator(string printed) =>
+        printed.Contains(" Role token attached to ", StringComparison.Ordinal)
+        || printed.EndsWith(". Incubate 3.", StringComparison.Ordinal);
+
     private static (string Immediate, string Words, TriggeredCreatureToken Token)? DelayedTokenStep(string printed)
     {
         var join = printed.IndexOf(". Create ", StringComparison.Ordinal);
@@ -531,6 +565,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                // Each such line names its own targets and checks its own tokens, so it is played by its card's name.
+                if (MakesARoleOrAnIncubator(printed.Text))
+                {
+                    await RoleAndIncubateInstructionInAGameTests.PlaySpell(row.Name, seats);
+                    continue;
+                }
+                // A sweep among other sentences needs a board; a bare drain is played from the printed words below.
+                if (GroupDamageAmongSteps().Match(printed.Text) is { Success: true } sweep && !sweep.Groups["opponents"].Success)
+                {
+                    await DealsGroupDamageAmongItsSteps(row.Name, seats, sweep);
+                    continue;
+                }
                 if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
                 {
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
@@ -593,6 +639,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     continue;
                 }
 
+                if (TurnProhibitionWithOptionalHit(printed.Text))
+                {
+                    await PlayTurnProhibitionWithOptionalHit(seats, game => PrintedInstructionFixture(game, row, printed), "");
+                    continue;
+                }
+                if (printed.Face == "Stomp" && row.Layout == "adventure")
+                {
+                    await new CantBePreventedInAGameTests().Stomp_ThroughAShield_DealsTwoDamage(seats);
+                    continue;
+                }
                 using var game = NewGame(seats);
                 var line = printed.Text;
                 if (JoinedTurnDamageGame.Read(line) is { } prevention)
@@ -651,6 +707,36 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
                 await CheckLiveHold(untap);
             }
+    }
+
+    private static bool TurnProhibitionWithOptionalHit(string line) =>
+        line.StartsWith("Damage can't be prevented this turn. ", StringComparison.Ordinal)
+        && line.EndsWith(" deals 3 damage to up to one target creature or planeswalker.", StringComparison.Ordinal);
+
+    private static async Task PlayTurnProhibitionWithOptionalHit(int seats, Func<TestGame, Card> place, string mana)
+    {
+        // CR 115.6, 608.2b, 615.12. Choosing none is legal. Losing the chosen target stops the entire spell.
+        foreach (var (choose, leaves) in new[] { (false, false), (true, false), (true, true) })
+        {
+            using var game = NewGame(seats);
+            var target = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+            var other = (Permanent)game.Place(game.Bob, "Wall of Stone");
+            var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            var shield = new FiniteDamageShield(target, 6);
+            var otherShield = new FiniteDamageShield(other, 6);
+            game.Services.Replacements.Register(shield);
+            game.Services.Replacements.Register(otherShield);
+            var spell = place(game);
+            if (mana.Length > 0) game.AddMana(game.Alice, mana);
+            game.Script(game.Alice).QueueTargets(choose ? [target] : []);
+            Assert.True(await game.CastAsync(game.Alice, spell));
+            if (leaves)
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Hand, game.Bob);
+            await game.ResolveAsync();
+            Assert.Equal(choose && !leaves ? 3 : 0, target.MarkedDamage);
+            Assert.Equal(6, shield.RemainingPool);
+            Assert.Equal(leaves ? 0 : 1, DamageFunnel.Deal(other, 1, attacker));
+        }
     }
 
     private static bool ReturnsTwoThenExilesItself(string line) =>

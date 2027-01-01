@@ -67,6 +67,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
     private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
+    private static readonly TurnCastPriceProbe TimedExileTurnPriceProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -269,9 +270,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => (sorceryWindow || IsInstantSpeed(c))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c) || TurnCastPrice.OpensTiming(c, ctx))
                 && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, c, alternative: null))))
-            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || IsCombatCast(c, ctx))
+            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true }
+                || TurnCastPrice.OpensTiming(c, ctx) || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -287,9 +289,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (topCast != null
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
-            && (!ownCombat || IsCombatCast(topCast, ctx))
+            && (!ownCombat || TurnCastPrice.OpensTiming(topCast, ctx) || IsCombatCast(topCast, ctx))
             && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, topCast, alternative: null)))
-            && (sorceryWindow || IsInstantSpeed(topCast))
+            && (sorceryWindow || IsInstantSpeed(topCast) || TurnCastPrice.OpensTiming(topCast, ctx))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
         {
@@ -427,6 +429,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
         var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        if (ReferenceEquals(probe, TimedExileCastProbe) && TurnCastPrice.On(card) is not null)
+            candidates = candidates.Concat(TimedExileTurnPriceProbe.CandidatesFor(card, ctx.Self, ctx));
         // CR 601.2h: the dry run also asks for what the printed price takes beside mana (two creatures to sacrifice).
         if (card is Card { Zone: ZoneType.Graveyard } fromGraveyard
             && Rules.PlayPermissions.OwnPrintedGraveyardWay(fromGraveyard) is { PrintedWay: not null } printed)
@@ -482,8 +486,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
+        var cheapestAlt = altBids
+            .Where(b => b.Cost.TotalValue < printedCost.TotalValue
+                || b.Alt is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Sneak })
+            .OrderBy(b => b.Cost.TotalValue)
+            .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
+            .FirstOrDefault();
+        var cheaperMana = cheapestAlt is { } price && TurnCastPrice.ManaOnly(price.Alt);
         var withTargets = SharedManaPayment.CanPayWithTargets(ctx, card);
-        if (withTargets != false
+        if (!cheaperMana && (sorceryWindow || IsInstantSpeed(card)) && withTargets != false
             && (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
                 || reserve == 0 && (withTargets == true || SharedManaPayment.CanBid(ctx, card))))
         {
@@ -493,13 +504,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 + futureValue
                 + vanillaPenalty));
         }
-        // Alt-cost bids: cheapest alt strictly cheaper than printed cost
-        // (alts usually have a downside — pitch a card, etc.).
-        var cheapestAlt = altBids
-            .Where(b => b.Cost.TotalValue < printedCost.TotalValue)
-            .OrderBy(b => b.Cost.TotalValue)
-            .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
-            .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
             bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + futureValue + vanillaPenalty));
@@ -1099,10 +1103,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             var legal = request.DefendersFor(attacker, attackable);
             var aim = legal.Count == 0 || legal.Contains(defender) ? defender : legal[0];
-            if (watched is null || Safe(aim)) return aim;
+            if (watched is null) return aim;
+            if (Safe(aim)) return Richest(aim, legal);
             foreach (var other in legal)
                 if (Safe(other)) return other;
             return aim;
+
+            // CR 508.5: what the attack does to the player attacked. A defender the whole attack could finish is kept.
+            object Richest(object chosen, IReadOnlyList<object> sides)
+            {
+                var most = watched.ForAttack(attacker, chosen).AimValue;
+                foreach (var other in sides)
+                    if (Safe(other) && watched.ForAttack(attacker, other).AimValue is var value && value > most
+                        && eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage) < defender.LifeTotal)
+                        (chosen, most) = (other, value);
+                return chosen;
+            }
 
             bool Safe(object side)
             {

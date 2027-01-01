@@ -109,8 +109,9 @@ public sealed class CountedAttackPumpInAGameTests
         table.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
             if (step.StepType != StepStateType.EndOfCombat) return;
-            source.Untap();
-            other.Untap();
+            // CR 701.26b. Untap the creatures that actually tapped in this combat.
+            if (source.IsTapped) source.Untap();
+            if (other.IsTapped) other.Untap();
         });
         Declare(table, (source, walker));
         Declare(table, (source, table.Bob));

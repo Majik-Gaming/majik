@@ -206,7 +206,7 @@ internal sealed class BecomeCast : ICastStage
             }
         }
 
-        // CR 702.115 — Surge posture mirror onto the underlying card so
+        // CR 702.117 — Surge posture mirror onto the underlying card so
         // resolve-body branches (Reckless Bushwhacker) can read it even before
         // SurgeAlternativeCost.OnResolved fires.
         if (alternativeCost is SurgeAlternativeCost

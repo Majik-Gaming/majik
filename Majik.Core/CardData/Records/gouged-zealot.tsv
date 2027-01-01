@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gouged Zealot	hash	f614e50a0a78fb84	
+Gouged Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Cyclops Berserker 4/3
+Gouged Zealot	1	family:combat-keyword(reach)	Reach
+Gouged Zealot	2	family:triggered(watched-event;Delirium — Whenever ~ attacks^ if there are four or more card types among cards in your graveyard^ ~ deals 1 damage to each creature defending player controls.)	Delirium — Whenever this creature attacks, if there are four or more card types among cards in your graveyard, this creature deals 1 damage to each creature defending player controls.

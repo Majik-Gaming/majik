@@ -22,7 +22,7 @@ internal sealed class WatchedCombatForecast(
         Dictionary<Permanent, int>? myriad = null;
         foreach (var trigger in manager.CombatForecastTriggers)
         {
-            var rule = trigger.Definition is { If: null, Targets.Count: 0 } frame ? frame.When.CombatForecast : null;
+            var rule = trigger.Definition is { If: null, Targets.Count: 0 } frame ? frame.CombatForecast : null;
             var makesCopies = trigger.KeywordName == Myriad.Keyword && game.Players.Count > 2;
             if (rule is null && !makesCopies || trigger.Source is not Permanent { IsPresentOnBattlefield: true, Controller.IsInGame: true } source
                 || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;

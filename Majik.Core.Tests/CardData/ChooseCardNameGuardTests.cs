@@ -44,12 +44,15 @@ public sealed class ChooseCardNameGuardTests
     /// <summary>Implemented cards that still do not ask. Shrink-only.</summary>
     private static readonly Dictionary<string, string> Known = new(StringComparer.Ordinal);
 
-    private static IReadOnlyList<string> TheClass() =>
+    // One walk over the pool for the class: the factory check below asks for it once for every hand-written card.
+    private static readonly Lazy<IReadOnlyList<string>> Found = new(() =>
         Repo.SearchWithRules()
             .Where(e => NamesACard.IsMatch(e.OracleText ?? string.Empty))
             .Select(e => e.Name)
             .OrderBy(n => n, StringComparer.Ordinal)
-            .ToList();
+            .ToList());
+
+    private static IReadOnlyList<string> TheClass() => Found.Value;
 
     private static bool AsksAsItEnters(string name)
     {

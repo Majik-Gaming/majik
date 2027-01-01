@@ -45,7 +45,7 @@ public class AlternativeCostProbeRegistryTests
         registry.Probes.Should().ContainSingle(p => p is SuspendAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is DiscardedThisTurnAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is MiracleAltCostProbe);
-        registry.Probes.Should().ContainSingle(p => p is SpectacleAltCostProbe);
+        registry.Probes.Should().ContainSingle(p => p is TurnCastPriceProbe);
     }
 
     [Fact]

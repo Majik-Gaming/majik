@@ -70,6 +70,7 @@ public sealed class AnyOrderInAGameTests
         ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
         ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
+        ["Thieves' Fortune"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
         ["Vineshaper Prodigy"] = new(How.CastKicked, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Worldly Counsel"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),

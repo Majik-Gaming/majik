@@ -5,6 +5,8 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -22,11 +24,14 @@ internal sealed partial class KickedSpellGame
 
     private const string ShieldPair = "prevent all combat damage target creature would deal this turn. If this spell was kicked, prevent all combat damage another target creature would deal this turn";
 
+    private const string UnstableDamage = "damage can't be prevented this turn. If this spell was kicked, it deals 5 damage to target player or planeswalker";
+    private const string UnpreventableInstead = "~ deals 3 damage to any target. If this spell was kicked, instead it deals 10 damage to that permanent or player and the damage can't be prevented";
+
     private static bool HasAdditionalBoard(string words) =>
-        words is DrawThenDiscard or ScryThenLand or DrawBeforeDamage or DividedDamage or ReturnPair or ShieldPair;
+        words is DrawThenDiscard or ScryThenLand or DrawBeforeDamage or DividedDamage or ReturnPair or ShieldPair or UnstableDamage or UnpreventableInstead;
 
     private static async Task CastAdditional(TestGame game, Table table, Card spell, string words, bool kicked,
-        bool restInPeace, bool countered, Scene? scene, bool omitLine)
+        bool restInPeace, bool countered, Scene? scene, bool omitLine, bool withoutPrevention)
     {
         var (you, owner) = (table.You, table.Owner);
         var copying = table.Variant == Variant.Copy;
@@ -34,6 +39,12 @@ internal sealed partial class KickedSpellGame
         if (words is DrawThenDiscard or DrawBeforeDamage) DiscardInstructionGame.FillHands(game);
         var original = BoardFor(caster);
         var copied = copying ? BoardFor(you) : null;
+        var prevention = words is UnstableDamage or UnpreventableInstead
+            ? game.Players.ToDictionary(player => player, player => (player.LifeTotal, Shield: new FiniteDamageShield(player, 10)))
+            : null;
+        if (prevention is not null)
+            foreach (var (_, shield) in prevention.Values)
+                if (!withoutPrevention) game.Services.Replacements.Register(shield);
         var damage = game.Record<DamageDealtEvent>();
         var discard = game.Record<DiscardedEvent>();
         var draw = game.Record<CardDrawnEvent>();
@@ -41,7 +52,8 @@ internal sealed partial class KickedSpellGame
 
         object[] Targets(AdditionalBoard board, bool announced) => words switch
         {
-            DrawThenDiscard when announced => [board.Foe],
+            DrawThenDiscard or UnstableDamage when announced => [board.Foe],
+            UnpreventableInstead => [board.Foe],
             DividedDamage when announced => [board.Creature, board.Foe],
             DrawBeforeDamage or DividedDamage => [board.Creature],
             ReturnPair or ShieldPair => announced ? [board.Creature, board.Second] : [board.Creature],
@@ -68,11 +80,21 @@ internal sealed partial class KickedSpellGame
             {
                 await Cast(true);
                 await ScenarioKit.Cast(game, original.Foe, "Counterspell", "UU", game.Services.Stack.Top!);
-                await game.ResolveAsync();
-                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
-                kicked = false;
+                if (words == UnpreventableInstead)
+                {
+                    await game.Services.Resolver.ResolveTopAsync(game.Services.Stack,
+                        AgentRegistry.Get, game.Context(caster));
+                    Assert.Same(spell, Assert.IsAssignableFrom<ISpell>(game.Services.Stack.GetAll().Single()).Card);
+                    kicked = true;
+                }
+                else
+                {
+                    await game.ResolveAsync();
+                    using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
+                    kicked = false;
+                }
             }
-            await Cast(kicked);
+            if (!countered || words != UnpreventableInstead) await Cast(kicked);
             if (words == ShieldPair && kicked)
                 Assert.DoesNotContain(original.Creature, game.Script(caster).TargetRequestsSeen[^1].LegalCandidates);
             if (restInPeace && words != ReturnPair) game.Place(original.Foe, ScenarioKit.GraveyardReplacement);
@@ -110,6 +132,21 @@ internal sealed partial class KickedSpellGame
                 }
                 if (words == DividedDamage)
                     Assert.Equal(4 * named, damage.Where(item => item.TargetPlayer == player).Sum(item => item.Amount));
+                if (prevention is not null)
+                {
+                    var (life, shield) = prevention[player];
+                    var aimed = forms.Count(board => board.Foe == player);
+                    var expected = words == UnstableDamage ? (kicked ? 5 : 0) : (kicked ? 10 : withoutPrevention ? 3 : 0);
+                    Assert.Equal(life - expected * aimed, player.LifeTotal);
+                    Assert.Equal(words == UnpreventableInstead && !kicked && !withoutPrevention ? 10 - 3 * aimed : 10,
+                        shield.RemainingPool);
+                }
+            }
+            if (words == UnstableDamage)
+            {
+                // The turn restriction also applies to a later hit from an unrelated source, even when unkicked (CR 615.12).
+                using var scope = game.Game.EnterScope();
+                Assert.Equal(1, DamageFunnel.Deal(original.Foe, 1, original.Creature));
             }
         });
         return;

@@ -190,12 +190,19 @@ public sealed class FrameBuildContext
         RefuseInASection();
         if (_condition is not null || FaceOrdinal != 0)
             throw new NotSupportedException("A printed alternative price requires an unconditional front-face ability.");
+        if (TurnCastPrice.Of(price.Keyword) is { } row)
+        {
+            if (_host is null)
+            {
+                _card.SetPrintedTurnPrice(price);
+                if (row.Keyword is AlternativePriceKeyword.Prowl or AlternativePriceKeyword.Freerunning)
+                    _build?.Services.TurnState.TrackCombatPrices();
+            }
+            AddMarker(new KeywordAbility(row.Kind, Card, Owner) { Parameter = price.Mana.ToBraceString() });
+            return;
+        }
         switch (price.Keyword)
         {
-            case AlternativePriceKeyword.Spectacle:
-                if (_host is null) _card.SetPrintedSpectacleCost(price.Mana);
-                AddMarker(new KeywordAbility("Spectacle", Card, Owner) { Parameter = price.Mana.ToBraceString() });
-                break;
             case AlternativePriceKeyword.Evoke:
                 if (_card is not Permanent permanent || price.NamedPart?.Filter.Color is not { } color)
                     throw new NotSupportedException("Pitch evoke requires a permanent spell and the color of the card to exile.");
@@ -317,6 +324,17 @@ public sealed class FrameBuildContext
         var held = register(source, Add(marker));
         WhileOnBattlefield(held, frame, inASection);
     }
+
+    /// <summary>CR 611.3, 615.12. Register the printed face's damage prevention prohibition while it is on the battlefield.</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker,
+        Func<Permanent, IAbility, IDamagePreventionSuppressor> suppression) =>
+        WhileOnBattlefield(frame, marker, (source, ability) => () =>
+        {
+            if ((source.Controller ?? source.Owner)?.Replacements is not { } bus) return static () => { };
+            var rule = suppression(source, ability);
+            bus.RegisterSuppressor(rule);
+            return () => bus.UnregisterSuppressor(rule);
+        });
 
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a),
     /// and is off while its source is phased out (CR 702.26b).</summary>

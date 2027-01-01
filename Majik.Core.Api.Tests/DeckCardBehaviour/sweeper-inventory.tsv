@@ -33,6 +33,7 @@ Deafening Clarion	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	
 Delete	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+Hazoret the Fervent+Hill Giant
 Descend upon the Sinful	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Desert Sandstorm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Devastate	both-differently	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter+Plains	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Devastation	both	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
 Dismantling Wave	opponent-only		Ornithopter
 Displacement Wave	both	Grizzly Bears+Mind Stone+Ornithopter	Grizzly Bears+Mind Stone+Ornithopter
@@ -69,6 +70,7 @@ Inferno	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Be
 Infest	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Inundate	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Ivory Charm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Jennika's Technique	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Jokulhaups	both	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Grizzly Bears+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
 Jund Charm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Languish	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
@@ -99,6 +101,7 @@ Rolling Temblor	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+
 Ruination	none		
 Ruinous Rampage	both	Mind Stone+Ornithopter	Mind Stone+Ornithopter
 Savage Twister	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Scorch the Fields	both-differently	Elite Vanguard+Plains	Elite Vanguard
 Seismic Rupture	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+Hazoret the Fervent+Hill Giant
 Seismic Shudder	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+Hazoret the Fervent+Hill Giant
 Serene Heart	none		
@@ -107,11 +110,13 @@ Shake the Foundations	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly 
 Shatterstorm	both	Mind Stone+Ornithopter	Mind Stone+Ornithopter
 Shrivel	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Slagstorm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
+Slice and Dice	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Solar Tide	both	Grizzly Bears+Ornithopter	Grizzly Bears+Ornithopter
 Splatter Technique	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Spontaneous Combustion	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Squall	both	Ornithopter	Ornithopter
 Squall Line	both	Ornithopter	Ornithopter
+Star of Extinction	both-differently	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter+Plains	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Starstorm	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Steam Blast	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Storm's Wrath	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
@@ -132,6 +137,7 @@ Tranquility	both	Ghostly Prison	Ghostly Prison
 Tremor	both	Grizzly Bears+Hazoret the Fervent+Hill Giant	Grizzly Bears+Hazoret the Fervent+Hill Giant
 Tsunami	both	Island+Island+Island	Island+Island+Island
 Upheaval	both	Forest+Forest+Forest+Ghostly Prison+Grizzly Bears+Hazoret the Fervent+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes	Forest+Forest+Forest+Ghostly Prison+Grizzly Bears+Hazoret the Fervent+Hill Giant+Island+Island+Island+Mind Stone+Mountain+Mountain+Mountain+Ornithopter+Plains+Plains+Plains+Swamp+Swamp+Swamp+Wastes+Wastes
+Vampires' Vengeance	both	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter	Grizzly Bears+Hazoret the Fervent+Hill Giant+Ornithopter
 Vanquish the Horde	both	Grizzly Bears+Hill Giant+Ornithopter	Grizzly Bears+Hill Giant+Ornithopter
 Vicious Rivalry	both	Grizzly Bears+Mind Stone+Ornithopter	Grizzly Bears+Mind Stone+Ornithopter
 Virtue's Ruin	none		

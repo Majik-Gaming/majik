@@ -101,6 +101,7 @@ public partial class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Black Dragon", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Brinebarrow Intruder", 2, An, "Grizzly Bears", false, Hit.Weakened)]
     [ThreeSeatCase("Burrog Befuddler", 2, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Elektra, Daughter of the Hand", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Eyeblight Assassin", 1, An, "Grizzly Bears", false, Hit.Weakened)]
     [ThreeSeatCase("Faerie Duelist", 3, An, "Grizzly Bears", false, Hit.Weakened)]
     [ThreeSeatCase("Humbling Elder", 2, An, "Grizzly Bears", false, Hit.Weakened)]
