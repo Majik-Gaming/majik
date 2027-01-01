@@ -109,10 +109,11 @@ public static class AttackRewardPolicy
         double linkedReturn = 0;
         var pressure = 0;
         var watched = 0d;
+        CombatHitValue.Hits? forecast = null;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            watched += CombatHitValue.OnHit(trigger, attacker, defender);
+            watched += CombatHitValue.OnHit(trigger, attacker, defender, ref forecast);
             if (!ReferenceEquals(trigger.Source, attacker)) continue;
             var count = HitCount(trigger, attacker);
             var linked = LinkedGraveyardExilePolicy.LinkedReturn(trigger);
@@ -126,17 +127,20 @@ public static class AttackRewardPolicy
         }
 
         // The defender chooses whether to block, so a blocker doesn't make a hit that loses the game safe (CR 509.1a).
-        if (watched <= -SacrificeGain.Win / 2 && CanDealCombatDamage(attacker, defender)) return watched;
-        if ((counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) || !CanHitPlayerUnblocked(attacker, defender)) return ring;
+        if (watched <= -SacrificeGain.Win / 2) return watched;
+        if (counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) return ring;
+        var connects = forecast is { } hits ? hits.First > 0 : CanDealCombatDamage(attacker, defender);
+        if (!connects || !LacksBlockers(attacker, defender)) return ring;
         damageWorth = pressure;
         return ring + damageWorth + linkedReturn + watched
             + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 
     internal static bool CanHitPlayerUnblocked(Permanent attacker, Player defender)
-    {
-        if (!CanDealCombatDamage(attacker, defender)) return false;
+        => CanDealCombatDamage(attacker, defender) && LacksBlockers(attacker, defender);
 
+    private static bool LacksBlockers(Permanent attacker, Player defender)
+    {
         var needed = CombatDeclarationRules.MinBlockers(attacker);
         foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
             if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return false;

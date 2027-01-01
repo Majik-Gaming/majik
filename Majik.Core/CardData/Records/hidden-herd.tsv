@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Herd	hash	b673c85ac468b107	
+Hidden Herd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Hidden Herd	1	family:triggered(lasting-form;When an opponent plays a nonbasic land^ if ~ is an enchantment^ it becomes a 3/3 Beast creature.)	When an opponent plays a nonbasic land, if this permanent is an enchantment, it becomes a 3/3 Beast creature.

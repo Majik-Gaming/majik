@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	lasting-form	Baseline	passed	LastingFormInAGameTests.EveryReadingChangesItsSourceOnItsOwnEventOnly	-
+triggered	lasting-form	ControlChange	passed	LastingFormInAGameTests.AStolenSourceAsksAboutItsNewController	-
+triggered	lasting-form	LastKnownInformation	passed	LastingFormInAGameTests.ASourceThatLeftAndReturnedIsNotChanged	-
+triggered	lasting-form	ThreeSeats	passed	LastingFormInAGameTests.TheLastOfTwoOpponentsCausesTheSameChange	-
+triggered	lasting-form	Replacement	passed	LastingFormInAGameTests.ACreatureExiledInsteadOfDyingDoesNotWakeTheSkirge	-
+triggered	lasting-form	Copy	passed	LastingFormInAGameTests.ACopyOfTheEnchantmentWakesBesideIt	-

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Spider	hash	eeb18d3d41c24b00	
+Hidden Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Hidden Spider	1	family:triggered(lasting-form;When an opponent casts a creature spell with flying^ if ~ is an enchantment^ it becomes a 3/5 Spider creature with reach.)	When an opponent casts a creature spell with flying, if this permanent is an enchantment, it becomes a 3/5 Spider creature with reach.

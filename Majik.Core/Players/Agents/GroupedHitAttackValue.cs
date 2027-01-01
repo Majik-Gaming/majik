@@ -74,7 +74,8 @@ public sealed class GroupedHitAttackValue
 
             var first = early?[0] ?? regular?[0];
             if (first is null) continue;
-            var value = CombatHitValue.Value(frame, _controller, _controller, first, defender, source) / 2d;
+            // A group's damage depends on the blocks this reward is scored over, so there is no number to give.
+            var value = CombatHitValue.Value(frame, _controller, _controller, first, defender, source, damage: null) / 2d;
             if (value == 0) continue;
             if (early is not null) (batches ??= []).Add(new(early, Options(), value));
             if (regular is not null) (batches ??= []).Add(new(regular, Options(), value));

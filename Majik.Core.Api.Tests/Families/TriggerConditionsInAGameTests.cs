@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class TriggerConditionsInAGameTests
 {
-    private const string SourceName = "Fixture Source";
+    internal const string SourceName = "Fixture Source";
 
     public enum When
     {

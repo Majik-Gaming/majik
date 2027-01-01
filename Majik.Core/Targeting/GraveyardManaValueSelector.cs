@@ -20,8 +20,8 @@ internal sealed record GraveyardManaValueSelector(ZoneSelector Basis, QuantityDe
     internal int ReadMaximum(GameContext? game, Players.Player controller, Cards.ICard? source, Cards.ObjectRef? sourceRef,
         int? eventAmount = null)
     {
-        if (Maximum is QuantityDef.TriggeringCombatDamage && eventAmount is null)
-            throw new InvalidOperationException("The graveyard target bound requires the firing's combat damage.");
+        // CR 603.3d, 107.1b: a number of an event that has not happened admits no card, not even one of mana value 0.
+        if (Maximum.ReadsFiringAmount && eventAmount is null) return -1;
 
         var resolution = new ResolutionContext(controller, null, game, [])
         {

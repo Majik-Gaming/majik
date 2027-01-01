@@ -68,23 +68,6 @@ internal static class EarlierRecordCases
             [Make() with { Who = new Affected.Target(0, Distributive: true), IsSupport = true }];
     }
 
-    internal sealed class EffectDefBecomeCreatureFormCase : RecordCase<EffectDef.BecomeCreatureForm>
-    {
-        protected override EffectDef.BecomeCreatureForm Make() => new("This creature", CardSubtype.Dragon, 5, 5, "Flying");
-
-        internal override IEnumerable<object> Different() =>
-        [
-            Make() with { PrintedReference = "it" },
-            new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Shark, 5, 5, "Flying"),
-            Make() with { Power = 4 },
-            Make() with { Toughness = 4 },
-            Make() with { Keyword = "Haste" },
-        ];
-
-        internal override IEnumerable<RefusedDefinition> Refused() =>
-            [Refuse(() => new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Equipment, 5, 5, "Flying"))];
-    }
-
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
         protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant),

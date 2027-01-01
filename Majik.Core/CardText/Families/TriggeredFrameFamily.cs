@@ -369,7 +369,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
-            ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (node.Effect is EffectDef.BecomeForm form ? CreatureFormEffect.Render(form) : null)
             ?? TriggerProduct.OwnEventRowOf(node)?.Render(node)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? renderer.Render(NodeKind.Effect, node.Effect) : null)
             ?? EntryBecomeCopyPartition.Render(node)

@@ -1,5 +1,6 @@
 ﻿using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -267,14 +268,32 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     // "Can't attack unless/if defending player C": the source, any defender, and the condition on the defending player.
     private static AbilitySourceCall? WriteAttackRule(RuleEffects.StaticAttackRule rule, DefinitionSourceWriter writer)
     {
-        if (rule.Definition is not { Affects: SourceSelector { Filter: ObjectFilter.AnyObject },
-                Parts: [LayerPart.Rule { Change: RuleChange.ForbidsAttack { Attacked: AttackedKinds.Any } forbids }] }
-            || !RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, forbids.When).Equals(rule)
-            || (WriteFilter(forbids.When, writer) ?? writer.Filter(forbids.When)) is not { } when) return null;
-        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,\n            {when}))",
+        if (SourceOfGiven(rule, writer) is not { } expression) return null;
+        return AbilitySourceCall.Needing($"WithAbility({expression})",
             ["Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Players", "Majik.Core.Targeting",
                 "Majik.Core.ValueObjects", .. writer.Namespaces]);
     }
+
+    private static ObjectFilter? DefenderCondition(RuleEffects.StaticAttackRule rule) =>
+        rule.Definition is { Affects: SourceSelector { Filter: ObjectFilter.AnyObject },
+                Parts: [LayerPart.Rule { Change: RuleChange.ForbidsAttack { Attacked: AttackedKinds.Any } forbids }] }
+            && RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, forbids.When).Equals(rule)
+            ? forbids.When : null;
+
+    /// <summary>The expression that makes the rule, for an effect that gives it; null for a rule of another shape.</summary>
+    internal static string? SourceOfGiven(RuleEffects.StaticAttackRule rule, DefinitionSourceWriter writer) =>
+        DefenderCondition(rule) is { } condition
+        && (WriteFilter(condition, writer) ?? writer.Filter(condition)) is { } when
+            ? $"RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,\n            {when})" : null;
+
+    private const string GivenHead = "This creature can't attack unless defending player controls ";
+
+    /// <summary>The printed words of a rule an effect gives in quotes (CR 508.1c): "This creature can't attack unless
+    /// defending player controls an Island."; null for any rule these words don't print.</summary>
+    internal static string? PrintGiven(RuleEffects.StaticAttackRule rule) =>
+        DefenderCondition(rule) is ObjectFilter.Not(ObjectFilter.ReadAs
+        { Condition: ObjectFilter.YouControlOne { Matching: ObjectFilter.HasCardSubtype { Subtype: var subtype } } })
+            ? $"{GivenHead}{SliceInfo.Article(SubtypeNames.Printed(subtype))} {SubtypeNames.Printed(subtype)}." : null;
 
     // The filters the conditions make (ConditionDef.AsFilter over the noun family's terms).
     internal static string? WriteFilter(ObjectFilter filter, DefinitionSourceWriter? writer = null) => filter switch

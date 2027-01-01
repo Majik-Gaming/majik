@@ -257,6 +257,12 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── spells and nonland permanents ───────────────────────────────────
 
+    // CR 603.8, 205.1a: the caster's empty hand can already have turned the enchantment into its creature.
+    private static bool TookItsOtherForm(FaceDef? face, ICard card) =>
+        card is Permanent permanent && permanent.IsEffectivelyCreature()
+        && face?.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+            frame is { When: TriggerDef.ControlState, Effect: EffectDef.BecomeForm { Type: CardType.Creature } }) == true;
+
     private static bool HasDepartureTrigger(FaceDef? face, ZoneType destination, bool diedAtEndStep = false) =>
         face is not null && face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
             frame is { When: TriggerDef.ControlState or TriggerDef.EachPlayerStep { Step: StepStateType.End },
@@ -404,9 +410,9 @@ public sealed partial class CharacteristicsInAGameTests
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
-        else if (printed.IsPermanent && HasDepartureTrigger(face, card.Zone, diedAtEndStep))
+        else if (printed.IsPermanent && (HasDepartureTrigger(face, card.Zone, diedAtEndStep) || TookItsOtherForm(face, card)))
         {
-            // The line is checked when the permanent enters, before its own state or end-step trigger removes it.
+            // The line is checked when the permanent enters, before its own state or end-step trigger removes or changes it.
             asEntered.Should().NotBeNull($"{printed.Name} entered before its own trigger resolved");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield",
                 ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
