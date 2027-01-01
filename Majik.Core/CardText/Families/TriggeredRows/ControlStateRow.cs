@@ -23,6 +23,10 @@ public sealed class ControlStateTriggerFamily : INodeFamily<TriggerDef.ControlSt
 {
     private const string When = "When ";
 
+    // Whose state a watchable condition can be about. A "When" head naming none of them is turned down before it is read.
+    private static readonly string[] Holders =
+        ["you control ", "an opponent controls ", "you have ", "an opponent has ", "a player has "];
+
     public string Id => "trigger.control-state";
     public NodeKind Kind => NodeKind.Trigger;
     public Type NodeType => typeof(TriggerDef.ControlState);
@@ -30,6 +34,7 @@ public sealed class ControlStateTriggerFamily : INodeFamily<TriggerDef.ControlSt
 
     public TriggerDef.ControlState? Read(Phrase phrase, IGrammar grammar) =>
         phrase.Text.StartsWith(When, StringComparison.Ordinal)
+        && Holders.Any(holder => phrase.Text.AsSpan(When.Length).StartsWith(holder, StringComparison.Ordinal))
         && ConditionPhrases.Condition(phrase.Text[When.Length..], phrase.Card) is { } condition
         && TriggerDef.ControlState.CanWatch(condition)
         ? new(condition) : null;

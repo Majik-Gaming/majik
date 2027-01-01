@@ -69,6 +69,7 @@ internal static class GeneratedDataReview
                     // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
                     EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => new ReferenceScope(null, true),
                     EffectDef.GrantQuotedThisTurn when name == nameof(EffectDef.GrantQuotedThisTurn.Ability) => new ReferenceScope(null, true),
+                    EffectDef.BecomeForm when name == nameof(EffectDef.BecomeForm.Quoted) => new ReferenceScope(null, true),
                     _ => scope,
                 };
                 var childToken = value is EffectDef.CreateCreatureTokens creation

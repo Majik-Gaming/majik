@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	become-form	Baseline	missing	-	-
+simple-activation	become-form	ControlChange	missing	-	-
+simple-activation	become-form	LastKnownInformation	missing	-	-
+simple-activation	become-form	ThreeSeats	missing	-	-
+simple-activation	become-form	Replacement	missing	-	-
+simple-activation	become-form	Copy	missing	-	-

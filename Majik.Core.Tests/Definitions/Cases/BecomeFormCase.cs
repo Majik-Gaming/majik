@@ -20,7 +20,7 @@ internal sealed class EffectDefBecomeFormCase : RecordCase<EffectDef.BecomeForm>
         Make() with { Power = new QuantityDef.Fixed(4) },
         Make() with { Toughness = new QuantityDef.Fixed(4) },
         Make() with { Keywords = Seq.Of("Haste") },
-        Make() with { Protection = new ProtectionGrantDef("protection from red") },
+        Make() with { Protection = new ProtectionGrantDef("red") },
         Make() with { ProtectionFromThatSpell = true },
         Make() with { Quoted = new AbilityDef.Keyword("Reach") },
         Make() with { UntilEndOfTurn = true },

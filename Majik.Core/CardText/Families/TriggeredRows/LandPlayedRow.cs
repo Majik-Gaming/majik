@@ -33,12 +33,15 @@ public sealed class LandPlayedTriggerFamily : INodeFamily<TriggerDef.LandPlayed>
         new(TriggerPlayer.APlayer),
     ];
 
+    // Built once: every trigger head of the pool is compared with them.
+    private static readonly string[] Heads = [.. Printed.Select(HeadOf)];
+
     public string Id => "trigger.land-played";
     public NodeKind Kind => NodeKind.Trigger;
     public Type NodeType => typeof(TriggerDef.LandPlayed);
     public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 205.4c", "CR 305.1", "CR 305.4", "CR 603.2");
     public TriggerDef.LandPlayed? Read(Phrase phrase, IGrammar grammar) =>
-        Array.Find(Printed, head => HeadOf(head) == phrase.Text);
+        Array.IndexOf(Heads, phrase.Text) is >= 0 and var at ? Printed[at] : null;
     public string Render(TriggerDef.LandPlayed node, IRenderer renderer) => HeadOf(node);
 
     internal static string HeadOf(TriggerDef.LandPlayed node) => (node.SaysWhen ? "When " : "Whenever ") + node.Words;
