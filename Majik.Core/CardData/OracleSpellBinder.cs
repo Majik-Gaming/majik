@@ -435,6 +435,7 @@ public static class OracleSpellBinder
         var moves = new List<Services.ZoneMove>(named.Length);
         List<DestructionConsequence>? consequences = null;
         var destroys = IsDestruction(reason);
+        DamageValidity? validity = null;
         var seats = destroys
             ? ctx.Game?.AllPlayers ?? ctx.Controller?.Game?.Players
                 ?? named.Select(move => (move.Card.Controller ?? move.Card.Owner)?.Game?.Players)
@@ -453,9 +454,12 @@ public static class OracleSpellBinder
                     var intent = Destruction(target, reason);
                     if (bus.AppliesTo(intent))
                     {
-                        var consequence = new DestructionConsequence(target, move.ExpectedObject);
+                        validity ??= DamageValidity.ForResolution(ctx, mayAskForShield: true);
+                        var consequence = new DestructionConsequence(target, move.ExpectedObject, validity);
                         var replaced = await bus.ApplyAsync(intent with { Consequence = consequence }, ctx)
                             .ConfigureAwait(false) is null;
+                        // CR 800.4a. The spell or ability left with its controller while a player chose: it destroys nothing.
+                        if (consequence.IsAbandoned) return [];
                         (consequences ??= []).Add(consequence);
                         if (replaced) continue;
                     }

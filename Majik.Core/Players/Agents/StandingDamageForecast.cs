@@ -14,14 +14,7 @@ internal static class StandingDamageForecast
             && (bus.HasStandingDamagePrevention() || includeSpendable && bus.HasSpendableDamageReplacement())
         || HasShieldCounters(seat);
 
-    internal static bool HasShieldCounters(Player? seat)
-    {
-        if (seat?.Game is not { } game) return false;
-        foreach (var player in game.Players)
-            foreach (var card in player.Zones.Battlefield.CardsView)
-                if (ShieldCounter.Protects(card)) return true;
-        return false;
-    }
+    internal static bool HasShieldCounters(Player? seat) => seat?.Game?.Services.Effects.AnyShieldCounter(seat.Game) == true;
 
     // A synchronous bot decision compares hypothetical attacks and blocks on one unchanged live board (CR 508–509).
     // Each decision has its own memo and replacements with a spendable shield always forecast as a sequence.

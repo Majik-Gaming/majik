@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.StateMachine;
 
@@ -66,7 +67,7 @@ public static class GroupRemovalPolicy
         var destroys = frame.Effect is EffectDef.Destroy;
 
         var leaving = group.Foreseen(activation, game)
-            .Where(p => !destroys || !CombatAbilities.HasIndestructible(p))
+            .Where(p => !destroys || !ShieldCounter.SurvivesDestroy(p))
             .ToHashSet();
         if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) leaving.Add(source);
 
@@ -180,9 +181,9 @@ public static class GroupRemovalPolicy
         return loss;
     }
 
-    // CR 701.19a, 702.12b: what survives a destruction is not lost.
+    // CR 122.1c, 701.19a, 702.12b: what survives a destruction is not lost.
     private static bool Survives(EffectDef effect, Permanent permanent) => effect is EffectDef.Destroy destroy
-        && (CombatAbilities.HasIndestructible(permanent) || !destroy.CantBeRegenerated && permanent.HasRegenerationShield);
+        && (ShieldCounter.SurvivesDestroy(permanent) || !destroy.CantBeRegenerated && permanent.HasRegenerationShield);
 
     private static bool Favourable(IEnumerable<Permanent> leaving, GameContext game, double paid = 0)
     {

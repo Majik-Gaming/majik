@@ -32,8 +32,10 @@ public sealed record DestroyIntent(Permanent Target) : IReplaceableEvent
 }
 
 /// <summary>Consequences of destruction replacements commit together after the affected players choose.</summary>
-internal sealed class DestructionConsequence(Permanent target, ObjectRef? reference)
+internal sealed class DestructionConsequence(Permanent target, ObjectRef? reference, DamageValidity? validity = null)
 {
+    // CR 800.4a. The spell or ability that destroys has left with its controller.
+    internal bool IsAbandoned => validity?.Includes(0) == false;
     internal bool RemoveShield { get; set; }
     internal bool? Regenerate { get; set; }
 

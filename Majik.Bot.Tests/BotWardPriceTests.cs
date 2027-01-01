@@ -166,6 +166,29 @@ public sealed class BotWardPriceTests
         game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().NotContain(permanent => permanent.IsToken);
     }
 
+    // CR 702.116a, 704.5j: a copy counts where it meets no blocker, once for each myriad, and a legendary one is lost.
+    [Fact]
+    public void AMyriadIsWorthItsCopiesOnOpenBoards()
+    {
+        using var game = Table(swamps: 0, seats: 4);
+        var attacker = (Permanent)game.Place(game.Alice, "Siege Mastodon");
+        var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
+        game.Place(game.Alice, "Legion Loyalty");
+        int Worth(Permanent creature) => WatchedCombatForecast.For(game.Alice)!.ForAttack(creature, game.Bob).InstructionValue;
+
+        Worth(attacker).Should().Be(6, "a 3/5 copy attacks each of the two other opponents");
+        Worth(legend).Should().Be(0);
+        game.Place(game.Carol, "Grizzly Bears");
+        Worth(attacker).Should().Be(3);
+        game.Place(game.Alice, "Legion Loyalty");
+        Worth(attacker).Should().Be(6);
+
+        using var duel = Table(swamps: 0);
+        duel.Place(duel.Alice, "Siege Mastodon");
+        duel.Place(duel.Alice, "Legion Loyalty");
+        WatchedCombatForecast.For(duel.Alice).Should().BeNull("a two-player game has no other opponent");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

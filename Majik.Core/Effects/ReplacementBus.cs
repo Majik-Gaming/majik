@@ -125,6 +125,12 @@ public sealed partial class ReplacementBus
         _hasStandingDamageRegistration && _effects.Exists(static effect => IsStandingDamagePrevention(effect)
             && effect is not Definitions.IFaceReplacement { Source: Permanent { IsPresentOnBattlefield: false } });
 
+    // The same, without counters that protect a permanent of this player.
+    internal bool HasStandingDamagePrevention(Players.Player besides) =>
+        HasStandingDamagePrevention() && _effects.Exists(effect => IsStandingDamagePrevention(effect)
+            && (effect is not IReplacementEffect<DamageIntent> damage
+                || CounterPrevention(damage) is not { } counter || counter.Target.Controller != besides));
+
     private static bool IsStandingDamagePrevention(object effect) =>
         effect is TurnDamageShield or CounterDamagePrevention or DamageRedirection or Definitions.FaceReplacement<DamageIntent>
             { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield or CounterDamagePrevention or DamageRedirection };
@@ -490,7 +496,8 @@ public sealed partial class ReplacementBus
                 // The order question and a replacement's own question can both suspend resolution.
                 // Track this step's recipient, which may have changed after a redirection.
                 var damage = step.Event as DamageIntent;
-                var recipient = Cards.TrackedObject.Of(step.Event is DiscardCastMove discard ? discard.Card : damage?.TargetPermanent);
+                var recipient = Cards.TrackedObject.Of(step.Event is DiscardCastMove discard ? discard.Card
+                    : step.Event is DestroyIntent destruction ? destruction.Target : damage?.TargetPermanent);
                 var asked = step.NeedsOrder ? step.Player : null;
                 if (group is { CurrentHitIsValid: false }) return null;
                 if (step.NeedsOrder)
@@ -501,7 +508,8 @@ public sealed partial class ReplacementBus
                             new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game?.AsSeenBy(asked!) }, step.Labels);
                         // CR 800.4a: a token creation for a departing player is abandoned. A departure
                         // by another seat can also change which replacements apply, so rebuild the order.
-                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent or DrawCardIntent or DrawCountIntent or DiscardCastMove)
+                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent or DrawCardIntent or DrawCountIntent or DiscardCastMove
+                            || step.Event is DestroyIntent { ByEffect: true })
                             question = question with
                             {
                                 Context = question.Context with { Origin = ChoiceOrigin.Rule },
@@ -661,7 +669,7 @@ public sealed partial class ReplacementBus
     // player asked, who has left: only a permanent's controller can sacrifice it (CR 701.21a).
     private static bool Abandoned(object intent, Cards.TrackedObject? recipient, Players.Player? asked) =>
         recipient?.IsGone == true
-        || intent is DamageIntent { TargetPlayer.HasLost: true }
+        || intent is DamageIntent { TargetPlayer.HasLost: true } or DestroyIntent { Consequence.IsAbandoned: true }
         || intent is LifeLossIntent { Target.HasLost: true } or LifeGainIntent { Target.HasLost: true }
             or TokenCreationIntent { Controller.HasLost: true }
         || intent is DrawCardIntent { Player.HasLost: true } or DrawCountIntent { Player.HasLost: true }
@@ -906,7 +914,7 @@ public sealed partial class ReplacementBus
         if (intent is DamageIntent hit)
         {
             Consider(ProtectionDamagePrevention.Instance);
-            if (hit.TargetPermanent is not null) Consider(ShieldCounter.Damage);
+            if (hit.TargetPermanent is { } struck && ShieldCounter.Protects(struck)) Consider(new ShieldCounter.DamagePrevention(struck));
         }
         if (intent is DestroyIntent destruction)
         {
@@ -1285,7 +1293,7 @@ public sealed partial class ReplacementBus
         {
             if (current is null) break;
             var index = _effects.IndexOf(effect);
-            if (ReferenceEquals(effect, ShieldCounter.Damage) && current.TargetPermanent is { } target)
+            if (effect is ShieldCounter.DamagePrevention { Bearer: var target })
             {
                 var resource = ShieldResource(target);
                 var spent = used.GetValueOrDefault(resource);
