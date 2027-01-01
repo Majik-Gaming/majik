@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faramir, Field Commander	hash	4c7037c5aa89de1e	
+Faramir, Field Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Soldier 3/3
+Faramir, Field Commander	1	RingPartialCardGames.FaramirDrawsAfterYourCreatureDies, family:triggered(watched-event;At the beginning of your end step^ if a creature died under your control this turn^ draw a card.)	At the beginning of your end step, if a creature died under your control this turn, draw a card.
+Faramir, Field Commander	2	RingPartialCardGames.FaramirCreatesASoldierForAnotherBearer, family:triggered(watched-event;Whenever the Ring tempts you^ if you chose a creature other than ~ as your Ring-bearer^ create a 1/1 white Human Soldier creature token.)	Whenever the Ring tempts you, if you chose a creature other than Faramir as your Ring-bearer, create a 1/1 white Human Soldier creature token.

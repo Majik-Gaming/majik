@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KeyToTheCity", "name": "Key to the City",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this artifact", "untapped": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

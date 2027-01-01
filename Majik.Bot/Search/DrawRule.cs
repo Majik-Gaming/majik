@@ -62,6 +62,7 @@ internal static partial class DrawRule
     {
         var action = OfCard(self, card, definition);
         var forecast = Library(self) < UpkeepForecastLimit && !Saved(self);
+        if (!Saved(self) && MillsItsOwnBoard(ctx, self, card)) return true;
         UpkeepDraw[] added = forecast && CurrentCharacteristics.IsNonlandPermanentCard(card)
             ? NewUpkeepDraws(ctx, self, card)
             : [];

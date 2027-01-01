@@ -1,3 +1,4 @@
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
@@ -103,7 +104,12 @@ internal static class SurvivalBlocks
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
         var total = new OpponentThreat.Harm();
-        foreach (var attacker in attackers) total += OpponentThreat.HarmOf(attacker, Through(attacker, blocks, boosted, defender));
+        foreach (var attacker in attackers)
+        {
+            var damage = Through(attacker, blocks, boosted, defender);
+            total += OpponentThreat.HarmOf(attacker, damage);
+            if (defender is not null) total += new OpponentThreat.Harm(RingChoices.OpenHitLifeLoss(attacker, defender, damage), 0);
+        }
         return total;
     }
 
@@ -115,7 +121,7 @@ internal static class SurvivalBlocks
         OpponentThreat.Harm alreadyTaken = default,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
-        if (CombatHitBlockValue.CanPoison(player))
+        if (CombatHitBlockValue.CanPoison(player) || attackers.Count > 0 && attackers[0].Controller?.Ring is { TemptCount: >= 4 })
             return KillsWithSharedBlocks(player, attackers, new BlockPlan(blocks), boosted, alreadyTaken: alreadyTaken);
         var harm = alreadyTaken;
         for (var i = 0; i < attackers.Count; i++)
@@ -135,13 +141,14 @@ internal static class SurvivalBlocks
         var harm = alreadyTaken;
         var through = new Dictionary<Permanent, int>();
         // Each first-strike or regular hit applies its own toxic counters (CR 702.164c).
-        var watched = CombatHitBlockValue.CanPoison(player);
+        var watched = CombatHitBlockValue.CanPoison(player) || attackers.Count > 0 && attackers[0].Controller?.Ring is { TemptCount: >= 4 };
         BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: watched ? null : Record,
             boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player,
             recordDamage: watched ? Arrived : null, includeSpendable: watched);
 
         void Arrived(Permanent attacker, object recipient, int damage)
         {
+            if (recipient is Player) harm += new OpponentThreat.Harm(RingChoices.HitLifeLoss(attacker, player, damage), 0);
             if (recipient != player) return;
             Record(attacker, damage);
             harm += new OpponentThreat.Harm(0, CombatHitBlockValue.For(player, attacker, damage).Poison);

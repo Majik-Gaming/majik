@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MesmericOrb", "name": "Mesmeric Orb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "what": "AnyObject", "untapped": true},
+      "effect": {"$type": "Mill", "who": {"$type": "ObjectController", "saysThatPermanent": true}, "count": 1}
+    }]
+  }]}
+}

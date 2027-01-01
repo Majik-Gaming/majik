@@ -154,7 +154,7 @@ public static class AttackingTokenPolicy
             var trigger = triggers[i];
             if (trigger.Definition is
                 {
-                    When: TriggerDef.PlayerAttacks { With: null, AtLeast: 1, ByAnyPlayer: false, ByOpponent: false,
+                    When: TriggerDef.PlayerAttacks { While: null, With: null, AtLeast: 1, ByAnyPlayer: false, ByOpponent: false,
                         AgainstEnchantedPlayer: false },
                     Effect: EffectDef.CreateCreatureTokens
                         { Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true } batch,

@@ -45,6 +45,14 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         var dealerCounters = at is WatchedCombatDamageEventGame && (words.EndsWith(" on it", StringComparison.Ordinal)
             || words.EndsWith(" on that creature", StringComparison.Ordinal));
         if (!counted && !dealerCounters) return Watch(game, you, source, words);
+        // "That many" is the damage dealt. Read it off the board, so that a line that never fires is seen to be missing.
+        if (counted && at is DamageReceivedSelfEventGame)
+        {
+            var (dealt, held) = (source.MarkedDamage, source.Counters.Count(CounterType.PlusOnePlusOne));
+            return times => Assert.Equal(
+                held + (times > 0 && source.IsPresentOnBattlefield ? dealt * TokenAndCounterMultiplier(you) : 0),
+                source.Counters.Count(CounterType.PlusOnePlusOne));
+        }
         var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
             .OfType<Majik.Core.Abilities.TriggeredAbility>().Where(firing => firing.Source == source).ToArray();
         var counter = CounterWords.Of(words.Split(' ')[counted ? 3 : 2])?.Counter ?? CounterType.PlusOnePlusOne;

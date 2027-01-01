@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EnragedHuorn", "name": "Enraged Huorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      }
+    ]
+  }]}
+}

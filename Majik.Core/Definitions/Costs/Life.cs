@@ -20,6 +20,8 @@ public abstract partial record CostDef
 
         internal override ICost Bind(CostContext context) => new PayLifeCost(Amount);
 
+        internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (Amount > 0, null);
+
         internal override (string Words, string Source)? ResourcePrice() =>
             ($"Pay {Amount} life", $"new CostDef.Life({Amount})");
 

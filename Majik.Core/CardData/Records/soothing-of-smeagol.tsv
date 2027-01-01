@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soothing of Sméagol	hash	c967450cc49b6400	
+Soothing of Sméagol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Soothing of Sméagol	1	family:ordered-steps-spell(return target nontoken creature to its owner's hand. The Ring tempts you)	Return target nontoken creature to its owner's hand. The Ring tempts you.

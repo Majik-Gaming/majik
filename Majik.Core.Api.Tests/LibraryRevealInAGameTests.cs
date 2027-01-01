@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -26,7 +27,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood, Untaps }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -55,6 +56,7 @@ public sealed class LibraryRevealInAGameTests
         ["Kolaghan Warmonger"] = new(How.Attacks, ["Shock", "Forest", "Island", "Mountain", "Swamp", "Grizzly Bears",
             "Shivan Dragon", "Dragon Whelp"], ["Shivan Dragon"], ZoneType.Hand),
         ["Krosan Tusker"] = Search(How.Cycles, "Forest"),
+        ["Pain Seer"] = Search(How.Untaps, "Grizzly Bears"),
         ["Pilgrim's Eye"] = Search(How.Enters, "Forest"),
         ["Radioactive Spider"] = Search(How.Activates, "Masked Meower"),
         ["Ranger of Eos"] = Search(How.Enters, "Elvish Mystic", "Llanowar Elves"),
@@ -237,6 +239,15 @@ public sealed class LibraryRevealInAGameTests
                 else
                     (await game.ActivateAsync(alice, source.Abilities.OfType<IActivatedAbility>().First(a => a is not IManaAbility)))
                         .Should().BeTrue();
+                break;
+            case How.Untaps:
+                var seer = (Permanent)game.Place(alice, name);
+                using (game.Game.EnterScope())
+                {
+                    Fx.Tap(seer, alice).Should().BeTrue();
+                    Fx.Untap(seer).Should().BeTrue();
+                }
+
                 break;
             case How.SecondChapter:
                 script.QueueFromBattlefield(found => found[0]);

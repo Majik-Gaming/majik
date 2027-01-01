@@ -22,6 +22,10 @@ public sealed class ReleasedPermanentBotGames
     [InlineData("Blood Petal Celebrant", 4, 29)]
     [InlineData("Core Prowler", 2, 31)]
     [InlineData("Core Prowler", 4, 37)]
+    [InlineData("Burning Sun Cavalry", 2, 41)]
+    [InlineData("Burning Sun Cavalry", 4, 43)]
+    [InlineData("La'An Noonien-Singh, Security", 2, 47)]
+    [InlineData("La'An Noonien-Singh, Security", 4, 53)]
     public async Task BothBotsCastTheCardInASeededGame(string name, int seats, int seed)
     {
         var seat = new TestSeat(Deck: ["Mountain", "Swamp", "Mountain"], Life: 8);

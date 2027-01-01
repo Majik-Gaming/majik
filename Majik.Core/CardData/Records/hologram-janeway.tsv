@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hologram Janeway	hash	d07c981634966578	
+Hologram Janeway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Artifact Creature — Illusion Officer 3/3
+Hologram Janeway	1	WatchedEventConditionsInAGameTests.APrintedAttackRewardUsesTheBoardAtDeclaration, family:triggered(watched-event;Whenever you attack while creatures you control have total power 8 or greater^ put a +1/+1 counter on target creature.)	Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on target creature.

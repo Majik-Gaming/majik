@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BirthdayEscape", "name": "Birthday Escape",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {"effect": {"$type": "KeywordAction", "action": "Tempt"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

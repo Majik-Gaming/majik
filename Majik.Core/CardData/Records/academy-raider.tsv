@@ -1,0 +1,5 @@
+card	line	proved by	text
+Academy Raider	hash	4175a894ad14a71a	
+Academy Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 1/1
+Academy Raider	1	family:color-evasion(intimidate)	Intimidate
+Academy Raider	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may discard a card. If you do^ draw a card.)	Whenever this creature deals combat damage to a player, you may discard a card. If you do, draw a card.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ephara, God of the Polis	hash	1e3d558fb28943c7	
+Ephara, God of the Polis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Enchantment Creature — God 6/5
+Ephara, God of the Polis	1	family:indestructible(this)	Indestructible
+Ephara, God of the Polis	2	family:conditional-noncreature(your devotion to white and blue is less than seven)	As long as your devotion to white and blue is less than seven, Ephara isn't a creature.
+Ephara, God of the Polis	3	WatchedEventConditionsInAGameTests.EpharaRemembersAVisitorThatLeftBeforeTheUpkeep, family:triggered(watched-event;At the beginning of each upkeep^ if you had another creature enter the battlefield under your control last turn^ draw a card.)	At the beginning of each upkeep, if you had another creature enter the battlefield under your control last turn, draw a card.

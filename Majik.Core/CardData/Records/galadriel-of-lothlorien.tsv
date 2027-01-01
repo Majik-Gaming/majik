@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galadriel of Lothlórien	hash	34ae8389bfb5b7f8	
+Galadriel of Lothlórien	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Elf Noble 3/3
+Galadriel of Lothlórien	1	RingPartialCardGames.GaladrielScriesForAnotherBearer	Whenever the Ring tempts you, if you chose a creature other than Galadriel as your Ring-bearer, scry 3.
+Galadriel of Lothlórien	2	-	Whenever you scry, you may reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped.

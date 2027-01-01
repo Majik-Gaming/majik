@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AerieWorshippers", "name": "Aerie Worshippers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}{U}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Blue"],
+          "subtypes": ["Bird"], "keywords": ["Flying"], "extraTypes": ["Enchantment"]
+        }
+      },
+      "word": "Inspired"
+    }]
+  }]}
+}

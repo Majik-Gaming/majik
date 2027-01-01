@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bombadil's Song	hash	078a056135f3a29c	
+Bombadil's Song	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Bombadil's Song	1	family:ordered-steps-spell(target creature you control gets +1/+1 and gains hexproof until end of turn. The Ring tempts you)	Target creature you control gets +1/+1 and gains hexproof until end of turn. The Ring tempts you.

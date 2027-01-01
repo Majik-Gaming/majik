@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burning Sun Cavalry	hash	d42354471b91a1a8	
+Burning Sun Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Knight 2/2
+Burning Sun Cavalry	1	WatchedEventConditionsInAGameTests.WhileAndInterveningIfHaveDifferentResultsAfterLossOfTheCreature, family:triggered(watched-event;Whenever ~ attacks or blocks while you control a Dinosaur^ ~ gets +1/+1 until end of turn.)	Whenever this creature attacks or blocks while you control a Dinosaur, this creature gets +1/+1 until end of turn.

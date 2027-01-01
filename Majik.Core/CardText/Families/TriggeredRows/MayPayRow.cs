@@ -50,6 +50,8 @@ internal sealed class MayPayRow : TriggerInstructionRow
     {
         var paid = (EffectDef.MayPay)effect;
         var offered = paid.Price;
+        // The fixed life payment has a game with the Ring's completed choice (CR 118.12, 701.54d).
+        if (offered is CostDef.Life) return trigger is TriggerDef.RingTempts;
         if (paid.Then is EffectDef.AttachSource attach)
             return offered is CostDef.Mana && AttachSourceRow.OffersBearer(trigger, attach);
         // A cast or combat hit can trigger a battlefield source whose controller can sacrifice it

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deepwater Hypnotist	hash	339ef60b00f89e2f	
+Deepwater Hypnotist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 2/1
+Deepwater Hypnotist	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ target creature an opponent controls gets -3/-0 until end of turn.)	Inspired — Whenever this creature becomes untapped, target creature an opponent controls gets -3/-0 until end of turn.

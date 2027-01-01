@@ -1,0 +1,4 @@
+card	line	proved by	text
+Immersturm Raider	hash	955d848264a49932	
+Immersturm Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Demon Berserker 2/1
+Immersturm Raider	1	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

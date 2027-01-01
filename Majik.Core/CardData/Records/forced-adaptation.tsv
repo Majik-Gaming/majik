@@ -1,0 +1,5 @@
+card	line	proved by	text
+Forced Adaptation	hash	7c5bc111fa4559fb	
+Forced Adaptation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Forced Adaptation	1	family:enchant-creature(creature)	Enchant creature
+Forced Adaptation	2	WatchedEventConditionsInAGameTests.TheAdaptationCountsItsControllersUpkeepsAndRemembersItsCreature, family:triggered(your-step;At the beginning of your upkeep^ put a +1/+1 counter on enchanted creature.)	At the beginning of your upkeep, put a +1/+1 counter on enchanted creature.

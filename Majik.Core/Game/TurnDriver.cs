@@ -799,6 +799,7 @@ public sealed class TurnDriver
         await RunCleanupStepsAsync(activePlayer, ct);
         EndStep(); // the turn's last step ends with the turn
         _additionalCombats.Reset();
+        TurnState.ClosePreviousTurn(_players);
 
         // CR 502.2 / 732.2 — remember this turn's active player so the NEXT
         // turn's untap-step day/night check can read how many spells they

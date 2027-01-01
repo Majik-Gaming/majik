@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devilish Valet	hash	31290cbf52d6593f	
+Devilish Valet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Devil Warrior 1/3
+Devilish Valet	1	family:combat-keyword(trample;haste)	Trample, haste
+Devilish Valet	2	WatchedEventConditionsInAGameTests.EachEntryDoublesThePowerOfThatMoment, family:triggered(watched-event;Alliance — Whenever another creature you control enters^ double ~'s power until end of turn.)	Alliance — Whenever another creature you control enters, double this creature's power until end of turn.

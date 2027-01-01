@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pain Seer	hash	488958e8725499af	
+Pain Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Wizard 2/2
+Pain Seer	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ reveal the top card of your library and put that card into your hand. You lose life equal to that card's mana value.)	Inspired — Whenever this creature becomes untapped, reveal the top card of your library and put that card into your hand. You lose life equal to that card's mana value.

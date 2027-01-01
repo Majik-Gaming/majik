@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Ophiomancer", "name": "Ophiomancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Snake"], "keywords": ["Deathtouch"]
+      },
+      "if": {"$type": "YouControlNone", "filter": {"$type": "HasCardSubtype", "subtype": "Snake"}}
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warchanter of Mogis	hash	076aa78cce59b30a	
+Warchanter of Mogis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Minotaur Shaman 3/3
+Warchanter of Mogis	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ target creature you control gains intimidate until end of turn.)	Inspired — Whenever this creature becomes untapped, target creature you control gains intimidate until end of turn.

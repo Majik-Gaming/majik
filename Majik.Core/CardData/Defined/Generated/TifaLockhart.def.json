@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TifaLockhart", "name": "Tifa Lockhart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "DoubleSourcePower", "who": {"printedReference": "Tifa Lockhart"}},
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

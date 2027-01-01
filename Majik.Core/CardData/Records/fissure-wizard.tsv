@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fissure Wizard	hash	4ab2f6fbb5546405	
+Fissure Wizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Wizard 2/1
+Fissure Wizard	1	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

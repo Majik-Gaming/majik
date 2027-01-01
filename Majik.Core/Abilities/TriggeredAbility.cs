@@ -1563,6 +1563,20 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// does not say what it does (CR 111.4).</summary>
     private bool PrintedOnItsSource => !IsGranted && CopyEffect == default && Source is not Permanent { IsToken: true };
 
+    private static bool AimsOnlyAtOwnPermanents(IReadOnlyList<IReadOnlyList<object>> chosen, Player controller)
+    {
+        var aimed = false;
+        foreach (var slot in chosen)
+            foreach (var target in slot)
+            {
+                if (target is not Majik.Core.Cards.Permanent permanent || !ReferenceEquals(permanent.Controller, controller))
+                    return false;
+                aimed = true;
+            }
+
+        return aimed;
+    }
+
     private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)
     {
         if (Program?.FiringFrame is not { Optional: true } frame) return offered;
@@ -1577,6 +1591,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        // A "may" that would only remove or harm what the controller controls helps nobody: no bot accepts it.
+        if (frame.Effect.DescribeRecipientChange() is { Helps: false, Temporary: false, Returns: false }
+            && AimsOnlyAtOwnPermanents(context.ChosenTargets, controller))
+            return offered with { Intent = BotIntent.NoBenefit };
         if (context.TriggeringAmount is > 0 and var actual && offered.Question.Contains("that ", StringComparison.Ordinal))
         {
             if (frame.Effect is Definitions.EffectDef.DealDamage { Amount: Definitions.QuantityDef.TriggeringCombatDamage })

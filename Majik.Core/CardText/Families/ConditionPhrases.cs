@@ -40,14 +40,27 @@ internal static class ConditionPhrases
     private static bool NeedsIntervening(ConditionDef condition, bool asActivationRestriction) => condition switch
     {
         ConditionDef.SourceWasCastByYou or ConditionDef.SourceInZone or ConditionDef.LandEnteredUnderYourControl => true,
-        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.SourceSuspected => true,
+        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn
+            or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer => true,
         // CR 603.4, 602.5b. This wording has a game as an intervening condition on a trigger and as an activation restriction.
         ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.OpponentLifeLost } } =>
             !asActivationRestriction,
+        ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourCreatureDeaths } } => true,
         ConditionDef.Joined joined => NeedsIntervening(joined.Left, asActivationRestriction)
             || NeedsIntervening(joined.Right, asActivationRestriction),
         _ => false,
     };
+
+    internal const string While = " while ";
+
+    // Qualifications of a declaration are checked only as it happens (CR 508.3, 509.3, 603.2).
+    internal static ConditionDef? AtDeclaration(Phrase phrase, int cut) =>
+        Condition(phrase.Text[(cut + While.Length)..], phrase.Card) is
+            (ConditionDef.CreaturesYouControlTotalPower or ConditionDef.YouControl { AsksOnlyPlayers: true }) and var condition
+                ? condition : null;
+
+    internal static string PrintWhile(ConditionDef? condition, IRenderer renderer) => condition is null ? ""
+        : While + SliceInfo.Lower(renderer.Render(NodeKind.Condition, condition));
 
     // These new conditions have proof in static bonuses. Each other frame needs its own games (CR 602.5b, 603.4, 611.3a).
     private static bool NeedsStaticBonus(ConditionDef condition) => condition switch

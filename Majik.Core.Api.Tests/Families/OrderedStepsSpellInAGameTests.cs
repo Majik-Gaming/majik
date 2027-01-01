@@ -274,6 +274,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (printed.Contains("The Ring tempts you.", StringComparison.Ordinal))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TemptAsTheLastStep(name, seats);
+            return;
+        }
         if (MakesARoleOrAnIncubator(printed))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
@@ -600,6 +605,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (LookAssignmentsObserver.Reads(printed.Text))
                 {
                     await LookAssignmentsSpellGame.PlayJoined(row.Name, printed.Text, seats);
+                    continue;
+                }
+                if (printed.Text.EndsWith("The Ring tempts you.", StringComparison.Ordinal))
+                {
+                    await TemptAsTheLastStep(row.Name, seats);
                     continue;
                 }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))

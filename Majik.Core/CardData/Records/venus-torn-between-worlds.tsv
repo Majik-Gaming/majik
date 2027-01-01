@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venus, Torn Between Worlds	hash	84e494f7fa7eaf1f	
+Venus, Torn Between Worlds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Legendary Creature — Mutant Frog Turtle 5/5
+Venus, Torn Between Worlds	1	WatchedEventConditionsInAGameTests.VenusGrowsOnlyIfSheSurvivesTheDamage, family:triggered(watched-event;Whenever ~ is dealt damage^ put that many +1/+1 counters on her.)	Whenever Venus is dealt damage, put that many +1/+1 counters on her.
+Venus, Torn Between Worlds	2	WatchedEventConditionsInAGameTests.VenusDrawsForACreatureWithACounterIfBlueIsPaid, family:triggered(watched-event;Whenever a creature you control with a counter on it deals combat damage to a player^ you may pay {U}. If you do^ draw a card.)	Whenever a creature you control with a counter on it deals combat damage to a player, you may pay {U}. If you do, draw a card.

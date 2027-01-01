@@ -468,6 +468,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
+            return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
             return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
@@ -549,7 +551,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
-                product.Event.SourceStartsIn);
+                product.Event.StartsIn(0));
             return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
         }
         if ((doubled || sourceLeaves) && TriggeredLineFamily.Frame(printed) is { } expected
@@ -675,10 +677,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
         var source = CreatureAuraEnchantGame.PlaceSource(game, table, card.Name);
         await PlayProductLine(game, table.You, source, product);
-        return game.Script(table.You).YesNoAsked.Count > 0;
+        var script = game.Script(table.You);
+        // CR 118.12: a price is offered as a payment, not as a plain yes or no.
+        return script.YesNoAsked.Count > 0 || script.PaymentsAsked.Count > 0;
     }
 
     private const string CreatureDied = "a creature died this turn";
+    private const string YourCreatureDied = "a creature died under your control this turn";
 
     private static ProductReading? ProductLine(LineReading reading)
     {
@@ -706,7 +711,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     && frame.When is (TriggerDef.EntersSelf
                         or TriggerDef.YourStep { Step: StepStateType.End or StepStateType.PostCombatMain }))
                 damageCondition = condition;
-            if (frame.If is ConditionDef.SourceSuspected) words = words[(comma + 2)..];
+            if (frame.If is ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourCreatureDeaths } }
+                && frame.Effect is (EffectDef.KeywordAction { Action: KeywordActionKind.Tempt } or EffectDef.Draw))
+                damageCondition = condition;
+            if (condition == NoRingBearerConditionGame.Text && on is WatchedEntryRow)
+                damageCondition = condition;
+            if (frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer)
+                words = words[(comma + 2)..];
             else if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
         }
@@ -720,19 +731,24 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
         var instruction = words.TrimEnd('.');
         if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
+            && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
+            && frame.When is not TriggerDef.RingTempts
             && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
-                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
+                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true })
+            // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
+            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo)
+            && !(frame.Optional && frame.Effect is EffectDef.CreateCreatureTokens)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
-                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
             && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
@@ -785,7 +801,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
         var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
-        if (damageCondition is not null and not (OpponentLostLifeConditionGame.Text or AttackedWithConditionGame.Attacked))
+        if (damageCondition is not null and not (OpponentLostLifeConditionGame.Text or AttackedWithConditionGame.Attacked
+            or YourCreatureDied or NoRingBearerConditionGame.Text))
             TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (on is EachPlayerStepEventGame)
             game.SetTurn(game.Players.Last(player => player != you));
@@ -868,11 +885,21 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         else if (damageCondition == AttackedWithConditionGame.Attacked)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you,
                 head.EndsWith("second main phase", StringComparison.Ordinal) ? StepStateType.PostCombatMain : StepStateType.End, Watch);
+        else if (damageCondition == YourCreatureDied)
+            await YourStepEventGame.AtStep(game, you, StepStateType.End, Watch,
+                () => game.Leave(game.Place(you, "Memnite"), ZoneType.Graveyard));
         else if (damageCondition == OpponentLostLifeConditionGame.Text)
             await YourStepEventGame.AtStep(game, you, StepStateType.PostCombatMain, Watch,
                 () => new OpponentLostLifeConditionGame().Set(game, you, damageCondition, met: true));
         else if (on is PlayerDiscardsEventGame && limited)
             await PlayerDiscardsEventGame.Play(game, you, source, head, Watch, limited: true);
+        else if (on is WatchedEntryEventGame conditionalEntry && damageCondition == NoRingBearerConditionGame.Text)
+        {
+            // CR 603.4: both lands enter together. The first trigger names this creature, so the second fails its recheck.
+            game.Place(you, "Memnite");
+            await conditionalEntry.Cause(game, you, source, head, Watch,
+                beforeResolution: sourceLeaves ? () => game.Leave(source, ZoneType.Exile) : null, expected: 1);
+        }
         else if (sourceLeaves && on is WatchedEntryEventGame entry)
             await entry.Cause(game, you, source, head, Watch, beforeResolution: () => game.Leave(source, ZoneType.Exile));
         else if (on is WatchedDepartureEventGame departure)
@@ -992,6 +1019,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var conditioned = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "creature"
+                        ? AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, TriggerEventGame.Creature(game, at.Foe), textRoute: false)
+                        : at.Put(card);
+                    await WatchedConditionLineGame.Play(game, conditioned, watched);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } growth && EntrantGrowthLineGame.Plays(growth))
                 {
                     await EntrantGrowthLineGame.Play(game, at.You, at.Put(card), growth);
@@ -1080,7 +1117,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product);
                     }
-                    else if (product.Event.SourceStartsIn == ZoneType.Hand)
+                    else if (product.Event.StartsIn(0) == ZoneType.Hand)
                     {
                         var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));

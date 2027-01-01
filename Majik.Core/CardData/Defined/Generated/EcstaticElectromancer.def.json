@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EcstaticElectromancer", "name": "Ecstatic Electromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Goblin", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      }
+    ]
+  }]}
+}

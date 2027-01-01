@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scourge of Numai	hash	565cb18e0838dc2f	
+Scourge of Numai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Demon Spirit 4/4
+Scourge of Numai	1	WatchedEventConditionsInAGameTests.ScourgeAsksForAnOgreOnlyAsItResolves, family:triggered(watched-event;At the beginning of your upkeep^ you lose 2 life if you don't control an Ogre.)	At the beginning of your upkeep, you lose 2 life if you don't control an Ogre.

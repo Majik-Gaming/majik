@@ -191,6 +191,11 @@ internal static class BlockChangePrintedGame
             if (self && sourceLeaves) Assert.Equal(ZoneType.Exile, subject.Zone);
             else Assert.False(subject.IsTapped);
         }
+        else if (instruction.StartsWith("sacrifice ~", StringComparison.Ordinal))
+        {
+            Assert.Equal(sourceLeaves ? ZoneType.Exile : times > 0 ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
+            if (aura) Assert.True(subject.IsPresentOnBattlefield);
+        }
         else if (instruction.StartsWith("regenerate ", StringComparison.Ordinal))
         {
             Assert.Equal(shields + (sourceLeaves ? 0 : times), subject.RegenerationShieldCount);
