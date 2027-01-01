@@ -24,9 +24,9 @@ public abstract partial record EffectDef
             Who.SourceIn(writer) is { } who && writer.Filter(What) is { } what
                 ? $"new EffectDef.PlayerSacrifices({who}, {what})" : null;
 
-        // After "becomes the target" the player who sacrifices is whoever aimed.
+        // After "becomes the target" the player who sacrifices is whoever aimed: a card of theirs, and no life.
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
-            new(false, 0, 0, 3);
+            new(false, 0, -1, 0);
 
         internal override ValueTask Resolve(EffectContext context) => OpponentsSacrifice.SacrificeOfTheirChoice(context,
             Who.Resolve(context), What,

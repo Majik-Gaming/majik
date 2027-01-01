@@ -15,6 +15,7 @@ internal readonly struct AimForecast
 {
     private readonly Player _you;
     private readonly ICard? _spell;
+    private readonly int _turn;
     private readonly List<(Permanent Watcher, TriggeredAbilityDef Words, TriggerDef.BecomesTarget When)>? _watchers;
 
     /// <param name="spell">The spell being aimed; null for an ability.</param>
@@ -22,6 +23,7 @@ internal readonly struct AimForecast
     {
         _you = game.Self;
         _spell = spell;
+        _turn = game.TurnNumber;
         var players = game.AllPlayers;
         for (var p = 0; p < players.Count; p++)
         {
@@ -45,7 +47,7 @@ internal readonly struct AimForecast
         var (loses, toughness, gain, harm) = (false, 0, 0, 0);
         foreach (var (watcher, words, when) in _watchers)
         {
-            if (!PermanentsBecomeTargetsCondition.WouldTake(when, _you, _spell, watcher, candidate, watcher.Controller!)) continue;
+            if (!PermanentsBecomeTargetsCondition.WouldTake(when, _you, _spell, watcher, candidate, watcher.Controller!, _turn)) continue;
             var side = ContextOpponents.AreOpposed(_you, watcher.Controller!) ? -1 : 1;
             var price = words.Effect.PriceOfAim(candidate, ReferenceEquals(candidate, watcher), words.Optional, side);
             loses |= price.Loses;

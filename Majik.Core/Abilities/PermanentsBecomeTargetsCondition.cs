@@ -32,12 +32,15 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
         && (words.Who != TriggerPlayer.You || actor.Id == you.Id)
         && (words.Who != TriggerPlayer.AnOpponent || ContextOpponents.AreOpposed(you, actor));
 
-    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> would set the trigger off; nothing of the
-    /// turn is asked.</summary>
+    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> on turn <paramref name="turn"/> would set the
+    /// trigger off. "For the first time each turn" is spent by an earlier aim (CR 603.2), after "you control" by one of
+    /// <paramref name="actor"/>'s.</summary>
     internal static bool WouldTake(TriggerDef.BecomesTarget words, Player actor, ICard? spell, Permanent bearer, object chosen,
-        Player you)
+        Player you, int turn)
     {
         if (!Takes(words, you, actor, spell)) return false;
+        if (words.FirstEachTurn && bearer.TargetsOnTurn(turn) is { } earlier
+            && (words.Who != TriggerPlayer.You || earlier.Actors.Contains(actor.Id))) return false;
         if (words.PrintedReference is not null) return ReferenceEquals(chosen, bearer);
         if (words.EnchantedCreature) return ReferenceEquals(chosen, bearer.AttachedTo);
         if (chosen is Player player)

@@ -249,8 +249,8 @@ public static class WardPricePolicy
                     for (var a = 0; a < abilities.Count; a++)
                     {
                         if (Counter(abilities[a]) is not { } found
-                            || found.When.FirstEachTurn && watcher.TargetsOnTurn(_game.TurnNumber) is not null
-                            || !PermanentsBecomeTargetsCondition.WouldTake(found.When, _self, _spell, watcher, aimed, controller))
+                            || !PermanentsBecomeTargetsCondition.WouldTake(found.When, _self, _spell, watcher, aimed, controller,
+                                _game.TurnNumber))
                             continue;
                         if (found.Pays == 0 || !PaymentOfferPolicy.KeepsFromCounter(found.Pays, _spell)) return true;
                         needed = needed.Combine(ManaCost.Zero.AddGenericCost(found.Pays));
