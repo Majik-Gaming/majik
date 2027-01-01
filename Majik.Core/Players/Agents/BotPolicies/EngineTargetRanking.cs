@@ -44,6 +44,8 @@ internal static class EngineTargetRanking
         // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.
         var untaps = TargetEffect.OfSlot(instruction, slot) is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
         preferSelf |= untaps;
+        // CR 704.5b: a draw that empties the bot's own library and asks for more is a loss, so another player takes it.
+        if (preferSelf && PairedDrawPolicy.DecksTarget(instruction, slot, ctx.Self)) preferSelf = false;
         if (request is DungeonTargetRequest)
             preferSelf = TargetEffect.OfRequest(ctx, ctx.Self, request).Polarity == TargetPolarity.Beneficial;
 

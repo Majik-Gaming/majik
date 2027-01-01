@@ -13,10 +13,16 @@ internal sealed class CombatHitPoisonInstructionGame : TriggerInstructionGame
     internal override string Id => "combat-hit-poison";
 
     internal override IReadOnlyList<string> Words =>
-        ["that player gets two poison counters", "that player gets an additional poison counter"];
+        ["that player gets two poison counters", "that player gets an additional poison counter", "that player gets a poison counter"];
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        at is WatchedCombatDamageEventGame ? [words == Words[0] ? Deathtouch : Toxic] : [];
+        (at, words) switch
+        {
+            (WatchedDamageEventGame, "that player gets a poison counter") => [WatchedDamageEventGame.SelfHitsPlayer],
+            (WatchedCombatDamageEventGame, "that player gets two poison counters") => [Deathtouch],
+            (WatchedCombatDamageEventGame, "that player gets an additional poison counter") => [Toxic],
+            _ => [],
+        };
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

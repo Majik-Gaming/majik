@@ -22,6 +22,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("The same printed damage line is played at two and four seats, with a near miss for each qualification.")]
+[Trait("Category", "Guard")]
 public sealed partial class WatchedDamagePrintedGames
 {
     private static readonly string[] Library = Enumerable.Repeat("Forest", 12).ToArray();
@@ -66,7 +67,7 @@ public sealed partial class WatchedDamagePrintedGames
         var generated = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(card)!).Card!;
         foreach (var (line, ability) in Readings(generated))
         {
-            var reading = HitWords.Of(TriggeredLineProof.Line(line.Reading));
+            var reading = PrintedHit(TriggeredLineProof.Line(line.Reading), ability);
             foreach (var seats in new[] { 2, 4 })
             {
                 await Play(generated, ability, reading, seats, Miss.None);
@@ -79,7 +80,7 @@ public sealed partial class WatchedDamagePrintedGames
     }
 
     private enum Miss { None, Prevented, Dealer, Recipient, DealerController, RecipientController, DealerType, RecipientType,
-        Color, Kind, Amount, Tapped, TappedAfter, Turn, Declined }
+        Color, Kind, Amount, Condition, Tapped, TappedAfter, Turn, Declined }
 
     private sealed record HitWords(string Dealer, string Recipient, string Damage, string Instruction,
         bool DuringTurn, bool Untapped, bool Optional, bool Once)
@@ -87,10 +88,11 @@ public sealed partial class WatchedDamagePrintedGames
         internal bool Combat => Damage.StartsWith("combat", StringComparison.Ordinal);
         internal bool AsksPayment => Instruction.StartsWith("you may pay ", StringComparison.Ordinal);
         internal bool HasDamageAmount => Instruction.Contains("that many", StringComparison.Ordinal)
-            || Instruction.Contains("that much", StringComparison.Ordinal);
+            || Instruction.Contains("that much", StringComparison.Ordinal)
+            || Instruction.Contains("that amount", StringComparison.Ordinal);
+        internal bool Delirium => Instruction.StartsWith("if there are four or more card types", StringComparison.Ordinal);
         internal bool Noncombat => Damage.StartsWith("noncombat", StringComparison.Ordinal);
-        internal bool Grouped => Dealer.StartsWith("one or more", StringComparison.Ordinal)
-            || Recipient.StartsWith("one or more", StringComparison.Ordinal);
+        internal bool GroupedDealers => Dealer.StartsWith("one or more", StringComparison.Ordinal);
         internal int Amount => int.TryParse(Regex.Match(Damage, @"(\d+) or more damage").Groups[1].Value, out var threshold)
             ? threshold : 2;
 
@@ -104,12 +106,12 @@ public sealed partial class WatchedDamagePrintedGames
             var instruction = line[(comma + 2)..];
             var duringTurn = head.EndsWith(" during your turn", StringComparison.Ordinal);
             if (duringTurn) head = head[..^" during your turn".Length];
-            var active = head.IndexOf(" deals ", StringComparison.Ordinal);
-            if (active >= 0)
+            var active = Regex.Match(head, @" deals? ");
+            if (active.Success)
             {
-                var rest = head[(active + " deals ".Length)..];
+                var rest = head[(active.Index + active.Length)..];
                 var to = rest.IndexOf(" to ", StringComparison.Ordinal);
-                return Build(head[..active], to < 0 ? "" : rest[(to + 4)..], to < 0 ? rest : rest[..to]);
+                return Build(head[..active.Index], to < 0 ? "" : rest[(to + 4)..], to < 0 ? rest : rest[..to]);
             }
             var dealt = Regex.Match(head, @"(?: becomes tapped or is| is| are|'re) dealt ");
             Assert.True(dealt.Success, head);
@@ -127,7 +129,8 @@ public sealed partial class WatchedDamagePrintedGames
         internal IEnumerable<Miss> NearMisses()
         {
             yield return Miss.Prevented;
-            if (IsHost(Dealer)) yield return Miss.Dealer;
+            if (IsHost(Dealer) || IsSelf(Dealer)) yield return Miss.Dealer;
+            if (Delirium) yield return Miss.Condition;
             if (IsHost(Recipient) || IsSelf(Recipient)) yield return Miss.Recipient;
             if (HasController(Dealer)) yield return Miss.DealerController;
             if (HasController(Recipient)) yield return Miss.RecipientController;
@@ -146,6 +149,12 @@ public sealed partial class WatchedDamagePrintedGames
         }
     }
 
+    private static HitWords PrintedHit(string line, TriggeredAbilityDef ability)
+    {
+        var hit = HitWords.Of(line);
+        return ability.When is TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self } ? hit with { Dealer = "~" } : hit;
+    }
+
     private static bool IsHost(string words) => words.StartsWith("enchanted ", StringComparison.Ordinal)
         || words.StartsWith("equipped ", StringComparison.Ordinal);
     private static bool IsSelf(string words) => words is "this creature" or "this artifact" or "this enchantment" or "~";
@@ -160,6 +169,8 @@ public sealed partial class WatchedDamagePrintedGames
 
     private static CardSubtype? TypeOf(string words)
     {
+        if (words.StartsWith("one or more ", StringComparison.Ordinal))
+            return AffectedGroupFamily.SubtypeByPlural(words.Split(' ')[3]);
         var noun = words.Split(' ').Skip(1).FirstOrDefault();
         return noun is not null && Enum.TryParse<CardSubtype>(noun, out var type) ? type : null;
     }
@@ -180,7 +191,7 @@ public sealed partial class WatchedDamagePrintedGames
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         var source = staged && printed.TypeLine?.Contains("Aura", StringComparison.Ordinal) == true
             ? StageAura(game, table, printed) : staged ? table.Put(name) : (Permanent)game.Game.CreateCard(table.You, name);
-        return Play(game, source, ability, HitWords.Of(line), Miss.None, staged: staged);
+        return Play(game, source, ability, PrintedHit(line, ability), Miss.None, staged: staged);
     }
 
     internal static Permanent StageAura(TestGame game, Table table, CardEntity printed)
@@ -215,7 +226,7 @@ public sealed partial class WatchedDamagePrintedGames
     internal static async Task PlayFrame(TestGame game, LineReading line, TriggeredAbilityDef expected,
         TriggeredAbilityDef? played, bool sourceLeaves, bool prevented)
     {
-        var words = HitWords.Of(TriggeredLineProof.Line(line));
+        var words = PrintedHit(TriggeredLineProof.Line(line), expected);
         await InFixture(game, prevented ? Miss.Prevented : Miss.None, sourceLeaves);
         if (!prevented && !sourceLeaves && words.HasDamageAmount)
         {
@@ -259,15 +270,27 @@ public sealed partial class WatchedDamagePrintedGames
             game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>((hit, _) =>
                 ReferenceEquals(hit.Source, dealer), (_, _) => null));
         if (miss == Miss.Tapped) source.Tap();
+        if (words.Delirium)
+        {
+            foreach (var graveyardCard in new[] { "Forest", "Lightning Bolt", "Sol Ring" })
+                game.Place(you, graveyardCard, ZoneType.Graveyard);
+            if (miss != Miss.Condition) game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        }
         var amount = miss == Miss.Amount ? words.Amount - 1 : words.Amount + extraDamage;
         var combat = miss == Miss.Kind ? words.Noncombat : words.Combat;
-        var otherRecipient = words.Grouped && miss is Miss.None or Miss.Declined
+        var otherRecipient = words.Recipient.StartsWith("one or more", StringComparison.Ordinal) && miss is Miss.None or Miss.Declined
             && (recipient is not Player || game.Players.Count > 2)
             ? game.Players.First(seat => seat != you && seat != recipient) : null;
         using (DamageFunnel.Simultaneously())
         {
             DamageFunnel.Deal(recipient, amount, (Card)dealer, combat);
             if (otherRecipient is not null) DamageFunnel.Deal(otherRecipient, amount, (Card)dealer, combat);
+            if (words.GroupedDealers && miss is Miss.None or Miss.Declined)
+            {
+                var ally = new WatchedCreatureFixtures.Creature(Type: TypeOf(words.Dealer)).Place(game, you);
+                DamageFunnel.Deal(recipient, amount, ally, combat);
+                amount *= 2;
+            }
             if (miss == Miss.None && words.Recipient == "you" && words.Dealer.Length == 0)
             {
                 var second = new WatchedCreatureFixtures.Creature().Place(game, foe);
@@ -283,7 +306,7 @@ public sealed partial class WatchedDamagePrintedGames
             var firing = Assert.Single(pending);
             Assert.Equal(otherRecipient is null ? amount : amount * 2, firing.TriggeringAmount);
         }
-        else Assert.Empty(pending);
+        else Assert.False(pending.Any(), $"{source.Name}: {miss} fired.");
         if (miss == Miss.TappedAfter) source.Tap();
         if (words.AsksPayment && miss is Miss.None or Miss.Declined)
         {
@@ -293,15 +316,17 @@ public sealed partial class WatchedDamagePrintedGames
             game.Script(you).QueueYesNo(miss != Miss.Declined);
             if (miss != Miss.Declined) game.Script(you).QueueManaFrom(lands);
         }
-        else if (words.Optional && miss is Miss.None or Miss.Declined)
+        else if (words.Optional && ability.Effect is not EffectDef.MayPutFromHand && miss is Miss.None or Miss.Declined)
             game.Script(you).QueueYesNo(miss != Miss.Declined);
-        var check = Watch(game, source, (Card)dealer, recipient, words);
+        var check = WatchPlayerInstruction(game, source, recipient, words, miss == Miss.Declined)
+            ?? Watch(game, source, (Card)dealer, recipient, words);
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
         if (!sourceLeaves || !ChangesSource(words.Instruction))
             check(miss == Miss.None ? otherRecipient is null ? amount : amount * 2 : 0);
         if (sourceLeaves) Assert.Equal(ZoneType.Exile, source.Zone);
-        if (words.Optional && !words.AsksPayment && miss is Miss.None or Miss.Declined)
+        if (words.Optional && !words.AsksPayment && ability.Effect is not EffectDef.MayPutFromHand
+            && miss is Miss.None or Miss.Declined)
             Assert.Single(game.Script(you).YesNoAsked);
         if (!sourceLeaves && words.Once && miss == Miss.None)
         {

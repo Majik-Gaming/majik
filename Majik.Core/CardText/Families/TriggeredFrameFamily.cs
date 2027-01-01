@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Targeting;
@@ -335,6 +336,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (read is EffectDef.ShareKeywords) return null;
         if (read is EffectDef.Goad { Who: Affected.Target { JoinedSource: not null } }) return null;
         if (read is EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
+        // The product checks which damage events actually supply the player receiving poison (CR 603.2, 608.2h).
+        if (read is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter }
+            && counter == CounterType.Poison) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.
         if (read is EffectDef.PutCounters { Who: Affected.Each or Affected.AttachedHost }) return null;
         // Read for a Saga chapter (line.chapter), with games only there: no triggered line has one.

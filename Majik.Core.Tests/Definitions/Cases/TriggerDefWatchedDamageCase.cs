@@ -14,6 +14,10 @@ internal sealed class TriggerDefWatchedDamageCase : RecordCase<TriggerDef.Watche
     [
         Make() with { To = new(DamageSubjectKind.Player, TriggerPlayer.AnOpponent), Kind = DealtDamage.Noncombat },
         Make() with { By = new(DamageSubjectKind.Source, TriggerPlayer.You), Frequency = DamageFrequency.Pair, Minimum = 3 },
+        new TriggerDef.WatchedDamage(new(DamageSubjectKind.Self, Self: "this creature"),
+            new(DamageSubjectKind.Player, TriggerPlayer.APlayer), DamageFrequency.Pair),
+        new TriggerDef.WatchedDamage(new(DamageSubjectKind.Permanent, TriggerPlayer.You, What: ObjectFilter.Is(CardSubtype.Pirate)),
+            new(DamageSubjectKind.Player, TriggerPlayer.APlayer), DamageFrequency.Recipient),
         Make() with { To = Make().To with { Host = new(Attachment.Enchanted) }, OrTapped = true },
     ];
 }

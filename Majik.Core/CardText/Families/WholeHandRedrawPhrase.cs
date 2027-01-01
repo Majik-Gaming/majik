@@ -15,6 +15,7 @@ internal static class WholeHandRedrawPhrase
     internal const string Mandatory = "discard your hand";
     internal const string Optional = "you may discard your hand";
     private const string Draw = "draw ";
+    private const string DamagedPlayer = "that player discards all the cards in their hand, then draws that many cards";
     private const string ForEachDiscarded = "draw a card for each card discarded this way";
     private const string EqualToDiscarded = "draw cards equal to the number of cards discarded this way";
     private const string Attacking = "draw cards equal to the number of attacking creatures";
@@ -40,6 +41,8 @@ internal static class WholeHandRedrawPhrase
 
     internal static EffectDef.DiscardThenDrawThatMany? Read(Phrase phrase, IGrammar grammar)
     {
+        if (phrase.Text == DamagedPlayer)
+            return new(RedrawDiscard.WholeHand) { Who = new Drawers.TriggeringPlayer() };
         if (!Starts(phrase.Text)) return null;
         foreach (var (selection, join, head) in Heads)
         {
@@ -77,6 +80,10 @@ internal static class WholeHandRedrawPhrase
 
     internal static string? Render(EffectDef.DiscardThenDrawThatMany effect, IRenderer renderer)
     {
+        if (effect.Who is Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatPlayer })
+            return effect is { Selection: RedrawDiscard.WholeHand, DrawCount: null, SaysEqual: false, Join: StepJoin.CommaThen }
+                ? DamagedPlayer : null;
+        if (effect.Who is not null) return null;
         foreach (var (selection, join, head) in Heads)
         {
             if (selection != effect.Selection || join != effect.Join) continue;

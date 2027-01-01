@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marsh Viper	hash	8fdda8846630102c	
+Marsh Viper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Snake 1/2
+Marsh Viper	1	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player gets two poison counters.)	Whenever this creature deals damage to a player, that player gets two poison counters.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thieving Otter	hash	b2cc0d1c3022727c	
+Thieving Otter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Otter 2/2
+Thieving Otter	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ draw a card.)	Whenever this creature deals damage to an opponent, draw a card.
