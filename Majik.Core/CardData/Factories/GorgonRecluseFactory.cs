@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
@@ -73,7 +74,6 @@ public static class GorgonRecluseFactory
         // trigger is layered on below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
         // CR 509.3b, 509.3d — "Whenever this creature blocks or becomes blocked
         // by a nonblack creature, destroy that creature at end of combat." Each
@@ -86,10 +86,11 @@ public static class GorgonRecluseFactory
             rc =>
             {
                 // CR 603.7 — a delayed triggered ability for the next end of combat step.
-                if (rc.TriggeringObject is { } thatCreature)
-                    DelayedActions.Schedule(rc, abilitySource, rc.Controller, About.Objects(thatCreature),
-                        Majik.Core.Definitions.TokenFateAction.Destroy, Majik.Core.Definitions.TokenFateTiming.EndOfCombat,
-                        $"{CardName}: destroy that creature at end of combat", triggers);
+                if (rc.Source is { } source && rc.TriggeringObject is { } thatCreature
+                    && ResolvingGame.Triggers(rc, triggers) is { } inPlay)
+                    DelayedActions.Schedule(rc, source, rc.Controller, About.Objects(thatCreature),
+                        TokenFateAction.Destroy, TokenFateTiming.EndOfCombat,
+                        $"{CardName}: destroy that creature at end of combat", inPlay);
             });
 
         var trigger = new TriggeredAbility(

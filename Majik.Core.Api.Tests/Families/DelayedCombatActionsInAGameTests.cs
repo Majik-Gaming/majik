@@ -203,6 +203,67 @@ public sealed class DelayedCombatActionsInAGameTests
     }
 
     [Fact]
+    public async Task APhasedOutAttackerKeepsItsIdentityAndTheReturnExpires()
+    {
+        using var game = Table.New(atLeast: 3);
+        var wall = PlacePrinted(game, "Wall of Tears");
+        var attacker = TriggerEventGame.Creature(game, game.Bob);
+        var original = attacker.Ref;
+        await DeclareBlock(game, attacker, wall);
+        await game.ResolveAsync();
+
+        await ScenarioKit.Cast(game, game.Bob, "Slip Out the Back", "U", attacker);
+        await game.ResolveAsync();
+        Assert.False(attacker.IsPresentOnBattlefield);
+        Assert.Equal(original, attacker.Ref);
+        await game.BeginStepAsync(StepStateType.EndOfCombat);
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
+
+        UntapPhasing.Apply(game.Bob, game.Players, null, game.Services.Effects);
+        Assert.True(attacker.IsPresentOnBattlefield);
+        await game.BeginStepAsync(StepStateType.EndOfCombat);
+        Assert.True(attacker.IsPresentOnBattlefield);
+        Assert.Equal(original, attacker.Ref);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CombatDamageAndCockatriceDestructionNeedSeparateShields(bool regenerateAgain)
+    {
+        using var game = Table.New(deck: ["Swamp", "Swamp"], atLeast: 3);
+        var cockatrice = PlacePrinted(game, "Cockatrice");
+        var skeletons = (Permanent)game.Place(game.Bob, "Drudge Skeletons");
+        skeletons.ClearSummoningSickness();
+        var regeneration = Assert.Single(skeletons.Abilities.OfType<ActivatedAbility>());
+        var offense = game.Script(game.Bob);
+        offense.QueueAttackers(new CombatPlan([new(skeletons, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(cockatrice, skeletons)]));
+        offense.QueuePriorityAt(StepStateType.DeclareBlockers, _ => Regenerate());
+        var reachedDelay = false;
+        offense.QueuePriorityAt(StepStateType.EndOfCombat, _ =>
+        {
+            reachedDelay = true;
+            Assert.True(skeletons.IsPresentOnBattlefield);
+            Assert.Equal(0, skeletons.RegenerationShieldCount);
+            Assert.IsType<DelayedTriggeredAbility>(game.Services.Stack.Top);
+            return regenerateAgain ? Regenerate() : PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Bob, turn: 3);
+
+        Assert.True(reachedDelay);
+        Assert.Equal(regenerateAgain ? ZoneType.Battlefield : ZoneType.Graveyard, skeletons.Zone);
+        Assert.Equal(0, skeletons.RegenerationShieldCount);
+
+        PriorityAction Regenerate()
+        {
+            game.AddMana(game.Bob, "B");
+            return new PriorityAction.ActivateAbility(regeneration, []);
+        }
+    }
+
+    [Fact]
     public async Task TheAffectedPlayerCanConcedeDuringTheDelayedReplacementChoice()
     {
         const string name = "Tangle Asp";
@@ -267,6 +328,7 @@ public sealed class DelayedCombatActionsInAGameTests
             var firing = Assert.IsAssignableFrom<TriggeredAbility>(game.Services.Stack.Top);
             Assert.Equal(counterDelayed, firing is DelayedTriggeredAbility);
             game.AddMana(game.Bob, "1U");
+            offensive.QueueTargets([firing]);
             return new PriorityAction.CastSpell(counter, [firing]);
         });
 
