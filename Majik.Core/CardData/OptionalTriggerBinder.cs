@@ -41,7 +41,7 @@ public static class OptionalTriggerBinder
         "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist",
         "Cultivator Colossus",
         "Glint-Sleeve Siphoner", "Isochron Scepter", "Kona, Rescue Beastie", "Kozilek's Return",
-        "Scrapwork Mutt", "Ugin's Labyrinth",
+        "Ugin's Labyrinth",
         "Voltaic Brawler",
     };
 

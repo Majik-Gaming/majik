@@ -37,6 +37,8 @@ internal sealed class BecomesTappedEventGame : TriggerEventGame
                 {
                     Assert.True(Fx.Tap(theirs, foe));
                     Assert.True(Fx.Untap(theirs));
+                    // Counted here, or a trigger on theirs would pass for the one on yours.
+                    Assert.Equal(0, game.Services.Triggers.PendingCount);
                 }
 
                 Assert.False(Fx.Untap(untapped));
