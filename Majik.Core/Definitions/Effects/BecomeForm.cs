@@ -102,7 +102,7 @@ public abstract partial record EffectDef
             {
                 // CR 613.1f: the rule is an ability the permanent was given, so losing all abilities takes it too.
                 var marker = new FrameBuildContext.StaticAbility();
-                Register(Give(new GrantedAbility(new AbilityDef.Other(words), _ => [marker]) { GrantedText = words }));
+                Register(Give(GrantedAbility.Other(words, _ => marker) with { GrantedText = words }));
                 Register(RuleEffects.Granted(rule, source, marker));
             }
             return ValueTask.CompletedTask;
