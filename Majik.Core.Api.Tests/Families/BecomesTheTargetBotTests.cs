@@ -265,6 +265,24 @@ public sealed class BecomesTheTargetBotTests
         Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield), (bears.Zone, glasskite.Zone));
     }
 
+    // Livewire Lash: its creature's controller aims 2 damage back, which takes a player's last 2 life.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task RemovalIsHeldWhenTheShotBackWouldBeLethal(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var bears = BecomesTheTargetInAGameTests.Put(game, them, "Grizzly Bears");
+        if (watched) BecomesTheTargetInAGameTests.Put(game, them, "Livewire Lash").AttachTo(bears);
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.Alice.LifeTotal = 2;
+
+        var action = await Priority(game, bot);
+
+        if (watched) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
     // Diffusion Sliver: the spell is cast only with the two more it will be asked for.
     [Theory]
     [InlineData(2, false, "B", false)]

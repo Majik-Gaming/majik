@@ -780,7 +780,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
-        if (frame.When is TriggerDef.ActionCompleted)
+        if (frame.When is TriggerDef.ActionCompleted
+            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal))
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {

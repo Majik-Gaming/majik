@@ -491,4 +491,49 @@ public sealed partial class BecomesTheTargetInAGameTests
         await CastAndResolve(game, you, "Giant Growth", scribe);
         Assert.Equal(5, you.Zones.Library.GetCards().Count());
     }
+
+    // ---- Livewire Lash gives its creature the words: a spell of anyone's, and no ability (CR 113.3c, 603.2).
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheCreatureWearingTheLashShootsBackAtEverySpellButNoAbility(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var lash = Put(game, you, "Livewire Lash");
+        var bearer = Put(game, you, "Grizzly Bears");
+        var bare = Put(game, you, "Craw Wurm");
+        var theirs = Put(game, them, "Grizzly Bears");
+        var icy = Put(game, them, "Icy Manipulator");
+        game.SetTurn(you);
+        await ActivateAndResolve(game, you, lash, bearer);
+        Assert.Equal(4, Power(bearer));
+        Assert.Equal(2, Toughness(bearer));
+
+        await ActivateAndResolve(game, them, icy, bearer);
+        await CastAndResolve(game, them, "Giant Growth", bare);
+        Assert.Equal(20, Life(them));
+
+        game.Script(you).QueueTargets([them]);
+        await CastAndResolve(game, them, "Giant Growth", bearer);
+        Assert.Equal(18, Life(them));
+
+        // Your own spell too.
+        var growth = game.Place(you, "Giant Growth", ZoneType.Hand);
+        game.AddMana(you, "G");
+        game.Script(you).QueueTargets([bearer]);
+        game.Script(you).QueueTargets([them]);
+        await Send(game, you, growth);
+        await game.ResolveAsync();
+        Assert.Equal(16, Life(them));
+        Assert.Equal(10, Power(bearer));
+
+        // CR 603.3b: the damage is dealt before the spell resolves, so it happens though the spell then kills the creature.
+        game.Script(you).QueueTargets([theirs]);
+        await CastAndResolve(game, them, "Terror", bearer);
+        Assert.False(theirs.IsPresentOnBattlefield);
+        Assert.False(bearer.IsPresentOnBattlefield);
+    }
 }
