@@ -4,6 +4,7 @@ using Majik.Core.Effects;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -101,6 +102,10 @@ public abstract partial record Affected
 
         internal override string? SelfWords =>
             SourceReference ?? (ManaValue?.Value as QuantityDef.SourceCounters)?.PrintedReference;
+
+        internal override string? DeclarationWords(IRenderer renderer) => Distributive
+            ? AffectedGroupFamily.PrintInstructionGroup(this)
+            : Filter is ZoneSelector group ? AffectedGroupFamily.PrintDeclarationGroup(group.Filter) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

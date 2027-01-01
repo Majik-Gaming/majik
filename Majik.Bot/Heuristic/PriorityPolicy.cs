@@ -535,6 +535,13 @@ public class PriorityPolicy
             delta -= ApproxCmc(card);
         }
 
+        // CR 707.5: the received values are the body and abilities this spell puts on the battlefield.
+        if (CopyActivationPolicy.ProjectEntry(card, self, x, alternative) is { } copy)
+            return delta + _weights.BoardPower * Math.Max(0, copy.Power)
+                + _weights.BoardToughness * (Math.Max(0, copy.Toughness) + copy.Loyalty)
+                + _weights.Abilities * _weights.HandSize * Math.Min(PermanentWorth.Most, copy.Abilities)
+                + (copy.Power >= 4 ? _weights.KeyCardInPlay : 0);
+
         // What the permanent does, not only its size.
         delta += _weights.Abilities * _weights.HandSize * PermanentWorth.Of(card, self);
 

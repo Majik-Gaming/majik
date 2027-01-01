@@ -462,7 +462,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         DefinedEffects.RuleOf(this) switch
         {
             null or RuleChange.Saddled or RuleChange.CantUntapDuringStep => ForCopy(clonedSource, _you),
-            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock
+            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock or RuleChange.RequireBlock
                 or RuleChange.ForbidsAttack or RuleChange.AttacksAsThoughNoDefender or RuleChange.AssignsByToughness
                 or RuleChange.MustAttack or RuleChange.MustAttackPlayer
                 when IsLive() => ForCopy(clonedSource, _you),

@@ -36,6 +36,8 @@ internal sealed class WaitForRaid() : CastHold(21, 11)
         return false;
     }
 
+    private static readonly ConditionDef Attacked = new ConditionDef.YouAttackedWithAtLeast(1);
+
     // CR 603.4, 508.6: a creature can use its conditional entry trigger after an attack this turn.
     private static bool IsRaid(ConditionDef condition) =>
         condition is ConditionDef.YouAttackedWithAtLeast { Creatures: 1 } or ConditionDef.CountAtLeast
@@ -50,6 +52,8 @@ internal sealed class WaitForRaid() : CastHold(21, 11)
         var face = definition.AnnouncedFace(permanent) ?? definition.Faces[0];
         for (var index = 0; index < face.Abilities.Count; index++)
         {
+            // CR 614.12: the copy is offered only if its controller has attacked before it enters.
+            if (face.Abilities[index] is EntersAsCopyDef { RequiresAttack: true }) return Attacked;
             if (face.Abilities[index] is TriggeredAbilityDef { When: TriggerDef.EntersSelf, If: { } condition }
                 && (IsRaid(condition) || (ConditionDef.AsksADeath(condition) && !condition.Holds(permanent, self))))
                 return condition;

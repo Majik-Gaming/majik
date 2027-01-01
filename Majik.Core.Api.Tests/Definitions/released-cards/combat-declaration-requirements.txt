@@ -1,0 +1,27 @@
+# Cards that can require a creature to attack, require a specific block, or require all eligible creatures to block.
+Alluring Scent
+Alluring Siren
+Bident of Thassa
+Bloodscent
+Boiling Blood
+Declare Dominance
+Feral Contest
+Giant Ambush Beetle
+Goblin Diplomats
+Heckling Fiends
+Hunt Down
+Impetuous Devils
+Instigator
+Lurking Arynx
+Maraleaf Rider
+Matsu-Tribe Decoy
+Monstrous Step
+Mortipede
+Nettling Curse
+Rage Nimbus
+Rampant Elephant
+Seton's Desire
+Talruum Piper
+Taunting Challenge
+Trumpeting Armodon
+Turntimber Basilisk

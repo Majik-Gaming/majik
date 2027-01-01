@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ProteanRaider", "name": "Protean Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Shapeshifter", "Pirate"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Protean Raider", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "requiresAttack": true
+    }]
+  }]}
+}

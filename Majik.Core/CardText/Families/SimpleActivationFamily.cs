@@ -44,6 +44,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: the change of control is continuous.", GainControlRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
+            new(Scenario.Replacement, "CR 611.2a, 614.1: a combat requirement is continuous.", DeclarationRequirementRow.Partition),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces exiling a card from a graveyard.", "exile-graveyard"),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
             new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),

@@ -113,6 +113,20 @@ public static class SacrificeGain
 
             if (TreasureExileActivationPolicy.Judges(ability)) return null;
 
+            if (source is Permanent attacker && self.Game is { } combatGame && definition.Targets is [var blockerTarget]
+                && definition.Effect is EffectDef.RestrictCombat { Who: Affected.Target { Slot: 0 },
+                    Requirement: { Action: DeclarationAction.Block, Opposite: Affected.ThisObject } })
+            {
+                if (payment.Takes(attacker, 1)) return 0;
+                var view = new GameContext(self, players, combatGame.Services.Effects.ActivePlayer ?? self,
+                    0, combatGame.CurrentStep, combatGame.Services.Stack);
+                if (ForcedBlockForecast.For(view) is not { } fights) return 0;
+                var fight = fights.BestBlock([attacker], TargetEvaluator.Candidates(blockerTarget, view, new TargetChooser(self, source))
+                    .OfType<Permanent>().Where(blocker => !payment.Takes(blocker, 1)));
+                aim = fight.Blocker;
+                return fight.Worth;
+            }
+
             if (definition.Targets is [var controlled] && self.Game is { } controlGame
                 && BorrowedCreaturePolicy.ControlOf(definition.Effect) is { TargetSlot: 0, Duration: var duration }
                 && duration != DurationDef.UntilEndOfTurn)

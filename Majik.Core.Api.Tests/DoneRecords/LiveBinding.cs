@@ -131,6 +131,9 @@ internal static class LiveBinding
         if (expected is FrameBuildContext context)
             return ReferenceEquals(context.Card, ((FrameBuildContext)live).Card) && context.FaceOrdinal == ((FrameBuildContext)live).FaceOrdinal;
         if (expected is ManaCost mana) return SameMana(mana, (ManaCost)live);
+        if (expected is CopyTypeLine typeLine && live is CopyTypeLine installedTypeLine)
+            return typeLine.Types.SetEquals(installedTypeLine.Types)
+                && typeLine.RetainSubtypes.SetEquals(installedTypeLine.RetainSubtypes);
 
         var type = expected.GetType();
         var isRecord = type.GetMethod("<Clone>$") is not null;

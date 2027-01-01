@@ -1630,6 +1630,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var helps = subject?.Any(item => action.InstructionTargetValue(game, item) > 0) == true;
             return offered with { Intent = helps ? BotIntent.Removal : BotIntent.NoBenefit };
         }
+        if (frame.Effect is Definitions.EffectDef.RestrictCombat
+            { Requirement: { Action: Definitions.DeclarationAction.Block, Opposite: { } blocked } } forced)
+        {
+            var asked = new Definitions.EffectContext(context, Source as ICard);
+            var wanted = context.Game?.AsSeenBy(controller) is { } board
+                ? Players.Agents.ForcedBlockForecast.For(board)?.BestBlock(blocked.Resolve(asked).OfType<Permanent>(),
+                    forced.Who.Resolve(asked).OfType<Permanent>()) : null;
+            return offered with { Intent = wanted is { Worth: > 0 } ? BotIntent.Removal : BotIntent.NoBenefit };
+        }
         if (frame.Effect is Definitions.EffectDef.Mill mill)
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)

@@ -552,14 +552,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         {
             var auraEntry = product.Event is SelfEntryEventGame && product.Event.HostedHeads.Contains(product.Head);
             var fixture = auraEntry || product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+                || product.Head == AttachedAttackEventGame.Enchanted
                 || product.Head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
                 || product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                 ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(
                         product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                             ? EnchantCreatureFamily.Host.Player : EnchantCreatureFamily.Host.Creature))
-                : product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
+                : product.Head == AttachedAttackEventGame.Equipped
+                    || product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
                     ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+                : product.Kicked is { } kicked
+                    ? CardDefinition.Creature(kicked.LinkedCardName, "{1}", 2, 8).WithAbility(new KickerDef("{1}"))
                 : printed.Self == "this land" ? CardDefinition.Land("Fixture Source")
                     : product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                         ? CardDefinition.Enchantment("Fixture Source", "")
@@ -572,15 +576,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (product.Event is SelfBecomesTargetEventGame
                 && SelfBecomesTargetEventGame.SubtypesOf(product.Head) is { Length: > 0 } kinds)
                 fixture.WithSubtypes(kinds);
-            var kicked = TriggeredLineFamily.Frame(printed)?.If as ConditionDef.SourceWasKicked;
-            if (kicked is not null) fixture.WithAbility(new KickerDef("{1}"));
-            if (frame is not null)
-                fixture.WithAbility(kicked is null ? frame : frame with { If = kicked with { LinkedCardName = "Fixture Source" } });
+            if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
                 product.Event.StartsIn(0));
-            if (kicked is not null) source.SetPrintedManaCost("{0}");
-            return PlayProductLine(game, game.Alice, source, product, sourceLeaves,
-                castEntry: kicked is null ? null : () => KickedConditionGame.Enter(game, game.Alice, source, condition: kicked));
+            return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
         }
         if ((doubled || sourceLeaves) && TriggeredLineFamily.Frame(printed) is { } expected
             && LandAndTurnFactTriggerCardGame.PlanFixture(game, expected, frame, doubled, sourceLeaves) is { } play)
@@ -695,7 +694,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
-        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition);
+        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition,
+        ConditionDef.SourceWasKicked? Kicked);
 
     internal static async Task<bool?> AskedAfterDamage(CardEntity card, string line)
     {
@@ -734,6 +734,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var words = line[(at + 2)..];
         string? controlCondition = null;
         string? damageCondition = null;
+        var kicked = frame.Effect is EffectDef.RestrictCombat { Requirement: not null }
+            || frame.Effect.DescribeBorrowedTarget() is not null
+            ? frame.If as ConditionDef.SourceWasKicked : null;
         if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma)
         {
             var condition = words[3..comma];
@@ -741,8 +744,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
                 || frame.When is TriggerDef.EachPlayerStep && condition == "you gained life this turn")
                 controlCondition = condition;
-            if (GainControlInstructionGame.Reads(words) && (condition == "you control two or more Gates"
-                || frame.If is ConditionDef.SourceWasKicked))
+            if (GainControlInstructionGame.Reads(words) && condition == "you control two or more Gates")
                 damageCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
@@ -758,7 +760,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 damageCondition = condition;
             if (frame.When is TriggerDef.EachPlayerStep && TriggeredIfWitness.IsFact(condition))
                 damageCondition = condition;
-            if (frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer)
+            if (kicked is not null || frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer
+                or ConditionDef.ChoseOtherRingBearer)
                 words = words[(comma + 2)..];
             else if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
@@ -785,7 +788,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true }
                 or TriggerDef.LandPlayed)
             // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
-            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo)
+            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo
+                or EffectDef.RestrictCombat { Requirement: not null })
             && !(frame.Optional && frame.Effect is EffectDef.CreateCreatureTokens)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
@@ -839,15 +843,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
         return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id),
-            head, words, tapped, frame.OnceEachTurn, controlCondition, damageCondition);
+            head, words, tapped, frame.OnceEachTurn, controlCondition, damageCondition, kicked);
     }
 
     private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
-        bool sourceLeaves = false, Func<Permanent>? enter = null, Func<Task<Permanent>>? castEntry = null)
+        bool sourceLeaves = false, Func<Permanent>? enter = null, Player? caster = null)
     {
-        var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
+        var (on, then, head, words, tapped, limited, controlCondition, damageCondition, kicked) = reading;
         if (damageCondition is not null and not (OpponentLostLifeConditionGame.Text or AttackedWithConditionGame.Attacked
-            or YourCreatureDied or NoRingBearerConditionGame.Text) && castEntry is null)
+            or YourCreatureDied or NoRingBearerConditionGame.Text))
             TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (on is EachPlayerStepEventGame)
             game.SetTurn(game.Players.Last(player => player != you));
@@ -897,7 +901,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         {
             var leaves = sourceLeaves && allowDeparture;
             // CR 608.2h: when the Aura leaves, the firing still knows its last host.
-            var lastHost = leaves && words == "suspect enchanted creature"
+            var lastHost = leaves && (words == "suspect enchanted creature"
+                || then is DeclarationRequirementInstructionGame && on is AttachedAttackEventGame)
                 ? then.WatchFor(on, game, you, source, head, words) : null;
             var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
@@ -920,7 +925,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
             if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
         }
-        if (then is TimedTopPlayInstructionGame && on is SelfCombatDamageEventGame)
+        if (kicked is not null)
+        {
+            var castBy = caster ?? you;
+            source = await KickedConditionGame.Enter(game, castBy, source, castBy == you ? null : you, kicked);
+            var check = Watch();
+            await game.ResolveAsync();
+            check(1);
+        }
+        else if (then is TimedTopPlayInstructionGame && on is SelfCombatDamageEventGame)
             await TimedTopPlayInstructionGame.AfterCombatHits(game, you, source, () => Observe(allowDeparture: false), sourceLeaves);
         else if (damageCondition == AttackedWithConditionGame.Attacked && on is SelfEntryEventGame)
             await new AttackedWithConditionGame().PlayAfterAttack(game, you, StepStateType.PostCombatMain, Watch, () =>
@@ -951,13 +964,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         else if (on is WatchedDepartureEventGame departure)
             await departure.Cause(game, you, source, head, Watch,
                 beforeResolution: sourceLeaves ? () => game.Leave(source, ZoneType.Exile) : null, checkOwnDeath: !sourceLeaves);
-        else if (enter is null && castEntry is null)
+        else if (enter is null)
             await on.Cause(game, you, source, head, Watch);
         else
         {
             if (on is ControlStateEventGame && head is ControlStateEventGame.Dwarf or ControlStateEventGame.SmallCreature)
                 ControlStateEventGame.MatchingCreature(game, you, head);
-            source = castEntry is null ? enter!() : await castEntry();
+            source = enter();
             if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
             var check = Watch();
             await game.ResolveAsync();
@@ -1173,12 +1186,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (TriggeredLineFamily.Frame(lines[i].Reading)?.If is ConditionDef.SourceWasKicked kicked)
+                    if (product.Kicked is not null)
                     {
+                        // CR 707.10, 608.3f: a resolving copy of a kicked spell is kicked, too.
                         var caster = at.Variant == Variant.Copy ? at.Foe : at.You;
-                        var cast = (Permanent)game.Place(caster, card, ZoneType.Hand);
-                        await PlayProductLine(game, at.You, cast, product, castEntry: () =>
-                            KickedConditionGame.Enter(game, caster, cast, caster == at.You ? null : at.You, kicked));
+                        var spell = (Permanent)game.Place(caster, card, ZoneType.Hand);
+                        await PlayProductLine(game, at.You, spell, product, caster: caster);
                     }
                     else if (product.Event is SelfCastOrAttackEventGame or SelfCastEventGame)
                     {

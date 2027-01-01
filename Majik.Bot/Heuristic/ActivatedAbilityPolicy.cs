@@ -62,6 +62,8 @@ public static class ActivatedAbilityPolicy
             return weights.HandSize * Math.Max(0, control) / CreatureSacrificeActivationPolicy.PointsPerCard;
         if (SkipTurnWorth.WorthPumping(ability, ctx) is { } lethal)
             return lethal ? weights.BoardPower * 10 : 0;
+        if (DeclarationRequirementActivation.Worth(ctx, ability) is { } declaration)
+            return declaration ? weights.BoardPower * 1.5 + CostDelta(ability, self, weights) : 0;
         if (SharedActivation.Worth(ability, ctx) is { } shared)
             return shared ? weights.HandSize + weights.Tempo : 0;
 
