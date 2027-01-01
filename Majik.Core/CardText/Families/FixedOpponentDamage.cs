@@ -24,8 +24,8 @@ internal static class FixedOpponentDamage
             : null;
     }
 
-    // "it" is the source only after the source's own event (CR 603.2, 608.2h).
-    private static bool Names(string self, Phrase phrase) => self == "it"
+    // "it", "he" and "she" are the source only after the source's own event (CR 603.2, 608.2h).
+    private static bool Names(string self, Phrase phrase) => self is "it" or "he" or "she"
         ? phrase.Referent is Referent.Source or Referent.DepartedSource : SelfReference.IsWholeReference(self, phrase.Card);
 
     internal static bool HasShape(EffectDef effect) => effect is EffectDef.DealDamage

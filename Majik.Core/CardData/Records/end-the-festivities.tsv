@@ -1,0 +1,4 @@
+card	line	proved by	text
+End the Festivities	hash	1d62004714ea83d3	
+End the Festivities	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+End the Festivities	1	family:group-damage(fixed;1;each opponent and each creature and planeswalker they control)	End the Festivities deals 1 damage to each opponent and each creature and planeswalker they control.

@@ -1099,10 +1099,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             var legal = request.DefendersFor(attacker, attackable);
             var aim = legal.Count == 0 || legal.Contains(defender) ? defender : legal[0];
-            if (watched is null || Safe(aim)) return aim;
+            if (watched is null) return aim;
+            if (Safe(aim)) return Richest(aim, legal);
             foreach (var other in legal)
                 if (Safe(other)) return other;
             return aim;
+
+            // CR 508.5: what the attack does to the player attacked. A defender the whole attack could finish is kept.
+            object Richest(object chosen, IReadOnlyList<object> sides)
+            {
+                var most = watched.ForAttack(attacker, chosen).AimValue;
+                foreach (var other in sides)
+                    if (Safe(other) && watched.ForAttack(attacker, other).AimValue is var value && value > most
+                        && eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage) < defender.LifeTotal)
+                        (chosen, most) = (other, value);
+                return chosen;
+            }
 
             bool Safe(object side)
             {

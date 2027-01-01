@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "ExtinguisherBattleship", "name": "Extinguisher Battleship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "DealDamage", "amount": 4,
+              "recipient": {"$type": "Each",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+                "distributive": true
+              },
+              "printedSource": "this Spacecraft"
+            },
+            "join": "SentenceThen"
+          }
+        ]},
+        "targets": [{
+          "description": "target noncreature permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+            "AnyObject"
+          ]}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 5,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Trample"}],
+        "creature": {"power": 10, "toughness": 10}
+      }
+    ]
+  }]}
+}

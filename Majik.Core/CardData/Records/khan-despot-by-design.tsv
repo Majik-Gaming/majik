@@ -1,0 +1,5 @@
+card	line	proved by	text
+Khan, Despot by Design	hash	b706d111b78ba7eb	
+Khan, Despot by Design	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Human Rogue 5/4
+Khan, Despot by Design	1	family:combat-keyword(trample)	Trample
+Khan, Despot by Design	2	family:triggered(watched-event;When ~ enters^ he deals 1 damage to each opponent and each creature your opponents control.)	When Khan enters, he deals 1 damage to each opponent and each creature your opponents control.

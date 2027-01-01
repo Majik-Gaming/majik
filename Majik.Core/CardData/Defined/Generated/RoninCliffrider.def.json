@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RoninCliffrider", "name": "Ronin Cliffrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bushido", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true, "ofDefendingPlayer": true
+          },
+          "printedSource": "it"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

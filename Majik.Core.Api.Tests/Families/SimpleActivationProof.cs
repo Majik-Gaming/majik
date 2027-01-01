@@ -374,7 +374,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "damage" && FixedGroupDamageWords.Read(instruction) is { } fixedDamage)
         {
-            yield return With(costs + effect.Replace($" {fixedDamage.Amount} damage", $" {fixedDamage.Amount + 1} damage", StringComparison.Ordinal));
+            var printedAmount = fixedDamage.Amount == 0 ? "X" : fixedDamage.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            yield return With(costs + effect.Replace($" {printedAmount} damage", $" {fixedDamage.Amount + 1} damage", StringComparison.Ordinal));
             var another = fixedDamage.Group == "each planeswalker" ? "each creature" : "each planeswalker";
             yield return With(costs + effect.Replace(fixedDamage.Group, another, StringComparison.Ordinal));
         }

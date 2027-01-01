@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sagittars' Volley	hash	0916ce94077df7a1	
+Sagittars' Volley	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Sagittars' Volley	1	family:ordered-steps-spell(destroy target creature with flying. Sagittars' Volley deals 1 damage to each creature with flying your opponents control)	Destroy target creature with flying. Sagittars' Volley deals 1 damage to each creature with flying your opponents control.
