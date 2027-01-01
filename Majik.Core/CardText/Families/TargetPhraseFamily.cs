@@ -108,6 +108,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var other = prefix.EndsWith(" other ", StringComparison.Ordinal);
         var count = other ? prefix[..^" other ".Length] : prefix.TrimEnd();
         if (count == "any number of") return (0, int.MaxValue, other);
+        if (count == "one or more") return (1, int.MaxValue, other);
         if (count == "one or two") return (1, 2, other);
         if (count == "one, two, or three") return (1, 3, other);
         var optional = count.StartsWith("up to ", StringComparison.Ordinal);
@@ -124,6 +125,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             { CountIsX: true } => "X",
             { MaximumQuantity: not null } => "up to X",
             { Min: 0, Max: int.MaxValue } => "any number of",
+            { Min: 1, Max: int.MaxValue } => "one or more",
             { Min: 0 } when NumberWord(spec.Max) is { } n => $"up to {n}",
             { Min: 1, Max: 2 } => "one or two",
             { Min: 1, Max: 3 } => "one, two, or three",

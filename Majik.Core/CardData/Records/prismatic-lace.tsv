@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prismatic Lace	hash	efda2350bd6ce4e5	
+Prismatic Lace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Prismatic Lace	1	family:spell-instruction(change-colors;target permanent becomes the color or colors of your choice)	Target permanent becomes the color or colors of your choice.

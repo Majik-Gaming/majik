@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prismwake Merrow	hash	483c08c56e3c771c	
+Prismwake Merrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 2/1
+Prismwake Merrow	1	family:flash(this)	Flash
+Prismwake Merrow	2	family:triggered(watched-event;When ~ enters^ target permanent becomes the color or colors of your choice until end of turn.)	When this creature enters, target permanent becomes the color or colors of your choice until end of turn.

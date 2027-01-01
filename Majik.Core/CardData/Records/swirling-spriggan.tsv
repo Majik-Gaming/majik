@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swirling Spriggan	hash	0cec8b12bba12815	
+Swirling Spriggan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Goblin Shaman 3/3
+Swirling Spriggan	1	family:simple-activation(change-colors;{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.)	{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Scuttlemutt", "name": "Scuttlemutt",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "Target", "slot": 0},
+          "colors": [], "choice": "OneOrMore", "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -267,7 +267,7 @@ public class Spell : ISpell, IHoldsObjects
 
         // A slot with no requirement recorded (a copy of a spell cast with
         // none): the same object, and targetable by this spell.
-        return Majik.Core.Targeting.TargetCandidateService.IsTargetableBy(target, Controller, Card) ? target : null;
+        return Majik.Core.Targeting.TargetEvaluator.CanTarget(target, who) ? target : null;
     }
 
     private bool HasLinkedController(int slot, object target)
@@ -525,7 +525,29 @@ public class Spell : ISpell, IHoldsObjects
     internal Majik.Core.Effects.CopyEffects.Snapshot? PermanentCopy { get; init; }
     // The existing observation slot also holds the rules values when a consumer
     // retains a cast. Ordinary spells need no additional per-cast storage.
-    internal Majik.Core.Events.ICardObservation? CopyObservation { get; set; }
+    // Common spells hold their observation directly. Only a recolored spell needs the wrapper.
+    private Majik.Core.Events.ICardObservation? _copyObservation;
+
+    internal Majik.Core.Effects.SpellColorState? ColorState
+    {
+        get => _copyObservation as Majik.Core.Effects.SpellColorState;
+        init => _copyObservation = value is null ? CopyObservation : value;
+    }
+
+    /// <summary>Gives this spell the colors of <paramref name="state"/> (CR 105.3). Its card answers for it until it leaves
+    /// the stack. A copy shares the card with its original, so its colors are on the copy alone (CR 707.2, 707.10).</summary>
+    internal void SetColorState(Effects.SpellColorState? state)
+    {
+        _copyObservation = state is null ? CopyObservation : state;
+        if (!IsCopy && Card is Card { Zone: Zones.ZoneType.Stack } card && (SourceObject is not { } cast || cast == card.Ref))
+            card.NoteSpellColors(state?.Colors);
+    }
+
+    internal Majik.Core.Events.ICardObservation? CopyObservation
+    {
+        get => ColorState is { } state ? state.Observation : _copyObservation;
+        set => _copyObservation = ColorState is { } state ? state with { Observation = value } : value;
+    }
     internal SpellCopyValues? RetainedCopyValues => CopyObservation as SpellCopyValues;
     internal Majik.Core.Events.ICardObservation? CopiedAppearance =>
         CopyObservation is SpellCopyValues retained ? retained.Appearance : CopyObservation;

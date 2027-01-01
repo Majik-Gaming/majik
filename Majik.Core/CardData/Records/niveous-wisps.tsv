@@ -1,0 +1,5 @@
+card	line	proved by	text
+Niveous Wisps	hash	522d37cdf4928d25	
+Niveous Wisps	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Niveous Wisps	1	family:ordered-steps-spell(target creature becomes white until end of turn. Tap that creature)	Target creature becomes white until end of turn. Tap that creature.
+Niveous Wisps	2	family:draw-cards(1)	Draw a card.

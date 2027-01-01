@@ -172,9 +172,8 @@ public static class AetherGustFactory
 
         if (card == null) return;
 
-        // CR 105 — colour identity from printed mana cost. Aether Gust's
-        // target predicate is "red or green".
-        var colors = CardColors.GetColors(card);
+        // CR 105.3, 608.2b — use the target's current colors.
+        var colors = spell is not null ? CurrentCharacteristics.Colors(spell) : CurrentCharacteristics.Colors(card);
         if (!colors.Contains(ManaColor.Red) && !colors.Contains(ManaColor.Green))
         {
             // CR 608.2b — illegal target at resolution → effect does nothing.

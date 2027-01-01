@@ -337,6 +337,11 @@ internal sealed class SpellStampsValue : FieldValue<SpellStamps>
     protected override SpellStamps Make(FieldPosition p) => new() { ExileOnResolution = true };
 }
 
+internal sealed class ColorSetValue : FieldValue<ImmutableHashSet<ManaColor>>
+{
+    protected override ImmutableHashSet<ManaColor> Make(FieldPosition p) => [ManaColor.Blue, ManaColor.Red];
+}
+
 internal sealed class PermissionValue : FieldValue<CastPermissions>
 {
     protected override CastPermissions Make(FieldPosition p) => new()
