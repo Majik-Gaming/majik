@@ -29,9 +29,9 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
          Extra.Replace("you win", "they win", StringComparison.Ordinal)];
 
     private sealed record Run(List<CoinFlippedEvent> Flips, List<ExtraTurnAddedEvent> Added,
-        (Player Seat, int Life, int Hand, Card Small, Card Big)[] Board, string Words, CoinFace Call);
+        (Player Seat, int Life, int Hand, Card Small, Card Big)[] Board, CoinFace Call);
 
-    private static Run Prepare(TestGame game, Player you, string words, CoinFace call)
+    private static Run Prepare(TestGame game, Player you, CoinFace call)
     {
         var board = game.Players.Select(player =>
         {
@@ -40,20 +40,19 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
                 game.Place(player, "Grizzly Bears"), game.Place(player, "Hill Giant"));
         }).ToArray();
         game.Script(you).QueueMode((int)call);
-        return new(game.Record<CoinFlippedEvent>(), game.Record<ExtraTurnAddedEvent>(), board, words, call);
+        return new(game.Record<CoinFlippedEvent>(), game.Record<ExtraTurnAddedEvent>(), board, call);
     }
 
     internal override async Task PlaySpell(SpellDef? spell, Scene scene)
     {
         var game = scene.Game;
         var you = scene.You;
-        var words = (string)scene.Facts["words"]!;
         var builder = CardDefinition.Instant((string?)scene.Facts["self"] ?? "Coin Fixture", "{R}");
         if (spell is not null) builder.Spell(_ => { }, spell.Effect);
         var card = game.Place(you, DefinitionBuild.Build(builder.Build(), you), ZoneType.Hand);
         game.SetTurn(you);
         game.AddMana(you, "R");
-        scene.Facts[Partition] = Prepare(game, you, words, CallForWin());
+        scene.Facts[Partition] = Prepare(game, you, CallForWin());
         Assert.True(await game.CastAsync(you, card));
         await game.ResolveAsync();
     }
@@ -61,7 +60,9 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
     // TestGame's fixed default seed has no draws before the cast in this fixture.
     private static CoinFace CallForWin() => new Majik.Core.Random.GameRandom(1).FlipCoin() ? CoinFace.Heads : CoinFace.Tails;
 
-    internal void Check(Scene scene) => Check((Run)scene.Facts[Partition]!, scene.Game, scene.You, mustWin: true);
+    internal void Check(Scene scene, string words) =>
+        Check((Run)scene.Facts[Partition]!, scene.Game, scene.You,
+            Normalise(words, (string?)scene.Facts["self"] ?? "Coin Fixture"), mustWin: true);
     internal override void Check(Snapshot before, Snapshot after) => throw new NotSupportedException();
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
@@ -81,7 +82,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
             game.AddMana(caster, "UURRRRCC");
             if (replaced) game.Place(table.Foe, ScenarioKit.GraveyardReplacement);
 
-            var run = Prepare(game, you, Normalise(words, name), call);
+            var run = Prepare(game, you, call);
             if (variant == Variant.ControlChange)
             {
                 ExilePlayPermission.Grant(card, caster, PermittedCastPrice.ItsManaCost);
@@ -118,7 +119,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
                 await game.ResolveAsync();
 
             if (replaced) Assert.Equal(ZoneType.Exile, card.Zone);
-            return Check(run, game, you);
+            return Check(run, game, you, Normalise(words, name));
         }
 
         Assert.NotEqual(await Resolve(CoinFace.Heads), await Resolve(CoinFace.Tails));
@@ -130,7 +131,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
         return char.ToLowerInvariant(words[0]) + words[1..];
     }
 
-    private static bool Check(Run run, TestGame game, Player you, bool mustWin = false)
+    private static bool Check(Run run, TestGame game, Player you, string words, bool mustWin = false)
     {
         var flip = Assert.Single(run.Flips);
         Assert.Same(you, flip.Flipper);
@@ -139,7 +140,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
         Assert.Equal(won, flip.Won);
         if (mustWin) Assert.True(won);
 
-        var (words, extra) = (run.Words, won ? 1 : 0);
+        var extra = won ? 1 : 0;
         switch (words)
         {
             case Extra:

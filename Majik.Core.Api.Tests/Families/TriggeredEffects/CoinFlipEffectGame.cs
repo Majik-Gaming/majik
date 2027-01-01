@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -26,6 +28,27 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
     internal override string Id => "flip-coins";
     internal override (string Trigger, string Effect) Example => ("At the beginning of your upkeep", Damage);
 
+    internal static Task? SpecialFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? played,
+        bool sourceLeaves)
+    {
+        if (expected.Effect is not EffectDef.FlipCoins) return null;
+        if (expected.When is TriggerDef.HitsCreatureSelf)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
+            if (played is not null) fixture.WithAbility(played);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return CoinFlipsInAGameTests.AttackIntoBlockerAndFlip(game, source, "Grizzly Bears", CoinFace.Heads, sourceLeaves);
+        }
+        if (expected.When is TriggerDef.SpellCast)
+        {
+            var fixture = CardDefinition.Enchantment("Fixture Source", "");
+            if (played is not null) fixture.WithAbility(played);
+            var source = game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return CoinFlipsInAGameTests.CounterOnLose(game, source, CoinFace.Heads, sourceLeaves);
+        }
+        return null;
+    }
+
     internal override TriggeredWords? Read(string trigger, string effect)
     {
         var words = effect.TrimEnd('.').Replace("this artifact", "~", StringComparison.Ordinal)
@@ -36,8 +59,12 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
             : null;
     }
 
-    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
+    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    {
+        // The line game can fire more than once, including with a trigger doubler.
+        for (var i = 0; i < 8; i++) game.Script(you).QueueMode((int)CoinFace.Heads);
         _watch.Add(game, new(game.Record<CoinFlippedEvent>(), source, words.OwnWords == AttackBoost));
+    }
 
     internal override void Observe(TestGame game)
     {
@@ -61,7 +88,7 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
             Assert.Equal(flip.Call == flip.Face, flip.Won);
         });
         var losses = watch.Flips.Count(flip => flip.Won == false);
-        if (watch.ObserveStats && named.SingleOrDefault() is { } attacker)
+        if (watch.ObserveStats && watch.Source() is { IsPresentOnBattlefield: true } attacker)
         {
             Assert.True(watch.Stats.Count >= 2);
             var initial = watch.Stats[0];
@@ -71,12 +98,13 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
         }
         for (var i = 0; i < game.Players.Count; i++)
         {
-            var returned = words.OwnWords == Bounce && losses > 0 && watch.Source()?.Owner == game.Players[i] ? 1 : 0;
+            var returned = words.OwnWords == Bounce && losses > 0
+                && watch.Source() is { Zone: not ZoneType.Exile, IsToken: false } card && card.Owner == game.Players[i] ? 1 : 0;
             Assert.Equal(was[i].Hand.Count + returned, now[i].Hand.Count);
             var damage = game.Players[i] == you && words.OwnWords == Damage ? 3 * losses : 0;
             Assert.Equal(was[i].Life - damage, now[i].Life);
         }
-        if (losses > 0 && watch.Source() is { } source)
+        if (losses > 0 && watch.Source() is { Zone: not ZoneType.Exile } source)
         {
             if (words.OwnWords == Sacrifice) Assert.Equal(ZoneType.Graveyard, source.Zone);
             if (words.OwnWords == Bounce) Assert.Equal(ZoneType.Hand, source.Zone);

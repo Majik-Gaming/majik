@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Rules;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -14,10 +15,11 @@ using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class CoinFlipsInAGameTests
+public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData(2)]
@@ -88,26 +90,35 @@ public sealed class CoinFlipsInAGameTests
         Assert.NotEqual(heads, tails);
     }
 
-    internal static async Task<bool> CounterOnLose(CoinFace call)
+    internal static async Task<bool> CounterOnLose(CoinFace call, string name = "Planar Chaos")
     {
         using var game = new TestGame(seed: 705);
-        game.Place(game.Alice, "Planar Chaos");
-        game.SetTurn(game.Bob);
-        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        var source = game.Place(game.Alice, name);
+        return await CounterOnLose(game, source, call, sourceLeaves: false);
+    }
+
+    internal static async Task<bool> CounterOnLose(TestGame game, ICard source, CoinFace call, bool sourceLeaves)
+    {
+        var controller = Assert.IsAssignableFrom<Permanent>(source).Controller!;
+        var caster = game.Players.Last(seat => seat != controller);
+        var life = controller.LifeTotal;
+        game.SetTurn(caster);
+        var bolt = game.Place(caster, "Lightning Bolt", ZoneType.Hand);
         var resolved = game.Record<DamageDealtEvent>();
         var flips = game.Record<CoinFlippedEvent>();
-        game.AddMana(game.Bob, "R");
-        game.Script(game.Bob).QueueMode((int)call);
-        Assert.True(await game.CastAsync(game.Bob, bolt, game.Alice));
+        game.AddMana(caster, "R");
+        game.Script(caster).QueueMode((int)call);
+        Assert.True(await game.CastAsync(caster, bolt, controller));
+        if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
 
         var flip = Assert.Single(flips);
-        Assert.Same(game.Bob, flip.Flipper);
+        Assert.Same(caster, flip.Flipper);
         Assert.Equal(call, flip.Call);
         var lost = flip.Face != call;
         Assert.Equal(!lost, flip.Won);
         Assert.Equal(lost ? 0 : 3, resolved.Sum(hit => hit.Amount));
-        Assert.Equal(lost ? 20 : 17, game.Alice.LifeTotal);
+        Assert.Equal(life - (lost ? 0 : 3), controller.LifeTotal);
         return lost;
     }
 
@@ -181,24 +192,73 @@ public sealed class CoinFlipsInAGameTests
     public Task CreepyDoll_FlipsEvenWhenCombatDamageKilledItsVictim(string name, CoinFace call) =>
         PlayDoll(name, call);
 
-    internal static async Task PlayDoll(string blockerName, CoinFace call)
+    internal static async Task PlayDoll(string blockerName, CoinFace call, string name = "Creepy Doll")
     {
         using var game = new TestGame(new(Deck: ["Forest"]), seed: 705);
-        var doll = (Permanent)game.Place(game.Alice, "Creepy Doll");
-        doll.ClearSummoningSickness();
-        var blocker = (Permanent)game.Place(game.Bob, blockerName);
-        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(doll, game.Bob)]));
-        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, doll)]));
-        game.Script(game.Alice).QueueMode((int)call);
+        var doll = (Permanent)game.Place(game.Alice, name);
+        await AttackIntoBlockerAndFlip(game, doll, blockerName, call, sourceLeaves: false);
+    }
+
+    internal static async Task AttackIntoBlockerAndFlip(
+        TestGame game, Permanent source, string blockerName, CoinFace call, bool sourceLeaves)
+    {
+        source.ClearSummoningSickness();
+        var controller = source.Controller!;
+        var defender = game.Players.Last(seat => seat != controller);
+        var blocker = (Permanent)game.Place(defender, blockerName);
+        game.Script(controller).QueueAttackers(new CombatPlan([new(source, defender)]));
+        game.Script(defender).QueueBlockers(new BlockPlan([new(blocker, source)]));
+        if (sourceLeaves)
+            game.Script(controller).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+            {
+                game.Leave(source, ZoneType.Exile);
+                return PriorityAction.Pass;
+            });
+        game.Script(controller).QueueMode((int)call);
         var flips = game.Record<CoinFlippedEvent>();
-        await game.RunTurnAsync(game.Alice);
+        await game.RunTurnAsync(controller);
 
         var flip = Assert.Single(flips);
-        Assert.Same(game.Alice, flip.Flipper);
+        Assert.Same(controller, flip.Flipper);
         Assert.Equal(call, flip.Call);
-        Assert.Equal(ZoneType.Battlefield, doll.Zone);
+        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
         Assert.Equal(flip.Won == true || blockerName == "Llanowar Elves" ? ZoneType.Graveyard : ZoneType.Battlefield,
             blocker.Zone);
+    }
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task AnAttackingSkyclawThrashGrowsAndFliesOnlyOnAWin(int seats)
+    {
+        using var minimum = TestGame.AtLeastSeats(seats);
+        Assert.NotEqual(await Play(CoinFace.Heads), await Play(CoinFace.Tails));
+
+        static async Task<bool> Play(CoinFace call)
+        {
+            using var game = new TestGame(new(Deck: ["Island"]), seed: 705);
+            var thrash = (Permanent)game.Place(game.Alice, "Skyclaw Thrash");
+            thrash.ClearSummoningSickness();
+            game.Script(game.Alice).QueueAttackers(new CombatPlan([new(thrash, game.Bob)]));
+            game.Script(game.Alice).QueueMode((int)call);
+            var flips = game.Record<CoinFlippedEvent>();
+            (int Power, int Toughness, bool Flying)? afterFlip = null;
+            game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ => PriorityAction.Pass);
+            game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+            {
+                afterFlip = Stats();
+                return PriorityAction.Pass;
+            });
+
+            await game.RunTurnAsync(game.Alice);
+            var flip = Assert.Single(flips);
+            Assert.Same(game.Alice, flip.Flipper);
+            var won = Assert.IsType<bool>(flip.Won);
+            Assert.Equal(won ? (5, 5, true) : (4, 4, false), afterFlip);
+            Assert.Equal((4, 4, false), Stats());
+            return won;
+
+            (int Power, int Toughness, bool Flying) Stats() =>
+                (thrash.GetEffectivePower(), thrash.GetEffectiveToughness(), CombatAbilities.HasFlying(thrash));
+        }
     }
 
     [Fact]
@@ -252,6 +312,25 @@ public sealed class CoinFlipsInAGameTests
             Assert.Null(flip.Call);
             Assert.Null(flip.Won);
         });
+    }
+
+    [Theory, InlineData(0), InlineData(1), InlineData(100)]
+    public void AFaceOnlyBatchLeavesThePositionUnchanged(int count)
+    {
+        using var game = new TestGame(seed: 705);
+        using var scope = game.Game.EnterScope();
+        var resolution = ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(), chosenTargets: null);
+        var slots = Enumerable.Range(0, count).Select(i => new CoinFlipIntent(game.Alice, i, Called: false)).ToArray();
+        var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+        var measuredCount = 0;
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            measuredCount = CoinFlipAction.ResolveAsync(resolution, slots, "Coin fixture").GetAwaiter().GetResult().Length;
+        });
+        if (count == 0) bytes.AtMost(0);
+        Assert.Equal(count, measuredCount);
+        Assert.Equal(before, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+        output.WriteLine($"{count} logical flips: {bytes.ObservedBytes:N0} allocated bytes in a game with no outcome instructions.");
     }
 
     private static async Task<(CoinFace Face, bool Won, int Damage)> CastAndCall(CoinFace call, bool prevent = false)

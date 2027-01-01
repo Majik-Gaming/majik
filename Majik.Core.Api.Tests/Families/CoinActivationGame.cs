@@ -42,7 +42,11 @@ internal static class CoinActivationGame
         var life = costs.Contains("Pay 3 life") ? 3 : 0;
         var before = you.LifeTotal;
         var target = branch == Artifact ? game.Place(game.Players.First(seat => seat != you), "Sol Ring") : null;
-        var draw = branch == Box ? Enumerable.Range(0, 3).Select(_ => game.Place(you, "Island", ZoneType.Library)).ToArray() : [];
+        if (branch == Box)
+            while (you.Zones.Library.Count < 3)
+                game.Place(you, "Island", ZoneType.Library);
+        var cardsBefore = you.Zones.Hand.Count;
+        var libraryBefore = you.Zones.Library.Count;
         var swept = branch == Sweep
             ? game.Players.Select(player => game.Place(player, "Grizzly Bears")).ToArray() : [];
         var lands = branch == Sweep
@@ -106,6 +110,8 @@ internal static class CoinActivationGame
             case Sweep:
                 Assert.All(swept, card => Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, card.Zone));
                 Assert.All(lands, card => Assert.Equal(ZoneType.Battlefield, card.Zone));
+                if (former && won) Assert.Contains(moves, move => move.Card == source && move.ToZone == ZoneType.Graveyard);
+                if (former && !won) Assert.True(source.IsPresentOnBattlefield);
                 break;
             case Phase:
                 Assert.Equal(former && won, source.IsPhasedOut);
@@ -128,7 +134,8 @@ internal static class CoinActivationGame
                 if (change is null) Assert.Equal(won ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
                 break;
             case Box:
-                Assert.All(draw, card => Assert.Equal(won ? ZoneType.Hand : ZoneType.Library, card.Zone));
+                Assert.Equal(cardsBefore + (won ? 3 : 0), you.Zones.Hand.Count);
+                Assert.Equal(libraryBefore - (won ? 3 : 0), you.Zones.Library.Count);
                 if (change is null) Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
                 break;
         }

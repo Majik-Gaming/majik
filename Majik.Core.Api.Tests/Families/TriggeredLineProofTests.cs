@@ -749,18 +749,19 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
-            if (name == "Creepy Doll" && line.Text.Contains("flip a coin", StringComparison.Ordinal))
+            var triggered = row is null ? null : TriggeredLineFamily.FrameOn(row, line.Reading);
+            if (triggered is { When: TriggerDef.HitsCreatureSelf, Effect: EffectDef.FlipCoins })
             {
-                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Heads);
-                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Tails);
-                await CoinFlipsInAGameTests.PlayDoll("Llanowar Elves", CoinFace.Heads);
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Heads, name);
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Tails, name);
+                await CoinFlipsInAGameTests.PlayDoll("Llanowar Elves", CoinFace.Heads, name);
                 continue;
             }
-            if (name == "Planar Chaos" && row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is
-                { Effect: EffectDef.FlipCoins { Flipper: Drawers.TriggeringPlayer } })
+            if (triggered is
+                { When: TriggerDef.SpellCast, Effect: EffectDef.FlipCoins { Flipper: Drawers.TriggeringPlayer } })
             {
-                Assert.NotEqual(await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Heads),
-                    await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Tails));
+                Assert.NotEqual(await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Heads, name),
+                    await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Tails, name));
                 continue;
             }
             if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))

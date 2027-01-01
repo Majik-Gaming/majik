@@ -18,10 +18,13 @@ internal static class CoinFlipAction
     private readonly record struct PhysicalCoin(int Number, CoinFace Face);
     private sealed record SampledSlot(CalledSlot Slot, PhysicalCoin[] Coins);
 
-    internal static async ValueTask<ImmutableArray<CoinFlipResult>> ResolveAsync(
+    internal static ValueTask<ImmutableArray<CoinFlipResult>> ResolveAsync(
+        ResolutionContext resolution, IReadOnlyList<CoinFlipIntent> slots, string sourceName) =>
+        slots.Count == 0 ? ValueTask.FromResult(ImmutableArray<CoinFlipResult>.Empty) : ResolveBatchAsync(resolution, slots, sourceName);
+
+    private static async ValueTask<ImmutableArray<CoinFlipResult>> ResolveBatchAsync(
         ResolutionContext resolution, IReadOnlyList<CoinFlipIntent> slots, string sourceName)
     {
-        if (slots.Count == 0) return [];
         var replacements = slots[0].Flipper.Game?.Services.Replacements;
         var prepared = new List<CoinFlipIntent>(slots.Count);
         foreach (var slot in slots)

@@ -37,12 +37,14 @@ public sealed class CoinFlipBotsInAGameTests
         if (behind) Assert.Same(game.Alice, flips[0].Flipper);
     }
 
-    [Theory, InlineData(false), InlineData(true)]
-    public async Task AThreeLifeBotDoesNotPayItsLastLifeForTheFlip(bool client)
+    [Theory, InlineData(false, 2), InlineData(true, 2), InlineData(false, 4), InlineData(true, 4)]
+    public async Task AThreeLifeBotDoesNotPayItsLastLifeForTheFlip(bool client, int seats)
     {
-        using var game = new TestGame(new(Life: 3));
+        using var minimum = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(new(Life: 3), seed: 705);
         var swindler = (Majik.Core.Cards.Permanent)game.Place(game.Alice, "Tavern Swindler");
         swindler.ClearSummoningSickness();
+        game.Place(game.Bob, "Grizzly Bears");
         var flips = game.Record<CoinFlippedEvent>();
         game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
         await game.ResolveAsync();
@@ -52,11 +54,14 @@ public sealed class CoinFlipBotsInAGameTests
         Assert.Empty(flips);
     }
 
-    [Theory, InlineData(false), InlineData(true)]
-    public async Task BothBotsCastTheSpellThatCanGiveAnExtraTurn(bool client)
+    [Theory, InlineData(false, 2), InlineData(true, 2), InlineData(false, 4), InlineData(true, 4)]
+    public async Task BothBotsCastTheSpellThatCanGiveAnExtraTurn(bool client, int seats)
     {
+        using var minimum = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(seed: 705);
         var spell = game.Place(game.Alice, "Stitch in Time", ZoneType.Hand);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Colossal Dreadmaw");
         var flips = game.Record<CoinFlippedEvent>();
         game.AddMana(game.Alice, "CUR");
         game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
