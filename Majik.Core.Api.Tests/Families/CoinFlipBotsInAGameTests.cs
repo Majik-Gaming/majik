@@ -1,16 +1,59 @@
 using Majik.Bot;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class CoinFlipBotsInAGameTests
+public sealed class CoinFlipBotsInAGameTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task BotsCallTwoThousandFlipsWithoutPredictingThePublicCoin()
+    {
+        const int flipsPerSeat = 1_000;
+        const int seed = 705;
+        var seat = new TestSeat(Life: 3 * flipsPerSeat + 1);
+        using var game = new TestGame(seat, seat, seed: seed);
+        var publicRandom = new GameRandom(seed);
+        using (game.Game.EnterScope())
+            foreach (var player in game.Players)
+                GameRandomRegistry.Set(player, publicRandom);
+        game.Place(game.Alice, "Mana Crypt");
+        game.Place(game.Bob, "Mana Crypt");
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Midrange", seed: 1, strategy: "mcts"));
+        game.SetAgent(game.Bob, BotSeat.Create(game.Bob, "Midrange", seed: 2));
+        var flips = game.Record<CoinFlippedEvent>();
+
+        for (var i = 0; i < flipsPerSeat; i++)
+            foreach (var player in game.Players)
+            {
+                game.SetTurn(player);
+                await game.BeginStepAsync(StepStateType.Upkeep);
+            }
+
+        Assert.Equal(2 * flipsPerSeat, flips.Count);
+        var expected = new GameRandom(seed);
+        for (var i = 0; i < flips.Count; i++)
+        {
+            var flip = flips[i];
+            Assert.Same(game.Players[i % 2], flip.Flipper);
+            Assert.NotNull(flip.Call);
+            Assert.Equal(expected.FlipCoin() ? CoinFace.Heads : CoinFace.Tails, flip.Face);
+            Assert.Equal(flip.Call == flip.Face, flip.Won);
+        }
+        var won = flips.Count(flip => flip.Won == true);
+        output.WriteLine($"{won:N0} of {flips.Count:N0} calls won.");
+        Assert.InRange(won, 900, 1100);
+    }
+
     [Theory, InlineData(705), InlineData(706)]
     public async Task ThreeCoinCardsAreCastInASeededFourSeatGame(int seed)
     {

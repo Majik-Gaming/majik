@@ -5,7 +5,9 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -32,7 +34,12 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
     internal static Task? SpecialFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? played,
         bool sourceLeaves, bool replaced)
     {
-        if (expected.Effect is not EffectDef.FlipCoins) return null;
+        if (expected.Effect is not EffectDef.FlipCoins flip) return null;
+        if (expected.When is TriggerDef.YourStep { Step: StepStateType.Upkeep }
+            && flip.Clauses is
+                [{ Outcome: CoinOutcome.Loss, Effect: EffectDef.DealDamage
+                    { Players: DamagedPlayers.You, Amount: QuantityDef.Fixed { Value: var amount } } }])
+            return PlayUpkeepDamage(game, played, amount, sourceLeaves);
         if (expected.When is TriggerDef.HitsCreatureSelf)
         {
             var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
@@ -50,6 +57,49 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
         if (expected.When is TriggerDef.DiesSelf)
             return PlayDeath(game, played, sourceLeaves, replaced);
         return null;
+    }
+
+    private static async Task PlayUpkeepDamage(TestGame game, TriggeredAbilityDef? played, int amount, bool sourceLeaves)
+    {
+        await Resolve(game, won: false);
+        using var winningGame = new TestGame();
+        await Resolve(winningGame, won: true);
+
+        async Task Resolve(TestGame table, bool won)
+        {
+            var you = table.Alice;
+            var fixture = CardDefinition.Artifact("Fixture Source", "");
+            if (played is not null) fixture.WithAbility(played);
+            var source = (Permanent)table.Place(you, DefinitionBuild.Build(fixture.Build(), you));
+            const int seed = 705;
+            using (table.Game.EnterScope()) GameRandomRegistry.Set(you, new GameRandom(seed));
+            var heads = new GameRandom(seed).FlipCoin();
+            var call = won == heads ? CoinFace.Heads : CoinFace.Tails;
+            table.Script(you).QueueMode((int)call);
+            var flips = table.Record<CoinFlippedEvent>();
+            var life = table.Players.Select(seat => seat.LifeTotal).ToArray();
+
+            table.SetTurn(table.Bob);
+            await table.BeginStepAsync(StepStateType.Upkeep);
+            Assert.Empty(flips);
+            Assert.Equal(life, table.Players.Select(seat => seat.LifeTotal));
+
+            if (sourceLeaves)
+                table.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+                {
+                    table.Leave(source, ZoneType.Exile);
+                    return PriorityAction.Pass;
+                });
+            table.SetTurn(you);
+            await table.BeginStepAsync(StepStateType.Upkeep);
+
+            var result = Assert.Single(flips);
+            Assert.Same(you, result.Flipper);
+            Assert.Equal(call, result.Call);
+            Assert.Equal(won, result.Won);
+            Assert.Equal(life.Select((total, i) => total - (!won && table.Players[i] == you ? amount : 0)),
+                table.Players.Select(seat => seat.LifeTotal)); // CR 120.3a
+        }
     }
 
     private static async Task PlayDeath(TestGame game, TriggeredAbilityDef? played, bool sourceLeaves, bool replaced)

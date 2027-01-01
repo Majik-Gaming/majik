@@ -44,13 +44,15 @@ internal static class CoinActivationGame
         var life = costs.Contains("Pay 3 life") ? 3 : 0;
         var before = you.LifeTotal;
         var target = branch == Artifact ? game.Place(game.Players.First(seat => seat != you), "Sol Ring") : null;
+        var otherArtifact = branch == Artifact ? game.Place(you, "Sol Ring") : null;
         if (branch == Box)
             while (you.Zones.Library.Count < 3)
                 game.Place(you, "Island", ZoneType.Library);
         var cardsBefore = you.Zones.Hand.Count;
         var libraryBefore = you.Zones.Library.Count;
         var swept = branch == Sweep
-            ? game.Players.Select(player => game.Place(player, "Grizzly Bears")).ToArray() : [];
+            ? game.Players.SelectMany(player => new[] { "Grizzly Bears", "Sol Ring", "Fervor" }
+                .Select(name => game.Place(player, name))).ToArray() : [];
         var lands = branch == Sweep
             ? game.Players.Select(player => game.Place(player, "Forest")).ToArray() : [];
         source.ClearSummoningSickness();
@@ -136,6 +138,7 @@ internal static class CoinActivationGame
                 break;
             case Artifact:
                 Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, target!.Zone);
+                Assert.Equal(ZoneType.Battlefield, otherArtifact!.Zone);
                 if (former && won) Assert.False(source.IsTapped);
                 if (change is null) Assert.Equal(won ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
                 break;

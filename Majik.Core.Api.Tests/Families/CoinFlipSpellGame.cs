@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -9,6 +10,7 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -22,43 +24,84 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
     internal const string Extra = "flip a coin. If you win the flip, take an extra turn after this one";
     private const string Verdict = "flip a coin. If you win the flip, destroy all creatures with power 2 or less. If you lose the flip, destroy all creatures with power 3 or greater";
     private const string Sky = "flip a coin. If you win the flip, ~ deals 1 damage to each creature and each player. If you lose the flip, each player draws a card";
+    private const string Boost = "flip a coin. If you win the flip, target creature gets +1/+1 until end of turn";
 
     internal override string Row => Partition;
     internal override IEnumerable<string> OtherWords =>
         [Extra.Replace("win", "lose", StringComparison.Ordinal), Extra.Replace("win the flip", "win that flip", StringComparison.Ordinal),
          Extra.Replace("you win", "they win", StringComparison.Ordinal)];
 
-    private sealed record Run(List<CoinFlippedEvent> Flips, List<ExtraTurnAddedEvent> Added,
-        (Player Seat, int Life, int Hand, Card Small, Card Big)[] Board, CoinFace Call);
+    private sealed record SeatBoard(Player Seat, int Life, int Hand, Permanent Small, Permanent Big, Card Fragile, Permanent Artifact);
+    private sealed record Run(List<CoinFlippedEvent> Flips, List<ExtraTurnAddedEvent> Added, SeatBoard[] Board, CoinFace Call);
 
     private static Run Prepare(TestGame game, Player you, CoinFace call)
     {
         var board = game.Players.Select(player =>
         {
             game.Place(player, "Island", ZoneType.Library);
-            return (player, player.LifeTotal, player.Zones.Hand.Count,
-                game.Place(player, "Grizzly Bears"), game.Place(player, "Hill Giant"));
+            return new SeatBoard(player, player.LifeTotal, player.Zones.Hand.Count,
+                (Permanent)game.Place(player, "Grizzly Bears"), (Permanent)game.Place(player, "Hill Giant"),
+                game.Place(player, "Llanowar Elves"), (Permanent)game.Place(player, "Sol Ring"));
         }).ToArray();
         game.Script(you).QueueMode((int)call);
         return new(game.Record<CoinFlippedEvent>(), game.Record<ExtraTurnAddedEvent>(), board, call);
     }
 
-    internal override async Task PlaySpell(SpellDef? spell, Scene scene)
+    internal override async Task PlaySpell(SpellDef? spell, Scene scene) =>
+        scene.Facts[Partition] = await PlayFixture(scene.Game, scene.You, spell, CallForWin(),
+            (string?)scene.Facts["self"] ?? "Coin Fixture");
+
+    private static async Task<Run> PlayFixture(TestGame game, Player you, SpellDef? spell, CoinFace call,
+        string name, bool targetLeaves = false)
     {
-        var game = scene.Game;
-        var you = scene.You;
-        var builder = CardDefinition.Instant((string?)scene.Facts["self"] ?? "Coin Fixture", "{R}");
-        if (spell is not null) builder.Spell(_ => { }, spell.Effect);
+        var builder = CardDefinition.Instant(name, "{R}");
+        if (spell is not null) builder.WithSpell(spell);
         var card = game.Place(you, DefinitionBuild.Build(builder.Build(), you), ZoneType.Hand);
         game.SetTurn(you);
         game.AddMana(you, "R");
-        scene.Facts[Partition] = Prepare(game, you, CallForWin());
-        Assert.True(await game.CastAsync(you, card));
+        var run = Prepare(game, you, call);
+        if (spell is { Targets.Count: > 0 })
+        {
+            var target = run.Board.Last(row => row.Seat != you).Small;
+            Assert.True(await game.CastAsync(you, card, target), string.Join(", ", game.Script(you).ActionsReversed));
+            var cast = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+            Assert.Same(target, Assert.Single(cast.ChosenTargets)); // CR 601.2c
+            Assert.Empty(run.Flips);
+            Assert.Equal(2, target.GetEffectivePower());
+            Assert.Equal(2, target.GetEffectiveToughness());
+            if (targetLeaves) game.Leave(target, ZoneType.Exile);
+        }
+        else Assert.True(await game.CastAsync(you, card));
         await game.ResolveAsync();
+        return run;
     }
 
     // TestGame's fixed default seed has no draws before the cast in this fixture.
-    private static CoinFace CallForWin() => new Majik.Core.Random.GameRandom(1).FlipCoin() ? CoinFace.Heads : CoinFace.Tails;
+    private static CoinFace CallForWin() => new GameRandom(1).FlipCoin() ? CoinFace.Heads : CoinFace.Tails;
+
+    internal static async Task PlayTargetedLine(string cardName, bool win, bool targetLeaves)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(cardName)!;
+        var family = new InstructionSpellFamily();
+        var line = Assert.Single(PrintedLines.Of(card), printed => printed.Text.StartsWith("Flip a coin", StringComparison.Ordinal));
+        var reading = Assert.IsType<LineReading>(family.Read(card, line));
+        var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
+        Assert.Single(spell.Targets);
+        using var game = new TestGame(seed: 1);
+        var winningCall = CallForWin();
+        var call = win ? winningCall : winningCall == CoinFace.Heads ? CoinFace.Tails : CoinFace.Heads;
+        var random = new GameRandom(1);
+        using (game.Game.EnterScope()) GameRandomRegistry.Set(game.Alice, random);
+        var run = await PlayFixture(game, game.Alice, spell, call, "Coin Fixture", targetLeaves);
+        if (targetLeaves)
+        {
+            // CR 608.2b: the only target is illegal, so no coin is called or sampled.
+            Assert.Empty(run.Flips);
+            Assert.False(random.HasDrawn);
+            Assert.All(run.Board, row => Assert.Equal(3, row.Big.GetEffectivePower()));
+        }
+        else Assert.Equal(win, Check(run, game, game.Alice, Boost));
+    }
 
     internal void Check(Scene scene, string words) =>
         Check((Run)scene.Facts[Partition]!, scene.Game, scene.You,
@@ -74,7 +117,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
             using var game = Table.New(variant, atLeast: seats);
             var table = Table.Of(game);
             var you = table.You;
-            var row = Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(name)!;
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
             var words = PrintedLines.Of(row).Single(line => line.Text.StartsWith("Flip a coin", StringComparison.Ordinal)).Text;
             var caster = variant == Variant.Copy ? table.Owner : you;
             var card = game.Place(table.Owner, name, variant == Variant.ControlChange ? ZoneType.Exile : ZoneType.Hand);
@@ -119,7 +162,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
                 await game.ResolveAsync();
 
             if (replaced) Assert.Equal(ZoneType.Exile, card.Zone);
-            return Check(run, game, you, Normalise(words, name));
+            return Check(run, game, you, Normalise(words, name), replaced: replaced);
         }
 
         Assert.NotEqual(await Resolve(CoinFace.Heads), await Resolve(CoinFace.Tails));
@@ -131,7 +174,7 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
         return char.ToLowerInvariant(words[0]) + words[1..];
     }
 
-    private static bool Check(Run run, TestGame game, Player you, string words, bool mustWin = false)
+    private static bool Check(Run run, TestGame game, Player you, string words, bool mustWin = false, bool replaced = false)
     {
         var flip = Assert.Single(run.Flips);
         Assert.Same(you, flip.Flipper);
@@ -149,19 +192,32 @@ internal sealed class CoinFlipSpellGame : SpellRowGame
                 Assert.All(run.Added, added => Assert.Same(you, added.Player));
                 break;
             case Verdict:
-                foreach (var (_, _, _, small, big) in run.Board)
+                foreach (var (_, _, _, small, big, fragile, artifact) in run.Board)
                 {
                     Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, small.Zone);
+                    Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, fragile.Zone);
                     Assert.Equal(won ? ZoneType.Battlefield : ZoneType.Graveyard, big.Zone);
+                    Assert.Equal(ZoneType.Battlefield, artifact.Zone);
                 }
                 break;
             case Sky:
-                foreach (var (seat, life, hand, small, big) in run.Board)
+                foreach (var (seat, life, hand, small, big, fragile, artifact) in run.Board)
                 {
                     Assert.Equal(life - extra, seat.LifeTotal);
-                    Assert.Equal(extra, ((Permanent)small).MarkedDamage);
-                    Assert.Equal(extra, ((Permanent)big).MarkedDamage);
+                    Assert.Equal(extra, small.MarkedDamage);
+                    Assert.Equal(extra, big.MarkedDamage);
+                    Assert.Equal(won ? (replaced ? ZoneType.Exile : ZoneType.Graveyard) : ZoneType.Battlefield, fragile.Zone);
+                    Assert.Equal(0, artifact.MarkedDamage);
                     Assert.Equal(hand + (won ? 0 : 1) - (seat == you ? 1 : 0), seat.Zones.Hand.Count);
+                }
+                break;
+            case Boost:
+                var target = run.Board.Last(row => row.Seat != you).Small;
+                foreach (var (_, _, _, small, big, _, _) in run.Board)
+                {
+                    var boost = small == target ? extra : 0;
+                    Assert.Equal((2 + boost, 2 + boost), (small.GetEffectivePower(), small.GetEffectiveToughness()));
+                    Assert.Equal((3, 3), (big.GetEffectivePower(), big.GetEffectiveToughness()));
                 }
                 break;
             default:
@@ -182,6 +238,13 @@ public sealed class CoinFlipSpellProofTests
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
     public Task TheWinningSpellSchedulesTheExtraTurn() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, "flip-coins;" + CoinFlipSpellGame.Extra));
+
+    [Theory]
+    [InlineData("Aleatory", true, false)]
+    [InlineData("Chaotic Strike", false, false)]
+    [InlineData("Chaotic Strike", true, true)]
+    public Task TheBranchUsesTheTargetDeclaredBeforeTheCall(string card, bool win, bool targetLeaves) =>
+        CoinFlipSpellGame.PlayTargetedLine(card, win, targetLeaves);
 
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task TheCasterOfAnOpponentsSpellCalls() => Game.PlayCard("Puppet's Verdict", Variant.ControlChange);

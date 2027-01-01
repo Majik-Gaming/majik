@@ -3,6 +3,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Rules;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -34,6 +36,18 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
         await PlayCrypt();
     }
 
+    [Fact]
+    public async Task ManaCrypt_ThePrintedReadingRejectsFourDamage()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Mana Crypt")!;
+        var upkeep = Assert.Single(PrintedLines.Of(card), line => line.Text.StartsWith("At the beginning", StringComparison.Ordinal));
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, upkeep));
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        var fourDamage = reading with { Parameters = reading.Parameters.Replace("3 damage", "4 damage", StringComparison.Ordinal) };
+        await runner.Baseline(reading);
+        Assert.True(await runner.Kills(reading, fourDamage));
+    }
+
     internal static async Task PlayCrypt()
     {
         var heads = await CastAndCall(CoinFace.Heads);
@@ -42,7 +56,8 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
 
         Assert.Equal(heads.Face, tails.Face);
         Assert.NotEqual(heads.Won, tails.Won);
-        Assert.Equal(3, heads.Damage + tails.Damage);
+        Assert.Equal(heads.Won ? 0 : 3, heads.Damage);
+        Assert.Equal(tails.Won ? 0 : 3, tails.Damage);
         Assert.False(protectedSeat.Won);
         Assert.Equal(0, protectedSeat.Damage);
     }
@@ -293,6 +308,7 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
         var controller = source.Controller!;
         var defender = game.Players.Last(seat => seat != controller);
         var blocker = (Permanent)game.Place(defender, blockerName);
+        var bystander = game.Place(defender, "Grizzly Bears");
         game.Script(controller).QueueAttackers(new CombatPlan([new(source, defender)]));
         game.Script(defender).QueueBlockers(new BlockPlan([new(blocker, source)]));
         if (sourceLeaves)
@@ -311,6 +327,7 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
         Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
         Assert.Equal(flip.Won == true || blockerName == "Llanowar Elves" ? ZoneType.Graveyard : ZoneType.Battlefield,
             blocker.Zone);
+        Assert.Equal(ZoneType.Battlefield, bystander.Zone);
     }
 
     [Theory, InlineData(2), InlineData(4)]
