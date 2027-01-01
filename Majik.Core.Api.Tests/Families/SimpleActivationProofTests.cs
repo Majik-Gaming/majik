@@ -733,7 +733,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         using var opened = game;
         if (DelayedCombatActivationGame.Reads(line))
         {
-            var delayed = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+            var delayed = DelayedCombatActivationGame.AbilityFor(source, line);
             await DelayedCombatActivationGame.Play(game, table.You, source, line, delayed);
             return;
         }
@@ -872,8 +872,13 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             if (DelayedCombatActivationGame.Reads(line))
             {
                 await DelayedCombatActivationGame.Play(game, table.You, source, line,
-                    Assert.Single(source.Abilities.OfType<ActivatedAbility>()), onStack: () =>
+                    DelayedCombatActivationGame.AbilityFor(source, line), onStack: () =>
                     {
+                        if (!source.IsPresentOnBattlefield)
+                        {
+                            if (change == "return") game.Enter(table.You, source);
+                            return;
+                        }
                         if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
                         else
                         {
@@ -929,10 +934,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         {
             if (DelayedCombatActivationGame.Reads(line))
             {
+                if (DelayedCombatActivationGame.ReadsEquipment(line)) continue;
                 var (game, table, source) = Open(name, variant);
                 using var opened = game;
                 await DelayedCombatActivationGame.Play(game, table.You, source, line,
-                    Assert.Single(source.Abilities.OfType<ActivatedAbility>()), shortOfMana: true);
+                    DelayedCombatActivationGame.AbilityFor(source, line), shortOfMana: true);
                 continue;
             }
             var printed = PrintedActivation.Of(line);

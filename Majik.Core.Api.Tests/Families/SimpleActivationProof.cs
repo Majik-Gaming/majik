@@ -66,8 +66,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var line = Line(original);
         // The source is every kind of permanent the line may call itself.
         var name = Host(original).Name;
-        var attached = PrintedActivation.Of(line).AttachedOperation;
-        var builder = attached is { Equipment: true } || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
+        var delayed = DelayedCombatActivationGame.Reads(line);
+        var attached = delayed ? null : PrintedActivation.Of(line).AttachedOperation;
+        var builder = attached is { Equipment: true } || DelayedCombatActivationGame.ReadsEquipment(line)
+            || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
                 ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
@@ -84,7 +86,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
         if (definition is not null) builder.WithAbility(definition);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
-        if (DelayedCombatActivationGame.Reads(line))
+        if (delayed)
         {
             await DelayedCombatActivationGame.Play(game, you, source, line,
                 source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault());
@@ -161,6 +163,23 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
         if (Regex.IsMatch(costs, @"Blight [0-9]+"))
             yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            const string combat = " at end of combat.";
+            const string end = " at the beginning of the next end step.";
+            yield return With(DelayedCombatActivationGame.ReadsEquipment(line)
+                ? line.Replace(end, combat, StringComparison.Ordinal)
+                : line.Replace(combat, end, StringComparison.Ordinal));
+            if (effect.Contains("target blocking creature", StringComparison.Ordinal))
+            {
+                yield return With(line.Replace("target blocking creature", "target attacking creature", StringComparison.Ordinal));
+                if (effect.Contains(" and this creature", StringComparison.Ordinal))
+                    yield return With(line.Replace(" and this creature", "", StringComparison.Ordinal));
+            }
+            else
+                yield return With(line.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
+            yield break;
+        }
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
         if (partition != CounterInstructionRow.Partition && !shared)
