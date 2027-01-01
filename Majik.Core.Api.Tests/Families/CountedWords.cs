@@ -49,6 +49,10 @@ internal sealed partial class CountedWords
         : Math.Max(0, _special.EndsWith("toughness", StringComparison.Ordinal) ? toughness : power);
     internal bool ReadsSourceBody => _special is "its power" or "~'s power" or "this creature's power"
         or "its toughness" or "~'s toughness" or "this creature's toughness";
+    /// <summary>Whether the count is taken before the ability resolves: the instruction itself changes it (life lost by the
+    /// loss, a hand by the draw), or a body is read as it last was. Everything else is counted once it has resolved.</summary>
+    internal bool IsTakenBefore => ReadsSourceBody || ReadsEntrant || TargetsCreature || _special is YourLifeLost or TotalLifeLost
+        || _special.Length == 0 && Zone == ZoneType.Hand || _plus is { IsTakenBefore: true };
     private CountedBoostWords? Group => _special is CountedBoostWords.PermanentColors or CountedBoostWords.PermanentColor or CountedBoostWords.OtherArtifactColors
         or "color among other artifacts you control" or CountedBoostWords.GreatestPermanentMana
         or CountedBoostWords.GreatestHistoricMana or CountedBoostWords.GreatestArtifactMana

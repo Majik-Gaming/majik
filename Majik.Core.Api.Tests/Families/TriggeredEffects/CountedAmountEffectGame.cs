@@ -7,8 +7,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>A counted amount in the whole-card games of a triggered line (<see cref="CountedWords"/>). Nothing these words
-/// do changes what they count, so the number is the board's when the ability has resolved.</summary>
+/// <summary>A counted amount in the whole-card games of a triggered line (<see cref="CountedWords"/>). The number is the
+/// board's when the ability has resolved, unless the words change what they count (<see cref="CountedWords.IsTakenBefore"/>).</summary>
 internal sealed class CountedAmountEffectGame : TriggeredEffectGame
 {
     private sealed record Witness(CountedWords Count, Player? Target, IReadOnlyList<CardMovedEvent> Moves)
@@ -61,7 +61,9 @@ internal sealed class CountedAmountEffectGame : TriggeredEffectGame
         Snapshot now, int firings)
     {
         var witness = _games[game];
-        var change = witness.Count.Does(witness.Amount);
+        // A permanent that died before the ability resolved is not counted: Tishana enters as a 0/0 with an empty hand (CR 704.5f).
+        var change = witness.Count.Does(witness.Count.IsTakenBefore
+            ? witness.Amount : witness.Count.Count(game, you, named.FirstOrDefault()));
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {
             var player = game.Players[seat];
