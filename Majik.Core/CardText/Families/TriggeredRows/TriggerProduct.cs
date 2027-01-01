@@ -453,6 +453,9 @@ internal static class TriggerProduct
     {
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
+        if (condition is ConditionDef.SourceTapState { ChecksEnchantedCreature: true }
+            && EventOf(trigger) is { } attached && Asks(attached, trigger, condition))
+            return Referent.EnchantedCreature;
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
                 or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
                 or ConditionDef.SourceSuspected)

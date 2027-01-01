@@ -19,7 +19,9 @@ public sealed class AffectedPronounFamily : INodeFamily<Affected>
 
     public Affected? Read(Phrase phrase, IGrammar grammar)
     {
-        if (phrase.Text != It || grammar.Targets.Count > 0) return null;
+        if (grammar.Targets.Count > 0) return null;
+        if (phrase is { Text: "her", Referent: Referent.Source }) return new Affected.ThisObject(phrase.Text);
+        if (phrase.Text != It) return null;
         return phrase.Referent switch
         {
             Referent.Source => new Affected.ThisObject(It),

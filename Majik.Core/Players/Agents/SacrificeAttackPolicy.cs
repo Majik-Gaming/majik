@@ -155,7 +155,7 @@ public static class SacrificeAttackPolicy
 
             var selfAttack = when is TriggerDef.AttacksSelf { While: null };
             if (!selfAttack && when is not TriggerDef.PlayerAttacks
-                { With: null, ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false }) continue;
+                { While: null, With: null, ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false }) continue;
 
             if (trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger)
                 && WinningAttack(request, source, paid, selfAttack) is { } wins) return wins;

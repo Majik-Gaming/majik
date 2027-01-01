@@ -132,9 +132,10 @@ internal static class DefinedEffects
 
     // CR 613.11: selectors of rules see characteristics after all layers have settled.
     internal static bool PicksAtDeclaration(ContinuousEffect effect, ContinuousEffectsService effects, Permanent permanent) =>
-        effect is DefinedStaticEffect { Rule.UsesSelector: true } printed
-            ? LiveDefinition.Picks(printed.Def.Affects,
-                new LiveScope(printed.Anchor, ((IDefinedEffect)printed).You, effects) { AtDeclaration = true }, permanent)
+        effect is DefinedStaticEffect { Rule.UsesSelector: true } or DefinedEffect { Rule.UsesSelector: true }
+            && effect is IDefinedEffect selected
+            ? LiveDefinition.Picks(selected.Def.Affects,
+                new LiveScope(selected.Anchor, selected.You, effects) { AtDeclaration = true }, permanent)
             : effect.AppliesTo(permanent);
 
     /// <summary>CR 613.11 — what the effect changes about the rules; null for
@@ -401,7 +402,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 
     public override bool AppliesTo(Permanent permanent) =>
-        Rule is not null ? Rule.Which?.Invoke(permanent) ?? (_anchor is null || ReferenceEquals(permanent, _anchor))
+        Rule is { UsesSelector: true } ? DefinedEffects.PicksAtDeclaration(this, _service!, permanent)
+        : Rule is not null ? Rule.Which?.Invoke(permanent) ?? (_anchor is null || ReferenceEquals(permanent, _anchor))
         : _anchor is not null ? ReferenceEquals(permanent, _anchor)
         : DefinedEffects.Picks(this, _service!, permanent);
 

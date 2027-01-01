@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ForcedAdaptation", "name": "Forced Adaptation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

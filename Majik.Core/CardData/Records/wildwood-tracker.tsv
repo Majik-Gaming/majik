@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildwood Tracker	hash	f28c700ae19476fb	
+Wildwood Tracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Wildwood Tracker	1	WatchedEventConditionsInAGameTests.WhileAndInterveningIfHaveDifferentResultsAfterLossOfTheCreature, family:triggered(watched-event;Whenever ~ attacks or blocks^ if you control another non-Human creature^ ~ gets +1/+1 until end of turn.)	Whenever this creature attacks or blocks, if you control another non-Human creature, this creature gets +1/+1 until end of turn.

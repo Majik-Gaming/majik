@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keeper of Keys	hash	dd201481bbbe83b1	
+Keeper of Keys	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Human Rogue Mutant 4/4
+Keeper of Keys	1	WatchedEventConditionsInAGameTests.KeeperMakesLaterArrivalsUnblockableOnItsControllersTurn, family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.
+Keeper of Keys	2	WatchedEventConditionsInAGameTests.KeeperMakesLaterArrivalsUnblockableOnItsControllersTurn, family:triggered(watched-event;At the beginning of your upkeep^ if you're the monarch^ creatures you control can't be blocked this turn.)	At the beginning of your upkeep, if you're the monarch, creatures you control can't be blocked this turn.

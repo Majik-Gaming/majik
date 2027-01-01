@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tifa Lockhart	hash	9cbd8b61f01781ac	
+Tifa Lockhart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Human Monk 1/2
+Tifa Lockhart	1	family:combat-keyword(trample)	Trample
+Tifa Lockhart	2	WatchedEventConditionsInAGameTests.EachEntryDoublesThePowerOfThatMoment, family:triggered(watched-event;Landfall — Whenever a land you control enters^ double ~'s power until end of turn.)	Landfall — Whenever a land you control enters, double Tifa Lockhart's power until end of turn.

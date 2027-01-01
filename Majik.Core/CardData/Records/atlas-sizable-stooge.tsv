@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atlas, Sizable Stooge	hash	0bb7df9e7f332295	
+Atlas, Sizable Stooge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G}{B/G} Legendary Creature — Human Villain 5/4
+Atlas, Sizable Stooge	1	family:combat-keyword(reach)	Reach
+Atlas, Sizable Stooge	2	WatchedEventConditionsInAGameTests.AtlasCountsPowerWhenItsAbilityResolves, family:triggered(watched-event;Whenever ~ attacks or blocks^ you gain 1 life for each creature you control with power 4 or greater.)	Whenever Atlas attacks or blocks, you gain 1 life for each creature you control with power 4 or greater.

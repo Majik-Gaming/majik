@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DevilishValet", "name": "Devilish Valet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Devil", "Warrior"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "DoubleSourcePower", "who": {"printedReference": "this creature"}},
+        "word": "Alliance"
+      }
+    ]
+  }]}
+}

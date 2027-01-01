@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CallOfTheFullMoon", "name": "Call of the Full Moon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this Aura"}},
+        "if": {"$type": "PreviousTurn", "fact": "OnePlayerCastSpells", "minimum": 2}
+      }
+    ]
+  }]}
+}

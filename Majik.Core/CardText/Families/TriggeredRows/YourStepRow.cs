@@ -9,7 +9,9 @@ internal sealed class YourStepRow : TriggerEventRow
 {
     internal override string Id => "your-step";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once;
+    internal override TriggerOffer Offers(TriggerDef trigger) =>
+        TriggerOffer.NewToken | TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once
+        | (trigger is TriggerDef.YourStep { Step: StepStateType.Upkeep } ? TriggerOffer.Host : TriggerOffer.None);
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.YourStep
     {

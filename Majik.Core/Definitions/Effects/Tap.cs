@@ -10,6 +10,9 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26a. Tap the objects named by the instruction.</summary>
     public sealed record Tap(Affected Who) : EffectDef
     {
+        /// <summary>The preceding condition names the Aura's creature as "it".</summary>
+        public bool NamesHostAsIt { get; init; }
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
@@ -46,7 +49,8 @@ public abstract partial record EffectDef
                 : Who is Affected.Target && targets is [var target] ? "tap " + target.Description : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who ? $"new EffectDef.Tap({who})" : null;
+            Who.SourceIn(writer) is { } who
+                ? $"new EffectDef.Tap({who})" + (NamesHostAsIt ? " { NamesHostAsIt = true }" : "") : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {

@@ -321,7 +321,13 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>"It's equipped", "it's enchanted": an <paramref name="Attachment"/> is attached to it (CR 301.5, 303.4b).</summary>
     public sealed record HasAttached(CardSubtype Attachment) : ConditionDef
     {
+        public bool SaysThisCreature { get; init; }
+
         internal override bool AsksTheSource => true;
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
+            firing.Source is Card source && firing.SourceView(source).Status is { } status
+            && status.Attachments.Any(attachment => CurrentCharacteristics.HasSubtype(attachment, Attachment));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.HasAttached(ObjectFilter.Is(Attachment));
     }

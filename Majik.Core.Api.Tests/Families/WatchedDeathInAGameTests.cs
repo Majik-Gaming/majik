@@ -468,6 +468,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
+            return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
             return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
@@ -675,7 +677,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
         var source = CreatureAuraEnchantGame.PlaceSource(game, table, card.Name);
         await PlayProductLine(game, table.You, source, product);
-        return game.Script(table.You).YesNoAsked.Count > 0;
+        var script = game.Script(table.You);
+        // CR 118.12: a price is offered as a payment, not as a plain yes or no.
+        return script.YesNoAsked.Count > 0 || script.PaymentsAsked.Count > 0;
     }
 
     private const string CreatureDied = "a creature died this turn";
@@ -741,7 +745,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
-                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
             && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
@@ -1012,6 +1016,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var conditioned = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "creature"
+                        ? AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, TriggerEventGame.Creature(game, at.Foe), textRoute: false)
+                        : at.Put(card);
+                    await WatchedConditionLineGame.Play(game, conditioned, watched);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } growth && EntrantGrowthLineGame.Plays(growth))
                 {
                     await EntrantGrowthLineGame.Play(game, at.You, at.Put(card), growth);

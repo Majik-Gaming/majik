@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kirk, Commanding Officer	hash	cd9415eaa378417e	
+Kirk, Commanding Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Officer 3/3
+Kirk, Commanding Officer	1	WatchedEventConditionsInAGameTests.KirkExilesACardForThisTurnAndCanBeSacrificed, family:triggered(watched-event;Whenever you attack while creatures you control have total power 8 or greater^ exile the top card of your library. You may play that card this turn.)	Whenever you attack while creatures you control have total power 8 or greater, exile the top card of your library. You may play that card this turn.
+Kirk, Commanding Officer	2	WatchedEventConditionsInAGameTests.KirkExilesACardForThisTurnAndCanBeSacrificed, family:targeted-removal-activation(destroy;{2}%2C Sacrifice Kirk: Destroy target artifact or enchantment.)	{2}, Sacrifice Kirk: Destroy target artifact or enchantment.
