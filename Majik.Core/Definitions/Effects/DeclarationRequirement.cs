@@ -50,7 +50,9 @@ public abstract partial record EffectDef
             };
             if (duty.Player is not null && player is null) return;
             var opposite = duty.Opposite?.Resolve(context);
-            var exact = duty.EarlierOpposite && duty.Opposite is Affected.Target original
+            // CR 608.2b: the blocker is what is affected. An attacker that has become an illegal target is still the one it
+            // has to block.
+            var exact = duty.Opposite is Affected.Target original
                 ? context.Resolution.ResolvingSpell?.OriginalObjectInSlot(original.Slot)
                 : null;
             exact ??= opposite is [Permanent named] ? named.Ref : null;

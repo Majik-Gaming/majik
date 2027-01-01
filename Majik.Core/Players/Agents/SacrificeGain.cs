@@ -119,16 +119,11 @@ public static class SacrificeGain
                 if (payment.Takes(attacker, 1)) return 0;
                 var view = new GameContext(self, players, combatGame.Services.Effects.ActivePlayer ?? self,
                     0, combatGame.CurrentStep, combatGame.Services.Stack);
-                var best = 0;
-                foreach (var candidate in TargetEvaluator.Candidates(blockerTarget, view, new TargetChooser(self, source)))
-                {
-                    if (candidate is not Permanent blocker || payment.Takes(blocker, 1)) continue;
-                    var worth = DeclarationRequirementPolicy.PairWorth(view, attacker, blocker);
-                    if (worth <= best) continue;
-                    best = worth;
-                    aim = blocker;
-                }
-                return best;
+                if (ForcedBlockForecast.For(view) is not { } fights) return 0;
+                var fight = fights.BestBlock([attacker], TargetEvaluator.Candidates(blockerTarget, view, new TargetChooser(self, source))
+                    .OfType<Permanent>().Where(blocker => !payment.Takes(blocker, 1)));
+                aim = fight.Blocker;
+                return fight.Worth;
             }
 
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack

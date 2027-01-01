@@ -3,7 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Effects;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
@@ -40,91 +39,90 @@ internal static class DeclarationRequirementPolicy
         IReadOnlyList<TargetRequest> requests, bool spell)
     {
         var rule = effect.Requirement!;
-        if (rule.Action == DeclarationAction.Attack && game.CurrentPhase != StepStateType.BeginningOfCombat
-            || rule.Action != DeclarationAction.Attack && game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.DeclareAttackers))
-            return false;
-        if (game.Self.Game is not { } live) return false;
-        var effects = live.Services.Effects;
-        var subjects = Read(effect.Who);
-        if (rule.Action == DeclarationAction.Attack)
-            return subjects.Any(creature => AttackWorth(game, creature, rule.Player) > 0);
+        if (rule.Action != DeclarationAction.Attack) return FightOf(game, source, effect, requests, spell).Worth > 0;
+        return LoneAttacker(game) is { } lone && AttackWorth(game, lone, rule.Player) > 0 && Names(lone);
 
-        var combat = game.Combat;
-        if (combat is { BlockersDeclared: true } || game.ActivePlayer != game.Self) return false;
-        var pairs = rule.Action == DeclarationAction.Block
-            ? from attacker in Read(rule.Opposite!) from blocker in subjects select (attacker, blocker)
-            : from attacker in subjects
-              from defender in game.AllPlayers
-              from blocker in CombatDeclarationRules.EligibleBlockers(defender, effects)
-              where rule.Eligible is null || LiveDefinition.Matches(rule.Eligible, new LiveScope(source as Permanent, game.Self, effects), blocker)
-              select (attacker, blocker);
-        return pairs.Any(pair => PairWorth(game, pair.attacker, pair.blocker) > 0);
-
-        IEnumerable<Permanent> Read(Affected who)
+        bool Names(Permanent creature)
         {
-            if (who is Affected.Target target && target.Slot < requests.Count)
-                return TargetEvaluator.Candidates(requests[target.Slot].Spec, game,
-                    new TargetChooser(game.Self, source, SourceIsSpell: spell)).OfType<Permanent>();
-            if (who is not Affected.Each group) return who.FromSource(source) is { } permanent ? [permanent] : [];
-            if (rule.GroupController is { } controller && controller.Slot < requests.Count)
-                return TargetEvaluator.Candidates(requests[controller.Slot].Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: spell))
-                    .OfType<Player>().SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()
-                        .Where(creature => group.Includes(creature, seat)));
-            return game.AllPlayers.SelectMany(seat => seat.Zones.Battlefield.CardsView)
-                .OfType<Permanent>().Where(creature => group.Includes(creature, game.Self));
+            if (effect.Who is Affected.Target target && target.Slot < requests.Count)
+                return Candidates(game, source, requests[target.Slot], spell).Contains(creature);
+            if (effect.Who is not Affected.Each group) return effect.Who.FromSource(source) == creature;
+            return rule.GroupController is { } controller && controller.Slot < requests.Count
+                ? creature.Controller is { } seat && group.Includes(creature, seat)
+                    && Candidates(game, source, requests[controller.Slot], spell).Contains(seat)
+                : group.Includes(creature, game.Self);
         }
     }
 
-    internal static int PairWorth(GameContext game, Permanent attacker, Permanent blocker)
+    private static IReadOnlyList<object> Candidates(GameContext game, ICard source, TargetRequest request, bool spell) =>
+        TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: spell));
+
+    /// <summary>An instruction that makes creatures block: who attacks, who blocks, and what the same instructions do to
+    /// the attacker first. A null slot is the source or what it is attached to.</summary>
+    internal readonly record struct ForcedBlock(DeclarationRequirement Duty, Affected Attacker, int? AttackerSlot,
+        int? BlockerSlot, AttackChange Change);
+
+    internal static ForcedBlock? Read(EffectDef? effect)
     {
-        if (game.Self.Game is not { } live || game.ActivePlayer != game.Self || attacker.Controller != game.Self
-            || blocker.Controller is not { } defender || game.Combat is { BlockersDeclared: true }
-            || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.DeclareAttackers)
-            || !live.AreOpponents(game.Self.Id, defender.Id) || !WinsFight(attacker, blocker)) return 0;
-        var effects = live.Services.Effects;
-        var costs = live.Services.AttackRestrictions;
-        if (game.CurrentPhase == StepStateType.PreCombatMain)
-        {
-            var eligible = CombatDeclarationRules.EligibleAttackers(game.Self, game.AllPlayers, effects);
-            var attacks = new AttackRequest(game.Self, eligible, game.AllPlayers, effects, costs);
-            var plan = attacks.Repair(new CombatPlan([new(attacker, defender)]));
-            if (attacks.CostOf(plan) is not null || !plan.Attackers.Any(attack =>
-                    attack.Attacker == attacker && attack.DefendingPlayerOrPlaneswalker == defender)) return 0;
-        }
-        else if (game.Combat?.AttackOf(attacker)?.Target.DefendingPlayer != defender.Id) return 0;
-        var blocks = new BlockRequest(defender, [attacker], [blocker], effects, costs);
-        return blocks.RequirementsToObey == 0 && FreeBlock(blocks, blocker, attacker)
-            ? SacrificeTradePolicy.Value(blocker) : 0;
+        var joined = effect as EffectDef.Instructions;
+        var rule = (joined?.Steps.FirstOrDefault(IsForcedBlock) ?? effect) as EffectDef.RestrictCombat;
+        if (rule is null || !IsForcedBlock(rule)) return null;
+        var duty = rule.Requirement!;
+        var attacker = duty.Action == DeclarationAction.Block ? duty.Opposite! : rule.Who;
+        var slot = (attacker as Affected.Target)?.Slot;
+        var change = default(AttackChange);
+        if (joined is not null && slot is not null)
+            foreach (var step in joined.Steps)
+                change += step.SizeChangeAt(slot.Value);
+        return new(duty, attacker, slot, duty.Action == DeclarationAction.Block ? (rule.Who as Affected.Target)?.Slot : null, change);
+
+        static bool IsForcedBlock(EffectDef step) =>
+            step is EffectDef.RestrictCombat { Requirement.Action: DeclarationAction.Block or DeclarationAction.BeBlocked };
     }
+
+    /// <summary>The best fight the whole instruction can force now, from what its targets may be.</summary>
+    internal static ForcedBlockForecast.Fight FightOf(GameContext game, ICard source, EffectDef effect,
+        IReadOnlyList<TargetRequest> requests, bool spell)
+    {
+        if (Read(effect) is not { } forced || ForcedBlockForecast.For(game) is not { } fights) return default;
+        var attackers = forced.AttackerSlot is { } first ? Pool(first) : OfSource(forced.Attacker, source);
+        return forced.Duty.Action == DeclarationAction.BeBlocked
+            ? fights.BestLure(attackers, forced.Duty.Eligible, source as Permanent, forced.Change)
+            : forced.BlockerSlot is { } second ? fights.BestBlock(attackers, Pool(second), forced.Change) : default;
+
+        IEnumerable<Permanent> Pool(int slot) => slot < requests.Count
+            ? Candidates(game, source, requests[slot], spell).OfType<Permanent>() : [];
+    }
+
+    internal static IReadOnlyList<Permanent> OfSource(Affected attacker, ICard source) =>
+        attacker.FromSource(source) is { } permanent ? [permanent] : [];
 
     internal static int AttackWorth(GameContext game, Permanent creature, AttackPlayer? directed)
     {
-        if (game.CurrentPhase != StepStateType.BeginningOfCombat || game.Self.Game is not { } live
-            || creature.Controller is not { } opponent || opponent != game.ActivePlayer || opponent == game.Self
-            || !live.AreOpponents(game.Self.Id, opponent.Id)) return 0;
+        if (creature.Controller != game.ActivePlayer || LoneAttacker(game) != creature) return 0;
+        var live = game.Self.Game!;
         var effects = live.Services.Effects;
         var costs = live.Services.AttackRestrictions;
-        var eligible = CombatDeclarationRules.EligibleAttackers(opponent, game.AllPlayers, effects);
-        if (eligible.Count != 1 || eligible[0] != creature) return 0;
-        var offer = new AttackRequest(opponent, eligible, game.AllPlayers, effects, costs);
+        var offer = new AttackRequest(game.ActivePlayer!, [creature], game.AllPlayers, effects, costs);
         if (offer.RequirementsToObey != 0 || !offer.DefendersFor(creature).Contains(game.Self)
             || costs.AsksToPay(creature, game.Self)
             || directed is null && offer.DefendersFor(creature).Count != 1) return 0;
         var blockers = CombatDeclarationRules.EligibleBlockers(game.Self, effects);
         var blocking = new BlockRequest(game.Self, [creature], blockers, effects, costs);
-        return blockers.Any(blocker => WinsFight(blocker, creature) && FreeBlock(blocking, blocker, creature))
-            ? Math.Max(1, creature.GetEffectivePower()) : 0;
+        return blockers.Any(Wins) ? Math.Max(1, creature.GetEffectivePower()) : 0;
+
+        bool Wins(Permanent blocker)
+        {
+            var plan = new BlockPlan([new(blocker, creature)]);
+            if (blocking.CostOf(plan) is not null || blocking.Check(plan) is not null) return false;
+            var lost = CombatExchangeForecast.Play(game.Self, [creature], plan).Departures;
+            return lost.Contains(creature) && !lost.Contains(blocker);
+        }
     }
 
-    private static bool FreeBlock(BlockRequest offer, Permanent blocker, Permanent attacker)
-    {
-        var plan = new BlockPlan([new(blocker, attacker)]);
-        return offer.CostOf(plan) is null && offer.Check(plan) is null;
-    }
-
-    private static bool WinsFight(Permanent winner, Permanent loser) =>
-        !CombatAbilities.HasIndestructible(loser) && !CombatAbilities.HasFirstStrike(loser)
-        && !CombatAbilities.HasDoubleStrike(loser) && !CombatAbilities.HasDeathtouch(loser)
-        && winner.CombatDamagePower() >= loser.GetEffectiveToughness()
-        && loser.CombatDamagePower() < winner.GetEffectiveToughness();
+    // Forcing one of several attackers would send the others along against the same blockers, which no rule here weighs.
+    private static Permanent? LoneAttacker(GameContext game) =>
+        game.CurrentPhase == StepStateType.BeginningOfCombat && game.Self.Game is { } live
+            && game.ActivePlayer is { } active && active != game.Self && live.AreOpponents(game.Self.Id, active.Id)
+            && CombatDeclarationRules.EligibleAttackers(active, game.AllPlayers, live.Services.Effects) is [var only] ? only : null;
 }

@@ -6,7 +6,7 @@ using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
-internal sealed class DeclarationRequirementActivation() : ActivationCheck(200, 201)
+internal sealed class DeclarationRequirementActivation() : ActivationCheck(201, 201)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability) =>
         Worth(game, ability) is not false;
