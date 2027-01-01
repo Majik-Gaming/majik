@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MindTransferProtocol", "name": "Mind Transfer Protocol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "BecomeForm", "artifactCreature": true, "duration": "UntilEndOfTurnDuration",
+          "durationFirst": true, "power": 4, "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "toughness": 5
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

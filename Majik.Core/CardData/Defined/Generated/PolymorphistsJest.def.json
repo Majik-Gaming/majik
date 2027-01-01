@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PolymorphistsJest", "name": "Polymorphist's Jest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Blue"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "losesAbilities": true, "power": 1, "saysBaseSize": true,
+        "subject": {"$type": "ControlledByTarget",
+          "group": {
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "slot": 0
+        },
+        "subtypes": ["Frog"], "toughness": 1
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

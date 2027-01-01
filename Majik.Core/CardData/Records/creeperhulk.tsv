@@ -1,0 +1,5 @@
+card	line	proved by	text
+Creeperhulk	hash	d9d7a86ae2d284b6	
+Creeperhulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Plant Elemental 5/5
+Creeperhulk	1	family:combat-keyword(trample)	Trample
+Creeperhulk	2	family:simple-activation(become-form;{1}{G}: Until end of turn%2C target creature you control has base power and toughness 5/5 and gains trample.)	{1}{G}: Until end of turn, target creature you control has base power and toughness 5/5 and gains trample.

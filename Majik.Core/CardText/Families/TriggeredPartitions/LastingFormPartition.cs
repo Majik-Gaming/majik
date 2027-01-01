@@ -9,6 +9,7 @@ internal sealed class LastingFormPartition : TriggeredLinePartition
     internal const string Name = "lasting-form";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.BecomeForm { UntilEndOfTurn: false };
+    internal override bool Owns(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.BecomeForm { UntilEndOfTurn: false, Subject: null, SaysBaseSize: false };
     internal override bool Accepts(TriggeredAbilityDef frame) => WatchedEventPartition.Matches(frame);
 }

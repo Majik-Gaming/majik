@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humble	hash	d2dd4283e2e555f4	
+Humble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Humble	1	family:spell-instruction(become-form;until end of turn%2C target creature loses all abilities and has base power and toughness 0/1)	Until end of turn, target creature loses all abilities and has base power and toughness 0/1.

@@ -91,7 +91,6 @@ Betrayal at the Vault
 Beyeen Veil // Beyeen Coast
 Beyond the Quiet
 Biogenic Upgrade
-Biomass Mutation
 Biorhythm
 Bioshift
 Bitter Ordeal
@@ -216,7 +215,6 @@ Cut of the Profits
 Cut the Tethers
 Cytoshape
 Dance of the Manse
-Dance of the Skywise
 Daring Discovery
 Dark Bargain
 Dark Deal
@@ -253,7 +251,6 @@ Devastation Tide
 Dichotomancy
 Die Young
 Dig Up
-Diminish
 Dimir Machinations
 Dina's Guidance
 Dire Downdraft
@@ -425,7 +422,6 @@ Ghostway
 Gideon's Battle Cry
 Gideon's Sacrifice
 Gift of Estates
-Gift of Tusks
 Gift of the Gargantuan
 Gift of the Viper
 Gilded Light
@@ -634,7 +630,6 @@ Moonlight Bargain
 Moonlight Hunt
 Moonmist
 Morbid Curiosity
-Mordenkainen's Polymorph
 Morningtide's Light
 Mouth // Feed
 Mulch
@@ -684,7 +679,6 @@ Outrageous Robbery
 Over the Top
 Overblaze
 Overpowering Attack
-Ovinize
 Pain 101
 Pain's Reward
 Parallectric Feedback
@@ -708,7 +702,6 @@ Planewide Celebration
 Plow Under
 Pollen Lullaby
 Polliwallop
-Polymorphist's Jest
 Polymorphous Rush
 Portent of Calamity
 Postmortem Lunge
@@ -772,7 +765,6 @@ Reenact the Crime
 Reforge the Soul
 Refraction Trap
 Refuse // Cooperate
-Relic's Roar
 Relive the Past
 Renounce the Guilds
 Repair and Recharge
@@ -871,7 +863,6 @@ Selective Snare
 Self-Destruct
 Self-Inflicted Wound
 Serene Remembrance
-Serpentine Ambush
 Setessan Tactics
 Shadow of the Enemy
 Shadow of the Grave
@@ -945,12 +936,10 @@ Spoils of the Vault
 Spreading Flames
 Spring // Mind
 Spry and Mighty
-Square Up
 Squirming Emergence
 Stain the Mind
 Start // Finish
 Startled Awake // Persistent Nightmare
-Startling Development
 Status // Statue
 Steam Augury
 Step Between Worlds
@@ -1061,7 +1050,6 @@ Tunnel Vision
 Turn // Burn
 Turn the Tables
 Turn to Dust
-Turn to Frog
 Turntimber Symbiosis // Turntimber, Serpentine Wood
 Turtles Forever
 Turtles in Time
@@ -1117,7 +1105,6 @@ Wanderwine Farewell
 War Report
 Warp World
 Warrant // Warden
-Water Wings
 Waterlogged Teachings // Inundated Archive
 Waves of Aggression
 Weight of Spires

@@ -67,7 +67,6 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (words.Text.Contains(" become", StringComparison.Ordinal) && ChangeColorsRow.Read(words, grammar) is { } colors) return colors;
         if (shieldsTurn && ReadBesideShield(words, grammar) is { } beside) return beside;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
-        if (SetBasePtSpellStep.Read(words, grammar) is { } baseSize) return baseSize;
         if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
             && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, words) is
                 { To: ReturnTo.Battlefield, Who: Affected.Target } returned) return returned;
@@ -120,7 +119,6 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
-        if (step is EffectDef.SetBasePt baseSize) return SetBasePtSpellStep.Render(baseSize, renderer);
         if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, CountedByDrawer: false, Additional: false } draw)
         {
             if (renderer.Target(target.Slot) == TargetSpec.Player()) return TargetDrawsSpellRow.Print(draw.Count);

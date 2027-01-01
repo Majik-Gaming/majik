@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -12,7 +13,7 @@ namespace Majik.Core.CardText.Families;
 /// "It becomes a 5/5 Treefolk creature with ...", "this permanent becomes an enchantment": the source takes a new form
 /// that lasts until it leaves (CR 205.1a, 611.2a). "It" is the source only where an "if" names it (CR 201.5, 603.4).
 /// </summary>
-internal sealed class BecomeFormRow : TriggerInstructionRow
+internal sealed partial class BecomeFormRow : TriggerInstructionRow
 {
     private const string Becomes = " becomes ";
     private const string Enchantment = "an enchantment";
@@ -23,31 +24,57 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
     private const string ProtectionFrom = "protection from ";
     private const string FromThatSpell = "protection from each of that spell's colors";
 
-    internal override string Id => "become-form";
+    internal const string Name = "become-form";
+    internal override string Id => Name;
 
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.BecomeForm),
-        InstructionHost.Trigger | InstructionHost.Activation,
-        ["It" + Becomes, "This permanent" + Becomes, "This enchantment" + Becomes]);
+        InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell,
+        ["It" + Becomes, "This permanent" + Becomes, "This enchantment" + Becomes])
+    {
+        Candidate = static words => words.Contains(SizeWords, StringComparison.Ordinal),
+    };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.BecomeForm;
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.BecomeForm { UntilEndOfTurn: false };
+    internal override bool Matches(EffectDef effect) =>
+        effect is EffectDef.BecomeForm form && (Modern(form) || form is { UntilEndOfTurn: false, Subject: null });
 
-    // An activation has no event to give "it" or a spell; only the way back to an enchantment has a game there.
+    // An activation has no event to give "it" or a spell, and a spell is never its own battlefield subject (CR 400.7).
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
-        host == InstructionHost.Trigger || effect is EffectDef.BecomeForm { Type: CardType.Enchantment };
+        effect is EffectDef.BecomeForm form && (host == InstructionHost.Trigger
+            || host == InstructionHost.Activation && (Modern(form) || form.Type == CardType.Enchantment)
+            || host == InstructionHost.Spell && Modern(form) && form.Subject is not null);
+
+    internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
+
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        TargetSlot(effect) is null ? targets.Count == 0
+        : effect is EffectDef.BecomeForm { Subject: Affected.ControlledByTarget }
+            ? targets is [var player] && (player == TargetSpec.Player() || player == TargetSpec.Opponent())
+            : One(targets, ZoneType.Battlefield);
+
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell;
+    internal override bool MatchesJoined(EffectDef effect) =>
+        effect is EffectDef.BecomeForm { Subject: Affected.Target } form && Modern(form);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        grammar is Grammar.Session session && ReadModern(phrase, session) is { } form && MatchesJoined(form) ? form : null;
 
     // CR 603.8: a state trigger fires again while its state holds, so its new form must be what ends the "if".
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        trigger is not TriggerDef.ControlState
-        || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
-        && effect is EffectDef.BecomeForm { Type: CardType.Creature };
+        effect is EffectDef.BecomeForm { Subject: null } form
+        && (trigger is not TriggerDef.ControlState
+            || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
+                && form is { Type: CardType.Creature, UntilEndOfTurn: false });
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var form = (EffectDef.BecomeForm)effect;
-        return TriggerOffer.SourcePermanent
+        var subject = form.Subject is null ? TriggerOffer.SourcePermanent : TriggerOffer.None;
+        return subject
             | (form.PrintedReference == "it" ? TriggerOffer.It : TriggerOffer.None)
-            | (form.ProtectionFromThatSpell ? TriggerOffer.ExactCast : TriggerOffer.None);
+            | (form.ProtectionFromThatSpell ? TriggerOffer.ExactCast : TriggerOffer.None)
+            | form.EventAmountNeeds
+            | (form.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None);
     }
 
     internal override TriggerOffer Needs(EffectDef effect, InstructionHost host) =>
@@ -55,6 +82,7 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        if (phrase.Text.Contains(SizeWords, StringComparison.Ordinal)) return ReadModern(phrase, session);
         var text = phrase.Text;
         var at = text.IndexOf(Becomes, StringComparison.Ordinal);
         if (at <= 0) return null;
@@ -67,7 +95,9 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.BecomeForm { UntilEndOfTurn: false } form ? Words(form) : null;
+        effect is not EffectDef.BecomeForm form ? null
+        : Modern(form) ? ModernWords(form, renderer)
+        : !form.UntilEndOfTurn ? Words(form) : null;
 
     private static EffectDef.BecomeForm? ReadForm(EffectDef.BecomeForm form, string words, CardEntity? card)
     {
@@ -155,7 +185,7 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
 
     private static string? Words(EffectDef.BecomeForm form)
     {
-        if (form.PrintedReference.Length == 0) return null;
+        if (form.PrintedReference is not { Length: > 0 }) return null;
         var head = form.PrintedReference + Becomes;
         if (form.Type == CardType.Enchantment)
             return form == new EffectDef.BecomeForm(form.PrintedReference) { Type = CardType.Enchantment }

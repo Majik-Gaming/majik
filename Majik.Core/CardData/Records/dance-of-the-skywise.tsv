@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dance of the Skywise	hash	d96d13de95e587eb	
+Dance of the Skywise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Dance of the Skywise	1	family:spell-instruction(become-form;until end of turn%2C target creature you control becomes a blue Dragon Illusion with base power and toughness 4/4%2C loses all abilities%2C and gains flying)	Until end of turn, target creature you control becomes a blue Dragon Illusion with base power and toughness 4/4, loses all abilities, and gains flying.

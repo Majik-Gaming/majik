@@ -12,6 +12,10 @@ public abstract partial record Affected
     /// 608.2h).</summary>
     public sealed record ControlledByTarget(Each Group, int Slot) : Affected
     {
+        internal override int? TargetSlot => Slot;
+
+        internal override Affected AtTargetSlot(int slot) => this with { Slot = slot };
+
         internal override bool OnlyWhileACreature => false;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>

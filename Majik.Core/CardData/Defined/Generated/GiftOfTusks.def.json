@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GiftOfTusks", "name": "Gift of Tusks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Green"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "losesAbilities": true, "power": 3, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Elephant"], "toughness": 3
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
