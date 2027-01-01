@@ -1,0 +1,4 @@
+card	line	proved by	text
+One, Borg Evolved	hash	936c5f7e15a7444f	
+One, Borg Evolved	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{U}{B} Legendary Artifact Creature — Borg Artificer 3/3
+One, Borg Evolved	1	family:static-bonus(of artifact_creatures_you_control flying|double strike|vigilance|menace|lifelink|ward {2})	Artifact creatures you control have flying, double strike, vigilance, menace, lifelink, and ward {2}.

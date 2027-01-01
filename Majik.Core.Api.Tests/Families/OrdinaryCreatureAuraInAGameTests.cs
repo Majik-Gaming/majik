@@ -250,7 +250,9 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         var delta = Regex.Match(words, @"\bgets ([+-]\d+)/([+-]\d+)", RegexOptions.CultureInvariant);
         var keywordStart = words.IndexOf(" has ", StringComparison.Ordinal);
         var keywords = keywordStart < 0 ? [] : words[(keywordStart + " has ".Length)..]
-            .Split([", and ", ", ", " and "], StringSplitOptions.None).Order(StringComparer.Ordinal).ToArray();
+            .Split([", and ", ", ", " and "], StringSplitOptions.None)
+            .Select(keyword => keyword.StartsWith("from ", StringComparison.Ordinal) ? $"protection {keyword}" : keyword)
+            .Order(StringComparer.Ordinal).ToArray();
         return delta.Success
             ? new(int.Parse(delta.Groups[1].Value, CultureInfo.InvariantCulture),
                 int.Parse(delta.Groups[2].Value, CultureInfo.InvariantCulture), keywords)
@@ -268,8 +270,9 @@ public sealed class OrdinaryCreatureAuraInAGameTests
             StaticBonusProof.Keywords(wearer));
         // CR 702.16, 702.21a: a protection is its own ability, and a ward has its printed price.
         Assert.Equal(keywords.Where(k => k.StartsWith(protection, StringComparison.Ordinal))
-                .Select(k => ProtectionQuality.ParseOne(k[protection.Length..])),
-            wearer.Abilities.OfType<ProtectionAbility>().SelectMany(a => a.Qualities));
+                .Select(k => ProtectionQuality.ParseOne(k[protection.Length..])).OrderBy(quality => quality.ToString(), StringComparer.Ordinal),
+            wearer.Abilities.OfType<ProtectionAbility>().SelectMany(a => a.Qualities)
+                .OrderBy(quality => quality.ToString(), StringComparer.Ordinal));
         Assert.Equal(keywords.Where(k => k.StartsWith(ward, StringComparison.Ordinal))
                 .Select(k => (int?)int.Parse(k[ward.Length..^1], CultureInfo.InvariantCulture)),
             wearer.Abilities.OfType<KeywordAbility>().Where(k => k.Keyword == "Ward").Select(k => k.Arg));

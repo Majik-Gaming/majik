@@ -16,7 +16,6 @@ Drogskol Reinforcements: line 2
 Dross Hopper: line 1
 Fledgling Imp: line 1
 Glory to the Empire!: line 1
-Glory to the Empire!: line 2
 Kabuto Moth: line 2
 Krosan Archer: line 2
 Mana Vapors: line 1

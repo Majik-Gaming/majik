@@ -61,7 +61,7 @@ public sealed class EquipmentProtectionInAGameTests
     [InlineData("white or from black")]
     [InlineData("white and from white")]
     [InlineData("white and from the chosen color")]
-    [InlineData("each color")]
+    [InlineData("each color except green")]
     [InlineData("all colors")]
     [InlineData("everything")]
     [InlineData("all colors and from white")]
@@ -69,6 +69,16 @@ public sealed class EquipmentProtectionInAGameTests
     {
         var card = new CardEntity { Name = Blade, TypeLine = "Artifact — Equipment", OracleText = Line(phrase) };
         Family.Read(card, Line(phrase)).Should().BeNull();
+    }
+
+    [Fact]
+    public void EachColorRoundTripsAsOnePrintedGrant()
+    {
+        const string line = "Equipped creature gets +2/+2 and has protection from each color.";
+        var card = new CardEntity { Name = Blade, TypeLine = "Artifact — Equipment", OracleText = line };
+        var reading = Family.Read(card, line).Should().BeOfType<LineReading>().Which;
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
     }
 
     [Theory]

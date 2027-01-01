@@ -140,7 +140,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
                 Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
-                Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
+                Keywords: before.Keywords.Union(StaticBonusProof.GrantFacts(parts.Keywords)).Order(StringComparer.Ordinal).ToArray());
 
             if (condition is ConditionDef.SourceEnteredThisTurn)
             {
@@ -157,7 +157,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             }
 
             // CR 611.3a: before the condition is true the line gives nothing, or an effect that always holds would pass.
-            before.Keywords.Intersect(parts.Keywords.Select(k => k.ToLowerInvariant())).Should().BeEmpty($"{name}: {parts.Condition} is false");
+            before.Keywords.Intersect(StaticBonusProof.GrantFacts(parts.Keywords)).Should().BeEmpty($"{name}: {parts.Condition} is false");
             var alone = original is null ? before : has;
             if (original is not null) Expect(card, has, readsSize, $"{name}: the copy is itself a token");
 
@@ -190,7 +190,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
     private static (int Power, int Toughness, string[] Keywords) Read(Permanent card)
     {
         var (power, toughness) = ConditionalSelfStaticProof.StatsAsideFromCounters(card);
-        return (power, toughness, [.. StaticBonusProof.Keywords(card)]);
+        return (power, toughness, [.. StaticBonusProof.GrantFacts(card)]);
     }
 
     private static void Expect(Permanent card, (int Power, int Toughness, string[] Keywords) expected, bool readsSize, string because)
