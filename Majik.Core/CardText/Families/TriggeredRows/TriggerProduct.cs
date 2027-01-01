@@ -450,6 +450,7 @@ internal static class TriggerProduct
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
+            HasTargetingEntry = (offers & TriggerOffer.TargetingObject) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount },
         };

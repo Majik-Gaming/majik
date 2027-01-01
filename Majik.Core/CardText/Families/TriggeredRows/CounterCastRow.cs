@@ -35,8 +35,9 @@ internal sealed class CounterCastRow : TriggerInstructionRow
             { Text: Words, HasExactCast: true, AsStep: false } => new EffectDef.CounterTriggeringCast(),
             { Text: UnlessDiscard, HasTargetingSpell: true, AsStep: false } =>
                 new EffectDef.CounterTriggeringCast(TargetingSpell: true, UnlessControllerDiscards: true),
-            { Text: Either, AsStep: false } => new EffectDef.CounterTriggeringCast(TargetingSpell: true, OrAbility: true),
-            { AsStep: false } when GenericPrice(phrase.Text) is { } price =>
+            { Text: Either, HasTargetingEntry: true, AsStep: false } =>
+                new EffectDef.CounterTriggeringCast(TargetingSpell: true, OrAbility: true),
+            { HasTargetingEntry: true, AsStep: false } when GenericPrice(phrase.Text) is { } price =>
                 new EffectDef.CounterTriggeringCast(TargetingSpell: true, OrAbility: true, UnlessControllerPays: price),
             _ => null,
         };
