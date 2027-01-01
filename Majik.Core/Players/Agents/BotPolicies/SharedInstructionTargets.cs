@@ -35,10 +35,12 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
-            effect = LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
+            effect = printed is EffectDef.PlayerSacrifices { Who: Drawers.Target sacrificing } && sacrificing.Slot == slot
+                ? printed : LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
         if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
+                or EffectDef.PlayerSacrifices { Who: Drawers.Target }
                 or EffectDef.Mill { Who: Drawers.Target }
                 or EffectDef.GainLife { Who: Drawers.Target }
                 or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary

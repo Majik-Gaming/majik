@@ -473,17 +473,24 @@ public static class ModeJudge
 
         private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
 
-        internal double OpponentSacrifices(EffectDef.OpponentsSacrifice effect)
+        internal double Sacrifices(EffectDef.PlayerSacrifices effect)
+        {
+            if (effect.Who is Drawers.Target target)
+                return (uint)target.Slot >= pools.Count || pools[target.Slot].Count == 0 ? 0
+                    : pools[target.Slot].OfType<Player>().Select(player => Given(effect, player)).DefaultIfEmpty(0).Max();
+            var total = 0.0;
+            foreach (var player in SacrificeWorth.Named(effect, ctx, self)) total += Given(effect, player);
+            return total;
+        }
+
+        // They give up their least valuable one, which is worth nothing when it was leaving or comes back.
+        // The others are on the scale of a removal, so a mode is compared like for like.
+        private double Given(EffectDef.PlayerSacrifices effect, Player player)
         {
             var total = 0.0;
-            foreach (var opponent in Services.ApnapOrdering.Opponents(ctx, self))
-            {
-                // They give up their least valuable one, which is worth nothing when it was leaving or comes back.
-                // The others are on the scale of a removal, so a mode is compared like for like.
-                var choice = Primitives.SacrificeChoice.Eligible(opponent, effect.Matches).FirstOrDefault();
-                if (choice is not null && SacrificeTradePolicy.CostOfGivingUp(choice) > 0)
+            foreach (var choice in Primitives.SacrificeChoice.Eligible(player, effect.Matches).Take(SacrificeWorth.Count(effect)))
+                if (SacrificeTradePolicy.CostOfGivingUp(choice) > 0)
                     total += Signed(choice, self, GivenUp);
-            }
             return total;
         }
 

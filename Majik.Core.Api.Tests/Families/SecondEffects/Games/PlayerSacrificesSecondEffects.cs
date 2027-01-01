@@ -4,7 +4,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Api.Tests.Families.SecondEffects.Games;
 
-internal sealed class OpponentsSacrificeNontokenSecondEffects : ISecondEffectGames
+internal sealed class PlayerSacrificesSecondEffects : ISecondEffectGames
 {
     private const string Citation = "family:modal-spell(one;spell-instruction~Each opponent sacrifices a nontoken artifact of their choice"
         + "|graveyard-return-spell~Return target artifact or creature card with mana value 2 or less from your graveyard to the battlefield"
@@ -12,11 +12,12 @@ internal sealed class OpponentsSacrificeNontokenSecondEffects : ISecondEffectGam
 
     public IEnumerable<SecondEffectGame> Games =>
     [
-        new(new("modal-spell", "operand/sacrifice", "opponents' nontoken permanents", ReadTime.Resolve),
-            OpponentNontokenSacrificeInAGameTests.Lorehold, Citation, "spell.Effect.Modes[0].Effect",
-            new EffectDef.OpponentsSacrifice(!ObjectFilter.Token & ObjectFilter.Is(CardType.Artifact)),
-            typeof(OpponentNontokenSacrificeInAGameTests),
-            nameof(OpponentNontokenSacrificeInAGameTests.LoreholdCharmAndItsCopySacrificeDistinctArtifactsThroughRestInPeace),
+        new(new("modal-spell", "operand/sacrifice", "named players' permanents", ReadTime.Resolve),
+            PlayerSacrificesInAGameTests.Lorehold, Citation, "spell.Effect.Modes[0].Effect",
+            new EffectDef.PlayerSacrifices(new Drawers.Each(DamagedPlayers.Opponents),
+                !ObjectFilter.Token & ObjectFilter.Is(CardType.Artifact)),
+            typeof(PlayerSacrificesInAGameTests),
+            nameof(PlayerSacrificesInAGameTests.LoreholdCharmAndItsCopySacrificeDistinctArtifactsThroughRestInPeace),
             [4], ["Darksteel Ingot", "Mind Stone", "Rest in Peace", ScenarioKit.SpellCopier]),
     ];
 }

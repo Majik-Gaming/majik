@@ -36,7 +36,8 @@ internal abstract partial class ChapterEffectProof
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
-        EffectDef.OpponentsSacrifice sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
+        EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Opponents } } sacrifice =>
+            new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
         EffectDef.MayPutFromHand => new ConditionalHandEntry(scene),
         EffectDef.PutCounters => new BoundedChapterCounters(frame, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
@@ -130,9 +131,9 @@ internal abstract partial class ChapterEffectProof
         private readonly Card _otherKind;
         private readonly int _opponents;
 
-        internal OpponentSacrifices(EffectDef.OpponentsSacrifice effect, int chapters, Scene scene)
+        internal OpponentSacrifices(EffectDef.PlayerSacrifices effect, int chapters, Scene scene)
         {
-            var card = OpponentNontokenSacrificeSpellGame.PermanentThat(effect);
+            var card = PlayerSacrificesSpellGame.PermanentThat(effect);
             _own = scene.Game.Place(scene.You, card);
             _otherKind = scene.Game.Place(scene.Game.Bob, "Forest");
             var opponents = scene.Game.Players.Where(player => player != scene.You).ToList();
@@ -152,7 +153,7 @@ internal abstract partial class ChapterEffectProof
         internal override void Check(EffectDef expected, int turns)
         {
             _own.Zone.Should().Be(ZoneType.Battlefield);
-            if (expected is EffectDef.OpponentsSacrifice sacrifice && !sacrifice.Matches((Permanent)_otherKind))
+            if (expected is EffectDef.PlayerSacrifices sacrifice && !sacrifice.Matches((Permanent)_otherKind))
                 _otherKind.Zone.Should().Be(ZoneType.Battlefield);
             _picks.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
         }

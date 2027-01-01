@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class OpponentNontokenSacrificeReplayTests
+public sealed class PlayerSacrificesReplayTests
 {
     private const string Spell = "Opt";
     private const int Seed = 352985826;
@@ -102,7 +102,7 @@ public sealed class OpponentNontokenSacrificeReplayTests
             UnprovedCardsArePlayable = true,
             DefinitionOverrides = new Dictionary<string, CardDefinition>
             {
-                [Spell] = OpponentNontokenSacrificeInAGameTests.Definition(Spell, "{U}"),
+                [Spell] = PlayerSacrificesInAGameTests.Definition(Spell, "{U}"),
             },
         }));
         for (var i = 0; i < seats.Count; i++)

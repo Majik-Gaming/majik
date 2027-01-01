@@ -198,6 +198,26 @@ public static class SacrificeChoice
     }
 
     /// <summary>
+    /// The question as one decision for <paramref name="count"/> permanents of the kind (CR 701.21a), candidates least
+    /// valuable first. A player with fewer gives what they have (CR 609.3). Null when the player controls none.
+    /// </summary>
+    internal static Majik.Core.Decisions.ChooseSome<ICard>? SomeDecision(
+        ResolutionContext rc, Player player, Func<Permanent, bool> kind, int count, string description)
+    {
+        var eligible = Eligible(player, kind, new(rc.SourceCard ?? rc.Source, IsCost: false));
+        if (eligible.Count == 0) return null;
+        return new Majik.Core.Decisions.ChooseSome<ICard>(
+            player,
+            new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Sacrifice, description)
+            {
+                View = rc.Game?.AsSeenBy(player),
+                Intent = BotIntent.Sacrifice,
+            },
+            eligible.Cast<ICard>().ToList(),
+            count, count);
+    }
+
+    /// <summary>
     /// Ask <paramref name="player"/> which permanent of the kind to sacrifice.
     /// Returns null when none is eligible or the resolver declines. The
     /// prompt carries <see cref="BotIntent.Sacrifice"/> and lists the

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ButcherOfMalakir", "name": "Butcher of Malakir",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Opponents"},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }
+    ]
+  }]}
+}

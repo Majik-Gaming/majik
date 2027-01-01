@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RuthlessWinnower", "name": "Ruthless Winnower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Elf", "Rogue"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Elf"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}
+      }
+    }]
+  }]}
+}

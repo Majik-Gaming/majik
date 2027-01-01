@@ -6,7 +6,6 @@ using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
-using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
@@ -25,12 +24,12 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class OpponentNontokenSacrificeInAGameTests
+public sealed class PlayerSacrificesInAGameTests
 {
     internal const string Words = "Each opponent sacrifices a nontoken creature of their choice.";
     internal const string Chapter = "I — " + Words;
     private const string Family = "line.spell-instruction";
-    private const string Partition = OpponentsSacrificeNontokenSpellRow.Partition;
+    private const string Partition = PlayerSacrificesSpellGame.Partition;
     internal const string Lorehold = "Lorehold Charm";
 
     [Fact, ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
@@ -290,7 +289,8 @@ public sealed class OpponentNontokenSacrificeInAGameTests
 
     internal static CardDefinition Definition(string name, string manaCost)
     {
-        var effect = OpponentsSacrificeNontokenEffectFamily.ReadWords(Words[..^1].ToLowerInvariant())!;
+        var effect = new EffectDef.PlayerSacrifices(new Drawers.Each(DamagedPlayers.Opponents),
+            !ObjectFilter.Token & ObjectFilter.Is(CardType.Creature));
         return CardDefinition.Instant(name, manaCost).Spell(_ => { }, effect).Build();
     }
 }
