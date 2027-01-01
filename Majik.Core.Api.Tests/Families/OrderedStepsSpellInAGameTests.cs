@@ -337,6 +337,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
             return;
         }
+        if (ArtifactSweep().IsMatch(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await CountsTheArtifactsItDestroyed(name, seats);
+            return;
+        }
         if (GroupDamageAmongSteps().Match(printed) is { Success: true } groupDamage)
         {
             foreach (var seats in new[] { 2, 4 }) await DealsGroupDamageAmongItsSteps(name, seats, groupDamage);
@@ -574,6 +579,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (MakesARoleOrAnIncubator(printed.Text))
                 {
                     await RoleAndIncubateInstructionInAGameTests.PlaySpell(row.Name, seats);
+                    continue;
+                }
+                if (ArtifactSweep().IsMatch(printed.Text))
+                {
+                    await CountsTheArtifactsItDestroyed(row.Name, seats);
                     continue;
                 }
                 // A sweep among other sentences needs a board; a bare drain is played from the printed words below.

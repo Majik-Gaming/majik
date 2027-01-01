@@ -33,6 +33,9 @@ internal abstract partial class BoardSpellGame : SpellRowGame
 
     private protected virtual int FixtureX => X;
 
+    /// <summary>The mana the fixture instant is paid with.</summary>
+    private protected virtual string FixtureMana(string words) => new('C', FixtureX);
+
     internal sealed record TargetSlot(IReadOnlyList<object> Chosen, IReadOnlyList<object>? Named);
 
     /// <summary>One arrangement: what is chosen, what the spell may choose when it asks, and what is true afterwards.</summary>
@@ -131,8 +134,14 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             sacrifice = payment.FirstSacrifice;
             ObjectAmountWitness.MeasurePayment(game, sacrifice);
         }
+        if (words.Contains(CountedBoostWords.ExiledPower, StringComparison.Ordinal))
+        {
+            var costs = CastCostRows.ReadRequired("exile a creature card from your graveyard");
+            definition.WithAbility(new CastWayDef(costs));
+            RequiredCastPaymentFixture.Supply(game, you, costs);
+        }
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
-        game.AddMana(you, new string('C', FixtureX));
+        game.AddMana(you, FixtureMana(words));
         game.Script(you).QueueX(FixtureX);
         if (spell is { Targets.Count: > 0 }) board.QueueTargets(game.Script(you), includeEmpty: true);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");

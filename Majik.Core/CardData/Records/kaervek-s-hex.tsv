@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kaervek's Hex	hash	9ae18a4da384c5e2	
+Kaervek's Hex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Kaervek's Hex	1	family:spell-instruction(damage;Kaervek's Hex deals 1 damage to each nonblack creature and an additional 1 damage to each green creature)	Kaervek's Hex deals 1 damage to each nonblack creature and an additional 1 damage to each green creature.

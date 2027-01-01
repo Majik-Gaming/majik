@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brigid, Hero of Kinsbaile	hash	fd5d05b6ef18a9a0	
+Brigid, Hero of Kinsbaile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Kithkin Archer 2/3
+Brigid, Hero of Kinsbaile	1	family:combat-keyword(first strike)	First strike
+Brigid, Hero of Kinsbaile	2	family:simple-activation(damage;{T}: Brigid deals 2 damage to each attacking or blocking creature target player controls.)	{T}: Brigid deals 2 damage to each attacking or blocking creature target player controls.

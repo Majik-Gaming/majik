@@ -1,0 +1,4 @@
+card	line	proved by	text
+Simoon	hash	957384100ee6e74d	
+Simoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Instant
+Simoon	1	family:spell-instruction(damage;Simoon deals 1 damage to each creature target opponent controls)	Simoon deals 1 damage to each creature target opponent controls.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sinuous Benthisaur	hash	37c7823470d14e6e	
+Sinuous Benthisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Dinosaur 4/4
+Sinuous Benthisaur	1	family:triggered(watched-event;When ~ enters^ look at the top X cards of your library^ where X is the number of Caves you control plus the number of Cave cards in your graveyard. Put two of those cards into your hand and the rest on the bottom of your library in a random order.)	When this creature enters, look at the top X cards of your library, where X is the number of Caves you control plus the number of Cave cards in your graveyard. Put two of those cards into your hand and the rest on the bottom of your library in a random order.

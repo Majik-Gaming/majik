@@ -51,9 +51,20 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     internal CardSubtype? CreatureSubtype => Subtype(Noun) is { } subtype
         && SubtypeClasses.PermanentType(subtype) == CardType.Creature ? subtype : null;
 
+    private const string Plus = " plus the number of ";
+    internal const string ExiledPower = "the exiled card's power";
+    internal const string ColorsSpent = "colors of mana spent to cast this spell";
+
     internal void Arrange(TestGame game)
     {
-        if (IsObjectAmount) return;
+        if (IsObjectAmount || Noun == ColorsSpent) return;
+        if (Noun.Split(Plus) is [var first, var second])
+        {
+            new CountedBoostWords("", first).Arrange(game);
+            new CountedBoostWords("", second).Arrange(game);
+            return;
+        }
+
         foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
         {
             for (var copy = 0; copy <= index; copy++)
@@ -76,6 +87,10 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     case "card types among cards in your graveyard":
                         game.Place(seat, "Grizzly Bears", ZoneType.Graveyard);
                         game.Place(seat, "Lightning Bolt", ZoneType.Graveyard);
+                        break;
+                    case "Cave cards in your graveyard":
+                        game.Place(seat, DefinitionBuild.Build(
+                            CardDefinition.Land("Witness Cave").WithSubtype(CardSubtype.Cave).Build(), seat), ZoneType.Graveyard);
                         break;
                     case "artifact cards in your graveyard":
                         game.Place(seat, "Ornithopter", ZoneType.Graveyard);
@@ -132,6 +147,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         "your devotion to green" => "Elvish Mystic",
         "your devotion to blue" => "Merfolk Looter",
         "your devotion to black" => "Walking Corpse",
+        "your devotion to red" => "Mons's Goblin Raiders",
         "legendary creatures you control" => "Isamaru, Hound of Konda",
         "snow lands you control" or "snow permanents you control" => "Snow-Covered Swamp",
         "artifacts you control" or "artifact you control" or "artifact creatures you control" => "Ornithopter",
@@ -187,6 +203,14 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             return Math.Max(0, source.GetEffectiveToughness());
         if (Noun == "its mana value" && target is not null) return target.GetEffectiveManaValue();
         if (Noun == "the sacrificed creature's power") return ObjectAmountWitness.PaidPower(game);
+        if (Noun == ExiledPower)
+        {
+            // The cost is paid with a Grizzly Bears (RequiredCastPaymentFixture), so a reading that lost it fails here.
+            Xunit.Assert.Contains(game.Players.SelectMany(p => p.Zones.Exile.GetCards()), c => c.Name == "Grizzly Bears");
+            return 2;
+        }
+        if (Noun.Split(Plus) is [var first, var second])
+            return new CountedBoostWords("", first).Count(game, you, source) + new CountedBoostWords("", second).Count(game, you, source);
         if (Noun.EndsWith("'s power", StringComparison.Ordinal) && Noun != "that creature's power" && source is not null)
             return Math.Max(0, source.GetEffectivePower());
         var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
@@ -223,6 +247,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             "your devotion to green" => Devotion('G'),
             "your devotion to blue" => Devotion('U'),
             "your devotion to black" => Devotion('B'),
+            "your devotion to red" => Devotion('R'),
+            "Cave cards in your graveyard" => grave.Count(c => c.HasSubtype(CardSubtype.Cave)),
             "legendary creatures you control" => ours.Count(c => c.IsEffectivelyCreature()
                 && CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary)),
             "snow lands you control" => lands.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),

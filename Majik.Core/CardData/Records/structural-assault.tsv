@@ -1,0 +1,4 @@
+card	line	proved by	text
+Structural Assault	hash	3117a588059ef476	
+Structural Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Structural Assault	1	family:ordered-steps-spell(destroy all artifacts; then Structural Assault deals damage to each creature equal to the number of artifacts that were put into graveyards from the battlefield this turn)	Destroy all artifacts, then Structural Assault deals damage to each creature equal to the number of artifacts that were put into graveyards from the battlefield this turn.

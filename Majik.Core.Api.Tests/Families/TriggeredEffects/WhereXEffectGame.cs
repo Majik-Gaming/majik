@@ -16,7 +16,30 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     private const string Speed = "your speed";
     private const string SpeedSuffix = ", where X is " + Speed;
 
-    private readonly PerGame<HashSet<Player>> _attacked = new();
+    private static readonly PerGame<HashSet<Player>> Attacks = new();
+    private static readonly PerGame<int> Colors = new();
+
+    /// <summary>Whether the words count the colors spent to cast the source, so that the game has to cast it.</summary>
+    internal static bool ReadsColors(TriggeredWords words) =>
+        words.Own is WhereXEffectGame && Parse(words.OwnWords!)!.Value.Noun == CountedBoostWords.ColorsSpent;
+
+    /// <summary>The source is cast with its printed cost and resolves, its entry trigger left waiting. Converge counts the
+    /// colors really spent (CR 106.1, 601.2h).</summary>
+    internal static async Task<Majik.Core.Cards.Permanent> Cast(TestGame game, Player caster, Majik.Core.Cards.Card source)
+    {
+        var mana = SpellLines.Mana(source.ManaCost ?? "");
+        game.SetTurn(caster);
+        game.Place(caster, source, Majik.Core.Zones.ZoneType.Hand);
+        game.AddMana(caster, mana);
+        Assert.True(await game.CastAsync(caster, source), "the source is cast");
+        using var scope = game.Game.EnterScope();
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, player => game.Script(player), game.Context());
+        Colors[game] = "WUBRG".Count(mana.Contains);
+        return Assert.IsAssignableFrom<Majik.Core.Cards.Permanent>(source);
+    }
+
+    /// <summary>CR 707.2: a copy made on the battlefield was never cast, so no mana was spent on it.</summary>
+    internal static void Uncast(TestGame game) => Colors[game] = 0;
 
     internal override string Id => "where-x";
 
@@ -47,7 +70,8 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         }
 
         var noun = effect[(at + WhereX.Length)..];
-        return noun == Attacked || Counted(noun) is not null ? (draws, yours, theirs, noun) : null;
+        return noun is Attacked or CountedBoostWords.ColorsSpent || Counted(noun) is not null
+            ? (draws, yours, theirs, noun) : null;
     }
 
     // The shared counted words name one of the kind: "Vampires you control" is each "Vampire you control".
@@ -62,6 +86,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Majik.Core.Cards.Permanent?> source)
     {
         var noun = Parse(words.OwnWords!)!.Value.Noun;
+        if (noun == CountedBoostWords.ColorsSpent) return;
         if (noun == Speed)
         {
             Majik.Core.Keywords.SpeedRules.Change(you, 2);
@@ -70,7 +95,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         }
         if (noun == Attacked)
         {
-            var players = _attacked[game] = [];
+            var players = Attacks[game] = [];
             game.Services.EventBus.Subscribe<CreatureAttacksEvent>(attack =>
             {
                 if (attack.DefendingPlayerOrPlaneswalker is Player player && attack.Attacker.Controller == you) players.Add(player);
@@ -88,10 +113,12 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         var x = noun switch
         {
             Speed => 2,
-            Attacked => _attacked[game].Count,
+            Attacked => Attacks[game].Count,
+            CountedBoostWords.ColorsSpent => Colors.TryGetValue(game, out var spent) ? spent
+                : throw new InvalidOperationException("The source was not cast, though the line counts the colors spent on it."),
             _ => Counted(noun)!.Count(game, you, named.FirstOrDefault()),
         };
-        Assert.True(x > 0, $"the game counts nothing for '{noun}', so it proves nothing");
+        Assert.True(x > 0 || noun == CountedBoostWords.ColorsSpent, $"the game counts nothing for '{noun}', so it proves nothing");
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {

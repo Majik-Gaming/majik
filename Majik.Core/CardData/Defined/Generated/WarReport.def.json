@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WarReport", "name": "War Report",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "InView", "expression": {"$type": "Sum",
+      "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Artifact"
+      }}}
+    }}}}
+  }]}
+}
