@@ -64,6 +64,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         if (Game(node) is BoardSpellGame board) board.Check(scene);
         else if (Game(node) is KickedSpellGame kicked) kicked.Check(scene);
         else if (Game(node) is CastManaDrawSpellGame castManaDraw) castManaDraw.Check(scene, before, after);
+        else if (Game(node) is CoinFlipSpellGame coin) coin.Check(scene);
         else Game(node).Check(before, after);
     }
 

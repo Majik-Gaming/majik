@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
@@ -748,6 +749,20 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
+            if (name == "Creepy Doll" && line.Text.Contains("flip a coin", StringComparison.Ordinal))
+            {
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Heads);
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Tails);
+                await CoinFlipsInAGameTests.PlayDoll("Llanowar Elves", CoinFace.Heads);
+                continue;
+            }
+            if (name == "Planar Chaos" && row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is
+                { Effect: EffectDef.FlipCoins { Flipper: Drawers.TriggeringPlayer } })
+            {
+                Assert.NotEqual(await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Heads),
+                    await CoinFlipsInAGameTests.CounterOnLose(CoinFace.Tails));
+                continue;
+            }
             if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))
             {
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);

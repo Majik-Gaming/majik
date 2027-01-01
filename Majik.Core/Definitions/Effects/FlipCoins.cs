@@ -2,7 +2,9 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Definitions;
 
@@ -38,6 +40,18 @@ public abstract partial record EffectDef
             (offers, effect) => offers | effect.EventAmountNeeds);
         internal override BotIntent Intent => InnerEffects.Aggregate(BotIntent.None, (intent, effect) => intent | effect.Intent);
 
+        internal override bool HasInstructionValue => Flipper is Drawers.You
+            && !InnerEffects.Any(HasTargets);
+
+        private static bool HasTargets(EffectDef effect) =>
+            effect.JoinedTargetSlot is not null || effect.InnerEffects.Any(HasTargets);
+
+        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            CoinFlipWorth.Expected(this, game, source) / 2;
+
+        internal override StackTargetOperations StackOperationsAt(int slot) => InnerEffects.Aggregate(
+            StackTargetOperations.None, (operations, effect) => operations | effect.StackOperationsAt(slot));
+
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             InnerEffects.Select(effect => effect.CardsTakenFromLibrary(probe, player)).Prepend(0).Max();
 
@@ -66,15 +80,19 @@ public abstract partial record EffectDef
                         await clause.Effect.Resolve(context).ConfigureAwait(false);
         }
 
-        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => SourceIn(writer);
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => Write(writer, capturesCast: true);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer)
+        internal override string? SourceIn(DefinitionSourceWriter writer) => Write(writer, capturesCast: false);
+
+        private string? Write(DefinitionSourceWriter writer, bool capturesCast)
         {
             if (Flipper.SourceIn(writer) is not { } flipper || Count.SourceIn(writer) is not { } count) return null;
             var clauses = new List<string>(Clauses.Count);
             foreach (var clause in Clauses)
             {
-                if (clause.Effect.SourceIn(writer) is not { } source) return null;
+                var source = capturesCast && clause.Effect.NamesTriggeringCast
+                    ? clause.Effect.SourceInCastTrigger(writer) : clause.Effect.SourceIn(writer);
+                if (source is null) return null;
                 clauses.Add($"new CoinFlipClause(CoinOutcome.{clause.Outcome}, {source})");
             }
             return $"new EffectDef.FlipCoins({flipper}, {count}, {(Called ? "true" : "false")}, "

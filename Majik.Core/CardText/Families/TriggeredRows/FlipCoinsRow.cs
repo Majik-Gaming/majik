@@ -28,7 +28,26 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.FlipCoins { Count: QuantityDef.Fixed { Value: 1 } };
     internal override bool MayBeOptional(EffectDef effect) => true;
     internal override bool Joins(EffectDef effect) => false;
-    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => true;
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
+    {
+        var declared = new HashSet<int>();
+        foreach (var arm in ((EffectDef.FlipCoins)effect).Clauses)
+            if (!TakesArm(arm.Effect, targets, declared)) return false;
+        return declared.Count == targets.Count;
+    }
+
+    private static bool TakesArm(EffectDef effect, IReadOnlyList<TargetSpec> targets, HashSet<int> declared)
+    {
+        if (effect is EffectDef.Instructions joined)
+            return joined.Steps.All(step => TakesArm(step, targets, declared));
+        if (effect.JoinedTargetSlot is not { } slot) return true;
+        if (slot < 0 || slot >= targets.Count) return false;
+        var local = JoinedTargets.Local(effect);
+        if (TriggerProduct.InstructionOf(local) is { } row && !JoinedInstructionSteps.TakesSlot(row, local, targets[slot]))
+            return false;
+        declared.Add(slot);
+        return true;
+    }
     internal override bool UsesControllerAlone(EffectDef effect) => Needs(effect) == TriggerOffer.None;
 
     internal override TriggerOffer Needs(EffectDef effect)
@@ -107,9 +126,31 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
     private static EffectDef? ReadArm(Phrase phrase, Grammar.Session session)
     {
         if (phrase.Text.Contains("flip a coin", StringComparison.OrdinalIgnoreCase)) return null;
-        return TriggerProduct.ReadOwnWords(phrase, session)
+        return ReadStep(phrase, session)
+            ?? OrderedSteps.Read(phrase, session, CoinArmSteps.Instance);
+    }
+
+    private static EffectDef? ReadStep(Phrase phrase, Grammar.Session session) => phrase switch
+    {
+        { Text: "take an extra turn after this one" } => new EffectDef.TakeExtraTurn(),
+        _ => TriggerProduct.ReadOwnWords(phrase, session)
             ?? session.Read<EffectDef>(NodeKind.Effect, phrase)
-            ?? OrderedSteps.Read(phrase, session, JoinedInstructionSteps.Trigger);
+            ?? TurnChangeRows.Read(phrase, session),
+    };
+
+    private sealed class CoinArmSteps : IStepReader
+    {
+        internal static CoinArmSteps Instance { get; } = new();
+        public bool ReadsEarlierTargets => true;
+
+        public EffectDef? Read(Phrase phrase, IGrammar grammar) =>
+            grammar is Grammar.Session session ? ReadStep(phrase, session) : null;
+
+        public string? Render(EffectDef step, IRenderer renderer) => RenderArm(step, renderer);
+
+        public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) =>
+            step is EffectDef.SacrificeSource or EffectDef.Destroy or EffectDef.Untap
+                || JoinedInstructionSteps.Trigger.Joins(step, targets);
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
@@ -138,7 +179,8 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
     private static string? RenderArm(EffectDef effect, IRenderer renderer)
     {
         if (effect is EffectDef.Instructions joined)
-            return OrderedSteps.Render(joined, renderer, JoinedInstructionSteps.Trigger);
+            return OrderedSteps.Render(joined, renderer, CoinArmSteps.Instance);
+        if (effect is EffectDef.TakeExtraTurn) return "take an extra turn after this one";
         if (TriggerProduct.RenderOwnWords(effect, renderer) is { } printed) return printed;
         try { return renderer.Render(NodeKind.Effect, effect); }
         catch (InvalidOperationException) { return null; }

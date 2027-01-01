@@ -1132,7 +1132,6 @@ non-static card lambda	CardData/Factories/MagusOfTheCoffersFactory.cs	1
 non-static card lambda	CardData/Factories/MakeDisappearFactory.cs	2
 class test: Creature	CardData/Factories/MalakirRebirthFactory.cs	1
 non-static card lambda	CardData/Factories/MalakirRebirthFactory.cs	4
-non-static card lambda	CardData/Factories/ManaCryptFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/ManaLeakFactory.cs	1
 non-static card lambda	CardData/Factories/ManaLeakFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/ManaTitheFactory.cs	1

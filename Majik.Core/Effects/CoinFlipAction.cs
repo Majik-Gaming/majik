@@ -50,8 +50,8 @@ internal static class CoinFlipAction
             var coins = new PhysicalCoin[slot.Intent.PhysicalCount];
             for (var i = 0; i < coins.Length; i++)
             {
-                var face = random.FlipCoin() ? CoinFace.Heads : CoinFace.Tails;
-                coins[i] = new(i + 1, slot.Intent.ForcedFace ?? face);
+                var face = slot.Intent.ForcedFace ?? (random.FlipCoin() ? CoinFace.Heads : CoinFace.Tails);
+                coins[i] = new(i + 1, face);
             }
             sampled.Add(new(slot, coins));
         }
