@@ -1,0 +1,6 @@
+card	line	proved by	text
+Escape Detection	hash	661b8321a42475f7	
+Escape Detection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Escape Detection	1	family:alternative-cast-price(Freerunning—Return a blue creature you control to its owner's hand.)	Freerunning—Return a blue creature you control to its owner's hand.
+Escape Detection	2	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.
+Escape Detection	3	family:draw-cards(1)	Draw a card.

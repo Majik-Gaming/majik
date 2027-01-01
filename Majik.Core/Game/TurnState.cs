@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -126,12 +127,29 @@ public sealed partial class TurnState
     // #5774 — the turn's damage, one row for each damage event, in order (CR 120.3). The one
     // record of it: a "dealt damage by" question is a query on these rows.
     private readonly List<DamageDealt> _damage = new();
+    private List<(int Index, CombatPriceSource Source)>? _combatPrices;
+
+    internal bool TracksCombatPrices => _combatPrices is not null;
+    internal void TrackCombatPrices() => _combatPrices ??= [];
+
+    internal bool PaidByCombatDamage(Player player, ICard spell, AlternativePriceKeyword keyword)
+    {
+        if (_combatPrices is null) return false;
+        foreach (var (index, source) in _combatPrices)
+        {
+            if (_damage[index].SourceController != player.Id) continue;
+            if (keyword == AlternativePriceKeyword.Freerunning ? source.Commander || source.Assassin : source.SharesCreatureType(spell))
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>Records damage that was dealt. <see cref="Effects.DamageFunnel"/>, the one place
     /// damage is dealt, calls this with the amount left after prevention, replacement and
     /// redirection (CR 614, 615).</summary>
-    internal void RecordDamage(in DamageDealt damage)
+    internal void RecordDamage(in DamageDealt damage, CombatPriceSource? combatPrice = null)
     {
+        if (combatPrice is { } source) _combatPrices?.Add((_damage.Count, source));
         _damage.Add(damage);
         DamageVersion++;
     }
@@ -143,6 +161,12 @@ public sealed partial class TurnState
     {
         if (count == 0) return;
         _damage.RemoveRange(start, count);
+        if (_combatPrices is { Count: > 0 } prices)
+        {
+            prices.RemoveAll(entry => entry.Index >= start && entry.Index < start + count);
+            for (var i = 0; i < prices.Count; i++)
+                if (prices[i].Index >= start + count) prices[i] = (prices[i].Index - count, prices[i].Source);
+        }
         DamageVersion++;
     }
 
@@ -672,6 +696,7 @@ public sealed partial class TurnState
         // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
         foreach (var row in src._damage)
             _damage.Add(row with { Player = Copied(row.Player), SourceController = Copied(row.SourceController) });
+        if (src._combatPrices is { } prices) _combatPrices = [.. prices];
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
         Guid? Copied(Guid? seat) => seat is { } id && idRemap.TryGetValue(id, out var clone) ? clone : seat;
@@ -787,6 +812,7 @@ public sealed partial class TurnState
         _attackersDeclaredBy.Clear();
         _opponentsAttacked?.Clear();
         _damage.Clear();
+        _combatPrices?.Clear();
         DamageVersion++;
         _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();

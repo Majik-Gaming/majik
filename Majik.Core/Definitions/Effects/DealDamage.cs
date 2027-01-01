@@ -148,6 +148,9 @@ public abstract partial record EffectDef
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
 
+        /// <summary>The printed order of the group and the players, where it isn't the usual one.</summary>
+        public GroupWording Wording { get; init; }
+
         public override XGroup? DescribeXGroup() => Recipient is Affected.Each each && Amount == QuantityDef.AnnouncedX
             ? new XGroup(each, XGroupTakes.Damage, Players) : null;
 
@@ -157,6 +160,10 @@ public abstract partial record EffectDef
         // CR 603.5: "you may" before damage to a target; the target was chosen before.
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)
         {
+            // CR 603.5: one question for the whole group, as the ability resolves.
+            if (Dealer is null && Recipient is Affected.Each group && Amount is QuantityDef.Fixed { Value: var each })
+                return DamageRow.GroupWords(group, this) is { } words
+                    ? $"deal {DefinitionLiterals.Number(each)} damage to {words}" : null;
             if (Recipient is not Affected.Target || targets is not [var target]) return null;
             if (Amount is QuantityDef.Fixed { Value: var amount }) return $"deal {DefinitionLiterals.Number(amount)} damage to {target.Description}";
             return Amount is QuantityDef.TriggeringCombatDamage ? $"deal that much damage to {target.Description}" : null;
@@ -166,7 +173,7 @@ public abstract partial record EffectDef
 
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
         public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController
-            && Players == DamagedPlayers.None && Recipient is { } who
+            && Players == DamagedPlayers.None && Recipient is { } who and not Affected.Each { OfDefendingPlayer: true }
             ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value, CantBePrevented: CantBePrevented)
             : null;
 
@@ -226,6 +233,7 @@ public abstract partial record EffectDef
             if (who is null) return null;
             var members = new List<string>(2);
             if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
+            if (Wording != GroupWording.Usual) members.Add($"Wording = GroupWording.{Wording}");
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
             if (CantBePrevented) members.Add("CantBePrevented = true");
             var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "StarOfExtinction", "name": "Star of Extinction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 20,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}},
+              "distributive": true
+            },
+            "printedSource": "Star of Extinction"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

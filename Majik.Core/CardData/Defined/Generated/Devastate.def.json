@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Devastate", "name": "Devastate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            },
+            "players": "Each", "printedSource": "Devastate"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

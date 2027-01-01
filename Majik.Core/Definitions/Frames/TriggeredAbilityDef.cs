@@ -732,6 +732,10 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    /// <summary>The combat preview of this ability: its event's, or what its own instruction adds to an attack.</summary>
+    internal Players.Agents.CombatForecastRule? CombatForecast =>
+        When.CombatForecast ?? Players.Agents.DefendingSweepValue.For(this);
+
     internal bool HasLiveAttackReturn => this is
     {
         If: null, When: TriggerDef.AttacksSelf { While: null },

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boomerang, Blade Flinger	hash	02f8e9b7a2f3acca	
+Boomerang, Blade Flinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Villain 1/3
+Boomerang, Blade Flinger	1	family:triggered(watched-event;Whenever ~ attacks^ he deals 1 damage to each opponent and you gain 1 life.)	Whenever Boomerang attacks, he deals 1 damage to each opponent and you gain 1 life.

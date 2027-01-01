@@ -136,7 +136,6 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Costs/MiracleAlternativeCost.cs",
             "Majik.Core/Costs/OverloadAlternativeCost.cs",
             "Majik.Core/Costs/PayManaIfThirteenCreaturesAlternativeCost.cs",
-            "Majik.Core/Costs/SurgeAlternativeCost.cs",
             "Majik.Core/Costs/SuspendAlternativeCost.cs");
 
     private const string PricedFromTheManaValue =

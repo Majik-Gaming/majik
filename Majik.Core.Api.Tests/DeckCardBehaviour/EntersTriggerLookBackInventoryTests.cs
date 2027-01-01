@@ -405,7 +405,9 @@ public sealed class EntersTriggerLookBackInventoryTests
             _ => null,
         } : null;
         var kicked = kickedWay is not null;
-        var trackCreatureState = kicked || pumpsAndGrants || damageByPower || damagesGroup || bonusByPower || targetsOutsideHost;
+        var grantsCreatureKeyword = entryEffects.Any(effect => effect is EffectDef.GrantKeywords { Who: Affected.Target });
+        var trackCreatureState = kicked || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
+            || bonusByPower || targetsOutsideHost;
         // The host's static bonus leaves with the Aura. Compare the separate target of its entry trigger.
         var auraHost = targetsOutsideHost || suspectsHost
             ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;

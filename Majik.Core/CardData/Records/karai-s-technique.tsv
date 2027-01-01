@@ -1,0 +1,5 @@
+card	line	proved by	text
+Karai's Technique	hash	beaf52e47bbb53cc	
+Karai's Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Sorcery
+Karai's Technique	1	family:alternative-cast-price(Sneak {W}{B})	Sneak {W}{B}
+Karai's Technique	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;target-creature-gets~Target creature gets +3/+3 until end of turn|target-creature-gets~Target creature gets -3/-3 until end of turn)	Choose one or both — • Target creature gets +3/+3 until end of turn. • Target creature gets -3/-3 until end of turn.

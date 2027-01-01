@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OverwhelmingDenial", "name": "Overwhelming Denial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{U}{U}", "life": 0, "parts": [], "keyword": "Surge"
+      }},
+      {"$type": "Keyword", "name": "Uncounterable"}
+    ],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

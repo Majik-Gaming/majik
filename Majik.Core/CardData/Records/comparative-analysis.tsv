@@ -1,0 +1,5 @@
+card	line	proved by	text
+Comparative Analysis	hash	28e1a1016d32ee7f	
+Comparative Analysis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Comparative Analysis	1	family:alternative-cast-price(Surge {2}{U})	Surge {2}{U}
+Comparative Analysis	2	family:spell-instruction(target-draws;target player draws two cards)	Target player draws two cards.

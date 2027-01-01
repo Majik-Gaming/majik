@@ -85,8 +85,10 @@ internal static class TableAttacks
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
                 if (opponent == initiative)
                     reward += Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativeReward(opponent, plan.Attackers);
-                // Weight combat by its defender. Trigger rewards already account for who receives them.
-                var value = (score - triggerReward) * open[i].Score / top + triggerReward + reward;
+                // Weight combat by its defender. Trigger rewards already account for who receives them, and so does
+                // what an attack does to the player it names.
+                var aimed = watched is null ? 0 : plan.Attackers.Sum(a => watched.ForAttack(a.Attacker, opponent).AimValue);
+                var value = (score - triggerReward - aimed) * open[i].Score / top + triggerReward + aimed + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
             }
 

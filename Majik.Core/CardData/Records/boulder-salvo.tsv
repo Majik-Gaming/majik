@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boulder Salvo	hash	55c0c96ab1a7aa31	
+Boulder Salvo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Boulder Salvo	1	family:alternative-cast-price(Surge {1}{R})	Surge {1}{R}
+Boulder Salvo	2	family:targeted-damage(spell;4;creature)	Boulder Salvo deals 4 damage to target creature.

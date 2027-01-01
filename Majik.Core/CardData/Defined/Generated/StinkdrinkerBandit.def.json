@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StinkdrinkerBandit", "name": "Stinkdrinker Bandit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{B}", "life": 0, "parts": [], "keyword": "Prowl"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Unblocked",
+          "what": {"$type": "HasCardSubtype", "subtype": "Rogue"},
+          "whose": "You"
+        },
+        "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 2, "toughness": 1,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

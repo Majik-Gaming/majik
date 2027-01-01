@@ -97,9 +97,12 @@ public sealed class SweeperInventoryInAGameTests
 
     private static async Task<(bool Cast, Side Alice, Side Bob, string Problems)> Play(string name)
     {
+        // A sweep of a creature type the board has none of is measured with one of it on each side.
+        string[] board = new EmbeddedCardRepository().GetByName(name)!.OracleText!.Contains("each Human creature", StringComparison.Ordinal)
+            ? [.. Board, "Elite Vanguard"] : Board;
         var t = LiveTable.Create(
-            new Seat(Hand: [name], Battlefield: [.. Lands, .. Board]),
-            new Seat(Battlefield: [.. Lands, .. Board]));
+            new Seat(Hand: [name], Battlefield: [.. Lands, .. board]),
+            new Seat(Battlefield: [.. Lands, .. board]));
         var spell = t.In(t.Alice, ZoneType.Hand, name);
         t.XAnswer = 2;
         // A modal card is played with its sweeping mode (CR 700.2).
@@ -115,7 +118,7 @@ public sealed class SweeperInventoryInAGameTests
             .Where(line => line.StartsWith('•')).ToList();
         if (modes.FindIndex(Sweep.IsMatch) is >= 0 and var sweeping) t.ModeAnswer = sweeping;
         var watched = new[] { t.Alice, t.Bob }.ToDictionary(p => p,
-            p => p.Zones.Battlefield.GetCards().Where(c => Board.Contains(c.Name) || c is Land).ToList());
+            p => p.Zones.Battlefield.GetCards().Where(c => board.Contains(c.Name) || c is Land).ToList());
         var before = watched.ToDictionary(kv => kv.Key, kv => kv.Value.ToDictionary(c => c, State));
         Dictionary<Majik.Core.Players.Player, Dictionary<ICard, string>>? after = null;
 

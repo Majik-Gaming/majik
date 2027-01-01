@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
@@ -31,7 +32,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     public PrintedAlternativeCost(PrintedAlternativeCostSpec spec)
     {
         Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-        _chosen = new IReadOnlyList<ICard>?[spec.Parts.Count];
+        _chosen = spec.Parts.Count == 0 ? [] : new IReadOnlyList<ICard>?[spec.Parts.Count];
     }
 
     /// <summary>A cast whose offer named the card the one part takes
@@ -55,12 +56,15 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// <summary>The printed cost.</summary>
     public PrintedAlternativeCostSpec Spec { get; }
 
+    internal AttackTarget? ReturnedAttackTarget { get; private set; }
+
     /// <summary>The same printed cost for another cast (or the same cast in a
     /// copy of the game), with nothing chosen.</summary>
     public PrintedAlternativeCost ForNewCast() => For(Spec);
 
     /// <inheritdoc/>
-    public string Description => $"{Spec.Words} rather than pay this spell's mana cost";
+    public string Description => TurnCastPrice.Of(Spec.Keyword) is { } row
+        ? row.OfferPrice(Spec) : $"{Spec.Words} rather than pay this spell's mana cost";
 
     /// <inheritdoc/>
     public ManaCost AlternativeManaCost => Spec.Mana;
@@ -124,8 +128,14 @@ public class PrintedAlternativeCost : IAlternativeCost
             : Permanents(p, spell, caster).ToList<ICard>();
     }
 
-    private static IReadOnlyList<Permanent> Permanents(AlternativeCostPart p, ICard spell, Player caster) =>
-        SacrificeChoice.Eligible(caster, c => !ReferenceEquals(c, spell) && p.Filter.Matches(c), new(spell, IsCost: true));
+    private IReadOnlyList<Permanent> Permanents(AlternativeCostPart p, ICard spell, Player caster)
+    {
+        var qualifies = TurnCastPrice.Of(Spec.Keyword)?.CanReturn;
+        if (p.Action == AlternativeCostAction.ReturnToHand && TurnCastPrice.Of(Spec.Keyword) is not null)
+            return SacrificeChoice.Controlled(caster)
+                .Where(c => p.Filter.Matches(c) && (qualifies?.Invoke(c, caster) ?? true)).ToList();
+        return SacrificeChoice.Eligible(caster, c => !ReferenceEquals(c, spell) && p.Filter.Matches(c), new(spell, IsCost: true));
+    }
 
     /// <summary>The <see cref="Pool"/> in the order a bot gives it up. Sorting
     /// a hand weighs every card against the rest, so only a caller that uses
@@ -135,6 +145,8 @@ public class PrintedAlternativeCost : IAlternativeCost
         var p = Spec.Parts[part];
         if (!p.FromHand)
         {
+            if (Spec.Keyword == AlternativePriceKeyword.Sneak)
+                return Majik.Core.Players.Agents.SneakReturnPolicy.Order(Permanents(p, spell, caster));
             // A permanent with a mana ability that uses it up (a Treasure, an
             // Eldrazi Spawn) last: taken for this cost it makes no mana for
             // the same cast (Kept), so the others are given up first.
@@ -165,6 +177,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// </summary>
     public IReadOnlyCollection<ICard> Kept(ICard spell, Player caster)
     {
+        if (_chosen.Length == 0) return [];
         var kept = new List<ICard>();
         var cost = _chosen.Any(c => c is null) ? ForNewCast() : this;
         if (!ReferenceEquals(cost, this))
@@ -244,9 +257,9 @@ public class PrintedAlternativeCost : IAlternativeCost
     public bool CanCastFor(ICard card, Player caster)
     {
         if (card is null || caster is null) return false;
-        if (!Spec.ConditionHolds(caster)) return false;
+        if (!KeywordOpens(card, caster) || !Spec.ConditionHolds(caster)) return false;
         if (!Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life)) return false;
-        return NamedCard is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null;
+        return Spec.Parts.Count == 0 || (NamedCard is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null);
     }
 
     /// <summary>"If it's not your turn" / "If it's your turn": whether the
@@ -261,7 +274,8 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// <summary>CR 601.2h — the chosen objects are still there to take, and
     /// the life can be paid (CR 119.4).</summary>
     public bool CanPayAtCast(ICard card, Player caster) =>
-        caster is not null && Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life) && Picks(card, caster) is not null;
+        caster is not null && Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life)
+        && (Spec.Parts.Count == 0 || Picks(card, caster) is not null);
 
     /// <summary>
     /// CR 601.2h — pay everything but the mana as the spell is cast: the life,
@@ -275,6 +289,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// paid, and the spell is never cast without it.</exception>
     public void PayAtCast(ICard card, Player caster)
     {
+        if (Spec.Parts.Count == 0 && Spec.Life == 0) return;
         if (Picks(card, caster) is not { } picks)
         {
             throw new InvalidOperationException(
@@ -296,6 +311,8 @@ public class PrintedAlternativeCost : IAlternativeCost
                         Fx.DiscardCard(caster, taken, wasCost: true, source: card);
                         break;
                     case AlternativeCostAction.ReturnToHand:
+                        if (Spec.Keyword == AlternativePriceKeyword.Sneak && taken is Permanent attacker)
+                            ReturnedAttackTarget = ReturnUnblockedAttackerCost.AttackedBy(attacker, caster);
                         Fx.BounceToHand(taken, Majik.Core.Services.ZoneServiceRegistry.Get(caster));
                         break;
                     case AlternativeCostAction.Sacrifice:
@@ -307,7 +324,10 @@ public class PrintedAlternativeCost : IAlternativeCost
     }
 
     /// <summary>Nothing to do on resolution: the cost was paid at cast.</summary>
-    public void OnResolved(ICard card, Player caster) { }
+    public virtual void OnResolved(ICard card, Player caster) { }
+
+    protected virtual bool KeywordOpens(ICard card, Player caster) =>
+        TurnCastPrice.Of(Spec.Keyword)?.Opens(card, caster, caster.Game?.Players ?? [], caster.Game?.Services.TurnState) ?? true;
 }
 
 /// <summary>

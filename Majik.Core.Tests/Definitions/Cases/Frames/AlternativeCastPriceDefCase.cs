@@ -12,9 +12,9 @@ internal sealed class AlternativeCastPriceDefCase : FrameCase<AlternativeCastPri
 
     protected override Shown<BuiltAbility> Built(AlternativeCastPriceDef frame) => frame.Price.Keyword switch
     {
-        AlternativePriceKeyword.Spectacle => Shown<BuiltAbility>.Of(
+        var keyword when TurnCastPrice.Of(keyword) is { } row => Shown<BuiltAbility>.Of(
             BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter),
-                ("Spectacle", frame.Price.Mana.ToBraceString()))),
+                (row.Kind, frame.Price.Mana.ToBraceString()))),
         AlternativePriceKeyword.Evoke => Shown<BuiltAbility>.Of(
             BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Evoke"),
             BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Evoke")),

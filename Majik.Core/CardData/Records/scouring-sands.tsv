@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scouring Sands	hash	51493abb5fbb3d8b	
+Scouring Sands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Scouring Sands	1	family:ordered-steps-spell(Scouring Sands deals 1 damage to each creature your opponents control. Scry 1)	Scouring Sands deals 1 damage to each creature your opponents control. Scry 1.
