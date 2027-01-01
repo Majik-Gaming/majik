@@ -8,6 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 603.2e, 701.26b: abilities that trigger when a permanent becomes untapped, with whole cards.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("three prices that tap a creature, each paid with the same creature")]
 public sealed partial class BecomesUntappedInAGameTests
 {
     private static TestGame Seats(int seats) => seats == 2 ? new() : new(carol: new(), dave: new());
