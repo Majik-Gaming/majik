@@ -77,6 +77,7 @@ public static class TokenFactory
         string? Named = null)
     {
         internal virtual PredefinedToken? Predefined => null;
+        internal Seq<FrameDef> CopyFrames { get; init; }
         internal virtual bool IsCreature => true;
 
         internal bool HasType(CardType type) => Predefined is { } predefined ? predefined.Type == type
@@ -387,6 +388,7 @@ public static class TokenFactory
         // CR 707.2 — what a copy of this token copies: the characteristics
         // the effect that created it gave it.
         token.TokenDefinition = spec;
+        CopiedFace.GiveAdded(token, spec.CopyFrames);
 
         return token;
     }
@@ -424,7 +426,7 @@ public static class TokenFactory
                 .Select(k => (IAbility)new KeywordAbility(k.Keyword, token, controller, arg: k.Value))
                 .Concat(bloodthirst.Select(k => BloodthirstReplacement.Marker(token, controller, k.Value)))
                 .Concat(makeAbilities?.Invoke(token, controller).Where(a => a is not KeywordAbility) ?? [])
-                .Concat(snapshot.AddedAbilities(token, controller)));
+                .Concat(snapshot.AddedAbilities(token, controller))) { CopyFrames = snapshot.AddedFrames };
         return values.Types.Contains(CardType.Creature) ? spec : new NoncreatureCopySpec(spec);
     }
 
@@ -641,7 +643,10 @@ public static class TokenFactory
         var otherFace = PrepareCopyFaces(token, copied);
         // CR 707.9b: the printed build has none of the exceptions' abilities.
         if (donor is not null)
+        {
             foreach (var ability in copied!.AddedAbilities(token, controller)) token.AddAbility(ability);
+            CopiedFace.GiveAdded(token, copied.AddedFrames);
+        }
         token.IsToken = true;
         token.HasSummoningSickness = true;
         // Rule 111.3: the creation instruction supplies the token's own printed characteristics.
@@ -843,8 +848,8 @@ public static class TokenFactory
 
     private sealed record NoncreatureCopySpec : TokenSpec
     {
-        internal NoncreatureCopySpec(TokenSpec spec) : base(spec.Power, spec.Toughness, spec.Subtypes, spec.Keywords,
-            spec.Colors, spec.DefinedPowerToughness, spec.OwnModifier, spec.ExtraTypes, spec.Abilities, spec.Supertypes, spec.Named) { }
+        // CR 111.3, 707.9a: keep every copied ability when the token has no creature type.
+        internal NoncreatureCopySpec(TokenSpec spec) : base(spec) { }
 
         internal override bool IsCreature => false;
     }

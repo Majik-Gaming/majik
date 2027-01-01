@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auton Soldier	hash	1a17c9de57b34592	
+Auton Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Artifact Creature — Alien Soldier 0/0
+Auton Soldier	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Creature:;it+ordinary-first;type=Artifact|kw=Myriad|not=Legendary)	You may have this creature enter as a copy of any creature on the battlefield, except it isn't legendary, is an artifact in addition to its other types, and has myriad.

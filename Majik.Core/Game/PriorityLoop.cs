@@ -189,7 +189,7 @@ public sealed class PriorityLoop
     {
         _activePlayer = activePlayer;
         _priority.InitializeForPhase(activePlayer);
-        if (await SettleAsync(activePlayer, stopWhenAllPassed: false, ct).ConfigureAwait(false) != Settled.Ready) return false;
+        if (await SettleAsync(activePlayer, stopWhenAllPassed: false, new StackGrowth(), ct).ConfigureAwait(false) != Settled.Ready) return false;
         _priority.GivePriority(actor);
         return await ApplyActionAsync(actor, action, MakeContext(actor, activePlayer), ct).ConfigureAwait(false);
     }
@@ -198,6 +198,29 @@ public sealed class PriorityLoop
     private async ValueTask CheckStateBasedActionsAsync()
     {
         if (_checkStateBasedActions is { } check) await check().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// How the stack grew over one step. It is a class because the count lasts the
+    /// whole step: a loop whose every resolution adds two triggers grows by one
+    /// object a round, so no single round shows it. A legal batch of any size
+    /// (CR 603.3b) is one growth.
+    /// </summary>
+    private sealed class StackGrowth
+    {
+        private int _deepest;
+        private int _times;
+
+        /// <summary>Notes the depth now. True when the stack reached a new greatest depth too
+        /// often, or holds more objects than one step may resolve.</summary>
+        public bool RunsAway(int depth)
+        {
+            if (depth <= _deepest) return false;
+            _deepest = depth;
+            return ++_times > LoopSafetyNet.StackDepthLimit || depth > LoopSafetyNet.ActionLimit;
+        }
+
+        public override string ToString() => $"the stack grew {_times} times to {_deepest} objects";
     }
 
     private enum Settled
@@ -223,8 +246,10 @@ public sealed class PriorityLoop
     /// anyone gets priority (#5300). Without an async drain (a legacy harness)
     /// PriorityManager drains as priority passes, and this only checks.
     /// </summary>
-    private async ValueTask<Settled> SettleAsync(Player activePlayer, bool stopWhenAllPassed, CancellationToken ct)
+    private async ValueTask<Settled> SettleAsync(
+        Player activePlayer, bool stopWhenAllPassed, StackGrowth growth, CancellationToken ct)
     {
+        var triggerBatches = 0;
         while (true)
         {
             await CheckStateBasedActionsAsync().ConfigureAwait(false);
@@ -239,11 +264,12 @@ public sealed class PriorityLoop
                 .ConfigureAwait(false);
             if (!anyWaited) return Settled.Ready;
 
-            // Triggers that keep triggering each other grow the stack: the
-            // safety net ends that game rather than loop here forever.
-            if (_stack.Count > LoopSafetyNet.StackDepthLimit)
+            // Triggers that keep triggering each other grow the stack, or go on
+            // waiting and add nothing to it: the safety net ends that game rather
+            // than loop here forever. One large batch is no loop (CR 603.3b).
+            if (growth.RunsAway(_stack.Count) || ++triggerBatches > LoopSafetyNet.ActionLimit)
             {
-                TripSafetyNet($"the stack holds {_stack.Count} objects (cap {LoopSafetyNet.StackDepthLimit})", 0);
+                TripSafetyNet($"{growth}, {triggerBatches} trigger batches before a player got priority", 0);
                 return Settled.SafetyNetTripped;
             }
         }
@@ -252,6 +278,7 @@ public sealed class PriorityLoop
     private async Task RunStepAsync(
         Player activePlayer, CancellationToken ct, Func<int> countAction, Action<int> recordDepth)
     {
+        var growth = new StackGrowth();
         while (true)
         {
             _priority.InitializeForPhase(activePlayer);
@@ -273,7 +300,7 @@ public sealed class PriorityLoop
                 // CR 117.5, 704.3, 603.3b — before this window's holder can act,
                 // state-based actions and waiting triggers, repeated until
                 // neither has anything to do (SettleAsync).
-                var settled = await SettleAsync(activePlayer, stopWhenAllPassed: true, ct).ConfigureAwait(false);
+                var settled = await SettleAsync(activePlayer, stopWhenAllPassed: true, growth, ct).ConfigureAwait(false);
                 // CR 104.1 / 104.2a — the game ends IMMEDIATELY when at most one
                 // player remains: no more priority windows and no further stack
                 // resolution (the resolve below must never run a second burn
@@ -289,9 +316,9 @@ public sealed class PriorityLoop
                     ?? throw new InvalidOperationException("No current priority holder");
 
                 recordDepth(_stack.Count);
-                if (_stack.Count > LoopSafetyNet.StackDepthLimit)
+                if (growth.RunsAway(_stack.Count))
                 {
-                    TripSafetyNet($"the stack holds {_stack.Count} objects (cap {LoopSafetyNet.StackDepthLimit})", 0);
+                    TripSafetyNet(growth.ToString(), 0);
                     return;
                 }
 

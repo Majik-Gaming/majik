@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "MatsuTribeDecoy", "name": "Matsu-Tribe Decoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": [],
+          "requirement": {
+            "action": "Block", "lasts": "UntilEndOfTurnDuration",
+            "opposite": {"$type": "ThisObject", "printedReference": "this creature"}
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "joinedByAnd": true, "subject": "it", "tapFirst": true
+        }
+      }
+    ]
+  }]}
+}

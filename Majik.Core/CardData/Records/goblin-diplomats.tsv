@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Diplomats	hash	23e8d65872871eac	
+Goblin Diplomats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/1
+Goblin Diplomats	1	family:simple-activation(declaration-requirement;{T}: Each creature attacks this turn if able.)	{T}: Each creature attacks this turn if able.

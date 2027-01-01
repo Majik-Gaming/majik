@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MaraleafRider", "name": "Maraleaf Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Knight"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+        "count": 1, "noun": "a Food"
+      }],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": [],
+        "requirement": {
+          "action": "Block", "lasts": "UntilEndOfTurnDuration",
+          "opposite": {"$type": "ThisObject", "printedReference": "this creature"}
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

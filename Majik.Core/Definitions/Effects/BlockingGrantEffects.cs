@@ -19,6 +19,9 @@ public abstract partial record EffectDef
     {
         public bool PlainSingular { get; init; }
 
+        internal override Players.Agents.AttackChange SizeChangeAt(int slot) =>
+            Counter == CounterType.PlusOnePlusOne && Who is Affected.Target target && target.Slot == slot ? new(Count, Count) : default;
+
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             Counter == CounterType.MinusOneMinusOne && Names(Who, itself)
                 ? new(Loses: aimed is Permanent shrunk && Players.Agents.SacrificeGain.ShrinksToDeath(shrunk, Count), 0, 0, 0)

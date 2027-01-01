@@ -48,8 +48,7 @@ public sealed record CopyExceptions(
 
     internal CopyTypeLine? SetTypeLine { get; init; }
 
-    /// <summary>CR 707.9a: 'it has "{T}: Add {U}."', each as the mana it adds.</summary>
-    internal ImmutableArray<string> AddTapMana { get; init; } = [];
+    internal Seq<FrameDef> AddAbilities { get; init; }
 
     internal CopySpec ApplyTo(CopySpec copied)
     {
@@ -63,9 +62,12 @@ public sealed record CopyExceptions(
             subtypes = subtypes.Union(types.CanHaveCreatureTypes()
                 ? additions : additions.Where(subtype => !CreatureTypes.IsCreatureType(subtype)));
         }
+        // CR 702.73a, 707.9a: the copied rules text can define every creature subtype.
+        if (types.CanHaveCreatureTypes() && AddKeywords?.Contains(Changeling.Keyword) == true)
+            subtypes = subtypes.Union(CreatureTypes.AllSubtypes);
         // CR 707.9a, 702.136b. Each instance of Riot gives a separate entry choice.
         ImmutableArray<string> addedKeywords = [.. (AddKeywords ?? []).Where(k =>
-            RiotReplacement.IsKeyword(k) || !values.Abilities.Any(a => a.Def.NameAsKeyword == k))];
+            RiotReplacement.IsKeyword(k) || KeywordTriggers.ReadsStandalone(k) || !values.Abilities.Any(a => a.Def.NameAsKeyword == k))];
         return copied with
         {
             Values = values with
@@ -85,7 +87,7 @@ public sealed record CopyExceptions(
             DefinedPowerToughness = CountedSize is { } count
                 ? new CountedPowerToughnessDef(count, count).Bind()
                 : SetsSize ? null : copied.DefinedPowerToughness,
-            ExceptionKeywords = addedKeywords,
+            ExceptionKeywords = addedKeywords.RemoveAll(KeywordTriggers.ReadsStandalone),
         };
     }
 }
@@ -114,14 +116,15 @@ public static class CopyEffects
         internal bool SameOnBothFaces { get; init; }
         internal ImmutableArray<CopyExceptions> FaceExceptions { get; init; } = [];
 
-        // CR 707.9a, 707.9b: the mana abilities the exceptions add, copiable like the rest.
-        private ImmutableArray<string> AddedTapMana { get; init; } = [];
+        // CR 707.9a, 707.9b: each triggered keyword is an independent occurrence.
+        private ImmutableArray<string> AddedTriggerKeywords { get; init; } = [];
+        internal Seq<FrameDef> AddedFrames { get; init; }
 
         // CR 707.9a: "except it has this ability". The copier has its own; the next copy is given its own of it.
         private ImmutableArray<Func<Permanent, Players.Player, IEnumerable<IAbility>>> KeptAbilities { get; init; } = [];
 
         internal IEnumerable<IAbility> AddedAbilities(Permanent bearer, Players.Player controller) =>
-            AddedTapMana.Select(mana => (IAbility)new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)))
+            AddedTriggerKeywords.Select(keyword => (IAbility)KeywordTriggers.Build(keyword, bearer, controller))
                 .Concat(KeptAbilities.SelectMany(make => make(bearer, controller)));
 
         internal Snapshot Keeping(Permanent copier, IAbility ability) => this with
@@ -136,9 +139,11 @@ public static class CopyEffects
         {
             Spec = except.ApplyTo(Spec) with { Faces = Spec.Faces?.WithExceptions(except) },
             FaceExceptions = BackFaceUp.HasValue ? FaceExceptions.Add(except) : [],
-            AddedTapMana = AddedTapMana.AddRange(except.AddTapMana),
+            AddedTriggerKeywords = except.AddKeywords is { Length: > 0 } keywords
+                ? AddedTriggerKeywords.AddRange(keywords.Where(KeywordTriggers.ReadsStandalone)) : AddedTriggerKeywords,
+            AddedFrames = except.AddAbilities.Count == 0 ? AddedFrames : new(AddedFrames.Concat(except.AddAbilities)),
             // An object with no build and no ability of its own: the next copy must not read the added ones as such.
-            CreateAbilities = CreateAbilities ?? (PrintedBuild is null && !except.AddTapMana.IsEmpty ? static (_, _) => [] : null),
+            CreateAbilities = CreateAbilities ?? (PrintedBuild is null ? static (_, _) => [] : null),
         };
     }
 
@@ -187,6 +192,14 @@ public static class CopyEffects
         ArgumentNullException.ThrowIfNull(source);
 
         var copied = CopiableValuesOf(source, except, sourceObject);
+        return RegisterCopy(effects, target, source, copied,
+            expiresAtEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite, tracking, sourceObject, keeps);
+    }
+
+    internal static DefinedEffect RegisterCopy(
+        ContinuousEffectsService effects, Permanent target, Permanent source, Snapshot copied,
+        DurationDef duration, ObjectTracking tracking, ObjectRef? sourceObject = null, IAbility? keeps = null)
+    {
         var departed = sourceObject is { } referred && referred != source.Ref;
 
         var gifts = new CopyGifts(target, tracking);
@@ -225,24 +238,31 @@ public static class CopyEffects
             }
             foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
                 gifts.Add(ability);
+            CopiedFace.GiveAdded(target, copied.AddedFrames, gifts);
         }
 
         if (keeps is not null) copied = copied.Keeping(target, keeps);
 
         // Becoming a copy changes this object's visible characteristics. It does not give it another face.
         return RegisterValues(effects, target, copied with { BackFaceUp = null, SameOnBothFaces = false, FaceExceptions = [] },
-            expiresAtEndOfTurn, tracking, gifts);
+            duration, tracking, gifts);
     }
 
     /// <summary>The layer 1 effect that gives <paramref name="target"/> the copiable values <paramref name="copied"/>.</summary>
     internal static DefinedEffect RegisterValues(
         ContinuousEffectsService effects, Permanent target, Snapshot copied, bool expiresAtEndOfTurn, ObjectTracking tracking,
+        CopyGifts gifts, Snapshot? otherFace = null) =>
+        RegisterValues(effects, target, copied,
+            expiresAtEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite, tracking, gifts, otherFace);
+
+    private static DefinedEffect RegisterValues(
+        ContinuousEffectsService effects, Permanent target, Snapshot copied, DurationDef duration, ObjectTracking tracking,
         CopyGifts gifts, Snapshot? otherFace = null)
     {
         var def = new ContinuousEffectDef(
             Selector.Source,
             [new LayerPart.Copy(OnCopier(copied.Spec, target))],
-            expiresAtEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite);
+            duration);
         var copy = new DefinedEffect(def, Layer.Copy, target, tracking: tracking)
         {
             Copy = gifts,
@@ -352,6 +372,7 @@ public static class CopyEffects
             build = new BackFaceBuild(build!);
         return new Snapshot(printed, build, IntrinsicAbilitiesOf(source))
         {
+            AddedFrames = source.TokenDefinition?.CopyFrames ?? default,
             BackFaceUp = doubleFaced ? source.MdfcState!.IsBackFace : null,
         };
     }

@@ -356,6 +356,11 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The target of an independent step in an instruction (CR 115.3, 608.2c).</summary>
     internal virtual int? JoinedTargetSlot => TargetPlayerSlot ?? ChangedTargetSlot;
 
+    /// <summary>The fixed change of power and toughness that the creature in this slot fights with this turn.</summary>
+    internal virtual Players.Agents.AttackChange SizeChangeAt(int slot) =>
+        CardText.Families.TurnChangeRows.Of(this, anySlot: true) is { Amount: null, Who: Affected.Target target } pump
+            && target.Slot == slot ? new(pump.Power, pump.Toughness) : default;
+
     /// <summary>This step with its request at another slot, when it can be read on its own.</summary>
     internal virtual EffectDef? AtJoinedTarget(int slot) => null;
 

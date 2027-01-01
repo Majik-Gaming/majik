@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyclaw Thrash	hash	2f586e9aba27a07b	
+Skyclaw Thrash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Artifact Creature — Lizard Warrior 4/4
+Skyclaw Thrash	1	family:triggered(watched-event;Whenever ~ attacks^ flip a coin. If you win the flip^ ~ gets +1/+1 and gains flying until end of turn.)	Whenever this creature attacks, flip a coin. If you win the flip, this creature gets +1/+1 and gains flying until end of turn.

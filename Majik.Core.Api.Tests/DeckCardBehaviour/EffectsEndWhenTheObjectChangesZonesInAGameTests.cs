@@ -197,12 +197,8 @@ public sealed class EffectsEndWhenTheObjectChangesZonesInAGameTests
         after.Should().Be((3, 4), "the token is the same object all turn");
     }
 
-    // Refused while a game builds Phantasmal Image with less than its factory gives (#4789, #4887); runs as written once it is built in full.
     [Fact]
-    public Task PhantasmalImage_CopyingBears_IsATwoTwoIllusionBears() =>
-        Majik.TestSupport.RefusedCard.WhileRefusedAsync("Phantasmal Image", PhantasmalImage_CopyingBears_IsATwoTwoIllusionBears_WhenCast);
-
-    private async Task PhantasmalImage_CopyingBears_IsATwoTwoIllusionBears_WhenCast()
+    public async Task PhantasmalImage_CopyingBears_IsATwoTwoIllusionBears()
     {
         // An effect created for a card as it enters (enters as a copy) applies
         // to the permanent it becomes.

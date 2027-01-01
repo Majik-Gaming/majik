@@ -169,6 +169,15 @@ public class Spell : ISpell, IHoldsObjects
         }).ToArray());
     }
 
+    // CR 608.2b: a follow-up can refer to an original target without affecting it.
+    internal ObjectRef? OriginalObjectInSlot(int slot)
+    {
+        if (_slotSizes.IsDefault || (uint)slot >= (uint)_slotSizes.Length || _slotSizes[slot] != 1) return null;
+        var index = 0;
+        for (var i = 0; i < slot; i++) index += _slotSizes[i];
+        return _chosen.Held(index).Object;
+    }
+
     internal IReadOnlyList<object> CurrentHeldTargets() =>
         _chosen.AllHeld.Select(target => target.Current).OfType<object>().ToArray();
 
@@ -728,6 +737,7 @@ public class Spell : ISpell, IHoldsObjects
             {
                 SourceObject = SourceObject,
                 ResolvingSpellCopy = IsCopy ? this : null,
+                ResolvingSpell = this,
                 CastDuringControllersMainPhase = !IsCopy && Card is Card actual
                     && actual.WasCastInOwnMainBy(SourceObject, Controller),
                 ChosenX = ChosenX,

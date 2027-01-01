@@ -44,7 +44,8 @@ public class LoopSafetyNetTests
 
     private static PriorityAction.ActivateAbility Activate() => new(null!, Array.Empty<object>());
 
-    private PriorityLoop NewLoop(IPlayerAgent alice, IPlayerAgent bob) => new(
+    private PriorityLoop NewLoop(IPlayerAgent alice, IPlayerAgent bob,
+        Func<Player, GameContext, CancellationToken, Task<bool>>? asyncTriggerDrain = null) => new(
         players: new[] { _alice, _bob },
         priority: _game.Services.Priority,
         stack: _stack,
@@ -55,6 +56,7 @@ public class LoopSafetyNetTests
         phaseAccessor: () => StepStateType.PreCombatMain,
         landDropTracker: new LandDropTracker(),
         activateDispatcher: PushAbility,
+        asyncTriggerDrain: asyncTriggerDrain,
         eventBus: _bus);
 
     [Fact]
@@ -98,6 +100,103 @@ public class LoopSafetyNetTests
         (_alice.HasLost, _bob.HasLost).Should().Be((true, true));
         tripped.Should().ContainSingle().Which.StackDepth.Should().Be(6);
         _resolved.Should().Be(0, "nothing resolves into a game that has ended");
+    }
+
+    [Fact]
+    public async Task ALargeInitialTriggerBatchGetsPriorityAndResolves()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: null, stackDepthLimit: 5);
+        var drained = false;
+
+        await NewLoop(new ScriptedAgent { PlainAnswers = true }, new ScriptedAgent { PlainAnswers = true }, Drain)
+            .RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(6);
+        tripped.Should().BeEmpty();
+        (_alice.HasLost, _bob.HasLost).Should().Be((false, false));
+
+        async Task<bool> Drain(Player player, GameContext context, CancellationToken ct)
+        {
+            if (drained) return false;
+            drained = true;
+            for (var i = 0; i < 6; i++) await PushAbility(player, Activate(), context);
+            return true;
+        }
+    }
+
+    [Fact]
+    public async Task TriggersThatKeepFeedingTheDrainAreStillStopped()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: null, stackDepthLimit: 5);
+
+        await NewLoop(new ScriptedAgent(), new ScriptedAgent(),
+            (player, context, _) => PushAbility(player, Activate(), context)).RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(0);
+        tripped.Should().ContainSingle().Which.StackDepth.Should().Be(6);
+    }
+
+    // The stack grows by one object a round, so only the whole step shows the loop.
+    [Fact]
+    public async Task ALoopThatAddsTwoTriggersForEachOneThatResolvesIsStoppedByItsGrowth()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: 100, stackDepthLimit: 5);
+        PushTwoWhenItResolves();
+
+        await NewLoop(new ScriptedAgent { PlainAnswers = true }, new ScriptedAgent { PlainAnswers = true })
+            .RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(5);
+        tripped.Should().ContainSingle().Which.StackDepth.Should().Be(6);
+
+        void PushTwoWhenItResolves() => _stack.Push(new TriggeredAbility(_source, _alice,
+            Triggers.OnEnterBattlefieldSelf(_source), effects: [new Effect("two more", () =>
+            {
+                _resolved++;
+                PushTwoWhenItResolves();
+                PushTwoWhenItResolves();
+            })]));
+    }
+
+    [Fact]
+    public async Task AStackThatNoStepCanResolveEndsTheGameAtOnce()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: 20, stackDepthLimit: null);
+        for (var i = 0; i < 21; i++) await PushAbility(_alice, Activate(), null!);
+
+        await NewLoop(new ScriptedAgent { PlainAnswers = true }, new ScriptedAgent { PlainAnswers = true })
+            .RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(0);
+        tripped.Should().ContainSingle().Which.StackDepth.Should().Be(21);
+    }
+
+    // CR 603.3b. More triggers than the limit, put on the stack together, are no loop.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ABatchOfAThousandTriggersResolvesAtEveryTableSize(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var warden = game.Place(game.Alice, new Creature("Warden", "W", 1, 1));
+        var tripped = game.Record<LoopSafetyNetTrippedEvent>();
+        for (var i = 0; i < 1_024; i++)
+            game.Services.Stack.Push(new TriggeredAbility(warden, game.Alice, Triggers.OnEnterBattlefieldSelf(warden),
+                effects: [new Effect("tick", () => _resolved++)]));
+
+        await game.ResolveAsync();
+
+        _resolved.Should().Be(1_024);
+        tripped.Should().BeEmpty();
+        game.Players.Should().HaveCount(seats).And.OnlyContain(p => !p.HasLost);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -768,6 +769,9 @@ public abstract record RuleChange
     /// other side as it is now (CR 613.4) and the effect's source as its source ("with power less than its power").
     /// </summary>
     internal sealed record ForbidsBlock(BlockSide Affected, ObjectFilter Other) : RuleChange;
+
+    /// <summary>CR 509.1c — one requirement for each legal pair picked by the selector and opposite operand.</summary>
+    internal sealed record RequireBlock(BlockSide Affected, ObjectRef? Opposite = null, ObjectFilter? Filter = null) : RuleChange;
 
     /// <summary>CR 508.1c — the affected creature can't attack these kinds of defenders while the condition holds.</summary>
     internal sealed record ForbidsAttack(AttackedKinds Attacked, ObjectFilter When,

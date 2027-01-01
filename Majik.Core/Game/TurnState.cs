@@ -702,6 +702,8 @@ public sealed partial class TurnState
         // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
         foreach (var row in src._damage)
             _damage.Add(row with { Player = Copied(row.Player), SourceController = Copied(row.SourceController) });
+        if (src._playersWhoFlipped is { Count: > 0 } flippers)
+            _playersWhoFlipped = flippers.Select(Mapped).ToHashSet();
         if (src._combatPrices is { } prices) _combatPrices = [.. prices];
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
@@ -821,6 +823,7 @@ public sealed partial class TurnState
         _attackersDeclaredBy.Clear();
         _opponentsAttacked?.Clear();
         _damage.Clear();
+        _playersWhoFlipped?.Clear();
         _combatPrices?.Clear();
         DamageVersion++;
         _creatureExitsByController.Clear();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mortipede	hash	60729aace3aea7fe	
+Mortipede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Insect 4/1
+Mortipede	1	family:simple-activation(declaration-requirement;{2}{G}: All creatures able to block this creature this turn do so.)	{2}{G}: All creatures able to block this creature this turn do so.

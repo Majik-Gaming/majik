@@ -349,6 +349,18 @@ public static class RuleEffects
         };
     }
 
+    internal static DefinedEffect RequireDeclaration(RuleChange rule, DurationDef lasts, Permanent creature) =>
+        new(Definition(Selector.Source, rule, lasts), Layer.Rules, creature, whileOnBattlefield: true)
+        {
+            Rule = new RuleBinding(),
+        };
+
+    internal static DefinedEffect RequireDeclaration(RuleChange rule, DurationDef lasts, ZoneSelector group, Player you) =>
+        new(Definition(group, rule, lasts), Layer.Rules, anchor: null, you)
+        {
+            Rule = SelectorBinding,
+        };
+
     private static DefinedEffect CombatRuleThisTurn(Permanent target, RuleChange change)
     {
         ArgumentNullException.ThrowIfNull(target);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maraleaf Rider	hash	9f1608fc0f5dc54b	
+Maraleaf Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Knight 3/1
+Maraleaf Rider	1	family:simple-activation(declaration-requirement;Sacrifice a Food: Target creature blocks this creature this turn if able.)	Sacrifice a Food: Target creature blocks this creature this turn if able.

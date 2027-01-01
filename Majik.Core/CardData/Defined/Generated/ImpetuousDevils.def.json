@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ImpetuousDevils", "name": "Impetuous Devils",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 6, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": [],
+          "requirement": {
+            "action": "Block", "lasts": "UntilEndOfCombatDuration",
+            "opposite": {"$type": "ThisObject", "printedReference": "it"}
+          }
+        },
+        "targets": [{
+          "description": "up to one target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"},
+          "min": 0
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}
