@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "NettlingCurse", "name": "Nettling Curse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "AttacksOrBlocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "LoseLife", "who": "ItsController", "amount": 3}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "restrictions": [],
+          "requirement": {"action": "Attack", "lasts": "UntilEndOfTurnDuration"}
+        }
+      }
+    ]
+  }]}
+}

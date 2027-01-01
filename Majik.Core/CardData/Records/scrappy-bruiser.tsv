@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrappy Bruiser	hash	15c1a33b21c53e9c	
+Scrappy Bruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Raccoon Warrior 3/4
+Scrappy Bruiser	1	family:triggered(delayed-combat-action;Whenever ~ attacks^ up to one target attacking creature gets +2/+0 and gains trample until end of turn. Return that creature to its owner's hand at end of combat.)	Whenever this creature attacks, up to one target attacking creature gets +2/+0 and gains trample until end of turn. Return that creature to its owner's hand at end of combat.

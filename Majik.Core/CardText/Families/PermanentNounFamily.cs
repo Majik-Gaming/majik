@@ -36,9 +36,16 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 205.2a, 614.1: a noun that names permanents is a description of objects, not an event; no replacement effect applies to it")],
     };
 
-    public ObjectFilter? Read(Phrase phrase, IGrammar grammar) => ReadWords(phrase.Text);
+    public ObjectFilter? Read(Phrase phrase, IGrammar grammar) => ReadWords(phrase.Text, phrase.Card);
 
-    internal static ObjectFilter? ReadWords(string text)
+    internal static ObjectFilter? ReadWords(string text, Majik.Core.CardData.CardEntity? card = null)
+    {
+        if (NamedQualityWords.Split(text, card) is { } named)
+            return ReadBare(named.Noun) is { } noun ? noun & named.Name : null;
+        return ReadBare(text);
+    }
+
+    private static ObjectFilter? ReadBare(string text)
     {
         if (Printed().Match(text) is not { Success: true } m) return null;
         var article = m.Groups["article"].Value;
@@ -81,6 +88,8 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
     /// <summary>The words of <paramref name="node"/>, or null for a filter these words do not print.</summary>
     internal static string? Print(ObjectFilter node)
     {
+        if (node is ObjectFilter.And(var noun, ObjectFilter.HasName named))
+            return Print(noun) is { } printed ? printed + " " + NamedQualityWords.Qualifier(named) : null;
         var other = node is ObjectFilter.And { B: ObjectFilter.NotTheSource };
         var rest = other ? ((ObjectFilter.And)node).A : node;
         string? keyword = null, status = null;

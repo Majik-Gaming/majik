@@ -16,16 +16,44 @@ public abstract partial record EffectDef
     /// pick says <c>Distributive</c>, or only its first pick is affected.
     /// <para>With a <see cref="Duration"/> the restriction lasts for as long as its condition holds instead of this turn
     /// (CR 611.2b): attacking, blocking or both.</para></remarks>
-    public sealed record RestrictCombat : EffectDef
+    public sealed partial record RestrictCombat : EffectDef
     {
-        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot ?? Requirement?.GroupController?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
-            Who is Affected.Target target ? new RestrictCombat(target with { Slot = slot }, Restrictions, Duration) : null;
+            Who is Affected.Target target ? new RestrictCombat(target with { Slot = slot }, Restrictions, Duration,
+                Requirement?.Opposite is Affected.Target other
+                    ? Requirement with { Opposite = other with { Slot = other.Slot + slot - target.Slot } }
+                    : Requirement)
+            : Requirement is { GroupController: { } controller } group
+                ? Requires(Who, group with { GroupController = controller with { Slot = slot } }) : null;
 
-        public RestrictCombat(Affected who, Seq<CombatRestriction> restrictions, DurationDef.Conditional? duration = null)
+        public RestrictCombat(Affected who, Seq<CombatRestriction> restrictions, DurationDef.Conditional? duration = null,
+            DeclarationRequirement? requirement = null)
         {
             ArgumentNullException.ThrowIfNull(who);
+            if (requirement is not null)
+            {
+                if (duration is not null || restrictions.Count != 0
+                    || requirement.GroupController is not null && (who is not Affected.Each || requirement.Action != DeclarationAction.Attack)
+                    || requirement.EarlierOpposite
+                        && (requirement.Action != DeclarationAction.Block || requirement.Opposite is not Affected.Target)
+                    || requirement.Lasts != DurationDef.UntilEndOfTurn && requirement.Lasts != DurationDef.UntilEndOfCombat
+                    || requirement.Action switch
+                    {
+                        DeclarationAction.Attack => requirement.Opposite is not null || requirement.Eligible is not null
+                            || who is Affected.Each && requirement.Player is not null,
+                        DeclarationAction.Block => requirement.Opposite is null || requirement.Player is not null
+                            || requirement.Eligible is not null,
+                        DeclarationAction.BeBlocked => requirement.Opposite is not null || requirement.Player is not null,
+                        _ => true,
+                    })
+                    throw new ArgumentException("Expected a turn- or combat-long declaration requirement.", nameof(requirement));
+                Who = who;
+                Requirement = requirement;
+                return;
+            }
+
             if (who is Affected.Each && (duration is not null || restrictions is not [CombatRestriction.CannotBeBlocked]))
                 throw new ArgumentException("Only a turn-long blocking restriction is supported for a group.", nameof(who));
             if (duration is null && restrictions is not ([CombatRestriction.CannotBeBlocked] or [CombatRestriction.CannotBlock]
@@ -44,25 +72,50 @@ public abstract partial record EffectDef
 
         public Seq<CombatRestriction> Restrictions { get; }
 
+        public DeclarationRequirement? Requirement { get; }
+
         /// <summary>How long it lasts; null means this turn.</summary>
         public DurationDef.Conditional? Duration { get; }
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            Who is Affected.Target { Distributive: false } && Duration is null && Restrictions is [CombatRestriction.CannotBlock]
-                ? "make the target unable to block this turn" : null;
+            Requirement is { Action: DeclarationAction.Block } duty && Who is Affected.Target target
+                && (uint)target.Slot < (uint)targets.Count
+                ? $"have {targets[target.Slot].Description} block {duty.Opposite!.AskedAbout(targets)}"
+                    + (duty.Lasts == DurationDef.UntilEndOfCombat ? " this combat if able" : " this turn if able")
+                : Who is Affected.Target { Distributive: false } && Duration is null && Restrictions is [CombatRestriction.CannotBlock]
+                    ? "make the target unable to block this turn" : null;
 
         // Knowing who benefits from this restriction at payment time does not settle whether
         // a whole spell that includes it is worth casting.
         internal override RecipientChange? DescribePaymentBenefit() =>
             new(Who, Helps: Restrictions is [CombatRestriction.CannotBeBlocked], Temporary: true);
 
+        internal override Affected? PermanentForFollowingStep() =>
+            Requirement is { Action: DeclarationAction.Attack or DeclarationAction.BeBlocked } ? Who : null;
+
+        internal override string? PermanentStepWords(string subject, bool continues)
+        {
+            if (!continues || Requirement is not { } need) return null;
+            var duration = need.Lasts == DurationDef.UntilEndOfCombat ? "this combat" : "this turn";
+            return need.Action switch
+            {
+                DeclarationAction.Attack when need.Player is null => $"{subject} attacks {duration} if able",
+                DeclarationAction.BeBlocked when CardText.Families.DeclarationRequirementRow.Blockers(need.Eligible) is { } noun =>
+                    $"all {noun} able to block {subject} {duration} do so",
+                _ => null,
+            };
+        }
+
         internal override Referent NextReferent => Who.AsAntecedent;
 
-        internal override string? SelfWords => Who.SelfWords ?? Duration?.SourceWords;
+        internal override string? SelfWords => Who.SelfWords ?? Requirement?.Opposite?.SelfWords ?? Duration?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;
+            if (Requirement is { } need)
+                return need.SourceIn(writer) is { } requirement
+                    ? $"new EffectDef.RestrictCombat({who}, default, requirement: {requirement})" : null;
             var lasts = "";
             if (Duration is not null)
             {
@@ -74,17 +127,27 @@ public abstract partial record EffectDef
                 + string.Join(", ", Restrictions.Select(r => $"CombatRestriction.{r}")) + $"){lasts})");
         }
 
-        internal override IEnumerable<LinkDef> Links => Who.Links;
+        internal override IEnumerable<LinkDef> Links =>
+            Requirement?.Opposite is { } opposite ? Who.Links.Concat(opposite.Links) : Who.Links;
 
         internal override Cards.BotIntent Intent => Restrictions is [CombatRestriction.CannotBeBlocked]
             ? BotIntent.Buff | BotIntent.CombatTrick | BotIntent.BenefitsTarget
             : BotIntent.Removal;
 
-        internal override bool HasInstructionValue => Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
+        internal override bool HasInstructionValue => Requirement is { Action: DeclarationAction.Attack } && Who is Affected.Target
+            || Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
             && Who is Affected.ThisObject or Affected.Target { Distributive: false, JoinedSource: null };
 
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth)
+        {
+            if (Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]) worth.Evade();
+        }
+
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
-            HasInstructionValue && candidate is Permanent permanent ? TurnChangeWorth.Unblockable(game, permanent) : null;
+            candidate is not Permanent permanent ? null
+                : Requirement is { Action: DeclarationAction.Attack } attack
+                    ? DeclarationRequirementPolicy.AttackWorth(game, permanent, attack.Player)
+                    : HasInstructionValue ? TurnChangeWorth.Unblockable(game, permanent) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue && Who is Affected.ThisObject && source is Permanent permanent
@@ -92,7 +155,9 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            if (Who is Affected.Each group)
+            if (Requirement is { } duty)
+                RegisterRequirement(duty, context);
+            else if (Who is Affected.Each group)
                 context.Controller.Game?.Services.Effects.Register(RuleEffects.CantForTurn(Restrictions[0], group.Filter, context.Controller));
             else
                 RegisterGroup(Who.Resolve(context), context);

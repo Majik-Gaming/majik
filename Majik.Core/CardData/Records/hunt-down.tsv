@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunt Down	hash	328e1b0051be5c06	
+Hunt Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Hunt Down	1	family:spell-instruction(declaration-requirement;target creature blocks target creature this turn if able)	Target creature blocks target creature this turn if able.

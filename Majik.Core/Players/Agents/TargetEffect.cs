@@ -178,6 +178,7 @@ public readonly record struct TargetEffect(
         // grants happen under its new controller (CR 608.2c), so those riders do not change the target's side.
         if (effect?.DescribeBorrowedTarget() == slot)
             return new TargetEffect(TargetPolarity.Harmful, Borrowing: effect);
+        if (effect is EffectDef.FlipCoins flip) return OfFlip(flip, slot);
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;
@@ -200,6 +201,21 @@ public readonly record struct TargetEffect(
                 }
                 : null;
         return null;
+    }
+
+    private static TargetEffect? OfFlip(EffectDef.FlipCoins flip, int slot)
+    {
+        TargetEffect? combined = null;
+        foreach (var clause in flip.Clauses)
+        {
+            var arm = OfSlot(clause.Effect, slot);
+            if (arm is null) continue;
+            if (combined is { } prior && prior.Polarity != arm.Value.Polarity) return Unknown;
+            // The slot is touched only on a matching result. Do not promise a fixed hit.
+            combined = new(arm.Value.Polarity, UnreadDamage: arm.Value.UnreadDamage || arm.Value.Damage > 0
+                || combined?.UnreadDamage == true, Destroys: arm.Value.Destroys || combined?.Destroys == true);
+        }
+        return combined;
     }
 
     internal static bool IsPreventionProhibition(EffectDef effect) =>

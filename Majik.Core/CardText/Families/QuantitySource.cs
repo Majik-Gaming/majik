@@ -11,7 +11,8 @@ internal static class QuantitySource
     {
         _ when quantity == Quantity.YourLife => "Quantity.YourLife",
         _ when quantity == Quantity.YourParty => "Quantity.YourParty",
-        Quantity.CountOf { Selector: ZoneSelector zone } => Of("Count", zone, writer),
+        Quantity.CountOf { Selector: ZoneSelector zone } count =>
+            Of(count.EachGraveyard ? "CountInEachGraveyard" : "Count", zone, writer),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => Of("CardTypesAmong", zone, writer),
         Quantity.ManaValuesOf { Selector: ZoneSelector zone } => Of("ManaValuesAmong", zone, writer),
         Quantity.DistinctOf { Selector: ZoneSelector zone, Measure: Quantity.DistinctMeasure.Name } => Of("DistinctNamesAmong", zone, writer),

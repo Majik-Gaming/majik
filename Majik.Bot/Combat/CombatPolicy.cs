@@ -57,7 +57,7 @@ public sealed class CombatPolicy
         plan = ctx.BlockDeclaration is null
             ? LegalBlocks.Ensure(plan, attackers, eligible)
             : LegalBlocks.Ensure(ctx, plan);
-        if (self.Game?.Services.Triggers.HasBlockChangeListeners == true)
+        if (self.Game?.Services.Triggers.HasBlockChangeListeners == true || DelayedCombatValue.MayMatter(self))
             plan = BlockChangeValue.Choose(ctx, ctx.BlockDeclaration ?? new Majik.Core.Combat.BlockRequest(self, attackers, eligible), plan);
         if (self.Game?.Services.Triggers.HasWatchedDepartures == true)
             plan = DepartureBlocks.KeepAlive(ctx, ctx.BlockDeclaration ?? new(self, attackers, eligible), plan);

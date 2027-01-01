@@ -13,12 +13,17 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.RestrictCombat), InstructionHost.Activation, [], "can't be blocked this turn");
 
-    internal override InstructionHost JoinedHosts => InstructionHost.Spell;
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [" can't be blocked this turn"];
     internal override bool MatchesJoined(EffectDef effect) =>
-        effect is EffectDef.RestrictCombat { Who: Affected.Target, Duration: null };
+        effect is EffectDef.RestrictCombat { Who: Affected.Target, Duration: null, Requirement: null };
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         phrase.Text.EndsWith(" this turn", StringComparison.Ordinal)
-        && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule) ? rule : null;
+        && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule, host) ? rule : null;
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) =>
+        MatchesJoined(effect) || host == InstructionHost.Activation
+            && effect is EffectDef.RestrictCombat { Who: Affected.AttachedHost, Duration: null,
+                Restrictions: [CombatRestriction.CannotBeBlocked] };
 
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.RestrictCombat
         { Duration: null, Restrictions: [CombatRestriction.CannotBeBlocked],
@@ -27,8 +32,8 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         session.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase);
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.RestrictCombat
-        or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.RestrictCombat] };
+    internal override bool Records(EffectDef effect) => effect is EffectDef.RestrictCombat { Requirement: null }
+        or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.RestrictCombat { Requirement: null }] };
 
     private static Affected? Subject(EffectDef effect)
     {
@@ -38,7 +43,7 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
                 || pump.Who != rule.Who || TurnChangeRows.Of(pump) is null) return null;
             effect = rule;
         }
-        return effect is EffectDef.RestrictCombat { Duration: null } restriction ? restriction.Who : null;
+        return effect is EffectDef.RestrictCombat { Duration: null, Requirement: null } restriction ? restriction.Who : null;
     }
 
     internal override bool Matches(EffectDef effect) => Subject(effect) is Affected.ThisObject

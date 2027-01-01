@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WildWurm", "name": "Wild Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [{
+          "outcome": "Loss",
+          "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+        }]
+      }
+    }]
+  }]}
+}

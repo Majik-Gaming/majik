@@ -33,6 +33,7 @@ internal static partial class OrderedSteps
     /// A new one is not joinable until it is on this list with a game.</summary>
     internal static bool Independent(EffectDef effect) => effect is
         EffectDef.Draw { Count: QuantityDef.Fixed }
+        or EffectDef.Draw { Count: QuantityDef.InView { CountsNamedGraveyardCards: true } }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.Discard
@@ -115,7 +116,7 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = new Dictionary<(int, int, Subject, Referent), EffectDef?>();
+        var probes = cuts.Count == 1 ? null : new Dictionary<(int, int, Subject, Referent), EffectDef?>();
         // CR 608.2c. A later step's "it" is what the steps before it say (Antecedent), not what the event says.
         Phrase WordsOf(int start, int end, Referent it)
         {
@@ -132,14 +133,18 @@ internal static partial class OrderedSteps
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
-                var asked = (readsPermanents && Pronoun(words.Text) is not null
+                var asked = (readsPermanents
+                    && (Pronoun(words.Text) is not null || DeclarationRequirementRow.BlocksEarlierCreature(words.Text))
                     || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text)
                     || DamageMatchPhrase.NamesThoseCreatures(words.Text))
                     ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
-                if (!probes.TryGetValue(key, out var probe))
-                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
+                if (probes is null || !probes.TryGetValue(key, out var probe))
+                {
+                    probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
                         AllowsConditional(start, end), readsPermanents)?.Step;
+                    if (probes is not null) probes[key] = probe;
+                }
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
@@ -239,7 +244,8 @@ internal static partial class OrderedSteps
 
     /// <summary>Whom a later step without words of its own for it is about (CR 608.2c): "you", the player of a target slot
     /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
-    private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned)
+    private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned,
+        Affected.AttachedHost? Host = null)
     {
         public Subject After(EffectDef step, bool readsPermanents, bool readsReturnedCreature)
         {
@@ -250,7 +256,8 @@ internal static partial class OrderedSteps
             var permanent = step.ChangedTargetSlot ?? (change as Affected.Target)?.Slot
                 ?? (readsPermanents && returned ? step.JoinedTargetSlot : carry ? Permanent : null);
             return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,
-                step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource, returned);
+                step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource, returned,
+                step is EffectDef.RestrictCombat ? change as Affected.AttachedHost : null);
         }
     }
 
@@ -273,6 +280,11 @@ internal static partial class OrderedSteps
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
+        if (readsPermanents && reader is SpellStepReader && earlier.Permanent is { } attacked && !earlier.Returned
+            && DeclarationRequirementRow.BlocksEarlierCreature(piece))
+            return DeclarationRequirementRow.ReadClause(phrase, grammar, new Affected.Target(attacked)) is { } pair
+                ? (pair, EffectDef.StepSubject.Usual) : null;
+
         // CR 608.2c. "Those creatures" are the several targets of the instruction before. A piece read apart declared
         // none, so it is told there are several; the reading of the whole line asks the line's own target.
         if (earlier.Permanent is not null && grammar.Targets.Count == 0 && DamageMatchPhrase.NamesThoseCreatures(piece))
@@ -280,11 +292,14 @@ internal static partial class OrderedSteps
         if (readsPermanents && Pronoun(piece) is { } pronoun)
         {
             Affected? who = earlier.Permanent is { } slot ? new Affected.Target(slot)
-                : earlier.Source && pronoun == EffectDef.StepSubject.It ? new Affected.ThisObject("it") : null;
+                : pronoun != EffectDef.StepSubject.It ? null
+                : earlier.Source ? new Affected.ThisObject("it") : earlier.Host;
             if (who is not null)
             {
                 if (AboutPermanent(phrase, reader, who, pronoun) is not { } changed
-                    || earlier.Returned && changed is not EffectDef.CreateRole) return null;
+                    || earlier.Returned && changed is not EffectDef.CreateRole
+                    || who is Affected.AttachedHost && changed is not EffectDef.DelayedObjectAction
+                        { Action: TokenFateAction.Sacrifice, Timing: TokenFateTiming.NextEndStep }) return null;
                 var legacySource = who is Affected.ThisObject && earlier.LegacySource
                     && TurnChangeRows.Of(changed) is not null && reader.Joins(changed, grammar.Targets);
                 return (changed, legacySource ? EffectDef.StepSubject.Usual : pronoun);

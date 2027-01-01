@@ -1,0 +1,16 @@
+# Call heads or tails and see what the result does.
+Boompile
+Creepy Doll
+Frenetic Efreet
+Goblin Archaeologist
+Mana Crypt
+Planar Chaos
+Puppet's Verdict
+Scoria Wurm
+Skyclaw Thrash
+Sorcerer's Strongbox
+Stitch in Time
+Tavern Swindler
+Viashino Sandswimmer
+Wild Wurm
+Winter Sky

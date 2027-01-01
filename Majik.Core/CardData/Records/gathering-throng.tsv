@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gathering Throng	hash	d811165966e85ba0	
+Gathering Throng	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Citizen 3/1
+Gathering Throng	1	family:triggered(watched-event;When ~ enters^ you may search your library for any number of cards named Gathering Throng^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for any number of cards named Gathering Throng, reveal them, put them into your hand, then shuffle.

@@ -24,8 +24,8 @@ public sealed partial class CreatedTokenFateInAGameTests
         return rows;
     }
 
-    // CR 603.7d-e, 701.21a: the instruction belongs to the player who made the tokens. Exile takes a token from
-    // anyone; a sacrifice only one its controller still has when the ability resolves.
+    // CR 603.7d-e, 701.21a: the instruction belongs to the player who made the tokens. A sacrifice takes
+    // only the tokens that player still controls when the ability resolves.
     [Theory]
     [MemberData(nameof(ControlChanges))]
     public async Task TheBatchGoesByWhoControlsItAtThatMoment(TokenFateAction action, TokenFateTiming timing, string change)
@@ -47,8 +47,14 @@ public sealed partial class CreatedTokenFateInAGameTests
         var stays = change == "stolen" && action == TokenFateAction.Sacrifice;
         Assert.Equal(stays, batch[0].IsPresentOnBattlefield);
         Assert.False(batch[1].IsPresentOnBattlefield);
-        Assert.Equal(stays ? 1 : 2, moves.Count(move => batch.Contains(move.Card)
-            && move.ToZone == (action == TokenFateAction.Exile ? ZoneType.Exile : ZoneType.Graveyard)));
+        var destination = action switch
+        {
+            TokenFateAction.Exile => ZoneType.Exile,
+            TokenFateAction.ReturnToHand => ZoneType.Hand,
+            TokenFateAction.PutOnTop => ZoneType.Library,
+            _ => ZoneType.Graveyard,
+        };
+        Assert.Equal(stays ? 1 : 2, moves.Count(move => batch.Contains(move.Card) && move.ToZone == destination));
         Assert.Empty(Waiting(game));
     }
 

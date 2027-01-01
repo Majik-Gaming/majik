@@ -24,6 +24,9 @@
     "cardRevealed": {
       "$ref": "#/components/schemas/CardRevealedPayload"
     },
+    "coinFlipped": {
+      "$ref": "#/components/schemas/CoinFlippedPayload"
+    },
     "combatPhase": {
       "$ref": "#/components/schemas/CombatPhasePayload"
     },
@@ -170,6 +173,7 @@
     "zonesSearched",
     "surveil",
     "cardCycled",
+    "coinFlipped",
     "extraTurnAdded",
     "loopSafetyNetTripped"
   ],

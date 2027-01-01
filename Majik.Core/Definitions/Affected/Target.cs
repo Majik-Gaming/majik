@@ -23,9 +23,16 @@ public abstract partial record Affected
 
         internal override bool OnlyWhileACreature => false;
 
+        internal override string? DeclarationWords(IRenderer renderer) =>
+            renderer.Target(Slot) is { Filter: Targeting.DefendingPlayerPermanentSelector } defending
+                ? defending.Description : base.DeclarationWords(renderer);
+
         internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
                 ? (permanent, permanent.Ref) : default;
+
+        internal override string DelayedWords(IRenderer renderer, string? earlierWord) =>
+            earlierWord ?? CardText.Families.RemovalPhrase.Write(this, renderer).Text;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             JoinedSource is null

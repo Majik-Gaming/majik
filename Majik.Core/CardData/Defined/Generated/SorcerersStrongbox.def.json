@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SorcerersStrongbox", "name": "Sorcerer's Strongbox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [{
+          "outcome": "Win",
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "SacrificeSource", "object": {"printedReference": "this artifact"}}},
+            {"effect": {"$type": "Draw", "count": 3}, "join": "And"}
+          ]}
+        }]
+      }
+    }]
+  }]}
+}

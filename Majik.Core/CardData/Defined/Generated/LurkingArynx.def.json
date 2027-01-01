@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "LurkingArynx", "name": "Lurking Arynx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Cat", "Beast"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": [],
+        "requirement": {
+          "action": "Block", "lasts": "UntilEndOfTurnDuration",
+          "opposite": {"$type": "ThisObject", "printedReference": "this creature"}
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}
+      },
+      "flavorWord": "Formidable"
+    }]
+  }]}
+}

@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -45,12 +46,19 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>The subject as printed in a complete instruction.</summary>
     internal virtual string InstructionWords(IRenderer renderer) => renderer.Render(NodeKind.Filter, this);
 
+    internal virtual TriggerOffer DeclarationOffers => TriggerOffer.None;
+
+    internal virtual string? DeclarationWords(IRenderer renderer) => InstructionWords(renderer);
+
     /// <summary>The permanents this could act on if a bot activated <paramref name="activation"/> now: a group whole, a
     /// target as each legal candidate. Empty for a kind no bot judges before activating.</summary>
     internal virtual IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) => [];
 
     /// <summary>The current permanent named through the ability's source, before the activation pays its costs.</summary>
     internal virtual Permanent? FromSource(ICard source) => null;
+
+    /// <summary>The printed subject of a delayed instruction, which may refer to an earlier instruction's object (CR 603.7c).</summary>
+    internal virtual string DelayedWords(IRenderer renderer, string? earlierWord) => SelfWords ?? InstructionWords(renderer);
 
     /// <summary>The public object this operand names during a watched attack forecast.</summary>
     internal virtual object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => null;

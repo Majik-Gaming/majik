@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -48,15 +49,35 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     {
         var original = (LineReading)scene.Facts[Original]!;
         var definition = omitLine ? null : Family.From(node)!;
+        if (CoinActivationGame.Reads(Line(original)))
+        {
+            await PlayCoinFixture(original, definition, scene, CoinFace.Heads);
+            using var opposite = NewScene();
+            await PlayCoinFixture(original, definition, opposite, CoinFace.Tails);
+            return;
+        }
+
         await PlayActivation(original, definition, scene);
 
-        if (definition is not null && PrintedActivation.Of(Line(original)).SharedInstruction?.Keyword?.Game is SuspectOrCounterKeywordGame)
+        if (definition is not null && !DelayedCombatActivationGame.Reads(Line(original))
+            && PrintedActivation.Of(Line(original)).SharedInstruction?.Keyword?.Game is SuspectOrCounterKeywordGame)
         {
             using var suspected = NewScene();
             var before = suspected.Snapshot();
             await PlayActivation(original, definition, suspected, alreadySuspected: true);
             Check(original, suspected, before, suspected.Snapshot());
         }
+    }
+
+    private async Task PlayCoinFixture(LineReading original, ActivatedAbilityDef? definition, Scene scene, CoinFace call)
+    {
+        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 3).WithType(CardType.Artifact);
+        if (definition is not null) builder.WithAbility(definition);
+        var game = scene.Game;
+        var you = scene.You;
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        game.SetTurn(game.Bob);
+        await CoinActivationGame.Play(game, you, source, Line(original), call);
     }
 
     internal async Task PlayActivation(LineReading original, ActivatedAbilityDef? definition, Scene scene, bool alreadySuspected = false)
@@ -66,8 +87,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         // The source is every kind of permanent the line may call itself.
         var name = Host(original).Name;
         var fixtureMana = PartitionOf(original) == "change-colors" ? "{G}" : "{1}";
-        var attached = PrintedActivation.Of(line).AttachedOperation;
-        var builder = attached is { Equipment: true } || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
+        var delayed = DelayedCombatActivationGame.Reads(line);
+        var attached = delayed ? null : PrintedActivation.Of(line).AttachedOperation;
+        var builder = attached is { Equipment: true } || DelayedCombatActivationGame.ReadsEquipment(line)
+            || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
                 ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
@@ -84,6 +107,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
         if (definition is not null) builder.WithAbility(definition);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        if (delayed)
+        {
+            await DelayedCombatActivationGame.Play(game, you, source, line,
+                source.Abilities.OfType<Abilities.ActivatedAbility>().SingleOrDefault());
+            return;
+        }
         if (alreadySuspected) SuspectAction.Apply(source, source.Ref);
 
         if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
@@ -136,8 +165,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (CoinActivationGame.Reads(Line(node))) return;
         if (scene.Facts.GetValueOrDefault("shared timing") is ValueTuple<(bool, bool, bool, bool), (bool, bool, bool, bool)> timing)
             timing.Item1.Should().Be(timing.Item2, Line(node));
+        if (DelayedCombatActivationGame.Reads(Line(node))) return;
         if (scene.Facts.TryGetValue("delayed copies", out var events))
         {
             var copy = ((IReadOnlyList<SpellCopiedEvent>)events!).Should().ContainSingle().Which.Spell
@@ -163,6 +194,21 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var instruction = restriction < 0 ? effect[2..] : effect[2..restriction];
         if (Regex.IsMatch(costs, @"Blight [0-9]+"))
             yield return With(Regex.Replace(costs, @"Blight ([0-9]+)", m => $"Blight {int.Parse(m.Groups[1].Value) + 1}") + effect);
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            const string combat = " at end of combat.";
+            const string end = " at the beginning of the next end step.";
+            yield return With(DelayedCombatActivationGame.ReadsEquipment(line)
+                ? line.Replace(end, combat, StringComparison.Ordinal)
+                : line.Replace(combat, end, StringComparison.Ordinal));
+            if (effect.Contains("target blocking creature", StringComparison.Ordinal))
+                yield return With(line.Replace("target blocking creature", "target attacking creature", StringComparison.Ordinal));
+            else
+                yield return With(line.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
+            if (effect.Contains(" and this creature", StringComparison.Ordinal))
+                yield return With(line.Replace(" and this creature", "", StringComparison.Ordinal));
+            yield break;
+        }
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
         // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
         if (partition != CounterInstructionRow.Partition && !shared)
@@ -171,7 +217,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : line + " Activate only as a sorcery.");
         if (shared)
             foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
-        if (partition == CounterInstructionRow.Partition)
+        if (partition == CoinActivationGame.Partition)
+        {
+            yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("If you win the flip", "If you lose the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("Flip a coin", "Flip a coin twice", StringComparison.Ordinal));
+            yield return With(costs + ": Flip a coin.");
+        }
+        else if (partition == CounterInstructionRow.Partition)
         {
             var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
                 ? "enchantment spell" : "creature spell";
@@ -355,6 +408,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace("until end of turn", "until your next turn", StringComparison.OrdinalIgnoreCase));
             if (effect.Contains("flying", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
+        }
+        else if (partition == DeclarationRequirementRow.Partition)
+        {
+            if (effect.Contains("Target artifact creature", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target artifact creature", "Target creature", StringComparison.Ordinal));
+            if (effect.Contains("this creature this turn if able", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("blocks this creature this turn", "attacks this turn", StringComparison.Ordinal));
+            if (effect.Contains("Creatures target player controls", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Creatures target player controls", "Creatures you control", StringComparison.Ordinal));
+            yield return With(costs + (effect.Contains(" this turn ", StringComparison.Ordinal)
+                ? effect.Replace(" this turn ", " next turn ", StringComparison.Ordinal)
+                : effect.Replace(" this combat ", " next combat ", StringComparison.Ordinal)));
         }
         else if (partition == "restrict-combat")
             yield return With(costs + effect.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));

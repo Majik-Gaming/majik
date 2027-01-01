@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CinderWall", "name": "Cinder Wall",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Wall"], "power": 3, "toughness": 3},
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "onlyBlocks": true,
+          "saysWhen": true
+        },
+        "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+          "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+        }
+      }
+    ]
+  }]}
+}

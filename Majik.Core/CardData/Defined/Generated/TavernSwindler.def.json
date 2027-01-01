@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TavernSwindler", "name": "Tavern Swindler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "Life", "amount": 3}],
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [{"outcome": "Win", "effect": {"$type": "GainLife", "amount": 6}}]
+      }
+    }]
+  }]}
+}

@@ -41,7 +41,8 @@ public sealed class TriggerConditionsInAGameTests
         foreach (var text in condition.Texts)
         foreach (var when in Enum.GetValues<When>())
             // "No other creatures" turns true by leaving, which every seat below plays.
-            if (when != When.NotOnResolution || condition.CanBecomeFalse) data.Add(condition.Id, text, when);
+            if ((when != When.NotOnResolution || condition.CanBecomeFalse)
+                && (when != When.OnlyOnResolution || condition.CanBecomeTrue)) data.Add(condition.Id, text, when);
         return data;
     }
 

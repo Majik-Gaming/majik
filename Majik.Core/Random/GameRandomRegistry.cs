@@ -7,7 +7,7 @@ namespace Majik.Core.Random;
 /// Random sources for the current game flow. A card asks by what it draws, so a game with a private root
 /// gives each purpose its own stream (#6385): <see cref="ForLibrary"/> to shuffle a library,
 /// <see cref="ForOrder"/> to put cards somewhere in a random order, <see cref="ForChoice"/> to pick among
-/// hidden cards (a random discard, CR 701.9b), <see cref="ForPublic"/> and <see cref="FlipCoin"/> for what everyone sees.
+/// hidden cards (a random discard, CR 701.9b), <see cref="ForPublic"/> for what everyone sees.
 /// An integer-seeded game answers all of them with its one source. <see cref="Get"/> and
 /// <see cref="Default"/> name no purpose: a private game refuses them, and engine code may not use them
 /// (<c>BannedSymbols.txt</c>). Detached callers retain a lazy default.
@@ -134,10 +134,6 @@ public static class GameRandomRegistry
         Resolve(player, RandomPurpose.Order, legacyOverride);
     internal static GameRandom ForChoice(Player player) => Resolve(player, RandomPurpose.Choice);
     internal static GameRandom ForPublic(Player? player) => Resolve(player, RandomPurpose.Public);
-    internal static bool FlipCoin(Player? player, Func<bool>? legacyOverride) =>
-        legacyOverride is not null && !RequiresBinding && player?.Game is not { UsesPrivateRandomness: true }
-            ? legacyOverride()
-            : ForPublic(player).FlipCoin();
     internal static GameRandom ForLibrary(Player player, bool opening = false, GameRandom? legacyOverride = null) =>
         Resolve(player, opening ? RandomPurpose.Opening : RandomPurpose.Shuffle, legacyOverride);
 

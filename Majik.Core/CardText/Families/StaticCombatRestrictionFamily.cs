@@ -117,13 +117,13 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         reading.Parameters[Declaration.Length..].Replace("%2C", ",", StringComparison.Ordinal);
 
     private static RuleEffects.StaticCombatRule? ParseDeclaration(LineReading reading) =>
-        AttachedBanFrame(DeclarationText(reading)) ?? DeclarationFrame(DeclarationText(reading));
+        AttachedBanFrame(DeclarationText(reading), reading.NamedCard) ?? DeclarationFrame(DeclarationText(reading), reading.NamedCard);
 
     private LineReading? ReadDeclaration(string text, CardEntity card)
     {
         if ((AttachedBanFrame(text, card) ?? DeclarationFrame(text, card)) is not { } frame || WriteDeclaration(frame, card.Name) is null
             || frame.Characteristics.Count > 0 && new StaticBonusFamily().Read(card, text) is not null) return null;
-        return new(Name, Declaration + text);
+        return new LineReading(Name, Declaration + text) { NamedSource = NamedQualityWords.SourceFor(text, card) };
     }
 
     private static FrameDef? Frame(LineReading reading) =>
@@ -144,7 +144,8 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         if (ability is not RuleEffects.StaticCombatRule frame) return null;
         var mustAttack = frame.Changes is [RuleChange.MustAttack];
         var selectorSource = StaticRuleSubject.Write(frame.Affects);
-        if (selectorSource is null || frame.Characteristics.Count > 0 || frame.Changes.Any(change => change is RuleChange.CantActivate))
+        if (selectorSource is null || frame.Characteristics.Count > 0
+            || frame.Changes.Any(change => change is RuleChange.CantActivate or RuleChange.RequireBlock))
             return WriteDeclaration(frame, cardName);
         if (frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
 

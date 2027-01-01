@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infernal Medusa	hash	1712d5728c1d39a1	
+Infernal Medusa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Gorgon 2/4
+Infernal Medusa	1	family:triggered(delayed-combat-action;Whenever ~ blocks a creature^ destroy that creature at end of combat.)	Whenever this creature blocks a creature, destroy that creature at end of combat.
+Infernal Medusa	2	family:triggered(delayed-combat-action;Whenever ~ becomes blocked by a non-Wall creature^ destroy that creature at end of combat.)	Whenever this creature becomes blocked by a non-Wall creature, destroy that creature at end of combat.

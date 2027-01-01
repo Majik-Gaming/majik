@@ -50,6 +50,9 @@ internal readonly record struct LiveScope(
     /// holds it in the zone it is cast from, so a count of that zone leaves it out.</summary>
     internal Card? ProposedSpell { get; init; }
 
+    /// <summary>The names of the spell whose instruction is making a graveyard count.</summary>
+    internal ObjectNames CountingSpell { get; init; }
+
     /// <summary>A permanent that has still to enter, read as though it had (CR 603.6a): a count of the battlefield has it,
     /// one of the zone it comes from has not.</summary>
     internal Card? Entering { get; init; }
@@ -461,7 +464,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         DefinedEffects.RuleOf(this) switch
         {
             null or RuleChange.Saddled or RuleChange.CantUntapDuringStep => ForCopy(clonedSource, _you),
-            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock
+            RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock or RuleChange.RequireBlock
                 or RuleChange.ForbidsAttack or RuleChange.AttacksAsThoughNoDefender or RuleChange.AssignsByToughness
                 or RuleChange.MustAttack or RuleChange.MustAttackPlayer
                 when IsLive() => ForCopy(clonedSource, _you),

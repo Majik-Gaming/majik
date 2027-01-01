@@ -342,6 +342,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
         var needsBlackPermanent = Regex.IsMatch(oracle, EntersSelf + ", if you control a black permanent,", EntersSelf.Options);
         if (needsBlackPermanent) board = [.. board, "Walking Corpse"];
+        foreach (var trigger in triggers)
+            if (trigger is { When: TriggerDef.EntersSelf, If: ConditionDef.YouControl
+                {
+                    Filter: ObjectFilter.And(
+                        ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.HasName named),
+                        ObjectFilter.NotTheSource)
+                } })
+                board = [.. board, named.Name];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];

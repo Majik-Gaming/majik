@@ -60,6 +60,7 @@ public sealed class EntersWithCountersGuardTests
     /// list.</summary>
     private static readonly IReadOnlyDictionary<string, string> Conditional = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Altered Ego"] = "additional counters only when entering as a copy (CR 707.9)",
         ["Avatar of the Resolute"] = "for each other creature you control with a +1/+1 counter",
         ["Banner of Kinship"] = "for each creature you control of the chosen type (CR 614.12)",
         ["Murktide Regent"] = "for each instant and sorcery card exiled with it (delve); still a trigger, refused (#4424)",
@@ -73,6 +74,8 @@ public sealed class EntersWithCountersGuardTests
         ["Overlord of the Floodpits"] = "Impending: only if cast for its impending cost (CR 702.176a)",
         ["Overlord of the Hauntwoods"] = "Impending: only if cast for its impending cost (CR 702.176a)",
         ["Overlord of the Mistmoors"] = "Impending: only if cast for its impending cost (CR 702.176a)",
+        ["Spark Double"] = "additional counters only when entering as a copy (CR 707.9)",
+        ["Undercover Operative"] = "a shield counter only when copying a creature you control (CR 707.9)",
     };
 
     /// <summary>Cards whose clause is about another permanent entering ("an
@@ -83,7 +86,6 @@ public sealed class EntersWithCountersGuardTests
         ["Metallic Mimic"] = "each other creature of the chosen type enters with an additional counter",
         ["Semester's End"] = "a returned card enters with an additional counter",
         ["Recommission"] = "the returned card enters with an additional counter",
-        ["Spark Double"] = "the copy enters with an additional counter (CR 707.9)",
     };
 
     private static readonly string[] Words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

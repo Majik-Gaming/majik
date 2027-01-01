@@ -1,0 +1,6 @@
+card	line	proved by	text
+Seton's Desire	hash	4cf10161eb958c16	
+Seton's Desire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Seton's Desire	1	family:enchant-creature(creature)	Enchant creature
+Seton's Desire	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Seton's Desire	3	family:static-combat-restriction(declaration Threshold — As long as there are seven or more cards in your graveyard%2C all creatures able to block enchanted creature do so.)	Threshold — As long as there are seven or more cards in your graveyard, all creatures able to block enchanted creature do so.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Ambush Beetle	hash	73e8b51a2207a75f	
+Giant Ambush Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B/G}{R} Creature — Insect 4/3
+Giant Ambush Beetle	1	family:combat-keyword(haste)	Haste
+Giant Ambush Beetle	2	family:triggered(watched-event;When ~ enters^ you may have target creature block it this turn if able.)	When this creature enters, you may have target creature block it this turn if able.
