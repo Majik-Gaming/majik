@@ -155,6 +155,7 @@ public static class SpellCopier
             IsCopy = true,
             IntrinsicallyUncounterable = !copiesHiddenSpell && spell.IntrinsicallyUncounterable,
             Program = spell.Program,
+            PaidAlternative = spell.PaidAlternative,
             ChosenX = spell.ChosenX,
             Kicks = spell.Kicks,
             SquadPaid = spell.SquadPaid,

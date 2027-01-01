@@ -16,7 +16,7 @@ internal static class PaidCostsOnEntry
     internal static Action<Permanent, ObjectRef>? Of(ISpell spell, ResolutionContext ctx)
     {
         var gift = Definitions.PermanentCardGiftDef.EntryStamp(spell);
-        if (spell is not Spell { Program.Alternative.TurnKeyword: { } keyword } paid
+        if (spell is not Spell { PaidAlternative.TurnKeyword: { } keyword } paid
             || TurnCastPrice.Of(keyword) is not { } row) return gift;
         var controller = paid.Controller;
         return (entrant, reference) =>
@@ -41,9 +41,9 @@ internal static class PaidCostsOnEntry
             ? card => { foreach (var payment in paid) card.RecordOffspringPayment(payment); } : null),
         (nameof(CastStamps.WasBargained), static spell => Paid(spell, typeof(BargainAdditionalCost))
             ? static card => card.SetWasBargained(true) : null),
-        (nameof(CastStamps.WasCastForSurge), static spell => spell.Program?.Alternative.TurnKeyword == AlternativePriceKeyword.Surge
+        (nameof(CastStamps.WasCastForSurge), static spell => spell.PaidAlternative?.TurnKeyword == AlternativePriceKeyword.Surge
             ? static card => card.SetWasCastForSurge(true) : null),
-        (nameof(CastStamps.WasCastForMadnessCost), static spell => spell.Program?.Alternative.Kind == typeof(MadnessAlternativeCost)
+        (nameof(CastStamps.WasCastForMadnessCost), static spell => spell.PaidAlternative?.Kind == typeof(MadnessAlternativeCost)
             ? static card => card.MarkCastForMadness() : null),
     ];
 

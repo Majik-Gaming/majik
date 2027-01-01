@@ -447,6 +447,52 @@ public sealed class PaidPricePermanentsInAGameTests
         Assert.True(((Permanent)bears).IsTapped);
     }
 
+    // CR 702.74a: evoked with a card from the hand, each of the built-in decks' elementals has its own entry ability and
+    // is then sacrificed.
+    [Theory]
+    [InlineData("Solitude", "Savannah Lions", 2)]
+    [InlineData("Solitude", "Savannah Lions", 4)]
+    [InlineData("Endurance", "Grizzly Bears", 2)]
+    [InlineData("Endurance", "Grizzly Bears", 4)]
+    public async Task Evoke_WithACardFromTheHand_RunsItsEntryAbility_ThenIsSacrificed(string name, string pitched, int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var elemental = game.Place(you, name, ZoneType.Hand);
+        var card = game.Place(you, pitched, ZoneType.Hand);
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        var buried = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([name == "Endurance" ? game.Bob : bears]);
+
+        await Cast(game, you, elemental, $"evoke:{card.InstanceId}");
+
+        Assert.Equal(ZoneType.Exile, card.Zone);
+        Assert.Equal(ZoneType.Graveyard, elemental.Zone);
+        Assert.Equal(name == "Solitude" ? ZoneType.Exile : ZoneType.Battlefield, bears.Zone);
+        Assert.Equal(name == "Endurance" ? ZoneType.Library : ZoneType.Graveyard, buried.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Warp_PaidWithAGrantedConvoke_IsStillExiledAtTheNextEndStep(int seats)
+    {
+        // Chief Engineer gives the artifact convoke: the creature it taps is a payment that records no resolution choice.
+        using var game = Table(seats);
+        var you = game.Alice;
+        var chief = game.Place(you, "Chief Engineer");
+        var colossus = game.Place(you, "Bygone Colossus", ZoneType.Hand);
+        game.AddMana(you, "2");
+        game.Script(you).QueueChoice(_ => [chief]);
+
+        await Cast(game, you, colossus, "warp");
+
+        Assert.True(((Permanent)chief).IsTapped);
+        Assert.Equal(AlternativePriceKeyword.Warp, ((Creature)colossus).PricePaid);
+        await EndStep(game);
+        Assert.Equal(ZoneType.Exile, colossus.Zone);
+    }
+
     private static void CopyWhenCast(TestGame game, ICard card)
     {
         var copied = false;
