@@ -124,11 +124,18 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
             if (source.AttachedTo is null) source.AttachTo(target);
         }
         var spell = Hold(game, actor, targetSpec: TargetSpec.Permanent());
-        game.Script(actor).QueueNextTargets([target]);
-        Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])));
+        await AimAt(game, actor, spell, target);
         var happened = watch();
         await game.ResolveAsync();
         happened(1);
+        // "For the first time each turn": the next aim of the same turn fires nothing (CR 603.2).
+        if (head is not (Friendly or Either) || !source.IsPresentOnBattlefield) return;
+        var again = game.Record<TriggeredAbilityTriggeredEvent>();
+        game.Script(you).OtherTargets = request => [.. request.LegalCandidates.Take(Math.Max(request.MinTargets, 1))];
+        await AimAt(game, actor, Hold(game, actor, targetSpec: TargetSpec.Permanent()), target);
+        // Before it resolves, so that a wrong reading fails here and not at a question nobody answers.
+        Assert.DoesNotContain(again, e => ReferenceEquals(e.Ability.Source, source) && e.TriggeringEvent is TargetsChosenEvent);
+        await game.ResolveAsync();
     }
 
     private static async Task CauseOwn(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
