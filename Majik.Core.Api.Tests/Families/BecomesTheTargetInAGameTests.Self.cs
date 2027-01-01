@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players;
@@ -535,5 +536,94 @@ public sealed partial class BecomesTheTargetInAGameTests
         await CastAndResolve(game, them, "Terror", bearer);
         Assert.False(theirs.IsPresentOnBattlefield);
         Assert.False(bearer.IsPresentOnBattlefield);
+    }
+
+    // ---- Frost Titan: taps as it enters and attacks, and charges an opponent {2} to aim at it (CR 118.12a, 502.3).
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FrostTitanHoldsWhatItTapsAndCountersAnOpponentsAimUnlessTwoIsPaid(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var bears = Put(game, them, "Grizzly Bears");
+        var wurm = Put(game, them, "Craw Wurm");
+        var icy = Put(game, them, "Icy Manipulator");
+        foreach (var seat in game.Players) Stock(game, seat);
+        game.SetTurn(you);
+
+        var card = game.Place(you, "Frost Titan", ZoneType.Hand);
+        game.AddMana(you, "UUUUUU");
+        game.Script(you).QueueTargets([bears]);
+        await Send(game, you, card);
+        await game.ResolveAsync();
+        var titan = you.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.Name == "Frost Titan");
+        Assert.True(bears.IsTapped);
+        await game.RunTurnAsync(them, 2);
+        Assert.True(bears.IsTapped, "it doesn't untap during its controller's next untap step");
+
+        game.SetTurn(you, turn: 3);
+        game.Script(them).QueueYesNo(false);
+        var murder = await Cast(game, them, "Murder", titan);
+        await game.ResolveAsync();
+        Assert.True(titan.IsPresentOnBattlefield);
+        Assert.Equal(ZoneType.Graveyard, murder.Zone);
+        game.Script(them).QueueYesNo(false);
+        await ActivateAndResolve(game, them, icy, titan);
+        Assert.False(titan.IsTapped);
+        // "An opponent controls": your own spell is not asked for anything.
+        await CastAndResolve(game, you, "Giant Growth", titan);
+        Assert.Equal(9, Power(titan));
+
+        game.SetTurn(you, StepStateType.DeclareAttackers, turn: 5);
+        titan.HasSummoningSickness = false;
+        game.Script(you).QueueTargets([wurm]);
+        await DefendingPlayerDamageInAGameTests.Declare(game, you, (titan, them));
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
+        await game.ResolveAsync();
+        Assert.True(wurm.IsTapped);
+
+        game.Script(them).QueueYesNo(true);
+        await CastAndResolve(game, them, "Murder", titan);
+        Assert.False(titan.IsPresentOnBattlefield);
+    }
+
+    // ---- Cephalid Illusionist: anyone's aim mills its controller three; its ability stops one creature's combat damage.
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheIllusionistMillsWhenAimedAtAndStopsCombatDamageToAndFromYourCreature(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var illusionist = Put(game, you, "Cephalid Illusionist");
+        var bears = Put(game, you, "Grizzly Bears");
+        var wurm = Put(game, them, "Craw Wurm");
+        var icy = Put(game, them, "Icy Manipulator");
+        for (var i = 0; i < 20; i++) game.Place(you, "Plains", ZoneType.Library);
+        int Library() => you.Zones.Library.GetCards().Count();
+        game.SetTurn(you);
+        illusionist.HasSummoningSickness = false;
+
+        await ActivateAndResolve(game, you, illusionist, bears);
+        DamageFunnel.Deal(bears, 5, wurm, combat: true, events: game.Services.EventBus);
+        DamageFunnel.Deal(wurm, 2, bears, combat: true, events: game.Services.EventBus);
+        Assert.Equal((0, 0), (bears.MarkedDamage, wurm.MarkedDamage));
+        DamageFunnel.Deal(wurm, 1, bears, events: game.Services.EventBus);
+        Assert.Equal(1, wurm.MarkedDamage);
+        Assert.Equal(20, Library());
+
+        await CastAndResolve(game, them, "Giant Growth", illusionist);
+        Assert.Equal(17, Library());
+        await ActivateAndResolve(game, them, icy, illusionist);
+        Assert.Equal(14, Library());
+        await CastAndResolve(game, you, "Giant Growth", illusionist);
+        Assert.Equal(11, Library());
+        await CastAndResolve(game, them, "Giant Growth", bears);
+        Assert.Equal(11, Library());
     }
 }

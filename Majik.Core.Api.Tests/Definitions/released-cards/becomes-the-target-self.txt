@@ -2,7 +2,9 @@
 Angelic Protector
 Ashenmoor Liege
 Cephalid Aristocrat
+Cephalid Illusionist
 Diffusion Sliver
+Frost Titan
 Fugitive Druid
 Glyph Keeper
 Illuminator Virtuoso
