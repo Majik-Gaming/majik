@@ -7,6 +7,6 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourceOnBattlefieldConditionRow : TriggerConditionRow
 {
     internal override string Id => "source-on-battlefield";
-    internal override bool Matches(ConditionDef condition) => condition is ConditionDef.SourceInZone { Zone: ZoneType.Battlefield };
+    internal override bool Matches(ConditionDef condition) => condition is ConditionDef.SourceInZone(ZoneType.Battlefield);
     internal override TriggerOffer Needs(ConditionDef condition) => TriggerOffer.Source;
 }
