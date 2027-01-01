@@ -11,7 +11,8 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
     private const string Damage = " damage that would be dealt to ";
     private const string CombatDamage = " combat" + Damage;
     private const string Duration = " this turn";
-    private const string Group = "each creature and each player";
+    private const string Group = "each ";
+    private const string Radiance = " and each other creature that shares a color with it";
 
     internal override string Id => "prevent-damage";
     internal override InstructionExposure Exposure { get; } =
@@ -31,7 +32,10 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.PreventDamage { Recipient: Affected.Target }
             ? targets is [{ Min: 1, Max: 1 } target] && SourceDamagePhrase.IsDamageable(target, upToOne: false)
-            : targets.Count == 0;
+            // Radiance spreads from a creature.
+            : effect is EffectDef.PreventDamage { Recipient: Affected.SharingAColor }
+                ? targets is [{ Min: 1, Max: 1 } creature] && creature == TargetSpec.CreaturePermanent
+                : targets.Count == 0;
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.PreventDamage shield
@@ -67,8 +71,13 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
         var subject = text[subjectStart..subjectEnd];
 
         if (subject == "you") return new EffectDef.PreventDamage(null, amount, DamagedPlayers.You, combat);
-        if (subject == Group && GroupDamagePhrase.Read(subject) is var (group, players))
-            return new EffectDef.PreventDamage(group, amount, players, combat);
+        if (subject.StartsWith(Group, StringComparison.Ordinal))
+            return GroupDamagePhrase.Read(subject) is var (group, players)
+                ? new EffectDef.PreventDamage(group, amount, players, combat) : null;
+        if (subject.EndsWith(Radiance, StringComparison.Ordinal))
+            return subject[..^Radiance.Length] == TargetSpec.CreaturePermanent.Description
+                ? new EffectDef.PreventDamage(new Affected.SharingAColor(grammar.DeclareTarget(TargetSpec.CreaturePermanent)),
+                    amount, CombatOnly: combat) : null;
         var recipient = subject switch
         {
             "it" when phrase.Referent == Referent.Source => new Affected.ThisObject(subject),
@@ -88,6 +97,7 @@ internal sealed class PreventDamageRow : TriggerInstructionRow
         var recipient = shield.Recipient is Affected.Each group
             ? GroupDamagePhrase.Print(group, shield.Players, splitTypes: true)
             : shield.Recipient is Affected.Target target ? renderer.Target(target.Slot).Description
+            : shield.Recipient is Affected.SharingAColor spread ? renderer.Target(spread.Slot).Description + Radiance
             : shield.Recipient is Affected.ThisObject { PrintedReference: { } self } && self != "This creature" ? self
             : shield.Recipient is { } who ? SliceInfo.Lower(who.InstructionWords(renderer))
             : shield.Players == DamagedPlayers.You ? "you" : null;

@@ -61,6 +61,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h). <paramref name="NamesYou"/> is the printed subject: "you draw a card".</summary>
     public sealed record Draw(QuantityDef Count, bool NamesYou = false) : EffectDef
     {
+        internal override bool WaitsForTurnDamage => true;
+
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, side, 0);
 

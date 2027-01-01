@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Respite", "name": "Respite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+        "from": {"kind": "Any"},
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      }}},
+      {
+        "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsAttackingNow"
+            ]}
+          }}},
+          "multiplier": 1
+        }},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

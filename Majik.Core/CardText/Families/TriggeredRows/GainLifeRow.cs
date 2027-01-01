@@ -31,7 +31,17 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         || effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
             && trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer;
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
-        { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
+        || GainsAnnouncedX(effect);
+
+    private const string AnnouncedLife = "X life";
+
+    // Only a spell announces an X that its words name (CR 107.3a).
+    private static bool GainsAnnouncedX(EffectDef effect) =>
+        effect is EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.X };
+
+    internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
+        !GainsAnnouncedX(effect) || host == InstructionHost.Spell;
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
@@ -46,8 +56,18 @@ internal sealed class GainLifeRow : TriggerInstructionRow
     internal override int? TargetSlot(EffectDef effect) =>
         effect is EffectDef.GainLife { Who: Drawers.Target target } ? target.Slot : null;
 
-    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
-        GainLifeEffectFamily.ReadFixed(SliceInfo.Lower(phrase.Text), session, optional: false);
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
+    {
+        var words = SliceInfo.Lower(phrase.Text);
+        if (words.EndsWith(AnnouncedLife, StringComparison.Ordinal)
+            && GainLifeEffectFamily.Players.Read(words.AsSpan(0, words.Length - AnnouncedLife.Length), session.Targets.Count)
+                is { Who: Drawers.Target who, Target: { } player } named && named.Offset == words.Length - AnnouncedLife.Length)
+        {
+            session.DeclareTarget(player);
+            return new EffectDef.GainLife(QuantityDef.AnnouncedX, who);
+        }
+        return GainLifeEffectFamily.ReadFixed(words, session, optional: false);
+    }
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
@@ -82,6 +102,8 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         effect is EffectDef.GainLife { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount) ? Opponents :
         effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness } ? renderer.Render(NodeKind.Effect, effect) :
+        GainsAnnouncedX(effect)
+            ? GainLifeEffectFamily.Players.Render(((EffectDef.GainLife)effect).Who!, renderer) + AnnouncedLife :
         MatchesExposed(effect)
             ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;
 }
