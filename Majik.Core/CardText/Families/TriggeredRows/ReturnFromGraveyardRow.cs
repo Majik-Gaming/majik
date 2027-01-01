@@ -20,16 +20,23 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource or Affected.ArrivedAfterDeparture };
 
-    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null }, To: ReturnTo.Hand or ReturnTo.Battlefield,
             MayReturn: false, OpponentChoosesOne: false };
 
+    // In a trigger only the dying permanent's own return is a step (CR 603.10a): it takes no target. A targeted one is refused there.
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => host == InstructionHost.Trigger
+        ? effect is EffectDef.ReturnFromGraveyard
+            { Who: Affected.DepartedSource, MayReturn: false, To: ReturnTo.Battlefield { UnderOwnersControl: true } }
+        : MatchesJoined(effect);
+
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         phrase.Text.StartsWith("return ", StringComparison.Ordinal)
-        && phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal)
-        && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back) ? back : null;
+        && (phrase.Referent == Referent.DepartedSource && host == InstructionHost.Trigger
+            || phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal))
+        && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back, host) ? back : null;
 
     // The self-death and watched departure each supply their own arrival (CR 400.7e).
     // The artifact's older line family still owns its existing records.
@@ -49,7 +56,9 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard { Who: Affected.ArrivedAfterDeparture, MayReturn: false, OpponentChoosesOne: false }
             ? targets.Count == 0
         : effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
-            ? effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, MayReturn: false } && targets.Count == 0
+            ? effect is EffectDef.ReturnFromGraveyard { MayReturn: false } own && targets.Count == 0
+                && (own.To is ReturnTo.Hand
+                    || own is { Who: Affected.DepartedSource, To: ReturnTo.Battlefield { UnderOwnersControl: true } })
             : targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
             ZoneSelector { Zone: ZoneType.Graveyard } or GraveyardManaValueSelector { Basis.Zone: ZoneType.Graveyard }

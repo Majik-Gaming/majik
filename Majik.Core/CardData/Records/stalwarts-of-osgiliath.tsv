@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalwarts of Osgiliath	hash	af63e794e2568029	
+Stalwarts of Osgiliath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 4/3
+Stalwarts of Osgiliath	1	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this creature enters, the Ring tempts you.
+Stalwarts of Osgiliath	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

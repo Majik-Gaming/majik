@@ -153,6 +153,9 @@ internal enum TriggerOffer : long
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
     DiscardedCard = 1 << 29,
+
+    /// <summary>The original object chosen during the temptation, if any (CR 701.54a,d).</summary>
+    RingChoice = 1L << 51,
 }
 
 internal enum TriggerAmountKind : byte
@@ -450,6 +453,9 @@ internal static class TriggerProduct
     {
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
+        if (condition is ConditionDef.SourceTapState { ChecksEnchantedCreature: true }
+            && EventOf(trigger) is { } attached && Asks(attached, trigger, condition))
+            return Referent.EnchantedCreature;
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
                 or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
                 or ConditionDef.SourceSuspected)

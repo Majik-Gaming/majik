@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -7,7 +8,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed class WholeHandRedrawInstructionGame : TriggerInstructionGame
+internal sealed partial class WholeHandRedrawInstructionGame : TriggerInstructionGame
 {
     private const string Fixed = "discard your hand, then draw three cards";
     private const string Optional = "you may discard your hand. If you do, draw a card for each card discarded this way";
@@ -20,10 +21,23 @@ internal sealed class WholeHandRedrawInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        // Two cards, so that "a card for each card discarded" differs from "a card".
+        game.Place(you, "Forest", ZoneType.Hand);
         game.Place(you, "Forest", ZoneType.Hand);
         foreach (var player in game.Players)
             for (var i = 0; i < 24; i++) game.Place(player, "Island", ZoneType.Library);
     }
+
+    [GeneratedRegex(@"\bdraw (?<count>a|three|four) cards?$")]
+    private static partial Regex FixedDraw();
+
+    private static int Drawn(string words) => FixedDraw().Match(words).Groups["count"].Value switch
+    {
+        "a" => 1,
+        "three" => 3,
+        "four" => 4,
+        var other => throw new InvalidOperationException($"No number of cards is read in '{words}' ({other})."),
+    };
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
@@ -32,7 +46,7 @@ internal sealed class WholeHandRedrawInstructionGame : TriggerInstructionGame
         var discarded = game.Record<DiscardedEvent>();
         return times =>
         {
-            var perTrigger = words == Fixed ? 3 : held;
+            var perTrigger = words == Optional ? held : Drawn(words);
             Assert.Equal(times * perTrigger, drawn.Count(e => e.Player == you));
             var batches = discarded.Where(e => e.Source == source).GroupBy(e => e.Together)
                 .Select(batch => batch.Count()).ToArray();

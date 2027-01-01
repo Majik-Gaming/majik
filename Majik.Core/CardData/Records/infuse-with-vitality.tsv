@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infuse with Vitality	hash	4944612895ae8e07	
+Infuse with Vitality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Instant
+Infuse with Vitality	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains deathtouch and "When this creature dies%2C return it to the battlefield tapped under its owner's control.")	Until end of turn, target creature gains deathtouch and "When this creature dies, return it to the battlefield tapped under its owner's control."
+Infuse with Vitality	2	family:spell-instruction(gain-life;you gain 2 life)	You gain 2 life.

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TookReaper", "name": "Took Reaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Halfling", "Peasant"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Tempt"}
+    }]
+  }]}
+}

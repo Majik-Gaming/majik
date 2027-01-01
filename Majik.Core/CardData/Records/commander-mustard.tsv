@@ -1,0 +1,6 @@
+card	line	proved by	text
+Commander Mustard	hash	9c4414a659003a75	
+Commander Mustard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Human Soldier 5/5
+Commander Mustard	1	family:combat-keyword(vigilance)	Vigilance
+Commander Mustard	2	family:static-bonus(of other_Soldiers_you_control vigilance|trample|haste)	Other Soldiers you control have vigilance, trample, and haste.
+Commander Mustard	3	family:simple-activation(turn-change;{2}{R}{W}: Until end of turn%2C Soldiers you control gain "Whenever this creature attacks%2C it deals 1 damage to defending player.")	{2}{R}{W}: Until end of turn, Soldiers you control gain "Whenever this creature attacks, it deals 1 damage to defending player."

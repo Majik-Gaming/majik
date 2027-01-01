@@ -19,14 +19,14 @@
           "join": "Sentence"
         },
         {
-          "effect": {"$type": "GrantTriggeredThisTurn",
-            "ability": {
+          "effect": {"$type": "GrantQuotedThisTurn",
+            "ability": {"$type": "TriggeredAbilityDef",
               "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
               "effect": {"$type": "CreatePredefinedTokens", "count": "TriggeringCombatDamage",
                 "token": "Treasure", "tapped": true
               }
             },
-            "target": {"slot": 0}
+            "who": {"$type": "Target", "slot": 0}
           },
           "join": "CommaAnd"
         }

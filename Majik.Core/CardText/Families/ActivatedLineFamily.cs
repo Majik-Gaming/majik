@@ -95,7 +95,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         var line = printed.Text;
         if (Leaves(card, line)) return null;
-        if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line) return null;
+        if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line || !QuoteIsRead(line, frame)) return null;
         if (SelfWords(frame).Any(words => !NamesTheSource(words, frame, card))) return null;
         var reading = new LineReading(Name, Parameters(PartitionOfFrame(frame), line), NameIn(frame));
         // A line that cannot be rebuilt from its reading, or written into a definition, is not claimed.
@@ -108,11 +108,20 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         if (reading.Family != Name || reading.Rest is not null || Split(reading.Parameters) is not var (partition, line)
             || !Fits(line)) return null;
         var card = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
-        return Parse(card, line) is { } frame && Reads(frame) && NameIn(frame) == reading.Self
+        return Parse(card, line) is { } frame && Reads(frame) && QuoteIsRead(line, frame) && NameIn(frame) == reading.Self
             && PartitionOfFrame(frame) == partition && Render(frame) == line ? frame : null;
     }
 
-    private bool Fits(string line) => Candidate(line) && !line.Contains('\n') && !line.Contains('"');
+    private bool Fits(string line) => Candidate(line) && !line.Contains('\n')
+        && (!line.Contains('"') || MayGiveQuote(line));
+
+    // A quoted ability is a whole line of its own inside this one, so a family claims one only for an instruction that reads it.
+    private bool QuoteIsRead(string line, ActivatedAbilityDef frame) => !line.Contains('"') || ReadsQuote(frame.Effect);
+
+    private protected virtual bool ReadsQuote(EffectDef effect) => false;
+
+    // Asked before the line is parsed: a family with no instruction for a quote leaves a quoted line unread.
+    private protected virtual bool MayGiveQuote(string line) => false;
 
     private ActivatedAbilityDef? Parse(CardEntity card, string line) =>
         ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction, allowEnergy: ReadsEnergyCost);
@@ -218,7 +227,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private static DefinitionSourceWriter SourceWriter(ActivatedAbilityDef frame, string cardName) =>
         new(cardName, turnChangeFilters:
-            frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.Sequence
+            frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.GrantQuotedThisTurn or EffectDef.Sequence
                 or EffectDef.WhereX { AmountPlacement: not null } or EffectDef.Destroy);
 
     private static string? FrameSource(ActivatedAbilityDef frame, DefinitionSourceWriter writer, string costSeparator)

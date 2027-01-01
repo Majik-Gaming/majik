@@ -55,7 +55,7 @@ internal static class RegenerationWorth
         _ => null,
     };
 
-    private static bool Hits(IStackObject entry, Affected who, Permanent permanent) =>
+    internal static bool Hits(IStackObject entry, Affected who, Permanent permanent) =>
         who is Affected.ThisObject && entry is ActivatedAbility ability && ability.Source == permanent
         || who is Affected.AttachedHost && entry is ActivatedAbility attached && Affected.AttachedHost.Of(attached) == permanent
         || who is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(permanent)

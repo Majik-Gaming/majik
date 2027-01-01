@@ -36,7 +36,7 @@ internal static class AttackerCounters
     };
 
     private static bool NamesTheAttacker(TriggerDef when) => when
-        is TriggerDef.AttacksSelf { While: null } or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksOrBlocksSelf
+        is TriggerDef.AttacksSelf { While: null } or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksOrBlocksSelf { While: null }
         or TriggerDef.ObjectAttacks { Goaded: false, Against: TriggerDef.AttackedSide.Any }
         or TriggerDef.WatchedEntersOrAttacks { Whose: TriggerPlayer.You };
 

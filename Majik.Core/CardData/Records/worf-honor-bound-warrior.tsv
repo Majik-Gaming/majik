@@ -1,0 +1,5 @@
+card	line	proved by	text
+Worf, Honor-Bound Warrior	hash	28fbd99c4257a244	
+Worf, Honor-Bound Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{R/W} Legendary Creature — Klingon Warrior Officer 1/1
+Worf, Honor-Bound Warrior	1	WatchedEventConditionsInAGameTests.WorfDoublesHisPowerButKeepsHisToughness, family:triggered(watched-event;Whenever you attack while creatures you control have total power 8 or greater^ double ~'s power until end of turn.)	Whenever you attack while creatures you control have total power 8 or greater, double Worf's power until end of turn.
+Worf, Honor-Bound Warrior	2	WatchedEventConditionsInAGameTests.WorfDoublesHisPowerButKeepsHisToughness, family:put-counters-activation(Tap two untapped artifacts and/or creatures you control;1;this;Activate only as a sorcery.)	Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on Worf. Activate only as a sorcery.

@@ -56,6 +56,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     {
         ["Abstergo Entertainment | Activated 6: up to one target historic card from your graveyard"] =
             "\"then exile all graveyards\" moves every card of the graveyard, chosen or not",
+        ["Horses of the Bruinen | Spell 0: up to two target creatures"] =
+            "\"The Ring tempts you\": the Ring-bearer you choose is legendary (CR 701.54c)",
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
         ["Shatter the Oath | Spell 0: up to one target creature you control"] = "Destroy target creature or enchantment",

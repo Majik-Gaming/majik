@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DragonCursedHalls", "name": "Dragon-Cursed Halls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

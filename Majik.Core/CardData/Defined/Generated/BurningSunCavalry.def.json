@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BurningSunCavalry", "name": "Burning Sun Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature",
+        "while": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Dinosaur"}}
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

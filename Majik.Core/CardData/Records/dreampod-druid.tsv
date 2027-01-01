@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreampod Druid	hash	a2459975903c77bd	
+Dreampod Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 2/2
+Dreampod Druid	1	WatchedEventConditionsInAGameTests.AnAuraMustStillEnchantTheDruidAtResolution, family:triggered(watched-event;At the beginning of each upkeep^ if ~ is enchanted^ create a 1/1 green Saproling creature token.)	At the beginning of each upkeep, if this creature is enchanted, create a 1/1 green Saproling creature token.

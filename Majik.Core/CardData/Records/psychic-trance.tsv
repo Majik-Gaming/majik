@@ -1,0 +1,4 @@
+card	line	proved by	text
+Psychic Trance	hash	45d91a6abaf7cb44	
+Psychic Trance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Psychic Trance	1	family:spell-instruction(turn-change;until end of turn%2C Wizards you control gain "{T}: Counter target spell.")	Until end of turn, Wizards you control gain "{T}: Counter target spell."

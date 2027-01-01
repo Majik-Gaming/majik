@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inherited Envelope	hash	dc3e22b657c60e66	
+Inherited Envelope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Inherited Envelope	1	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this artifact enters, the Ring tempts you.
+Inherited Envelope	2	RingTemptationGames.TheEnvelopeTapsForTheChosenColor, family:tap-for-mana(any color)	{T}: Add one mana of any color.

@@ -151,9 +151,11 @@ public static class TurnChangePolicy
 
         var tapsSource = change.LeavesTapped == true
             || activation.Costs.Any(cost => cost is AdditionalCost { CostType: AdditionalCostType.Tap });
+        if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, affected, game.Self)) return false;
         return affected.Any(p => p.Controller == game.Self && p.IsEffectivelyCreature()
             && !Dies(p, change.Toughness)
-            && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
+            && (Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source)
+                || change.Quoted is { } quoted && !(tapsSource && p == source) && QuotedGrantWorth.Serves(p, quoted, game)));
     }
 
     // CR 702.16b, 608.2b: kept for an opposing spell or ability, or a lost fight, that a quality the bot may choose answers.
@@ -193,6 +195,7 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
+        if (QuotedGrantWorth.Lending(effect) is { } lent) return HoldsSpell(definition with { Effect = lent }, card, self, game, out _);
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
@@ -206,9 +209,8 @@ public static class TurnChangePolicy
         }
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
-        if (effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
-            && TurnChangeRows.Of(effect) is { } byTarget)
-            return !Reached(byTarget.Who, definition, card, self, game).Any(permanent =>
+        if (SizedByItsTarget(effect) is { } sized)
+            return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
                 && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
         if (IsBriefForGroups(effect))
@@ -235,9 +237,17 @@ public static class TurnChangePolicy
                     ? reached.Count(p => p.Controller == self && game.Combat?.IsAttackingOrBlocking(p) == true) : 0);
         // A card cast from exile may not be there later: it needs only someone to help.
         if (card.Zone == Zones.ZoneType.Exile) return !reached.Any(p => p.Controller == self);
+        // CR 113.8: each player who controls one of them uses the ability, so a group that helps the other side more is held.
+        if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, reached, self)) return true;
         return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
+
+    // Who gets a change whose size is known only once the creature is: counted from it, or a base that is set on it.
+    private static Affected? SizedByItsTarget(EffectDef effect) =>
+        InstructionWorth.SizeSetBy(effect) is { } set ? set.Who
+            : effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+                ? TurnChangeRows.Of(effect)?.Who : null;
 
     /// <summary>Whether the enters ability <paramref name="frame"/> of <paramref name="entrant"/>, a card not cast yet, helps
     /// a creature of the bot this turn. The entrant counts only if it will have haste (CR 302.6). Null when the ability is no
@@ -245,7 +255,7 @@ public static class TurnChangePolicy
     internal static bool? HelpsOnEntry(TriggeredAbilityDef frame, Permanent entrant, GameContext game)
     {
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: entrant) is not { } change
-            || Empty(change) || Shrinks(change) || Weakens(change)) return null;
+            || Empty(change) || Shrinks(change) || Weakens(change) || change.Quoted is not null) return null;
         var spec = change.Who is Affected.Target target && target.Slot < frame.Targets.Count ? frame.Targets[target.Slot] : null;
         var filter = (change.Who is Affected.Each group ? group.Filter : spec?.Filter) as ZoneSelector;
         if (filter is null && change.Who is not Affected.ThisObject) return null;
@@ -276,7 +286,9 @@ public static class TurnChangePolicy
             : ChangesCombat(effect));
 
         static bool ChangesCombat(EffectDef instruction) =>
-            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true) || AnnouncedTokenPolicy.Protection(instruction) is not null;
+            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true)
+            || QuotedGrantWorth.Lending(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null
+            || InstructionWorth.SizeSetBy(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
@@ -345,7 +357,7 @@ public static class TurnChangePolicy
             return null;
         return spell.Effect is EffectDef.Modal modal
             ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
-            : spell.Effect;
+            : QuotedGrantWorth.Lending(spell.Effect) ?? spell.Effect;
     }
 
     private static bool IsSorcery(CastInProgress? cast) =>
@@ -362,7 +374,8 @@ public static class TurnChangePolicy
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>
         // What only takes power or toughness helps no creature of the bot's own, at sorcery speed or in a fight.
         permanent.Controller == self && !Shrinks(change) && !Weakens(change)
-        && (change.Keywords.Any(IsProtective)
+        && (change.Quoted is { } given && QuotedGrantWorth.Serves(permanent, given, game)
+            || change.Keywords.Any(IsProtective)
                 && (ThreatenedOnTheStack(permanent, change, self, game)
                     || Saves(permanent, change, self, game))
             || permanent.IsEffectivelyCreature() && !Dies(permanent, change.Toughness) && !OnlyProtects(change)
@@ -492,7 +505,7 @@ public static class TurnChangePolicy
 
     private static bool ActsBeforeBlocks(string keyword) => KeywordGrants.Has(keyword, KeywordGrants.Use.BeforeBlocks);
 
-    private static bool Dies(Permanent creature, int toughness) =>
+    internal static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0
             || !CombatAbilities.HasIndestructible(creature) && creature.GetEffectiveToughness() + toughness <= creature.MarkedDamage);
 

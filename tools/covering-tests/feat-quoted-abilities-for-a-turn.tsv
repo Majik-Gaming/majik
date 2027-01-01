@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Effects/GrantQuotedThisTurn.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The granted trigger has a structural frame sample
+Majik.Core/Definitions/Effects/GrantQuotedThisTurn.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Each resolved activation grants one trigger that expires at cleanup

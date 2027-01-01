@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sméagol, Helpful Guide	hash	271a04e2ce64d40e	
+Sméagol, Helpful Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Halfling Horror 4/2
+Sméagol, Helpful Guide	1	RingPartialCardGames.SmeagolChecksTheDeadCreaturesLastController	At the beginning of your end step, if a creature died under your control this turn, the Ring tempts you.
+Sméagol, Helpful Guide	2	-	Whenever the Ring tempts you, target opponent reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield tapped under your control and the rest into their graveyard.

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "UndyingMalice", "name": "Undying Malice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GrantQuotedThisTurn",
+        "ability": {"$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+          "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource",
+            "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true,
+              "withCounter": {"name": "+1/+1"}
+            }
+          }
+        },
+        "who": {"$type": "Target", "slot": 0},
+        "durationFirst": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

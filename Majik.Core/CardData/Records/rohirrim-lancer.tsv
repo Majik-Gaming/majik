@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rohirrim Lancer	hash	1bbfaa161121021b	
+Rohirrim Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Knight 1/1
+Rohirrim Lancer	1	family:combat-keyword(menace)	Menace
+Rohirrim Lancer	2	family:triggered(watched-event;When ~ dies^ the Ring tempts you.)	When this creature dies, the Ring tempts you.

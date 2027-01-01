@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DreadfulAsTheStorm", "name": "Dreadful as the Storm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "SetBasePt", "who": {"slot": 0}, "power": 5, "toughness": 5}},
+        {"effect": {"$type": "KeywordAction", "action": "Tempt"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

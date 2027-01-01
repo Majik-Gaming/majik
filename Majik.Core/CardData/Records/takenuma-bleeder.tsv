@@ -1,0 +1,4 @@
+card	line	proved by	text
+Takenuma Bleeder	hash	0e4a025df654f436	
+Takenuma Bleeder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Ogre Shaman 3/3
+Takenuma Bleeder	1	WatchedEventConditionsInAGameTests.ATrailingIfAsksOnlyOnResolution, family:triggered(watched-event;Whenever ~ attacks or blocks^ you lose 1 life if you don't control a Demon.)	Whenever this creature attacks or blocks, you lose 1 life if you don't control a Demon.

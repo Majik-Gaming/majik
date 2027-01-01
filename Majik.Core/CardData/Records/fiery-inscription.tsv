@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fiery Inscription	hash	e514c847a4bdae7e	
+Fiery Inscription	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Fiery Inscription	1	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this enchantment enters, the Ring tempts you.
+Fiery Inscription	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ deals 2 damage to each opponent.)	Whenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.

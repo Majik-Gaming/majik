@@ -316,7 +316,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         var location = counted ? words.IndexOf(OnTheBattlefield, StringComparison.Ordinal)
             : words.EndsWith(OnTheBattlefield, StringComparison.Ordinal) ? words.Length - OnTheBattlefield.Length : -1;
         if (location < 0 && !(counted ? words.Contains(" control", StringComparison.Ordinal)
-                : words.EndsWith(" you control", StringComparison.Ordinal))
+                : words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words))
             && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = ReadSweepGroup((singular ? "each " : "all ")
             + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), counted: counted);
@@ -327,12 +327,20 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     {
         if (group.ManaValue is not null || PrintSweepGroup(group, counted) is not { } printed) return null;
         var words = printed[(group.Distributive ? "each ".Length : "all ".Length)..];
-        if (words.EndsWith(" you control", StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)
+        if (words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words)
+            || EntryHistoryPhrase.HasRelativeClause(words)
             || counted && (words.Contains(" you control ", StringComparison.Ordinal)
                 || words.Contains(" your opponents control", StringComparison.Ordinal))) return words;
         if (words.Contains(" control", StringComparison.Ordinal)) return null;
         var with = counted ? words.IndexOf(" with ", StringComparison.Ordinal) : -1;
         return with < 0 ? words + OnTheBattlefield : words.Insert(with, OnTheBattlefield);
+    }
+
+    private static bool HasControlledPowerQualifier(string words)
+    {
+        const string controller = " you control ";
+        var index = words.IndexOf(controller, StringComparison.Ordinal);
+        return index >= 0 && PermanentPhrase.ReadPower(words[(index + controller.Length)..]) is not null;
     }
 
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.

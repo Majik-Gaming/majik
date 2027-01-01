@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "HuntersProwess", "name": "Hunter's Prowess",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Trample"}],
+          "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "Draw", "count": "TriggeringCombatDamage"}
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

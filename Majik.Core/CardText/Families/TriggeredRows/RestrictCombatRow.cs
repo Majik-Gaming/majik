@@ -42,7 +42,10 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     }
 
     internal override bool Matches(EffectDef effect) => Subject(effect) is Affected.ThisObject
-        or Affected.TriggeringPermanent or Affected.Target { Slot: 0, JoinedSource: null };
+        or Affected.TriggeringPermanent or Affected.Target { Slot: 0, JoinedSource: null } or Affected.Each;
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        Subject(effect) is not Affected.Each || trigger is TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         Subject(effect) is Affected.Target target

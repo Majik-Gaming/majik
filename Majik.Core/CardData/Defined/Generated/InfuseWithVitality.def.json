@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "InfuseWithVitality", "name": "Infuse with Vitality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Sequence", "steps": [
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Deathtouch"}],
+            "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          },
+          {"$type": "GrantQuotedThisTurn",
+            "ability": {"$type": "TriggeredAbilityDef",
+              "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+              "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource",
+                "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true}
+              }
+            },
+            "who": {"$type": "Target", "slot": 0},
+            "durationFirst": true
+          }
+        ]}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

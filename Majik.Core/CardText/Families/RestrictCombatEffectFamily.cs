@@ -44,7 +44,11 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
             return EffectPhrases.Subject(grammar, phrase, body[..^(words.Length + 1)])
                 is { } who and (Affected.ThisObject or Affected.Target or Affected.AttachedHost or Affected.TriggeringPermanent)
                     ? new EffectDef.RestrictCombat(who, restrictions)
-                    : null;
+                    : restrictions is [CombatRestriction.CannotBeBlocked]
+                        && AffectedGroupFamily.ReadInstructionGroup("all " + body[..^(words.Length + 1)], phrase.Card)
+                            is { Filter: Targeting.ZoneSelector { Filter: Targeting.ObjectFilter.And(
+                                Targeting.ObjectFilter.HasCardType { Type: Cards.Types.CardType.Creature }, Targeting.ObjectFilter.ControlledByYou) } } group
+                        ? new EffectDef.RestrictCombat(group, restrictions) : null;
         }
 
         return null;
@@ -56,6 +60,6 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         restrictions is [CombatRestriction.CannotAttack] ? "can't attack" : Verbs.First(verb => verb.Restrictions == restrictions).Words;
 
     public string Render(EffectDef.RestrictCombat node, IRenderer renderer) =>
-        $"{renderer.Render(NodeKind.Filter, node.Who)} {VerbOf(node.Restrictions)}"
+        $"{(node.Who is Affected.Each group ? AffectedGroupFamily.PrintInstructionGroup(group)?[4..] : renderer.Render(NodeKind.Filter, node.Who))} {VerbOf(node.Restrictions)}"
         + (node.Duration is { } lasts ? " " + renderer.Render(NodeKind.Duration, lasts) : Duration);
 }

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "WarriorsLesson", "name": "Warriors' Lesson",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GrantQuotedThisTurn",
+        "ability": {"$type": "TriggeredAbilityDef",
+          "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+          "effect": {"$type": "Draw", "count": 1}
+        },
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "durationFirst": true
+      },
+      "targets": [{
+        "description": "up to two target creatures you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

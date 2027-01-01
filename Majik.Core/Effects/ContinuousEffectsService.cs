@@ -2481,8 +2481,8 @@ public sealed partial class ContinuousEffectsService
             var (effect, data, forbids, only) = rules[i];
             if (only is not null && !ReferenceEquals(only, permanent) || forbids != change) continue;
             if (nextTurn && OverByTheNextTurnOf(effect, permanent.Controller)) continue;
-            // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
-            if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
+            // Match a selector before checking its source ability, when it has one.
+            if (effect is DefinedStaticEffect { Rule.UsesSelector: true } or DefinedEffect { Rule.UsesSelector: true }
                 ? Selects(data, permanent, ref answers) && IsInForce(effect)
                 : IsInForce(effect) && effect.AppliesTo(permanent)) return effect;
         }

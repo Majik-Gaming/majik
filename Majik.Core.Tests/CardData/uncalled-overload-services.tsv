@@ -58,10 +58,6 @@ Bonehoard Dracosaur	TriggerManager	Factory:owner/name/args	-	-
 Bonehoard Dracosaur	ZoneService	Factory:owner/name/args	-	-
 Bonny Pall, Clearcutter	TriggerManager	Factory:owner/name/args	-	-
 Bonny Pall, Clearcutter	ZoneService	Factory:owner/name/args	-	-
-Boromir, Warden of the Tower	ContinuousEffectsService	Factory:owner/name/args	BorosEnergy	-
-Boromir, Warden of the Tower	Players	Factory:owner/name/args	BorosEnergy	-
-Boromir, Warden of the Tower	Stack	Factory:owner/name/args	BorosEnergy	-
-Boromir, Warden of the Tower	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-

@@ -17,7 +17,7 @@ namespace Majik.Core.Game;
 /// <see cref="Majik.Core.Events.CardDrawnEvent"/> on the game's event bus.
 /// Damage is recorded where it is dealt (<see cref="Effects.DamageFunnel"/>).
 /// </summary>
-public sealed class TurnState
+public sealed partial class TurnState
 {
     internal int ChoiceStep { get; set; }
 
@@ -675,6 +675,9 @@ public sealed class TurnState
             idRemap[orig.Id] = clone.Id;
 
         // ── Scalar globals ───────────────────────────────────────────────────
+        _entriesThisTurn = src._entriesThisTurn;
+        _lastTurn = src._lastTurn;
+        _mostSpellsCastLastTurn = src._mostSpellsCastLastTurn;
         ChoiceStep = src.ChoiceStep;
         UntilCleanup = src.UntilCleanup;
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
@@ -742,6 +745,7 @@ public sealed class TurnState
     internal Action RememberForReversal()
     {
         var (died, nontokenDied, left) = (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
+        var creatureEntries = CreatureEntryFlags();
         var damages = _damage.Count;
         var casts = _spellsCast.Count;
         var restore = new List<Action>();
@@ -750,7 +754,6 @@ public sealed class TurnState
         Keep(_cardsDrawnByPlayer);
         Keep(_landsEnteredByController);
         Keep(_nonlandEntriesByController);
-        var entries = EntryTotal();
         Keep(_cyclesByPlayer);
         Keep(_discardsByPlayer);
         var entered = _permanentsEnteredThisTurn.ToArray();
@@ -758,18 +761,19 @@ public sealed class TurnState
         return () =>
         {
             (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, nontokenDied, left);
+            RestoreCreatureEntryFlags(creatureEntries);
             if (_damage.Count > damages) ReverseDamage(damages, _damage.Count - damages);
             if (_spellsCast.Count > casts)
             {
                 _spellsCast.RemoveRange(casts, _spellsCast.Count - casts);
                 Reindex();
             }
-            var counted = EntryTotal() != entries;
+            var entries = EntryTotal();
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             foreach (var (entry, permanent) in entered) _permanentsEnteredThisTurn.Add(entry, permanent);
             // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.
-            if (counted) NonlandEntriesChanged?.Invoke();
+            if (EntryTotal() != entries) NonlandEntriesChanged?.Invoke();
         };
 
         void Keep<T>(Dictionary<Guid, T> counts)
@@ -816,7 +820,11 @@ public sealed class TurnState
         _spellsCast.Clear();
         _spellTallies.Clear();
         _landsEnteredByController.Clear();
-        if (clearEntryHistory) ClearEntryHistory();
+        if (clearEntryHistory)
+        {
+            _entriesThisTurn = default;
+            ClearEntryHistory();
+        }
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
         _graveyardArrivals.Clear();

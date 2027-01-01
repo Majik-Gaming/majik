@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tenacious Dead	hash	4ccac0f1a8bb282a	
+Tenacious Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Skeleton Warrior 1/1
+Tenacious Dead	1	family:triggered(watched-event;When ~ dies^ you may pay {1}{B}. If you do^ return it to the battlefield tapped under its owner's control.)	When this creature dies, you may pay {1}{B}. If you do, return it to the battlefield tapped under its owner's control.

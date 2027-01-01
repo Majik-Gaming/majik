@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UrukHaiBerserker", "name": "Uruk-hai Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Orc", "Berserker"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Tempt"}
+    }]
+  }]}
+}

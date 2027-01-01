@@ -1,0 +1,5 @@
+card	line	proved by	text
+Essenceknit Scholar	hash	c1e2e82b132c0379	
+Essenceknit Scholar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B/G}{G} Creature — Dryad Warlock 3/1
+Essenceknit Scholar	1	family:triggered(watched-event;When ~ enters^ create a 1/1 black and green Pest creature token with "Whenever this token attacks^ you gain 1 life.")	When this creature enters, create a 1/1 black and green Pest creature token with "Whenever this token attacks, you gain 1 life."
+Essenceknit Scholar	2	family:triggered(watched-event;At the beginning of your end step^ if a creature died under your control this turn^ draw a card.)	At the beginning of your end step, if a creature died under your control this turn, draw a card.

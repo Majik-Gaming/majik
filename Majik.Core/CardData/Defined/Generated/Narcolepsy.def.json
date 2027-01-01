@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Narcolepsy", "name": "Narcolepsy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+        "effect": {"$type": "Tap",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "namesHostAsIt": true
+        },
+        "if": {"$type": "SourceTapState", "source": "Affected.ThisObject", "tapped": false,
+          "checksEnchantedCreature": true
+        }
+      }
+    ]
+  }]}
+}

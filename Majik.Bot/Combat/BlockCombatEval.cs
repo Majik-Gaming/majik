@@ -1,3 +1,4 @@
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -172,13 +173,15 @@ internal static class BlockCombatEval
     {
         var watched = allAttackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
         var combat = statics?.After(allAttackers, plan);
-        var projects = damageSteps || combat is not null || watched || hitWatchers;
+        var ring = allAttackers.Count > 0 && allAttackers[0].Controller?.Ring is { TemptCount: >= 3 };
+        var projects = damageSteps || combat is not null || watched || hitWatchers || ring;
         var (hitPoints, poison, own) = (0, 0, 0);
         var (through, attackersLost, blockersLost) = hitWatchers && defender is not null
             ? CombatSearch.WatchedBlockCost(defender, allAttackers, plan, out hitPoints, out poison, out own,
                 lifeAttackers, combat, abilities: weights.Abilities)
             : projects
-                ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: combat, defendingPlayer: defender)
+                ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: combat, defendingPlayer: defender,
+                    includeRingLoss: true)
                 : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = (projects && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
@@ -247,12 +250,13 @@ internal static class BlockCombatEval
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
         StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null,
         Action<Permanent, object, int>? recordDamage = null,
-        Action<WatchedDamageValue.Cost>? recordWatchedCost = null, bool includeSpendable = false)
+        Action<WatchedDamageValue.Cost>? recordWatchedCost = null, bool includeSpendable = false, bool includeRingLoss = false)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
         var watched = active?.Game?.Services.Triggers.HasWatchedDamage == true;
+        var ring = includeRingLoss && active?.Ring is { TemptCount: >= 4, RingBearer: not null };
         var blockTriggers = plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker);
         // A caller that records each hit prices what arrives: a doubled hit counts there as well.
         var everyReplacement = blockTriggers || recordDamage is not null;
@@ -283,6 +287,7 @@ internal static class BlockCombatEval
                     remaining[creature] = Math.Min(0, remaining[creature]);
             }
         var through = 0;
+        var lifeLostToRing = 0;
         var initialCombat = combat;
         HashSet<Permanent>? destroyedByTrigger = null;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
@@ -305,6 +310,7 @@ internal static class BlockCombatEval
             if (combat is not null || standing is not null || destroyedByTrigger is not null) AfterEarlyDamage();
         }
         DamageStep(first: false);
+        through += lifeLostToRing;
         return remaining.Count == attackers.Count + blockers.Length ? (through, Lost(attackers), Lost(blockers))
             : (through, Lost(attackers) + Lost(RedirectedLosses(activeSide: true)),
                 Lost(blockers) + Lost(RedirectedLosses(activeSide: false)));
@@ -350,7 +356,9 @@ internal static class BlockCombatEval
             ? change.Toughness - change.Counters : 0;
 
         double Lost(IEnumerable<Permanent> creatures)
-            => creatures.Where(c => departed?.Contains(c) == true || IsLethal(c))
+            => creatures.Where(c => departed?.Contains(c) == true || IsLethal(c)
+                    || active?.Ring is { TemptCount: >= 3, RingBearer: { } bearer }
+                    && attackersByBlocker[c].Contains(bearer) && RingChoices.SpendsBlocker(bearer, c))
                 .Sum(c => PermanentWorth.CombatLoss(c, abilities));
 
         void DamageStep(bool first)
@@ -424,6 +432,8 @@ internal static class BlockCombatEval
                             recordThrough?.Invoke(source, hit.Amount);
                         }
                     }
+                    if (ring && hit.Target is Player ringHit && ringHit == defenderForTriggers)
+                        lifeLostToRing += RingChoices.HitLifeLoss(source, ringHit, hit.Amount);
                     if (watched || recordDamage is not null) RecordArrival(source, hit);
                     if (first && earlyPlayerDamage is not null)
                         earlyPlayerDamage.Add(source.Controller, hit.Target as Player, hit.Amount, Has(source, "Lifelink"),
@@ -433,7 +443,7 @@ internal static class BlockCombatEval
                 }
                 if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
                 {
-                    if (standing is not null || watched || recordDamage is not null || first && earlyPlayerDamage is not null)
+                    if (standing is not null || ring || watched || recordDamage is not null || first && earlyPlayerDamage is not null)
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
@@ -441,6 +451,8 @@ internal static class BlockCombatEval
                             ? standing(source, defender, power, source, null,
                                 blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true, first ? 1 : 2) : (defender, power);
                         if (standing is not null) RecordCreature(hit);
+                        if (ring && hit.Item1 is Player ringHit && ringHit == defenderForTriggers)
+                            lifeLostToRing += RingChoices.HitLifeLoss(source, ringHit, hit.Item2);
                         if (watched || recordDamage is not null) RecordArrival(source, hit);
                         if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));

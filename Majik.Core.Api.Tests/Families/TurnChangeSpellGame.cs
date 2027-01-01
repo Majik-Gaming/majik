@@ -19,14 +19,15 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
     // Name, printed power and toughness, and the words that describe it.
     private static readonly (string Name, int? Power, int? Toughness, string[] Is)[] Kinds =
     [
-        ("Memnite", 1, 1, ["creature", "artifact", "permanent"]),
+        ("Memnite", 1, 1, ["creature", "artifact", "colorless", "permanent"]),
         ("Savannah Lions", 2, 1, ["creature", "white", "permanent"]),
         ("Walking Corpse", 2, 2, ["creature", "black", "permanent"]),
         ("Hill Giant", 3, 3, ["creature", "red", "permanent"]),
         ("Gigantosaurus", 10, 10, ["creature", "green", "permanent"]),
         ("Watchwolf", 3, 3, ["creature", "green", "white", "multicolored", "permanent"]),
         ("Sol Ring", null, null, ["artifact", "permanent"]),
-        ("Forest", null, null, ["permanent"]),
+        ("Fugitive Wizard", 1, 1, ["creature", "blue", "Wizard", "permanent"]),
+        ("Forest", null, null, ["land", "permanent"]),
     ];
 
     private static readonly string[] Watched =
@@ -56,7 +57,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
     {
         if (CountedBoostWords.Of(words) is { } counted) return CountedBoostSpellBoard.Arrange(game, casters, foe, counted);
         // CR 107.3a: "-X/-X" shrinks by the X these games announce.
-        var read = Change().Match(words.Replace("-X/-X", $"-{X}/-{X}", StringComparison.Ordinal));
+        var read = Change().Match(TurnChangeWords.Unquote(words).Replace("-X/-X", $"-{X}/-{X}", StringComparison.Ordinal));
         if (!read.Success) throw new InvalidOperationException($"The turn-change games do not know \"{words}\".");
         var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);
         const string withCounter = " with a +1/+1 counter on it";
@@ -75,7 +76,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
                 || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
         // "all white creatures" and "target attacking creatures" are what is left once the choosing words are gone.
         var nouns = who.Split(' ').Where(word => word is not ("all" or "each" or "target" or "up" or "to" or "four" or "two" or "one" or "or"))
-            .Select(word => word.TrimEnd('s')).ToArray();
+            .Select(word => word.EndsWith("less", StringComparison.Ordinal) ? word : word.TrimEnd('s')).ToArray();
 
         var subjects = new List<Subject>();
         foreach (var player in game.Players.OrderByDescending(p => ReferenceEquals(p, foe)))
@@ -134,27 +135,29 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
 
         var power = read.Groups["p"].Success ? int.Parse(read.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var toughness = read.Groups["t"].Success ? int.Parse(read.Groups["t"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-        var granted = read.Groups["kw"].Success
-            ? read.Groups["kw"].Value.Split([", and ", " and ", ", "], StringSplitOptions.None)
-                .Select(k => char.ToUpperInvariant(k[0]) + k[1..]).ToArray()
-            : [];
+        var list = read.Groups["kw"].Success
+            ? read.Groups["kw"].Value.Split([", and ", " and ", ", "], StringSplitOptions.None) : [];
+        var granted = TurnChangeWords.Named(list).Select(k => char.ToUpperInvariant(k[0]) + k[1..]).ToArray();
+        var gives = TurnChangeWords.Given(words);
         if (granted.Except(Watched).Any()) throw new InvalidOperationException($"A keyword of \"{words}\" is not watched.");
 
-        string Line(string label, int? p, int? t, IEnumerable<string> keywords) =>
-            $"{label} {(p is null ? "-" : $"{p}/{t}")} {string.Join(",", keywords)}";
+        // CR 113.2c: a quoted ability is one more on each permanent for each time.
+        var printed = subjects.GroupBy(s => s.Card.Name).ToDictionary(g => g.Key, g => TurnChangeWords.Held(g.First().Card));
+        string Line(string label, int? p, int? t, IEnumerable<string> keywords, int given = 0) =>
+            $"{label} {(p is null ? "-" : $"{p}/{t}")} {string.Join(",", keywords)}" + (gives > 0 ? $" +{given}" : "");
 
         var expected = subjects.Select(s =>
         {
             var times = Times(s);
             var (p, t) = (s.Power + (times * power), s.Toughness + (times * toughness));
-            return t is <= 0 ? $"{s.Label} gone" : Line(s.Label, p, t, times > 0 ? Watched.Where(granted.Contains) : []);
+            return t is <= 0 ? $"{s.Label} gone" : Line(s.Label, p, t, times > 0 ? Watched.Where(granted.Contains) : [], gives * times);
         });
 
         string Seen(string label, Permanent card, bool creature) =>
             !game.Players.Any(p => p.Zones.Battlefield.GetCards().Contains(card)) || creature && card.GetEffectiveToughness() <= 0
                 ? $"{label} gone"
                 : Line(label, creature ? card.GetEffectivePower() : null, creature ? card.GetEffectiveToughness() : null,
-                    Watched.Where(card.HasEffectiveKeyword));
+                    Watched.Where(card.HasEffectiveKeyword), TurnChangeWords.Held(card) - printed[card.Name]);
 
         return new(
             () => string.Join("; ", subjects.Select(s => Seen(s.Label, s.Card, s.Power is not null))),

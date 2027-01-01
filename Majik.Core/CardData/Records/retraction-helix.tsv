@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retraction Helix	hash	9c7bd0e4307a7a50	
+Retraction Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Retraction Helix	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains "{T}: Return target nonland permanent to its owner's hand.")	Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."

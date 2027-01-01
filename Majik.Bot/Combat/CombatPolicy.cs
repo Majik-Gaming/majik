@@ -1,3 +1,4 @@
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Bot.Diagnostics;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
@@ -135,7 +136,7 @@ public sealed class CombatPolicy
 
             bool Survives(Permanent candidate)
             {
-                if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
+                if (RingChoices.SpendsBlocker(att, candidate) || WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
                 if (projected is not null) return projected[candidate].HasValue;
                 if (incoming?.ContainsKey(candidate) == true && BlockKeywordForecast.HasPrintedChanges(att))
                     return BlockKeywordForecast.SurvivesSharedBlock(candidate, att, blockers);

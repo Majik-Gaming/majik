@@ -191,6 +191,61 @@ internal static class QuotedAbility
             ? mana : null;
     }
 
+    // CR 113.2c, 113.8. An ability a resolving effect gives: a trigger, an activation or a mana ability, read on a card
+    // of the bearer's types and printed back exactly.
+    internal static AbilityDef? ReadGiven(string quote, CardEntity bearer)
+    {
+        AbilityDef? ability;
+        if (StaticGrantFamily.IsTriggerQuote(quote))
+            ability = Read(quote, bearer) as TriggeredAbilityDef ?? ReadLiveTrigger(quote, bearer);
+        else
+        {
+            var standalone = new CardEntity { Name = "", TypeLine = bearer.TypeLine, OracleText = quote };
+            ability = ReadPermanentLine(standalone, quote)?.Abilities is [ActivatedAbilityDef or TapManaDef]
+                and [var printed] ? printed : Read(quote, bearer) as ActivatedAbilityDef;
+        }
+
+        return ability is not null && EffectDef.GrantQuotedThisTurn.CanGive(ability) && PrintGiven(ability, bearer) == quote
+            ? ability : null;
+    }
+
+    internal static string? PrintGiven(AbilityDef ability, CardEntity bearer)
+    {
+        try
+        {
+            return ability switch
+            {
+                TriggeredAbilityDef trigger => Print(trigger, bearer),
+                ActivatedAbilityDef activation => AbilitySource.PrintedLine(activation, out _),
+                TapManaDef mana => PrintMana(mana, bearer),
+                _ => null,
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            // A frame no family prints is not read here.
+            return null;
+        }
+    }
+
+    private static string? PrintMana(TapManaDef mana, CardEntity bearer)
+    {
+        if (mana.SacrificeSelf)
+            return SacrificeForManaFamily.Print(mana, "this " + bearer.TypeLine.Split(' ')[0].ToLowerInvariant());
+        var output = mana.Outputs is [var one] ? one
+            : mana.Outputs == Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}") ? "one mana of any color" : null;
+        return mana.IsPlainTap && output is not null ? $"{{T}}: Add {output}." : null;
+    }
+
+    internal static string? SourceOfGiven(AbilityDef ability, DefinitionSourceWriter writer) => ability switch
+    {
+        TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
+        ActivatedAbilityDef activation => ActivatedLineFamily.StaticGrantSource(activation, writer),
+        TapManaDef mana => $"new TapManaDef(Seq.Of({string.Join(", ", mana.Outputs.Select(DefinitionLiterals.Literal))})"
+            + (mana.SacrificeSelf ? ", SacrificeSelf: true" : "") + (mana.Tap ? ")" : ", Tap: false)"),
+        _ => null,
+    };
+
     internal static string Render(QuotedAbilityDef ability) =>
         TryRender(ability) ?? throw new InvalidOperationException("The quoted ability has no printed form.");
 

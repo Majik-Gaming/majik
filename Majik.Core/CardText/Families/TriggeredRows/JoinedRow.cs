@@ -30,7 +30,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 && joined.Steps.Count is 2 or 3
                 && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target
                     || MayJoinIndependently(step))
-            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard
+            // The one return that joins is the dying permanent's own (CR 603.10a): it takes no target.
+            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { Who: not Affected.DepartedSource }
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
     // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.

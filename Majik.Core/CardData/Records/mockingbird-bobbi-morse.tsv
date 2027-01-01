@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mockingbird, Bobbi Morse	hash	50e5f0db9df71cb8	
+Mockingbird, Bobbi Morse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Hero 3/3
+Mockingbird, Bobbi Morse	1	WatchedEventConditionsInAGameTests.HerCounterGoesOnTheCreatureThatWasDealtDamage, family:triggered(watched-event;Whenever ~ is dealt damage^ put a +1/+1 counter on her.)	Whenever Mockingbird is dealt damage, put a +1/+1 counter on her.

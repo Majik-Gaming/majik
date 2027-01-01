@@ -121,6 +121,7 @@ internal sealed partial class JoinedBoardLine
             return new(seat.Groups["verb"].Success ? Word(seat, "verb")
                 : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
         if (words is "proliferate" or "populate") return new(words, Count: 1);
+        if (words == "the Ring tempts you") return new("tempt", Count: 1);
         if (Amass().Match(words) is { Success: true } amass)
             return new("amass", Count: Number(Word(amass, "count")), Detail: Word(amass, "kind"));
         if (words is "investigate" or "investigate twice" or "investigate three times")
@@ -244,6 +245,7 @@ internal sealed partial class JoinedBoardLine
         var damage = game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
         var paidLife = game.Record<LifeChangedEvent>();
         var looks = game.Record<KeywordActionEvent>();
+        var temptations = game.Record<RingTemptedEvent>();
         var counters = game.Record<CounterAddedEvent>();
         var requests = game.Script(you).TargetRequestsSeen;
         var startingCount = requests.Count;
@@ -387,6 +389,14 @@ internal sealed partial class JoinedBoardLine
                         Assert.True(army.HasSubtype(Enum.Parse<CardSubtype>(part.Detail.TrimEnd('s'), ignoreCase: true)));
                         Assert.Equal(part.Count, army.Counters.Count(CounterType.PlusOnePlusOne));
                         break;
+                    case "tempt":
+                        // CR 701.54a–d: you are tempted once, and one of your creatures is your Ring-bearer.
+                        var temptation = Assert.Single(temptations);
+                        Assert.Same(you, temptation.Player);
+                        var bearer = Assert.IsAssignableFrom<Permanent>(temptation.Chosen);
+                        Assert.Same(you, bearer.Controller);
+                        Assert.Same(bearer, you.Ring?.RingBearer);
+                        break;
                     case "populate":
                         var populated = Assert.Single(looks, look => look.Player == you && look.Action == KeywordActionFamilies.Populate);
                         var copy = Assert.IsAssignableFrom<Permanent>(Assert.Single(populated.Objects));
@@ -465,6 +475,7 @@ internal sealed partial class JoinedBoardLine
         bus.Subscribe<KeywordActionEvent>(look => Note(part => (IsAction(part.Verb) || part.Verb == "scry")
             && look.Action == part.Verb));
         bus.Subscribe<CounterAddedEvent>(_ => Note(part => part.Verb == "mark"));
+        bus.Subscribe<RingTemptedEvent>(_ => Note(part => part.Verb == "tempt"));
         return () =>
         {
             for (var next = 1; next < _parts.Length; next++)

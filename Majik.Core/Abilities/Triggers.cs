@@ -34,8 +34,12 @@ public static class Triggers
     /// <summary>CR 508.3a, 509.3a — "whenever this creature attacks or blocks": once for its attack,
     /// or once for the declaration it blocks in, however many creatures it blocks. One put onto the
     /// battlefield attacking or blocking did neither. The firing names the creature itself.</summary>
-    internal static ITriggerCondition AttacksOrBlocksSelf(bool onlyBlocks = false) =>
-        onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
+    internal static ITriggerCondition AttacksOrBlocksSelf(bool onlyBlocks = false,
+        Func<TriggeredAbility, bool>? qualification = null)
+    {
+        var declaration = onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
+        return qualification is null ? declaration : new QualifiedDeclaration(declaration, qualification);
+    }
 
     /// <summary>CR 509.3b — "whenever this creature blocks a creature": once for each attacker it is
     /// declared blocking, that attacker the firing's object. Not for one put onto the battlefield
@@ -88,6 +92,16 @@ public static class Triggers
                 BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),
                 _ => false,
             } && Names(firing, bearer, bearer.Ref, filter: null);
+    }
+
+    // CR 603.2: "while ..." is part of the event, asked only as the declaration is made.
+    private sealed class QualifiedDeclaration(ITriggerCondition declaration, Func<TriggeredAbility, bool> qualification)
+        : ITriggerCondition
+    {
+        public Type EventType => declaration.EventType;
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability) =>
+            declaration.Matches(e, ability) && ability is TriggeredAbility firing && qualification(firing);
     }
 
     private sealed class BecomesBlocked : ITriggerCondition

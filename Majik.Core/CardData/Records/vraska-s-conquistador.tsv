@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vraska's Conquistador	hash	ca3913558d1be5db	
+Vraska's Conquistador	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Soldier 2/1
+Vraska's Conquistador	1	WatchedEventConditionsInAGameTests.ConquistadorChecksForVraskaAgainAfterTargetsAreChosen, family:triggered(watched-event;Whenever ~ attacks or blocks^ if you control a Vraska planeswalker^ target opponent loses 2 life and you gain 2 life.)	Whenever this creature attacks or blocks, if you control a Vraska planeswalker, target opponent loses 2 life and you gain 2 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Black Breath	hash	92ae841fe135004d	
+The Black Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+The Black Breath	1	family:ordered-steps-spell(creatures your opponents control get -1/-1 until end of turn. The Ring tempts you)	Creatures your opponents control get -1/-1 until end of turn. The Ring tempts you.

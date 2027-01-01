@@ -78,7 +78,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     // CR 702: each works on a token from the list of keywords it is created with. A keyword with a number or a cost does not.
     private static readonly FrozenSet<string> TokenKeywords = new[]
     {
-        "Flying", "Reach", "Vigilance", "Trample", "Haste", "First strike", "Double strike", "Deathtouch", "Lifelink",
+        "Flying", "Reach", "Vigilance", "Trample", "Haste", "First strike", "Double strike", "Deathtouch", "Lifelink", "Forestwalk",
         "Menace", "Hexproof", "Indestructible", "Defender", "Prowess", "Changeling",
     }.ToFrozenSet(StringComparer.Ordinal);
 

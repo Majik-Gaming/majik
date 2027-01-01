@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GandalfFriendOfTheShire", "name": "Gandalf, Friend of the Shire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Avatar", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Type", "value": "Sorcery"}},
+      {"$type": "TriggeredAbilityDef", "when": "RingTempts",
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "ChoseOtherRingBearer", "self": "Gandalf"}
+      }
+    ]
+  }]}
+}

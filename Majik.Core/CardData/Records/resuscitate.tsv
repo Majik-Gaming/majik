@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resuscitate	hash	3bd000b6f6976a4c	
+Resuscitate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Resuscitate	1	family:spell-instruction(turn-change;until end of turn%2C creatures you control gain "{1}: Regenerate this creature.")	Until end of turn, creatures you control gain "{1}: Regenerate this creature."

@@ -36,6 +36,9 @@ public abstract partial record TriggerDef
         /// <summary>CR 508.3b. The attached player was declared as a direct defender.</summary>
         public bool AgainstEnchantedPlayer { get; init; }
 
+        /// <summary>Checked as the attack is declared (CR 508.3, 603.2).</summary>
+        public ConditionDef? While { get; init; }
+
         internal override Referent Referent => ByOpponent || AgainstEnchantedPlayer ? Referent.TriggeringPlayer : Referent.None;
 
         internal override string Words => AgainstEnchantedPlayer ? "enchanted player is attacked"
@@ -44,8 +47,10 @@ public abstract partial record TriggerDef
             : With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
             : ByCreatures ? "creatures you control attack" : "you attack with creatures";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
+        internal override ITriggerCondition Bind(ICard source, Player builtFor)
+        {
+            var qualifies = While?.BindTriggerCheck();
+            return new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
             {
                 if (AgainstEnchantedPlayer)
                 {
@@ -69,6 +74,7 @@ public abstract partial record TriggerDef
                 }
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
                 if (Goaded && !declaration.HasGoadedAttacker) return false;
+                if (qualifies is not null && (ability is not TriggeredAbility firingWhile || !qualifies(firingWhile))) return false;
                 if (ability is TriggeredAbility { Definition.Effect: { } effect } grouped
                     && TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers)
                 {
@@ -100,5 +106,6 @@ public abstract partial record TriggerDef
                 if (ability is TriggeredAbility attack) attack.SetTriggeringAmount(matched);
                 return true;
             });
+        }
     }
 }

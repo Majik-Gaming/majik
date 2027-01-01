@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RainOfFilth", "name": "Rain of Filth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantQuotedThisTurn",
+      "ability": {"$type": "TapManaDef", "outputs": ["{B}"], "sacrificeSelf": true, "tap": false},
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        "ControlledByYou"
+      ]}}},
+      "durationFirst": true
+    }}
+  }]}
+}

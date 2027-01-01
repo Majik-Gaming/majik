@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreadful as the Storm	hash	38098cf1a574599e	
+Dreadful as the Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Dreadful as the Storm	1	family:ordered-steps-spell(target creature has base power and toughness 5/5 until end of turn. The Ring tempts you)	Target creature has base power and toughness 5/5 until end of turn. The Ring tempts you.
