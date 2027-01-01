@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "LivingLectern", "name": "Living Lectern",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {
+          "effect": {"$type": "CreateRole", "role": "Sorcerer Role", "host": {"$type": "Target", "slot": 0}},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one other target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0,
+        "rules": {"notItsSource": true}
+      }],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cut In	hash	8b3f7faaffbf0f54	
+Cut In	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Cut In	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:targeted-damage(spell;4;creature)	Cut In deals 4 damage to target creature.
+Cut In	2	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:spell-instruction(create-role;create a Young Hero Role token attached to up to one target creature you control)	Create a Young Hero Role token attached to up to one target creature you control.

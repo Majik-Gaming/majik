@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merciless Repurposing	hash	ee441fbce30e3dc5	
+Merciless Repurposing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Instant
+Merciless Repurposing	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:ordered-steps-spell(exile target creature. Incubate 3)	Exile target creature. Incubate 3.

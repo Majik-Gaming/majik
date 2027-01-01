@@ -1,0 +1,4 @@
+card	line	proved by	text
+Embereth Veteran	hash	aebaafec27bff0c6	
+Embereth Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Knight 2/1
+Embereth Veteran	1	RoleAndIncubateInstructionInAGameTests.PaidAbilitiesCreateTheirTokens, family:simple-activation(create-role;{1}%2C Sacrifice this creature: Create a Young Hero Role token attached to another target creature.)	{1}, Sacrifice this creature: Create a Young Hero Role token attached to another target creature.

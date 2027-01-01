@@ -11,6 +11,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -20,7 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The cards that create a Role or incubate, where the board changes around the ability: another controller, a
 /// host that is a creature for one turn only, a spell that targets several things, and what the bots choose and pay.</summary>
 [OwnCardRows("Control changes, hosts that stop being creatures, what a cast spell targets and the bots' choices, which no printed-line game checks.")]
-public sealed class RoleAndIncubateCardsInAGameTests
+public sealed partial class RoleAndIncubateCardsInAGameTests
 {
     private static List<Permanent> Tokens(TestGame game, Func<Permanent, bool> which) => game.Players
         .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().Where(p => p.IsToken && which(p)).ToList();
@@ -294,5 +295,29 @@ public sealed class RoleAndIncubateCardsInAGameTests
         await game.ResolveAsync();
         Assert.Equal(gone ? 0 : 1, Roles(game).Count);
         Assert.All(lands, land => Assert.Equal(!gone, land.IsTapped));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotTurnsOverOnlyAnIncubatorThatCanSurvive(bool client)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 3; i++)
+        {
+            game.Place(game.Alice, "Wastes");
+            game.Place(game.Alice, "Wastes", ZoneType.Library);
+        }
+        var empty = Assert.Single(TokenFactory.CreatePredefined(PredefinedToken.Incubator, game.Alice, zones: game.Services.Zones));
+        var stocked = Assert.Single(TokenFactory.CreatePredefined(PredefinedToken.Incubator, game.Alice, zones: game.Services.Zones,
+            plusOneCounters: 3));
+        Seat(game, client);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.False(empty.IsEffectivelyCreature());
+        Assert.True(empty.IsPresentOnBattlefield);
+        Assert.True(stocked.IsEffectivelyCreature());
+        Assert.Equal(3, stocked.GetEffectivePower());
     }
 }

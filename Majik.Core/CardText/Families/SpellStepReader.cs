@@ -12,10 +12,14 @@ namespace Majik.Core.CardText.Families;
 /// can declare its own slot in the paragraph (CR 601.2c). Supported references to an earlier target are read by
 /// <see cref="OrderedSteps"/>.
 /// </summary>
-internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false) : IStepReader
+/// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
+/// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
+internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
+    bool joinsRole = false) : IStepReader
 {
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
     // pool scan more than a card may.
+    public bool ReadsReturnedCreature => joinsRole;
     public bool ReadsEarlierTargets => face != ModalSpellFamily.Fixture;
     public bool ReadsEarlierPlayers => ReadsEarlierTargets;
 
@@ -56,12 +60,18 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         if (SetBasePtSpellStep.Read(words, grammar) is { } baseSize) return baseSize;
+        if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
+            && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, words) is
+                { To: ReturnTo.Battlefield, Who: Affected.Target } returned) return returned;
         foreach (var row in SpellInstructionRow.All)
             if ((row.JoinsSteps || row is TurnChangeSpellRow && (mayJoinTurnChanges || NamesADuration(words.Text))
                     && (!NamesOtherObjects(words.Text) || JoinedTargets.StartsWithOtherTarget(words.Text)))
                 && row.Read(words, grammar) is { } listed
                 // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
                 && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;
+        if (joinsRole && words.Text.StartsWith("target opponent discards ", StringComparison.Ordinal)
+            && InstructionRows.Read(words, grammar, InstructionHost.Spell, TriggerOffer.Source) is EffectDef.PlayersDiscard discard)
+            return discard;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text is "you gain X life" or "you lose X life"
             && BoundXSteps.Counted.Read(words, grammar) is { } life) return life;
@@ -99,6 +109,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
             return renderer.Render(NodeKind.Effect, step);
         if (JoinedInstructionSteps.Spell.Row(step)?.Render(step, renderer) is { } shared) return shared;
+        if (step is EffectDef.PlayersDiscard { Who: Drawers.Target opponent, Amount: DiscardAmount.Fixed, AtRandom: false }
+            && renderer.Target(opponent.Slot)?.Description == "target opponent" && InstructionRows.Render(step, renderer) is { } discard)
+            return discard;
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)
         {

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WitchsMark", "name": "Witch's Mark",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "OptionalDiscardDraw", "then": {"count": 2}}},
+        {
+          "effect": {"$type": "CreateRole", "role": "Wicked Role", "host": {"$type": "Target", "slot": 0}},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0
+      }]
+    }
+  }]}
+}

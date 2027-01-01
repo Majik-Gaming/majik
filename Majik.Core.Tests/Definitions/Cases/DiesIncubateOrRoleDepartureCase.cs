@@ -7,7 +7,7 @@ namespace Majik.Core.Tests.Definitions.Cases;
 /// control, sees its own object die, whether or not there is a creature to take the Role.</summary>
 internal sealed partial class DiesIncubateOrRoleDepartureCase : DepartureCase.LineRule
 {
-    [GeneratedRegex(@"^When (?<self>.+?) dies, (?:incubate [0-9]+|create a [A-Z][A-Za-z ]+? Role token attached to up to one target creature you control)\.$",
+    [GeneratedRegex(@"^When (?<self>.+?) dies, (?:incubate (?:[0-9]+|X, where X is its power)|create a [A-Z][A-Za-z ]+? Role token attached to up to one target creature you control)\.$",
         RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 

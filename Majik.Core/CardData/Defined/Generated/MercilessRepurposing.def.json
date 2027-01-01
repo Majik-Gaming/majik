@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MercilessRepurposing", "name": "Merciless Repurposing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 3}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

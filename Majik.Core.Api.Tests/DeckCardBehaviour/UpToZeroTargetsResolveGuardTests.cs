@@ -60,8 +60,10 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
             "\"The Ring tempts you\": the Ring-bearer you choose is legendary (CR 701.54c)",
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
+        ["Shatter the Oath | Spell 0: up to one target creature you control"] = "Destroy target creature or enchantment",
         ["Stonespeaker Crystal | Activated 1: any number of target players"] =
             "\"Draw a card\" changes the controller's hand independently of the targets",
+        ["Twisted Fealty | Spell 0: up to one target creature"] = "Gain control, untap and grant haste to the first target",
     };
 
     private static readonly string[] BoardPermanents =

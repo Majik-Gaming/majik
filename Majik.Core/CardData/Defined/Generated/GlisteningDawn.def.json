@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GlisteningDawn", "name": "Glistening Dawn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "KeywordAction",
+      "action": {"$type": "Incubate", "twice": true},
+      "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]}
+      }}}
+    }}
+  }]}
+}

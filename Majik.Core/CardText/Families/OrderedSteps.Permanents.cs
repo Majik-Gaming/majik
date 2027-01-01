@@ -50,7 +50,7 @@ internal static partial class OrderedSteps
         || words.Contains(" that creature", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsPermanentRider(EffectDef.StepSubject subject) =>
-        subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature;
+        subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature or EffectDef.StepSubject.EachOfThoseCreatures;
 
     internal static bool HasPermanentRider(EffectDef.Instructions steps)
     {
@@ -175,6 +175,7 @@ internal static partial class OrderedSteps
     {
         if (IsPermanentBan(piece)) return EffectDef.StepSubject.It;
         if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
+        if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
         if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
             if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
@@ -194,6 +195,7 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
+        if (CreateRoleRow.OnEarlierHost(words, name, who) is { } role) return role;
         if (words == GoadKeywordCase.Word + name) return GoadKeywordCase.For(who);
         if (words == SuspectKeywordCase.Word + name) return new EffectDef.KeywordAction(new KeywordActionKind.Suspect(), who);
         if (DamageMatchPhrase.SharedReference(words) == pronoun)
