@@ -174,10 +174,13 @@ public readonly record struct TargetEffect(
         // CR 701.17a: the player named by the mill loses cards. A later draw for the caster does not change that slot.
         if (effect is EffectDef.Mill { Who: Drawers.Target mill })
             return mill.Slot == slot ? new TargetEffect(TargetPolarity.Harmful) : null;
-        // A change of control takes the creature away from its current controller. The following untap and
-        // grants happen under its new controller (CR 608.2c), so those riders do not change the target's side.
+        // CR 608.2c. An untap or grant on the same permanent doesn't change who gains from taking it.
         if (effect?.DescribeBorrowedTarget() == slot)
             return new TargetEffect(TargetPolarity.Harmful, Borrowing: effect);
+        if (effect is EffectDef.GainControl { Who: Affected.Target target, Recipient: Drawers.You } && target.Slot == slot
+            || effect is EffectDef.Sequence controlSteps && controlSteps.Steps.Any(step => step is EffectDef.GainControl
+                { Who: Affected.Target { Slot: var taken }, Recipient: Drawers.You } && taken == slot))
+            return new TargetEffect(TargetPolarity.Harmful);
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

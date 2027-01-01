@@ -112,7 +112,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
             .Select(entry => EmbeddedCardRepository.Shared.GetByName(entry.Name)!)
             .Where(card => PrintedLines.Of(card).Any(line => Family.Read(card, line) is not null))
             .Select(card => card.Name);
-        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards).Union(generatedJoinedParagraphs));
+        var borrowThenCast = SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.BorrowsThenCastsFromHand);
+        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards)
+            .Union(generatedJoinedParagraphs).Union(borrowThenCast));
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
@@ -274,6 +276,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (SpellParagraphsInAGameTests.BorrowsThenCastsFromHand(name))
+        {
+            await SpellParagraphsInAGameTests.PlayBorrowThenCast(name, 2);
+            await SpellParagraphsInAGameTests.PlayBorrowThenCast(name, 4);
+            return;
+        }
+        if (ControlSpellGame.Read(printed) is { } control)
+        {
+            await control.Play(name, 2);
+            await control.Play(name, 4);
+            return;
+        }
         if (printed.Contains("The Ring tempts you.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TemptAsTheLastStep(name, seats);
@@ -434,7 +448,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
-        if (ReadPermanentRiderSpell(Family.LinesOf(name)[0].Text) is { } permanent)
+        if (ReadPermanentRiderSpell(printed) is { } permanent)
         {
             foreach (var seats in new[] { 2, 4 })
             {
@@ -563,6 +577,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             .Where(entry => entry.Split || entry.Rider is { Scry: not null }
                 || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
                 || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
+            .Where(entry => ControlSpellGame.Read(entry.Line.Text) is null)
             // These need cards outside the game or the card's own name: the whole-card games play them.
             .Where(entry => !WishStepsInAGameTests.Plays(entry.Line.Text)
                 && entry.Rider is null or { Scry: not null })

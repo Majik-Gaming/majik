@@ -30,14 +30,14 @@ public static class BlockLegality
     }
 
     internal static bool CanAttack(Permanent creature, out string reason, ContinuousEffectsService? effects,
-        ref DeclarationAnswers answers, bool afterUntap = false, bool withHaste = false)
+        ref DeclarationAnswers answers, bool afterUntap = false, bool withHaste = false, bool asCreature = false)
     {
         if (creature.IsBattle)
         {
             reason = "a battle can't attack";
             return false;
         }
-        if (!creature.IsEffectivelyCreature())
+        if (!asCreature && !creature.IsEffectivelyCreature())
         {
             reason = "it is not a creature";
             return false;
@@ -67,10 +67,11 @@ public static class BlockLegality
     }
 
     // Use the same declaration rules when the bot considers a spell that untaps the attacker, and may give it haste.
-    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects, bool withHaste = false)
+    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects, bool withHaste = false,
+        bool asCreature = false)
     {
         var answers = default(DeclarationAnswers);
-        return CanAttack(creature, out _, effects, ref answers, afterUntap: true, withHaste);
+        return CanAttack(creature, out _, effects, ref answers, afterUntap: true, withHaste, asCreature);
     }
 
     /// <summary>

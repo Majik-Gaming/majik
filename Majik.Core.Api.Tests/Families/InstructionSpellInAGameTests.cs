@@ -59,6 +59,11 @@ public sealed class InstructionSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
     {
+        if (SpellParagraphsInAGameTests.BorrowsThenCastsFromHand(name))
+        {
+            await SpellParagraphsInAGameTests.PlayBorrowThenCast(name, 4);
+            return;
+        }
         if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, 4);
@@ -71,6 +76,11 @@ public sealed class InstructionSpellInAGameTests
 
     private static async Task Plays(string name)
     {
+        if (SpellParagraphsInAGameTests.BorrowsThenCastsFromHand(name))
+        {
+            await SpellParagraphsInAGameTests.PlayBorrowThenCast(name, Table.MinimumSeats);
+            return;
+        }
         if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);

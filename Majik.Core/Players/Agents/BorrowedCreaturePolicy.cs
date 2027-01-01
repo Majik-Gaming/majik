@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -32,7 +35,22 @@ public static class BorrowedCreaturePolicy
         if (candidate is not Permanent { Controller: { } holder } creature || ReferenceEquals(holder, self)
             || self.Game?.AreOpponents(self.Id, holder.Id) == false) return -100;
         var effects = self.Game?.Services.Effects;
-        var added = Attacks(creature, effects) ? Math.Max(0, creature.CombatDamagePower() + PowerGiven(effect)) : 0;
+        var steps = effect is EffectDef.Sequence sequence ? sequence.Steps : default;
+        var slot = effect.DescribeBorrowedTarget();
+        var untaps = false;
+        var haste = CombatAbilities.HasHaste(creature);
+        var power = 0;
+        foreach (var step in steps)
+        {
+            if (step is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot) untaps = true;
+            if (TurnChangeRows.Of(step, anySlot: true) is not { Who: Affected.Target changed } change || changed.Slot != slot)
+                continue;
+            haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);
+            power += change.Power;
+        }
+        var untapped = !creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0;
+        var added = untapped && haste && Attacks(creature, self, effects)
+            ? Math.Max(0, creature.CombatDamagePower() + power) : 0;
         var treasures = 0;
         if (added > 0 && GrantsHitTreasures(effect))
         {
@@ -52,10 +70,18 @@ public static class BorrowedCreaturePolicy
         return added == 0 ? 0 : added * 10 + treasures * 5 + Math.Max(0, creature.GetEffectiveToughness());
     }
 
-    // It will be untapped, unless a stun counter goes instead (CR 122.1d), and have haste.
-    private static bool Attacks(Permanent creature, Effects.ContinuousEffectsService? effects) =>
-        BlockLegality.CanAttackAfterUntap(creature, effects, withHaste: true)
-        && !(creature.IsTapped && creature.Counters.Count(CounterType.Stun) > 0);
+    // CR 702.122a. The Vehicle can become a creature before attackers if its new controller can pay crew.
+    private static bool Attacks(Permanent permanent, Player self, Effects.ContinuousEffectsService? effects)
+    {
+        if (permanent.IsEffectivelyCreature())
+            return BlockLegality.CanAttackAfterUntap(permanent, effects, withHaste: true);
+        if (!permanent.HasSubtype(CardSubtype.Vehicle)
+            || !BlockLegality.CanAttackAfterUntap(permanent, effects, withHaste: true, asCreature: true)) return false;
+        foreach (var ability in permanent.Abilities)
+            if (ability is ActivatedAbility { Label: { } label } activated && label.StartsWith("Crew ", StringComparison.Ordinal)
+                && activated.Costs is [TapCreaturesWithTotalPowerCost cost] && cost.CanPay(self)) return true;
+        return false;
+    }
 
     // The quote makes one Treasure per point actually dealt to a player. This estimate uses the same
     // potential attack damage as the borrow decision. Tapped Treasures are worth less than immediate damage.
@@ -76,7 +102,4 @@ public static class BorrowedCreaturePolicy
         return false;
     }
 
-    // X is not announced yet, so it counts as nothing.
-    private static int PowerGiven(EffectDef effect) =>
-        effect is EffectDef.Sequence sequence ? sequence.Steps.Sum(step => TurnChangeRows.Of(step)?.Power ?? 0) : 0;
 }

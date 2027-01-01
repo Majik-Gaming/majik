@@ -598,7 +598,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
         && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)
         && ExileGraveyardCardsEffectGame.PlaysLine(card, line)
-        && TimedTopPlayEffectGame.PlaysLine(card, line);
+        && TimedTopPlayEffectGame.PlaysLine(card, line)
+        && (!FamilyCards.HandWritten(card.Name)
+            || !line.Text.Contains("gain control of ", StringComparison.OrdinalIgnoreCase)
+            || Family.Read(card, line.Text) is not { } reading
+            || Proof().PartitionOf(reading) != WatchedEventPartition.Name);
 
     // ── Baseline ────────────────────────────────────────────────────────
 

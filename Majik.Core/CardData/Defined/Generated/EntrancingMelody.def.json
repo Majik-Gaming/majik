@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EntrancingMelody", "name": "Entrancing Melody",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with mana value X",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "ManaValue", "atLeast": null, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

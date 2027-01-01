@@ -8,7 +8,10 @@
     "abilities": [{"$type": "TriggeredAbilityDef",
       "when": {"$type": "EntersSelf", "printedReference": "Grilka"},
       "effect": {"$type": "Instructions", "steps": [
-        {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+        {"effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
         {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}, "join": "Sentence"},
         {
           "effect": {"$type": "GrantKeywords",

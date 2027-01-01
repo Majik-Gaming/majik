@@ -218,7 +218,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is { AsksTheAttack: true }) return null;
         if (effect == ArtifactManaValueAttackPartition.EffectText)
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
-        if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
+        if (effect.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal)
+            || effect.StartsWith("you may " + GainControlRow.Prefix, StringComparison.Ordinal)
+            || effect.StartsWith("untap ", StringComparison.Ordinal)
+                && effect.Contains(GainControlRow.Prefix, StringComparison.Ordinal))
             return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
                 ?? DeathGainControlPartition.Read(trigger, effect, word, condition)
                 ?? WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
@@ -375,10 +378,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
-            ?? (node.Effect is EffectDef.GainControl control
-                ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
-                    : ExpendArtifactControlPartition.Render(node, renderer)
-                : null)
+            ?? (node.Effect is EffectDef.GainControl ? InstructionRows.Render(node.Effect, renderer) : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (WatchedEventPartition.Watches(node.When)

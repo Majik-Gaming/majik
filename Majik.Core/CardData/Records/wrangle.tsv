@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wrangle	hash	7212f342c4dc8025	
+Wrangle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Wrangle	1	family:ordered-steps-spell(gain control of target creature with power 4 or less until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature with power 4 or less until end of turn. Untap that creature. It gains haste until end of turn.
