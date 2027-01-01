@@ -67,6 +67,31 @@ public sealed class RingSizeBotInAGameTests
         Assert.Equal(ZoneType.Battlefield, own.Zone);
     }
 
+    // CR 613.1f: the bigger creature loses every ability it had, also the one that wins or survives this fight.
+    [Theory]
+    [InlineData("Darksteel Myr", false, false)]
+    [InlineData("Darksteel Myr", true, false)]
+    [InlineData("Typhoid Rats", false, false)]
+    [InlineData("Typhoid Rats", true, false)]
+    [InlineData("Grizzly Bears", false, true)]
+    public async Task TheBotDoesNotTakeAwayTheAbilityThatItsBlockerFightsWith(string name, bool client, bool casts)
+    {
+        using var game = Table(client);
+        game.Alice.SetLifeTotal(3);
+        var blocker = (Permanent)game.Place(game.Alice, name);
+        var attacker = (Permanent)game.Place(game.Bob, name == "Grizzly Bears" ? "Hill Giant" : "Ancient Brontodon");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Island");
+        var trick = game.Place(game.Alice, "Dance of the Skywise", ZoneType.Hand);
+        attacker.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, trick.Zone);
+        Assert.Equal(name == "Typhoid Rats" ? ZoneType.Graveyard : ZoneType.Battlefield, blocker.Zone);
+        Assert.Equal(name == "Darksteel Myr" ? ZoneType.Battlefield : ZoneType.Graveyard, attacker.Zone);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

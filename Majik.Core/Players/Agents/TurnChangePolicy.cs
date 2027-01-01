@@ -286,7 +286,7 @@ public static class TurnChangePolicy
         foreach (var permanent in reached)
         {
             if (InstructionWorth.Resized(form, permanent, basis, x) is not { } change || Empty(change)) continue;
-            var use = MattersNow(change, permanent, game, sorcery);
+            var use = !GivesUpItsFight(form, permanent, game.Self) && MattersNow(change, permanent, game, sorcery);
             if (form.Who is Affected.Target)
             {
                 if (use) return true;
@@ -303,6 +303,14 @@ public static class TurnChangePolicy
         }
         return total > 0;
     }
+
+    // CR 613.1f, 702.2b, 702.12b: a bigger creature of the bot's own that loses one of these may lose the fight it would win.
+    private static bool GivesUpItsFight(EffectDef.BecomeForm form, Permanent permanent, Player self) =>
+        form.LosesAbilities && permanent.Controller == self
+        && (CombatAbilities.HasIndestructible(permanent) || LostInAFight.Any(keyword =>
+            !form.Keywords.Contains(keyword) && CombatAbilities.HasKeyword(permanent, keyword)));
+
+    private static readonly string[] LostInAFight = ["Deathtouch", "Double strike", "First strike", "Lifelink"];
 
     private static IEnumerable<Permanent> ControlledGroup(Affected.ControlledByTarget group, object candidate, GameContext game)
     {
@@ -417,8 +425,9 @@ public static class TurnChangePolicy
             && observed is { Form: { Who: Affected.ControlledByTarget group } groupForm, Basis: { } basis } groupRead)
             return SizeServes(groupForm, ControlledGroup(group, player, game), game, groupRead.Sorcery, basis, groupRead.X);
         if (candidate is not Permanent permanent) return false;
-        if (observed is { Form: not null } set)
-            return set.Change is { } size && !Empty(size) && MattersNow(size, permanent, game, set.Sorcery);
+        if (observed is { Form: { } setter } set)
+            return set.Change is { } size && !Empty(size) && !GivesUpItsFight(setter, permanent, game.Self)
+                && MattersNow(size, permanent, game, set.Sorcery);
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);

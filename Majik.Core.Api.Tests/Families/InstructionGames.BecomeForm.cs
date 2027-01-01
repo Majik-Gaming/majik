@@ -40,12 +40,19 @@ internal sealed partial record InstructionGame
         return ([.. colors.Order()], [.. types.Order()]);
     }
 
+    [GeneratedRegex(@" and gains (?<keywords>[a-z, ]+?)(?: until end of turn)?\.?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex GainedKeywords();
+
     internal static Action<int> WatchBaseSize(Permanent creature, string words)
     {
         var match = PrintedForm().Match(words);
         var expected = (Number(match, "p"), Number(match, "t"));
         var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
         var (_, types) = ReadFormShape(words);
+        // CR 613.1f: what the words give, apart from what the creature had before.
+        var gained = GainedKeywords().Match(words) is { Success: true } gains
+            ? gains.Groups["keywords"].Value.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries) : [];
+        var had = gained.Where(creature.HasEffectiveKeyword).ToArray();
         var keptTypes = CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order().ToArray();
         var identity = creature.Ref;
         return times =>
@@ -53,6 +60,7 @@ internal sealed partial record InstructionGame
             if (!creature.IsPresentOnBattlefield || creature.Ref != identity) return;
             Assert.Equal(times > 0 ? expected : kept,
                 (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+            Assert.Equal(times > 0 ? gained : had, gained.Where(creature.HasEffectiveKeyword));
             if (types.Length != 0)
             {
                 Assert.Equal(times > 0 ? types : keptTypes,

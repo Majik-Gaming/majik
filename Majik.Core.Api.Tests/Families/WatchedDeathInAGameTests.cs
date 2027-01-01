@@ -772,13 +772,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true }
                 or TriggerDef.LandPlayed)
             // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
-            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo or EffectDef.BecomeForm)
+            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo)
             && !(frame.Optional && frame.Effect is EffectDef.CreateCreatureTokens)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
-            && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
+            && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)

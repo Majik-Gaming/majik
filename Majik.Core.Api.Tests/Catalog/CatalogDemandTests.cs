@@ -41,15 +41,22 @@ public sealed class CatalogDemandTests
     [Fact]
     public void DemandCompletionStillRequiresTheCardDefinition()
     {
-        const string currentPoolCard = "Borrowing 100,000 Arrows";
         const string earlierCard = "Diminish";
-        string[] sample = [currentPoolCard, earlierCard, "Theft of Dreams"];
         var pool = EmbeddedCardRepository.Shared;
+        // Any spell of one line that still waits for its definition and shares the line with another card.
+        var shared = pool.Search(null, implementedOnly: false, int.MaxValue)
+            .Where(card => !card.IsAnotherPrinting && card.TypeLine is "Instant" or "Sorcery"
+                && card.OracleText is { Length: > 0 } text && !text.Contains('\n', StringComparison.Ordinal))
+            .GroupBy(card => card.OracleText, StringComparer.Ordinal)
+            .First(line => line.Count() > 1 && line.Any(card => NewCards.AwaitsDefinition(card.Name)));
+        var awaiting = shared.First(card => NewCards.AwaitsDefinition(card.Name));
+        var currentPoolCard = awaiting.Name;
+        string[] sample = [currentPoolCard, earlierCard, shared.First(card => card != awaiting).Name];
         var catalog = AbilityCatalog.Build([.. sample.Select(name => pool.GetByName(name)!)], new AbilityCatalog.Owners());
         Assert.True(NewCards.AwaitsDefinition(currentPoolCard));
         Assert.False(NewCards.AwaitsDefinition(earlierCard));
 
-        var report = CatalogDemand.Report([new(1, currentPoolCard, "Sorcery")], [], catalog, all: true);
+        var report = CatalogDemand.Report([new(1, currentPoolCard, awaiting.TypeLine!)], [], catalog, all: true);
         var ordering = report.Split("## Demand-weighted completions and today's catalog order", StringSplitOptions.None)[1]
             .Split("## Blockers for unplayable cards", StringSplitOptions.None)[0];
         var normalised = Assert.Single(catalog.Index.Lines[currentPoolCard]).Row;
