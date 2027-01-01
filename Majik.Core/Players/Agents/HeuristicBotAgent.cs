@@ -113,7 +113,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ctx.Stack.IsEmpty;
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
         var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
-            && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx));
+            && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx)
+                || DeclarationRequirementPolicy.HasPotentialPlay(ctx));
 
         var attachmentCombatWindow = !sorceryWindow && !instantWindow && AttachedHostActionWorth.MayActInCombat(ctx);
         var ownCombat = ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
@@ -680,7 +681,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
                 || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                    && (groupTapWindow && GroupTapPolicy.IsGroup(frame.Effect)
+                    && (groupTapWindow && (GroupTapPolicy.IsGroup(frame.Effect)
+                        || frame.Effect is Definitions.EffectDef.RestrictCombat
+                            { Requirement.Action: Definitions.DeclarationAction.Attack })
                         || attachmentCombatWindow && AttachedHostActionWorth.IsCombatActivation(frame.Effect)));
         var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities

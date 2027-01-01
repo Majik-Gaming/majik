@@ -1,0 +1,6 @@
+card	line	proved by	text
+Impetuous Devils	hash	51afa77e5e117b6e	
+Impetuous Devils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Devil 6/1
+Impetuous Devils	1	family:combat-keyword(trample;haste)	Trample, haste
+Impetuous Devils	2	family:triggered(attacks;When ~ attacks^ up to one target creature defending player controls blocks it this combat if able.)	When this creature attacks, up to one target creature defending player controls blocks it this combat if able.
+Impetuous Devils	3	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

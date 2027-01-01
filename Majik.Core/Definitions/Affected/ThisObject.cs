@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -14,6 +15,9 @@ public abstract partial record Affected
         internal override Cards.Permanent? FromSource(Cards.ICard source) => source as Cards.Permanent;
 
         internal override Referent AsAntecedent => Referent.Source;
+
+        internal override TriggerOffer DeclarationOffers => TriggerOffer.SourcePermanent
+            | (PrintedReference == "it" ? TriggerOffer.It : TriggerOffer.None);
 
         /// <summary>The same source object with the standard creature reference for rendered labels (CR 201.5).</summary>
         internal static ThisObject ThisCreature { get; } = new("This creature");
@@ -43,6 +47,8 @@ public abstract partial record Affected
     internal sealed record TriggeringPermanent(string? PrintedReference = null) : Affected
     {
         internal override Referent AsAntecedent => Referent.TriggeringPermanent;
+
+        internal override TriggerOffer DeclarationOffers => TriggerOffer.Object;
         internal override string InstructionWords(IRenderer renderer) => PrintedReference ?? base.InstructionWords(renderer);
 
         internal override bool OnlyWhileACreature => false;

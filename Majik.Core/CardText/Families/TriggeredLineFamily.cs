@@ -179,6 +179,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     private static bool IsFrozenPair(TriggeredAbilityDef frame) =>
         // An event its row reserves has no pairs in the older proof.
         TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
+        // Positive declaration requirements have their own instruction game in the product.
+        && frame.Effect is not EffectDef.RestrictCombat { Requirement: not null }
         // Counters on a group are an instruction row of the product.
         && frame.Effect is not EffectDef.PutCounters { Who: Affected.Each }
         && !(CountedTargetCountersRow.FixedBound(frame.Effect, frame.Targets) && WatchedEventPartition.Matches(frame))

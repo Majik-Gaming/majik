@@ -755,7 +755,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
                 or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true })
             // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
-            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo)
+            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo
+                or EffectDef.RestrictCombat { Requirement: not null })
             && !(frame.Optional && frame.Effect is EffectDef.CreateCreatureTokens)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer

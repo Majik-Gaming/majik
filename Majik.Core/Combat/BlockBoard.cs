@@ -11,7 +11,7 @@ internal sealed class BlockBoard
         int Capacity, bool CantBlockAlone, int EachAttackerRequirements);
     /// <summary>One legal pair: the indexes of its blocker and attacker, the requirements its block obeys and whether
     /// blocking it costs something (CR 509.1c–d).</summary>
-    internal readonly record struct Pair(int Blocker, int Attacker, int Weight, bool Taxed);
+    internal readonly record struct Pair(int Blocker, int Attacker, int Weight, bool Taxed, bool NamesPair = false);
 
     private readonly IReadOnlyList<Permanent> _attackers;
     private readonly int[] _minimums;
@@ -48,8 +48,9 @@ internal sealed class BlockBoard
             if (maximum < _minimums[a]) unblockable[a] = true;
         }
         var answers = DeclarationAnswers.ForOneOffer();
-        var requirements = (effects ?? _attackers.FirstOrDefault()?.ActiveEffects ?? blockers.FirstOrDefault()?.ActiveEffects)
-            ?.BlockRequirementWeights(blockers, _attackers);
+        var ruleService = effects ?? (_attackers.Count > 0 ? _attackers[0].ActiveEffects : null)
+            ?? (blockers.Count > 0 ? blockers[0].ActiveEffects : null);
+        var requirements = ruleService?.BlockRequirementWeights(blockers, _attackers);
         for (var b = 0; b < blockers.Count; b++)
         {
             var blocker = blockers[b];
@@ -64,8 +65,9 @@ internal sealed class BlockBoard
                 var attacker = _attackers[a];
                 if (!BlockLegality.OfferedPair(blocker, attacker, effects, ref unblockable[a], ref answers)) continue;
                 legal.Add(attacker);
-                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + lures[a] + (requirements?[b, a] ?? 0),
-                    taxed?.Invoke(blocker, attacker) == true));
+                var pairRequirements = requirements?[b, a] ?? 0;
+                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + lures[a] + pairRequirements,
+                    taxed?.Invoke(blocker, attacker) == true, NamesPair: pairRequirements > 0));
             }
             if (legal.Count == 0) continue;
             var capacity = (int)Math.Min(fx is null ? 1 : fx.BlockingCapacity(blocker) ?? legal.Count, legal.Count);
@@ -95,6 +97,11 @@ internal sealed class BlockBoard
         var maximum = Maximum;
         if (obeyed >= maximum) return null;
 
+        var named = Default.Blockers.Where(pair => _pairs[(pair.Blocker, pair.Attacker)].NamesPair
+                && !plan.Blockers.Contains(pair))
+            .Select(pair => $"{pair.Blocker.Name} blocks {pair.Attacker.Name}").Distinct().ToArray();
+        if (named.Length > 0)
+            return $"This block declaration obeys {obeyed} of {maximum} requirements. A valid declaration includes {string.Join(", ", named)} (CR 509.1c).";
         var names = string.Join(", ", _pairs.Where(kv => kv.Value.Weight > 0 && !kv.Value.Taxed)
             .Select(kv => kv.Key.Item1.Name).Distinct());
         return $"This block declaration obeys {obeyed} of {maximum} requirements: {names} must block as able (CR 509.1c).";

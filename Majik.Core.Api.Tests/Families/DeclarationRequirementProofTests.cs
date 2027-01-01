@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -11,7 +12,11 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class DeclarationRequirementSpellGame : BoardSpellGame
 {
     internal override string Row => DeclarationRequirementRow.Partition;
-    internal override string Words => "target creature blocks target creature this turn if able";
+    internal override string Words => "target creature attacks this turn if able";
+
+    internal override IEnumerable<string> OtherWords =>
+        ["target creature attack this turn if able", "target creature attacks next turn if able",
+            "target creature attacks that creature this turn if able"];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
@@ -24,7 +29,8 @@ internal sealed class DeclarationRequirementSpellGame : BoardSpellGame
             ? DeclarationWitness.Blocks(game, rival, piece)
             : DeclarationWitness.Attacks(game, rival, casters[0])).ToString(), copies.ToString())
         {
-            Slots = pair ? [new([rival], null), new([piece], null)] : [new([all ? piece : rival], null)],
+            Slots = pair ? [new([rival], null), new([piece], null)] : null,
+            Chosen = pair ? [] : [all ? piece : rival],
         };
     }
 }
@@ -55,21 +61,27 @@ public sealed partial class InstructionRowProofTests
 {
     private const string Requirement = DeclarationRequirementRow.Partition;
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Requirement)]
     public Task DeclarationRequirement_Baseline() => Baseline(Requirement);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Requirement)]
     public Task DeclarationRequirement_ControlChange() => Sweep(Requirement, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Requirement)]
     public Task DeclarationRequirement_ThreeSeats() => Sweep(Requirement, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.Copy, Partition = Requirement)]
     public Task DeclarationRequirement_Copy() => Sweep(Requirement, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Requirement)]
     public Task DeclarationRequirement_Countered() => Countered(Requirement);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Requirement)]
     public Task DeclarationRequirement_RestInPeace() => RestInPeace(Requirement);
 }
@@ -78,18 +90,23 @@ public sealed partial class SimpleActivationProofTests
 {
     private const string Requirement = DeclarationRequirementRow.Partition;
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.Baseline, Partition = Requirement)]
     public Task DeclarationRequirement_Baseline() => Sweep(Requirement, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Requirement)]
     public Task DeclarationRequirement_ControlChange() => Sweep(Requirement, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Requirement)]
     public Task DeclarationRequirement_ThreeSeats() => Sweep(Requirement, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = Requirement)]
     public Task DeclarationRequirement_Copy() => Sweep(Requirement, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Requirement)]
     public Task DeclarationRequirement_SourceLeaves() =>
         Proof.Sweep(Requirement, Variant.Plain, (name, _) => Changed(name, "return"), output);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rage Nimbus	hash	33715c7e79485eb2	
+Rage Nimbus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 5/3
+Rage Nimbus	1	family:combat-keyword(defender;flying)	Defender, flying
+Rage Nimbus	2	family:simple-activation(declaration-requirement;{1}{R}: Target creature attacks this turn if able.)	{1}{R}: Target creature attacks this turn if able.

@@ -14,7 +14,9 @@ internal sealed class DeclarationRequirementInstructionGame : TriggerInstruction
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (!words.StartsWith("target creature ", StringComparison.OrdinalIgnoreCase)) return;
+        if (!words.StartsWith("target creature ", StringComparison.OrdinalIgnoreCase)
+            && !words.StartsWith("up to one target creature ", StringComparison.OrdinalIgnoreCase)
+            && !words.StartsWith("you may have target creature ", StringComparison.OrdinalIgnoreCase)) return;
         var target = DeclarationWitness.Place(game, Opponents(game, you)[^1]);
         for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([target]);
     }
@@ -24,22 +26,36 @@ internal sealed class DeclarationRequirementInstructionGame : TriggerInstruction
         var foe = Opponents(game, you)[^1];
         var candidates = foe.Zones.Battlefield.CardsView.OfType<Permanent>()
             .Where(p => p.IsEffectivelyCreature()).ToArray();
-        if (words.Contains(" blocks ", StringComparison.Ordinal))
+        if (words.Contains(" blocks ", StringComparison.Ordinal)
+            || words.StartsWith("you may have ", StringComparison.Ordinal))
             return times => Assert.Equal(source.IsPresentOnBattlefield ? times : 0,
                 candidates.Sum(blocker => DeclarationWitness.Blocks(game, blocker, source)));
         if (words.EndsWith(" do so", StringComparison.Ordinal))
+        {
+            var attacker = words.Contains("target creature", StringComparison.Ordinal)
+                ? you.Zones.Battlefield.CardsView.OfType<Permanent>().Last(p => p != source && p.Name == "Grizzly Bears")
+                : source;
             return times =>
             {
-                if (!source.IsPresentOnBattlefield) return;
-                var present = foe.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsEffectivelyCreature());
-                Assert.All(present, blocker => Assert.Equal(times, DeclarationWitness.Blocks(game, blocker, source)));
+                if (!attacker.IsPresentOnBattlefield) return;
+                Assert.NotEmpty(candidates);
+                Assert.All(candidates, blocker => Assert.Equal(times, DeclarationWitness.Blocks(game, blocker, attacker)));
             };
+        }
         return times => Assert.Equal(times, candidates.Sum(attacker => DeclarationWitness.Attacks(game, attacker, you)));
     }
 
     internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words.EndsWith(" do so", StringComparison.Ordinal)) DeclarationWitness.Place(game, Opponents(game, you)[^1]);
+        if (words.EndsWith(" do so", StringComparison.Ordinal))
+        {
+            DeclarationWitness.Place(game, Opponents(game, you)[^1]);
+            if (words.Contains("target creature", StringComparison.Ordinal))
+            {
+                var attacker = DeclarationWitness.Place(game, you);
+                for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([attacker]);
+            }
+        }
         Arrange(game, you, source, head, words);
     }
 }

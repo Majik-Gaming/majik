@@ -29,7 +29,7 @@ internal static class StaticDeclarationGame
     internal static string TypeOf(string line) =>
         line.Contains("equipped creature", StringComparison.OrdinalIgnoreCase) ? "Artifact — Equipment"
         : PermanentBanGame.IsAuraBan(line) || line.Contains("enchanted creature", StringComparison.OrdinalIgnoreCase) || line.StartsWith("As long as enchanted permanent ", StringComparison.Ordinal)
-            ? "Enchantment — Aura" : "Enchantment";
+            ? "Enchantment — Aura" : line.Contains("able to block this creature", StringComparison.Ordinal) ? "Creature" : "Enchantment";
 
     internal static Permanent Build(TestGame game, Player player, string text, AbilityDef? frame)
     {
@@ -37,6 +37,7 @@ internal static class StaticDeclarationGame
         {
             "Artifact — Equipment" => CardDefinition.Artifact("Fixture", "{1}").WithSubtype(CardSubtype.Equipment),
             "Enchantment — Aura" => CardDefinition.Enchantment("Fixture", "{1}").WithSubtype(CardSubtype.Aura),
+            "Creature" => CardDefinition.Creature("Fixture", "{1}", 3, 5),
             _ => CardDefinition.Enchantment("Fixture", "{1}"),
         };
         if (frame is not null) builder.WithAbility(frame);
@@ -68,6 +69,26 @@ internal static class StaticDeclarationGame
         }
     }
 
+    private static void CheckBlockRequirement(TestGame game, Permanent source, Player foe, string text, bool attached,
+        bool omitLine)
+    {
+        var flyer = (Permanent)game.Place(foe, "Serra Angel");
+        var reach = (Permanent)game.Place(foe, "Giant Spider");
+        var bearer = attached ? DeclarationWitness.Place(game, source.Controller!) : source;
+        var threshold = text.Contains("seven or more cards", StringComparison.Ordinal);
+        if (attached) source.AttachTo(bearer);
+        if (threshold)
+        {
+            Assert.Equal(0, DeclarationWitness.Blocks(game, flyer, bearer));
+            for (var i = 0; i < 7; i++) game.Place(source.Controller!, "Forest", ZoneType.Graveyard);
+        }
+        Assert.Equal(omitLine ? 0 : 1, DeclarationWitness.Blocks(game, flyer, bearer));
+        Assert.Equal(omitLine || text.Contains("with flying", StringComparison.Ordinal) ? 0 : 1,
+            DeclarationWitness.Blocks(game, reach, bearer));
+        game.Leave(source, ZoneType.Graveyard);
+        if (attached) Assert.Equal(0, DeclarationWitness.Blocks(game, flyer, bearer));
+    }
+
     internal static Task Verify(TestGame game, Permanent source, string text, bool omitLine)
     {
         if (PermanentBanGame.IsAuraBan(text)) return PermanentBanGame.VerifyAura(game, source, text);
@@ -77,6 +98,12 @@ internal static class StaticDeclarationGame
         var type = TypeOf(text);
         var attached = type is "Artifact — Equipment" or "Enchantment — Aura";
         var owner = type == "Enchantment — Aura" ? foe : you;
+        if (text.Contains(" able to block ", StringComparison.Ordinal)
+            && text.EndsWith(" do so.", StringComparison.Ordinal))
+        {
+            CheckBlockRequirement(game, source, foe, text, attached, omitLine);
+            return Task.CompletedTask;
+        }
         var bearer = game.Place(owner, new Creature("Bearer", "{1}", 3, 5));
         var rival = game.Place(owner == you ? foe : you, new Creature("Other creature", "{1}", 2, 5));
         if (attached) source.AttachTo(bearer);

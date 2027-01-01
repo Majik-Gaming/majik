@@ -117,7 +117,7 @@ internal static partial class OrderedSteps
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
-                var asked = (readsPermanents && Pronoun(words.Text) is not null
+                var asked = (readsPermanents && (Pronoun(words.Text) is not null || DeclarationRequirementRow.BlocksEarlierCreature(words.Text))
                     || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text))
                     ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
@@ -257,6 +257,10 @@ internal static partial class OrderedSteps
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
+        if (readsPermanents && reader is SpellStepReader && earlier.Permanent is { } attacked && !earlier.Returned
+            && DeclarationRequirementRow.BlocksEarlierCreature(piece))
+            return DeclarationRequirementRow.ReadClause(phrase, grammar, new Affected.Target(attacked)) is { } pair
+                ? (pair, EffectDef.StepSubject.Usual) : null;
         if (readsPermanents && Pronoun(piece) is { } pronoun)
         {
             Affected? who = earlier.Permanent is { } slot ? new Affected.Target(slot)

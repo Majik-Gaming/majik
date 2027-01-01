@@ -18,13 +18,15 @@ public abstract partial record EffectDef
     /// (CR 611.2b): attacking, blocking or both.</para></remarks>
     public sealed partial record RestrictCombat : EffectDef
     {
-        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot ?? Requirement?.GroupController?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? new RestrictCombat(target with { Slot = slot }, Restrictions, Duration,
                 Requirement?.Opposite is Affected.Target other
                     ? Requirement with { Opposite = other with { Slot = other.Slot + slot - target.Slot } }
-                    : Requirement) : null;
+                    : Requirement)
+            : Requirement is { GroupController: { } controller } group
+                ? Requires(Who, group with { GroupController = controller with { Slot = slot } }) : null;
 
         public RestrictCombat(Affected who, Seq<CombatRestriction> restrictions, DurationDef.Conditional? duration = null,
             DeclarationRequirement? requirement = null)
@@ -33,6 +35,9 @@ public abstract partial record EffectDef
             if (requirement is not null)
             {
                 if (duration is not null || restrictions.Count != 0
+                    || requirement.GroupController is not null && (who is not Affected.Each || requirement.Action != DeclarationAction.Attack)
+                    || requirement.EarlierOpposite
+                        && (requirement.Action != DeclarationAction.Block || requirement.Opposite is not Affected.Target)
                     || requirement.Lasts != DurationDef.UntilEndOfTurn && requirement.Lasts != DurationDef.UntilEndOfCombat
                     || requirement.Action switch
                     {
@@ -85,6 +90,22 @@ public abstract partial record EffectDef
         internal override RecipientChange? DescribePaymentBenefit() =>
             new(Who, Helps: Restrictions is [CombatRestriction.CannotBeBlocked], Temporary: true);
 
+        internal override Affected? PermanentForFollowingStep() =>
+            Requirement is { Action: DeclarationAction.Attack or DeclarationAction.BeBlocked } ? Who : null;
+
+        internal override string? PermanentStepWords(string subject, bool continues)
+        {
+            if (!continues || Requirement is not { } need) return null;
+            var duration = need.Lasts == DurationDef.UntilEndOfCombat ? "this combat" : "this turn";
+            return need.Action switch
+            {
+                DeclarationAction.Attack when need.Player is null => $"{subject} attacks {duration} if able",
+                DeclarationAction.BeBlocked when CardText.Families.DeclarationRequirementRow.Blockers(need.Eligible) is { } noun =>
+                    $"all {noun} able to block {subject} {duration} do so",
+                _ => null,
+            };
+        }
+
         internal override Referent NextReferent => Who.AsAntecedent;
 
         internal override string? SelfWords => Who.SelfWords ?? Requirement?.Opposite?.SelfWords ?? Duration?.SourceWords;
@@ -113,11 +134,15 @@ public abstract partial record EffectDef
             ? BotIntent.Buff | BotIntent.CombatTrick | BotIntent.BenefitsTarget
             : BotIntent.Removal;
 
-        internal override bool HasInstructionValue => Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
+        internal override bool HasInstructionValue => Requirement is { Action: DeclarationAction.Attack } && Who is Affected.Target
+            || Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
             && Who is Affected.ThisObject or Affected.Target { Distributive: false, JoinedSource: null };
 
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
-            HasInstructionValue && candidate is Permanent permanent ? TurnChangeWorth.Unblockable(game, permanent) : null;
+            candidate is not Permanent permanent ? null
+                : Requirement is { Action: DeclarationAction.Attack } attack
+                    ? DeclarationRequirementPolicy.AttackWorth(game, permanent, attack.Player)
+                    : HasInstructionValue ? TurnChangeWorth.Unblockable(game, permanent) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue && Who is Affected.ThisObject && source is Permanent permanent

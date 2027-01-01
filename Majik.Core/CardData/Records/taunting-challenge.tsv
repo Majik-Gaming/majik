@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taunting Challenge	hash	14451bb15bb737d8	
+Taunting Challenge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Sorcery
+Taunting Challenge	1	family:spell-instruction(declaration-requirement;all creatures able to block target creature this turn do so)	All creatures able to block target creature this turn do so.

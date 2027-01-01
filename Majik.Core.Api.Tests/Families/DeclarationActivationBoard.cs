@@ -14,6 +14,8 @@ internal sealed class DeclarationActivationBoard(TestGame game, Player you, Perm
     {
         if (words.StartsWith("target creature ", StringComparison.OrdinalIgnoreCase))
             game.Script(you).QueueTargets([_rival]);
+        else if (words.Contains("target player controls", StringComparison.Ordinal))
+            game.Script(you).QueueTargets([_rival.Controller!]);
     }
 
     internal void Check(int times)

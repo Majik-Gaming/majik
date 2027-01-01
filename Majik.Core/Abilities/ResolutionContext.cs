@@ -364,6 +364,8 @@ public record ResolutionContext(
     // CR 106.3, 112.1a: a cardless spell is its own producer. SourceObject still describes the card's LKI.
     internal Spells.Spell? ResolvingSpellCopy { get; init; }
 
+    internal Spells.Spell? ResolvingSpell { get; init; }
+
     /// <summary>CR 109.5, 505.1, 601.2i, 707.10. The resolving controller cast this spell during their main phase.</summary>
     internal bool CastDuringControllersMainPhase { get; init; }
 

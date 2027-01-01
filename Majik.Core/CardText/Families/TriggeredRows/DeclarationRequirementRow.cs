@@ -26,26 +26,24 @@ internal sealed class DeclarationRequirementRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.RestrictCombat { Requirement: not null };
     internal override bool Matches(EffectDef effect) => Records(effect);
-    internal override bool Joins(EffectDef effect) => false;
+    internal override bool Joins(EffectDef effect) => Records(effect);
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
+    internal override IReadOnlyList<string> JoinedWords => [" attacks ", " attack ", " blocks ", "all creatures "];
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => ReadClause(phrase, grammar);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.RestrictCombat { Requirement: { } requirement } rule
-        && targets.Count == (rule.Who is Affected.Target ? 1 : 0) + (requirement.Opposite is Affected.Target ? 1 : 0)
+        && (requirement.GroupController is not null ? targets is [var player] && player == TargetSpec.Player()
+        : targets.Count == (rule.Who is Affected.Target ? 1 : 0) + (requirement.Opposite is Affected.Target ? 1 : 0)
         && targets.All(target => target is { Max: 1,
-            Filter: ZoneSelector { Zone: ZoneType.Battlefield } or DefendingPlayerPermanentSelector });
+            Filter: ZoneSelector { Zone: ZoneType.Battlefield } or DefendingPlayerPermanentSelector }));
 
     internal override int? TargetSlot(EffectDef effect) => ((EffectDef.RestrictCombat)effect).JoinedTargetSlot;
 
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.RestrictCombat rule
-        ? OperandNeeds(rule.Who) | OperandNeeds(rule.Requirement?.Opposite) : TriggerOffer.None;
-
-    private static TriggerOffer OperandNeeds(Affected? operand) => operand switch
-    {
-        Affected.ThisObject => Changes(operand),
-        Affected.AttachedHost => TriggerOffer.Host,
-        Affected.TriggeringPermanent => TriggerOffer.Object,
-        _ => TriggerOffer.None,
-    };
+        ? rule.Who.DeclarationOffers | (rule.Requirement?.Opposite?.DeclarationOffers ?? TriggerOffer.None)
+        : TriggerOffer.None;
 
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.RestrictCombat
         { Who: Affected.Target, Requirement.Action: DeclarationAction.Block };
@@ -54,7 +52,7 @@ internal sealed class DeclarationRequirementRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => ReadClause(phrase, session);
 
-    internal static EffectDef.RestrictCombat? ReadClause(Phrase phrase, IGrammar grammar)
+    internal static EffectDef.RestrictCombat? ReadClause(Phrase phrase, IGrammar grammar, Affected.Target? earlier = null)
     {
         var text = phrase.Text;
         var all = text.EndsWith(DoSo, StringComparison.Ordinal) && text.StartsWith("all creatures", StringComparison.OrdinalIgnoreCase);
@@ -82,11 +80,16 @@ internal sealed class DeclarationRequirementRow : TriggerInstructionRow
         if (verb.StartsWith(" block", StringComparison.Ordinal))
         {
             if (ReadNamed(subject, phrase, grammar) is not Affected.Target blocker
-                || ReadNamed(opponent, phrase, grammar) is not { } blocked) return null;
-            return EffectDef.RestrictCombat.Requires(blocker, new(DeclarationAction.Block, lasts, blocked));
+                || (earlier ?? ReadNamed(opponent, phrase, grammar)) is not { } blocked) return null;
+            return EffectDef.RestrictCombat.Requires(blocker, new(DeclarationAction.Block, lasts, blocked, EarlierOpposite: earlier is not null));
         }
 
         if (opponent is not ("" or "you")) return null;
+        if (subject.Equals("creatures target player controls", StringComparison.OrdinalIgnoreCase))
+            return opponent.Length == 0 && verb == " attack"
+                ? EffectDef.RestrictCombat.Requires(ReadAttackGroup("creatures you control")!,
+                    new(DeclarationAction.Attack, lasts, GroupController: new Affected.Target(grammar.DeclareTarget(TargetSpec.Player()))))
+                : null;
         var who = ReadNamed(subject, phrase, grammar) ?? ReadAttackGroup(subject);
         if (who is null || verb.Trim() != EffectPhrases.Verb(who, "attack")
             || who is Affected.Each && opponent == "you") return null;
@@ -113,6 +116,10 @@ internal sealed class DeclarationRequirementRow : TriggerInstructionRow
             Referent.TriggeringPermanent => new Affected.TriggeringPermanent(),
             _ => null,
         };
+        if (words == TargetSpec.CreatureDefendingPlayerControls.Description)
+            return new Affected.Target(grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls));
+        if (words == TargetSpec.UpToOneCreatureDefendingPlayerControls.Description)
+            return new Affected.Target(grammar.DeclareTarget(TargetSpec.UpToOneCreatureDefendingPlayerControls));
         return EffectPhrases.Subject(grammar, phrase, words) is
             (Affected.ThisObject or Affected.Target { Distributive: false } or Affected.AttachedHost) and var who ? who : null;
     }
@@ -141,22 +148,36 @@ internal sealed class DeclarationRequirementRow : TriggerInstructionRow
 
     internal static string? Print(Affected who, DeclarationRequirement duty, IRenderer renderer)
     {
-        var subject = who switch
-        {
-            Affected.Each { Distributive: true } each => AffectedGroupFamily.PrintInstructionGroup(each),
-            Affected.Each { Filter: ZoneSelector group } => AffectedGroupFamily.PrintDeclarationGroup(group.Filter),
-            _ => who.InstructionWords(renderer),
-        };
+        var subject = duty.GroupController is not null ? "creatures target player controls" : who.DeclarationWords(renderer);
         if (subject is null) return null;
         var duration = duty.Lasts == DurationDef.UntilEndOfCombat ? Combat : Turn;
         return duty.Action switch
         {
             DeclarationAction.Attack when duty.Player is not AttackPlayer.Chosen =>
                 $"{subject} {EffectPhrases.Verb(who, "attack")}{(duty.Player == AttackPlayer.You ? " you" : "")}{duration}{IfAble}",
-            DeclarationAction.Block => $"{subject} blocks {duty.Opposite!.InstructionWords(renderer)}{duration}{IfAble}",
+            DeclarationAction.Block => $"{subject} blocks {(duty.EarlierOpposite ? "it" : duty.Opposite!.DeclarationWords(renderer))}{duration}{IfAble}",
             DeclarationAction.BeBlocked when Blockers(duty.Eligible) is { } noun => $"all {noun}{Able}{subject}{duration}{DoSo}",
             _ => null,
         };
+    }
+
+    internal static bool BlocksEarlierCreature(string words) =>
+        JoinedTargets.StartsWithOtherTarget(words) && (words.EndsWith(" blocks it" + Turn + IfAble, StringComparison.Ordinal)
+            || words.EndsWith(" blocks it" + Combat + IfAble, StringComparison.Ordinal));
+
+    internal static EffectDef.RestrictCombat? AboutEarlier(Phrase phrase, Affected who, string pronoun)
+    {
+        var words = phrase.Text;
+        var all = words.EndsWith(Able + pronoun + Turn + DoSo, StringComparison.Ordinal)
+            || words.EndsWith(Able + pronoun + Combat + DoSo, StringComparison.Ordinal);
+        if (!all && !(words.StartsWith(pronoun + " attacks", StringComparison.Ordinal)
+            && words.EndsWith(IfAble, StringComparison.Ordinal))) return null;
+        var named = all ? words.Replace(Able + pronoun + " ", Able + "target creature ", StringComparison.Ordinal)
+            : "target creature" + words[pronoun.Length..];
+        var apart = Grammar.Engine.Start(phrase.Card);
+        return ReadClause(phrase with { Text = named }, apart) is { Requirement: { } rule }
+            && apart.Targets is [{ Description: "target creature" }]
+            ? EffectDef.RestrictCombat.Requires(who, rule) : null;
     }
 
     internal static string? Blockers(ObjectFilter? filter) => filter is null ? "creatures"
