@@ -342,6 +342,14 @@ public abstract partial record EffectDef
             foreach (var step in Steps) value += step.AttackInstructionValue(worth);
             return value;
         }
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage)
+        {
+            var value = 0;
+            foreach (var step in Steps) value += step.WatchedDamageInstructionValue(worth, damage);
+            return worth.Optional ? worth.ForController(Math.Max(0, worth.ForController(value))) : value;
+        }
+
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
         internal override bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) =>
             Steps.Any(step => step.TakesHostAction(action));

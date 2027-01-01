@@ -1585,6 +1585,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.Draw draw)
         {
             if (controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true) return null;
+            // Keep a card for the draw step. The player may still take the draw (CR 121.4, 704.5b).
+            if (frame.When is Definitions.TriggerDef.WatchedDamage && draw.Count is Definitions.QuantityDef.Fixed fixedDraw
+                && Players.Agents.PairedDrawPolicy.Expected(controller, fixedDraw.Value) >= controller.Zones.Library.Count)
+                return offered with { Intent = BotIntent.NoBenefit };
             // The exact public count also lets the bot check its remaining library (CR 401.3, 704.5b).
             return draw.Count is Definitions.QuantityDef.TriggeringCombatDamage or Definitions.QuantityDef.TriggeringEventAmount
                 && context.TriggeringAmount is > 0 and var amount && Source is Majik.Core.Cards.ICard card
@@ -1682,8 +1686,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return offered with { Intent = BotIntent.BenefitsOpponent };
         if (frame.When is Definitions.TriggerDef.WatchedDamage
             && frame.Effect is Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
-            && context.ChosenTargets is [[Permanent target]] && context.Game?.AsSeenBy(controller) is { } returningView
-            && Players.Agents.WatchedDamageTargets.GivesOpponentAnotherEntry(returningView, target))
+            && context.ChosenTargets is [[Permanent bouncedPermanent]] && context.Game?.AsSeenBy(controller) is { } returningView
+            && Players.Agents.WatchedDamageTargets.GivesOpponentAnotherEntry(returningView, bouncedPermanent))
             return offered with { Intent = BotIntent.NoBenefit };
         if (frame.Effect is Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.TriggeringPermanent named })
             return Players.Agents.ReturnToHandActivationPolicy.Offer(named, new(context, Source as ICard), controller, offered);

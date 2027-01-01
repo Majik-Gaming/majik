@@ -1,0 +1,5 @@
+card	line	proved by	text
+Order of Yawgmoth	hash	17a0bb4fd5d4b8fb	
+Order of Yawgmoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Zombie Knight 2/2
+Order of Yawgmoth	1	family:color-evasion(fear)	Fear
+Order of Yawgmoth	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player discards a card.)	Whenever this creature deals damage to a player, that player discards a card.

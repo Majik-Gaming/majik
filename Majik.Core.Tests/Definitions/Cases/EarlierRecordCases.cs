@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -364,6 +365,8 @@ internal static class EarlierRecordCases
             [
                 new EffectDef.DealDamage(new Affected.Target(1), QuantityDef.Of(4)),
                 new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(3)),
+                new EffectDef.DealDamage(new Affected.Target(0),
+                    new QuantityDef.TriggeringEventAmount(TriggerAmountKind.DamageDealt)) { SaysThatAmount = true },
                 new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4), new Affected.TriggeringPermanent()),
                 new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4), new Affected.Target(1)),
                 new EffectDef.DealDamage(creatures, QuantityDef.Of(4)),

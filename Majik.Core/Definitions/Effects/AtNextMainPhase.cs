@@ -75,6 +75,10 @@ public abstract partial record EffectDef
             Count is QuantityDef.Fixed { Value: > 0 } count
                 ? CombatHitValue.DrawWorth(worth.Actor, worth.Controller, count.Value, worth.Optional) : 0;
 
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Count is QuantityDef.TriggeringEventAmount
+                ? CombatHitValue.DrawWorth(worth.Actor, worth.Controller, damage, worth.Optional) : AttackInstructionValue(worth);
+
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
         internal override int? CastPaymentValue(Game.GameContext game, Cards.ICard card, Game.SpellDefinition spell) =>

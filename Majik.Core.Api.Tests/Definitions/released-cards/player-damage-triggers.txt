@@ -1,3 +1,4 @@
+# Cards now trigger when they deal damage to a player, including outside combat.
 Abyssal Specter
 Arm with Aether
 Barbed Shocker

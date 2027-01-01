@@ -49,6 +49,7 @@ public sealed class WatchedDamageTriggerFamily : INodeFamily<TriggerDef.WatchedD
         var active = body.IndexOf(verb, StringComparison.Ordinal);
         if (active >= 0)
         {
+            if (groupedDealers && active <= OneOrMore.Length) return null;
             var by = groupedDealers ? ReadDealerGroup(body[OneOrMore.Length..active], phrase)
                 : ReadSubject(body[..active], phrase, grammar);
             var rest = body[(active + verb.Length)..];

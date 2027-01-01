@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nicol Bolas	hash	5fb2ec77571dffc8	
+Nicol Bolas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{B}{B}{R}{R} Legendary Creature — Elder Dragon 7/7
+Nicol Bolas	1	family:combat-keyword(flying)	Flying
+Nicol Bolas	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {U}{B}{R}.)	At the beginning of your upkeep, sacrifice Nicol Bolas unless you pay {U}{B}{R}.
+Nicol Bolas	3	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that player discards their hand.)	Whenever Nicol Bolas deals damage to an opponent, that player discards their hand.

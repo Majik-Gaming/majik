@@ -1,5 +1,6 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
@@ -23,6 +24,10 @@ public abstract partial record EffectDef
 
         public Draw Then { get; }
         public Drawers.TriggeringPlayer? DamagedPlayer { get; init; }
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            DamagedPlayer is not null && Then.Count is QuantityDef.Fixed count && worth.NamedPlayer is { } player
+                && player.Zones.Hand.Count > 0 ? WatchedDamageValue.RedrawWorth(worth.Actor, player, 1, count.Value) : 0;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             DamagedPlayer is null ? Then.CardsTakenFromLibrary(probe, player)

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -32,6 +33,10 @@ public abstract partial record EffectDef
     {
         public Drawers.TriggeringPlayer? Who { get; init; }
 
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is not null && worth.NamedPlayer is { } player
+                ? WatchedDamageValue.RedrawWorth(worth.Actor, player, player.Zones.Hand.Count, player.Zones.Hand.Count) : 0;
+
         internal bool AsksToDiscardHand => Selection is RedrawDiscard.OptionalWholeHand or RedrawDiscard.OptionalWholeHandThen;
 
         internal override DiscardThenDrawThatMany? WholeHandRedraw() => Selection == RedrawDiscard.WholeHand && Who is null ? this : null;
@@ -49,7 +54,7 @@ public abstract partial record EffectDef
             if (AsksToDiscardHand || !ReferenceEquals(player, drawer)) return 0;
             return DrawCount is { } amount ? Math.Max(0, amount.Evaluate(probe.Context()))
                 : Math.Max(0, player.Zones.Hand.Count
-                    - (probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0));
+                    - (Who is null && probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0));
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)

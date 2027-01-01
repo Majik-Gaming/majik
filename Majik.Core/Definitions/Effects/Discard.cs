@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 
@@ -13,6 +14,9 @@ public abstract partial record EffectDef
     public sealed record Discard : ResultAction
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            -worth.ForController(CreatureSacrificeActivationPolicy.PointsPerCard * 2 / 3);
 
         /// <summary>A card given up costs most of what a drawn one is worth: the least useful card in hand goes.</summary>
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>

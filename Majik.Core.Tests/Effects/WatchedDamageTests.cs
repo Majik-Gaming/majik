@@ -66,17 +66,24 @@ public sealed class WatchedDamageTests(ITestOutputHelper output)
         var dealer = game.Place(game.Alice, new Creature("Dealer", "", 1, 1));
         var recipients = Enumerable.Range(0, objects).Select(i =>
             game.Place(game.Bob, new Creature($"Recipient {i}", "", 1, 100))).ToArray();
-        var before = recipients.Sum(recipient => recipient.MarkedDamage);
-        var samples = AllocationMeasurement.MeasureBytes(() =>
+        var triggers = game.Services.Triggers;
+        Deal();
+        var expected = StateFingerprint.Of(game.Players, game.Services.Stack, triggers.PendingCount);
+        var samples = AllocationMeasurement.MeasureBytes(Deal, () =>
+        {
+            foreach (var recipient in recipients) recipient.ClearMarkedDamage();
+        });
+
+        Assert.Equal(expected, StateFingerprint.Of(game.Players, game.Services.Stack, triggers.PendingCount));
+        Assert.False(triggers.HasWatchedDamage);
+        Assert.All(recipients, recipient => Assert.Equal(1, recipient.MarkedDamage));
+        output.WriteLine($"Objects: {objects}. Damage per object and pass: 1. Allocated bytes: {samples.RequireClean()}.");
+
+        void Deal()
         {
             using var together = DamageFunnel.Simultaneously();
-            foreach (var recipient in recipients)
-                DamageFunnel.Deal(recipient, 1, dealer);
-        });
-        var after = recipients.Length == 0 ? 0 : recipients[0].MarkedDamage;
-        Assert.Equal(before + after, recipients.Length == 0 ? 0 : recipients.Min(recipient => recipient.MarkedDamage));
-        Assert.Equal(after * recipients.Length, recipients.Sum(recipient => recipient.MarkedDamage));
-        output.WriteLine($"Objects: {objects}. Damage per object and pass: 1. Allocated bytes: {samples.RequireClean()}.");
+            foreach (var recipient in recipients) DamageFunnel.Deal(recipient, 1, dealer);
+        }
     }
 
     [Theory]

@@ -23,10 +23,11 @@ public sealed partial class FrameTriggersInAForkTests
         CarriedAsync("watched damage to a player", new(
             new TriggerDef.WatchedDamage(new(DamageSubjectKind.Self, Self: "this creature"),
                 new(DamageSubjectKind.Player, TriggerPlayer.AnOpponent), DamageFrequency.Pair),
-            new EffectDef.PlayersDiscard(new Drawers.TriggeringPlayer(), 1),
+            new EffectDef.PlayersDiscard(new Drawers.TriggeringPlayer(), 1, AtRandom: true),
             (game, bearer) =>
             {
                 game.Place(game.Bob, "Forest", ZoneType.Hand);
+                game.Place(game.Bob, "Swamp", ZoneType.Hand);
                 game.Place(game.Carol, "Island", ZoneType.Hand);
                 var original = bearer.Ref;
                 DamageFunnel.Deal(game.Bob, 2, bearer);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Odylic Wraith	hash	8bbe54175a445fd1	
+Odylic Wraith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wraith 2/2
+Odylic Wraith	1	family:landwalk(swampwalk)	Swampwalk
+Odylic Wraith	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player discards a card.)	Whenever this creature deals damage to a player, that player discards a card.

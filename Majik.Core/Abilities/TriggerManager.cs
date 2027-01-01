@@ -1932,6 +1932,8 @@ public partial class TriggerManager
         _onCountedDamageReceived = 0;
         _watchedDamage?.Clear();
         _watchedSelfDamage?.Clear();
+        _watchedPlayerHits = 0;
+        _watchedPlayerPoison = 0;
         _onLandPlayed = 0;
         _onAttackedTarget = 0;
         _detachedTurn = 0;

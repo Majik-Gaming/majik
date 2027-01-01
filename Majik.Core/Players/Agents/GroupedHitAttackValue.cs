@@ -21,21 +21,28 @@ public sealed class GroupedHitAttackValue
     /// <summary>Only current, visible abilities that supply a supported reward are considered.</summary>
     public static GroupedHitAttackValue? For(Player player)
     {
-        if (player.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return null;
+        if (player.Game?.Services.Triggers is not { } manager) return null;
+        var triggers = manager.CombatForecastTriggers;
         List<(Permanent, TriggeredAbilityDef)>? rewards = null;
         for (var i = 0; i < triggers.Count; i++)
+            if (triggers[i].Definition?.When is TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+                Add(triggers[i]);
+        if (manager.HasWatchedPlayerHits)
+            foreach (var trigger in manager.DamageWatchesOf(null))
+                if (trigger.Definition?.When is TriggerDef.WatchedDamage
+                    { By: { Kind: DamageSubjectKind.Permanent, Whose: TriggerPlayer.You }, To.Kind: DamageSubjectKind.Player,
+                        Frequency: DamageFrequency.Recipient, Kind: not DealtDamage.Noncombat, Receiving: false, Minimum: 1 })
+                    Add(trigger);
+        return rewards is null ? null : new(player, rewards);
+
+        void Add(TriggeredAbility trigger)
         {
-            var trigger = triggers[i];
-            if (trigger.Definition is not
-                {
-                    If: null,
-                    When: TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer,
-                } frame || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
+            if (trigger.Definition is not { If: null } frame
+                || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || source.Controller != player || !trigger.IsActiveFace()
-                || !source.EffectiveAbilities.Contains(trigger)) continue;
+                || !source.EffectiveAbilities.Contains(trigger)) return;
             (rewards ??= []).Add((source, frame));
         }
-        return rewards is null ? null : new(player, rewards);
     }
 
     /// <summary>One defender's projected hits, prepared once and reusable across attack subsets.</summary>
@@ -56,12 +63,17 @@ public sealed class GroupedHitAttackValue
             var scope = new LiveScope(source, _controller, source.ActiveEffects);
             foreach (var attacker in attackers)
             {
+                WatchedSubjectMatches dealers = default;
+                WatchedSubjectMatches recipients = default;
                 var qualifies = frame.When switch
                 {
                     TriggerDef.YourCreatureSubtypeGroupHitsAPlayer subtype => Triggers.IsDamagedSeat(subtype.To, _controller, defender)
                         && CurrentCharacteristics.HasSubtype(attacker, subtype.Subtype),
                     TriggerDef.YourCreaturesHitAPlayer group => Triggers.IsDamagedSeat(group.To, _controller, defender)
                         && LiveDefinition.Matches(group.Creatures, scope, attacker),
+                    TriggerDef.WatchedDamage group => group.Matches(
+                        WatchedDamageHit.Of(defender, attacker, null, attacker.CombatDamagePower(), combat: true),
+                        source, _controller, ref dealers, ref recipients),
                     _ => false,
                 };
                 if (!qualifies) continue;

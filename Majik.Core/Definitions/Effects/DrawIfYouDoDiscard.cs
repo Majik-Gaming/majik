@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 
@@ -15,6 +16,9 @@ public abstract partial record EffectDef
     public sealed record DrawIfYouDoDiscard(Draw Drawing, Discard Discarding) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Draw | BotIntent.CardAdvantage;
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Drawing.Count is QuantityDef.Fixed draw ? CombatHitValue.DrawWorth(worth.Actor, worth.Controller, draw.Value, worth.Optional) / 3 : 0;
 
         internal override TriggerOffer EventAmountNeeds => Drawing.EventAmountNeeds | Discarding.EventAmountNeeds;
 

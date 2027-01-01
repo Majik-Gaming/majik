@@ -34,6 +34,15 @@ public abstract partial record EffectDef
         /// <summary>CR 615.12. This instruction's damage cannot be prevented.</summary>
         public bool CantBePrevented { get; init; }
 
+        internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth)
+        {
+            if (target is not Permanent permanent || Amount is not (QuantityDef.TriggeringEventAmount or QuantityDef.Fixed)) return 0;
+            var arrives = StandingDamageForecast.Arriving(worth.Game.Self.Replacements, permanent,
+                Amount is QuantityDef.Fixed count ? count.Value : worth.Damage, worth.Source);
+            return arrives > 0 && TargetedDamageActivationPolicy.Fells(permanent, arrives, CombatAbilities.HasDeathtouch(worth.Source))
+                ? worth.ForHarming(permanent, SacrificeTradePolicy.Value(permanent)) : 0;
+        }
+
         internal override bool WantsTopReveal(Game.GameContext game, ICard? source) =>
             GroupDamageWorth.ShapeOf(this) is not { } group
                 || source is not null && GroupDamageWorth.ForResolution(group, game, source) > 0;

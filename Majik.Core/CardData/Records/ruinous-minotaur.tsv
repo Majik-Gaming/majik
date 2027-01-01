@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruinous Minotaur	hash	696de18a9d4fec28	
+Ruinous Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Minotaur Warrior 5/2
+Ruinous Minotaur	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ sacrifice a land.)	Whenever this creature deals damage to an opponent, sacrifice a land.

@@ -205,6 +205,19 @@ public sealed class TriggerProductInAGameTests
         Assert.Equal(TriggerProduct.Instructions.Select(row => row.Id), TriggerInstructionGame.All.Select(game => game.Id));
     }
 
+    [Theory]
+    [InlineData("combat-hit-poison", "that player gets a poison counter")]
+    [InlineData("whole-hand-redraw", "that player discards all the cards in their hand, then draws that many cards")]
+    [InlineData("discard-then-draw", "that player discards a card at random. If the player does, they draw a card")]
+    public async Task APlayerHitFeedsItsNamedPlayerIntoTheSharedInstruction(string then, string words)
+    {
+        const string on = "watched-damage";
+        const string head = WatchedDamageEventGame.SelfHitsPlayer;
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     // These pairs exercise the attachment's controller and the event amount with each predefined token reading.
     [Theory]
     [InlineData(AttachedCombatDamageEventGame.Equipped, "create that many Treasure tokens")]

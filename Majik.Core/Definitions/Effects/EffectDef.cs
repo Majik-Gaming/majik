@@ -102,6 +102,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    internal virtual int WatchedDamageInstructionValue(in Players.Agents.AttackInstructionWorth worth, int damage) =>
+        AttackInstructionValue(worth);
+
     /// <summary>The life this takes from the controller of a permanent when its Aura sees it become tapped (CR 603.2e).</summary>
     internal virtual int LifeTakenFromTappedHostsController => 0;
 
@@ -113,6 +116,9 @@ public abstract partial record EffectDef : IDefinitionData
         in Players.Agents.DepartureForecast departure) { }
 
     internal virtual int? CombatHitTargetValue(object target, Players.Player controller) => null;
+
+    internal virtual int WatchedDamageTargetValue(object target, in Players.Agents.WatchedDamageTargetWorth worth) =>
+        CombatHitTargetValue(target, worth.Game.Self) ?? 0;
 
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 

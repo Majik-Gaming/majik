@@ -182,7 +182,7 @@ internal static class DamageEventCombatRisk
     /// <summary>The poison counters of one hit that has met its replacements and arrives at the player.</summary>
     internal static int MovedPoison(Player you, Permanent source, object? recipient, int damage) =>
         recipient == you ? OpponentThreat.HarmOf(source, damage, singleHit: true).Poison
-            + CombatHitBlockValue.For(you, source, damage).Poison : 0;
+            + CombatHitBlockValue.FromCombatTriggers(you, source, damage).Poison : 0;
 
     private static bool DrawsOut(Player you, Permanent blocker, Permanent attacker)
     {

@@ -12,6 +12,20 @@ internal static class CombatHitBlockValue
 
     internal static Cost For(Player defender, Permanent attacker, int damage, int strikes = 1)
     {
+        var other = FromCombatTriggers(defender, attacker, damage, strikes);
+        var watched = FromDamageTriggers(defender, attacker, damage);
+        return new(other.Points + watched.Points * strikes, other.Poison + watched.Poison * strikes);
+    }
+
+    private static Cost FromDamageTriggers(Player defender, Permanent attacker, int damage)
+    {
+        if (defender.Game?.Services.Triggers.HasWatchedPlayerHits != true) return default;
+        var watched = WatchedDamageValue.AfterDamage(defender, attacker, defender, damage);
+        return new(int.CreateSaturating(watched.Board), watched.Poison);
+    }
+
+    internal static Cost FromCombatTriggers(Player defender, Permanent attacker, int damage, int strikes = 1)
+    {
         if (damage <= 0 || defender.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers)
             return default;
         var points = 0;
@@ -41,7 +55,9 @@ internal static class CombatHitBlockValue
     /// poison needs no second projection of the combat.</summary>
     internal static bool CanPoison(Player defender)
     {
-        if (defender.Game?.Services.Triggers.CombatForecastTriggers is not { } triggers) return false;
+        if (defender.Game?.Services.Triggers is not { } manager) return false;
+        if (manager.HasWatchedPlayerPoison) return true;
+        var triggers = manager.CombatForecastTriggers;
         for (var i = 0; i < triggers.Count; i++)
             if (triggers[i].Definition is { } frame && CombatHitValue.Watches(frame) && PoisonOf(frame) > 0) return true;
         return false;
@@ -57,14 +73,14 @@ internal static class CombatHitBlockValue
         bool includeNativePoison = true)
     {
         var preview = StandingDamageForecast.Preview(defender, static _ => false, includeSpendable: true);
-        var arrivals = new Dictionary<Permanent, (int Count, int Damage, int NativePoison)>();
+        var arrivals = new Dictionary<Permanent, (int Count, int Damage, int Points, int Poison)>();
         RecordStep(first: true);
         RecordStep(first: false);
         var costs = new Dictionary<Permanent, Cost>();
         foreach (var (attacker, arrival) in arrivals)
         {
-            var watched = For(defender, attacker, arrival.Damage, arrival.Count);
-            costs[attacker] = watched with { Poison = watched.Poison + arrival.NativePoison };
+            var other = FromCombatTriggers(defender, attacker, arrival.Damage, arrival.Count);
+            costs[attacker] = new(other.Points + arrival.Points, other.Poison + arrival.Poison);
         }
         return costs;
 
@@ -78,7 +94,9 @@ internal static class CombatHitBlockValue
                 if (hit.Target != defender || hit.Amount <= 0) continue;
                 var native = includeNativePoison ? OpponentThreat.HarmOf(attacker, hit.Amount, singleHit: true).Poison : 0;
                 var arrival = arrivals.GetValueOrDefault(attacker);
-                arrivals[attacker] = (arrival.Count + 1, hit.Amount, arrival.NativePoison + native);
+                var watched = FromDamageTriggers(defender, attacker, hit.Amount);
+                arrivals[attacker] = (arrival.Count + 1, hit.Amount, arrival.Points + watched.Points,
+                    arrival.Poison + native + watched.Poison);
             }
         }
     }

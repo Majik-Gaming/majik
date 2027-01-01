@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -16,6 +17,23 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class WatchedDamagePrintedGames
 {
+    internal static async Task<bool?> AskedAfterPlayerHit(CardEntity card, string line)
+    {
+        if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
+            || new TriggeredLineFamily().Read(card, line) is not { } reading
+            || TriggeredLineFamily.FrameOn(card, reading) is not
+                { When: TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self, To.Kind: DamageSubjectKind.Player } } ability)
+            return null;
+
+        var words = PrintedHit(TriggeredLineProof.Line(reading), ability);
+        if (!words.Optional) return null;
+        using var game = Table.New(deck: Library);
+        var source = (Permanent)game.Game.CreateCard(game.Alice, card.Name);
+        // The printed game asserts a yes/no or supplies the chosen card through the optional hand prompt.
+        await Play(game, source, ability, words, Miss.None);
+        return true;
+    }
+
     [Fact]
     public async Task AnOtterPingDuringCombatDrawsBeforeCombatDamage()
     {

@@ -32,6 +32,10 @@ public abstract partial record EffectDef
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
+        // The damage forecast counts poison separately to account for lethal totals and prevention.
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is Affected.TriggeringPlayer && Counter == CounterType.Poison ? 0 : AttackInstructionValue(worth);
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth)
         {
             if (Who is Affected.TriggeringPlayer && Counter == CounterType.Poison && worth.NamedPlayer is { } player)

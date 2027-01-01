@@ -2,7 +2,11 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -25,6 +29,7 @@ public sealed partial class WatchedDamagePrintedGames
         var you = game.Alice;
         var attacker = new WatchedCreatureFixtures.Creature(Power: 4).Place(game, you);
         attacker.ClearSummoningSickness();
+        attacker.AddAbility(new KeywordAbility("Flying", attacker, you));
         var other = new WatchedCreatureFixtures.Creature(Power: 2).Place(game, you);
         other.ClearSummoningSickness();
         var foe = new WatchedCreatureFixtures.Creature(Power: 6).Place(game, game.Bob);
@@ -67,13 +72,118 @@ public sealed partial class WatchedDamagePrintedGames
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         game.Services.Replacements.Unregister(prevention);
 
-        var hand = you.Zones.Hand.Count;
+        var drawn = game.Record<CardDrawnEvent>();
         var ping = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(dragon, ping.Ability.Source);
         Assert.True(await game.ActAsync(you, ping));
         await game.ResolveAsync();
-        Assert.Equal(hand + 1, you.Zones.Hand.Count);
+        Assert.Same(you, Assert.Single(drawn).Player);
         Assert.Contains(game.Players.Where(player => player != you), player => player.LifeTotal == 19);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BothBotsLeaveTheLastCardForTheirNextTurn(bool engineBot)
+    {
+        using var game = Table.New(deck: ["Colossal Dreadmaw"], atLeast: 4);
+        var optional = Ready(game, game.Alice, "Vedalken Heretic");
+        var mandatory = Ready(game, game.Alice, "Thieving Otter");
+        DamageBot(game, engineBot);
+
+        DamageFunnel.Deal(game.Bob, 1, optional);
+        await game.ResolveAsync();
+        Assert.Single(game.Alice.Zones.Library.CardsView);
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+
+        DamageFunnel.Deal(game.Bob, 1, mandatory);
+        await game.ResolveAsync();
+        Assert.Empty(game.Alice.Zones.Library.CardsView);
+        Assert.Single(game.Alice.Zones.Hand.CardsView);
+        Assert.False(game.Alice.HasLost);
+
+        DamageFunnel.Deal(game.Bob, 1, mandatory);
+        await game.ResolveAsync();
+        Assert.True(game.Alice.HasLost);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task BothBotsBlockTheSmallerAttackerWhenItsPoisonWouldBeLethal(int seats, bool engineBot)
+    {
+        using var game = Table.New(deck: Library, atLeast: seats);
+        var viper = Ready(game, game.Bob, "Marsh Viper");
+        var large = new WatchedCreatureFixtures.Creature(Power: 5, Toughness: 5).Place(game, game.Bob);
+        new WatchedCreatureFixtures.Creature(Power: 0, Toughness: 1).Place(game, game.Alice);
+        game.Alice.AddPoisonCounters(8);
+        viper.ClearSummoningSickness();
+        large.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(viper, game.Alice), new(large, game.Alice)]));
+        var hits = game.Record<CombatDamageDealtEvent>();
+        DamageBot(game, engineBot);
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.False(game.Alice.HasLost);
+        Assert.Equal(8, game.Alice.PoisonCounters);
+        Assert.DoesNotContain(hits, hit => hit.SourceCard == viper && hit.TargetPlayer == game.Alice);
+        Assert.Contains(hits, hit => hit.SourceCard == large && hit.TargetPlayer == game.Alice);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOptionalBounceDoesNotGiveTheOpponentAnotherEntry(bool engineBot)
+    {
+        using var game = Table.New(deck: Library, atLeast: 4);
+        var bearer = new WatchedCreatureFixtures.Creature().Place(game, game.Alice);
+        var value = game.Place(game.Bob, "Elvish Visionary");
+        var spell = game.Place(game.Alice, Printed(game, game.Alice, "Arm with Aether"), ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{U}");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+        DamageBot(game, engineBot);
+
+        DamageFunnel.Deal(game.Bob, 1, bearer);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, value.Zone);
+    }
+
+    [Theory]
+    [InlineData(37, true, "Thieving Otter", "Island")]
+    [InlineData(71, false, "Hypnotic Specter", "Swamp")]
+    public async Task ASeededFourBotGameCastsAndConnectsWithThePrintedDealer(
+        int seed, bool engineBot, string name, string land)
+    {
+        var home = new TestSeat(Deck: Enumerable.Repeat(land, 16).ToArray());
+        var away = new TestSeat(Life: 6, Deck: Enumerable.Repeat("Forest", 8).ToArray());
+        using var game = new TestGame(home, away, away, seed, dave: away);
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, (i % 2 == 0) == engineBot ? new HeuristicBotAgent()
+                : new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed + i, PrioritySearchEnabled: false)));
+            new WatchedCreatureFixtures.Creature(Power: 1, Toughness: 1).Place(game, player);
+            if (player != game.Alice) continue;
+            for (var j = 0; j < 3; j++) game.Place(player, land);
+        }
+
+        var dealer = game.Place(game.Alice, Printed(game, game.Alice, name), ZoneType.Hand);
+        var cast = game.Record<SpellCastEvent>();
+        var damage = game.Record<CombatDamageDealtEvent>();
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        using var faults = EngineDiagnostics.Collect();
+        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 36).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        Assert.NotNull(result.Winner);
+        Assert.Contains(cast, entry => entry.Spell.Card == dealer && entry.Spell.Controller == game.Alice);
+        Assert.Contains(damage, hit => hit.SourceCard == dealer && hit.TargetPlayer != null && hit.Amount > 0);
+        Assert.Contains(firings, firing => firing.Ability.Source == dealer);
     }
 
     private static IPlayerAgent DamageBot(TestGame game, bool engineBot)
