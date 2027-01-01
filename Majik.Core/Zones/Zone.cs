@@ -56,7 +56,6 @@ public class Zone : IZone
 
     internal bool MaySupplyRuleKeyword(RuleKeyword keywords)
     {
-        if (_readOverride is not null) return true;
         if (_ruleKeywordCandidates is null) return false;
         foreach (var (card, possible) in _ruleKeywordCandidates)
             if ((possible & keywords) != 0 && card is Permanent { IsPhasedOut: false }) return true;

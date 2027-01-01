@@ -89,9 +89,21 @@ public sealed partial class ContinuousEffectsService
             || !effect.IsLive()) return null;
 
         foreach (var other in _effectsWithoutSnapshots!)
-            if (other.ChangesCharacteristics && (other.Layer <= through || other.GrantsAbilitiesBeforeItsLayer))
+            if (other.ChangesCharacteristics && (other.Layer <= through || other.GrantsAbilitiesBeforeItsLayer)
+                && CanWriteCharacteristicsOf(other, permanent))
                 return null;
-        return spec.Values.Types.CanHaveCreatureTypes() ? spec : null;
+        return spec.Values.Is(CardType.Creature) || spec.Values.Is(CardType.Kindred) ? spec : null;
+    }
+
+    // CR 611.2c, 611.3a. These effects can only change their bound object or
+    // their own source. Copy snapshots can also supply new static abilities.
+    internal static bool CanWriteCharacteristicsOf(ContinuousEffect effect, Permanent recipient)
+    {
+        if (effect is DefinedEffect { Anchor: { } anchor, Copy: null })
+            return ReferenceEquals(anchor, recipient);
+        if (effect is DefinedStaticEffect { Def.Affects: Targeting.SourceSelector, StaticAbilityOf: { } source })
+            return ReferenceEquals(source, recipient);
+        return true;
     }
 
     // An effect never changes its layer or its anchor, and applies to its anchor alone, so it
@@ -140,6 +152,8 @@ public sealed partial class ContinuousEffectsService
         var keywords = RuleKeyword.None;
         foreach (var ability in snapshot.Spec.Values.Abilities)
             keywords |= RuleKeywords.Of(ability.Def.NameAsKeyword);
+        foreach (var keyword in snapshot.Spec.ExceptionKeywords)
+            keywords |= RuleKeywords.Of(keyword);
         return keywords;
     }
 

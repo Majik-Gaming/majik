@@ -192,7 +192,7 @@ internal static class LegacyBoard
     {
         foreach (var effect in effects)
         {
-            if (!effect.ChangesCharacteristics) continue;
+            if (!effect.ChangesCharacteristics || !ContinuousEffectsService.CanWriteCharacteristicsOf(effect, entrant)) continue;
             if (effect is IDefinedEffect data)
             {
                 var parts = data.Def.Parts;
