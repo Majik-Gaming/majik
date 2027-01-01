@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sisay's Ingenuity	hash	7dc6dd4520b3ef41	
+Sisay's Ingenuity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Sisay's Ingenuity	1	family:enchant-creature(creature)	Enchant creature
+Sisay's Ingenuity	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Sisay's Ingenuity	3	family:static-grant(Enchanted creature;;;{2}{U}: Target creature becomes the color of your choice until end of turn.)	Enchanted creature has "{2}{U}: Target creature becomes the color of your choice until end of turn."

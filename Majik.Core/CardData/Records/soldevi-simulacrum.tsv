@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soldevi Simulacrum	hash	ac28917446784704	
+Soldevi Simulacrum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Soldier 2/4
+Soldevi Simulacrum	1	family:cumulative-upkeep( {1})	Cumulative upkeep {1}
+Soldevi Simulacrum	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1})	{1}: This creature gets +1/+0 until end of turn.

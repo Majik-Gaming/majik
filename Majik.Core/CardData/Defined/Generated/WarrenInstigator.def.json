@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WarrenInstigator", "name": "Warren Instigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+          "left": {"$type": "Subtype", "value": "Goblin"},
+          "right": {"$type": "Type", "value": "Creature"}
+        }}
+      }
+    ]
+  }]}
+}

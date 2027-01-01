@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vodalian Mystic	hash	ec39bd96a58457c5	
+Vodalian Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/1
+Vodalian Mystic	1	family:simple-activation(change-colors;{T}: Target instant or sorcery spell becomes the color of your choice.)	{T}: Target instant or sorcery spell becomes the color of your choice.

@@ -25,13 +25,15 @@ internal sealed class DestroyTargetRow : TriggerInstructionRow
         targets is [var target] && NamesDamagedPlayer(target) || Several(targets, ZoneType.Battlefield);
 
     private static bool NamesDamagedPlayer(TargetSpec target) =>
-        target == TargetSpec.ArtifactThatPlayerControls || target == TargetSpec.EquipmentThatPlayerControls;
+        target == TargetSpec.ArtifactThatPlayerControls || target == TargetSpec.EquipmentThatPlayerControls
+            || target == TargetSpec.EnchantmentThatPlayerControls;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var target = phrase.Text switch
         {
             "destroy target artifact that player controls" => TargetSpec.ArtifactThatPlayerControls,
+            "destroy target enchantment that player controls" => TargetSpec.EnchantmentThatPlayerControls,
             "destroy target Equipment that player controls" => TargetSpec.EquipmentThatPlayerControls,
             _ => null,
         };

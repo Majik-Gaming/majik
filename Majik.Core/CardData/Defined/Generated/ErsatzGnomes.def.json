@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ErsatzGnomes", "name": "Ersatz Gnomes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Gnome"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "Target", "slot": 0},
+          "colors": [], "choice": "Fixed", "duration": "IndefiniteDuration"
+        },
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "Target", "slot": 0},
+          "colors": [], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

@@ -37,10 +37,16 @@ public static class CurrentCharacteristics
             || permanent.PrintedDefinition is { Layout: Definitions.Layout.Transform or Definitions.Layout.ModalDfc }
                 && permanent.CastFace?.Selection == Definitions.FaceSelection.Back);
 
-    public static IReadOnlySet<ManaColor> Colors(ICard card) =>
-        card is Permanent { IsPresentOnBattlefield: true } permanent
-            ? permanent.GetEffectiveColors()
-            : CardColors.GetColors(card);
+    public static IReadOnlySet<ManaColor> Colors(ICard card) => (card as Card)?.ProjectedColors ?? (card switch
+    {
+        Permanent { IsPresentOnBattlefield: true } permanent => permanent.GetEffectiveColors(),
+        Card { ChangedSpellColors: { } changed } => changed,
+        _ => CardColors.GetColors(card),
+    });
+
+    /// <summary>The colors of this stack occurrence, including a change that affects a spell copy alone (CR 707.2).</summary>
+    public static IReadOnlySet<ManaColor> Colors(Spells.ISpell spell) =>
+        spell is Spells.Spell { ColorState: { } state } ? state.Colors : CardColors.GetColors(spell.Card);
 
     public static int ManaValue(Card card, ObjectRef reference) => ManaValue(card, reference, 0);
 

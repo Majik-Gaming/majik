@@ -29,6 +29,10 @@ public abstract partial record EffectDef
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
+        internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth) =>
+            Who is Drawers.Target && Count is QuantityDef.Fixed count && target is Player drawer
+                ? CombatHitValue.DrawWorth(worth.Game.Self, drawer, count.Value, worth.Optional) : 0;
+
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);

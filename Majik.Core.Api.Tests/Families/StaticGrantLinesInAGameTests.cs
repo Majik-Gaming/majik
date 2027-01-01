@@ -423,6 +423,12 @@ public sealed partial class StaticGrantLinesInAGameTests
             game.Script(you).QueueYesNo(true);
             DamageFunnel.Deal(foe, CombatDamage(quote), bearer, combat: true, events: game.Services.EventBus);
         }
+        else if (Starts("Whenever this creature deals damage to an opponent, ")
+            || Starts("Whenever this creature deals damage to a player, "))
+        {
+            game.Script(you).QueueYesNo(true);
+            DamageFunnel.Deal(foe, 1, bearer, events: game.Services.EventBus);
+        }
         else if (Starts("Whenever this creature attacks"))
         {
             if (other is not null)

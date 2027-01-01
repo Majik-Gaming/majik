@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fylamarid	hash	0f8c6b9e90196355	
+Fylamarid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Squid Beast 1/3
+Fylamarid	1	family:combat-keyword(flying)	Flying
+Fylamarid	2	family:blocking-pair(by;blue creatures)	This creature can't be blocked by blue creatures.
+Fylamarid	3	family:simple-activation(change-colors;{U}: Target creature becomes blue until end of turn.)	{U}: Target creature becomes blue until end of turn.

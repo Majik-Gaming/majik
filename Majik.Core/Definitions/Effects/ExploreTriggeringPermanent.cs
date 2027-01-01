@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Definitions;
 
@@ -18,6 +19,9 @@ public abstract partial record EffectDef
             trigger.Watches(KeywordActionFamilies.Explore);
 
         internal override string? SelfWords => Who?.SelfWords;
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Who is Affected.ThisObject ? worth.ForController(2 * Count) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

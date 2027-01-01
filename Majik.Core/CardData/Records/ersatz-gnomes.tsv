@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ersatz Gnomes	hash	349d5721e4f178d1	
+Ersatz Gnomes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Gnome 1/1
+Ersatz Gnomes	1	family:simple-activation(change-colors;{T}: Target spell becomes colorless.)	{T}: Target spell becomes colorless.
+Ersatz Gnomes	2	family:simple-activation(change-colors;{T}: Target permanent becomes colorless until end of turn.)	{T}: Target permanent becomes colorless until end of turn.

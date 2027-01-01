@@ -71,20 +71,23 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    internal string? PermanentTarget => FormTarget ?? AttachmentTarget ?? Keyword?.Target ?? (
+    internal string? PermanentTarget => FormTarget ?? (ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
+        ? target == "spell or permanent" ? "permanent" : target
+        : AttachmentTarget ?? Keyword?.Target ?? (
         RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
         : TypeGainWords().Match(Words) is { Success: true } gained
             ? gained.Groups["noun"].Value is "permanent" or "nonland permanent" ? "creature" : gained.Groups["noun"].Value
         : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
-        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
+        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null));
 
     // The color every game picks, and the one that must then protect (CR 702.16a).
     internal static void QueueColor(TestGame game, Player you) =>
         game.Script(you).QueueChoice(options => [.. options.Where(option => option.ToString() == "Red")]);
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
+        || ColorChangeWitness.Read(words) is not null
         || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
         || DamageShieldWords.Read(words) is not null
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
@@ -146,6 +149,13 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (ColorChangeWitness.Read(Words) is { } color)
+        {
+            var affected = chosen ?? (Words.StartsWith("enchanted ", StringComparison.OrdinalIgnoreCase) ? source?.AttachedTo : source);
+            if (affected is null) return times => Assert.Equal(0, times);
+            var watch = color.Watch(affected);
+            return times => Assert.Equal(watch.Expected(times), watch.Seen());
+        }
         if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
         if (SetsBaseSize(Words)) return WatchBaseSize(chosen as Permanent ?? source!, Words);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fungal Shambler	hash	029d4b6b823e9141	
+Fungal Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{G}{U} Creature — Fungus Beast 6/4
+Fungal Shambler	1	family:combat-keyword(trample)	Trample
+Fungal Shambler	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you draw a card and that opponent discards a card.)	Whenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.

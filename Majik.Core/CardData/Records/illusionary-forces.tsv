@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusionary Forces	hash	99984b018d71ee3a	
+Illusionary Forces	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion 4/4
+Illusionary Forces	1	family:combat-keyword(flying)	Flying
+Illusionary Forces	2	family:cumulative-upkeep( {U})	Cumulative upkeep {U}

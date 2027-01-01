@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aurora Griffin	hash	fcb1ca0e31e425b6	
+Aurora Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/2
+Aurora Griffin	1	family:combat-keyword(flying)	Flying
+Aurora Griffin	2	family:simple-activation(change-colors;{W}: Target permanent becomes white until end of turn.)	{W}: Target permanent becomes white until end of turn.

@@ -36,6 +36,11 @@ public abstract partial record CostDef
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)
                 : new DiscardFilteredCost(Filter ?? ObjectFilter.Any, Count, source: context.Card, group: Group);
 
+        internal override bool CanRepeatForUpkeep => Group is null;
+
+        internal override (ValueObjects.ManaCost? Mana, ICost? Other) BindRepeatedUpkeep(CostContext context, int count) =>
+            (null, new Discard(checked(Count * count), Filter).Bind(context));
+
         internal override string? RequiredCastWords() => (Count, Filter, Group) switch
         {
             (1, null, null) => "discard a card",

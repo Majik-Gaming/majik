@@ -116,6 +116,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Dragonstorm"] = "puts only a Dragon permanent card, and no read-ahead Saga is one",
         ["Lifespinner"] = "puts only a legendary Spirit permanent card, and no read-ahead Saga is one",
         ["Moggcatcher"] = "puts only a Goblin permanent card, and no read-ahead Saga is one",
+        ["Goblin Lackey"] = "puts only a Goblin permanent card from hand, and no read-ahead Saga is one",
         ["Seahunter"] = "puts only a Merfolk permanent card, and no read-ahead Saga is one",
         ["Skyshroud Poacher"] = "puts only an Elf permanent card, and no read-ahead Saga is one",
         ["Amrou Scout"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",

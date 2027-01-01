@@ -163,6 +163,14 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         }
         if (Agent is ICastJudgingAgent)
         {
+            if (decision.Context is ColorChangeWorth.Offer color)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (decision is ChooseOne<ManaColor>)
+                    return As<TAnswer, ManaColor>(Task.FromResult(color.BestColor()));
+                if (decision is ChooseOption)
+                    return As<TAnswer, IReadOnlyList<int>>(Task.FromResult(color.BestOptions()));
+            }
             if (decision is ChooseOption { Context: TriggerModePolicy.Offer offer } modes
                 && TriggerModePolicy.Choose(modes, offer) is { } chosen)
             {

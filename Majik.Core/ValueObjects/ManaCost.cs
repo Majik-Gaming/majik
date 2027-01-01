@@ -601,6 +601,22 @@ public class ManaCost : IEquatable<ManaCost>
         checked(Generic * count), checked(White * count), checked(Blue * count), checked(Black * count),
         checked(Red * count), checked(Green * count), xSymbols: 0, checked(Colorless * count), checked(Snow * count));
 
+    // CR 107.4. Repeat the symbols while leaving each hybrid or Phyrexian pip for payment to resolve.
+    internal ManaCost RepeatSymbols(int count)
+    {
+        if (!HasX && HybridPips.Count == 0 && PhyrexianPips.Count == 0) return TimesFixed(count);
+
+        var total = Zero;
+        var part = this;
+        while (count > 0)
+        {
+            if ((count & 1) != 0) total = total.Combine(part);
+            count >>= 1;
+            if (count > 0) part = part.Combine(part);
+        }
+        return total;
+    }
+
     // After a named unit pays one symbol of an already resolved cost (CR 601.2h).
     internal ManaCost WithoutSymbol(Payments.CostSymbol symbol) =>
         new(Generic - (symbol.Kind == Payments.CostSymbolKind.Colored ? 0 : 1),

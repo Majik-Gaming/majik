@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -14,8 +15,14 @@ internal static class TriggeredAbilityDefCases
         {
             var trigger = BuiltAbility.Of<TriggeredAbility>(
                 ability => CopyReadings.TriggerFrame(ability) ?? (object?)ability.KeywordName, frame);
-            return frame.Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo }
-                ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(ability => ability.Keyword, "Echo"), trigger)
+            var marker = frame.Effect switch
+            {
+                EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo } => "Echo",
+                EffectDef.CumulativeUpkeep => CumulativeUpkeepFactory.Keyword,
+                _ => null,
+            };
+            return marker is not null
+                ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(ability => ability.Keyword, marker), trigger)
                 : Shown<BuiltAbility>.Of(trigger);
         }
 

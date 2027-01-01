@@ -20,6 +20,11 @@ public abstract partial record CostDef
 
         internal override ICost Bind(CostContext context) => new PayLifeCost(Amount);
 
+        internal override bool CanRepeatForUpkeep => Amount > 0;
+
+        internal override (ValueObjects.ManaCost? Mana, ICost? Other) BindRepeatedUpkeep(CostContext context, int count) =>
+            (null, new PayLifeCost(checked(Amount * count)));
+
         internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (Amount > 0, null);
 
         internal override (string Words, string Source)? ResourcePrice() =>

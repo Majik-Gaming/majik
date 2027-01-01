@@ -1,0 +1,5 @@
+card	line	proved by	text
+Traitor's Clutch	hash	01609ce113f83cda	
+Traitor's Clutch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Traitor's Clutch	1	family:spell-instruction(change-colors;target creature gets +1/+0%2C becomes black%2C and gains shadow until end of turn)	Target creature gets +1/+0, becomes black, and gains shadow until end of turn.
+Traitor's Clutch	2	family:flashback-keyword({1}{B})	Flashback {1}{B}
