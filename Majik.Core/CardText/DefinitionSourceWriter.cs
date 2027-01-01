@@ -183,7 +183,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.SourceSuspected status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceSuspected({source}, {(status.Suspected ? "true" : "false")})",
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
-                $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
+                $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})"
+                    + (status.ChecksEnchantedCreature ? " { ChecksEnchantedCreature = true }" : ""),
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",
             ConditionDef.EntrantComparedWithSource comparison when comparison.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.EntrantComparedWithSource(EntrantMeasure.{comparison.Measure}, "
@@ -202,7 +203,10 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YouControlExactlyOne c => Filter(c.Filter) is { } filter ? $"new ConditionDef.YouControlExactlyOne({filter})" : null,
             ConditionDef.ThereIsOnTheBattlefield c => Filter(c.Filter) is { } filter
                 ? $"new ConditionDef.ThereIsOnTheBattlefield({filter}, {(c.Contracted ? "true" : "false")})" : null,
-            ConditionDef.HasAttached c => Using("Majik.Core.Cards.Types", $"new ConditionDef.HasAttached(CardSubtype.{c.Attachment})"),
+            ConditionDef.PreviousTurn c =>
+                $"new ConditionDef.PreviousTurn(ConditionDef.PreviousTurnFact.{c.Fact}, {DefinitionLiterals.Number(c.Minimum)})",
+            ConditionDef.HasAttached c => Using("Majik.Core.Cards.Types", $"new ConditionDef.HasAttached(CardSubtype.{c.Attachment})"
+                + (c.SaysThisCreature ? " { SaysThisCreature = true }" : "")),
             ConditionDef.PowerIs c => $"new ConditionDef.PowerIs({DefinitionLiterals.Literal(c.Whose)}, {DefinitionLiterals.Number(c.Value)}, "
                 + $"{(c.AtLeast ? "true" : "false")})",
             ConditionDef.SelfHasCounters c => Using("Majik.Core.Counters",

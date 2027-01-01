@@ -18,7 +18,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         effect is EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not (null or "it") }, Count: 1 } put
         && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker };
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer player } ? NamedPlayerWords.Needs(player.Wording)
+        effect is EffectDef.PutCounters { Who: Affected.AttachedHost } ? TriggerOffer.Host
+        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer player } ? NamedPlayerWords.Needs(player.Wording)
         : effect is EffectDef.PutCountedCounters
         { Who: Affected.ThisObject self, Count: QuantityDef.ControlledByNamedPlayer count }
         ? Changes(self) | (count.Who switch
@@ -38,7 +39,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         or EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount }
         or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount or QuantityDef.TriggeringCombatDamage };
     internal override bool Matches(EffectDef effect) =>
-        effect is EffectDef.PutCounters { Who: Affected.ThisObject or Affected.TriggeringPermanent, Count: > 0 } put
+        effect is EffectDef.PutCounters { Who: Affected.ThisObject or Affected.TriggeringPermanent or Affected.AttachedHost, Count: > 0 } put
             && (put.Counter == CounterType.PlusOnePlusOne
                 || put.Who is Affected.TriggeringPermanent && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker })
         || effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController },
@@ -54,7 +55,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        IsMarkerPlacement(effect) ? trigger is TriggerDef.WatchedDamage
+        IsMarkerPlacement(effect) ? trigger is TriggerDef.WatchedDamage or TriggerDef.EachUpkeep
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedSubject)
             || condition is ConditionDef.EntrantComparedWithSource
         : effect is EffectDef.PutCounters placement && placement.Counter == CounterType.MinusZeroMinusTwo

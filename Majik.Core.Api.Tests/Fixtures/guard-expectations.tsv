@@ -516,6 +516,7 @@ tap.activated	Voice of the Woods	[["Woodland Changeling","Woodland Changeling","
 tap.activated	Volrath's Gardens	[["Memnite","Wastes","Wastes"],["Wastes","Wastes"],"Battlefield",false,330]
 tap.activated	Warden of the Inner Sky	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,520]
 tap.activated	Whirler Rogue	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,530]
+tap.activated	Worf, Honor-Bound Warrior	[["Memnite"],[],"Battlefield",false,540]
 tap.activated	["Crookclaw Elder","Tap two untapped Birds you control: Draw a card."]	[["Woodland Changeling"],[],"Battlefield",false,80]
 tap.activated	["Crookclaw Elder","Tap two untapped Wizards you control: Target creature gains flying until end of turn."]	[["Woodland Changeling"],[],"Battlefield",false,570]
 tap.activated	["Kumena, Tyrant of Orazca","Tap another untapped Merfolk you control: Kumena can't be blocked this turn."]	[["Woodland Changeling"],[],"Battlefield",false,160]

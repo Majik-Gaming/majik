@@ -183,15 +183,19 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.PlayerAttacks { ByOpponent: true } => "new TriggerDef.PlayerAttacks { ByOpponent = true }",
         TriggerDef.PlayerAttacks t when t == PlayerAttacksTriggerFamily.GoadedDeclaration =>
             "new TriggerDef.PlayerAttacks { ByAnyPlayer = true, Goaded = true }",
-        TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
+        TriggerDef.PlayerAttacks { With: null } t => t.While is not { } whileAttack ? "new TriggerDef.PlayerAttacks()"
+            : writer.Condition(whileAttack) is { } held ? $"new TriggerDef.PlayerAttacks {{ While = {held} }}" : null,
         TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
             ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")
                 + (t.ByCreatures ? ", ByCreatures: true)" : ")") + (t.ByAnyPlayer ? " { ByAnyPlayer = true }" : "") : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})"
             + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})"
-            + (t.OnlyBlocks ? " { SaysWhen = true, OnlyBlocks = true }" : t.SaysWhen ? " { SaysWhen = true }" : ""),
+        TriggerDef.AttacksOrBlocksSelf t => t.While is not { } whileSelf
+            ? $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})"
+                + (t.OnlyBlocks ? " { SaysWhen = true, OnlyBlocks = true }" : t.SaysWhen ? " { SaysWhen = true }" : "")
+            : writer.Condition(whileSelf) is { } asked
+                ? $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)}) {{ While = {asked} }}" : null,
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false, SaysWhen: false, NotPutWithThisAbility: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"

@@ -12,8 +12,7 @@ public abstract partial record EffectDef
     /// restriction on one object, checked as attackers or blockers are declared (CR 508.1c, 509.1b) and ended in cleanup
     /// (CR 514.2). It follows that object and no new one (CR 400.7), and a block already declared stands (CR 509.1h). Each
     /// restriction is an effect of its own, so a rule that reads an effect's first part reads every one.</summary>
-    /// <remarks>A group of objects is refused: such an effect changes no characteristic, so it applies to the objects that
-    /// match each time it is asked (CR 611.2c), not to the ones that matched as it resolved. A target slot of more than one
+    /// <remarks>A group of creatures is selected dynamically (CR 611.2c). A target slot of more than one
     /// pick says <c>Distributive</c>, or only its first pick is affected.
     /// <para>With a <see cref="Duration"/> the restriction lasts for as long as its condition holds instead of this turn
     /// (CR 611.2b): attacking, blocking or both.</para></remarks>
@@ -27,8 +26,8 @@ public abstract partial record EffectDef
         public RestrictCombat(Affected who, Seq<CombatRestriction> restrictions, DurationDef.Conditional? duration = null)
         {
             ArgumentNullException.ThrowIfNull(who);
-            if (who is Affected.Each)
-                throw new ArgumentException("A group is not fixed as the effect resolves (CR 611.2c).", nameof(who));
+            if (who is Affected.Each && (duration is not null || restrictions is not [CombatRestriction.CannotBeBlocked]))
+                throw new ArgumentException("Only a turn-long blocking restriction is supported for a group.", nameof(who));
             if (duration is null && restrictions is not ([CombatRestriction.CannotBeBlocked] or [CombatRestriction.CannotBlock]
                 or [CombatRestriction.CannotAttack, CombatRestriction.CannotBlock]))
                 throw new ArgumentException("Can't be blocked, can't block, or can't attack or block.", nameof(restrictions));
@@ -93,7 +92,10 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            RegisterGroup(Who.Resolve(context), context);
+            if (Who is Affected.Each group)
+                context.Controller.Game?.Services.Effects.Register(RuleEffects.CantForTurn(Restrictions[0], group.Filter, context.Controller));
+            else
+                RegisterGroup(Who.Resolve(context), context);
             return ValueTask.CompletedTask;
         }
 

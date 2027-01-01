@@ -9,11 +9,18 @@ public sealed class AttacksOrBlocksSelfTriggerFamily() : SelfTriggerFamily<Trigg
 {
     public override TriggerDef.AttacksOrBlocksSelf? Read(Phrase phrase, IGrammar grammar)
     {
+        var whileAt = phrase.Text.IndexOf(ConditionPhrases.While, StringComparison.Ordinal);
+        if (whileAt >= 0)
+            return ConditionPhrases.AtDeclaration(phrase, whileAt) is { } qualification
+                && base.Read(phrase with { Text = phrase.Text[..whileAt] }, grammar) is { } self
+                    ? self with { While = qualification } : null;
+
         if (ReadSelf(phrase, "When ", " attacks or blocks") is { } either) return new(either) { SaysWhen = true };
         return ReadSelf(phrase, "When ", " blocks") is { } blocker
             ? new(blocker) { SaysWhen = true, OnlyBlocks = true } : base.Read(phrase, grammar);
     }
 
     public override string Render(TriggerDef.AttacksOrBlocksSelf node, IRenderer renderer) =>
-        node.SaysWhen ? $"When {node.PrintedReference} {node.Words}" : base.Render(node, renderer);
+        (node.SaysWhen ? $"When {node.PrintedReference} {node.Words}" : base.Render(node, renderer))
+        + ConditionPhrases.PrintWhile(node.While, renderer);
 }

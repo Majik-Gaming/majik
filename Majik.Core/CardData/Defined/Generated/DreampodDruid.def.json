@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DreampodDruid", "name": "Dreampod Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      },
+      "if": {"$type": "HasAttached", "attachment": "Aura", "saysThisCreature": true}
+    }]
+  }]}
+}

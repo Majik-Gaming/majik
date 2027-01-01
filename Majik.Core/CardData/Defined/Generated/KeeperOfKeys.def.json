@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KeeperOfKeys", "name": "Keeper of Keys",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Mutant"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "BecomeMonarch"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "if": "YouAreTheMonarch"
+      }
+    ]
+  }]}
+}
