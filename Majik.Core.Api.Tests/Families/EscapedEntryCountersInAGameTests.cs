@@ -34,10 +34,11 @@ public sealed class EscapedEntryCountersInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryCreatureGetsItsPrintedCountersOnEntry(string name) => Play(name);
 
+    // CR 702.138b, 707.10: a copy isn't cast, so it didn't escape. The spell behind it on the stack did.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ACopyOfAnEscapedSpellEntersWithItsCounters(int seats)
+    public async Task ACopyOfAnEscapedSpellDidNotEscape(int seats)
     {
         using var game = Table.New(atLeast: seats);
         var you = game.Alice;
@@ -51,7 +52,9 @@ public sealed class EscapedEntryCountersInAGameTests
             game.Services.Decisions, game.Context(game.Bob), game.Bob);
         await game.ResolveAsync();
         var copy = Assert.Single(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken);
-        Assert.Equal(3, copy.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, copy.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(ZoneType.Battlefield, card.Zone);
+        Assert.Equal(3, Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     private static async Task Play(string name)
