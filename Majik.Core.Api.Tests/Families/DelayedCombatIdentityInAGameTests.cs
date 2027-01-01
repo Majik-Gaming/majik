@@ -48,12 +48,17 @@ public sealed class DelayedCombatIdentityInAGameTests
     }
 
     [Theory]
-    [InlineData("Tangle Asp")]
-    [InlineData("Venom")]
-    [InlineData("Arrogant Bloodlord")]
-    [InlineData("Cinder Wall")]
-    [InlineData("Wall of Tears")]
-    public async Task BlinkWithTheBlockTriggerOnTheStack(string name)
+    [InlineData("Tangle Asp", false)]
+    [InlineData("Tangle Asp", true)]
+    [InlineData("Venom", false)]
+    [InlineData("Venom", true)]
+    [InlineData("Arrogant Bloodlord", false)]
+    [InlineData("Arrogant Bloodlord", true)]
+    [InlineData("Cinder Wall", false)]
+    [InlineData("Cinder Wall", true)]
+    [InlineData("Wall of Tears", false)]
+    [InlineData("Wall of Tears", true)]
+    public async Task ACreatureThatBlinksIsNoLongerTheOneNamed(string name, bool scheduled)
     {
         using var game = Table.New(atLeast: 3);
         var attacker = Put(game, game.Bob, "Llanowar Elves");
@@ -63,8 +68,13 @@ public sealed class DelayedCombatIdentityInAGameTests
         await Block(game, attacker, blocker);
         Assert.NotNull(game.Services.Stack.Top);
         var blinked = name is "Arrogant Bloodlord" or "Cinder Wall" ? source : attacker;
-        Blink(game, blinked);
+        if (!scheduled) Blink(game, blinked);
         await game.ResolveAsync();
+        if (scheduled)
+        {
+            Assert.NotEmpty(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+            Blink(game, blinked);
+        }
         await game.BeginStepAsync(StepStateType.EndOfCombat);
         Assert.True(blinked.IsPresentOnBattlefield);
         Assert.Empty(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
