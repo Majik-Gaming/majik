@@ -6,7 +6,7 @@ namespace Majik.Core.Tests.Definitions.Cases;
 // ends the line with its full stop inside the quote (CR 111.3).
 internal sealed partial class FixedCreatureTokenDepartureCase : DepartureCase.LineRule
 {
-    [GeneratedRegex(@"^When(?:ever)? (.+) (?<event>dies|leaves the battlefield), create (?:(?<count>a|two|three|four|five|six|seven|eight|nine|ten)|[A-Z][A-Za-z0-9'’., -]*, a legendary) [0-9]+/[1-9][0-9]* (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-zA-Z-]* )+(?:(?:artifact|enchantment) )?creature token(?<plural>s)?(?: with [a-z][a-z, 0-9]*)?(?:\.|(?: (?:with|and)|\. (?:It has|They have)) ""[^""]*\.'?"")(?: \([^)]*\))?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^When(?:ever)? (.+) (?<event>dies|leaves the battlefield), create (?:(?<count>a|two|three|four|five|six|seven|eight|nine|ten)|[A-Z][A-Za-z0-9'’., -]*, a legendary) (?:tapped )?[0-9]+/[1-9][0-9]* (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-zA-Z-]* )+(?:(?:artifact|enchantment) )?creature token(?<plural>s)?(?: with [a-z][a-z, 0-9]*)?(?:\.|(?: (?:with|and)|\. (?:It has|They have)) ""[^""]*\.'?"")(?: \([^)]*\))?$", RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 
     internal override DepartureFirings? Match(string face, string line)

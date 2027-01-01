@@ -81,6 +81,8 @@ public sealed class DepartureCaseTests
 
     [Theory]
     [InlineData("When this creature dies, create a 0/1 white Goat creature token.", true)]
+    [InlineData("When this creature dies, create a tapped 2/2 colorless Robot artifact creature token.", true)]
+    [InlineData("When another creature dies, create a tapped 2/2 colorless Robot artifact creature token.", false)]
     [InlineData("Whenever Planted dies, create two 1/1 white Spirit creature tokens with flying.", true)]
     [InlineData("When this creature dies, create two 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"", true)]
     [InlineData("When this creature dies, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and \"This token can't block.\"", true)]
