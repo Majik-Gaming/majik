@@ -1,15 +1,20 @@
 # Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
 # stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
 # card, the reason
+Abomination of Llanowar	Needs a game proving its size updates for Elves both on the battlefield and in your graveyard, alongside vigilance and menace.
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Lu Bu, Master-at-Arms	Needs a game proving a same-turn haste attack and the horsemanship blocker restriction.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Sandbenders' Storm	The modal game needs to verify an implicit earthbend target alongside the printed removal target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362022740.
+Shu General	Needs a game proving vigilance preserves an available blocker and horsemanship filters which creatures can block it.
 Silhana Starfletcher	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Sol Grail	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Soul of Zendikar	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Traproot Kami	Needs a game proving defender and reach beside toughness changes from both players' Forests.
 Utter Insignificance	The attached transformation proof is being edited in the graveyard-casting slice. It needs to play the ability loss and 1/1 base size alongside the colorless exile cost (CR 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
+Zhang Fei, Fierce Warrior	Needs a game proving vigilance and the horsemanship blocker restriction on the legendary creature.

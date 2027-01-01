@@ -220,9 +220,13 @@ public sealed class DeclaredGroupBotTests
 
         await game.RunTurnAsync(you);
 
-        Assert.Equal(untaps, attacks.Any(attack => attack.Attacker == commandos));
         Assert.False(commandos.IsTapped);
-        if (untaps) Assert.Equal(3, attacks.Count);
+        if (untaps)
+        {
+            Assert.Contains(attacks, attack => attack.Attacker == commandos);
+            Assert.Equal(3, attacks.Count);
+        }
+        else Assert.DoesNotContain(attacks, attack => attack.Attacker == commandos);
     }
 
     private static void AimAtBob(TestGame game)
