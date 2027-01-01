@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shatter the Oath	hash	cdfc95ce8be5b7fd	
+Shatter the Oath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Shatter the Oath	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:ordered-steps-spell(destroy target creature or enchantment. Create a Wicked Role token attached to up to one target creature you control)	Destroy target creature or enchantment. Create a Wicked Role token attached to up to one target creature you control.

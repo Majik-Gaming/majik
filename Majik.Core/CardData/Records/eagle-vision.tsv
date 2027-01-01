@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eagle Vision	hash	f47af9317c2e837b	
+Eagle Vision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Eagle Vision	1	family:alternative-cast-price(Freerunning {1}{U})	Freerunning {1}{U}
+Eagle Vision	2	family:draw-cards(3)	Draw three cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chrome Host Seedshark	hash	2a736811cda5f2b7	
+Chrome Host Seedshark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Phyrexian Shark 2/4
+Chrome Host Seedshark	1	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:combat-keyword(flying)	Flying
+Chrome Host Seedshark	2	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:triggered(watched-event;Whenever you cast a noncreature spell^ incubate X^ where X is that spell's mana value.)	Whenever you cast a noncreature spell, incubate X, where X is that spell's mana value.

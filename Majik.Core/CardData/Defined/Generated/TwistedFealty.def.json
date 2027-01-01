@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "TwistedFealty", "name": "Twisted Fealty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "Named"
+          },
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence"
+          }
+        ]}},
+        {
+          "effect": {"$type": "CreateRole", "role": "Wicked Role", "host": {"$type": "Target", "slot": 1}},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

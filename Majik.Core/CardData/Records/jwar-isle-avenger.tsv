@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jwar Isle Avenger	hash	51294743eb5dc9b6	
+Jwar Isle Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Sphinx 3/3
+Jwar Isle Avenger	1	family:alternative-cast-price(Surge {2}{U})	Surge {2}{U}
+Jwar Isle Avenger	2	family:combat-keyword(flying)	Flying

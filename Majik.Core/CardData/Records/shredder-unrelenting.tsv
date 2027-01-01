@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shredder, Unrelenting	hash	05f54c52258417ed	
+Shredder, Unrelenting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Human Ninja 6/4
+Shredder, Unrelenting	1	family:alternative-cast-price(Sneak {3}{B})	Sneak {3}{B}
+Shredder, Unrelenting	2	family:combat-keyword(deathtouch)	Deathtouch
+Shredder, Unrelenting	3	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ another target creature you control gains deathtouch until end of turn.)	Whenever Shredder enters or attacks, another target creature you control gains deathtouch until end of turn.

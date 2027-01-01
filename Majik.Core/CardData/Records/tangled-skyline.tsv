@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tangled Skyline	hash	f7d469711be96f79	
+Tangled Skyline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Enchantment
+Tangled Skyline	1	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:triggered(watched-event;When ~ enters^ you gain 5 life and incubate 5.)	When this enchantment enters, you gain 5 life and incubate 5.
+Tangled Skyline	2	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:static-bonus(of Phyrexians_you_control reach)	Phyrexians you control have reach.

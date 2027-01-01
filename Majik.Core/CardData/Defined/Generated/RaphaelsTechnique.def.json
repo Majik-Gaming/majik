@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RaphaelsTechnique", "name": "Raphael's Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{2}{R}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "return an unblocked attacker you control to its owner's hand"
+      }],
+      "keyword": "Sneak"
+    }}],
+    "spell": {"effect": {"$type": "OptionalHandRedraw", "count": 7}}
+  }]}
+}

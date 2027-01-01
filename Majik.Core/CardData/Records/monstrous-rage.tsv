@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monstrous Rage	hash	577f9ae64813f08d	
+Monstrous Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Monstrous Rage	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:ordered-steps-spell(target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it)	Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it.

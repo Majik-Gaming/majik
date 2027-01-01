@@ -1,0 +1,6 @@
+card	line	proved by	text
+Achilles Davenport	hash	b01dd6b3c9d03e2f	
+Achilles Davenport	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Legendary Creature — Human Assassin 3/3
+Achilles Davenport	1	family:alternative-cast-price(Freerunning {U}{B})	Freerunning {U}{B}
+Achilles Davenport	2	family:combat-keyword(menace)	Menace
+Achilles Davenport	3	family:static-bonus(group-pt-other Assassin +1/+1)	Other Assassins you control get +1/+1.

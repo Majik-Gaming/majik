@@ -33,6 +33,15 @@ internal sealed record SpellProgram(
 {
     private TargetCeilings? AnnouncedTargetCeilings { get; init; }
 
+    internal SpellProgram InFork(IReadOnlyDictionary<Player, Player> players)
+    {
+        if (Alternative.SneakTarget is not { } target) return this;
+        foreach (var (original, copy) in players)
+            if (original.Id == target.DefendingPlayer)
+                return this with { Alternative = Alternative with { SneakTarget = target with { DefendingPlayer = copy.Id } } };
+        return this;
+    }
+
     internal static SpellProgram? Capture(CastProposal proposal)
     {
         if (OriginOf(proposal) is not { } origin) return null;
@@ -257,7 +266,8 @@ internal sealed record SpellProgram(
 
     internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Evoke, Blitz, Harmonize }
 
-    internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup)
+    internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup,
+        AlternativePriceKeyword? TurnKeyword = null, Combat.AttackTarget? SneakTarget = null)
     {
         internal static AlternativeChoice? Capture(IAlternativeCost? cost) => cost switch
         {
@@ -267,7 +277,9 @@ internal sealed record SpellProgram(
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
             HarmonizeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Harmonize),
-            SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),
+            SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge, AlternativePriceKeyword.Surge),
+            PrintedAlternativeCost { Spec.Keyword: { } keyword } turn when TurnCastPrice.Of(keyword) is not null
+                => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default, keyword, turn.ReturnedAttackTarget),
             MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
             OverloadAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Overload),
             EvokeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Evoke),
@@ -275,7 +287,7 @@ internal sealed record SpellProgram(
             CastFromExileAlternativeCost or ExileCastAlternativeCost or EscapeAlternativeCost
                 or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
                 or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost or MayhemAlternativeCost
-                or SpectacleAlternativeCost or FlashAlternativeCost or DiscardedThisTurnAlternativeCost
+                or FlashAlternativeCost or DiscardedThisTurnAlternativeCost
                 or PrintedAlternativeCost
                 or ExileColoredCardAlternativeCost or ExileTwoColoredCardsAlternativeCost
                 or ExileGreenMVXAlternativeCost

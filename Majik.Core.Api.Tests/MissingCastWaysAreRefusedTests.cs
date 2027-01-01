@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>
 /// #4825 — owner decision, 2026-12-07: a card with a printed way to cast
-/// that the engine never offers (warp, dash, sneak and the others) or a
+/// that the engine never offers (warp, dash and the others) or a
 /// printed flashback cost it cannot pay (CR 702.34a) is refused, like every
 /// partly working card. It is no longer playable for its mana cost with a
 /// notice (the older #4156 reading).
@@ -46,10 +46,8 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Overlord of the Hauntwoods", "Impending", 4167)]
     [InlineData("Train of Thought", "Replicate", 4168)]
     [InlineData("Slickshot Lockpicker", "Plot", 3606)]
-    [InlineData("Leonardo, Sewer Samurai", "Sneak", 4447)]
     [InlineData("Pinnacle Emissary", "Warp", 4162)]
     [InlineData("Ragavan, Nimble Pilferer", "Dash", 4163)]
-    [InlineData("Leonardo, Cutting Edge", "Sneak", 4447)]
     // #4859 — the other keywords a player is never offered.
     [InlineData("Boon Satyr", "Bestow", 4859)]
     [InlineData("Girder Goons", "Blitz", 4859)]
@@ -57,14 +55,11 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Baithook Angler", "Disturb", 4859)]
     [InlineData("Abundant Maw", "Emerge", 4859)]
     [InlineData("Augury Raven", "Foretell", 4859)]
-    [InlineData("Brotherhood Ambushers", "Freerunning", 4859)]
     [InlineData("Aerie Bowmasters", "Megamorph", 4859)]
     [InlineData("Abzan Guide", "Morph", 4859)]
     [InlineData("Cavern Whisperer", "Mutate", 4859)]
     [InlineData("Mind Rake", "Overload", 4859, true)]
     [InlineData("Combat Thresher", "Prototype", 4859)]
-    [InlineData("Earwig Squad", "Prowl", 4859)]
-    [InlineData("Goblin Freerunner", "Surge", 4859)]
     [InlineData("Spider-UK", "Web-slinging", 4859)]
     [InlineData("Hamlet Glutton", "Bargain", 4859)]
     [InlineData("A Little Chat", "Casualty", 4859)]

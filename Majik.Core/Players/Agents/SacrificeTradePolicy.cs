@@ -152,7 +152,7 @@ public static class SacrificeTradePolicy
         if (CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Saga)) value += EngineValue;
         // A Clue, Food or Blood token has no mana value, and still is a card or three life later.
         if (permanent.IsToken && permanent.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Any())
-            value += TokenAbilityValue;
+            value += TokenAbilityValue + RoleAndIncubatorPolicy.WaitingCounters(permanent);
         return value;
     }
 

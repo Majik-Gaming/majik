@@ -237,10 +237,12 @@ internal static class CastCosts
             EvokeAlternativeCost evoke => concrete.PrintedEvoke is { } own
                 && own.ManaCost.Equals(evoke.AlternativeManaCost) && own.PitchColor == evoke.PitchColor
                 && evoke.ConditionsHold(card, caster),
-            // CR 702.137a — and "an opponent lost life" read of real opponents.
-            SpectacleAlternativeCost spectacle => spectacle.AlternativeManaCost.Equals(PrintedCastCosts.SpectacleCost(card))
-                && spectacle.Opponents.All(o => ContextOpponents.AreOpposed(caster, o) && game.AllPlayers.Contains(o)),
-            PrintedAlternativeCost printed => printed.Spec.Equals(concrete.PrintedAlternativeCost),
+            SpectacleAlternativeCost spectacle => spectacle.Spec.Equals(concrete.PrintedTurnPrice)
+                && spectacle.Opponents.All(game.AllPlayers.Contains),
+            SurgeAlternativeCost surge => surge.Spec.Equals(concrete.PrintedTurnPrice)
+                && surge.IsBoundTo(game.TurnState),
+            PrintedAlternativeCost printed => printed.Spec.Equals(
+                printed.Spec.Keyword is null ? concrete.PrintedAlternativeCost : concrete.PrintedTurnPrice),
             // CR 702.94a
             MiracleAlternativeCost miracle => miracle.AlternativeManaCost.Equals(concrete.RuntimeMiracleCost),
             EnergyAlternativeCost energy => EnergyAltCostProbe.DefaultLookup(card) == energy.EnergyAmount,

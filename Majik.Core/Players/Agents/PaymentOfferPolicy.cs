@@ -100,6 +100,8 @@ public static class PaymentOfferPolicy
                 if (hasOther && (mana != 0 || offer.OtherCosts switch
                 {
                     [BeholdAdditionalCost] => false,
+                    [Costs.IChooseCardToDiscardCost price] when offer.CardsDrawn > 0 =>
+                        !DiscardForDrawPolicy.WorthTheDraws(offer.Payer, price.EligibleDiscards(offer.Payer), offer.CardsDrawn),
                     [SacrificeFilteredCost { Resolving: true } sacrifice] =>
                         offer is not { ConditionalEffect.Effect: { } effect, SacrificeBenefit: { } context }
                         || effect.Then is not { } benefit || !SacrificeGain.WorthOfferedPrice(effect.Price, benefit, context, sacrifice),

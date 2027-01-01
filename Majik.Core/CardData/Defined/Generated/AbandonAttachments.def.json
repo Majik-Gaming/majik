@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AbandonAttachments", "name": "Abandon Attachments",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U/R}", "types": ["Instant"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "OptionalDiscardDraw", "then": {"count": 2}}}
+  }]}
+}

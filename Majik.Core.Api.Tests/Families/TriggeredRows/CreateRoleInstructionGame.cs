@@ -69,8 +69,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var role = words.Contains("Cursed", StringComparison.Ordinal) ? "Cursed"
-            : words.Contains("Royal", StringComparison.Ordinal) ? "Royal" : "Young Hero";
+        var role = words.Split("create a ")[1].Split(" Role token")[0];
         var moves = game.Record<CardMovedEvent>();
         return times =>
         {

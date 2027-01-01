@@ -23,6 +23,8 @@ internal sealed class WatchedEntryRow : TriggerEventRow
             : TriggerOffer.None)
         // "One or more nontoken" sees no token either.
         | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None)
+        | (trigger is TriggerDef.ObjectEnters creatures && NamesCreature(creatures.What)
+            ? TriggerOffer.NoIncubator : TriggerOffer.None)
         // A creature token is no land either.
         | (trigger is TriggerDef.ObjectEnters land && LandOnly(land.What)
             ? TriggerOffer.NoLandToken | (land.OrSelf ? TriggerOffer.None : TriggerOffer.NoLandCopy) : TriggerOffer.None);
@@ -48,7 +50,9 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         _ => false,
     };
 
-    private static bool NamesCreature(ObjectFilter filter) => filter switch
+    /// <summary>Whether only a creature can be what the words name. An Incubator enters as a noncreature artifact
+    /// (CR 111.10i), so such an entry never sees one.</summary>
+    internal static bool NamesCreature(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: CardType.Creature } => true,
         ObjectFilter.HasCardSubtype subtype => SubtypeClasses.PermanentType(subtype.Subtype) == CardType.Creature,

@@ -83,6 +83,11 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         if (row == DamageRedirectSpellGame.Id)
             foreach (var changed in DamageRedirectSpellGame.Mutations(Words(node)).Where(changed => changed != Words(node)))
                 yield return node with { Parameters = $"{row};{changed}" };
+        if (row == "keyword-action" && Words(node) is "incubate X twice, where X is the number of lands you control")
+        {
+            yield return node with { Parameters = $"{row};incubate X, where X is the number of lands you control" };
+            yield return node with { Parameters = $"{row};incubate X twice, where X is the number of creatures you control" };
+        }
         foreach (var words in Game(node).OtherWords)
             if (words != Words(node)) yield return node with { Parameters = $"{row};{words}" };
     }

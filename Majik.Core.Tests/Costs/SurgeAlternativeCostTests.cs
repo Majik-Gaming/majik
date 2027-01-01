@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// Unit tests for <see cref="SurgeAlternativeCost"/> (CR 702.115).
+/// Unit tests for <see cref="SurgeAlternativeCost"/> (CR 702.117).
 /// Shape mirror of <see cref="EvokeAlternativeCostTests"/>; focuses on
 /// the per-turn legality gate (<see cref="SurgeAlternativeCost.IsLegalInContext"/>)
 /// and the <see cref="Card.WasCastForSurge"/> resolve-stamp.
@@ -30,6 +30,7 @@ public class SurgeAlternativeCostTests
 
         var cost = new SurgeAlternativeCost(ManaCost.Parse("R"), ts);
 
+        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
         cost.CanCastFor(bushwhacker, _alice).Should().BeTrue();
         cost.AlternativeManaCost.Should().Be(ManaCost.Parse("R"));
     }
@@ -47,14 +48,15 @@ public class SurgeAlternativeCostTests
     }
 
     [Fact]
-    public void CanCastFor_CardOwnedByOpponent_False()
+    public void CanCastFor_AnotherPlayersCard_UsesTheCastersHistory()
     {
         var ts = new TurnState();
         var bushwhacker = MakeCreatureInHand(_bob, "Reckless Bushwhacker", "{2}{R}", 2, 1);
+        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
 
         var cost = new SurgeAlternativeCost(ManaCost.Parse("R"), ts);
 
-        cost.CanCastFor(bushwhacker, _alice).Should().BeFalse();
+        cost.CanCastFor(bushwhacker, _alice).Should().BeTrue();
     }
 
     [Fact]

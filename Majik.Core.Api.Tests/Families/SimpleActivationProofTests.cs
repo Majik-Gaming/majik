@@ -120,6 +120,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "create-role")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.NextCastCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.PhaseOut)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "lose-life")]
@@ -545,6 +546,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Token)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "create-role")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.PhaseOut)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
@@ -579,6 +581,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = AttachSourceRow.Partition)]
+    [InlineData("create-role")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "create-role")]
     public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType),
@@ -593,6 +597,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = AttachSourceRow.Partition)]
+    [InlineData("create-role")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "create-role")]
     public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType),
@@ -607,6 +613,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = AttachSourceRow.Partition)]
+    [InlineData("create-role")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "create-role")]
     public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 
     // CR 119.3, 614.1: the gain that follows the exile is doubled.
@@ -631,6 +639,26 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1, line);
             game.Players.SelectMany(player => player.Zones.Exile.GetCards()).Should().ContainSingle(line);
         }
+    }
+
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = "create-role")]
+    public async Task ThePaidRoleIsCreatedTwiceAndOnlyTheNewestStays()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Parallel Lives");
+        var source = game.Place(game.Alice, "Embereth Veteran");
+        var host = game.Place(game.Alice, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1");
+        var moves = game.Record<CardMovedEvent>();
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), host));
+        await game.ResolveAsync();
+
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card.Name == "Young Hero").ToArray();
+        Assert.Equal(2, entries.Length);
+        var remaining = Assert.Single(entries, move => move.Card.Zone == ZoneType.Battlefield);
+        Assert.Same(host, Assert.IsAssignableFrom<Permanent>(remaining.Card).AttachedTo);
     }
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);

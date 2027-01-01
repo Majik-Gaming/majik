@@ -28,12 +28,15 @@ internal static class JoinedTargetWorth
 
     internal static bool SupportsStep(EffectDef step) => step is EffectDef.ReturnFromGraveyard { Who: Affected.Target }
         or EffectDef.ReturnToOwnersHand { Who: Affected.Target } or EffectDef.Tap { Who: Affected.Target }
+        or EffectDef.CreateRole { Host: Affected.Target }
         or EffectDef.ReturnSelfToOwnersHand or EffectDef.Exile { Who: Affected.Target, UntilSourceLeaves: null }
         || TurnChangeRows.Of(step, anySlot: true) is { Amount: null, Who: Affected.Target or Affected.Each or Affected.ThisObject };
 
     internal static int Project(EffectDef step, GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
     {
-        if (JoinedTargets.Slot(step) is not null) return target is null ? 0 : Score(step, game, target);
+        if (JoinedTargets.Slot(step) is not null) return target is null ? 0
+            : step is EffectDef.CreateRole role && givesUp is not null
+                ? RoleAndIncubatorPolicy.RoleGain(role, game, target) : Score(step, game, target);
         var bearer = source as Permanent;
         if (step is EffectDef.ReturnSelfToOwnersHand && bearer is { IsPresentOnBattlefield: true }
             && givesUp?.Invoke(bearer) != true) return -SacrificeTradePolicy.Value(bearer);
