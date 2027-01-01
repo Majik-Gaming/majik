@@ -105,6 +105,11 @@ internal static class PrintedCastOptions
                 PrintedCastCostParser.Spectacle(costText),
                 // CR 702.138a — escape, on any card type that prints it.
                 PrintedCastCostParser.Escape(costText));
+            // CR 702.74a, 702.109a, 702.152a, 702.185a — the price of a permanent spell, for a card built by its own
+            // factory; a definition carries it as data.
+            if (withCosts is Permanent && withCosts.PrintedTurnPrice is null
+                && Costs.TurnCastPrice.PermanentPriceOf(costText) is { } permanentPrice)
+                withCosts.SetPrintedTurnPrice(permanentPrice);
             var maxSpeedCast = Keywords.SpeedRules.MaxSpeedPrefix + Majik.Core.Definitions.GraveyardCastPermissionDef.Wording;
             if (costText.Contains(maxSpeedCast, StringComparison.Ordinal)
                 && costText.Split('\n').Any(line => line.Trim() == maxSpeedCast)

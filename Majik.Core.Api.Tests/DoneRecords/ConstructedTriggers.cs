@@ -338,8 +338,7 @@ internal static class ConstructedTriggers
                     {
                         // CR 702.74a: the alternative cost and its linked sacrifice trigger.
                         KeywordTrigger(name, value);
-                        if (AlternativeCastPriceFamily.ReadPrice(LineText.Bare(line.Text)) is { Keyword: AlternativePriceKeyword.Evoke } evoke
-                            && evoke.Equals(card.PrintedTurnPrice))
+                        if (TurnCastPrice.PermanentPriceOf(line.Text) is { Keyword: AlternativePriceKeyword.Evoke } evoke && evoke.Equals(card.PrintedTurnPrice))
                             Count(found.Compared, "keyword: Evoke cost");
                         else Report("the printed evoke price is missing");
                     }

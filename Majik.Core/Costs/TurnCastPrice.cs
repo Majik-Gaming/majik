@@ -146,6 +146,28 @@ internal sealed record TurnCastPrice(
         [("white", ManaColor.White), ("blue", ManaColor.Blue), ("black", ManaColor.Black), ("red", ManaColor.Red),
             ("green", ManaColor.Green)];
 
+    // The words that open a printed line of a price that changes the permanent or its end step.
+    private static readonly ImmutableArray<string> PermanentPriceWords =
+        [.. Rows.Where(row => row.Brings != PriceBrings.Nothing || row.AtNextEndStep != PaidAtNextEndStep.Stays)
+            .Select(row => row.Kind)];
+
+    /// <summary>The evoke, dash, blitz or warp price <paramref name="oracle"/> prints on a line of its own (reminder text
+    /// left out), or null. For a card built by its own factory: a definition carries the price as data.</summary>
+    internal static PrintedAlternativeCostSpec? PermanentPriceOf(string? oracle)
+    {
+        if (string.IsNullOrEmpty(oracle)) return null;
+        var printed = false;
+        foreach (var word in PermanentPriceWords) printed |= oracle.Contains(word, StringComparison.Ordinal);
+        if (!printed) return null;
+        foreach (var raw in oracle.Split('\n'))
+        {
+            var line = raw.IndexOf(" (", StringComparison.Ordinal) is var reminder and >= 0 ? raw[..reminder] : raw;
+            if (Read(line.TrimEnd()) is { Keyword: { } keyword } price
+                && Of(keyword) is { } row && PermanentPriceWords.Contains(row.Kind)) return price;
+        }
+        return null;
+    }
+
     internal PrintedAlternativeCostSpec Price(ManaCost mana) => new("", mana, 0,
         ReturnWords is { } words
             ? Seq.Of(new AlternativeCostPart(AlternativeCostAction.ReturnToHand, 1, new(Type: CardType.Creature), words))
