@@ -86,6 +86,7 @@ internal sealed class BlockChangeValue : CombatForecastRule
     internal static BlockPlan Choose(GameContext ctx, BlockRequest request, BlockPlan plan)
     {
         var actor = ctx.Self;
+        plan = DelayedCombatValue.Choose(request, plan);
         if (actor.Game?.Services.Triggers.HasBlockChangeListeners != true || request.Eligible.Count == 0
             || plan.Blockers.Count == 0) return plan;
 

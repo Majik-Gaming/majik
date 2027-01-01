@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contempt	hash	0c60cbed2041613b	
+Contempt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Contempt	1	family:enchant-creature(creature)	Enchant creature
+Contempt	2	family:triggered(delayed-combat-action;When enchanted creature attacks^ return it and ~ to their owners' hands at end of combat.)	When enchanted creature attacks, return it and this Aura to their owners' hands at end of combat.

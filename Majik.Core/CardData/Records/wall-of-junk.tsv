@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Junk	hash	0ca02b3591fc2756	
+Wall of Junk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/7
+Wall of Junk	1	family:combat-keyword(defender)	Defender
+Wall of Junk	2	family:triggered(delayed-combat-action;When ~ blocks^ return it to its owner's hand at end of combat.)	When this creature blocks, return it to its owner's hand at end of combat.

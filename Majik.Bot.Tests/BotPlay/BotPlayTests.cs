@@ -129,7 +129,7 @@ public sealed class BotPlayTests(ITestOutputHelper output)
         var recorded = BotPlayCase.Read(File.ReadAllText(path));
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
 
-        var result = await BotPlayRunner.PlayAsync(recorded.Game);
+        var result = await BotPlayRunner.PlayAsync(recorded.Game, recorded.Game.MaxTurns);
         var replayed = BotPlayReport.CaseOf(recorded.Game, result, Commit);
 
         output.WriteLine($"recorded at {recorded.Commit}, played at {Commit}: {recorded.Game}");

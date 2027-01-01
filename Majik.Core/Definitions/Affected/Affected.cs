@@ -57,6 +57,9 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>The current permanent named through the ability's source, before the activation pays its costs.</summary>
     internal virtual Permanent? FromSource(ICard source) => null;
 
+    /// <summary>The printed subject of a delayed instruction, which may refer to an earlier instruction's object (CR 603.7c).</summary>
+    internal virtual string DelayedWords(IRenderer renderer, string? earlierWord) => SelfWords ?? InstructionWords(renderer);
+
     /// <summary>The public object this operand names during a watched attack forecast.</summary>
     internal virtual object? CombatForecastObject(Permanent? subject, object? side, Player? namedPlayer) => null;
 
