@@ -179,6 +179,30 @@ public sealed class BecomesTheTargetInAGameTests
         Assert.Equal(ZoneType.Graveyard, aura.Zone);
     }
 
+    // CR 603.3b: two watchers of one spell go on the stack in APNAP order, so the nonactive player's resolves first.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TwoWatchersOfOneSpellTriggerOnceEachInApnapOrder(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var them = game.Players[^1];
+        var horobi = Put(game, you, "Horobi, Death's Wail");
+        var defiance = Put(game, them, "Wild Defiance");
+        var bears = Put(game, them, "Grizzly Bears");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Giant Growth", bears);
+
+        var firings = game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(firing => firing.Source).ToArray();
+        Assert.Equal(2, firings.Length);
+        Assert.Contains(horobi, firings);
+        Assert.Same(defiance, Assert.IsAssignableFrom<TriggeredAbility>(game.Services.Stack.Top).Source);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, bears.Zone);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

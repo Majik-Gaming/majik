@@ -153,7 +153,8 @@ public sealed class TargetingBeforePaymentTests
         });
         Assert.False(await AttemptAsync(game, actor, new PriorityAction.ActivateAbility(ability, [])));
         Assert.True(reachedCost);
-        Assert.Single(announcements);
+        // The spell's and the Recruit's own trigger's (CR 603.3d): the reversed activation announced none.
+        Assert.Equal(2, announcements.Count);
 
         await game.ResolveAsync();
         Assert.Equal(0, original.Counters.Count(CounterType.PlusOnePlusOne));
