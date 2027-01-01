@@ -118,6 +118,7 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         scene.Facts["bystander"] = bystander;
         CombatRestrictionGames.Fodder(game, you, Costs(original));
         CombatRestrictionGames.PayMana(game, you, Costs(original));
+        CombatRestrictionGames.AnnounceX(game, you, Costs(original));
         if (source.Abilities.OfType<ActivatedAbility>().SingleOrDefault() is { } activation)
         {
             scene.Facts["sorcery"] = activation.IsSorcerySpeed;

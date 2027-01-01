@@ -213,7 +213,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         else
             return null;
 
-        if (IsLeftToItsOwnItem(frame, effect)) return null;
+        if (IsLeftToItsOwnItem(frame, effect)
+            || frame.Targets.Any(target => target.Filter.ReadsAnnouncedX) && !frame.Costs.Any(SimpleActivationFamily.PaysTokenBatchX))
+            return null;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var head = frame.FlavorWord is { } word ? word + Dash + costs : costs;
         var rider = ActivationRestrictionText.Print(frame.Timing);

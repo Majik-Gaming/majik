@@ -106,7 +106,13 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         var unannouncedPrice = CostReduction.Quote(card, caster, ctx.AllPlayers, alternative, additional,
             face: null, proposal.FixedX, ctx.ActivePlayer, announced: null, out var needsSymbolChoice);
         var x = proposal.FixedX
-            ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, modes, unannouncedPrice, ct);
+            ?? await PromptForXAsync(proposal with
+            {
+                Definition = definition,
+                Additional = additional.ToImmutableList(),
+                GiftRecipient = giftRecipient,
+                Modes = modes,
+            }, ctx, agent, unannouncedPrice, ct);
 
         if (inProgress is not null)
         {
@@ -435,15 +441,22 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
     /// <summary>CR 601.2b. Choose X for the proposed spell.</summary>
     private static async Task<int?> PromptForXAsync(
-        SpellDefinition definition, ICard card, Player caster, GameContext ctx, IPlayerAgent agent,
-        IAlternativeCost? alternativeCost, IReadOnlyList<IAdditionalCost> mergedAdditional, IReadOnlyList<int> modes,
-        ManaCost costBeingPaid, CancellationToken ct)
+        CastProposal proposal, GameContext ctx, IPlayerAgent agent, ManaCost costBeingPaid, CancellationToken ct)
     {
+        var (definition, card, caster, alternativeCost, mergedAdditional, modes) =
+            (proposal.Definition, proposal.Card, proposal.Caster, proposal.Alternative, proposal.Additional, proposal.Modes);
         // CR 601.2b / 107.3b — asked when the cost being paid has {X} (or the
         // definition's X sizes a non-mana cost); a spell that reads X but is
         // cast for a cost with no {X} has X = 0.
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
         var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx.Casting(card, definition), Source = card });
+        if (ComparisonCastX.Applies(definition))
+        {
+            var mana = new ManaAvailability(proposal.Payment?.Context ?? PaymentContext.For(caster));
+            var dry = new CastDryContext(ctx, mana, null);
+            var choices = ComparisonCastX.Payable(proposal, dry, skipMana: proposal.Payment is null);
+            return await AgentDecisions.Of(agent).Ask(Targeting.TargetXOptions.Bound(number, choices), ct);
+        }
         var largestTargetCount = int.MaxValue;
         if (definition.TargetRequests.Any(static request => request.CountIsX))
         {

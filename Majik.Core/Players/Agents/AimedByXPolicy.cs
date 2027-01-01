@@ -34,6 +34,21 @@ public static class AimedByXPolicy
         if (definition.Modes.Count == 0)
         {
             var requests = definition.TargetRequests;
+            if (requests is [var comparisonSlot] && ComparisonCastX.Applies(definition))
+            {
+                var caster = game.Self;
+                var proposal = new CastProposal
+                {
+                    Card = card, Caster = caster, Definition = definition,
+                    Alternative = alternative ?? cast?.Alternative,
+                    Additional = (cast?.Additional ?? [.. definition.AdditionalCostsOrEmpty, .. (offered ?? [])]).ToImmutableList(),
+                };
+                var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
+                var effect = TargetEffect.OfSlot(definition.Effect, 0) ?? TargetEffect.OfSpell(card, comparisonSlot, 0, 1);
+                var values = ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null), fixedX ?? cast?.FixedX,
+                    worthwhile: target => Worthwhile(target, comparisonSlot, effect, definition.Effect, game));
+                return values.IsEmpty ? null : values[0].Min;
+            }
             if (requests is [{ CountIsX: true, Filter.ReadsAnnouncedX: false,
                     DistinctFromRequest: null, ControlledByRequest: null } exact])
             {

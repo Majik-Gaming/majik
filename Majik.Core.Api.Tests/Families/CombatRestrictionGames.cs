@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -18,6 +19,13 @@ namespace Majik.Core.Api.Tests.Families;
 /// just outside it, the payment of a printed cost, and what the combat rules say of one block.</summary>
 internal static class CombatRestrictionGames
 {
+    internal const int ComparisonX = 3;
+    private const string ComparedCreature = "target creature with power X or less";
+
+    internal static void AnnounceX(TestGame game, Player you, string costs, int? x = null)
+    {
+        if (costs.Contains("{X}", StringComparison.Ordinal)) game.Script(you).QueueX(x ?? ComparisonX);
+    }
     /// <summary>For each printed subject of the pool: a card it allows, a card it does not, and whose they are.</summary>
     private static (string Match, string Miss, bool Yours) Cards(string subject) => subject switch
     {
@@ -25,6 +33,7 @@ internal static class CombatRestrictionGames
         // The illegal target shares the payer's battlefield. It must not supply the mana this proof withholds.
         "target creature you control" or "another target creature you control" => ("Grizzly Bears", "Jayemdae Tome", true),
         "target creature with power 2 or less" or "another target creature with power 2 or less" => ("Grizzly Bears", "Hill Giant", false),
+        ComparedCreature => ("Youthful Knight", "Serra Angel", false),
         "target creature with power 3 or less" => ("Hill Giant", "Serra Angel", false),
         "target creature you control with power 2 or less" or "another target creature you control with power 2 or less" =>
             ("Grizzly Bears", "Hill Giant", true),
@@ -43,12 +52,16 @@ internal static class CombatRestrictionGames
     /// <summary>A permanent the printed subject allows, under <paramref name="seat"/>'s control.</summary>
     public static Permanent Match(TestGame game, Player seat, string subject)
     {
-        var card = (Permanent)game.Place(seat, Cards(subject).Match);
+        var card = subject == ComparedCreature
+            ? game.Place(seat, (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Test creature", "{2}{G}", 3, 2), seat))
+            : (Permanent)game.Place(seat, Cards(subject).Match);
         return subject == "target creature token" ? TokenFactory.CreateCopies(card, seat, 1, game.Services.Zones).Single() : card;
     }
 
     /// <summary>A permanent just outside the printed subject.</summary>
-    public static Permanent Miss(TestGame game, Player seat, string subject) => (Permanent)game.Place(seat, Cards(subject).Miss);
+    public static Permanent Miss(TestGame game, Player seat, string subject) => subject == ComparedCreature
+        ? game.Place(seat, (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Other creature", "{3}{G}", 4, 2), seat))
+        : (Permanent)game.Place(seat, Cards(subject).Miss);
 
     /// <summary>What a cost that is not mana or a tap is paid with.</summary>
     public static void Fodder(TestGame game, Player you, string costs)
@@ -69,7 +82,8 @@ internal static class CombatRestrictionGames
 
     /// <summary>The mana symbols among the printed costs ({T} is a cost that is no mana).</summary>
     public static string ManaOf(string costs) =>
-        string.Concat(costs.Split(", ").Where(part => part.StartsWith('{') && part != "{T}"));
+        string.Concat(costs.Split(", ").Where(part => part.StartsWith('{') && part != "{T}"))
+            .Replace("{X}", $"{{{ComparisonX}}}", StringComparison.Ordinal);
 
     public static void PayMana(TestGame game, Player you, string costs)
     {

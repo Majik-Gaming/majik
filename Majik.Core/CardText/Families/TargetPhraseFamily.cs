@@ -56,6 +56,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (target < 0) return null;
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
+        var comparison = AnnouncedXComparison.SplitSuffix(ref body);
         var exactX = prefix == ExactX;
         // Only a reader that asks for it takes exactly X targets, and only of the unqualified removal nouns: other
         // exact-X wordings need their own proof.
@@ -71,7 +72,15 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (filter is null) return null;
         var rendered = WriteFilter(filter);
         if ((terms.Max > 1 ? WritePlural(rendered) : rendered) != body) return null;
-        var spec = new TargetSpec(Selector.Permanents(filter), terms.Min, terms.Max, new TargetRules(terms.Other))
+        Selector selector = Selector.Permanents(filter);
+        if (comparison is { } bound)
+        {
+            if (exactX || maximum is not null || !(phrase.AnnouncesTargetComparisonX || phrase.Card is null
+                || (LineText.IsA(phrase.Card, "Instant") || LineText.IsA(phrase.Card, "Sorcery"))
+                    && SpellLineFamily.AnnouncesX(phrase.Card))) return null;
+            selector = new AnnouncedXSelector(selector, bound);
+        }
+        var spec = new TargetSpec(selector, terms.Min, terms.Max, new TargetRules(terms.Other))
         {
             Description = label,
             MaximumQuantity = maximum,

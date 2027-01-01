@@ -106,8 +106,12 @@ public record TargetRequest(
     internal bool HasBoundCeiling { get; init; }
 
     internal bool ReadsAnnouncedX =>
-        BoundedPool || MaximumQuantity == Majik.Core.Definitions.QuantityDef.AnnouncedX || (Filter?.ReadsAnnouncedX
-            ?? (LegalCandidates.Count == 0 && Majik.Core.Targeting.AnnouncedXComparison.Read(Description).HasValue));
+        BoundedPool || MaximumQuantity == Majik.Core.Definitions.QuantityDef.AnnouncedX
+        || (Filter?.ReadsAnnouncedX ?? (LegalCandidates.Count == 0 && FieldFilter().ReadsAnnouncedX));
+
+    internal Majik.Core.Targeting.AnnouncedXComparison? XComparison =>
+        Filter is { } filter ? Majik.Core.Targeting.AnnouncedXComparison.Of(filter)
+        : LegalCandidates.Count == 0 ? Majik.Core.Targeting.AnnouncedXComparison.Of(FieldFilter()) : null;
 
     internal TargetRequest BindMaximum(int maximum) =>
         this with { MaxTargets = maximum, MaximumQuantity = null, HasBoundCeiling = true, BoundedPool = ReadsAnnouncedX };

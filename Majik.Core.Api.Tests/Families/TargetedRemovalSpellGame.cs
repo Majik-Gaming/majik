@@ -33,7 +33,7 @@ internal static class TargetedRemovalSpellGame
     [
         "Grizzly Bears", "Hill Giant", "Serra Angel", "Walking Corpse", "Air Elemental", "Watchwolf", "Ornithopter",
         "Llanowar Elves", "Merfolk of the Pearl Trident", "Isamaru, Hound of Konda", "Wall of Stone", "Selfless Spirit",
-        "Glorious Anthem", "Mind Stone", "Forest", "Seat of the Synod", "Smuggler's Copter", "Jace Beleren", "Borg Scout Sphere", "Youthful Knight",
+        "Glorious Anthem", "Mind Stone", "Forest", "Seat of the Synod", "Smuggler's Copter", "Jace Beleren", "Borg Scout Sphere", "Youthful Knight", "Wall of Wood",
     ];
 
     internal static readonly string[] Deck = ScenarioKit.Library;
@@ -80,8 +80,16 @@ internal static class TargetedRemovalSpellGame
     internal static Guid Id(Permanent permanent) => permanent.InstanceId;
 
     /// <summary>What the printed target words name, among the permanents there are.</summary>
-    internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words) =>
-        [.. Permanents(game).Where(p => Words(words, p, you))];
+    internal const int ComparisonX = 2;
+
+    internal static bool UsesComparisonX(string words) =>
+        Regex.IsMatch(words, @" with (?:mana value|power|toughness) (?:(?:less|greater) than )?X\b");
+
+    internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words)
+    {
+        if (UsesComparisonX(words)) words = words.Replace(" X", $" {ComparisonX}", StringComparison.Ordinal);
+        return [.. Permanents(game).Where(p => Words(words, p, you))];
+    }
 
     /// <summary>How many permanents the games pick for the words: as many as they allow, two for "any number".</summary>
     internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1
@@ -128,10 +136,10 @@ internal static class TargetedRemovalSpellGame
                 if (p.HasEffectiveKeyword("flying")) return false;
                 more = true;
             }
-            else if (Regex.Match(text, @" with (mana value|power or toughness|power|toughness) (\d+)( or greater| or less)?$") is { Success: true } m)
+            else if (Regex.Match(text, @" with (mana value|power or toughness|power|toughness) (?:(less|greater) than )?(\d+)( or greater| or less)?$") is { Success: true } m)
             {
                 text = text[..m.Index];
-                var n = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                var n = int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture);
                 var stat = m.Groups[1].Value;
                 if (stat != "mana value" && !p.HasType(CardType.Creature)) return false;
                 // "with power or toughness 4 or greater" asks each of the two; either one is enough.
@@ -142,8 +150,14 @@ internal static class TargetedRemovalSpellGame
                     "toughness" => [p.GetEffectiveToughness()],
                     _ => [p.GetEffectivePower(), p.GetEffectiveToughness()],
                 };
-                if (!actual.Any(value => m.Groups[3].Value == " or greater" ? value >= n
-                    : m.Groups[3].Value == " or less" ? value <= n : value == n))
+                if (!actual.Any(value => (m.Groups[2].Value, m.Groups[4].Value) switch
+                {
+                    ("greater", _) => value > n,
+                    ("less", _) => value < n,
+                    (_, " or greater") => value >= n,
+                    (_, " or less") => value <= n,
+                    _ => value == n,
+                }))
                     return false;
                 more = true;
             }
@@ -252,10 +266,11 @@ internal static class TargetedRemovalSpellGame
         int? fullPool = null)
     {
         var cost = row.ManaCost;
-        if (AnnouncesExactCount(words))
+        if (AnnouncesExactCount(words) || UsesComparisonX(words))
         {
-            game.Script(caster).QueueX(count);
-            cost = ManaCost.Parse(cost ?? "").WithX(count).ToString();
+            var x = UsesComparisonX(words) ? ComparisonX : count;
+            game.Script(caster).QueueX(x);
+            cost = ManaCost.Parse(cost ?? "").WithX(x).ToString();
         }
         game.AddMana(caster, SpellLines.Mana(cost) + additional);
         foreach (var price in NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces[0].Abilities.OfType<CostModifierDef>() ?? [])

@@ -141,7 +141,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     }
 
     // CR 107.3a: X is announced for {X} in the mana cost, or for life paid as the spell is cast.
-    private static bool AnnouncesX(CardEntity face) => face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
+    internal static bool AnnouncesX(CardEntity face) => face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
         || face.OracleText?.Contains("As an additional cost to cast this spell, pay X life.", StringComparison.Ordinal) == true;
 
     private LineReading Reading(SpellDef spell, string words, string? self, string? face) =>

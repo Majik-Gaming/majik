@@ -149,7 +149,8 @@ internal static partial class TargetedRemovalActivationGame
         ActivationCostGame.Stock(source, printed.Costs);
         var fodder = printed.Fodder is { } noun ? ActivationCostGame.Fodder(game, you, noun) : null;
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
-        var mana = ActivationCostGame.Mana(printed.Costs);
+        var comparesX = TargetedRemovalSpellGame.UsesComparisonX(printed.Words);
+        var mana = ActivationCostGame.Mana(printed.Costs, comparesX ? TargetedRemovalSpellGame.ComparisonX : ActivationCostGame.X);
         var chosen = printed.Counted is { } payment
             ? Enumerable.Range(0, payment.Count).Select(i => TapNouns.Fodder(game, you, payment.Noun, i)).ToArray()
             : [];
@@ -165,6 +166,7 @@ internal static partial class TargetedRemovalActivationGame
 
         void Pay()
         {
+            if (comparesX) game.Script(you).QueueX(TargetedRemovalSpellGame.ComparisonX);
             if (mana.Length > 0) ManaPayment.Add(game, you, ManaPayment.Pay(mana, 0, 0).Units);
             if (fodder is not null) game.Script(you).QueueChoice(_ => [fodder]);
             if (chosen.Length > 0) game.Script(you).QueueChoice(candidates => [.. chosen.Where(candidates.Contains)]);

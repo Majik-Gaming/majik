@@ -651,11 +651,12 @@ public static class TargetCollection
     /// of <paramref name="source"/>'s ability as it would be prompted now, for
     /// a player weighing whether to activate it.</summary>
     internal static TargetRequest PreviewActivation(
-        TargetRequest req, GameContext ctx, Player chooser, object source, Func<object, bool>? payable, int x)
+        TargetRequest req, GameContext ctx, Player chooser, object source, Func<object, bool>? payable, int x,
+        IReadOnlyList<object>? candidates = null)
     {
         ctx = ctx.AsSeenBy(chooser);
         var who = new TargetChooser(chooser, source, X: x) { SourceObject = (source as Card)?.Ref };
-        var live = Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
+        var live = candidates ?? Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
         return Prompted(req, live, OwnPoolEmpty(req), source, who);
     }
 

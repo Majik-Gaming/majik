@@ -227,13 +227,19 @@ public sealed class TotalCostKeywordsInAGameTests
 
     [Theory]
     [MemberData(nameof(AssistCases))]
+    [ProvesKeywordMechanism(KeywordEnforcement.TotalCostPayment, "Gang Up", "Assist")]
     public async Task AssistPaysTheLockedPriceOrRewindsBothPlayers(string name, AssistCase scenario)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         var caster = game.Alice;
         var helper = game.Players[3];
         var spell = game.Place(caster, name, ZoneType.Hand);
-        var target = name == "Out of Bounds" ? await TargetSpellAsync(game, game.Bob) : null;
+        var target = name switch
+        {
+            "Out of Bounds" => (object)await TargetSpellAsync(game, game.Bob),
+            "Gang Up" => game.Place(game.Bob, "Wall of Wood"),
+            _ => null,
+        };
         game.Place(game.Bob, "Craw Wurm");
         ((Permanent)game.Place(game.Bob, "Hill Giant")).Tap();
         game.Place(caster, "Grizzly Bears");
@@ -296,6 +302,7 @@ public sealed class TotalCostKeywordsInAGameTests
         game.SetAgent(caster, game.Script(caster));
         game.SetAgent(helper, game.Script(helper));
         await game.ResolveAsync();
+        if (name == "Gang Up") ((Permanent)target!).Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]
