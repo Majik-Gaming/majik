@@ -48,7 +48,7 @@ public sealed record CostModifierDef(
     public QuantityDef? Quantity { get; init; }
     public ConditionDef? Requirement { get; init; }
     /// <summary>CR 601.2f — "Dash costs you pay": only a cast that pays this keyword's price.</summary>
-    public Costs.AlternativePriceKeyword? PaidPrice { get; init; }
+    public AlternativePriceKeyword? PaidPrice { get; init; }
 
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }

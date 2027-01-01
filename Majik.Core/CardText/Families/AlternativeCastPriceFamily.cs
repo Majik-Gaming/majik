@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -65,13 +66,13 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is GraveyardKeywordCastDef { Price: var keyword }
             ? AbilitySourceCall.Needing($"WithAbility(new GraveyardKeywordCastDef(AlternativePriceKeyword.{keyword}))",
-                "Majik.Core.Costs")
+                "Majik.Core.Cards", "Majik.Core.Definitions")
         : ability is CostModifierDef { PaidPrice: { } paid, Generic: var less }
             && ability.Equals(ReductionOf($"{paid}{Reduced}{{{less}}} less."))
             ? AbilitySourceCall.Needing(
                 "WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always,\n"
                 + $"                CostOperation.Reduce, {less}) {{ PaidPrice = AlternativePriceKeyword.{paid} }})",
-                "Majik.Core.Costs", "Majik.Core.Definitions")
+                "Majik.Core.Cards", "Majik.Core.Definitions")
         : ability is AlternativeCastPriceDef { Price: var price }
             // Every part of the price comes back from the printed line.
             ? AbilitySourceCall.Needing(

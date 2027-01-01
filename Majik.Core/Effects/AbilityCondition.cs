@@ -74,7 +74,7 @@ internal sealed record AbilityCondition(
     };
 
     // "As long as that price was paid, it has …": no symbol on the card, and no face is registered under it.
-    internal static AbilityCondition PaidPrice(Costs.AlternativePriceKeyword keyword) => new(
+    internal static AbilityCondition PaidPrice(AlternativePriceKeyword keyword) => new(
         bearer => bearer.PricePaid == keyword, GrantMutation.All, Keyword: null, Name: keyword.ToString(),
         Prefix: $"{keyword}: ", StartsAt: Layer.Abilities, Printed: static frame => frame)
     {

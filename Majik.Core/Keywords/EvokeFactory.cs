@@ -42,7 +42,7 @@ public static class EvokeFactory
 
         return new TriggeredAbility(restored, source, controller, condition, [effect],
             activeZones: [ZoneType.Battlefield],
-            interveningIfFor: _ => source.PricePaid == Costs.AlternativePriceKeyword.Evoke)
+            interveningIfFor: _ => source.PricePaid == AlternativePriceKeyword.Evoke)
         {
             KeywordName = Keyword,
             Program = TriggerProgram.OfKeyword(Keyword),

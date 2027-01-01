@@ -714,7 +714,7 @@ public abstract partial record ObjectFilter
     }
 
     /// <summary>The price of <paramref name="Keyword"/> was paid for the permanent (CR 702.109a, 702.152a).</summary>
-    internal sealed record PricePaidWas(Costs.AlternativePriceKeyword Keyword) : ObjectFilter
+    internal sealed record PricePaidWas(AlternativePriceKeyword Keyword) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.PricePaid == Keyword;
         internal override CharacteristicSet Reads => CharacteristicSet.None;

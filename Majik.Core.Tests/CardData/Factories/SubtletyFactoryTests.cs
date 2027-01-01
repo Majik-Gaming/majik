@@ -100,7 +100,7 @@ public class SubtletyFactoryTests
         _resolver.ResolveTop(_stack);
 
         subtlety.Zone.Should().Be(ZoneType.Battlefield);
-        subtlety.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
+        subtlety.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: bounce + sac.

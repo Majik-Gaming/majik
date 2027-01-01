@@ -216,7 +216,8 @@ public partial class ZoneService
             destination == ZoneType.Battlefield ? spell.Controller : null, tapped, null, attachment, false,
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
             destination == ZoneType.Battlefield ? Spells.PaidCostsOnEntry.Of(spell, ctx) : null,
-            onSettledEntry: onSettledEntry);
+            onSettledEntry: onSettledEntry,
+            pricePaid: destination == ZoneType.Battlefield ? Spells.PaidCostsOnEntry.PriceOf(spell) : null);
 
     // CR 608.2n, 616.1. Offer the ordinary graveyard move to all replacements.
     internal async ValueTask MoveSpellWithReplacementsAsync(Spells.Spell spell, ResolutionContext ctx)
@@ -240,7 +241,8 @@ public partial class ZoneService
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
         Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
         int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null, ObjectRef? origin = null,
-        Action<Permanent, ObjectRef>? onSettledEntry = null, PutWithAbility? putWith = null)
+        Action<Permanent, ObjectRef>? onSettledEntry = null, PutWithAbility? putWith = null,
+        AlternativePriceKeyword? pricePaid = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         card = Revealed(card);
@@ -252,6 +254,7 @@ public partial class ZoneService
             CastX = castX,
             PutWith = putWith,
         }, fromZone);
+        if (pricePaid is not null && intent is not null) intent = intent with { PricePaidOnEntry = pricePaid };
         return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync(
             [new(intent) { OnCommittedEntry = onCommittedEntry, OnSettledEntry = onSettledEntry }], ctx, singleOrigin: origin);
     }
@@ -891,9 +894,9 @@ public partial class ZoneService
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,
         ZoneType from, bool entersTapped, AuraEntry? auraEntry, Action<Permanent> onEntered, int? castX = null,
         Action<Permanent, ObjectRef>? onCommittedEntry = null,
-        Action<Permanent, ObjectRef>? onSettledEntry = null) =>
+        Action<Permanent, ObjectRef>? onSettledEntry = null, AlternativePriceKeyword? pricePaid = null) =>
         NewObjectEntry(obj, controller, from, entersTapped, 0, auraEntry) is { } intent
-            ? MoveTogetherAsync([new(intent with { CastX = castX }, ((Zone)controller.Zones.Battlefield, null), onEntered)
+            ? MoveTogetherAsync([new(intent with { CastX = castX, PricePaidOnEntry = pricePaid }, ((Zone)controller.Zones.Battlefield, null), onEntered)
                 { OnCommittedEntry = onCommittedEntry, OnSettledEntry = onSettledEntry }], ctx)
             : ValueTask.CompletedTask;
 

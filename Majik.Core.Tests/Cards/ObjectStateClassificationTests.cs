@@ -173,7 +173,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(DateTime) ? DateTime.UnixEpoch
                 : type == typeof(Guid) ? Guid.NewGuid()
                 : type == typeof(IReadOnlyList<string>) ? new[] { "A name" }
-                : type == typeof(Majik.Core.Costs.AlternativePriceKeyword) ? Majik.Core.Costs.AlternativePriceKeyword.Dash
+                : type == typeof(Majik.Core.Cards.AlternativePriceKeyword) ? Majik.Core.Cards.AlternativePriceKeyword.Dash
                 : throw new InvalidOperationException($"teach this test to set {property.Name} ({type.Name})");
             property.SetValue(state, value);
         }
@@ -278,7 +278,7 @@ public class ObjectStateClassificationTests
         var bear = Bear();
         bear.SetZone(ZoneType.Hand);
         bear.SetZone(ZoneType.Stack);
-        bear.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Evoke;
+        bear.PricePaid = Majik.Core.Cards.AlternativePriceKeyword.Evoke;
 
         bear.SetZone(ZoneType.Graveyard); // countered
 

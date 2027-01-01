@@ -11,6 +11,10 @@ namespace Majik.Core.Spells;
 /// that spell to the token. The one place that stamps it on an entrant.</summary>
 internal static class PaidCostsOnEntry
 {
+    /// <summary>The keyword whose alternative price was paid for <paramref name="spell"/>, or null.</summary>
+    internal static AlternativePriceKeyword? PriceOf(ISpell spell) =>
+        spell is Spell { PaidAlternative.TurnKeyword: { } keyword } ? keyword : null;
+
     /// <summary>The stamp of <paramref name="spell"/>'s entrant, run as it enters, or null when the spell says nothing
     /// (a game without such costs pays nothing here).</summary>
     internal static Action<Permanent, ObjectRef>? Of(ISpell spell, ResolutionContext ctx)

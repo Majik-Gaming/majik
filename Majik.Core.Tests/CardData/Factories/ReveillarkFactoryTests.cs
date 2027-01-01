@@ -82,7 +82,7 @@ public class ReveillarkFactoryTests
         sacTrigger.InterveningIf!().Should().BeFalse(
             "CR 603.4 — Evoke sacrifice trigger drops at queue-time when PricePaid is false");
 
-        c.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Evoke;
+        c.PricePaid = Majik.Core.Cards.AlternativePriceKeyword.Evoke;
         sacTrigger.InterveningIf!().Should().BeTrue(
             "CR 702.74a — Evoke sacrifice trigger queues when the alt-cost was paid");
     }

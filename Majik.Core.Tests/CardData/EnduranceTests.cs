@@ -222,7 +222,7 @@ public class EnduranceTests
         _resolver.ResolveTop(_stack);
 
         endurance.Zone.Should().Be(ZoneType.Battlefield);
-        endurance.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
+        endurance.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: shuffle target + sac.

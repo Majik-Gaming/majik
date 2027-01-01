@@ -276,7 +276,7 @@ public class StackResolver
                 ? AuraEntry.AttachedTo((spell as Spells.Spell)?.ChosenTargets.FirstOrDefault())
                 : null;
             if (destinationZone == ZoneType.Battlefield && spell is Spells.Spell sneaked
-                && sneaked.Program?.Alternative.TurnKeyword == Costs.AlternativePriceKeyword.Sneak)
+                && sneaked.Program?.Alternative.TurnKeyword == AlternativePriceKeyword.Sneak)
                 await Combat.EntersAttacking.PutAsync(ctx, _zoneService, sneaked, attachment).ConfigureAwait(false);
             else
                 await _zoneService.MoveResolvedSpellAsync(spell, destinationZone, ctx, attachment).ConfigureAwait(false);

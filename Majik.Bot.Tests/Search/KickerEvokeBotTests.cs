@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FluentAssertions;
 using Majik.Core.Api;
 using Majik.Core.CardData;
@@ -79,25 +80,52 @@ public sealed class KickerEvokeBotTests
         casts.Should().NotContain(c => c.Kicked && c.Lands < 5);
     }
 
-    [Fact]
-    public async Task Bot_EvokesSolitude_ToExileAnOpposingCreature()
+    // CR 702.74a: an evoked creature is sacrificed as it enters, so the bot pays the price only for what its entry does.
+    [Theory]
+    [InlineData("Forest", "Grizzly Bears", true)]
+    // A black creature is no target of Shriekmaw's "nonartifact, nonblack creature" (CR 603.3d).
+    [InlineData("Swamp", "Walking Corpse", false)]
+    public async Task Bot_EvokesShriekmaw_OnlyWhenItsEntryHasATarget(string land, string theirCreature, bool evokes)
     {
         var facade = Game(
-            Deck(("Plains", 14), ("Solitude", 13), ("Path to Exile", 13)),
-            Deck(("Forest", 20), ("Grizzly Bears", 20)));
-        var evoked = 0;
-        facade.EventBus.Subscribe<CardMovedEvent>(e =>
-        {
-            if (e.Card is Creature { Name: "Solitude", PricePaid: Majik.Core.Costs.AlternativePriceKeyword.Evoke } && e.ToZone == ZoneType.Battlefield)
-                Interlocked.Increment(ref evoked);
-        });
+            Deck(("Swamp", 20), ("Shriekmaw", 20)),
+            Deck((land, 20), (theirCreature, 20)));
+        var evoked = Evoked(facade, "Shriekmaw");
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         await facade.StartFullGameAsync(maxTurns: 8, ct: cts.Token, rng: new GameRandom(7));
         await facade.FullGameTask!;
 
-        evoked.Should().BeGreaterThan(0, "the bot evokes Solitude (CR 702.74a) when the opponent has a creature");
-        facade.Alice.Zones.Exile.GetCards().Should().Contain(c => c.Name == "Solitude" || c.Name == "Path to Exile",
-            "a white card was exiled from hand to pay the evoke cost");
+        (evoked.Count > 0).Should().Be(evokes);
+    }
+
+    // CR 702.74a, 118.9: the price is a black card from the hand.
+    [Fact]
+    public async Task Bot_EvokesGrief_ByExilingABlackCard()
+    {
+        var facade = Game(
+            Deck(("Swamp", 14), ("Grief", 26)),
+            Deck(("Forest", 20), ("Grizzly Bears", 20)));
+        var evoked = Evoked(facade, "Grief");
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await facade.StartFullGameAsync(maxTurns: 8, ct: cts.Token, rng: new GameRandom(7));
+        await facade.FullGameTask!;
+
+        evoked.Should().NotBeEmpty("the opponent holds cards that Grief can take");
+        facade.Alice.Zones.Exile.GetCards().Should().Contain(c => c.Name == "Grief",
+            "a black card was exiled from hand to pay the evoke cost");
+    }
+
+    private static ConcurrentBag<ICard> Evoked(GameFacade facade, string name)
+    {
+        var evoked = new ConcurrentBag<ICard>();
+        facade.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.Card is Creature { PricePaid: AlternativePriceKeyword.Evoke } creature && creature.Name == name
+                && e.ToZone == ZoneType.Battlefield)
+                evoked.Add(creature);
+        });
+        return evoked;
     }
 }

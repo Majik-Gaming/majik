@@ -1379,7 +1379,7 @@ public partial class Card : ICard
     /// text when a deck card is built. Null for a card without spectacle.
     /// </summary>
     public ValueObjects.ManaCost? PrintedSpectacleCost =>
-        PrintedTurnPrice is { Keyword: Costs.AlternativePriceKeyword.Spectacle } spectacle ? spectacle.Mana : null;
+        PrintedTurnPrice is { Keyword: AlternativePriceKeyword.Spectacle } spectacle ? spectacle.Mana : null;
 
     internal Costs.PrintedAlternativeCostSpec? PrintedTurnPrice { get; private set; }
 
@@ -1435,7 +1435,7 @@ public partial class Card : ICard
 
     /// <summary>The keyword whose price alone this card may be cast for from its owner's graveyard, or null
     /// (<see cref="Definitions.GraveyardKeywordCastDef"/>).</summary>
-    internal Costs.AlternativePriceKeyword? PrintedGraveyardKeyword { get; set; }
+    internal AlternativePriceKeyword? PrintedGraveyardKeyword { get; set; }
 
     internal void SetPrintedTurnPrice(Costs.PrintedAlternativeCostSpec? price) => PrintedTurnPrice = price;
 
@@ -1445,7 +1445,7 @@ public partial class Card : ICard
         Majik.Core.CardData.EscapeDescriptor? escape = null)
     {
         PrintedEscape = escape;
-        if (spectacle is not null) SetPrintedTurnPrice(Costs.TurnCastPrice.Of(Costs.AlternativePriceKeyword.Spectacle)!.Price(spectacle));
+        if (spectacle is not null) SetPrintedTurnPrice(Costs.TurnCastPrice.Of(AlternativePriceKeyword.Spectacle)!.Price(spectacle));
         if (PrintedKickers.IsEmpty && kicker is not null) SetPrintedKickerCost(kicker);
     }
 

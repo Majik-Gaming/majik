@@ -54,7 +54,7 @@ public class NewObjectOnBattlefieldEntryTests
         bear.MarkedForDestructionByDeathtouch = true;
         bear.RecordDamageDealt(1);
         _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(bear));
-        bear.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Dash;
+        bear.PricePaid = Majik.Core.Cards.AlternativePriceKeyword.Dash;
         var imprinted = new Instant("Bolt", "{R}");
         bear.AddImprinted(imprinted);
         var firstTimestamp = bear.Timestamp;

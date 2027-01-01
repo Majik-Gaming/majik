@@ -103,7 +103,7 @@ public class SolitudeFactoryTests
         _resolver.ResolveTop(_stack);
 
         solitude.Zone.Should().Be(ZoneType.Battlefield);
-        solitude.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
+        solitude.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: exile target + sac.
@@ -215,7 +215,7 @@ public class SolitudeFactoryTests
 
         _resolver.ResolveTop(_stack);
 
-        solitude.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
+        solitude.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         _triggers.PendingCount.Should().Be(2);
 
         // No target chosen on the exile trigger (zero-target list).

@@ -4,6 +4,9 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -87,6 +90,40 @@ public sealed class PaidPricePermanentsInAGameTests
         Assert.False(HasHaste(scout));
         await EndStep(game);
         Assert.Equal(ZoneType.Battlefield, scout.Zone);
+    }
+
+    // CR 614.12, 702.109a, 702.152a: the entry is read with the price the spell was cast for, so what asks what the
+    // creature will be as it enters sees the haste it arrives with. A copy of the spell carries the price (CR 707.10).
+    [Theory]
+    [InlineData("Mardu Scout", "dash", "1R", true)]
+    [InlineData("Mardu Scout", "normal", "RR", false)]
+    [InlineData("Mayhem Patrol", "blitz", "1R", true)]
+    [InlineData("Mayhem Patrol", "normal", "1R", false)]
+    public async Task TheHasteOfAPaidPrice_IsReadAsTheCreatureAndItsCopyEnter(string name, string id, string mana, bool haste)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var card = game.Place(you, name, ZoneType.Hand);
+        CopyWhenCast(game, card);
+        var read = new Dictionary<Permanent, bool?>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) =>
+            {
+                if (move is { ToZone: ZoneType.Battlefield, Card: Permanent entrant } && entrant.Name == name)
+                    read[entrant] = LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Abilities)?.HasKeyword("Haste");
+                return false;
+            },
+            (move, _) => move));
+        game.AddMana(you, mana);
+
+        await Cast(game, you, card, id);
+
+        Assert.Equal(2, read.Count);
+        Assert.All(read, entry =>
+        {
+            Assert.Equal(haste, entry.Value);
+            Assert.Equal(haste, HasHaste((Creature)entry.Key));
+        });
     }
 
     [Theory]

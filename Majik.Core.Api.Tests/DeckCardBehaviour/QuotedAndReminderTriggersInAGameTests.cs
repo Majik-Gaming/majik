@@ -184,7 +184,7 @@ public sealed class QuotedAndReminderTriggersInAGameTests
     {
         using var game = Stocked(new TestGame());
         var underdog = (Permanent)game.Place(game.Alice, "Tenacious Underdog");
-        underdog.PricePaid = blitzed ? Costs.AlternativePriceKeyword.Blitz : null;
+        underdog.PricePaid = blitzed ? AlternativePriceKeyword.Blitz : null;
 
         await Die(game, underdog);
 

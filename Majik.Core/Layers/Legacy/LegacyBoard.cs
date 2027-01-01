@@ -1071,7 +1071,7 @@ internal static class LegacyBoard
                     && payment?.Unavailable.Contains(host) != true ? host.Ref : null,
                 ChosenCreatureType = CreatureTypes.CurrentSubtypeFor(Card),
                 // CR 614.12: paid for the object as it enters too, so its own abilities are read with it.
-                PricePaid = permanent?.PricePaid,
+                PricePaid = Entry?.PricePaidOnEntry ?? permanent?.PricePaid,
                 ChosenColor = onBattlefield && Card.ChoicesMade?.Color is not null ? CardData.ColorChoice.CurrentOf(permanent!) : null,
                 ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),

@@ -124,7 +124,7 @@ public sealed class EveryKeywordProgramForkTests
         using var live = Table();
         var elemental = Body(live, live.Alice, "Evoked");
         elemental.AddAbility(Majik.Core.Keywords.EvokeFactory.Build(elemental));
-        elemental.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Evoke;
+        elemental.PricePaid = Majik.Core.Cards.AlternativePriceKeyword.Evoke;
         live.Services.EventBus.Publish(new CardMovedEvent(elemental, ZoneType.Stack, ZoneType.Battlefield));
         live.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Should().ContainSingle()
             .Which.KeywordName.Should().Be("Evoke");

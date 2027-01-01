@@ -1513,7 +1513,7 @@ public class Permanent : Card
     /// this permanent, or for the spell a copy of which became it (CR 707.10). Stamped as the permanent enters
     /// (<see cref="Spells.PaidCostsOnEntry"/>); a permanent that entered another way has none.
     /// </summary>
-    public Costs.AlternativePriceKeyword? PricePaid
+    public AlternativePriceKeyword? PricePaid
     {
         get => State.PricePaid;
         internal set => State.PricePaid = value;

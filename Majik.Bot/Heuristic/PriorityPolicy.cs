@@ -398,7 +398,7 @@ public class PriorityPolicy
             PriorityAction.CastSpell
             {
                 AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost
-                { Spec.Keyword: Majik.Core.Costs.AlternativePriceKeyword.Evoke } evoke
+                { Spec.Keyword: Majik.Core.Cards.AlternativePriceKeyword.Evoke } evoke
             } cs =>
                 current + ProjectEvokeDelta(cs.Card, evoke, ctx, self),
 

@@ -317,7 +317,7 @@ public sealed class PermanentState
     internal int? LoyaltyBody { get; set; }
 
     /// <summary>See <see cref="Permanent.PricePaid"/>.</summary>
-    public Costs.AlternativePriceKeyword? PricePaid { get; internal set; }
+    public AlternativePriceKeyword? PricePaid { get; internal set; }
 
     /// <summary>CR 701.37b — this battlefield object has become monstrous.</summary>
     public bool IsMonstrous { get; internal set; }
