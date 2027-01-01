@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -36,6 +37,28 @@ public sealed class PermanentColorsInAGameTests
         Assert.Equal(before - 1 + (draws ? 1 : 0), game.Alice.Zones.Hand.Count);
         Assert.Equal([ManaColor.Green], CurrentCharacteristics.Colors(first));
         Assert.Equal([announcements == 2 ? ManaColor.Red : ManaColor.White], CurrentCharacteristics.Colors(second));
+    }
+
+    // CR 509.1b, 509.1h, 702.16e: changing the attacker's color after blocks can prevent its damage.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheLeprechaunsTriggerChangesCombatDamageAfterTheBlockStands(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var leprechaun = (Permanent)game.Place(game.Alice, "Aisling Leprechaun");
+        leprechaun.AddAbility(new ProtectionAbility("green"));
+        var lion = (Permanent)game.Place(game.Bob, "Silvercoat Lion");
+        Assert.Equal([ManaColor.White], CurrentCharacteristics.Colors(lion));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(lion, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(leprechaun, lion)]));
+        var life = game.Alice.LifeTotal;
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal([ManaColor.Green], CurrentCharacteristics.Colors(lion));
+        Assert.Equal(ZoneType.Battlefield, leprechaun.Zone);
+        Assert.Equal(life, game.Alice.LifeTotal);
     }
 
     // CR 105.3, 613.1e, 613.7: an additive color leaves printed colors, two replacements are ordered,

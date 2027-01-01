@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -123,6 +126,54 @@ public sealed class SpellColorsInAGameTests
         var token = Assert.Single(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>());
         Assert.True(token.IsToken);
         Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(token));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ReplayingAPrioritySnapshotRestoresTheSpellsChangedColor(int seats)
+    {
+        var table = Position();
+        using var game = table.Facade;
+        var vanguard = table.In(table.Alice, ZoneType.Hand, "Elite Vanguard");
+        var lace = table.In(table.Bob, ZoneType.Hand, "Lifelace");
+        GameSnapshot? onStack = null;
+
+        await table.RunAsync(prompt =>
+        {
+            if (game.LiveStack.Top is Spell spell && spell.Card == vanguard
+                && CurrentCharacteristics.Colors(spell).Contains(ManaColor.Green))
+                onStack ??= game.SaveSnapshot();
+
+            return prompt.LegalActions?.CastableCardIds.Contains(vanguard.InstanceId) == true
+                ? LiveTable.Cast(vanguard)
+                : null;
+        }, prompt =>
+        {
+            if (game.LiveStack.Top is not Spell spell || spell.Card != vanguard
+                || prompt.LegalActions?.CastableCardIds.Contains(lace.InstanceId) != true)
+                return null;
+            table.PreferTargets.Add(spell.Id);
+            return LiveTable.Cast(lace);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(onStack);
+        Assert.Equal(ZoneType.Battlefield, vanguard.Zone);
+        Assert.Equal([ManaColor.Green], CurrentCharacteristics.Colors(vanguard));
+        var serialized = JsonSerializer.Serialize(onStack);
+        using var replay = await GameFacade.FromSnapshot(JsonSerializer.Deserialize<GameSnapshot>(serialized)!,
+            () => Position().Facade).WaitAsync(HangGuard.Bound);
+        Assert.Equal([ManaColor.Green], CurrentCharacteristics.Colors(Assert.IsType<Spell>(replay.LiveStack.Top)));
+
+        LiveTable Position()
+        {
+            var alice = new Seat(Hand: ["Elite Vanguard"], Battlefield: ["Plains"]);
+            var bob = new Seat(Hand: ["Lifelace"], Battlefield: ["Forest"]);
+            var position = seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat(), new Seat());
+            position.KeepOpeningHands = true;
+            return position;
+        }
     }
 
     // CR 601.2c and 608.2c: a color restriction can be part of the target or a condition checked on resolution.
