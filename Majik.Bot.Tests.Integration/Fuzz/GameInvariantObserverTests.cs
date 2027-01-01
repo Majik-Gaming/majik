@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -43,11 +42,11 @@ public class GameInvariantObserverTests
         var (alice, bob, bus) = NewGame();
         var observer = new GameInvariantObserver(bus, new[] { alice, bob }, () => 0);
 
-        // Force a corrupt state: one card object present in two zones.
+        // CR 400.1. Restore a corrupt list directly because a normal add moves the card.
         var card = new Card("Glitch", "");
         card.SetOwner(alice);
         alice.Game!.Place(alice, card, ZoneType.Battlefield);
-        alice.Zones.Graveyard.AddCard(card);
+        ((Zone)alice.Zones.Graveyard).HoldAgain([card]);
 
         observer.RunFinalChecks(turn: 1, phase: "End");
 
@@ -144,7 +143,8 @@ public class GameInvariantObserverTests
 
         var ping = new PingEvent();
         bus.Publish(ping);
-        bus.Publish(new TriggeredAbilityTriggeredEvent(ability, ping)); // engine reported the fire
+        // CR 603.3. A firing with its own stack state still belongs to the same registration.
+        bus.Publish(new TriggeredAbilityTriggeredEvent(ability.NewFiring(), ping));
 
         observer.RunFinalChecks(turn: 1, phase: "Main", winnerName: "Alice");
 
@@ -174,20 +174,6 @@ public class GameInvariantObserverTests
     // predicate so that suppression (etbSuppressionCount > 0) silences
     // OrphanedTrigger false-positives for creature-ETB triggers.
 
-    /// <summary>
-    /// A trigger condition that matches a <see cref="CardMovedEvent"/> where the
-    /// moved card is a creature entering the battlefield — identical to the
-    /// Torpor Orb suppression predicate in TriggerManager (CR 603.3).
-    /// </summary>
-    private sealed class CreatureEtbCondition : ITriggerCondition
-    {
-        public Type EventType => typeof(CardMovedEvent);
-        public bool Matches(GameEvent e, ITriggeredAbility ability)
-            => e is CardMovedEvent moved
-               && moved.ToZone == ZoneType.Battlefield
-               && moved.Card.HasType(CardType.Creature);
-    }
-
     [Fact]
     public void ClassA_CreatureEtbTrigger_WithSuppression_IsNotFlagged()
     {
@@ -201,7 +187,7 @@ public class GameInvariantObserverTests
         alice.Game!.Place(alice, creature, ZoneType.Battlefield);
 
         var ability = new TriggeredAbility(
-            source: creature, controller: alice, condition: new CreatureEtbCondition(),
+            source: creature, controller: alice, condition: Triggers.OnAnyCreatureEntersBattlefield(),
             activeZones: new[] { ZoneType.Battlefield });
         creature.AddAbility(ability);
 
@@ -234,7 +220,7 @@ public class GameInvariantObserverTests
         alice.Game!.Place(alice, creature, ZoneType.Battlefield);
 
         var ability = new TriggeredAbility(
-            source: creature, controller: alice, condition: new CreatureEtbCondition(),
+            source: creature, controller: alice, condition: Triggers.OnAnyCreatureEntersBattlefield(),
             activeZones: new[] { ZoneType.Battlefield });
         creature.AddAbility(ability);
 

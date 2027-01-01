@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "UginsConjurant", "name": "Ugin's Conjurant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}", "types": ["Creature"], "subtypes": ["Spirit", "Monk"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "CounterDamagePreventionDef", "requiresCounter": true, "perPoint": true,
+        "separateSentence": false, "creatureFirst": false, "usesPronoun": false
+      }
+    ]
+  }]}
+}

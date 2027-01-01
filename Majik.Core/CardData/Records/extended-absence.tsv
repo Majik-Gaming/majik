@@ -1,0 +1,4 @@
+card	line	proved by	text
+Extended Absence	hash	1c3aad0775f0913a	
+Extended Absence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Extended Absence	1	family:ordered-steps-spell(exile target creature or planeswalker. Extended Absence deals 1 damage to each opponent and you gain 1 life)	Exile target creature or planeswalker. Extended Absence deals 1 damage to each opponent and you gain 1 life.

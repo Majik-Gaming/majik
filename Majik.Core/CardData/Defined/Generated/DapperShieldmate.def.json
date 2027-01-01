@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DapperShieldmate", "name": "Dapper Shieldmate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Shield"}, "amount": 1},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

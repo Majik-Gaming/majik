@@ -394,7 +394,9 @@ internal static class EmptySpellRule
                 foreach (var card in player.Zones.Battlefield.GetCards())
                 {
                     if (card is not Permanent permanent || !each.Includes(permanent, Self)) continue;
-                    if (TargetPolicy.ScoreForEffect(permanent, Self, effect) > 0) return Impact.CouldHelp;
+                    // A shield counter is no gain for a sweep that costs the bot its own (CR 122.1c).
+                    if (TargetPolicy.ScoreForEffect(permanent, Self, effect) > 0
+                        && !(effect.Destroys && ShieldCounterValue.HasShield(permanent))) return Impact.CouldHelp;
                     impact = Impact.WrongSide;
                 }
             }

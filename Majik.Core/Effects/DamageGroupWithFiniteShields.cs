@@ -42,7 +42,7 @@ internal sealed class DamageGroupWithFiniteShields(DamageValidity validity, IRea
         for (var index = order.Count - 1; index > Order; index--)
         {
             var hit = order[index];
-            if (hit.Source is null || !Includes(hit.Index) || !hit.CanStillBeDealt
+            if (hit.CantBePrevented || hit.Source is null || !Includes(hit.Index) || !hit.CanStillBeDealt
                 || DamageFunnel.IntentFor(hit.Recipient, hit.Amount, hit.Source, combat, hit.Info) is not { } intent
                 || replacements.CantBePrevented(intent))
                 continue;

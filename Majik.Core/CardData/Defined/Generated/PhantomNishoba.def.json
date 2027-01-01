@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PhantomNishoba", "name": "Phantom Nishoba",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{W}", "types": ["Creature"], "subtypes": ["Cat", "Beast", "Spirit"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 7},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+      },
+      {"$type": "CounterDamagePreventionDef", "requiresCounter": false, "perPoint": false,
+        "separateSentence": true, "creatureFirst": false, "usesPronoun": false
+      }
+    ]
+  }]}
+}

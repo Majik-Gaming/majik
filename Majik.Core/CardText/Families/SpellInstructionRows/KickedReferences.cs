@@ -27,6 +27,14 @@ internal static partial class KickedReferences
             && first.LastIndexOf(" damage to ", StringComparison.Ordinal) is var at and >= 0)
             words += first[(at + " damage".Length)..];
 
+        const string permanentOrPlayer = "that permanent or player";
+        if (basis.Targets is [var any] && any == TargetSpec.AnyTarget()
+            && words.Contains(" damage to " + permanentOrPlayer, StringComparison.Ordinal))
+        {
+            words = words.Replace(permanentOrPlayer, any.Description, StringComparison.Ordinal);
+            return Reference().IsMatch(words) ? null : (words, true, false, false, source);
+        }
+
         var matched = Reference().Matches(words);
         if (matched.Count > 1) return null;
         var reusesTargets = false;

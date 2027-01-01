@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dagger Caster	hash	3b69030d90e9406a	
+Dagger Caster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Rogue 2/3
+Dagger Caster	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to each opponent and 1 damage to each creature your opponents control.)	When this creature enters, it deals 1 damage to each opponent and 1 damage to each creature your opponents control.

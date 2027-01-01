@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swooping Protector	hash	6f56f9a63a35a4ae	
+Swooping Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Citizen 2/1
+Swooping Protector	1	family:flash(this)	Flash
+Swooping Protector	2	family:combat-keyword(flying)	Flying
+Swooping Protector	3	family:own-entry-counters(;;;;a;shield;it;)	This creature enters with a shield counter on it.

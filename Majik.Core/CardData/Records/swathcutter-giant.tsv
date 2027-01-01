@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swathcutter Giant	hash	2c5994b3de8cbbea	
+Swathcutter Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{W} Creature — Giant Soldier 5/5
+Swathcutter Giant	1	family:combat-keyword(vigilance)	Vigilance
+Swathcutter Giant	2	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to each creature defending player controls.)	Whenever this creature attacks, it deals 1 damage to each creature defending player controls.

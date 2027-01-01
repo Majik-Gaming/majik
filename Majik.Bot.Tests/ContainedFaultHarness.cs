@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Xunit.Sdk;
 
 [assembly: Majik.Bot.Tests.FailOnUnexpectedContainedFault]
+[assembly: Majik.TestSupport.CheckSubscriberFailures]
 
 namespace Majik.Bot.Tests;
 

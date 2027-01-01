@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Payments;
@@ -251,7 +252,7 @@ public static class AimedByXPolicy
         };
         if (target is IStackObject waiting
             && (game.Stack.IsResolving(waiting) || effect.Counters && !TargetPoolDefaults.IsCounterable(waiting))) return false;
-        if (effect.Destroys && target is Permanent permanent && Combat.CombatAbilities.HasIndestructible(permanent)) return false;
+        if (effect.Destroys && target is Permanent permanent && ShieldCounter.SurvivesDestroy(permanent)) return false;
 
         var own = ReferenceEquals(owner, game.Self);
         // A graveyard return can bring another player's card under this caster's control (CR 110.2a).

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "SurtlandFrostpyre", "name": "Surtland Frostpyre",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{U}{U}{R}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+          {
+            "effect": {"$type": "DealDamage", "amount": 2,
+              "recipient": {"$type": "Each",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+                "distributive": true
+              },
+              "printedSource": "this land"
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

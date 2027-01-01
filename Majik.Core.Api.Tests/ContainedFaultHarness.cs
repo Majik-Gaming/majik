@@ -2,6 +2,7 @@ using System.Reflection;
 using Majik.Core.Api;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.TestSupport;
 using Xunit.Sdk;
 
 [assembly: Majik.Core.Api.Tests.FailOnUnexpectedContainedFault]
@@ -45,21 +46,21 @@ public sealed class ExpectsRefusedAnswerAttribute(Type decision, params Type[] m
 /// request pipeline) are no test's: they only reach the host's sink or Trace.
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Class | AttributeTargets.Method)]
-public sealed class FailOnUnexpectedContainedFaultAttribute : BeforeAfterTestAttribute
+public sealed class FailOnUnexpectedContainedFaultAttribute : CheckSubscriberFailuresAttribute
 {
-    private static readonly AsyncLocal<FaultCollector?> Current = new();
     private static readonly object CheckedRefusal = new();
 
     // A scenario has checked this specific refusal from its scripted answer.
     internal static void Acknowledge(IllegalAnswerException refusal) => refusal.Data[CheckedRefusal] = true;
 
-    public override void Before(MethodInfo methodUnderTest) => Current.Value = EngineDiagnostics.Collect();
-
-    public override void After(MethodInfo methodUnderTest)
+    protected override Action StartContainedFaultCheck(MethodInfo methodUnderTest)
     {
-        var collector = Current.Value;
-        Current.Value = null;
-        if (collector is null) return;
+        var collector = EngineDiagnostics.Collect();
+        return () => CheckFaults(collector, methodUnderTest);
+    }
+
+    private static void CheckFaults(FaultCollector collector, MethodInfo methodUnderTest)
+    {
         collector.Dispose();
         IReadOnlyList<ContainedFault> faults = collector.Faults
             .Where(f => f.Exception is not IllegalAnswerException illegal || !illegal.Data.Contains(CheckedRefusal))

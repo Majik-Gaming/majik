@@ -18,5 +18,6 @@ internal sealed class GroupDamageActivation() : ActivationCheck(223, 123)
 
     internal static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame }
-        && GroupDamageWorth.ShapeOf(frame.Effect) is not null;
+        && (GroupDamageWorth.SweepIn(frame.Effect) is not null
+            || GroupDamageWorth.AnnouncedShapeOf(frame.Effect) is not null);
 }

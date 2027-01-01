@@ -247,6 +247,16 @@ public class EventBus : IEventBus
     /// </summary>
     public Action<Exception, GameEvent>? OnHandlerError { get; set; }
 
+    // Static callbacks let the harness keep its diagnostics outside the game and its copies.
+    internal Action<EventBus, Exception>? ObserveHandlerFailure { get; set; }
+    internal Action<EventBus, EventBus>? ObserveCopy { get; set; }
+
+    private void ReportHandlerError(Exception error, GameEvent @event)
+    {
+        ObserveHandlerFailure?.Invoke(this, error);
+        OnHandlerError?.Invoke(error, @event);
+    }
+
     public void Subscribe<T>(Action<T> handler) where T : GameEvent
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -440,13 +450,13 @@ public class EventBus : IEventBus
     private void SafeInvoke(Action body, GameEvent @event)
     {
         try { body(); }
-        catch (Exception ex) when (ex is not UnsupportedGameActionException) { OnHandlerError?.Invoke(ex, @event); }
+        catch (Exception ex) when (ex is not UnsupportedGameActionException) { ReportHandlerError(ex, @event); }
     }
 
     private async Task SafeAwait(Func<Task> body, GameEvent @event)
     {
         try { await body().ConfigureAwait(false); }
-        catch (Exception ex) when (ex is not UnsupportedGameActionException) { OnHandlerError?.Invoke(ex, @event); }
+        catch (Exception ex) when (ex is not UnsupportedGameActionException) { ReportHandlerError(ex, @event); }
     }
 
     private void SafeFireAndForget(Func<Task> body, GameEvent @event)
@@ -458,7 +468,7 @@ public class EventBus : IEventBus
         // PublishAsync instead.
         Task task;
         try { task = body(); }
-        catch (Exception ex) { OnHandlerError?.Invoke(ex, @event); return; }
+        catch (Exception ex) { ReportHandlerError(ex, @event); return; }
 
         if (task == null) return;
         _ = task.ContinueWith(
@@ -467,7 +477,7 @@ public class EventBus : IEventBus
                 if (t.Exception is { } agg)
                 {
                     foreach (var inner in agg.InnerExceptions)
-                        OnHandlerError?.Invoke(inner, @event);
+                        ReportHandlerError(inner, @event);
                 }
             },
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);

@@ -4,9 +4,8 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 615.12 — an effect that says damage "can't be prevented". While one
-/// covers a damage event, every prevention effect (<see cref="IDamagePrevention"/>,
-/// including protection, CR 702.16e) is skipped for it. Replacement effects
-/// that are not prevention (doubling, Worship, redirection) still apply.
+/// covers a damage event, prevention leaves the amount unchanged. Independent
+/// riders and other replacement effects still apply (CR 615.12).
 /// Registered on the game's <see cref="ReplacementBus"/>
 /// (<see cref="ReplacementBus.RegisterSuppressor"/>).
 /// </summary>

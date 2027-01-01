@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Targeting;
@@ -22,6 +23,12 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
     private protected override bool Candidate(string paragraph) => !paragraph.Contains(';') && Joined(paragraph);
     internal override bool ReadsOrdinarySplitSpells => true;
+    private protected override bool ReadsPrintedFaces => true;
+
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        printed.Face is null || card.Layout == "adventure" && text.Contains(TurnProhibitionRow.DamagePrevention, StringComparison.OrdinalIgnoreCase)
+        || SplitSpellPrinting.IsOrdinarySpellPair(card) || SplitSpellPrinting.IsFuseSpellPair(card)
+            ? base.ReadPrintedLine(printed, card, text) : null;
 
     private static bool Joined(string paragraph) => paragraph.Contains(", ", StringComparison.Ordinal)
         || paragraph.Contains(". ", StringComparison.Ordinal) || paragraph.Contains(" and ", StringComparison.Ordinal);

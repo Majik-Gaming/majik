@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ScorchTheFields", "name": "Scorch the Fields",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardSubtype", "subtype": "Human"}
+              ]}},
+              "distributive": true
+            },
+            "printedSource": "Scorch the Fields"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

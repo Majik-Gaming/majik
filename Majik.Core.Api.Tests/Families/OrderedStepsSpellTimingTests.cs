@@ -45,9 +45,11 @@ public sealed class OrderedStepsSpellTimingTests
         {
             // A counter step is read by the family's own step reader, in a session with nothing left of the first try.
             session = Grammar.Engine.Start();
-            // A family's claim is read for a card.
-            var face = new Majik.Core.CardData.CardEntity { Name = "Fixture", TypeLine = "Instant", ManaCost = "{0}", OracleText = words };
-            steps = OrderedSteps.Read(new Phrase(words) with { Card = face }, session, new SpellStepReader("Fixture", session.Targets));
+            // A family's claim is read for a card. A drain names its spell, whose capital the split lowered.
+            var drain = System.Text.RegularExpressions.Regex.Match(words, @"\A(?<self>[^.]+?) deals \d+ damage to each opponent and you gain ");
+            var name = drain.Success ? SliceInfo.Sentence(drain.Groups["self"].Value) : "Fixture";
+            var face = new Majik.Core.CardData.CardEntity { Name = name, TypeLine = "Instant", ManaCost = "{0}", OracleText = words };
+            steps = OrderedSteps.Read(new Phrase(words) with { Card = face }, session, new SpellStepReader(name, session.Targets));
             Assert.True(steps is not null, $"The ordered spell fixture could not read '{words}'.");
         }
 

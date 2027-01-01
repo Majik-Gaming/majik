@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ImpracticalJoke", "name": "Impractical Joke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "TurnProhibition", "action": "PreventDamage", "scope": "All",
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}},
+        "min": 0
+      }]
+    }
+  }]}
+}
