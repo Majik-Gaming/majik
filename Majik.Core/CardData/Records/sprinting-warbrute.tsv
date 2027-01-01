@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sprinting Warbrute	hash	dcd79e3fc31c232e	
+Sprinting Warbrute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Ogre Berserker 5/4
+Sprinting Warbrute	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Sprinting Warbrute	2	family:alternative-cast-price(Dash {3}{R})	Dash {3}{R}

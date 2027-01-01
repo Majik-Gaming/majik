@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lightning Berserker	hash	a75bf4f68998459c	
+Lightning Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Berserker 1/1
+Lightning Berserker	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Lightning Berserker	2	family:alternative-cast-price(Dash {R})	Dash {R}

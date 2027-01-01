@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Aethersnipe", "name": "Aethersnipe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target nonland permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject"
+          ]}}
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{U}{U}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

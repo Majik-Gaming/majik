@@ -1,0 +1,6 @@
+card	line	proved by	text
+Soul of Migration	hash	cd3abb61a58d2e87	
+Soul of Migration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Creature — Elemental 2/4
+Soul of Migration	1	family:combat-keyword(flying)	Flying
+Soul of Migration	2	family:triggered(enters;When ~ enters^ create two 1/1 white Bird creature tokens with flying.)	When this creature enters, create two 1/1 white Bird creature tokens with flying.
+Soul of Migration	3	family:alternative-cast-price(Evoke {3}{W})	Evoke {3}{W}

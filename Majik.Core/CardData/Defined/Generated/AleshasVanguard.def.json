@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AleshasVanguard", "name": "Alesha's Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Orc", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{2}{B}", "life": 0, "parts": [], "keyword": "Dash"
+    }}]
+  }]}
+}

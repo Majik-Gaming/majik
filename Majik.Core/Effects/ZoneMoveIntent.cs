@@ -49,6 +49,17 @@ public record ZoneMoveIntent(
     /// <summary>The resolving permanent spell's X, available during this entry (CR 107.3m).</summary>
     internal int? CastX { get; init; }
 
+    // One byte, beside the flags: an ordinary move is no bigger for it.
+    private readonly byte _pricePaid;
+
+    /// <summary>CR 400.7d, 614.12 — the keyword whose price was paid for the spell that is entering, or for the spell a
+    /// copy of which is. The permanent is stamped with it only as it arrives, so its entry is read with this.</summary>
+    internal AlternativePriceKeyword? PricePaidOnEntry
+    {
+        get => _pricePaid == 0 ? null : (AlternativePriceKeyword)(_pricePaid - 1);
+        init => _pricePaid = value is { } keyword ? (byte)(keyword + 1) : (byte)0;
+    }
+
     /// <summary>The ability that puts the card onto the battlefield, when its instruction asks for that fact to be kept.</summary>
     internal Abilities.PutWithAbility? PutWith { get; init; }
 

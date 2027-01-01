@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mournwhelk	hash	4fc799817c394955	
+Mournwhelk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Elemental 3/3
+Mournwhelk	1	family:triggered(watched-event;When ~ enters^ target player discards two cards.)	When this creature enters, target player discards two cards.
+Mournwhelk	2	family:alternative-cast-price(Evoke {3}{B})	Evoke {3}{B}

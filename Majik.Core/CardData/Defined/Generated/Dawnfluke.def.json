@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Dawnfluke", "name": "Dawnfluke",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 3},
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{W}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

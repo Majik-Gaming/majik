@@ -203,7 +203,7 @@ public sealed class HybridPipsArePaidInAGameTests
     }
 
     private static CastSpellCommand Evoke(ICard card) =>
-        new(card.InstanceId, Array.Empty<Guid>(), null, null, CastOptions.EvokeId);
+        new(card.InstanceId, Array.Empty<Guid>(), null, null, "evoke");
 
     /// <summary>
     /// CR 107.4e — a {2/W} pip is paid by one {W}: three Plains, or a Plains

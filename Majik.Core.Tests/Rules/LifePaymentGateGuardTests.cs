@@ -53,6 +53,7 @@ public sealed class LifePaymentGateGuardTests
         "Players/Agents/BotPolicies/AimForecast.cs",               // bot evaluation: expected damage against a life total
         "Players/Agents/BotPolicies/DungeonChoices.cs",           // rank a room's life gain or damage
         "Players/Agents/BotPolicies/EngineXChoice.cs",                 // exact lethal X against an opponent
+        "Players/Agents/BotPolicies/HoldPaidPrice.cs",             // bot evaluation: whether an attack wins
         "Players/Agents/BotPolicies/KeptCardsX.cs",                // the bot keeps half its life when it chooses X
         "Players/Agents/DividedDamagePolicy.cs",                  // the bot ranks opponents by life and checks for lethal damage
         "Players/Agents/GraveyardExileTargetPolicy.cs",           // the exile's life loss would take an opponent's last life

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SprintingWarbrute", "name": "Sprinting Warbrute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Berserker"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{R}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

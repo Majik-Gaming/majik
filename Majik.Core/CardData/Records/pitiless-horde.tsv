@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pitiless Horde	hash	9f025f405e026364	
+Pitiless Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Berserker 5/3
+Pitiless Horde	1	family:triggered(watched-event;At the beginning of your upkeep^ you lose 2 life.)	At the beginning of your upkeep, you lose 2 life.
+Pitiless Horde	2	family:alternative-cast-price(Dash {2}{B}{B})	Dash {2}{B}{B}

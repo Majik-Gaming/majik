@@ -1,0 +1,5 @@
+card	line	proved by	text
+Codecracker Hound	hash	18a1e2b1520ca3a5	
+Codecracker Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Dog 2/1
+Codecracker Hound	1	family:triggered(watched-event;When ~ enters^ look at the top two cards of your library. Put one into your hand and the other into your graveyard.)	When this creature enters, look at the top two cards of your library. Put one into your hand and the other into your graveyard.
+Codecracker Hound	2	family:alternative-cast-price(Warp {2}{U})	Warp {2}{U}

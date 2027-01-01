@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ExaltedSunborn", "name": "Exalted Sunborn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel", "Wizard"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TokenCreationReplacementDef", "wording": "UnderYourControl", "multiplier": 2},
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{W}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

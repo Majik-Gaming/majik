@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StarbreachWhale", "name": "Starbreach Whale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{U}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

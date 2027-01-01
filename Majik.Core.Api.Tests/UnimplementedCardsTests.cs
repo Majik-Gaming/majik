@@ -35,7 +35,7 @@ public class UnimplementedCardsTests
         "Fertile Ground",       // an Aura not proved (#4895)
         "Tomorrow, Azami's Familiar", // a vanilla shell with no factory
         "Old Thrush",           // NewCards (#4633): a new card with no definition, though Flying binds
-        "Ragavan, Nimble Pilferer", // UnimplementedCards.CastWayKeywords (#4163, #4825): dash is never offered
+        "Skirk Marauder",       // UnimplementedCards.CastWayKeywords (#4825): morph is never offered
         "Dwynen, Gilt-Leaf Daen", // UncalledOverloadLosses (#4885, #4887): built without its Elf bonus
     ];
 
@@ -184,7 +184,7 @@ public class UnimplementedCardsTests
         ["Fertile Ground"] = "This Aura is not supported yet.",
         ["Tomorrow, Azami's Familiar"] = "Its rules text is not supported yet.",
         ["Old Thrush"] = "This card is new and not supported yet.",
-        ["Ragavan, Nimble Pilferer"] = "Dash is not supported yet.",
+        ["Skirk Marauder"] = "Morph is not supported yet.",
         ["Dwynen, Gilt-Leaf Daen"] = "Part of this card is not supported yet: a continuous effect it prints is not applied.",
         [ShellLand] = "Its rules text is not supported yet.",
     };
@@ -203,6 +203,7 @@ public class UnimplementedCardsTests
             .SelectMany(a => BotDeckCatalog.Get(a).Concat(BotDeckCatalog.GetSideboard(a)))
             .Distinct(StringComparer.Ordinal).ToList();
 
+        names.Add("Skirk Marauder"); // a card refused for a way to cast it
         var refused = CardPlayability.RefusedIn(names.Append("No Such Card"), Repo);
 
         refused.Should().NotBeEmpty();
@@ -224,7 +225,7 @@ public class UnimplementedCardsTests
         refused.Single(r => r.Name == "Galvanic Blast").Summary.Should().Be(
             "Part of its text is not supported yet: \"This spell deals 4 damage instead if you control three or more artifacts.\"");
         refused.Single(r => r.Name == "No Such Card").Summary.Should().Be("This card is not in the card data.");
-        refused.Single(r => r.Name == "Ragavan, Nimble Pilferer").Summary.Should().Be("Dash is not supported yet.");
+        refused.Single(r => r.Name == "Skirk Marauder").Summary.Should().Be("Morph is not supported yet.");
     }
 
     /// <summary>
@@ -244,17 +245,17 @@ public class UnimplementedCardsTests
         const string reprint = "Assaultron Invader"; // CardNameAliases: Walking Ballista
         Repo.GetByName(front).Should().BeSameAs(Repo.GetByName(both), "both names are the one card");
         Repo.GetByName(reprint)!.Name.Should().Be("Walking Ballista");
-        string[] names = [front, "Lightning Bolt", both, reprint, "Ragavan, Nimble Pilferer", front];
+        string[] names = [front, "Lightning Bolt", both, reprint, "Skirk Marauder", front];
 
         var refused = CardPlayability.RefusedIn(names, Repo);
 
         refused.Select(r => (r.Name, r.Summary)).Should().Equal(
             (front, "This Aura is not supported yet."),
             (both, "This Aura is not supported yet."),
-            ("Ragavan, Nimble Pilferer", "Dash is not supported yet."));
+            ("Skirk Marauder", "Morph is not supported yet."));
         var cardName = DeckCardShellBuilder.Build(Repo.GetByName(front)!).Name;
         CardPlayability.NotPlayableIn(names, Repo).Select(r => r.Name).Should().Equal(
-            new[] { cardName, "Ragavan, Nimble Pilferer" }.Order(StringComparer.Ordinal),
+            new[] { cardName, "Skirk Marauder" }.Order(StringComparer.Ordinal),
             "the report for a log names each refused card once, by its own name");
     }
 
@@ -430,7 +431,7 @@ public class UnimplementedCardsTests
         Repo.HasRules("Galvanic Blast").Should().BeFalse("bound in part (PartialTemplateBinds)");
         Repo.HasRules("World Breaker").Should().BeFalse("a printed line is not run (#4021)");
         Repo.HasRules("Lightning Bolt").Should().BeTrue();
-        Repo.HasRules("Ragavan, Nimble Pilferer").Should().BeFalse("dash is never offered (#4163; owner decision, 2026-12-07, #4825)");
+        Repo.HasRules("Skirk Marauder").Should().BeFalse("morph is never offered (owner decision, 2026-12-07, #4825)");
     }
 
     /// <summary>#4633 — an implemented card whose new Oracle text the factory

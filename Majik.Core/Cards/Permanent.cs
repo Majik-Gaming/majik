@@ -1509,37 +1509,14 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 702.74a — set by <see cref="Majik.Core.Costs.EvokeAlternativeCost"/>
-    /// when the spell was cast for its evoke cost. The "sacrifice this
-    /// creature" ETB trigger added to evoke creatures (CR 702.74a) reads
-    /// this as an intervening-if to decide whether to fire. Tagged on the
-    /// permanent so it survives the Stack → Battlefield transition
-    /// (we set it during the alt-cost's <c>OnResolved</c>, which runs
-    /// before <see cref="Majik.Core.Services.StackResolver"/> moves the
-    /// card to the battlefield and fires the ETB <see cref="CardMovedEvent"/>).
+    /// CR 400.7d, 702.74a, 702.109a, 702.152a — the keyword whose alternative price was paid for the spell that became
+    /// this permanent, or for the spell a copy of which became it (CR 707.10). Stamped as the permanent enters
+    /// (<see cref="Spells.PaidCostsOnEntry"/>); a permanent that entered another way has none.
     /// </summary>
-    public bool EvokeWasPaid
+    public AlternativePriceKeyword? PricePaid
     {
-        get => State.EvokeWasPaid;
-        set => State.EvokeWasPaid = value;
+        get => State.PricePaid;
+        internal set => State.PricePaid = value;
     }
 
-    /// <summary>
-    /// CR 702.152b — set by <see cref="Majik.Core.Costs.BlitzAlternativeCost"/>
-    /// when the spell was cast for its blitz cost. The three blitz riders added
-    /// to blitz creatures (CR 702.152a — gains haste; "when this creature dies,
-    /// draw a card"; and a delayed "sacrifice it at the beginning of the next
-    /// end step") all gate on this flag so a creature cast for its normal mana
-    /// cost (or returned to the battlefield some other way) gets none of them.
-    /// Tagged on the permanent so it survives the Stack → Battlefield
-    /// transition (we set it during the alt-cost's <c>OnResolved</c>, which runs
-    /// before <see cref="Majik.Core.Services.StackResolver"/> moves the card to
-    /// the battlefield and fires the ETB <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>).
-    /// Mirror of <see cref="EvokeWasPaid"/>.
-    /// </summary>
-    public bool BlitzWasPaid
-    {
-        get => State.BlitzWasPaid;
-        set => State.BlitzWasPaid = value;
-    }
 }

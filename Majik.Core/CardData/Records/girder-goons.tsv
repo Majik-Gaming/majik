@@ -1,0 +1,5 @@
+card	line	proved by	text
+Girder Goons	hash	7542093f2fd5d0dc	
+Girder Goons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Ogre Warrior 4/4
+Girder Goons	1	family:triggered(dies;When ~ dies^ create a tapped 2/2 black Rogue creature token.)	When this creature dies, create a tapped 2/2 black Rogue creature token.
+Girder Goons	2	family:alternative-cast-price(Blitz {3}{B})	Blitz {3}{B}

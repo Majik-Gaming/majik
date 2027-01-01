@@ -1,0 +1,66 @@
+# Creatures with dash, evoke, blitz or warp can now be cast for that price, with the haste, sacrifice, draw or later cast that comes with it.
+Aethersnipe
+Alesha's Vanguard
+All-Fates Stalker
+Ambuscade Shaman
+Briarhorn
+Bygone Colossus
+Caldaia Strongarm
+Cloudthresher
+Codecracker Hound
+Dawnfluke
+Drix Fatemaker
+Exalted Sunborn
+Faultgrinder
+Germinating Wurm
+Girder Goons
+Glarewielder
+Goblin Heelcutter
+Inner-Flame Acolyte
+Knight Luminary
+Kolaghan Forerunners
+Kolaghan Skirmisher
+Kolaghan, the Storm's Fury
+Lightning Berserker
+Mardu Scout
+Mardu Shadowspear
+Mardu Strike Leader
+Mayhem Patrol
+Mechanozoa
+Memorial Team Leader
+Mournwhelk
+Nevermaker
+Nova Hellkite
+Offalsnout
+Perigee Beckoner
+Pitiless Horde
+Plasma Jockey
+Rayblade Trooper
+Reckless Imp
+Red Tiger Mechan
+Riveteers Requisitioner
+Sabin, Master Monk
+Screamreach Brawler
+Sinister Cryologist
+Soul of Migration
+Spitebellows
+Sprinting Warbrute
+Starbreach Whale
+Starwinder
+Susurian Voidborn
+Tenacious Underdog
+Timeline Culler
+Treetop Ambusher
+Vaultbreaker
+Walker of the Grove
+Warbringer
+Weftblade Enhancer
+Weftstalker Ardent
+Workshop Warchief
+Foundation Breaker
+Grief
+Ingot Chewer
+Mulldrifter
+Pinnacle Emissary
+Shriekmaw
+Wispmare

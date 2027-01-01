@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Caster's choice prompt</b>: CR 701.16 / CR 701.21 — "you choose a
 ///   nonland card". v1 picks the first nonland card deterministically (same
-///   posture as <see cref="BrainMaggotFactory"/> / <see cref="GriefFactory"/>).
+///   posture as <see cref="BrainMaggotFactory"/> / Grief).
 /// - <b>Public reveal event</b>: a dedicated <c>CardRevealedEvent</c> for UI
 ///   fan-out is not synthesised by the factory shell path; the target's hand
 ///   state is already publicly inspectable in a game.

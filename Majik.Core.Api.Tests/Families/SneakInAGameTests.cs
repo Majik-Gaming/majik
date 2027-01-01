@@ -189,6 +189,7 @@ public sealed partial class SneakInAGameTests
             var spell = Assert.IsType<Majik.Core.Spells.Spell>(Assert.Single(fork.Stack!.GetAll()));
             var target = Assert.NotNull(spell.Program!.Alternative.SneakTarget);
             Assert.Equal(fork.PlayerMap[defender].Id, target.DefendingPlayer);
+            Assert.Equal(spell.Program.Alternative, spell.PaidAlternative);
             Assert.Equal(atWalker, target.Permanent is not null);
             Assert.Equal(ZoneType.Stack, card.Zone);
         }

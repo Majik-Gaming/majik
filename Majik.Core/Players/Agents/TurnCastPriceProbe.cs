@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Players.Agents;
 
@@ -15,6 +16,9 @@ internal sealed class TurnCastPriceProbe : IAlternativeCostProbe
         if (card.Zone != Zones.ZoneType.Hand
             && !CastOptions.Permitted(caster, ctx).Any(option => ReferenceEquals(option.Card, card)
                 && option.Alternative is PrintedAlternativeCost allowed && allowed.Spec.Equals(price.Spec))) yield break;
-        yield return price;
+        // CR 601.2b. A price that exiles a card names it: the one the hand misses least.
+        if (price.Spec.NamedPart is null) yield return price;
+        else if (HoldPaidPrice.LeastMissed(caster, card, price) is { } pitched)
+            yield return new PrintedAlternativeCost(price.Spec, pitched);
     }
 }

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Cloudthresher", "name": "Cloudthresher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7,
+      "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}},
+            "distributive": true
+          },
+          "players": "Each", "printedSource": "it"
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{G}{G}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}
