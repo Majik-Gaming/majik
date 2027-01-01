@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SegmentedWurm", "name": "Segmented Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "counter": {"name": "-1/-1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

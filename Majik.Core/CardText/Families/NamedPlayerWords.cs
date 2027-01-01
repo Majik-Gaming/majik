@@ -15,6 +15,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private const string EventPlayer = "that player ";
     internal const string DamageSourceController = "that source's controller";
     internal const string DamageSpellController = "that spell's controller";
+    internal const string TargetingController = "that spell or ability's controller";
     internal const string Defender = "defending player ";
     internal const string ItsController = "its controller ";
     internal const string ThatCreaturesController = "that creature's controller ";
@@ -104,6 +105,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     {
         EventPlayerWording.DamageSourceController => TriggerOffer.DamageSourceController,
         EventPlayerWording.DamageSpellController => TriggerOffer.DamageSpellController,
+        EventPlayerWording.TargetingController => TriggerOffer.TargetingObject,
         _ => TriggerOffer.Player,
     };
 }

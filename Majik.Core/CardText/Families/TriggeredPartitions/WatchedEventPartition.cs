@@ -105,6 +105,6 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             Optional = optional,
             FunctionsIn = on?.ZoneFor(read) ?? Zones.ZoneType.Battlefield,
         };
-        return Matches(frame) || MarkerCounterRow.AcceptsInstantOrSorcery(frame) ? (frame, targets) : null;
+        return Matches(frame) || MarkerCounterRow.AcceptsBesideItsEvents(frame) ? (frame, targets) : null;
     }
 }

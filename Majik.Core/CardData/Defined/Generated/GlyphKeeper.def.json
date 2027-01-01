@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GlyphKeeper", "name": "Glyph Keeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "firstEachTurn": true
+        },
+        "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{5}{U}{U}"}
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Retromancer", "name": "Retromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Shaman"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer"
+      },
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "TriggeringPlayer", "wording": "TargetingController"},
+        "printedSource": "this creature"
+      }
+    }]
+  }]}
+}

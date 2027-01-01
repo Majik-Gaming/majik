@@ -20,6 +20,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -292,6 +293,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + OtherPlayerCycles
         + @"|Whenever you cycle (?:a|another) card"
         + @"|When(?:ever)? [^,]+ becomes tapped"
+        + @"|" + TriggeredLineGames.BecomesTargeted
         + @"|When(?:ever)? (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever one or more goaded creatures attack"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
@@ -593,6 +595,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 /// event, and every permanent compared before and after the ability resolves.</summary>
 internal static partial class TriggeredLineGames
 {
+    internal const string BecomesTargeted = "Whenever ~ becomes the target of a spell or ability";
+
     private const string Wurm = "Craw Wurm";
     private const string Angel = "Serra Angel";
     private const string Changeling = "Universal Automaton";
@@ -1211,6 +1215,15 @@ internal static partial class TriggeredLineGames
                 var host = board.Yours[0];
                 bearer.AttachTo(host);
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves, host);
+                return;
+            // CR 601.2c, 603.2: another player's spell aimed at the source.
+            case BecomesTargeted:
+                var aimed = SelfBecomesTargetEventGame.Hold(game, foe, targetSpec: TargetSpec.Permanent());
+                await Happens(game, you, words, bearer, board, () =>
+                {
+                    game.Script(foe).QueueNextTargets([bearer]);
+                    game.ActAsync(foe, new PriorityAction.CastSpell(aimed, [])).GetAwaiter().GetResult().Should().BeTrue();
+                }, sourceLeaves);
                 return;
             case var tapHead when tapHead.EndsWith(" becomes tapped", StringComparison.Ordinal):
                 await PlayBecomesTapped(game, you, foe, words, bearer, board, sourceLeaves);

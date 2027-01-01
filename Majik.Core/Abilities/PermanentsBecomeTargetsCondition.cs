@@ -15,7 +15,10 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
 {
     public Type EventType => typeof(TargetsChosenEvent);
 
-    internal bool KeepsTargetingEntry => words.SpellOnly;
+    /// <summary>Whether a firing holds the spell or ability that aimed: "a spell" events do, and any whose instruction
+    /// names that spell or ability.</summary>
+    internal bool KeepsTargetingEntry(ITriggeredAbility ability) =>
+        words.SpellOnly || (ability as TriggeredAbility)?.Definition?.Effect.NamesTargetingEntry == true;
 
     public bool Matches(GameEvent e, ITriggeredAbility ability) =>
         e is TargetsChosenEvent chosen && ability is TriggeredAbility trigger && Count(chosen, trigger) != 0;
@@ -25,6 +28,7 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
         !(words.SpellOnly && spell is null || words.AbilityOnly && spell is not null)
         && (!words.InstantOrSorcery || spell is not null && (CurrentCharacteristics.HasType(spell, CardType.Instant)
             || CurrentCharacteristics.HasType(spell, CardType.Sorcery)))
+        && (!words.AuraSpell || spell is not null && CurrentCharacteristics.HasSubtype(spell, CardSubtype.Aura))
         && (words.Who != TriggerPlayer.You || actor.Id == you.Id)
         && (words.Who != TriggerPlayer.AnOpponent || ContextOpponents.AreOpposed(you, actor));
 
@@ -51,7 +55,11 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
 
         var bearer = (Permanent)ability.Source!;
         if (words.FirstEachTurn)
-            return chosen.FirstOfTurn(bearer, byTargetingController: words.Who == TriggerPlayer.You) ? 1 : 0;
+        {
+            if (!chosen.FirstOfTurn(bearer, byTargetingController: words.Who == TriggerPlayer.You)) return 0;
+            ability.SetTriggeringPlayer(actor);
+            return 1;
+        }
         var targets = chosen.Targets;
         if (words.PrintedReference is not null || words.EnchantedCreature)
         {
@@ -62,6 +70,7 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
                 {
                     // CR 608.2h: "that creature" is the one that became the target, wherever the Aura is by then.
                     if (words.EnchantedCreature) ability.SetTriggeringObject(permanent);
+                    ability.SetTriggeringPlayer(actor);
                     return 1;
                 }
             return 0;

@@ -1269,7 +1269,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (chosen is not null && Condition is PermanentsBecomeTargetsCondition perPermanent)
             {
                 occurrences = perPermanent.Count(chosen, this);
-                if (!perPermanent.KeepsTargetingEntry) chosen = null;
+                if (!perPermanent.KeepsTargetingEntry(this)) chosen = null;
             }
             else if (Condition.Matches(e, this)) occurrences = 1;
             if (occurrences == 0) return false;

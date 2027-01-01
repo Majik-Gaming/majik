@@ -307,6 +307,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             && amount is QuantityDef.TriggeringEventAmount && namedDealer is null)
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(Wording: recipient == NamedPlayerWords.DamageSourceController
                 ? EventPlayerWording.DamageSourceController : EventPlayerWording.DamageSpellController), amount) { PrintedSource = source };
+        if (recipient == NamedPlayerWords.TargetingController)
+            return !have && amount is QuantityDef.Fixed
+                ? new EffectDef.DealDamage(new Affected.TriggeringPlayer(Wording: EventPlayerWording.TargetingController), amount)
+                    { PrintedSource = source }
+                : null;
         if (recipient is ThatPlayer or "them")
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(SaysThem: recipient == "them"), amount) { PrintedSource = source };
         if (!have && WatchedDepartureRow.ControllerReference(recipient))
@@ -340,6 +345,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             {
                 EventPlayerWording.DamageSourceController => NamedPlayerWords.DamageSourceController,
                 EventPlayerWording.DamageSpellController => NamedPlayerWords.DamageSpellController,
+                EventPlayerWording.TargetingController => NamedPlayerWords.TargetingController,
                 _ => named.SaysThem ? "them" : ThatPlayer,
             }
             : damage.Recipient is Affected.TriggeringPermanentController controller

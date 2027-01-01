@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ShimmeringGlasskite", "name": "Shimmering Glasskite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "firstEachTurn": true
+        },
+        "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true}
+      }
+    ]
+  }]}
+}
