@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OpalGargoyle", "name": "Opal Gargoyle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["Flying"], "power": 2,
+        "subtypes": ["Gargoyle"], "toughness": 2, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "FogOfWar", "name": "Fog of War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"}
+        }}},
+        "multiplier": 1
+      }}},
+      {
+        "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+          "from": {
+            "kind": "Filtered",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 3, "atLeast": false}
+            ]}
+          },
+          "to": {"kind": "Any"},
+          "kind": "Combat"
+        }},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

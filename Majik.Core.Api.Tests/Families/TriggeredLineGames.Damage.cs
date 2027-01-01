@@ -23,8 +23,8 @@ internal static partial class TriggeredLineGames
         "them" => game.Players.Last(seat => seat != you),
         "that player" when words.Trigger is EachPlayerStepEventGame.Draw or EachPlayerStepEventGame.End =>
             game.Players.Last(seat => seat != you),
-        // The player this turn's attack or hit is against: the other seat of these games.
-        "that player" or "defending player" => Foe(game, you),
+        // The player who controlled what left; else the one this turn's attack or hit is against, the other seat of these games.
+        "that player" or "defending player" => Struck.TryGetValue(game, out var named) ? named : Foe(game, you),
         _ => Struck.TryGetValue(game, out var chosen) ? chosen : null,
     };
 

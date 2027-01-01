@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HornOfGreed", "name": "Horn of Greed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "LandPlayed", "who": "APlayer"},
+      "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

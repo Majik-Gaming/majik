@@ -31,6 +31,9 @@ internal sealed partial class PrintedModeOutcome
         }
         switch (words)
         {
+            case "Target player gains X life":
+                _life[PickPlayer(picks, offered, ref slot)] += AnnouncedX;
+                return true;
             case "Target player creates a Treasure token":
             case "Target player creates two Treasure tokens":
                 var creator = PickPlayer(picks, offered, ref slot);

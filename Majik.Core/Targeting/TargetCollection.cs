@@ -420,6 +420,10 @@ public static class TargetCollection
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
                 promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
             if (firing is not null) promptReq = Players.Agents.ObjectAmountWorth.ForTrigger(firing, promptReq);
+            if (who.X is > 0 and var shieldX
+                && TargetEffect.PlayerInstruction(ctx, promptReq).Effect
+                    is Definitions.EffectDef.PreventDamage { Amount: Definitions.QuantityDef.X })
+                promptReq = new Players.Agents.BotPolicies.ShieldTargetRequest(promptReq, shieldX);
             if (Players.Agents.ObjectAmountWorth.IsDamagePair(req.Effect) && requests.Count == 2 && requests[1] is { } recipient)
             {
                 var dealer = index == 1 ? collected[0].OfType<Permanent>().FirstOrDefault() : null;

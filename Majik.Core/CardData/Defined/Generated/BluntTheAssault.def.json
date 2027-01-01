@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BluntTheAssault", "name": "Blunt the Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"}
+        }}},
+        "multiplier": 1
+      }}},
+      {
+        "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+          "from": {"kind": "Any"},
+          "to": {"kind": "Any"},
+          "kind": "Combat"
+        }},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

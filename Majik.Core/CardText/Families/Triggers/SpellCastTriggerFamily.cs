@@ -1,6 +1,7 @@
 using System.Globalization;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -13,6 +14,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string Opponents = "an opponent casts ";
     private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
+    private const string WithFlying = " with flying";
     private const string WithTargets = " with one or more targets";
     private const string Targets = " that targets ";
     private static readonly TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount CountTargets = new();
@@ -65,6 +67,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             if (targets is null) return null;
             text = text[..at];
         }
+        // CR 702.9a: "a creature spell with flying" asks the spell itself for the keyword.
+        var flying = targets is null && !ordinal && text.EndsWith(WithFlying, StringComparison.Ordinal);
+        if (flying) text = text[..^WithFlying.Length];
         if (saysWhen && ordinal || text.Length < bodyAt + Suffix.Length || !text.EndsWith(Suffix, StringComparison.Ordinal))
             return null;
         var head = text[bodyAt..^Suffix.Length];
@@ -72,6 +77,11 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             : head.StartsWith(Opponents, StringComparison.Ordinal) ? ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal, targets)
             : head.StartsWith(AnyPlayer, StringComparison.Ordinal) ? ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal, targets)
             : null;
+        if (flying)
+            result = result is { Spell: { } kind }
+                ? new(result.Who, new CostSpellFilter.Both(kind,
+                    new CostSpellFilter.Keyword((ObjectFilter.WithKeyword)ObjectFilter.HasKeyword("Flying"))))
+                : null;
         return saysWhen && result is not null ? result with { SaysWhen = true } : result;
     }
 
@@ -264,7 +274,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         };
         var tail = targetWords + PrintManaValue(node.ManaValue);
         if (node.Spell is null) return $"{caster}a{Suffix}{tail}";
-        var words = PrintKind(node.Spell);
-        return $"{caster}{LineText.Article(words)} {words}{Suffix}{tail}";
+        var (spell, having) = node.Spell is CostSpellFilter.Both { Right: CostSpellFilter.Keyword } both
+            ? (both.Left, WithFlying) : (node.Spell, "");
+        var words = PrintKind(spell);
+        return $"{caster}{LineText.Article(words)} {words}{Suffix}{having}{tail}";
     }
 }

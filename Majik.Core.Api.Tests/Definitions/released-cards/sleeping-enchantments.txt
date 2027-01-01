@@ -1,0 +1,27 @@
+# The sleeping enchantments now wake up as creatures, and a few cards that watch land plays work.
+Burgeoning
+Dirtcowl Wurm
+Hidden Ancients
+Hidden Gibbons
+Hidden Guerrillas
+Hidden Herd
+Hidden Predators
+Hidden Spider
+Hidden Stag
+Horn of Greed
+Lurking Jackals
+Lurking Skirge
+Opal Acrolith
+Opal Archangel
+Opal Avenger
+Opal Caryatid
+Opal Champion
+Opal Gargoyle
+Opal Guardian
+Opal Titan
+Pangosaur
+Veil of Birds
+Veiled Apparition
+Veiled Crocodile
+Veiled Sentry
+Veiled Serpent

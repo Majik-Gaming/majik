@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Panacea", "name": "Panacea",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}{X}"}, "TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": "X"},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

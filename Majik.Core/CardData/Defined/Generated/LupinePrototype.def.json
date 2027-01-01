@@ -6,10 +6,9 @@
       "toughness": 5
     },
     "abilities": [{"$type": "RuleEffects.StaticCombatRule",
-      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "Not", "a": {
-        "$type": "PlayerCount",
-        "condition": {"who": "EachPlayer", "measure": "Hand", "comparison": "ACard", "count": 1}
-      }}}},
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "PlayerCount",
+        "condition": {"who": "APlayer", "measure": "Hand", "comparison": "None", "count": 0}
+      }}},
       "changes": ["CantAttack", "CantBlock"]
     }]
   }]}
