@@ -32,6 +32,15 @@ internal sealed class BorrowedQuotedTriggerRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => QuoteOf(effect) is not null;
 
+    // CR 608.2c: a joined reader can nest the keywords and the quote in a sequence.
+    // The borrowing row owns this combination, including that alternate representation.
+    internal static bool IsUnprovedVariant(EffectDef effect) =>
+        effect is EffectDef.Instructions { Steps: [EffectDef.GainControl, ..] } instructions
+        && HasQuote(instructions) && QuoteOf(instructions) is null;
+
+    private static bool HasQuote(EffectDef effect) => effect is EffectDef.GrantQuotedThisTurn
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(HasQuote);
+
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         if (!phrase.Text.StartsWith(Prefix, StringComparison.Ordinal)

@@ -6,6 +6,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.Core.Definitions.Metadata;
@@ -134,7 +135,9 @@ public abstract partial record EffectDef
                 : $"new EffectDef.MayPay({price}, {then ?? "null"}, {otherwise ?? "null"}, {who ?? "null"}, EffectDef.PaymentForm.{Form})";
         }
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => Resolve(context, []);
+
+        internal async ValueTask Resolve(EffectContext context, IReadOnlyList<TargetSpec> targets)
         {
             // CR 109.5, 603.3a: the resolving ability keeps its controller when the source changes hands.
             var payer = context.Controller;
@@ -178,8 +181,10 @@ public abstract partial record EffectDef
                 ? consequence.OfferToAvoid(payer, mana ?? ManaCost.Zero, other, context)
                 : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source,
                     Then is AttachSource attach && attach.Move(context) is { } move ? AttachSource.Words(move)
-                        : Then is CreateCreatureTokens { Attachment: null } && context.Resolution.ChosenTargets.Count == 0
-                            ? null : Then!.OptionalQuestion([]),
+                        : Then is { } benefit && benefit.DescribeBorrowedTarget() is int slot && slot >= 0 && slot < targets.Count
+                            ? MayPayRow.BenefitWords(benefit, targets)
+                            : Then is CreateCreatureTokens { Attachment: null } && context.Resolution.ChosenTargets.Count == 0
+                                ? null : Then!.OptionalQuestion([]),
                     IntentNow(context, payer, probe, mana?.CheapestTotal ?? 0), other,
                     instruction: context.Resolution.ChosenTargets.Count == 0 ? MayPayRow.BenefitWords(Then!) : null)
                 with

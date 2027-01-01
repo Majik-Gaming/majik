@@ -957,7 +957,8 @@ internal sealed partial class SimpleActivationGame
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
         if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
-            _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken);
+            _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
+                testSourceDuration: true);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>
             {

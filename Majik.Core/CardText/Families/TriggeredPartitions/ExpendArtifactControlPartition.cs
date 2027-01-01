@@ -20,6 +20,9 @@ internal sealed class ExpendArtifactControlPartition : TriggeredLinePartition
         frame is { When: TriggerDef.Expend, Effect: EffectDef.GainControl { Duration: DurationDef.Conditional } };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
+    internal static bool Reserves(TriggeredAbilityDef frame) =>
+        frame is { When: TriggerDef.Expend, Effect: EffectDef.GainControl };
+
     private static bool Matches(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.Expend { Threshold: > 0 },

@@ -12,7 +12,9 @@ internal sealed class DeathGainControlPartition : TriggeredLinePartition
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) =>
+    internal override bool Owns(TriggeredAbilityDef frame) => Reserves(frame);
+
+    internal static bool Reserves(TriggeredAbilityDef frame) =>
         frame is { When: TriggerDef.DiesSelf, Effect: EffectDef.GainControl { Duration: null } };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

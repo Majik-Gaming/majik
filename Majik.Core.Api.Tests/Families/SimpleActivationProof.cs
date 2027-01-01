@@ -217,7 +217,26 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : line + " Activate only as a sorcery.");
         if (shared)
             foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
-        if (partition == CoinActivationGame.Partition)
+        if (partition == GainControlRow.Partition)
+        {
+            var match = Regex.Match(effect, @"^: Gain control of (?<target>[^.]+?)(?<duration> until end of turn| for as long as [^.]+)?(?=\.)");
+            if (match.Success)
+            {
+                var duration = match.Groups["duration"];
+                var end = match.Length;
+                var indefinite = costs + effect[..(end - duration.Length)];
+                if (duration.Success) yield return With(indefinite + effect[end..]);
+                if (duration.Value != " until end of turn")
+                    yield return With(indefinite + " until end of turn" + effect[end..]);
+                if (!duration.Success)
+                    yield return With(indefinite + " for as long as you control this creature" + effect[end..]);
+                var target = match.Groups["target"];
+                var altered = target.Value.StartsWith("target artifact", StringComparison.Ordinal)
+                    ? "target creature" : "target artifact";
+                yield return With(costs + effect[..target.Index] + altered + effect[(target.Index + target.Length)..]);
+            }
+        }
+        else if (partition == CoinActivationGame.Partition)
         {
             yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));
             yield return With(line.Replace("If you win the flip", "If you lose the flip", StringComparison.Ordinal));

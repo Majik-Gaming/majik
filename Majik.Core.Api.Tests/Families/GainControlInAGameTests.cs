@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Payments;
 using Majik.Core.Services;
@@ -19,6 +20,42 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed partial class GainControlInAGameTests
 {
+    [Theory]
+    [InlineData("Mountain", CardType.Land)]
+    [InlineData("Rancor", CardType.Enchantment, true)]
+    [InlineData("Bonesplitter", CardType.Artifact, true)]
+    [InlineData("Jace Beleren", CardType.Planeswalker)]
+    [InlineData("Invasion of Gobakhan // Lightshield Array", CardType.Battle)]
+    public async Task ZealousConscriptsBorrowsAnyPermanent(string name, CardType type, bool attached = false)
+    {
+        using var game = new TestGame();
+        var target = (Permanent)(type is CardType.Planeswalker or CardType.Battle
+            ? await game.EnterAsync(game.Bob, name) : game.Place(game.Bob, name));
+        var host = attached ? (Permanent)game.Place(game.Bob, "Grizzly Bears") : null;
+        if (host is not null) target.AttachTo(host);
+        Assert.True(target.HasType(type));
+        Assert.False(target.IsEffectivelyCreature());
+        target.Tap();
+
+        var script = game.Script(game.Alice);
+        script.OtherTargets = request =>
+        {
+            Assert.Contains(target, request.LegalCandidates);
+            return [target];
+        };
+        await game.EnterAsync(game.Alice, "Zealous Conscripts");
+        await game.ResolveAsync();
+
+        Assert.Same(game.Alice, target.Controller);
+        Assert.False(target.IsTapped);
+        Assert.True(target.HasEffectiveKeyword("Haste"));
+        Assert.Same(host, target.AttachedTo);
+        if (host is not null) Assert.Same(game.Bob, host.Controller);
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(game.Bob, target.Controller);
+        Assert.False(target.HasEffectiveKeyword("Haste"));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

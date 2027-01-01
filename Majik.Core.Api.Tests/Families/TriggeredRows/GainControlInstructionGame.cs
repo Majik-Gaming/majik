@@ -34,10 +34,11 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
     internal static Permanent PutTarget(TestGame game, Player you, string words)
     {
         var foe = Opponents(game, you)[^1];
-        var name = words.Contains("target artifact", StringComparison.Ordinal) ? "Mind Stone"
+        var name = words.Contains("target artifact", StringComparison.Ordinal)
+            || words.Contains("target permanent", StringComparison.Ordinal) ? "Mind Stone"
             : words.Contains("target legendary", StringComparison.Ordinal) ? "Isamaru, Hound of Konda"
             : words.Contains("target Goat", StringComparison.Ordinal) ? "Mountain Goat"
-            : words.Contains("target Sliver", StringComparison.Ordinal) ? "Metallic Sliver"
+            : words.Contains("target Sliver", StringComparison.Ordinal) ? "Striking Sliver"
             : words.Contains("target Vampire", StringComparison.Ordinal) ? "Vampire Nighthawk"
             : words.Contains("target Dragon", StringComparison.Ordinal) ? "Dragon Whelp"
             : words.Contains("target Thrull", StringComparison.Ordinal) ? "Basal Thrull"
@@ -54,9 +55,16 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
         if (!Targets(words)) return;
         var target = PutTarget(game, you, words);
         _targets[game] = target;
+        // CR 115.1, 608.2b: distinguish the printed cap from both a stricter and a looser target restriction.
+        var capsPower = words.Contains("with power 2 or less", StringComparison.Ordinal);
+        var foe = Opponents(game, you)[^1];
+        var below = capsPower ? game.Place(foe, "Llanowar Elves") : null;
+        var above = capsPower ? game.Place(foe, "Hill Giant") : null;
         game.Script(you).OtherTargets = request =>
         {
             Assert.Contains(target, request.LegalCandidates);
+            if (below is not null) Assert.Contains(below, request.LegalCandidates);
+            if (above is not null) Assert.DoesNotContain(above, request.LegalCandidates);
             if (words.Contains("another target ", StringComparison.Ordinal))
                 Assert.DoesNotContain(source, request.LegalCandidates);
             return [target];
@@ -66,7 +74,8 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         Observe(game, you, source, words, Targets(words) ? _targets[game] : SelfBecomesTargetEventGame.Named(game, source));
 
-    internal static Action<int> Observe(TestGame game, Player you, Permanent source, string words, Permanent target)
+    internal static Action<int> Observe(TestGame game, Player you, Permanent source, string words, Permanent target,
+        bool testSourceDuration = false)
     {
         var before = target.Controller;
         var tapped = target.IsTapped;
@@ -83,14 +92,17 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
         var grantsLifelink = words.Contains(" gains lifelink ", StringComparison.Ordinal);
         var alreadyHasHaste = target.HasEffectiveKeyword("Haste");
         var alreadyHasLifelink = target.HasEffectiveKeyword("Lifelink");
-        var untilCleanup = words.Contains(" until end of turn", StringComparison.Ordinal);
-        var conditional = words.Contains("for as long as ", StringComparison.Ordinal);
-        var requiresControl = words.Contains("as you control ", StringComparison.Ordinal);
+        var grant = words[words.IndexOf(GainControlRow.Prefix, StringComparison.OrdinalIgnoreCase)..].Split('.', ',')[0];
+        var untilCleanup = grant.EndsWith(" until end of turn", StringComparison.Ordinal);
+        var conditional = grant.Contains("for as long as ", StringComparison.Ordinal);
+        var requiresControl = grant.Contains("as you control ", StringComparison.Ordinal);
+        var requiresTapped = grant.EndsWith("remains tapped", StringComparison.Ordinal);
         var drain = words.Contains("opponent loses 2 life", StringComparison.Ordinal);
         var lives = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
         return times =>
         {
-            var condition = !conditional || source.IsPresentOnBattlefield && (!requiresControl || source.Controller == you);
+            var condition = !conditional || source.IsPresentOnBattlefield
+                && (!requiresControl || source.Controller == you) && (!requiresTapped || source.IsTapped);
             Assert.Same(times > 0 && condition ? you : before, target.Controller);
             Assert.Equal(tapped && !(times > 0 && untaps), target.IsTapped);
             if (untaps && tapped && times > 0)
@@ -100,12 +112,18 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             if (drain)
                 foreach (var (seat, life) in lives)
                     Assert.Equal(life - (seat == you ? 0 : 2 * times), seat.LifeTotal);
-            if (!untilCleanup || times == 0) return;
+            if (times == 0 || !(untilCleanup || testSourceDuration)) return;
             game.Services.Effects.ExpireEndOfTurn();
-            Assert.Same(before, target.Controller);
+            Assert.Same(untilCleanup || !condition ? before : you, target.Controller);
             Assert.Equal(alreadyHasHaste, target.HasEffectiveKeyword("Haste"));
             Assert.Equal(alreadyHasLifelink, target.HasEffectiveKeyword("Lifelink"));
             Assert.Equal(tapped && !untaps, target.IsTapped);
+
+            if (!testSourceDuration || untilCleanup || !source.IsPresentOnBattlefield) return;
+            if (requiresTapped) source.Untap();
+            else if (requiresControl) source.ChangeController(before!);
+            else game.Leave(source, Majik.Core.Zones.ZoneType.Exile);
+            Assert.Same(conditional ? before : you, target.Controller);
         };
     }
 }
