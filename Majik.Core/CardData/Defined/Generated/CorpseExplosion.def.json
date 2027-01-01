@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CorpseExplosion", "name": "Corpse Explosion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1,
+      "type": "Creature"
+    }]}],
+    "spell": {"effect": {"$type": "WhereX", "amount": "ExiledCardPower",
+      "then": {"$type": "DealDamage", "amount": "X",
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}},
+          "distributive": true
+        },
+        "printedSource": "Corpse Explosion"
+      },
+      "amountPlacement": "EqualToBeforeRecipient"
+    }}
+  }]}
+}

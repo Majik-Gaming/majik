@@ -16,6 +16,7 @@ public abstract partial record EffectDef
     {
         internal CountedSentence.Placement? AmountPlacement { get; init; }
         internal bool Domain { get; init; }
+        internal bool Converge { get; init; }
         internal bool SweepSubject { get; init; }
 
         // A power and toughness change takes no card and no life, so its count is not read for either question.
@@ -30,6 +31,9 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
 
         internal override bool ReadsAnnouncedX => false;
+
+        // The count may want colors from the payment (converge).
+        internal override Payments.PaymentPreference? PaymentWish => Amount.PaymentWish ?? Then.PaymentWish;
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
@@ -97,7 +101,7 @@ public abstract partial record EffectDef
 
         private string PrintedSource(DefinitionSourceWriter writer) => AmountPlacement is { } position
             ? writer.Using("Majik.Core.CardText.Families", $" {{ AmountPlacement = CountedSentence.Placement.{position}"
-                + (Domain ? ", Domain = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
+                + (Domain ? ", Domain = true" : "") + (Converge ? ", Converge = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
             : "";
 
         // "It gets +1/+1 for each other creature" excludes the recipient the trigger named (CR 608.2h).

@@ -31,6 +31,7 @@ public abstract partial record QuantityDef
             internal override Payments.PaymentPreference? PaymentWish => new(Payments.PaymentMeasure.Colors);
 
             internal override int Measure(ManaSpent spent) => spent.IsEmpty ? 0 : spent.DistinctColors.Count;
+            internal override string CountValueWords => CardText.Families.SharedQuantityWords.ColorsSpent;
             internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.CastManaSpent.Colors()";
         }
 

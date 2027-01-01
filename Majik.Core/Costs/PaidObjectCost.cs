@@ -24,15 +24,17 @@ public sealed record PaidObjectView(
     ImmutableHashSet<CardType> Types, ImmutableHashSet<CardSubtype> Subtypes,
     ImmutableHashSet<CardSupertype> Supertypes, ImmutableHashSet<ManaColor> Colors)
 {
-    internal static int PowerOf(Card card) =>
-        card is Permanent { IsPresentOnBattlefield: true } p ? p.GetEffectivePower()
-        : (card as Permanent)?.PrintedPowerToughness?.Power ?? 0;
+    // CR 208.3, 604.3: off the battlefield a card's own defining ability still sets its power and toughness.
+    internal static int PowerOf(Card card) => card is not Permanent p ? 0
+        : p.IsPresentOnBattlefield ? p.GetEffectivePower()
+        : p.OffBattlefieldPower ?? p.CardPowerAndToughness()?.Power ?? 0;
 
     internal static PaidObjectView Of(Card card)
     {
         var permanent = card.IsPresentOnBattlefield ? card as Permanent : null;
         return new(string.Join(" // ", CardNames.Of(card)), card.Zone, permanent?.GetEffectiveManaValue() ?? SpellManaValue.Of(card),
-            PowerOf(card), permanent?.GetEffectiveToughness() ?? (card as Permanent)?.PrintedPowerToughness?.Toughness ?? 0,
+            PowerOf(card), permanent?.GetEffectiveToughness() ?? (card as Permanent)?.OffBattlefieldToughness
+                ?? (card as Permanent)?.CardPowerAndToughness()?.Toughness ?? 0,
             CurrentCharacteristics.Types(card).ToImmutableHashSet(), CurrentCharacteristics.Subtypes(card).ToImmutableHashSet(),
             (permanent?.GetEffectiveSupertypes().AsEnumerable() ?? card.Supertypes).ToImmutableHashSet(),
             LiveRead.Colors(card).ToImmutableHashSet());

@@ -19,8 +19,11 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("each row is a printed sentence whose group, amount or player decides who is hit")]
 public sealed partial class GroupDamageTogetherInAGameTests
 {
-    private static TestGame Table(int seats) =>
-        new(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+    private static TestGame Table(int seats)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 8)]);
+        return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+    }
 
     private static Permanent Fixture(TestGame game, Player owner, CardDefinitionBuilder card) =>
         (Permanent)game.Place(owner, DefinitionBuild.Build(card.Build(), owner));
@@ -288,5 +291,203 @@ public sealed partial class GroupDamageTogetherInAGameTests
         Assert.Equal((3, 1, 0, 19), (attacker.MarkedDamage, home.MarkedDamage, theirs.MarkedDamage, game.Alice.LifeTotal));
         Assert.Equal(3, hits.Count);
         Assert.All(game.Players.Skip(1), player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    /// <summary>Converge (CR 106.1, 601.2h): the colors really spent, so one color is one damage.</summary>
+    [Theory]
+    [InlineData(2, "WUR", 3)]
+    [InlineData(4, "WUR", 3)]
+    [InlineData(2, "RRR", 1)]
+    [InlineData(4, "RRR", 1)]
+    public async Task RadiantFlamesDealsTheColorsSpent(int seats, string mana, int dealt)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Radiant Flames", ZoneType.Hand);
+        var creatures = game.Players.Select(player => Creature(game, player, "Creature " + player.Name)).ToArray();
+
+        game.AddMana(game.Alice, mana);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.All(creatures, creature => Assert.Equal(dealt, creature.MarkedDamage));
+        Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    /// <summary>Devotion counts your permanents' symbols as it resolves (CR 700.5), and hits flyers only.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SkyreapingDealsYourDevotionToGreen(int seats)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Skyreaping", ZoneType.Hand);
+        Creature(game, game.Alice, "Devout", "{G}{G}");
+        Creature(game, game.Bob, "Not Yours", "{G}{G}{G}");
+        var flyer = Creature(game, Other(game, seats), "Flyer", keywords: "Flying");
+        var ground = Creature(game, Other(game, seats), "Ground");
+
+        game.AddMana(game.Alice, "GG");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((2, 0), (flyer.MarkedDamage, ground.MarkedDamage));
+    }
+
+    /// <summary>Two counts added: your Caves and the Cave cards in your graveyard, and no one else's.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CalamitousCaveInAddsYourCavesAndCaveCards(int seats)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Calamitous Cave-In", ZoneType.Hand);
+        var cave = CardDefinition.Land("Fixture Cave").WithSubtype(CardSubtype.Cave);
+        Fixture(game, game.Alice, cave);
+        Fixture(game, game.Bob, cave);
+        game.Place(game.Alice, DefinitionBuild.Build(cave.Build(), game.Alice), ZoneType.Graveyard);
+        game.Place(game.Bob, DefinitionBuild.Build(cave.Build(), game.Bob), ZoneType.Graveyard);
+        var creature = Creature(game, Other(game, seats), "Creature");
+        var walker = Walker(game, Other(game, seats), "Their Walker");
+
+        game.AddMana(game.Alice, "RRRR");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((2, 28), (creature.MarkedDamage, walker.Counters.Count(CounterType.Loyalty)));
+        Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    /// <summary>Every artifact put into a graveyard from the battlefield this turn counts, earlier ones and tokens too;
+    /// one that stayed or was exiled does not (CR 608.2h).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task StructuralAssaultCountsTheArtifactsThatWentToGraveyardsThisTurn(int seats)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Structural Assault", ZoneType.Hand);
+        Permanent Artifact(Player owner, string name, params string[] keywords)
+        {
+            var builder = CardDefinition.Artifact(name, "");
+            foreach (var keyword in keywords) builder = builder.WithKeyword(keyword);
+            return Fixture(game, owner, builder);
+        }
+
+        var earlier = Artifact(game.Bob, "Earlier");
+        var exiled = Artifact(game.Bob, "Exiled");
+        Artifact(game.Alice, "Mine");
+        Artifact(game.Bob, "Theirs");
+        var token = Artifact(game.Bob, "Token");
+        token.MarkAsToken();
+        var kept = Artifact(game.Bob, "Kept", "Indestructible");
+        var creature = Creature(game, Other(game, seats), "Creature");
+        game.Leave(earlier, ZoneType.Graveyard);
+        game.Leave(exiled, ZoneType.Exile);
+
+        game.AddMana(game.Alice, "RRRRR");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, kept.Zone);
+        Assert.Equal(4, creature.MarkedDamage);
+    }
+
+    /// <summary>Any player's attack fires it once; the attackers declared are hit, and the number is counted as it
+    /// resolves, so one removed from combat is hit but not counted (CR 508.3b, 608.2h).</summary>
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(4, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, false)]
+    [InlineData(2, false, true)]
+    [InlineData(4, false, true)]
+    public async Task LightmineFieldHitsTheDeclaredAttackersForTheNumberAttacking(int seats, bool mine, bool removed)
+    {
+        using var game = Table(seats);
+        game.Place(game.Alice, "Lightmine Field", ZoneType.Battlefield);
+        var attacking = mine ? game.Alice : game.Bob;
+        var defending = mine ? Other(game, seats) : game.Alice;
+        var attackers = new[] { "One", "Two", "Three" }.Select(name => Creature(game, attacking, name)).ToArray();
+        var home = Creature(game, attacking, "Home");
+        var hits = game.Record<DamageDealtEvent>();
+        game.SetTurn(attacking);
+        game.Script(attacking).QueueAttackers(new Majik.Core.Players.Agents.CombatPlan(
+            [.. attackers.Select(attacker => new Majik.Core.Players.Agents.AttackerDeclaration(attacker, defending))]));
+        if (removed)
+            game.Script(attacking).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareAttackers, _ =>
+            {
+                game.Game.Combat!.RemoveFromCombat(attackers[0]);
+                return Majik.Core.Players.Agents.PriorityAction.Pass;
+            });
+
+        await game.RunTurnAsync(attacking);
+
+        var dealtByField = hits.Where(hit => hit.DamageType != DamageType.Combat).ToArray();
+        Assert.Equal(3, dealtByField.Length);
+        Assert.All(dealtByField, hit => Assert.Equal(removed ? 2 : 3, hit.Amount));
+        Assert.All(attackers, attacker => Assert.Contains(dealtByField, hit => ReferenceEquals(hit.TargetCard, attacker)));
+    }
+
+    /// <summary>The exiled card's power, as the card was given up (CR 118.8, 608.2h).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CorpseExplosionDealsTheExiledCardsPower(int seats)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Corpse Explosion", ZoneType.Hand);
+        var paid = game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+        var creatures = game.Players.Select(player => Creature(game, player, "Creature " + player.Name)).ToArray();
+        var walker = Walker(game, Other(game, seats), "Their Walker");
+
+        game.AddMana(game.Alice, "BRR");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, paid.Zone);
+        Assert.All(creatures, creature => Assert.Equal(3, creature.MarkedDamage));
+        Assert.Equal(27, walker.Counters.Count(CounterType.Loyalty));
+        Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    /// <summary>A characteristic-defining power is the card's in the graveyard too (CR 604.3).</summary>
+    [Fact]
+    public async Task CorpseExplosionReadsACharacteristicDefiningPower()
+    {
+        using var game = Table(2);
+        var spell = game.Place(game.Alice, "Corpse Explosion", ZoneType.Hand);
+        game.Place(game.Alice, "Tarmogoyf", ZoneType.Graveyard);
+        game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        game.Place(game.Bob, "Shock", ZoneType.Graveyard);
+        var creature = Creature(game, game.Bob, "Creature");
+
+        game.AddMana(game.Alice, "BRR");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, creature.MarkedDamage);
+    }
+
+    /// <summary>Two damage once for each Aura on that creature, whoever controls the Aura (CR 608.2h, 120.8).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BakisCurseHitsEachCreatureForItsAuras(int seats)
+    {
+        using var game = Table(seats);
+        var spell = game.Place(game.Alice, "Baki's Curse", ZoneType.Hand);
+        var two = Creature(game, Other(game, seats), "Two");
+        var one = Creature(game, game.Alice, "One");
+        var none = Creature(game, Other(game, seats), "None");
+        var hits = game.Record<DamageDealtEvent>();
+        foreach (var (owner, host) in new[] { (game.Alice, two), (game.Bob, two), (game.Bob, one) })
+            ((Permanent)game.Place(owner, "Holy Strength")).AttachTo(host);
+
+        game.AddMana(game.Alice, "UUUU");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((4, 2, 0), (two.MarkedDamage, one.MarkedDamage, none.MarkedDamage));
+        Assert.Equal(2, hits.Count);
     }
 }

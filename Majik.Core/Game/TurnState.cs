@@ -31,6 +31,11 @@ public sealed partial class TurnState
     /// <summary>CR 700.4 — nontoken creatures whose battlefield move went to a graveyard this turn.</summary>
     internal int NontokenCreaturesDiedThisTurn { get; private set; }
 
+    /// <summary>Artifacts put into graveyards from the battlefield this turn, tokens too (CR 110.5g, 111.7).</summary>
+    internal int ArtifactsPutIntoGraveyardsThisTurn { get; private set; }
+
+    internal void RecordArtifactPutIntoGraveyard() => ArtifactsPutIntoGraveyardsThisTurn++;
+
     /// <summary>
     /// Total number of attacking creatures declared this turn (CR 508.1),
     /// CUMULATIVE across every combat phase the turn contained. Reset each turn.
@@ -682,6 +687,7 @@ public sealed partial class TurnState
         UntilCleanup = src.UntilCleanup;
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
         NontokenCreaturesDiedThisTurn = src.NontokenCreaturesDiedThisTurn;
+        ArtifactsPutIntoGraveyardsThisTurn = src.ArtifactsPutIntoGraveyardsThisTurn;
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
         CombatPhasesThisTurn = src.CombatPhasesThisTurn;
@@ -745,6 +751,7 @@ public sealed partial class TurnState
     internal Action RememberForReversal()
     {
         var (died, nontokenDied, left) = (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
+        var artifacts = ArtifactsPutIntoGraveyardsThisTurn;
         var creatureEntries = CreatureEntryFlags();
         var damages = _damage.Count;
         var casts = _spellsCast.Count;
@@ -761,6 +768,7 @@ public sealed partial class TurnState
         return () =>
         {
             (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, nontokenDied, left);
+            ArtifactsPutIntoGraveyardsThisTurn = artifacts;
             RestoreCreatureEntryFlags(creatureEntries);
             if (_damage.Count > damages) ReverseDamage(damages, _damage.Count - damages);
             if (_spellsCast.Count > casts)
@@ -805,6 +813,7 @@ public sealed partial class TurnState
     {
         CreaturesDiedThisTurn = 0;
         NontokenCreaturesDiedThisTurn = 0;
+        ArtifactsPutIntoGraveyardsThisTurn = 0;
         AttackersDeclaredThisTurn = 0;
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;

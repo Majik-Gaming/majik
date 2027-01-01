@@ -23,6 +23,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal const string Attacked = "the player or planeswalker it's attacking";
     private const string ThatCreatureAttacks = "the player or planeswalker that creature is attacking";
     private const string Have = "have ";
+    private const string ThoseAttackers = "each of those creatures";
     private const string Deals = SourceDamagePhrase.Deals;
     private const string Deal = SourceDamagePhrase.Deal;
     private const string XDamage = SourceDamagePhrase.AnnouncedX + SourceDamagePhrase.To;
@@ -31,6 +32,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell;
     // CR 120.4, 608.2c: a fixed group is a step of its own in every host.
     internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => IsFixedGroup(effect)
+        || host == InstructionHost.Spell && IsCountedGroup(effect)
         || MatchesJoined(effect)
         && (host != InstructionHost.Spell || effect is EffectDef.DealDamage { Players: DamagedPlayers.You });
     internal override IReadOnlyList<string> JoinedWords { get; } = [" deals "];
@@ -51,16 +53,22 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             OtherRecords: [typeof(EffectDef.DealDamage), typeof(EffectDef.DealDamageTogether)]) { CountedCandidate = IsExposedDamageText };
 
     internal override bool MatchesExposed(EffectDef effect) =>
-        effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect) || IsSentence(effect);
+        effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect) || IsSentence(effect)
+        || IsPerAttached(effect);
+
+    // "Destroy all artifacts, then ~ deals damage to each creature equal to ...": counted after the step before it.
+    private static bool IsCountedGroup(EffectDef effect) =>
+        effect.CountedDamage() is { Recipient: Affected.Each } && effect is EffectDef.WhereX { Then: EffectDef.DealDamage };
 
     private static bool IsSentence(EffectDef effect) => IsTargetedGroup(effect) || IsTwoAmounts(effect);
 
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         IsFixedGroup(effect) || IsAnnouncedGroup(effect) ? host == InstructionHost.Activation
+            : IsPerAttached(effect) ? host == InstructionHost.Spell
             : IsSentence(effect) ? host is InstructionHost.Spell or InstructionHost.Activation
             : host == InstructionHost.Spell
             ? effect.CountedDamage()?.PrintedSource is not ("it" or "he" or "she")
-            : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage, Amount: not QuantityDef.SacrificedPower };
+            : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage, Amount: not (QuantityDef.SacrificedPower or QuantityDef.ExiledCardPower) };
 
     internal override int? TargetSlot(EffectDef effect) =>
         SentenceSlot(effect) ?? (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
@@ -69,6 +77,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     {
         if (phrase.Text.StartsWith("This ", StringComparison.Ordinal) || phrase.Text.StartsWith("It ", StringComparison.Ordinal))
             phrase = phrase with { Text = SliceInfo.Lower(phrase.Text) };
+        if (ReadPerAttached(phrase, session) is { } perAttached) return perAttached;
         if (IsCountedDamageText(phrase.Text)) return ReadCounted(phrase, session, readsObjectAmount: true);
         if (!IsGroupDamageText(phrase.Text)) return null;
         if (ReadTargetedGroup(phrase, session) is { } targeted) return targeted;
@@ -108,7 +117,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.DealDamage || effect.CountedDamage() is not null || IsTwoAmounts(effect);
 
-    internal override bool Matches(EffectDef effect) => IsFixedGroup(effect) || IsSentence(effect)
+    internal override bool Matches(EffectDef effect) => IsFixedGroup(effect) || IsSentence(effect) || IsPerAttached(effect)
         || effect.CountedDamage() is not null
         || effect is EffectDef.DealDamage
     {
@@ -174,7 +183,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
+        (effect.CountedDamage()?.Recipient is not Affected.DeclaredAttackers
+            || trigger is TriggerDef.PlayerAttacks { ByAnyPlayer: true, Goaded: false })
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
         && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { PrintedReference: { } reference } }
             || trigger is TriggerDef.WatchedDamage
@@ -263,6 +274,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             ? new Affected.TriggeringPermanent() : null;
         if (!named && namedDealer is null) return null;
 
+        // The attackers the event declared, hit whether or not they are still attacking (CR 400.7, 508.3b).
+        if (!have && counted && recipient == ThoseAttackers)
+            return new EffectDef.DealDamage(new Affected.DeclaredAttackers(), amount) { PrintedSource = source };
         if (!have && counted && recipient == "each opponent")
             return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
         if ((counted ? !have : amount is QuantityDef.Fixed || amount == QuantityDef.AnnouncedX) && ReadGroup(source, amount, recipient) is { } groupDamage)
@@ -333,16 +347,19 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (effect is EffectDef.DealDamageTogether both) return IsTwoAmounts(both) ? RenderTwoAmounts(both, renderer) : null;
         if (effect is not EffectDef.DealDamage damage) return null;
         return RecipientWords(damage, renderer) is { } recipient
-            ? SourceDamagePhrase.Print(damage.PrintedSource ?? "it", damage.Amount, recipient, sourcePower: true,
+            ? SourceDamagePhrase.Print(damage.PrintedSource ?? "it", damage.Amount,
+                damage.PerAttached is null ? recipient : recipient + ForEachAura, sourcePower: true,
                 eventDamage: true,
                 triggeringPossessive: damage.Dealer is Affected.TriggeringPermanent)
             : null;
     }
 
-    private static string? RecipientWords(EffectDef.DealDamage damage, IRenderer renderer) =>
+    // A counted sweep of two card types says "each" of both, as a fixed one does.
+    private static string? RecipientWords(EffectDef.DealDamage damage, IRenderer renderer, bool counted = false) =>
         damage.Recipient is Affected.ControlledByTarget controlled ? ControlledWords(controlled, renderer, named: null)
+            : damage.Recipient is Affected.DeclaredAttackers { SaysThey: false } ? ThoseAttackers
             : damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector } ? ThatPlayersCreatures
-            : damage.Recipient is Affected.Each group ? GroupWords(group, damage, splitTypes: IsFixedGroup(damage))
+            : damage.Recipient is Affected.Each group ? GroupWords(group, damage, splitTypes: counted || IsFixedGroup(damage))
             : damage.Players == DamagedPlayers.Each ? "each player"
             : damage.Players == DamagedPlayers.Opponents ? "each opponent"
             : damage.Players == DamagedPlayers.You ? You
