@@ -96,7 +96,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     }
 
     /// <summary>The partition of a reading, or null for one this family does not read.</summary>
-    public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters, reading.NamedSource) switch
+    public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters, reading.NamedCard) switch
     {
         null => null,
         { Subject: TurnHexproof } => TurnHexproof,
@@ -190,7 +190,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             var printed = StaticClause.ReadGroupBonus(line)?.Printed ?? StaticClause.ReadChosenContinuation(line)?.Second.Printed;
             return printed?.Replace(OwnName, reading.Self ?? OwnName, StringComparison.Ordinal);
         }
-        if (Parse(reading.Parameters, reading.NamedSource) is not { } parts) return null;
+        if (Parse(reading.Parameters, reading.NamedCard) is not { } parts) return null;
         if (parts.AttachmentPrinted is { } attached) return reading is { Self: null, Rest: null } ? attached : null;
         if (reading.Rest is { } word)
             return parts.Group is { } entrants && GroupTerms.Has(entrants.Filter, EntryHistoryPhrase.Short)
@@ -221,7 +221,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
             return ReadControlPairParts(DecodeControlPair(reading.Parameters)) is { } pair ? Seq.Of<AbilityDef>(pair.Frame) : null;
-        if (TryRender(reading) is null || Parse(reading.Parameters, reading.NamedSource) is not { } parts) return null;
+        if (TryRender(reading) is null || Parse(reading.Parameters, reading.NamedCard) is not { } parts) return null;
         if (parts.AttachmentPrinted is not null) return Seq.Of(DefineAttachment(parts));
         if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal)
             && StaticClause.ReadChosenContinuation(LiveGroupWords(reading.Parameters)) is { } continuation)

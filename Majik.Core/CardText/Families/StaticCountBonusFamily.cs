@@ -105,7 +105,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     private static Parts? Parse(LineReading reading)
     {
         var parameters = reading.Parameters;
-        var card = reading.NamedSource;
+        var card = reading.NamedCard;
         if (Cited().Match(parameters) is not { Success: true } m) return null;
         if (TermOf(m.Groups["power"].Value) is not { } power || TermOf(m.Groups["toughness"].Value) is not { } toughness)
             return null;

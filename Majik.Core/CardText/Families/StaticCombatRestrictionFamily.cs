@@ -117,7 +117,7 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         reading.Parameters[Declaration.Length..].Replace("%2C", ",", StringComparison.Ordinal);
 
     private static RuleEffects.StaticCombatRule? ParseDeclaration(LineReading reading) =>
-        AttachedBanFrame(DeclarationText(reading), reading.NamedSource) ?? DeclarationFrame(DeclarationText(reading), reading.NamedSource);
+        AttachedBanFrame(DeclarationText(reading), reading.NamedCard) ?? DeclarationFrame(DeclarationText(reading), reading.NamedCard);
 
     private LineReading? ReadDeclaration(string text, CardEntity card)
     {

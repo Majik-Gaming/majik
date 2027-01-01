@@ -110,7 +110,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     {
         if (reading.Family != Name || reading.Rest is not null || Split(reading.Parameters) is not var (partition, line)
             || !Fits(line)) return null;
-        var card = reading.NamedSource ?? new CardEntity { Name = reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
+        var card = new CardEntity { Name = reading.NamedSource ?? reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
         return Parse(card, line) is { } frame && Reads(frame) && QuoteIsRead(line, frame) && NameIn(frame) == reading.Self
             && PartitionOfFrame(frame) == partition && Render(frame) == line ? frame : null;
     }

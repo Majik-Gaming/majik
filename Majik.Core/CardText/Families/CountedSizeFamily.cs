@@ -138,7 +138,7 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         var words = afterStats[word.Length..];
         // One family for a line: the Forest count of both stars has a family of its own.
         if (kind == Stats.Each && words == Number + "Forests you control") return null;
-        var value = Value(words, reading.NamedSource);
+        var value = Value(words, reading.NamedCard);
         if (word == StrangeNewWorlds && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }
             || word == Vivid && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Color }
             || word == TopOfTheFoodChain && value is not Quantity.GreatestManaValueOf) return null;

@@ -60,8 +60,8 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
         var where = power.Number is null || toughness.Number is null;
         if (!where && (power.Number == 0 && toughness.Number == 0
             || power is { Number: 0, Sign: '-' } || toughness is { Number: 0, Sign: '-' })) return null;
-        var value = where ? StaticCountBonusFamily.WhereValue(noun, reading.NamedSource)
-            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: reading.NamedSource);
+        var value = where ? StaticCountBonusFamily.WhereValue(noun, reading.NamedCard)
+            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: reading.NamedCard);
         return value is null ? null : (m.Groups["domain"].Success, power, toughness, noun, value, where);
     }
 

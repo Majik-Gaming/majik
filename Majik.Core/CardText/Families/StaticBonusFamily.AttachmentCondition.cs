@@ -20,14 +20,12 @@ public sealed partial class StaticBonusFamily
             || LineText.IsA(card, "Creature")
             || !card.TypeLine.Contains("Aura", StringComparison.Ordinal) && !card.TypeLine.Contains("Equipment", StringComparison.Ordinal))
             return null;
-        var source = NamedQualityWords.SourceFor(line, card);
-        if (AttachmentPartsOf(line, source) is not { } parts
-            || !card.TypeLine.Contains(parts.Equipment ? "Equipment" : "Aura", StringComparison.Ordinal))
-            return null;
-        return new LineReading(Name, AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal))
+        var reading = new LineReading(Name, AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal))
         {
-            NamedSource = source,
+            NamedSource = NamedQualityWords.SourceFor(line, card),
         };
+        return AttachmentPartsOf(line, reading.NamedCard) is { } parts
+            && card.TypeLine.Contains(parts.Equipment ? "Equipment" : "Aura", StringComparison.Ordinal) ? reading : null;
     }
 
     private static Parts? ParseAttachmentClause(string parameters, CardEntity? card) =>

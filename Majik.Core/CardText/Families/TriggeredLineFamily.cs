@@ -483,7 +483,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (self is null == line.Contains(SelfReference.Mark, StringComparison.Ordinal) || self == SelfReference.Mark) return null;
 
         var printed = self is null ? line : Named(line, self);
-        var host = reading.NamedSource ?? HostFor(printed, self, reading.Rest, card);
+        var host = HostFor(printed, self, reading.Rest, card);
+        if (reading.NamedSource is { } name)
+            host = new() { Name = name, TypeLine = host.TypeLine, OracleText = host.OracleText, ManaCost = host.ManaCost };
         return FrameOf(printed, host) is { } frame
             && KickerSource(frame)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)

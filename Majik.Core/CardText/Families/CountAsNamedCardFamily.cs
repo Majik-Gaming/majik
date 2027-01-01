@@ -35,10 +35,10 @@ public sealed class CountAsNamedCardFamily : WholeLineFamily, IAbilitySourceWrit
         return new(spell.Name, counted.Name);
     }
 
-    protected override string? PrintLine(LineReading reading) => Parse(reading.Parameters, reading.NamedSource) is { } names
+    protected override string? PrintLine(LineReading reading) => Parse(reading.Parameters, reading.NamedCard) is { } names
         ? Start + names.Spell + Join + names.CountedName + "." : null;
 
-    public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading.Parameters, reading.NamedSource) is { } names
+    public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading.Parameters, reading.NamedCard) is { } names
         ? Seq.Of<AbilityDef>(names) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>

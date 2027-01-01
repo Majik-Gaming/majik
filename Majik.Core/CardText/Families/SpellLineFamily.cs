@@ -152,8 +152,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     {
         if (reading.Family != Name || (reading.Rest is { } label && !IsLineFragment(label))
             || Instruction(reading) is not { } words) return null;
-        var fixture = reading.NamedSource ?? new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
-        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest, reading.NamedSource) == reading with { FuseFace = false }
+        var fixture = new CardEntity { Name = reading.NamedSource ?? reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
+        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest, fixture) == reading with { FuseFace = false }
             ? read.Spell : null;
     }
 
@@ -181,8 +181,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
 
     EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
         SpellOf(reading) is { } alone && Instruction(reading) is { } words
-            ? ReadInstruction(new Phrase(words, reading.NamedSource ?? (reading.Self is null ? face
-                : new CardEntity { Name = reading.Self, TypeLine = face.TypeLine, ManaCost = face.ManaCost })), session)
+            ? ReadInstruction(new Phrase(words, (reading.NamedSource ?? reading.Self) is not { } name ? face
+                : new CardEntity { Name = name, TypeLine = face.TypeLine, ManaCost = face.ManaCost }), session)
             : null;
 
     public sealed override SpellDef? DefineSpell(LineReading reading) =>

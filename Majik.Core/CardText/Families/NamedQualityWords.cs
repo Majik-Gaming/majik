@@ -58,12 +58,12 @@ internal static partial class NamedQualityWords
     }
 
     // A detached reading only needs the source when its printed name is absent from the index.
-    internal static CardEntity? SourceFor(string words, CardEntity? card)
+    internal static string? SourceFor(string words, CardEntity? card)
     {
         if (card is null || !words.Contains(NameMarker, StringComparison.Ordinal)) return null;
-        if (NeedsSource(card.Name)) return card;
+        if (NeedsSource(card.Name)) return card.Name;
         foreach (var face in card.Faces)
-            if (NeedsSource(face.Name)) return card;
+            if (NeedsSource(face.Name)) return face.Name;
         return null;
 
         bool NeedsSource(string name) => name.Length > 0 && words.Contains(name, StringComparison.Ordinal) && ReadName(name) is null;
