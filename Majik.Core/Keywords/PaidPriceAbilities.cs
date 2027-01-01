@@ -22,21 +22,21 @@ internal static class PaidPriceAbilities
     private const string DashHaste = "Dash: haste";
     private const string BlitzHaste = "Blitz: haste";
 
-    /// <summary>Give <paramref name="card"/> what <paramref name="row"/> brings, through <paramref name="add"/>.</summary>
-    internal static void Attach(Permanent card, Player owner, TurnCastPrice row, Action<IAbility> add)
+    /// <summary>What <paramref name="row"/> brings to <paramref name="card"/>, for the caller to give it.</summary>
+    internal static IEnumerable<IAbility> BroughtTo(Permanent card, Player owner, TurnCastPrice row)
     {
         if ((row.Brings & PriceBrings.SacrificedAsItEnters) != 0)
-            add(EvokeFactory.Build(card, owner));
+            yield return EvokeFactory.Build(card, owner);
         if ((row.Brings & PriceBrings.Haste) != 0)
         {
             var dash = row.Keyword == AlternativePriceKeyword.Dash;
-            add(new ConditionalSelfGrant(new KeywordAbility("Haste", card, owner),
+            yield return new ConditionalSelfGrant(new KeywordAbility("Haste", card, owner),
                 dash ? static bearer => bearer.PricePaid == AlternativePriceKeyword.Dash
                     : static bearer => bearer.PricePaid == AlternativePriceKeyword.Blitz,
-                keyword: null, dash ? DashHaste : BlitzHaste, "Haste"));
+                keyword: null, dash ? DashHaste : BlitzHaste, "Haste");
         }
         if ((row.Brings & PriceBrings.DrawsWhenItDies) != 0)
-            add(BlitzDies(card, owner));
+            yield return BlitzDies(card, owner);
     }
 
     /// <summary>Whether <paramref name="card"/> already holds what <paramref name="row"/> brings, for a binder that may

@@ -204,7 +204,7 @@ public sealed class FrameBuildContext
             {
                 if (_card is not Permanent permanent)
                     throw new NotSupportedException($"{row.Kind} requires a permanent spell.");
-                PaidPriceAbilities.Attach(permanent, Owner, row, ability => Add(ability));
+                foreach (var brought in PaidPriceAbilities.BroughtTo(permanent, Owner, row)) Add(brought);
             }
             return;
         }
