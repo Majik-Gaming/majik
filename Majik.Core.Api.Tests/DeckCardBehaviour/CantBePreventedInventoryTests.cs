@@ -21,6 +21,7 @@ public sealed class CantBePreventedInventoryTests
     {
         "Call In a Professional", // turn-wide and its own damage (DamageHInAGameTests)
         "Flaring Pain",     // turn-wide and flashback (DamageHInAGameTests)
+        "Leyline of Punishment", // all damage while on the battlefield (DamageHInAGameTests)
         "Skullcrack",        // this turn (CantBePreventedInAGameTests)
         "Wild Slash",        // this turn, with ferocious (CantBePreventedInAGameTests)
         "Excruciator",      // this source (DamageHInAGameTests)

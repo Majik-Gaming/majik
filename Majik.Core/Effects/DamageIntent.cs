@@ -111,7 +111,10 @@ public sealed record DamageIntent(
     internal DamageGroup? Group { get; init; }
 
     // Synchronous damage scopes batch the counter riders without reserving other replacements.
-    internal DamageGroup? CounterRiders { get; init; }
+    internal DamageGroup? CounterRiders { get => _dealtOrPaid as DamageGroup; init => _dealtOrPaid = value; }
+
+    // Damage that is dealt has counter riders and damage forecast for a payment has a view, never both.
+    private readonly object? _dealtOrPaid;
 
     /// <summary>CR 615.5 — for damage judged on its own while the game prepares a group: that group, whose reserved
     /// shields this damage cannot use.</summary>
@@ -162,7 +165,7 @@ public sealed record DamageIntent(
         return ReduceByPrevention(amount);
     }
 
-    internal PaymentDamageView? PaymentView { get; init; }
+    internal PaymentDamageView? PaymentView { get => _dealtOrPaid as PaymentDamageView; init => _dealtOrPaid = value; }
 
     internal int LifeBeforeDamage(Player player) => (PaymentView?.LifeOf(player) ?? player.LifeTotal) - LifeAlreadyAtStake;
 

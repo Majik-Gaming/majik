@@ -32,6 +32,7 @@ public sealed class DamageHInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => name switch
     {
         "Excruciator" or "Frenzied Baloth" => new DamageHInAGameTests().StaticSuppressionTracksTheSourceAndTheKindOfDamage(name, 2),
+        "Leyline of Punishment" => new DamageHInAGameTests().LeylineStopsPreventionAndLifeGainForEveryone(name, 2),
         "Oathsworn Knight" or "Undergrowth Champion" => ConditionalCounterPrevention(name),
         "Ugin's Conjurant" => ConjurantSpendsACounterForEachPoint(),
         "Phantom Nishoba" => new DamageHInAGameTests().PhantomPreventionContinuesAfterTheLastCounter(name, 2, 7),
@@ -43,7 +44,8 @@ public sealed class DamageHInAGameTests
     private static bool Selects(CardEntity card) => card.Name is
         "Phantom Nomad" or "Phantom Tiger" or "Phantom Flock" or "Phantom Wurm"
         or "Phantom Centaur" or "Phantom Nantuko" or "Excruciator" or "Frenzied Baloth"
-        or "Oathsworn Knight" or "Phantom Nishoba" or "Ugin's Conjurant" or "Undergrowth Champion";
+        or "Oathsworn Knight" or "Phantom Nishoba" or "Ugin's Conjurant" or "Undergrowth Champion"
+        or "Leyline of Punishment";
 
     [Theory]
     [InlineData("Oathsworn Knight", false)]
@@ -316,6 +318,31 @@ public sealed class DamageHInAGameTests
         Assert.Equal(0, DamageFunnel.Deal(target, 1, other, combat: true));
         Assert.Equal(3, shield.RemainingPool);
         Assert.Equal(1, target.MarkedDamage);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Leyline of Punishment", 2)]
+    [InlineData("Leyline of Punishment", 4)]
+    public async Task LeylineStopsPreventionAndLifeGainForEveryone(string name, int seats)
+    {
+        using var game = WithDefinitions(seats, name);
+        var knight = (Permanent)game.Place(game.Bob, "Silver Knight");
+        var shielded = (Permanent)game.Place(game.Alice, "Sun Titan");
+        CountersService.Add(shielded, CounterType.Shield, 2);
+        var red = (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var lifelinker = (Permanent)game.Place(game.Bob, "Vampire Nighthawk");
+        var leyline = (Permanent)await Cast(game, game.Alice, name, "2RR");
+        await game.ResolveAsync();
+        using var scope = game.Game.EnterScope();
+
+        // CR 119.7, 615.12. It applies to every player, and the shield counter is still removed.
+        Assert.Equal((1, 2), (DamageFunnel.Deal(knight, 1, red), DamageFunnel.Deal(shielded, 2, lifelinker)));
+        Assert.Equal((1, 20), (shielded.Counters.Count(CounterType.Shield), game.Bob.LifeTotal));
+        ScenarioKit.Leave(game, leyline);
+        Assert.Equal((0, 0), (DamageFunnel.Deal(knight, 1, red), DamageFunnel.Deal(shielded, 2, lifelinker)));
+        Assert.Equal(2, DamageFunnel.Deal(game.Alice, 2, lifelinker));
+        Assert.Equal((0, 22), (shielded.Counters.Count(CounterType.Shield), game.Bob.LifeTotal));
     }
 
     [ReleaseCardTheory]

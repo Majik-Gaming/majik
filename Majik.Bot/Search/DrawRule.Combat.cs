@@ -204,12 +204,12 @@ internal static partial class DrawRule
         bool allLive = false)
     {
         var attacking = plan.Attackers.ToDictionary(a => a.Attacker, a => a.DefendingPlayerOrPlaneswalker);
-        var replace = ctx.Self.Replacements?.PreviewDamageSequence(greatest);
+        var replace = ctx.Self.Replacements?.PreviewProposedDamageSequence(greatest);
         List<CombatDamageDealtEvent> early = [];
         List<CombatDamageDealtEvent> regular = [];
         BlockCombatEval.ProjectDamage(new BlockPlan(blocks), [.. attacking.Keys], projection: new(
-            (source, recipient, amount) =>
-                Preview(source, amount, creature: recipient) is { TargetCreature: { } target } hit
+            (source, recipient, amount, first) =>
+                Preview(source, amount, first, creature: recipient) is { TargetCreature: { } target } hit
                 && ReferenceEquals(target, recipient) ? hit.Amount : 0,
             (attacker, amount, first) =>
             {
@@ -221,7 +221,7 @@ internal static partial class DrawRule
                     amount -= walker.GetEffectiveLoyalty() ?? 0;
                 }
                 if (target is null || amount <= 0 || !first && !allLive && EarlyHarmTo(target).Kills(target)) return;
-                if (Preview(attacker, amount, player: target) is { TargetPlayer: { } hit, Amount: > 0 } damage)
+                if (Preview(attacker, amount, first, player: target) is { TargetPlayer: { } hit, Amount: > 0 } damage)
                     (first ? early : regular).Add(new CombatDamageDealtEvent(attacker, hit, damage.Amount, first));
             }));
         AppendStrike(early);
@@ -235,11 +235,11 @@ internal static partial class DrawRule
             return harm;
         }
 
-        DamageIntent? Preview(Permanent source, int amount, Player? player = null, Permanent? creature = null)
+        DamageIntent? Preview(Permanent source, int amount, bool first, Player? player = null, Permanent? creature = null)
         {
             var hit = new DamageIntent(source, amount, TargetCreature: creature, TargetPlayer: player)
                 { IsCombatDamage = true, SourceInfo = DamageSourceInfo.Of(source) };
-            return replace is null ? hit : replace(hit);
+            return replace is null ? hit : replace(hit, null, first ? 1 : 2);
         }
 
         void AppendStrike(List<CombatDamageDealtEvent> hits)

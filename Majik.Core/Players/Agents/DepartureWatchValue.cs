@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 
@@ -79,7 +80,7 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
         viewer.Game?.Services.Triggers is { HasWatchedDepartures: true } triggers
         && (effect.Shrink > 0 && effect.Shrink >= target.GetEffectiveToughness()
             || !target.HasRegenerationShield && !CombatAbilities.HasIndestructible(target)
-                && (effect.Destroys || target.IsEffectivelyCreature()
+                && (effect.Destroys && !ShieldCounter.Protects(target) || target.IsEffectivelyCreature()
                     && effect.Damage > 0 && effect.Damage >= target.GetEffectiveToughness() - target.MarkedDamage))
             ? triggers.WatchedDeparture(target, viewer).Points : 0;
 

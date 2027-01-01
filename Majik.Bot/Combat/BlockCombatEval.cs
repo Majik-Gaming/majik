@@ -235,7 +235,7 @@ internal static class BlockCombatEval
         return (unblockedDamage, attackersKilledPower, blockersKilledPower);
     }
 
-    internal sealed record DamageProjection(Func<Permanent, Permanent, int, int> Replace,
+    internal sealed record DamageProjection(Func<Permanent, Permanent, int, bool, int> Replace,
         Action<Permanent, int, bool> RecordHit);
 
     /// <summary>Project both damage steps with one assignment budget per
@@ -413,7 +413,7 @@ internal static class BlockCombatEval
                     (object? Target, int Amount) hit = (recipient, damage);
                     if (forecastsDealt && damage > 0)
                     {
-                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage))
+                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage, first))
                             : blockersByAttacker.Contains(source)
                                 ? standing!(source, recipient, damage, source, recipient, strikeStep: first ? 1 : 2)
                             : standing!(source, recipient, damage, recipient, source, strikeStep: first ? 1 : 2);

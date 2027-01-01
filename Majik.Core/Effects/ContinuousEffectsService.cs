@@ -660,6 +660,7 @@ public sealed partial class ContinuousEffectsService
         _passKeywords = default;
         _declarationCounts = default;
         _playerGuards = null;
+        _shieldCounters = (-1, false);
         _effectiveFlashbackGrants = (-1, null);
         BumpGeneration();
     }
