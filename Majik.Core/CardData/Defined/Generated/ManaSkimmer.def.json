@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ManaSkimmer", "name": "Mana Skimmer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Leech"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "Target", "slot": 0},
+          "subject": "that land", "tapFirst": true
+        },
+        "targets": [{
+          "description": "target land that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Land"}
+        }]
+      }
+    ]
+  }]}
+}

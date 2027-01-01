@@ -22,8 +22,10 @@ internal sealed class WholeHandRedrawRow : TriggerInstructionRow
         WholeHandRedrawPhrase.Takes(effect, targets);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.DiscardThenDrawThatMany { DrawCount: { } amount } && CountedAmountRow.ReadsTheSource(amount)
-            ? TriggerOffer.Source : TriggerOffer.None;
+        effect is EffectDef.DiscardThenDrawThatMany redraw
+            ? NamedPlayerWords.Needs(redraw.Who)
+                | (redraw.DrawCount is { } amount && CountedAmountRow.ReadsTheSource(amount) ? TriggerOffer.Source : TriggerOffer.None)
+            : TriggerOffer.None;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => WholeHandRedrawPhrase.Read(phrase, session);
 }

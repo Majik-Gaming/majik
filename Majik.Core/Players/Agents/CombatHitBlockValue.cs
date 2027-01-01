@@ -23,14 +23,15 @@ internal static class CombatHitBlockValue
                 || trigger.Source is not Permanent { Controller: { } controller } source) continue;
             var hits = frame.OnceEachTurn ? 1 : strikes;
             if (PoisonOf(frame) is > 0 and var given)
-            {
-                if (defender.Replacements?.Prohibits(new PlayerCounterAddIntent(defender, CounterType.Poison, given)
-                    { PutBy = controller, ByEffect = true }) != true) poison += given * hits;
-            }
+                poison += PoisonArriving(defender, given, controller) * hits;
             else points -= CombatHitValue.Value(frame, defender, controller, attacker, defender, source) * hits;
         }
         return new(points, poison);
     }
+
+    internal static int PoisonArriving(Player player, int amount, Player controller) =>
+        player.Replacements?.Prohibits(new PlayerCounterAddIntent(player, CounterType.Poison, amount)
+            { PutBy = controller, ByEffect = true }) == true ? 0 : amount;
 
     private static int PoisonOf(Definitions.TriggeredAbilityDef frame) =>
         frame.Effect.CountersPlaced() is { Who: Definitions.Affected.TriggeringPlayer } counters

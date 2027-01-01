@@ -22,19 +22,28 @@ public abstract partial record EffectDef
         }
 
         public Draw Then { get; }
+        public Drawers.TriggeringPlayer? DamagedPlayer { get; init; }
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Then.CardsTakenFromLibrary(probe, player);
+            DamagedPlayer is null ? Then.CardsTakenFromLibrary(probe, player)
+                : ReferenceEquals(probe.TriggeringPlayer, player) && player.Zones.Hand.Count > 0
+                    ? Then.Count.Evaluate(probe.Context()) : 0;
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Then.SourceIn(writer) is { } draw ? $"new EffectDef.DiscardThenDraw({draw})" : null;
+            Then.SourceIn(writer) is { } draw ? $"new EffectDef.DiscardThenDraw({draw})"
+                + (DamagedPlayer is null ? "" : $" {{ DamagedPlayer = {DamagedPlayer.SourceIn(writer)} }}") : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            var discarded = await DiscardChoice.DiscardAsync(context.Resolution, context.Controller, 1).ConfigureAwait(false);
-            if (discarded.Count > 0) await Then.Resolve(context).ConfigureAwait(false);
+            var player = DamagedPlayer is null ? context.Controller : context.Resolution.TriggeringPlayer;
+            if (player is null || player.HasLost) return;
+            var rule = new DiscardRule(1) { AtRandom = DamagedPlayer is not null };
+            var discarded = await DiscardChoice.DiscardAsync(context.Resolution, player, rule).ConfigureAwait(false);
+            if (discarded.Count == 0 || player.HasLost) return;
+            if (DamagedPlayer is null) await Then.Resolve(context).ConfigureAwait(false);
+            else await Fx.DrawCardsAsync(player, Then.Count.Evaluate(context), context.Resolution).ConfigureAwait(false);
         }
     }
 }

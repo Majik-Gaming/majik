@@ -462,7 +462,7 @@ public partial class TriggerManager
         if (!_abilities.Add(ability)) return;
         if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners++;
         if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
-            (_watchedDamage ??= []).Add(damage);
+            AddDamageWatch(damage);
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
@@ -506,7 +506,7 @@ public partial class TriggerManager
         {
             if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners--;
             if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
-                _watchedDamage?.Remove(damage);
+                RemoveDamageWatch(damage);
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
             {
@@ -1931,6 +1931,7 @@ public partial class TriggerManager
         _onDamageDealt = 0;
         _onCountedDamageReceived = 0;
         _watchedDamage?.Clear();
+        _watchedSelfDamage?.Clear();
         _onLandPlayed = 0;
         _onAttackedTarget = 0;
         _detachedTurn = 0;

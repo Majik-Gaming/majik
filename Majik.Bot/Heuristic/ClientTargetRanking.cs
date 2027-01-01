@@ -21,7 +21,7 @@ internal static class ClientTargetRanking
 
         if (request is { SourceIsSpell: not false, CopyRetarget: null }
             && ctx.Stack.LatestCastBy(self)?.Card is { } aura
-            && WatchedDamageTargets.DefensiveLifeHost(aura, self, request) is { } host) return [host];
+            && WatchedDamageTargets.PreferredHost(aura, self, request) is { } host) return [host];
         var effect = TargetEffect.OfRequest(ctx, self, request);
         // A synthesized pool's label defaults all aim at the opponent: a spell
         // that helps its target is ranked within the pool instead.

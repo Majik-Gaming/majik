@@ -51,7 +51,7 @@ internal static class EngineTargetRanking
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
             && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
         {
-            if (WatchedDamageTargets.DefensiveLifeHost(aura, ctx.Self, request) is { } host) return [host];
+            if (WatchedDamageTargets.PreferredHost(aura, ctx.Self, request) is { } host) return [host];
             var polarity = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity;
             preferSelf = request.Description is "target player" or "target opponent"
                 ? polarity == TargetPolarity.Beneficial : polarity != TargetPolarity.Harmful;

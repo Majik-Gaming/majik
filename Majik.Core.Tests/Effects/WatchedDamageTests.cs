@@ -117,6 +117,49 @@ public sealed class WatchedDamageTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void FortyDealersMatchOnlyTheSelfWatchesOfTheirOwnSources(int watchers)
+    {
+        using var game = new TestGame(bob: new TestSeat(Life: 200));
+        var when = new TriggerDef.WatchedDamage(new(DamageSubjectKind.Self, Self: "this creature"),
+            new(DamageSubjectKind.Player, TriggerPlayer.AnOpponent), DamageFrequency.Pair);
+        var dealers = new Permanent[40];
+        for (var i = 0; i < dealers.Length; i++)
+        {
+            var definition = CardDefinition.Creature($"Dealer {i}", "", 1, 1);
+            if (i < watchers) definition.WithAbility(new TriggeredAbilityDef(when, new EffectDef.Draw(QuantityDef.Of(1))));
+            dealers[i] = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition.Build(), game.Alice));
+        }
+        var triggers = game.Services.Triggers;
+        Deal();
+        var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, triggers.PendingCount);
+        var samples = AllocationMeasurement.MeasureBytes(Deal, () =>
+        {
+            game.Bob.GainLife(40);
+            triggers.Withdraw(triggers.WaitingOrDelayed.ToArray());
+        });
+
+        Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, triggers.PendingCount));
+        Assert.Equal(160, game.Bob.LifeTotal);
+        var queued = triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
+        Assert.Equal(dealers.Take(watchers), queued.Select(trigger => trigger.Source).Cast<Permanent>());
+        Assert.All(queued, trigger =>
+        {
+            Assert.Same(game.Bob, trigger.TriggeringPlayer);
+            Assert.Equal(1, trigger.TriggeringAmount);
+        });
+        output.WriteLine($"Dealers: {dealers.Length}. Self watches: {watchers}. Allocated bytes: {samples.RequireClean()}.");
+
+        void Deal()
+        {
+            using var together = DamageFunnel.Simultaneously();
+            foreach (var dealer in dealers) DamageFunnel.Deal(game.Bob, 1, dealer, combat: true);
+        }
+    }
+
     // CR 114.5, 120.7. Two emblems controlled by one player remain distinct sources.
     [Fact]
     public void EachEmblemTriggersForTheDamageItDealt()

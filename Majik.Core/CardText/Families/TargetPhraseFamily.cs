@@ -243,7 +243,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (node.Rules.ControlledByRequest is int controller && node == TargetSpec.Creature().ControlledByPickOf(controller)
             || node.Rules.DistinctFromRequest is int earlier && node.Max is > 1 and <= 5
                 && node == SeparateTargetDamageRow.OtherDamageTargets(node.Max, earlier)
-            || node == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkers)
+            || node == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkers
+            || node == TargetSpec.LandThatPlayerControls)
             return node.Description;
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector
             || node.Rules.ControlledByRequest is not null)

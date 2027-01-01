@@ -27,6 +27,8 @@ public sealed partial class WatchedDamagePrintedGames
         var words = Regex.Replace(hit.Instruction, @"^(?:if (?:this artifact|~) is untapped, )?(?:you may )?", "")
             .Split(". This ability", StringSplitOptions.None)[0].TrimEnd('.');
         var lower = words.ToLowerInvariant();
+        lower = Regex.Replace(lower, @"^if there are four or more card types among cards in your graveyard, ", "");
+        lower = lower.Replace("deals that amount of damage", "deals that much damage", StringComparison.Ordinal);
         var hand = game.Players.ToDictionary(player => player, player => player.Zones.Hand.CardsView.Count);
         var library = game.Players.ToDictionary(player => player, player => player.Zones.Library.CardsView.Count);
         var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
@@ -107,7 +109,7 @@ public sealed partial class WatchedDamagePrintedGames
             return amount => check(amount > 0 ? 1 : 0);
         }
 
-        var drawing = Regex.Match(lower, @"draw (a|one|\d+|that many) cards?");
+        var drawing = Regex.Match(lower, @"draws? (a|one|\d+|that many) cards?");
         if (drawing.Success)
             return amount => Assert.All(game.Players, seat =>
                 Assert.Equal(hand[seat] + (seat == you ? Count(drawing.Groups[1].Value, amount) : 0), seat.Zones.Hand.CardsView.Count));
@@ -115,13 +117,14 @@ public sealed partial class WatchedDamagePrintedGames
         var milling = Regex.Match(lower, @"mills? (a|one|\d+|that many) cards?");
         if (milling.Success)
             return amount => Assert.All(game.Players, seat => Assert.Equal(library[seat]
-                - (seat == dealer.Controller ? Count(milling.Groups[1].Value, amount) : 0), seat.Zones.Library.CardsView.Count));
+                - (seat == (lower.StartsWith("that player ", StringComparison.Ordinal) ? recipient : dealer.Controller)
+                    ? Count(milling.Groups[1].Value, amount) : 0), seat.Zones.Library.CardsView.Count));
 
         if (lower.Contains("discards a card", StringComparison.Ordinal))
         {
             if (recipient is not Player seat) return amount => Assert.Equal(0, amount);
             var discarded = game.Place(seat, "Forest", ZoneType.Hand);
-            game.Script(seat).QueueChoice(_ => [discarded]);
+            game.Script(seat).QueueFromHand(discarded);
             return amount => Assert.Equal(amount > 0 ? ZoneType.Graveyard : ZoneType.Hand, discarded.Zone);
         }
 

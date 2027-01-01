@@ -6,12 +6,36 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.Simulation;
 
 public sealed partial class FrameTriggersInAForkTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task APlayerHitCarriesTheDamagedSeatWhenTheSourceBlinks(bool stacked, bool supplied) =>
+        CarriedAsync("watched damage to a player", new(
+            new TriggerDef.WatchedDamage(new(DamageSubjectKind.Self, Self: "this creature"),
+                new(DamageSubjectKind.Player, TriggerPlayer.AnOpponent), DamageFrequency.Pair),
+            new EffectDef.PlayersDiscard(new Drawers.TriggeringPlayer(), 1),
+            (game, bearer) =>
+            {
+                game.Place(game.Bob, "Forest", ZoneType.Hand);
+                game.Place(game.Carol, "Island", ZoneType.Hand);
+                var original = bearer.Ref;
+                DamageFunnel.Deal(game.Bob, 2, bearer);
+                game.Leave(bearer, ZoneType.Exile);
+                game.MoveOntoBattlefield(game.Alice, bearer);
+                bearer.Ref.Should().NotBe(original);
+                return Task.CompletedTask;
+            }), stacked, supplied);
+
     private sealed class WatchedDamageForkCase : ForkCase
     {
         internal override Shape Shape => new(new TriggerDef.WatchedDamage(

@@ -34,7 +34,8 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
         if (damage.NamedPermanent?.What is ObjectFilter.HasCardType { Type: CardType.Creature } or ObjectFilter.HasCardSubtype)
             offers |= TriggerOffer.BattlefieldCreature | TriggerOffer.DamageDealer;
         if (damage.NamesPlayer)
-            offers |= TriggerOffer.Player;
+            offers |= TriggerOffer.Player | (damage.To.Whose == TriggerPlayer.AnOpponent
+                ? TriggerOffer.NamedOpponent : TriggerOffer.None);
         else if (damage.NamesDealerController)
             offers |= damage.By.Kind is DamageSubjectKind.Spell or DamageSubjectKind.InstantOrSorcery
                 ? TriggerOffer.DamageSourceController | TriggerOffer.DamageSpellController
@@ -50,9 +51,16 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
             damage.Receiving
             ? hit.Recipient is Affected.TriggeringPermanent
                 || damage.To.Kind == DamageSubjectKind.Player && hit.Players != DamagedPlayers.None
-            : damage.By.Kind is DamageSubjectKind.Source or DamageSubjectKind.NoncreatureSource && !damage.By.Another
-                && damage.By.Whose != TriggerPlayer.AnOpponent && hit.Dealer is null
-                && (damage.To.Kind == DamageSubjectKind.Any || hit.Players != DamagedPlayers.None));
+            : damage.By.Kind is DamageSubjectKind.Self or DamageSubjectKind.Source or DamageSubjectKind.NoncreatureSource
+                && !damage.By.Another && damage.By.Whose != TriggerPlayer.AnOpponent && hit.Dealer is null
+                && (damage.To.Kind == DamageSubjectKind.Any || hit.Players != DamagedPlayers.None
+                    || hit.Recipient is Affected.TriggeringPlayer));
+
+    internal override bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        Repeats(trigger, effect)
+        || trigger is TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self, Kind: not DealtDamage.Combat }
+            && effect.IncludesDamage(hit => hit is { Dealer: null, Recipient: Affected.Target { Slot: var slot } }
+                && slot >= 0 && slot < targets.Count && SourceDamagePhrase.MayBeAPlayer(targets[slot]));
 
     protected override string? SourceIn(TriggerDef.WatchedDamage trigger, DefinitionSourceWriter writer)
     {
