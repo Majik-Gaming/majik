@@ -1088,6 +1088,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             CoinFace.Heads, sourceLeaves: false);
                     continue;
                 }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { Effect: EffectDef.FlipCoins } loss
+                    && (loss.When is TriggerDef.DamageReceivedSelf && CoinFlipEffectGame.SacrificesOnLoss(loss)
+                        || CoinFlipEffectGame.DeathDamage(loss) is not null))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var flipper = at.Put(card);
+                    if (CoinFlipEffectGame.DeathDamage(loss) is { } amount)
+                        await CoinFlipEffectGame.PlayDeath(game, flipper, amount);
+                    else
+                        await CoinFlipEffectGame.PlaySacrificeOnDamage(game, flipper);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

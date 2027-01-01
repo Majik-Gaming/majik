@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tangle Angler	hash	4267a591babebb01	
+Tangle Angler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Phyrexian Horror 1/5
+Tangle Angler	1	HeldCombatCardsInAGameTests.AnglersChosenBlockerGetsAnInfectCounter, family:infect(this)	Infect
+Tangle Angler	2	HeldCombatCardsInAGameTests.AnglersChosenBlockerGetsAnInfectCounter, family:simple-activation(declaration-requirement;{G}: Target creature blocks this creature this turn if able.)	{G}: Target creature blocks this creature this turn if able.

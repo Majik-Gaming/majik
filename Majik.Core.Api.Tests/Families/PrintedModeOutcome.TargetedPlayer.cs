@@ -8,6 +8,23 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial class PrintedModeOutcome
 {
+    internal const string AttackThisTurn = "Creatures target player controls attack this turn if able";
+    private Player? _requiredToAttack;
+
+    private void CheckRequiredAttacks(string context)
+    {
+        if (_requiredToAttack is null) return;
+
+        foreach (var player in _game.Players)
+        {
+            var request = AttackEachCombatInAGameTests.Request(_game, player);
+            if (player == _requiredToAttack)
+                request.Eligible.Should().NotBeEmpty();
+            request.RequirementsToObey.Should().Be(player == _requiredToAttack ? request.Eligible.Count : 0,
+                $"{context}: only the targeted player's eligible creatures must attack");
+        }
+    }
+
     [GeneratedRegex(@"^Target player draws (a card|two cards|three cards|four cards)(?:, then discards (a card|two cards|three cards|four cards))?$")]
     private static partial Regex TargetedDraw();
 
@@ -31,6 +48,9 @@ internal sealed partial class PrintedModeOutcome
         }
         switch (words)
         {
+            case AttackThisTurn:
+                _requiredToAttack = PickPlayer(picks, offered, ref slot);
+                return true;
             case "Target player gains X life":
                 _life[PickPlayer(picks, offered, ref slot)] += AnnouncedX;
                 return true;
