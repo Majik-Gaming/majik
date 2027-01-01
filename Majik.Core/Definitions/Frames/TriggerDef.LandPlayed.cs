@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -34,8 +35,10 @@ public abstract partial record TriggerDef
             new EventTriggerCondition<LandPlayedEvent>((played, ability) =>
             {
                 if (Another && ReferenceEquals(source, played.Land)) return false;
-                var yours = played.Player == Triggers.You(ability, builtFor);
-                if (Who == TriggerPlayer.You && !yours || Who == TriggerPlayer.AnOpponent && yours) return false;
+                // CR 102.3: a teammate is neither you nor an opponent.
+                var you = Triggers.You(ability, builtFor);
+                if (Who == TriggerPlayer.You && played.Player != you
+                    || Who == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, played.Player)) return false;
                 if (Nonbasic && CurrentCharacteristics.HasSupertype(played.Land, CardSupertype.Basic)) return false;
                 if (Who != TriggerPlayer.You && ability is TriggeredAbility firing) firing.SetTriggeringPlayer(played.Player);
                 return true;

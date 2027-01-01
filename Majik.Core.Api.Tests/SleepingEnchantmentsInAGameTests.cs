@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -270,6 +271,8 @@ public sealed class SleepingEnchantmentsInAGameTests
         var eligible = CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects);
         Assert.Contains(old, eligible);
         Assert.DoesNotContain(fresh, eligible);
+        Assert.True(Majik.Core.Abilities.SummoningSicknessTapGate.CanTapForAbility(old));
+        Assert.False(Majik.Core.Abilities.SummoningSicknessTapGate.CanTapForAbility(fresh));
     }
 
     // CR 400.7: a card that left and came back is the printed enchantment.
@@ -303,7 +306,9 @@ public sealed class SleepingEnchantmentsInAGameTests
         await game.ResolveAsync();
         Assert.Same(game.Bob, card.Controller);
         IsCreature(card, 2, 2, CardSubtype.Soldier);
-        await game.BeginStepAsync(StepStateType.Cleanup);
+        // CR 514.2. Play through cleanup. Act of Treason expires, the change of form stays.
+        await game.RunTurnAsync(game.Bob, 2).WaitAsync(HangGuard.Bound);
+        Assert.Same(game.Alice, card.Controller);
         IsCreature(card, 2, 2, CardSubtype.Soldier);
         // CR 702.26d: phasing is no zone change.
         using (game.Game.EnterScope())
@@ -599,5 +604,21 @@ public sealed class SleepingEnchantmentsInAGameTests
         Assert.Equal((4, 5), (wurm.GetEffectivePower(), wurm.GetEffectiveToughness()));
         Assert.Equal(ZoneType.Hand, again.Zone);
         Assert.Equal("Wastes", Assert.Single(game.Bob.Zones.Hand.CardsView).Name);
+    }
+
+    // CR 102.3, 305.1. "An opponent" excludes a teammate. "A player" still includes that player.
+    [Fact]
+    public async Task ATeammatesLandPlayDrawsForThemButDoesNotWakeTheHerd()
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Wastes", 12)]);
+        using var game = new TestGame(seat, seat, seat, dave: seat,
+            seatTeams: ImmutableDictionary<int, int>.Empty.Add(0, 0).Add(1, 0).Add(2, 1).Add(3, 1));
+        var herd = Sleeper(game, "Hidden Herd");
+        game.Place(game.Alice, "Horn of Greed");
+        await Land(game, game.Bob, "City of Traitors");
+        Assert.Equal("Wastes", Assert.Single(game.Bob.Zones.Hand.CardsView).Name);
+        IsAsleep(herd);
+        await Land(game, game.Players[2], "City of Traitors");
+        IsCreature(herd, 3, 3, CardSubtype.Beast);
     }
 }

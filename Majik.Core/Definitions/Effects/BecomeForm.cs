@@ -93,14 +93,16 @@ public abstract partial record EffectDef
                         var from = new ProtectionGrantDef(color.ToString().ToLowerInvariant());
                         Register(Give(GrantedAbility.Protection(from.Quality, from.Text)));
                     }
-            if (Quoted is TriggeredAbilityDef trigger) Register(Give(GrantedAbility.Triggered(trigger)));
+            if (Quoted is null) return ValueTask.CompletedTask;
+            var words = BecomeFormRow.QuotedWords(this)
+                ?? throw new NotSupportedException("A given ability has no printed words.");
+            if (Quoted is TriggeredAbilityDef trigger)
+                Register(Give(GrantedAbility.Triggered(trigger) with { GrantedText = words }));
             else if (Quoted is RuleEffects.StaticAttackRule rule)
             {
                 // CR 613.1f: the rule is an ability the permanent was given, so losing all abilities takes it too.
                 var marker = new FrameBuildContext.StaticAbility();
-                var words = ConditionalCombatRestrictionFamily.PrintGiven(rule)
-                    ?? throw new NotSupportedException("A given attack rule has no printed words.");
-                Register(Give(new GrantedAbility(new AbilityDef.Other(words), _ => [marker])));
+                Register(Give(new GrantedAbility(new AbilityDef.Other(words), _ => [marker]) { GrantedText = words }));
                 Register(RuleEffects.Granted(rule, source, marker));
             }
             return ValueTask.CompletedTask;

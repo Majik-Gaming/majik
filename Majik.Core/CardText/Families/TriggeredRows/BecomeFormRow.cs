@@ -146,6 +146,13 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
             ? rule : QuotedAbility.ReadGiven(quoted, bearer) as TriggeredAbilityDef;
     }
 
+    internal static string? QuotedWords(EffectDef.BecomeForm form) => form.Quoted switch
+    {
+        RuleEffects.StaticAttackRule rule => ConditionalCombatRestrictionFamily.PrintGiven(rule),
+        { } ability => QuotedAbility.PrintGiven(ability, Bearer(form, "", "")),
+        _ => null,
+    };
+
     private static string? Words(EffectDef.BecomeForm form)
     {
         if (form.PrintedReference.Length == 0) return null;
@@ -169,11 +176,9 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
         List<string> abilities = [.. form.Keywords.Select(SliceInfo.Lower)];
         if (form.Protection is { } protection) abilities.Add(ProtectionFrom + protection.Text);
         if (form.ProtectionFromThatSpell) abilities.Add(FromThatSpell);
-        if (form.Quoted is { } quoted)
+        if (form.Quoted is not null)
         {
-            var words = quoted is RuleEffects.StaticAttackRule rule
-                ? ConditionalCombatRestrictionFamily.PrintGiven(rule)
-                : QuotedAbility.PrintGiven(quoted, Bearer(form, "", ""));
+            var words = QuotedWords(form);
             if (words is null) return null;
             abilities.Add($"\"{words}\"");
         }
