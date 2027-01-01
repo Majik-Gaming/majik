@@ -130,11 +130,13 @@ internal static class LandAndTurnFactTriggerCardGame
             foreach (var player in game.Players)
             {
                 var expected = hands[player] - (player == by ? 1 : 0) + (draws && player == by ? 1 : 0)
-                    + (returns && player == source.Owner ? 1 : 0) - (fires && held is not null && player == you ? 1 : 0);
+                    // CR 111.7: a returned token ceases to exist instead of staying in the hand.
+                    + (returns && !source.IsToken && player == source.Owner ? 1 : 0) - (fires && held is not null && player == you ? 1 : 0);
                 Assert.Equal(expected, player.Zones.Hand.CardsView.Count);
             }
 
-            Assert.Equal(returns ? ZoneType.Hand : ZoneType.Battlefield, source.Zone);
+            Assert.Equal(!returns, source.IsPresentOnBattlefield);
+            if (returns && !source.IsToken) Assert.Equal(ZoneType.Hand, source.Zone);
             if (!returns)
                 Assert.Equal(counters + (fires && effect is EffectDef.PutCounters ? 1 : 0),
                     source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
