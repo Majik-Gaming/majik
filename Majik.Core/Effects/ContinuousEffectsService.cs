@@ -915,6 +915,7 @@ public sealed partial class ContinuousEffectsService
             (_controlDurations ??= []).Add(controlDuration);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
+        TrackCopyEffect(effect);
         NotePlayerFactReaders(effect);
         if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
@@ -982,6 +983,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
+            UntrackCopyEffect(effect);
             ForgetOrderedTypes(effect);
             if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics--;
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
@@ -1889,6 +1891,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        TrackCopyEffect(effect);
         if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
             (_controlDurations ??= []).Add(controlDuration);
@@ -1952,6 +1955,7 @@ public sealed partial class ContinuousEffectsService
             UntrackSelfAbilityGrant(e);
             return true;
         });
+        foreach (var effect in dropped) UntrackCopyEffect(effect);
         EndedSince?.AddRange(dropped);
         if (dropped.Count > 0) BumpGeneration();
         foreach (var effect in dropped)
@@ -3034,15 +3038,23 @@ public sealed partial class ContinuousEffectsService
     {
         if (permanent.IsPhasedOut) return [];
         var applicable = new List<ContinuousEffect>();
-        foreach (var effect in _effects)
+        var indexed = GetNonSnapshotEffects(out var effects);
+        foreach (var effect in effects) Consider(effect);
+        if (indexed)
         {
-            if (!effect.ChangesCharacteristics) continue;
-            if (effect.Layer > through && (through != Layer.Abilities || !effect.GrantsAbilitiesBeforeItsLayer)) continue;
-            if (!Applies(effect, permanent, typeLayer)) continue;
-            if (through >= Layer.Abilities && IsLost(effect)) continue;
-            applicable.Add(effect);
+            var copies = CopyEffectsOn(permanent);
+            for (var i = 0; i < copies.Count; i++) Consider(copies[i]);
         }
         return applicable;
+
+        void Consider(ContinuousEffect effect)
+        {
+            if (!effect.ChangesCharacteristics) return;
+            if (effect.Layer > through && (through != Layer.Abilities || !effect.GrantsAbilitiesBeforeItsLayer)) return;
+            if (!Applies(effect, permanent, typeLayer)) return;
+            if (through >= Layer.Abilities && IsLost(effect)) return;
+            applicable.Add(effect);
+        }
     }
 
     private void ForgetOrderedTypes(ContinuousEffect effect)

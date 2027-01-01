@@ -44,7 +44,8 @@ public class LoopSafetyNetTests
 
     private static PriorityAction.ActivateAbility Activate() => new(null!, Array.Empty<object>());
 
-    private PriorityLoop NewLoop(IPlayerAgent alice, IPlayerAgent bob) => new(
+    private PriorityLoop NewLoop(IPlayerAgent alice, IPlayerAgent bob,
+        Func<Player, GameContext, CancellationToken, Task<bool>>? asyncTriggerDrain = null) => new(
         players: new[] { _alice, _bob },
         priority: _game.Services.Priority,
         stack: _stack,
@@ -55,6 +56,7 @@ public class LoopSafetyNetTests
         phaseAccessor: () => StepStateType.PreCombatMain,
         landDropTracker: new LandDropTracker(),
         activateDispatcher: PushAbility,
+        asyncTriggerDrain: asyncTriggerDrain,
         eventBus: _bus);
 
     [Fact]
@@ -98,6 +100,44 @@ public class LoopSafetyNetTests
         (_alice.HasLost, _bob.HasLost).Should().Be((true, true));
         tripped.Should().ContainSingle().Which.StackDepth.Should().Be(6);
         _resolved.Should().Be(0, "nothing resolves into a game that has ended");
+    }
+
+    [Fact]
+    public async Task ALargeInitialTriggerBatchGetsPriorityAndResolves()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: null, stackDepthLimit: 5);
+        var drained = false;
+
+        await NewLoop(new ScriptedAgent { PlainAnswers = true }, new ScriptedAgent { PlainAnswers = true }, Drain)
+            .RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(6);
+        tripped.Should().BeEmpty();
+        (_alice.HasLost, _bob.HasLost).Should().Be((false, false));
+
+        async Task<bool> Drain(Player player, GameContext context, CancellationToken ct)
+        {
+            if (drained) return false;
+            drained = true;
+            for (var i = 0; i < 6; i++) await PushAbility(player, Activate(), context);
+            return true;
+        }
+    }
+
+    [Fact]
+    public async Task TriggersThatKeepFeedingTheDrainAreStillStopped()
+    {
+        var tripped = new List<LoopSafetyNetTrippedEvent>();
+        _bus.Subscribe<LoopSafetyNetTrippedEvent>(tripped.Add);
+        using var net = LoopSafetyNet.OverrideForTest(actionLimit: null, stackDepthLimit: 5);
+
+        await NewLoop(new ScriptedAgent(), new ScriptedAgent(),
+            (player, context, _) => PushAbility(player, Activate(), context)).RunUntilRoundEndsAsync(_alice);
+
+        _resolved.Should().Be(0);
+        tripped.Should().ContainSingle().Which.StackDepth.Should().Be(7);
     }
 
     [Fact]

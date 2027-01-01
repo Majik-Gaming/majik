@@ -1,0 +1,7 @@
+# Game 2183: copies of independent snapshots do not repeat the dependency search.
+Majik.Core.Tests/Layers/CopyLayerScaleTests.cs	Majik.Core.Tests	touched	-	-	Count dependency work at the recorded board size and at twice the number of copies
+Majik.Core/Layers/LayerEngine.cs	Majik.Core.Tests	class	Layers.CopyLayerScaleTests	-	Locked snapshots apply in timestamp order and copied static effects can still join their own layer
+Majik.Core/Effects/ContinuousEffectsService.Copy.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	Registration, expiry, removal and forks preserve the selected copy and its linked abilities
+Majik.Core/Effects/CopyGifts.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	Reads and expiry use the same copy registrations
+Majik.Core/Game/PriorityLoop.cs	Majik.Core.Tests	class	Game.LoopSafetyNetTests	-	A finite trigger batch gets priority while repeated growth still trips the guard
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Intrinsic mana keeps early-layer dependencies and the current land's characteristics

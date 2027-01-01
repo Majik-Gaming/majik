@@ -225,6 +225,8 @@ public sealed class PriorityLoop
     /// </summary>
     private async ValueTask<Settled> SettleAsync(Player activePlayer, bool stopWhenAllPassed, CancellationToken ct)
     {
+        int? settledBatchDepth = null;
+        var triggerBatches = 0;
         while (true)
         {
             await CheckStateBasedActionsAsync().ConfigureAwait(false);
@@ -239,11 +241,14 @@ public sealed class PriorityLoop
                 .ConfigureAwait(false);
             if (!anyWaited) return Settled.Ready;
 
-            // Triggers that keep triggering each other grow the stack: the
-            // safety net ends that game rather than loop here forever.
-            if (_stack.Count > LoopSafetyNet.StackDepthLimit)
+            // CR 603.3b: all the triggers already waiting form one finite batch,
+            // even when it is large. Limit the follow-up triggers that feed back
+            // into the drain before anyone receives priority.
+            settledBatchDepth ??= _stack.Count;
+            var added = _stack.Count - settledBatchDepth.Value;
+            if (added > LoopSafetyNet.StackDepthLimit || ++triggerBatches > LoopSafetyNet.ActionLimit)
             {
-                TripSafetyNet($"the stack holds {_stack.Count} objects (cap {LoopSafetyNet.StackDepthLimit})", 0);
+                TripSafetyNet($"trigger batches kept feeding the stack ({added} added, {triggerBatches} batches)", 0);
                 return Settled.SafetyNetTripped;
             }
         }
@@ -268,6 +273,7 @@ public sealed class PriorityLoop
             // was; this separate, generous cap only stops a runaway client.
             const int kWithdrawnLimit = 5000;
             var withdrawnCount = 0;
+            int? openingDepth = null;
             while (!_priority.AllPlayersPassed && !ct.IsCancellationRequested)
             {
                 // CR 117.5, 704.3, 603.3b — before this window's holder can act,
@@ -289,9 +295,13 @@ public sealed class PriorityLoop
                     ?? throw new InvalidOperationException("No current priority holder");
 
                 recordDepth(_stack.Count);
-                if (_stack.Count > LoopSafetyNet.StackDepthLimit)
+                // The first window starts with a finite stack ready to resolve.
+                // Bound how far it grows while players keep adding to that stack.
+                openingDepth ??= _stack.Count;
+                var added = _stack.Count - openingDepth.Value;
+                if (added > LoopSafetyNet.StackDepthLimit)
                 {
-                    TripSafetyNet($"the stack holds {_stack.Count} objects (cap {LoopSafetyNet.StackDepthLimit})", 0);
+                    TripSafetyNet($"the stack grew by {added} objects since the round began (cap {LoopSafetyNet.StackDepthLimit})", 0);
                     return;
                 }
 

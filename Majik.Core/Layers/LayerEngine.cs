@@ -251,6 +251,8 @@ public static class LayerEngine
                 if (candidates is null || collectedAt != _abilitiesVersion)
                 {
                     candidates = Collect(sublayer);
+                    if (sublayer == Sublayer.Copy && TryApplyIndependentCopies(candidates)) return;
+                    InOrder(candidates);
                     collectedAt = _abilitiesVersion;
                 }
                 if (candidates.Count == 0) return;
@@ -259,6 +261,29 @@ public static class LayerEngine
                 candidates.Remove(next);
                 Apply(next);
             }
+        }
+
+        // CR 611.2c, 613.7, 613.8, 707.2. A created copy with fixed
+        // recipients and a snapshot has no dependency on other such copies.
+        // Keep collecting and checking dependencies for copies that can change
+        // which static effects apply in this sublayer.
+        private bool TryApplyIndependentCopies(List<Candidate> candidates)
+        {
+            if (candidates.Count < 2) return false;
+            foreach (var candidate in candidates)
+            {
+                if (!IsLocked(candidate.Key)
+                    || candidate.Def.Parts[candidate.PartIndex] is not LayerPart.Copy copy
+                    || candidate.NextPart(candidate.PartIndex) >= 0) return false;
+
+                foreach (var ability in copy.Spec.Values.Abilities)
+                    if (ability.Def is AbilityDef.Static staticAbility
+                        && staticAbility.Effect.Parts.Any(part => part.Sublayer == Sublayer.Copy)) return false;
+            }
+
+            candidates.Sort(CompareOrder);
+            foreach (var candidate in candidates) Apply(candidate);
+            return true;
         }
 
         // ---- CR 613.8: which part applies next ----
@@ -604,7 +629,6 @@ public static class LayerEngine
                 AddParts(found, sublayer, first.Key, first.Def, first.Timestamp, first.CharacteristicDefining, first.Tiebreak);
             }
 
-            InOrder(found);
             return found;
 
             long Tiebreak(int obj, int ability) => ((long)obj << 10) + ability;
@@ -647,21 +671,21 @@ public static class LayerEngine
             {
                 var part = parts[i];
                 var at = i;
-                while (at > 0 && Before(part, parts[at - 1]))
+                while (at > 0 && CompareOrder(part, parts[at - 1]) < 0)
                 {
                     parts[at] = parts[at - 1];
                     at--;
                 }
                 parts[at] = part;
             }
+        }
 
-            static bool Before(Candidate a, Candidate b)
-            {
-                if (a.CharacteristicDefining != b.CharacteristicDefining) return a.CharacteristicDefining;
-                var byStamp = a.Timestamp.CompareTo(b.Timestamp);
-                if (byStamp != 0) return byStamp < 0;
-                return a.Tiebreak < b.Tiebreak;
-            }
+        private static int CompareOrder(Candidate left, Candidate right)
+        {
+            var cda = right.CharacteristicDefining.CompareTo(left.CharacteristicDefining);
+            if (cda != 0) return cda;
+            var timestamp = left.Timestamp.CompareTo(right.Timestamp);
+            return timestamp != 0 ? timestamp : left.Tiebreak.CompareTo(right.Tiebreak);
         }
 
         private void Apply(Candidate part)
