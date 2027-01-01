@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Dash, blitz, evoke and warp in real games: the price, what it brings as the permanent enters, and what happens at
 /// the next end step (CR 702.74a, 702.109a, 702.152a, 702.185a).</summary>
+[OwnCardRows("each card pays one keyword's price and is followed past the board a family game builds")]
 public sealed class PaidPricePermanentsInAGameTests
 {
     [Theory]
