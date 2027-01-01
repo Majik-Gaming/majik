@@ -48,17 +48,29 @@ internal static partial class DrawRule
         && ((taken > 0 && taken > cards - NextDrawStep) || ReachesNextDraw(ctx, self, source, [], cards));
 
     // "Whenever a permanent becomes untapped, that permanent's controller mills a card" (CR 502.3, 701.17a): the bot's own
-    // permanents untap each of its turns, so with no more cards than it controls the next turn can end its game.
-    private static bool MillsItsOwnBoard(Player self, ICard card) =>
-        Library(self) <= self.Zones.Battlefield.CardsView.Count + NextDrawStep
-        && card.Abilities.Any(ability => ability is TriggeredAbility
-        {
-            Definition:
-            {
-                When: TriggerDef.BecomesTapped { Untapped: true, Attached: null, PrintedReference: null },
-                Effect: EffectDef.Mill { Who: Drawers.ObjectController },
-            },
-        });
+    // permanents untap each of its turns, once for each such ability on the table. With no more cards than those mills,
+    // the next untap step and draw can end its game.
+    private static bool MillsItsOwnBoard(GameContext ctx, Player self, ICard card)
+    {
+        if (!MillsOnUntap(card)) return false;
+        var watchers = 1 + ctx.AllPlayers.Sum(player => player.Zones.Battlefield.CardsView.Count(MillsOnUntap));
+        return Library(self) <= self.Zones.Battlefield.CardsView.Count * watchers + NextDrawStep;
+    }
+
+    private static bool MillsOnUntap(ICard card)
+    {
+        foreach (var ability in card.Abilities)
+            if (ability is TriggeredAbility
+                {
+                    Definition:
+                    {
+                        When: TriggerDef.BecomesTapped { Untapped: true, Attached: null, PrintedReference: null },
+                        Effect: EffectDef.Mill { Who: Drawers.ObjectController },
+                    },
+                })
+                return true;
+        return false;
+    }
 
     private static UpkeepDraw[] NewUpkeepDraws(GameContext ctx, Player self, ICard card) =>
         [.. UpkeepOf(ctx, self, card, entering: true).Where(draw => draw.Draws(self) > 0)];
