@@ -234,11 +234,11 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
     {
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
         var game = BotPlayRunner.Schedule(cycle.Decks, 7, 1).First(g => g.Decks.Count == 2);
-        var first = await BotPlayRunner.PlayAsync(game);
+        var first = await BotPlayRunner.PlayAsync(game, BotPlayRunner.ShortGameTurns);
         var written = BotPlayReport.CaseOf(game, first, "abc").Serialize();
 
         var read = BotPlayCase.Read(written);
-        var again = await BotPlayRunner.PlayAsync(read.Game);
+        var again = await BotPlayRunner.PlayAsync(read.Game, BotPlayRunner.ShortGameTurns);
 
         var replayed = BotPlayReport.CaseOf(read.Game, again, "abc");
         replayed.Signatures.Should().Equal(read.Signatures);

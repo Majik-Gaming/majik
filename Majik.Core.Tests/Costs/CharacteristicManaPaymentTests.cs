@@ -14,6 +14,7 @@ using Majik.Core.Payments;
 using Majik.Core.Services;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -888,6 +889,57 @@ public sealed class CharacteristicManaPaymentTests
             resolver.ProblemWith(you, cost, [wall, wall, verge], ManaSpendContext.None, null, "the spell").Should().NotBeNull();
             problem.Should().BeNull();
         }
+    }
+
+    // CR 605.3a, 613.2a. A token that only copies a creature can't change what another land taps for.
+    // One that copies a permanent whose ability writes land types can, also when it becomes the copy later.
+    [Theory]
+    [InlineData("Dryad of the Ilysian Grove")]
+    [InlineData("Prismatic Omen")]
+    [InlineData("Urborg, Tomb of Yawgmoth")]
+    [InlineData("Blood Moon")]
+    public void OnlyACopiedTokenThatWritesLandTypesPutsALandsOwnManaInQuestion(string writer)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var land = (Permanent)game.Place(you, "Hushwood Verge");
+        var bears = (Permanent)game.Game.CreateCard(you, "Grizzly Bears");
+        var source = (Permanent)game.Game.CreateCard(you, writer);
+        var tokens = TokenFactory.CreateCopies(bears, you, 3);
+        bool InQuestion() => ManaPaymentState.HasTypeEffects(you, intrinsicLandManaOnly: true, intrinsicSource: land);
+
+        InQuestion().Should().BeFalse("the tokens are copies of a creature with no static ability");
+        var copy = CopyEffects.RegisterCopy(game.Services.Effects, tokens[0], source);
+        InQuestion().Should().BeTrue("the token has become a copy of {0}", writer);
+        game.Services.Effects.Unregister(copy);
+        InQuestion().Should().BeFalse();
+        TokenFactory.CreateCopies(source, you);
+        InQuestion().Should().BeTrue("the new token is a copy of {0}", writer);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALandKeepsTheManaATokenCopyOfDryadGivesItOnlyUntilThatTokenIsSacrificed(bool landFirst)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var altar = game.Place(you, "Phyrexian Altar");
+        var forest = (Permanent)game.Place(you, "Forest");
+        TokenFactory.CreateCopies((Permanent)game.Game.CreateCard(you, "Grizzly Bears"), you, 3);
+        var dryad = TokenFactory.CreateCopies((Permanent)game.Game.CreateCard(you, "Dryad of the Ilysian Grove"), you).Single();
+        using var scope = game.Game.EnterScope();
+
+        var total = TotalCost.OfMana(ManaCost.Parse("{W}{W}"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var tap = Use(game, forest, Payment.AbilitiesOf(forest, game.Services.Effects).OfType<ManaAbility>()
+            .Single(ability => ability.ManaGenerated == ManaCost.Parse("W")));
+        var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [dryad] };
+        var plan = Payment.PlanWith(total, context, landFirst ? [tap, sacrifice] : [sacrifice, tap]);
+
+        Payment.Validate(total, plan, context).IsValid.Should().Be(landFirst);
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().Be(landFirst);
+        forest.IsTapped.Should().Be(landFirst);
     }
 
     [Theory]
