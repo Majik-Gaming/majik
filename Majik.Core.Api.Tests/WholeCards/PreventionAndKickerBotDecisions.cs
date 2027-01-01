@@ -139,6 +139,24 @@ public sealed class PreventionAndKickerBotDecisions
         Assert.Equal([blocker], done.Targets);
     });
 
+    // The untap of one creature has its own worth: the shield is not held until there is damage to stop.
+    [Fact]
+    public Task AnUntapShieldUntapsABlocker() => ForEachBot(async (game, bot) =>
+    {
+        Put(game, game.Alice, "Plains", 3);
+        game.Place(game.Alice, "Djeru's Resolve", ZoneType.Hand);
+        var blocker = Put(game, game.Alice, "Serra Angel");
+        blocker.Tap();
+        var attacker = Put(game, game.Players[^1], "Colossal Dreadmaw");
+        game.SetTurn(game.Players[^1], StepStateType.DeclareAttackers);
+        LiveAttack.Declare(game.Players[^1], game.Alice, attacker);
+
+        var done = await Play(game, bot());
+
+        Assert.Equal(["cast Djeru's Resolve"], done.Log);
+        Assert.Equal([blocker], done.Targets);
+    });
+
     [Theory]
     [InlineData("Mask of Immolation", 1, true)]
     [InlineData("Mask of Immolation", 20, false)]

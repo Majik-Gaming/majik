@@ -1,0 +1,4 @@
+card	line	proved by	text
+Energy Arc	hash	ce8c8427d52aa4a8	
+Energy Arc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Instant
+Energy Arc	1	family:ordered-steps-spell(untap any number of target creatures. Prevent all combat damage that would be dealt to and dealt by those creatures this turn)	Untap any number of target creatures. Prevent all combat damage that would be dealt to and dealt by those creatures this turn.

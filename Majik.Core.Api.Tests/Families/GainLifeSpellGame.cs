@@ -15,7 +15,8 @@ internal sealed class GainLifeSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var instruction = new InstructionGame(words);
+        // CR 107.3a: the game announces its own X.
+        var instruction = new InstructionGame(words.Replace(" X life", $" {X} life", StringComparison.Ordinal));
         var expected = game.Players.Select(seat => seat.LifeTotal
             + casters.Sum(caster => instruction.LifeDelta(caster, seat, foe)));
         return new(() => string.Join(",", game.Players.Select(seat => seat.LifeTotal)), string.Join(",", expected))

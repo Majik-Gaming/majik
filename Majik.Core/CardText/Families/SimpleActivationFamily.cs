@@ -157,8 +157,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var paysX = frame.Costs.Any(PaysTokenBatchX);
         var sweepsByX = frame.Effect is EffectDef.DealDamage { Recipient: Affected.Each, Amount: var dealt }
             && dealt == QuantityDef.AnnouncedX;
+        var shieldsByX = frame.Effect is EffectDef.PreventDamage { Amount: var pool } && pool == QuantityDef.AnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
-        if (frame.Effect is EffectDef.LookAssignments || sweepsByX ? paysX != frame.Effect.ReadsAnnouncedX : paysX) return null;
+        if (frame.Effect is EffectDef.LookAssignments || sweepsByX ? paysX != frame.Effect.ReadsAnnouncedX : paysX != shieldsByX)
+            return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).

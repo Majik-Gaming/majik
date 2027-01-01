@@ -1,0 +1,4 @@
+card	line	proved by	text
+Respite	hash	774454657c78e0f6	
+Respite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Respite	1	family:ordered-steps-spell(prevent all combat damage that would be dealt this turn. You gain 1 life for each attacking creature)	Prevent all combat damage that would be dealt this turn. You gain 1 life for each attacking creature.

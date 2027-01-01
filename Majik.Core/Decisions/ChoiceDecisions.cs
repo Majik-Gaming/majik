@@ -254,6 +254,9 @@ public sealed record Distribute(Player For, DecisionContext Context, int Total, 
     /// <summary>Check a proposed split before accepting it as an announced answer at the seat.</summary>
     internal bool ValidateOnSubmit { get; init; }
 
+    /// <summary>CR 615.7 — what is divided is the amount of damage to prevent, not damage to deal.</summary>
+    public bool Prevents { get; init; }
+
     /// <summary>CR 510.1 — the combat damage being divided, with what is lethal
     /// to each recipient; null for every other division.</summary>
     public CombatDamageChoice? Combat { get; init; }
