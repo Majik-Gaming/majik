@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "ebff27f6f2ebba4c94a32441dbc9dac39af562a0",
-    "measured": "2027-01-01T04:10Z",
+    "revision": "b7b8ce698b975b4269a9b0494ba1479c2a5a5f30",
+    "measured": "2027-01-01T04:31Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -48,7 +48,7 @@
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
-      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
+      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
@@ -61,6 +61,6 @@
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"},
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
-  "missingCards": 1039,
-  "beingChecked": {"revision":"ebff27f6f2ebba4c94a32441dbc9dac39af562a0","measured":"2027-01-01T04:10Z","count":51,"names":["Academy Raider","Aerie Worshippers","Big Wheel","Cloud Cover","Cowardice","Crystallization","Daru Spiritualist","Deepwater Hypnotist","Discerning Peddler","Ecstatic Electromancer","Fey Steed","Fissure Wizard","Forlorn Pseudamma","God-Favored General","Gravpack Monoist","Hollowsage","Horobi, Death's Wail","Immersturm Raider","Keldon Raider","Key to the City","King Macar, the Gold-Cursed","Kragma Butcher","Leyline of Combustion","Loch Dragon","Loki, God of Mischief","MACO Strike Team","Mesmeric Orb","Oreskos Sun Guide","Pain Seer","Pawpatch Recruit","Pheres-Band Raiders","Pheres-Band Tromper","Plundering Predator","Reckless Racer","Rescue Leopard","Satyr Nyx-Smith","Scrapwork Mutt","Shapers' Sanctuary","Silverfur Partisan","Sphinx's Disciple","Spider-Gwen, Free Spirit","Spinal Graft","Stonybrook Schoolmaster","Swarm Shambler","Venerated Rotpriest","Viashino Racketeer","Volatile Wanderglyph","Wake Thrasher","Warchanter of Mogis","Wild Defiance","Yuyan Archers"],"currentDeckCount":0}
+  "missingCards": 1038,
+  "beingChecked": {"revision":"b7b8ce698b975b4269a9b0494ba1479c2a5a5f30","measured":"2027-01-01T04:31Z","count":17,"names":["Cloud Cover","Cowardice","Crystallization","Daru Spiritualist","Fey Steed","Gravpack Monoist","Horobi, Death's Wail","Leyline of Combustion","Loki, God of Mischief","MACO Strike Team","Pawpatch Recruit","Shapers' Sanctuary","Silverfur Partisan","Spinal Graft","Swarm Shambler","Venerated Rotpriest","Wild Defiance"],"currentDeckCount":0}
 }
