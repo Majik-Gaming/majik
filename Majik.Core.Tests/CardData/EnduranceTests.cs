@@ -25,10 +25,6 @@ namespace Majik.Core.Tests.CardData;
 /// paths (normal + evoke) and asserts the on-resolution triggers behave per
 /// CR 702.74 (Evoke), CR 701.19c (Shuffle), and Endurance's printed ETB
 /// graveyard-to-library trigger.
-///
-/// Mirrors <see cref="GriefTests"/> — the MH2 incarnation cycle shares the
-/// same Evoke alt-cost + evoke-sacrifice scaffolding; only the printed ETB
-/// differs.
 /// </summary>
 public class EnduranceTests
 {

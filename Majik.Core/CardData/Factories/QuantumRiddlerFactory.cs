@@ -26,8 +26,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB triggered ability (CR 603.6a)</b>: "When this creature
 ///   enters, draw a card."
 /// - <b>Warp keyword marker</b> (Edge of Eternities) as a
-///   <see cref="KeywordAbility"/>. Mechanic deferred — same posture as
-///   <see cref="PinnacleEmissaryFactory"/>.
+///   <see cref="KeywordAbility"/>. The warp price is read from the card's
+///   printed line.
 /// - <b>Conditional additional-draw replacement (CR 614.1a, 121.2a)</b>: "As
 ///   long as you have one or fewer cards in hand, if you would draw one or
 ///   more cards, you draw that many cards plus one instead." A
