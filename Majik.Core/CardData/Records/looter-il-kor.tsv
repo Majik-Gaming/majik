@@ -1,0 +1,5 @@
+card	line	proved by	text
+Looter il-Kor	hash	3e173bf522bde31e	
+Looter il-Kor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Kor Rogue 1/1
+Looter il-Kor	1	family:combat-keyword(shadow)	Shadow
+Looter il-Kor	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ draw a card^ then discard a card.)	Whenever this creature deals damage to an opponent, draw a card, then discard a card.

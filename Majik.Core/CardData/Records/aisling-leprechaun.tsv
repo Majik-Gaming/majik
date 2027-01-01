@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aisling Leprechaun	hash	d24b7a11dbc335bf	
+Aisling Leprechaun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Faerie 1/1
+Aisling Leprechaun	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by a creature^ that creature becomes green.)	Whenever this creature blocks or becomes blocked by a creature, that creature becomes green.

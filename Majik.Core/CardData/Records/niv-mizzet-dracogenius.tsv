@@ -1,0 +1,6 @@
+card	line	proved by	text
+Niv-Mizzet, Dracogenius	hash	14844588a01923b3	
+Niv-Mizzet, Dracogenius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{R}{R} Legendary Creature — Dragon Wizard 5/5
+Niv-Mizzet, Dracogenius	1	family:combat-keyword(flying)	Flying
+Niv-Mizzet, Dracogenius	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ you may draw a card.)	Whenever Niv-Mizzet deals damage to a player, you may draw a card.
+Niv-Mizzet, Dracogenius	3	family:targeted-damage-activation(any-target;{U}{R}: Niv-Mizzet deals 1 damage to any target.)	{U}{R}: Niv-Mizzet deals 1 damage to any target.

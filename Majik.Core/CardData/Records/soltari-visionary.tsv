@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Visionary	hash	b99e17b054c8124f	
+Soltari Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Soltari Cleric 2/2
+Soltari Visionary	1	family:combat-keyword(shadow)	Shadow
+Soltari Visionary	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ destroy target enchantment that player controls.)	Whenever this creature deals damage to a player, destroy target enchantment that player controls.

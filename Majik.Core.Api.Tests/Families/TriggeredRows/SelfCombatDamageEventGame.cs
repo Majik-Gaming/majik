@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -29,6 +30,7 @@ internal sealed class SelfCombatDamageEventGame : TriggerEventGame
         source.ClearSummoningSickness();
         var foe = game.Players.Last(seat => seat != you);
         game.SetTurn(you);
+        NoncombatDoesNotTrigger(game, source, foe);
         game.Script(you).QueueAttackers(new CombatPlan(
             [new AttackerDeclaration(source, foe), new AttackerDeclaration(other, foe)]));
         Action<int>? happened = null;
@@ -48,5 +50,13 @@ internal sealed class SelfCombatDamageEventGame : TriggerEventGame
         await game.RunTurnAsync(you);
 
         Assert.True(looked, "priority comes back once the ability has resolved");
+    }
+
+    internal static void NoncombatDoesNotTrigger(TestGame game, Permanent source, Player foe)
+    {
+        using var scope = game.Game.EnterScope();
+        var before = game.Services.Triggers.PendingCount;
+        DamageFunnel.Deal(foe, 1, source);
+        Assert.Equal(before, game.Services.Triggers.PendingCount);
     }
 }

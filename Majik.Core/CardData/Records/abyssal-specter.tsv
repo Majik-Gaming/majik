@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abyssal Specter	hash	ac07fc2260aff6d8	
+Abyssal Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Specter 2/3
+Abyssal Specter	1	family:combat-keyword(flying)	Flying
+Abyssal Specter	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player discards a card.)	Whenever this creature deals damage to a player, that player discards a card.

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RuinousMinotaur", "name": "Ruinous Minotaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 5,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "PlayerSacrifices", "who": "You", "what": {"$type": "HasCardType", "type": "Land"}}
+    }]
+  }]}
+}

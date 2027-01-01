@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
@@ -106,6 +107,12 @@ public abstract partial record EffectDef
             worth.Recipient(Who) is not { } recipient ? 0
                 : ContextOpponents.AreOpposed(worth.Actor, recipient) ? SacrificeWorth.Loss(this, recipient)
                 : -SacrificeWorth.Loss(this, recipient);
+
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is Drawers.You && What is ObjectFilter.HasCardType { Type: CardType.Land }
+                ? -worth.ForController(worth.Controller.Zones.Battlefield.CardsView.OfType<Permanent>()
+                    .Where(land => CurrentCharacteristics.HasType(land, CardType.Land))
+                    .Select(SacrificeTradePolicy.CostOfGivingUp).DefaultIfEmpty(0).Min()) : 0;
 
         internal override double ModeWorth(ModeJudge.View view) => view.Sacrifices(this);
 

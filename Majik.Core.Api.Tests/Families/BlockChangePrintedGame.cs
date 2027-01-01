@@ -76,7 +76,7 @@ internal static class BlockChangePrintedGame
         var (head, instruction) = (line[..comma], line[(comma + 2)..]);
         var you = source.Controller!;
         var foe = game.Players.Last(player => player != you);
-        var self = head.Contains('~');
+        var self = head.Contains('~') || head.StartsWith("Whenever this creature ", StringComparison.Ordinal);
         var aura = head.Contains("enchanted creature", StringComparison.Ordinal);
         var equipment = head.Contains("equipped creature", StringComparison.Ordinal);
         var unblocked = head.EndsWith("isn't blocked", StringComparison.Ordinal);
@@ -123,6 +123,9 @@ internal static class BlockChangePrintedGame
         var change = TurnChangeWords.Of(instruction);
         var subjectChange = change.Watch(subject);
         var partnerChanges = partners.Select(pair => (pair.Fits, pair.Permanent, Check: change.Watch(pair.Permanent))).ToArray();
+        var colors = ColorChangeWitness.Read(instruction);
+        var colorChanges = colors is null ? [] : partners.Select(pair => (pair.Fits, Watch: colors.Watch(pair.Permanent))).ToArray();
+        var subjectColor = colors?.Watch(subject);
         var doubledCounters = doubled && Regex.IsMatch(instruction, @" counters? on ");
         var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
         var hand = you.Zones.Hand.CardsView.Count;
@@ -180,6 +183,12 @@ internal static class BlockChangePrintedGame
             foreach (var partner in partnerChanges)
                 partner.Check(each && partner.Fits ? CounterMultiplier(partner.Permanent) : 0);
             subjectChange(each || sourceLeaves && self ? 0 : times * CounterMultiplier(subject));
+        }
+        else if (subjectColor is { } ownColor)
+        {
+            Assert.Equal(ownColor.Expected(0), ownColor.Seen());
+            foreach (var (fits, witness) in colorChanges)
+                Assert.Equal(witness.Expected(fits && times > 0 ? 1 : 0), witness.Seen());
         }
         else if (instruction.Contains(" draw ", StringComparison.Ordinal) || instruction.StartsWith("draw ", StringComparison.Ordinal))
             Assert.Equal(hand + times * (instruction.Contains("two cards", StringComparison.Ordinal) ? 2 : 1), you.Zones.Hand.CardsView.Count);

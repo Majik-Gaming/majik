@@ -26,6 +26,7 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
     private const string BorrowCreature = "borrow-creature";
     private const string Regenerate = "regenerate";
     private const string ChosenProtection = "chosen-protection";
+    private const string ChangeColors = "change-colors";
     private const string LifeLoss = "lose-life";
     private const string OpponentDamage = "opponent-damage";
     private const string Fog = "prevent-combat-damage";
@@ -65,6 +66,19 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
 
     private Task RestInPeace(string row) => Runs(row) ? new InstructionSpellProof().Sweep(row, Variant.Plain,
         (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output) : Task.CompletedTask;
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = ChangeColors)]
+    public Task ChangeColors_Baseline() => Baseline(ChangeColors);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = ChangeColors)]
+    public Task ChangeColors_ControlChange() => Sweep(ChangeColors, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = ChangeColors)]
+    public Task ChangeColors_ThreeSeats() => Sweep(ChangeColors, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = ChangeColors)]
+    public Task ChangeColors_Copy() => Sweep(ChangeColors, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = ChangeColors)]
+    public Task ChangeColors_Countered() => Countered(ChangeColors);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ChangeColors)]
+    public Task ChangeColors_RestInPeace() => RestInPeace(ChangeColors);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TurnChange)]
     public Task TurnChange_Baseline() => Baseline(TurnChange);

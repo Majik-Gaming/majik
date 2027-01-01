@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OdylicWraith", "name": "Odylic Wraith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Wraith"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+      }
+    ]
+  }]}
+}

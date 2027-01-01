@@ -235,6 +235,9 @@ internal sealed class SpellStamps
     public bool ShuffleIntoLibraryOnResolution;
     public bool HasCommittedKeywordGrant;
 
+    /// <summary>The colors an effect gave this spell, or null while it has its printed ones (CR 105.3, 400.7).</summary>
+    public ImmutableHashSet<ManaColor>? ChangedColors;
+
     /// <summary>CR 716.3d — what the card may do once this spell has put it
     /// into exile.</summary>
     public CastPermissions? PermissionOnceExiled;

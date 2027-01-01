@@ -1,4 +1,5 @@
 using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -7,8 +8,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "[who] sacrifices [how many] [kind] of their choice[ with keyword]" in spells, triggers and activated abilities
 /// (CR 101.4, 608.2b, 701.21a): each player, each other player, each opponent, a targeted player or opponent, and the
-/// player a trigger's event names (its controller, the defending player, whoever dealt the damage or aimed). "You
-/// sacrifice" belongs to the instruction about your own permanents.
+/// player a trigger's event names (its controller, the defending player, whoever dealt the damage or aimed).
+/// A source that damages a player can also make its own controller sacrifice a land.
 /// </summary>
 internal sealed class PlayerSacrificesRow : TriggerInstructionRow
 {
@@ -18,6 +19,7 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
     private const string Choice = " of their choice";
     private const string With = " with ";
     private const string Many = "that many ";
+    private const string SacrificeLand = "sacrifice a land";
 
     internal override string Id => "player-sacrifices";
 
@@ -29,8 +31,16 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayerSacrifices;
     internal override bool ReservesLegacyRecords => false;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.PlayerSacrifices { Who: var who } sacrifice
-        && who is not (Drawers.You or Drawers.YouAnd) && What(sacrifice) is not null;
+    internal override bool Matches(EffectDef effect) => TakesOwnLand(effect)
+        || effect is EffectDef.PlayerSacrifices { Who: var who } sacrifice
+            && who is not (Drawers.You or Drawers.YouAnd) && What(sacrifice) is not null;
+
+    internal override bool MatchesExposed(EffectDef effect) => !TakesOwnLand(effect) && Matches(effect);
+
+    private static bool TakesOwnLand(EffectDef effect) => effect is EffectDef.PlayerSacrifices
+    {
+        Who: Drawers.You, What: ObjectFilter.HasCardType { Type: CardType.Land }, Count: null, Also: null, AfterChoice: false,
+    };
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell;
     internal override bool Joins(EffectDef effect) => false;
@@ -39,10 +49,13 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
         host == InstructionHost.Spell && phrase.Text.Contains(Choice, StringComparison.Ordinal)
             ? InstructionRows.Read(phrase, grammar, host, TriggerOffer.Source) : null;
 
-    // "Its controller" is proved for a permanent that entered or left.
-    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.PlayerSacrifices { Who: Drawers.ObjectController }
-        || trigger is TriggerDef.ObjectEnters or TriggerDef.ObjectLeaves;
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
+    {
+        if (effect is not EffectDef.PlayerSacrifices sacrifice) return true;
+        if (sacrifice.Who is Drawers.You)
+            return trigger is TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self, Receiving: false, NamesPlayer: true };
+        return sacrifice.Who is not Drawers.ObjectController || trigger is TriggerDef.ObjectEnters or TriggerDef.ObjectLeaves;
+    }
 
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.PlayerSacrifices { Who: Drawers.Target };
@@ -66,6 +79,8 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
+        if (!phrase.AsStep && text == SacrificeLand)
+            return new EffectDef.PlayerSacrifices(new Drawers.You(), ObjectFilter.Is(CardType.Land));
         if (!text.Contains(Choice, StringComparison.Ordinal) || Subject(text, session.Targets.Count) is not { } subject) return null;
         var rest = text[subject.Offset..];
         var at = rest.IndexOf(Choice, StringComparison.Ordinal);
@@ -165,6 +180,7 @@ internal sealed class PlayerSacrificesRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
+        if (TakesOwnLand(effect)) return SacrificeLand;
         if (!Matches(effect) || effect is not EffectDef.PlayerSacrifices sacrifice || What(sacrifice) is not { } words) return null;
         var head = sacrifice.Who switch
         {

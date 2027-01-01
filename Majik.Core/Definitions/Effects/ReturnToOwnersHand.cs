@@ -36,6 +36,13 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Bounce;
         internal override bool HasInstructionValue => Who is Affected.AttachedHost || ReturnHostRow.IncludesAura(Who);
 
+        internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth)
+        {
+            if (target is not Permanent permanent) return 0;
+            return WatchedDamageTargets.GivesOpponentAnotherEntry(worth.Game, permanent)
+                ? -1 : worth.ForHarming(permanent, SacrificeTradePolicy.Value(permanent));
+        }
+
         internal override AttachedHostActionWorth.Action? HostAction =>
             HasInstructionValue ? AttachedHostActionWorth.Action.Return : null;
 

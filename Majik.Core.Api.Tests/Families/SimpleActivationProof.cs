@@ -65,6 +65,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var line = Line(original);
         // The source is every kind of permanent the line may call itself.
         var name = Host(original).Name;
+        var fixtureMana = PartitionOf(original) == "change-colors" ? "{G}" : "{1}";
         var attached = PrintedActivation.Of(line).AttachedOperation;
         var builder = attached is { Equipment: true } || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
@@ -77,7 +78,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : line.Contains("you control no creatures", StringComparison.Ordinal)
                     ? CardDefinition.Enchantment(name, "{1}")
                     // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
-                    : CardDefinition.Creature(name, "{1}", 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
+                    : CardDefinition.Creature(name, fixtureMana, 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
@@ -91,6 +92,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
         var run = new SimpleActivationGame(game, you, source, line);
         run.Arrange();
+        var color = run.Printed.SharedInstruction is { } printed ? ColorChangeWitness.Read(printed.Words) : null;
+        var checkColors = color is null ? null : run.ArrangeColorProof(color);
         var copies = run.Printed.CopiesNextCast ? game.Record<SpellCopiedEvent>() : null;
         if (source.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().SingleOrDefault() is { } ability
             && await run.ActivateAsync(ability))
@@ -111,7 +114,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 instruction.Joined.Should().Be(line.Contains(" and you may choose new targets", StringComparison.Ordinal), line);
             }
 
+            color?.QueueMutantChoices(game, you);
             await game.ResolveAsync();
+            if (checkColors is not null)
+            {
+                run.Check();
+                await checkColors();
+                scene.Facts["checked colors"] = true;
+            }
         }
         scene.Facts["run"] = run;
         if (copies is not null)
@@ -135,7 +145,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             copy.Controller.Should().BeSameAs(scene.You);
             copy.ChosenTargets.Should().ContainSingle().Which.Should().BeSameAs(scene.You);
         }
-        else
+        else if (!scene.Facts.ContainsKey("checked colors"))
             ((SimpleActivationGame)scene.Facts["run"]!).Check();
     }
 
@@ -171,6 +181,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition is PreventCombatDamageRow.Partition or "become-form")
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
+        else if (partition == "change-colors")
+        {
+            var ending = restriction < 0 ? "" : effect[restriction..];
+            foreach (var mutation in ColorChangeWitness.Read(instruction)!.Mutations())
+                yield return With(costs + ": " + mutation + ending);
+        }
         else if (partition is DamageShieldWords.Row or DamageRedirectSpellGame.Id)
         {
             var ending = restriction < 0 ? "" : effect[restriction..];

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SigilOfSleep", "name": "Sigil of Sleep",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted", "damage": "Any"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Creature"}
+        }]
+      }
+    ]
+  }]}
+}

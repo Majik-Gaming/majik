@@ -33,6 +33,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // The meaning of a single event amount supplied by the trigger before this instruction.
     internal TriggerAmountKind EventAmount { get; init; }
 
+    // The event supplies "that player" (CR 603.2, 608.2h).
+    internal bool HasNamedPlayer { get; init; }
+
     // The event can name the exact spell cast (CR 601.2i, 608.2h).
     internal bool HasExactCast { get; init; }
 

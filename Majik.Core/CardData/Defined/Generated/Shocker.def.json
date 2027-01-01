@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Shocker", "name": "Shocker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand",
+        "who": "Drawers.TriggeringPlayer"
+      }
+    }]
+  }]}
+}

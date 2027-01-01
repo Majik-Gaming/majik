@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HypnoticSpecter", "name": "Hypnotic Specter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Specter"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1, "atRandom": true}
+      }
+    ]
+  }]}
+}

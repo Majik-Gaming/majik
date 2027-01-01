@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reef Pirates	hash	03daec220ea35cd8	
+Reef Pirates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Zombie Pirate 2/2
+Reef Pirates	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that player mills a card.)	Whenever this creature deals damage to an opponent, that player mills a card.
