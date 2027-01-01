@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "0058ff319da4620c53acff2735e27c763c5328d0",
-    "measured": "2027-01-01T11:44Z",
+    "revision": "d44d3d1ec522e078880077f7a2aac02f6d7983c6",
+    "measured": "2027-01-01T12:35Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -47,11 +47,11 @@
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
+      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
-      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
-      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}}
     ]
   },
@@ -61,6 +61,6 @@
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"},
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
-  "missingCards": 1035,
-  "beingChecked": {"revision":"0058ff319da4620c53acff2735e27c763c5328d0","measured":"2027-01-01T11:44Z","count":113,"names":["Aethersnipe","Alabaster Potion","Alesha's Vanguard","All-Fates Stalker","Ambuscade Shaman","Blunt the Assault","Briarhorn","Burgeoning","Bygone Colossus","Caldaia Strongarm","Cloudthresher","Codecracker Hound","Dawnfluke","Dirtcowl Wurm","Dockside Extortionist","Drix Fatemaker","Embolden","Energy Arc","Exalted Sunborn","Faultgrinder","Fog of War","Foundation Breaker","Germinating Wurm","Girder Goons","Glarewielder","Goblin Heelcutter","Grief","Hidden Ancients","Hidden Gibbons","Hidden Guerrillas","Hidden Herd","Hidden Predators","Hidden Spider","Hidden Stag","Horn of Greed","Ingot Chewer","Inner-Flame Acolyte","Knight Luminary","Kolaghan Forerunners","Kolaghan Skirmisher","Kolaghan, the Storm's Fury","Lightning Berserker","Lurking Jackals","Lurking Skirge","Mardu Scout","Mardu Shadowspear","Mardu Strike Leader","Mayhem Patrol","Mechanozoa","Memorial Team Leader","Mournwhelk","Mulldrifter","Nevermaker","Nova Hellkite","Offalsnout","Opal Acrolith","Opal Archangel","Opal Avenger","Opal Caryatid","Opal Champion","Opal Gargoyle","Opal Guardian","Opal Titan","Orim's Touch","Panacea","Pangosaur","Perigee Beckoner","Pinnacle Emissary","Pitiless Horde","Plasma Jockey","Pollen Remedy","Power Armor","Pygmy Kavu","Rayblade Trooper","Reckless Imp","Red Tiger Mechan","Remedy","Respite","Riot Control","Riveteers Requisitioner","Sabin, Master Monk","Samite Censer-Bearer","Samite Pilgrim","Sardian Avenger","Screamreach Brawler","Shriekmaw","Sinister Cryologist","Soul of Migration","Spitebellows","Sprinting Warbrute","Starbreach Whale","Starwinder","Stream of Life","Sunbathing Rootwalla","Susurian Voidborn","Tenacious Underdog","Timeline Culler","Treetop Ambusher","Vaultbreaker","Veil of Birds","Veiled Apparition","Veiled Crocodile","Veiled Sentry","Veiled Serpent","Viridian Lorebearers","Walker of the Grove","Wandering Goblins","Warbringer","Weftblade Enhancer","Weftstalker Ardent","Wispmare","Wojek Apothecary","Workshop Warchief"],"currentDeckCount":0}
+  "missingCards": 1030,
+  "beingChecked": {"revision":"d44d3d1ec522e078880077f7a2aac02f6d7983c6","measured":"2027-01-01T12:35Z","count":48,"names":["Alabaster Potion","Blunt the Assault","Burgeoning","Dirtcowl Wurm","Dockside Extortionist","Embolden","Energy Arc","Fog of War","Hidden Ancients","Hidden Gibbons","Hidden Guerrillas","Hidden Herd","Hidden Predators","Hidden Spider","Hidden Stag","Horn of Greed","Lurking Jackals","Lurking Skirge","Opal Acrolith","Opal Archangel","Opal Avenger","Opal Caryatid","Opal Champion","Opal Gargoyle","Opal Guardian","Opal Titan","Orim's Touch","Panacea","Pangosaur","Pollen Remedy","Power Armor","Pygmy Kavu","Remedy","Respite","Riot Control","Samite Censer-Bearer","Samite Pilgrim","Sardian Avenger","Stream of Life","Sunbathing Rootwalla","Veil of Birds","Veiled Apparition","Veiled Crocodile","Veiled Sentry","Veiled Serpent","Viridian Lorebearers","Wandering Goblins","Wojek Apothecary"],"currentDeckCount":0}
 }
