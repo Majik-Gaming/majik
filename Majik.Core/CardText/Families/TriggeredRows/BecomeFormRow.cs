@@ -36,6 +36,12 @@ internal sealed class BecomeFormRow : TriggerInstructionRow
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         host == InstructionHost.Trigger || effect is EffectDef.BecomeForm { Type: CardType.Enchantment };
 
+    // CR 603.8: a state trigger fires again while its state holds, so its new form must be what ends the "if".
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not TriggerDef.ControlState
+        || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
+        && effect is EffectDef.BecomeForm { Type: CardType.Creature };
+
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var form = (EffectDef.BecomeForm)effect;

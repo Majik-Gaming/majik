@@ -1,0 +1,37 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The source, whatever it was, has only the new card type, and a creature form its size and creature type
+/// (CR 205.1a, 613.1d, 613.4b).</summary>
+internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
+{
+    private const string Enchantment = "this permanent becomes an enchantment";
+    private const string Beast = "this permanent becomes a 3/3 Beast creature";
+
+    internal override string Id => "become-form";
+    internal override IReadOnlyList<string> Words => [Enchantment, Beast];
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var identity = source.Ref;
+        var kept = CurrentCharacteristics.Types(source).Order().ToArray();
+        return times =>
+        {
+            if (!source.IsPresentOnBattlefield || source.Ref != identity) return;
+            if (times == 0)
+            {
+                Assert.Equal(kept, CurrentCharacteristics.Types(source).Order().ToArray());
+                return;
+            }
+
+            Assert.Equal([words == Beast ? CardType.Creature : CardType.Enchantment], CurrentCharacteristics.Types(source));
+            if (words != Beast) return;
+            Assert.Contains(CardSubtype.Beast, CurrentCharacteristics.Subtypes(source));
+        };
+    }
+}
