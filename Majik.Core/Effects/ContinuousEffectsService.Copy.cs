@@ -20,8 +20,8 @@ public sealed partial class ContinuousEffectsService
     // copiable text. Effects that might supply a keyword use the normal layer read.
     internal bool MayHaveRuleKeyword(IReadOnlyList<Player> players, RuleKeyword keywords)
     {
-        foreach (var player in players)
-            if (player.Zones.Battlefield is not Zones.Zone battlefield || battlefield.MaySupplyRuleKeyword(keywords))
+        for (var i = 0; i < players.Count; i++)
+            if (players[i].Zones.Battlefield is not Zones.Zone battlefield || battlefield.MaySupplyRuleKeyword(keywords))
                 return true;
 
         if (_otherCopyEffects > 0) return true;
@@ -29,7 +29,8 @@ public sealed partial class ContinuousEffectsService
             foreach (var (effect, possible) in copied)
                 if ((possible & keywords) != 0 && effect.Anchor is { IsPresentOnBattlefield: true }) return true;
 
-        foreach (var effect in EffectsWithoutSnapshots)
+        GetNonSnapshotEffects(out var effects);
+        foreach (var effect in effects)
         {
             if (!effect.ChangesCharacteristics) continue;
             if (effect is not IDefinedEffect defined)

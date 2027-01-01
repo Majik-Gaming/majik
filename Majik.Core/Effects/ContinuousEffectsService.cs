@@ -2965,6 +2965,28 @@ public sealed partial class ContinuousEffectsService
         return TypeLine(perm).types;
     }
 
+    // CR 613.1a–d. A membership query needs no layer working set when
+    // neither a copy nor an early-layer effect can change the type line.
+    internal bool ContainsType(Permanent permanent, CardType type) =>
+        HasUnchangedTypeLine(permanent) ? permanent.CardTypes.Contains(type) : TypeLine(permanent).types.Contains(type);
+
+    internal bool ContainsSubtype(Permanent permanent, CardSubtype subtype)
+    {
+        if (!HasUnchangedTypeLine(permanent)) return TypeLine(permanent).subtypes.Contains(subtype);
+        // CR 205.3d. A printed creature subtype still requires a creature or kindred type.
+        return permanent.Subtypes.Contains(subtype)
+            && (!CreatureTypes.IsCreatureType(subtype) || permanent.CardTypes.CanHaveCreatureTypes());
+    }
+
+    private bool HasUnchangedTypeLine(Permanent permanent)
+    {
+        if (CopyEffectsOn(permanent).Count != 0) return false;
+        GetNonSnapshotEffects(out var effects);
+        foreach (var effect in effects)
+            if (effect.Layer <= Layer.Type && effect.ChangesCharacteristics) return false;
+        return true;
+    }
+
     /// <summary>The type line after layers 1-4, by permanent, for the
     /// generation it was computed in.</summary>
     private Dictionary<Permanent, (long gen, IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes)> _typesCache
