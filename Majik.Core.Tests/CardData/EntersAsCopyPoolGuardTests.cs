@@ -64,6 +64,17 @@ public sealed class EntersAsCopyPoolGuardTests
             .Should().BeEquivalentTo(ReadInPart,
                 string.Join("; ", Pool.Where(p => p.Value.Unread.Count > 0).Select(p => $"{p.Key}: {string.Join(" / ", p.Value.Unread)}")));
 
+    [Fact]
+    public void EveryCopyThatReplacesItsTypeLineKeepsThePrintedException()
+    {
+        var replacements = Pool.Where(pair => pair.Value.Line?.Except.SetTypeLine is not null).ToArray();
+        replacements.Select(pair => pair.Key).Should().BeEquivalentTo(["Imposter Mech", "Machine God's Effigy"]);
+        foreach (var (_, reading) in replacements)
+            reading.Line!.Except.SetTypeLine!.Types.Should().BeEquivalentTo([CardType.Artifact]);
+        Pool["Imposter Mech"].Line!.Except.AddSubtypes.Should().BeEquivalentTo([CardSubtype.Vehicle]);
+        Pool["Imposter Mech"].Unread.Should().BeEquivalentTo(["crew 3"]);
+    }
+
     [Theory]
     [InlineData("it", "its")]
     [InlineData("he", "his")]

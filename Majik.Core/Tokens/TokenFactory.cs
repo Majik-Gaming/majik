@@ -848,8 +848,8 @@ public static class TokenFactory
 
     private sealed record NoncreatureCopySpec : TokenSpec
     {
-        internal NoncreatureCopySpec(TokenSpec spec) : base(spec.Power, spec.Toughness, spec.Subtypes, spec.Keywords,
-            spec.Colors, spec.DefinedPowerToughness, spec.OwnModifier, spec.ExtraTypes, spec.Abilities, spec.Supertypes, spec.Named) { }
+        // CR 111.3, 707.9a: keep every copied ability when the token has no creature type.
+        internal NoncreatureCopySpec(TokenSpec spec) : base(spec) { }
 
         internal override bool IsCreature => false;
     }

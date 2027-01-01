@@ -748,6 +748,10 @@ public sealed class IntrinsicManaAtPriorityInAGameTests
         var effigy = (Permanent)await game.EnterAsync(game.Alice, "Machine God's Effigy");
         EffectiveManaAbilities.For(effigy, game.Services.Effects)
             .Should().ContainSingle("the quoted one is the copy's").Which.ManaGenerated.ToString().Should().Be("U");
+        // CR 707.2: the separately printed mana ability is copiable even without a creature donor.
+        var token = Majik.Core.Tokens.TokenFactory.CreateCopies(effigy, game.Alice).Single();
+        EffectiveManaAbilities.For(token, game.Services.Effects)
+            .Should().ContainSingle().Which.ManaGenerated.ToString().Should().Be("U");
     }
 
     // CR 707.2, 613.1f: the copy loses its own printed ability while a granted one stays, and gets its own back.

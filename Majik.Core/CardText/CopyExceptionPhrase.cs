@@ -83,7 +83,7 @@ internal static partial class CopyExceptionPhrase
     private static partial Regex ClauseBoundary();
 
     [GeneratedRegex(@"\A(?<head>it's|he's|she's|is) (?:(?<article>an?) )?(?:(?<power>[0-9]+?)/(?<toughness>[0-9]+)(?: |\z))?"
-        + @"(?<types>[A-Za-z ]*?)(?: with (?<keyword>[a-z]+(?: strike)?))?"
+        + @"(?<types>[A-Za-z ]*?)(?: with (?<keyword>[a-z]+(?: strike| [0-9]+)?))?"
         + @"(?: in addition to (?:its|his|her) other (?:creature )?types)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex TypeClause();
 
@@ -125,7 +125,7 @@ internal static partial class CopyExceptionPhrase
             else if (ReadColor(clause) is { } color && colors is null) colors = color;
             else if (ReadAbility(clause) is { } frame) abilities.Add(frame);
             else if (TryKeywords(clause, keywords)) continue;
-            else if (!ReadType(clause, ref size, count, types, setTypes, subtypes, supers, keywords))
+            else if (!ReadType(clause, ref size, count, types, setTypes, subtypes, supers, keywords, entry ? unread : null))
                 unread.Add(clause);
         }
 
@@ -172,13 +172,14 @@ internal static partial class CopyExceptionPhrase
     }
 
     private static bool ReadType(string clause, ref (int, int)? size, Quantity? count,
-        List<CardType> types, List<CardType> setTypes, List<CardSubtype> subtypes, List<CardSupertype> supers, List<string> keywords)
+        List<CardType> types, List<CardType> setTypes, List<CardSubtype> subtypes, List<CardSupertype> supers, List<string> keywords,
+        List<string>? unreadEntryAbilities)
     {
         if (TypeClause().Match(clause) is not { Success: true } part) return false;
         var fixedSize = part.Groups["power"].Success;
         var adds = clause.Contains(" in addition to ", StringComparison.Ordinal);
         var names = part.Groups["types"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var keyword = part.Groups["keyword"];
+        var ability = part.Groups["keyword"];
         var nextTypes = new List<CardType>();
         var nextSubtypes = new List<CardSubtype>();
         var nextSupers = new List<CardSupertype>();
@@ -192,8 +193,13 @@ internal static partial class CopyExceptionPhrase
             else return false;
         }
         if (names.Length == 0 && !fixedSize || count is not null && fixedSize
-            || !adds && names.Length > 0 && (nextTypes.Count == 0 || nextSupers.Count > 0)
-            || keyword.Success && KeywordWords(SliceInfo.Sentence(keyword.Value)) is null) return false;
+            || !adds && names.Length > 0 && (nextTypes.Count == 0 || nextSupers.Count > 0)) return false;
+        var keyword = ability.Success ? SliceInfo.Sentence(ability.Value) : null;
+        var readsKeyword = keyword is not null && KeywordWords(keyword) is not null;
+        // CR 205.1a, 707.9b: the legacy entry binder can still replace the type line
+        // when the accompanying artifact ability has no binding. Keep the line incomplete.
+        if (ability.Success && !readsKeyword
+            && (unreadEntryAbilities is null || adds || fixedSize || nextTypes is not [CardType.Artifact])) return false;
         if (fixedSize)
         {
             if (!int.TryParse(part.Groups["power"].ValueSpan, CultureInfo.InvariantCulture, out var power)
@@ -203,7 +209,8 @@ internal static partial class CopyExceptionPhrase
         (adds ? types : setTypes).AddRange(nextTypes);
         subtypes.AddRange(nextSubtypes);
         supers.AddRange(nextSupers);
-        if (keyword.Success) keywords.Add(SliceInfo.Sentence(keyword.Value));
+        if (readsKeyword) keywords.Add(keyword!);
+        else if (ability.Success) unreadEntryAbilities!.Add(ability.Value);
         return true;
     }
 

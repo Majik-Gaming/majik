@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
@@ -48,6 +49,20 @@ public sealed class EntersAsCopyInAGameTests
         }
 
         return rows;
+    }
+
+    [Fact]
+    public void TheReleasedCopiersBuildFromTheirEmbeddedPrintings()
+    {
+        const string cohort = "Majik.Core.Api.Tests/Definitions/released-cards/enters-as-a-copy-exceptions.tsv";
+        var rows = Ratchet.Rows(Ratchet.Working.Read(cohort))
+            .Select(columns => Assert.IsType<CardEntity>(EmbeddedCardRepository.Shared.GetByName(columns[0]))).ToArray();
+        rows.Should().HaveCount(14);
+        NamedDeckBuild.Visit(rows, (row, _, built, _) =>
+        {
+            built.Name.Should().Be(row.Name);
+            Assert.True(CardImplementation.IsPlayable(built, out var refusal), refusal);
+        });
     }
 
     // ── Every claim: offered what its line names, enters as the chosen one with its exceptions ──────

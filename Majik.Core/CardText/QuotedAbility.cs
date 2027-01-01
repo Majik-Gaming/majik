@@ -237,16 +237,19 @@ internal static class QuotedAbility
         return mana.IsPlainTap && output is not null ? $"{{T}}: Add {output}." : null;
     }
 
-    private static readonly CardEntity CopyBearer = new() { Name = "", TypeLine = "Artifact Enchantment Creature" };
+    private static CardEntity NewCopyBearer() => new() { Name = "", TypeLine = "Artifact Enchantment Creature" };
 
-    internal static FrameDef? ReadCopy(string words) =>
-        (Read(words, CopyBearer) ?? ReadGiven(words, CopyBearer) as FrameDef
+    internal static FrameDef? ReadCopy(string words)
+    {
+        var bearer = NewCopyBearer();
+        return (Read(words, bearer) ?? ReadGiven(words, bearer) as FrameDef
             ?? (words.StartsWith("This ", StringComparison.Ordinal)
                 ? ReadPermanent(words, default, null, null, legendary: false, TokenQuoteJoin.With) : null))
             is { CanCopyAsException: true } frame && PrintCopy(frame) == words ? frame : null;
+    }
 
     internal static string? PrintCopy(FrameDef frame) => frame.CanCopyAsException
-        ? frame is QuotedAbilityDef quote ? TryRender(quote) : PrintGiven(frame, CopyBearer) : null;
+        ? frame is QuotedAbilityDef quote ? TryRender(quote) : PrintGiven(frame, NewCopyBearer()) : null;
 
     internal static string? SourceOfCopy(FrameDef frame, DefinitionSourceWriter writer) =>
         frame is QuotedAbilityDef quote ? SourceOf(quote, writer) : SourceOfGiven(frame, writer);
