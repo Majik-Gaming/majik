@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// each thing counted, its own number at each seat (CR 109.5), and says what one resolution does (CR 608.2h).</summary>
 internal sealed partial class CountedWords
 {
-    [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
+    [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|(?:each|target) (?:player|opponent) loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|(?:each|target) (?:player|opponent) loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
     [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
@@ -37,6 +37,10 @@ internal sealed partial class CountedWords
     private CountedWords? _plus;
 
     private CountedWords(string verb, Match noun, string special = "") => (_verb, _noun, _special) = (verb, noun, special);
+
+    internal bool TargetsPlayer => _verb.StartsWith("target ", StringComparison.Ordinal);
+    internal bool TargetsOpponent => _verb.StartsWith("target opponent ", StringComparison.Ordinal);
+    internal bool LosesEachPlayer => _verb.StartsWith("each player loses ", StringComparison.Ordinal);
 
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
     internal static CountedWords? Of(string instruction, bool readsTokenCounts = false)
@@ -279,13 +283,14 @@ internal sealed partial class CountedWords
     }
 
     /// <summary>What one resolution does with <paramref name="count"/> counted: the cards "you" draw, the life "you" gain
-    /// or lose, and the life each opponent loses.</summary>
+    /// or lose, and the life another named player loses.</summary>
     internal (int Drawn, int YourLife, int OpponentsLife) Does(int count)
     {
         var each = _verb.Split(' ').Select(word => int.TryParse(word, out var n) ? n : 0).FirstOrDefault(n => n > 0);
         var amount = Math.Max(1, each) * count;
         return _verb.StartsWith("draw", StringComparison.Ordinal) ? (amount, 0, 0)
             : _verb.StartsWith("you gain", StringComparison.Ordinal) ? (0, amount, 0)
-            : _verb.StartsWith("you lose", StringComparison.Ordinal) ? (0, -amount, 0) : (0, 0, -amount);
+            : _verb.StartsWith("you lose", StringComparison.Ordinal) ? (0, -amount, 0)
+            : LosesEachPlayer ? (0, -amount, -amount) : (0, 0, -amount);
     }
 }

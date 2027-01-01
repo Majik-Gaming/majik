@@ -476,9 +476,14 @@ internal sealed partial class SimpleActivationGame
         ?? (_printed.Counted is not { } counted ? _printed.Life
             : counted.Does(counted.Count(_game, _you, _source)).YourLife);
 
-    private int LifeChange(Player seat, int? life = null) =>
-        ReferenceEquals(seat, _you) ? (life ?? LifeGained) - _printed.LifePaid
-        : _printed.OpponentsLosePaidPower && _game.Game.AreOpponents(_you.Id, seat.Id) ? -(_sacrificedPower ?? 0) : 0;
+    private int LifeChange(Player seat, int? life = null)
+    {
+        if (ReferenceEquals(seat, _you)) return (life ?? LifeGained) - _printed.LifePaid;
+        if (_printed.Counted is { } counted && (counted.LosesEachPlayer
+            || (counted.TargetsPlayer ? ReferenceEquals(seat, _instructionTarget) : _game.Game.AreOpponents(_you.Id, seat.Id))))
+            return counted.Does(counted.Count(_game, _you, _source)).OpponentsLife;
+        return _printed.OpponentsLosePaidPower && _game.Game.AreOpponents(_you.Id, seat.Id) ? -(_sacrificedPower ?? 0) : 0;
+    }
 
     internal IReadOnlyList<Permanent> Fodder => _fodder;
 
@@ -611,6 +616,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
         ArrangeSearchOrPlay();
+        if (_printed.Counted is { TargetsPlayer: true }) _instructionTarget = InstructionGame.Opponent(_game, _you);
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Detains)
         {
@@ -1028,6 +1034,9 @@ internal sealed partial class SimpleActivationGame
             request.LegalCandidates.Should().BeEquivalentTo(
                 _game.Players.Where(seat => !instruction.TargetsOpponent || seat != _you), _line);
         }
+        if (_activated && _printed.Counted is { TargetsPlayer: true } counted)
+            _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(
+                _game.Players.Where(seat => !counted.TargetsOpponent || _game.Game.AreOpponents(_you.Id, seat.Id)), _line);
         if (_printed.Places is { } placement)
             _source.Counters.Count(placement.Type).Should().Be(before + (_activated ? placement.Count : 0), _line);
         if (_picked.Count > 0 && _activated)

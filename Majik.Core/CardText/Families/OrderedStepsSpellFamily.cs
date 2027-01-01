@@ -21,7 +21,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     private static readonly DrawDiscardSpellRow DrawDiscard = new();
 
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
-    private protected override bool Candidate(string paragraph) => !paragraph.Contains(';') && Joined(paragraph);
+    private protected override bool Candidate(string paragraph) =>
+        !paragraph.Contains(';') && Joined(paragraph)
+        // A life count after a variable batch needs games that count the tokens just created (CR 608.2c, 608.2h).
+        && !(TokenBatchCount.Starts(paragraph) && paragraph.Contains(" life ", StringComparison.Ordinal)
+            && CountedAmountRow.SaysACount(paragraph));
     internal override bool ReadsOrdinarySplitSpells => true;
     private protected override bool ReadsPrintedFaces => true;
 
