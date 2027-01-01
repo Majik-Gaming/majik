@@ -228,9 +228,25 @@ public sealed class OrderedStepsTests
     }
 
     [Fact]
-    public void SixJoins_AreRead() =>
-        Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life")
-            .Read!.Steps.Should().HaveCount(7);
+    public void SixJoins_AreRead()
+    {
+        var (read, _) = Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life");
+
+        read.Should().NotBeNull();
+        read!.Steps.Should().HaveCount(7);
+    }
+
+    // CR 608.2c: a stop inside the token's quoted ability does not end one of the spell's instructions.
+    [Fact]
+    public void AStopInsideQuotationMarks_IsNoJoin()
+    {
+        var (read, _) = Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and create "
+            + "a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. "
+            + "Activate only as a sorcery.\"");
+
+        read.Should().NotBeNull();
+        read!.Steps.Should().HaveCount(7);
+    }
 
     // CR 113.3a: the paragraph is the spell ability of an instant or sorcery with one face; nothing else is claimed.
     [Theory]
