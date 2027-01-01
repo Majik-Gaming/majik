@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thorn Lieutenant	hash	eab856c87057bfc6	
+Thorn Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 2/3
+Thorn Lieutenant	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ create a 1/1 green Elf Warrior creature token.)	Whenever this creature becomes the target of a spell or ability an opponent controls, create a 1/1 green Elf Warrior creature token.
+Thorn Lieutenant	2	family:pump-until-end-of-turn(fixed-self-toughness;4;4;{5}{G})	{5}{G}: This creature gets +4/+4 until end of turn.

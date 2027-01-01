@@ -187,9 +187,13 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
-            new(false, 0, 0, side < 0 && Recipient is Affected.TriggeringPlayer && Amount is QuantityDef.Fixed damage
-                ? damage.Value : 0);
+        // After "becomes the target" the event's player is whoever aimed (CR 603.2), on either side.
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side)
+        {
+            // CR 603.3d: a targeted one is aimed by the watcher's controller, so an opponent's is aimed at the asking player's side.
+            var atTheAimer = Recipient is Affected.TriggeringPlayer || Recipient is Affected.Target && side < 0;
+            return new(false, 0, 0, atTheAimer && Amount is QuantityDef.Fixed damage ? damage.Value : 0);
+        }
 
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
         public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController && PerAttached is null

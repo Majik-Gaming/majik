@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Protector	hash	dba11f185e94e5c1	
+Angelic Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Angelic Protector	1	family:combat-keyword(flying)	Flying
+Angelic Protector	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ ~ gets +0/+3 until end of turn.)	Whenever this creature becomes the target of a spell or ability, this creature gets +0/+3 until end of turn.

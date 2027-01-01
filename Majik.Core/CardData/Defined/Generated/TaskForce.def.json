@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TaskForce", "name": "Task Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 0, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

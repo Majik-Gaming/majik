@@ -50,7 +50,7 @@ public sealed class OpponentsSacrificeNontokenEffectFamily : INodeFamily<EffectD
         return KindOf(words) is { } what && Noun(what) == words ? new(what) : null;
     }
 
-    private static ObjectFilter? KindOf(string words)
+    internal static ObjectFilter? KindOf(string words)
     {
         if (words.StartsWith(NontokenArticle, StringComparison.Ordinal))
         {

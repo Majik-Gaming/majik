@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ruric Thar, Biomagus	hash	ff5242d963cb1302	
+Ruric Thar, Biomagus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Ogre Crab Wizard 4/6
+Ruric Thar, Biomagus	1	family:combat-keyword(flying)	Flying
+Ruric Thar, Biomagus	2	family:prowess(prowess;prowess)	Prowess, prowess
+Ruric Thar, Biomagus	3	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ draw a card.)	Whenever Ruric Thar becomes the target of a spell or ability an opponent controls, draw a card.

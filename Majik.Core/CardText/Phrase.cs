@@ -38,6 +38,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
 
     internal bool HasTargetingSpell { get; init; }
 
+    // The event names the spell or ability that chose its targets (CR 603.2).
+    internal bool HasTargetingEntry { get; init; }
+
     // The event supplies the spell's announced mana value and card types (CR 202.3e, 601.2i).
     internal bool HasAnnouncedCastCharacteristics { get; init; }
 }

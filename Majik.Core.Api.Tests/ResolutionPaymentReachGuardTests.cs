@@ -133,6 +133,10 @@ public sealed class ResolutionPaymentReachGuardTests
                 alice: new Seat(Hand: ["Shock", "Grizzly Bears"],
                     Battlefield: [.. AliceLands, "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"]));
 
+        // A creature that counters what aims at it unless {2} is paid (CR 118.12a).
+        foreach (var c in new[] { "Diffusion Sliver", "Frost Titan" })
+            s[c] = () => AliceShocks(new Seat(Battlefield: [c]), t => t.In(t.Bob, ZoneType.Battlefield, c).InstanceId);
+
         // Echo, and the lands that are sacrificed unless their controller pays.
         s["Mogg War Marshal"] = () => AliceCasts("Mogg War Marshal", maxTurns: 3);
         foreach (var c in new[] { "Gateway Plaza", "Rupture Spire", "Transguild Promenade" })

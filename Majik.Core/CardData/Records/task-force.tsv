@@ -1,0 +1,4 @@
+card	line	proved by	text
+Task Force	hash	8d8ef99d73c315c0	
+Task Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Rebel 1/3
+Task Force	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ it gets +0/+3 until end of turn.)	Whenever this creature becomes the target of a spell or ability, it gets +0/+3 until end of turn.

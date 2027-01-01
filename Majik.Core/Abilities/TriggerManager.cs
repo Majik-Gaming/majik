@@ -1451,7 +1451,7 @@ public partial class TriggerManager
                 || registered.HasTypedMode ? registered.NewFiring() : NextFiringOf(registered);
             var values = match.Values with { ChoiceCircle = BotChoiceCircle.FromResolution(trigger, match.Event) };
             if (match.Event is TargetsChosenEvent chosen
-                && trigger.Condition is not PermanentsBecomeTargetsCondition { KeepsTargetingEntry: false })
+                && (trigger.Condition is not PermanentsBecomeTargetsCondition becomes || becomes.KeepsTargetingEntry(trigger)))
                 values = values with { TargetingEntry = chosen.TargetingEntry };
             // CR 603.2c: each permanent that became a target is its own firing's "that creature".
             if (values.Objects is { } named && trigger.Condition is PermanentsBecomeTargetsCondition)

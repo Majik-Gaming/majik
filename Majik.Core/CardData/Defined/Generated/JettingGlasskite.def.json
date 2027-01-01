@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "JettingGlasskite", "name": "Jetting Glasskite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "firstEachTurn": true
+        },
+        "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true}
+      }
+    ]
+  }]}
+}

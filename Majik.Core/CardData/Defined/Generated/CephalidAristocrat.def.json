@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CephalidAristocrat", "name": "Cephalid Aristocrat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Octopus", "Noble"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer"
+      },
+      "effect": {"$type": "Mill", "who": "You", "count": 2}
+    }]
+  }]}
+}

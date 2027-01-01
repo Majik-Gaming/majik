@@ -15,8 +15,10 @@ internal sealed class SelfBecomesTargetRow : TriggerEventRow
     {
         var words = (TriggerDef.BecomesTarget)trigger;
         var offers = TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken
-            | (words.SpellOnly ? TriggerOffer.TargetingSpell : TriggerOffer.None);
-        if (words.PrintedReference is not null) return offers;
+            | TriggerOffer.TargetingObject | (words.SpellOnly ? TriggerOffer.TargetingSpell : TriggerOffer.None);
+        // "That player" is whoever chose the target (CR 603.2). After "you control" that is you, whom a card names "you".
+        if (words.PrintedReference is not null)
+            return words.Who == TriggerPlayer.You ? offers : offers | TriggerOffer.Player;
         // "That player" is the controller of the spell or ability (CR 603.2).
         if (!words.EnchantedCreature) offers |= TriggerOffer.Player;
         if (words.Players is not null) return offers;
@@ -35,6 +37,7 @@ internal sealed class SelfBecomesTargetRow : TriggerEventRow
         if (target.Whose != TriggerPlayer.You) flags.Add($"Whose = TriggerPlayer.{target.Whose}");
         if (target.Another) flags.Add("Another = true");
         if (target.InstantOrSorcery) flags.Add("InstantOrSorcery = true");
+        if (target.AuraSpell) flags.Add("AuraSpell = true");
         if (target.AbilityOnly) flags.Add("AbilityOnly = true");
         if (target.Players is { } players) flags.Add($"Players = TriggerPlayer.{players}");
         if (target.Together) flags.Add("Together = true");

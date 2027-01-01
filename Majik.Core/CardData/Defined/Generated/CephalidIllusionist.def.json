@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "CephalidIllusionist", "name": "Cephalid Illusionist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Octopus", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer"
+        },
+        "effect": {"$type": "Mill", "who": "You", "count": 3}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}, "TapSelf"],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {
+            "from": {"kind": "Target"},
+            "to": {"kind": "Target"},
+            "kind": "Combat", "eitherEnd": true
+          },
+          "wording": {"order": "PassiveTurnLast"}
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

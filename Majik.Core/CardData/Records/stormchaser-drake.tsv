@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormchaser Drake	hash	6e8c5fb1d63514bb	
+Stormchaser Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Drake 2/1
+Stormchaser Drake	1	family:combat-keyword(flying)	Flying
+Stormchaser Drake	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell you control^ draw a card.)	Whenever this creature becomes the target of a spell you control, draw a card.

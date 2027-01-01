@@ -659,8 +659,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect is EffectDef.CounterTriggeringCast { TargetingSpell: true }
-            && when is not TriggerDef.BecomesTarget { SpellOnly: true })
+        if (effect is EffectDef.CounterTriggeringCast { TargetingSpell: true } counter
+            && (when is not TriggerDef.BecomesTarget watched || (!counter.OrAbility && !watched.SpellOnly)))
             throw new ArgumentException("Naming the targeting spell requires a trigger that watches its targets.", nameof(when));
         if (effect.NamesTriggeringCast && !when.NamesExactCast)
             throw new ArgumentException("Naming the triggering spell requires a trigger that names the cast.", nameof(when));

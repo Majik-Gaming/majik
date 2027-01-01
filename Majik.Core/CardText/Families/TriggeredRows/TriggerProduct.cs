@@ -156,6 +156,9 @@ internal enum TriggerOffer : long
 
     /// <summary>The original object chosen during the temptation, if any (CR 701.54a,d).</summary>
     RingChoice = 1L << 51,
+
+    /// <summary>The spell or ability whose choice of targets fired this ability, and its controller (CR 603.2, 608.2h).</summary>
+    TargetingObject = 1L << 52,
 }
 
 internal enum TriggerAmountKind : byte
@@ -447,6 +450,7 @@ internal static class TriggerProduct
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
+            HasTargetingEntry = (offers & TriggerOffer.TargetingObject) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount },
         };

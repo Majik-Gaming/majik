@@ -1,0 +1,6 @@
+card	line	proved by	text
+Old Fat Spider	hash	fd1286afb7532511	
+Old Fat Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Spider 6/7
+Old Fat Spider	1	family:combat-keyword(reach)	Reach
+Old Fat Spider	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.
+Old Fat Spider	3	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ draw a card.)	Whenever this creature becomes the target of a spell or ability an opponent controls, draw a card.

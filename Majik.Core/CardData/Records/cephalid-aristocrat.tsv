@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cephalid Aristocrat	hash	a0005e5feaa722f3	
+Cephalid Aristocrat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Octopus Noble 3/3
+Cephalid Aristocrat	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ mill two cards.)	Whenever this creature becomes the target of a spell or ability, mill two cards.

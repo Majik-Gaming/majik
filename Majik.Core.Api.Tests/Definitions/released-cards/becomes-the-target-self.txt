@@ -1,0 +1,24 @@
+# Creatures that react when a spell or ability targets them now work, including the ones that counter it or punish its controller.
+Angelic Protector
+Ashenmoor Liege
+Cephalid Aristocrat
+Cephalid Illusionist
+Diffusion Sliver
+Frost Titan
+Fugitive Druid
+Glyph Keeper
+Illuminator Virtuoso
+Jetting Glasskite
+Lava Runner
+Livewire Lash
+Mossdog
+Old Fat Spider
+Retromancer
+Ruric Thar, Biomagus
+Segmented Wurm
+Shimmering Glasskite
+Stormchaser Drake
+Task Force
+Tethered Skirge
+Thorn Lieutenant
+Whiskerquill Scribe
