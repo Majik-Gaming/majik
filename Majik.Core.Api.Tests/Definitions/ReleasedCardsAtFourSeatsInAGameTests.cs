@@ -1,7 +1,7 @@
 using Majik.TestSupport;
 using Xunit;
 
-// With the other whole-card games, so that one CI leg builds what they share.
+// With the other whole-card games; CI runs this class as a shard of its own (scripts/ci-shards.json).
 namespace Majik.Core.Api.Tests.WholeCards;
 
 /// <summary>

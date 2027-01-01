@@ -508,8 +508,9 @@ jobs:
     # A limit is there for a hung job, not a slow machine: the same leg takes up to
     # twice as long from one runner to another, so it is at least twice the leg's
     # median (2026-12-28: deck-behaviour 5.8 to 14.0 min, median 7.7).
-    # The two whole-card shards play every playable card once, one class each:
-    # together they took 14m49s on 2027-01-01, and they grow with the pool.
+    # The two whole-card shards hold one class each: the playable cards played whole at
+    # two seats, and the released cards at four. As one shard they took 14m49s on
+    # 2027-01-01, and both grow with the pool.
     timeout-minutes: 20
     env:
       JOB_LIMIT_MIN: 20
