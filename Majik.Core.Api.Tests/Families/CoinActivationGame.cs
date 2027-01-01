@@ -78,6 +78,8 @@ internal static class CoinActivationGame
         }
         Assert.Equal(taps, source.IsTapped);
         Assert.Equal(before - life, you.LifeTotal);
+        Assert.Equal(0, you.ManaPool.Total);
+        Assert.All(lands, land => Assert.False(((Permanent)land).IsTapped));
         Assert.Empty(flips);
 
         if (change == "control") source.ChangeController(game.Players.First(seat => seat != you));

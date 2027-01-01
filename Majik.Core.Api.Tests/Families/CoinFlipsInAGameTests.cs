@@ -21,6 +21,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("Checks the flip after control changes, and the combat flip when the damaged creature has already died.")]
 public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
 {
     [Theory]

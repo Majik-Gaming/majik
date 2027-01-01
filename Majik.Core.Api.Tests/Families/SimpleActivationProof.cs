@@ -165,13 +165,6 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var (partition, line) = (Family.PartitionOf(node), Line(node));
         LineReading With(string changed, string? part = null) => node with { Parameters = $"{part ?? partition};{changed}" };
 
-        if (partition == CoinActivationGame.Partition)
-        {
-            yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));
-            yield return With(line.Replace("If you win the flip", "If you lose the flip", StringComparison.Ordinal));
-            yield return With(line.Replace("Flip a coin", "Flip a coin twice", StringComparison.Ordinal));
-        }
-
         yield return With("{1}, " + line);
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
@@ -189,7 +182,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : line + " Activate only as a sorcery.");
         if (shared)
             foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
-        if (partition == CounterInstructionRow.Partition)
+        if (partition == CoinActivationGame.Partition)
+        {
+            yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("If you win the flip", "If you lose the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("Flip a coin", "Flip a coin twice", StringComparison.Ordinal));
+            yield return With(costs + ": Flip a coin.");
+        }
+        else if (partition == CounterInstructionRow.Partition)
         {
             var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
                 ? "enchantment spell" : "creature spell";
