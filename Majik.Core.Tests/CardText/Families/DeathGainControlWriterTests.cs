@@ -32,8 +32,23 @@ public sealed class DeathGainControlWriterTests
         OracleTriggeredAbilityBinder.InstallsFrame(row, Line).Should().BeTrue();
     }
 
+    [Fact]
+    public void EntryGainsControlThroughTheWatchedEventProduct()
+    {
+        const string line = "When Keiga enters, gain control of target creature.";
+        var row = Row(line);
+        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(WatchedEventPartition.Name + ";");
+        Family.TryRender(reading).Should().Be(line);
+        var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.EntersSelf("Keiga"));
+        frame.Targets.Should().Equal(TargetSpec.CreaturePermanent);
+        frame.Effect.Should().Be(new EffectDef.GainControl(0));
+        Writer.TryWriteAbility(frame, Keiga).Should().NotBeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
+    }
+
     [Theory]
-    [InlineData("When Keiga enters, gain control of target creature.")]
     [InlineData("When Keiga dies, you may gain control of target creature.")]
     [InlineData("When Keiga dies, gain control of up to one target creature.")]
     [InlineData("When Keiga dies, gain control of target artifact.")]
@@ -67,7 +82,6 @@ public sealed class DeathGainControlWriterTests
         [
             frame with { Optional = true },
             frame with { FunctionsIn = ZoneType.Graveyard },
-            new(new TriggerDef.EntersSelf("Keiga"), frame.Effect, frame.Targets),
             new(frame.When, new EffectDef.GainControl(1), frame.Targets),
         ];
         foreach (var variant in variants)
