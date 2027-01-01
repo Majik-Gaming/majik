@@ -26,10 +26,10 @@ internal sealed class AlternativeCastPriceDefCase : FrameCase<AlternativeCastPri
     private static BuiltAbility[] Brought(AlternativePriceKeyword? keyword) => keyword switch
     {
         AlternativePriceKeyword.Evoke => [BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Evoke")],
-        AlternativePriceKeyword.Dash => [BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Dash: haste")],
+        AlternativePriceKeyword.Dash => [BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Dash: Haste")],
         AlternativePriceKeyword.Blitz =>
         [
-            BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Blitz: haste"),
+            BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Blitz: Haste"),
             BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Blitz"),
         ],
         _ => [],
@@ -39,15 +39,15 @@ internal sealed class AlternativeCastPriceDefCase : FrameCase<AlternativeCastPri
         (copy, _) => copy.Abilities.Select(ability => ability switch
         {
             TriggeredAbility { KeywordName: "Evoke" or "Blitz" } trigger when ReferenceEquals(trigger.Source, copy) => trigger.KeywordName,
-            ConditionalSelfGrant { Text: "Dash: haste" or "Blitz: haste" } grant => grant.Text,
+            ConditionalSelfGrant { Text: "Dash: Haste" or "Blitz: Haste" } grant => grant.Text,
             _ => null,
         }).Where(name => name is not null).Select(name => (object?)name));
 
     protected override Shown<CopySighting> OnACopy(AlternativeCastPriceDef frame) => frame.Price.Keyword switch
     {
         AlternativePriceKeyword.Evoke => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Evoke")),
-        AlternativePriceKeyword.Dash => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Dash: haste")),
-        AlternativePriceKeyword.Blitz => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Blitz: haste", "Blitz")),
+        AlternativePriceKeyword.Dash => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Dash: Haste")),
+        AlternativePriceKeyword.Blitz => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Blitz: Haste", "Blitz")),
         _ => Shown<CopySighting>.Nothing("CR 707.10: a spell copy is not cast and its price is not chosen."),
     };
 }

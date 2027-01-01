@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -41,22 +40,20 @@ internal sealed class HoldPaidPrice() : CastHold(99, 99)
     private static bool WorthRushing(GameContext game, ICard card)
     {
         var attacks = AttacksAtOnce(game, card);
-        if (!attacks && !EntersAndActs(card)) return false;
+        if (!attacks && !EntryPays(game, card)) return false;
         return !Payable(game, card, static way => way is null) || attacks && Wins(game, (Permanent)card);
     }
 
     // CR 702.185a. A warped creature is exiled at the next end step and can be cast again later.
     private static bool WorthWarping(GameContext game, ICard card) =>
         game.ActivePlayer == game.Self && !Payable(game, card, static way => way is null)
-        && (EntersAndActs(card) || card is Permanent creature && creature.HasEffectiveKeyword("Haste") && AttacksAtOnce(game, card));
+        && (EntryPays(game, card) || card is Permanent creature && creature.HasEffectiveKeyword("Haste") && AttacksAtOnce(game, card));
 
     // CR 702.74a. The card is spent for what it does.
     private static bool WorthEvoking(GameContext game, ICard card, PrintedAlternativeCost price)
     {
         if (Payable(game, card, static way => way is null)) return false;
-        if (NeedsATarget(card) && !ContextOpponents.Of(game.AllPlayers, game.Self)
-                .Any(opponent => opponent.Zones.Battlefield.CardsView.Any(c => !CurrentCharacteristics.HasType(c, CardType.Land))))
-            return false;
+        if (!EntryPays(game, card)) return false;
         // CR 118.9. A pitched price takes the card the hand misses least.
         return price.NamedCard is not { } named || ReferenceEquals(named, LeastMissed(game.Self, card, price));
     }
@@ -104,18 +101,10 @@ internal sealed class HoldPaidPrice() : CastHold(99, 99)
             && CurrentCharacteristics.HasType(blocker, CardType.Creature)
             && BlockLegality.CanBlock(blocker, attacker, attacker.Owner?.Game?.Services.Effects));
 
-    // A hand-written card has no definition; its entry trigger is asked of the ability itself.
-    private static IEnumerable<TriggeredAbilityDef> Triggers(ICard card) =>
-        card is Permanent { Definition.Faces: [{ } face, ..] } ? face.Abilities.OfType<TriggeredAbilityDef>() : [];
-
-    /// <summary>What it does as it enters needs nothing to aim at: it draws, makes or pumps.</summary>
-    internal static bool ActsUnaimed(ICard card) => EntersAndActs(card) && !NeedsATarget(card);
-
-    private static bool EntersAndActs(ICard card) =>
-        card is Permanent { Definition: not null }
-            ? Triggers(card).Any(trigger => trigger.When is TriggerDef.EntersSelf)
-            : card.Abilities.OfType<TriggeredAbility>().Any();
-
-    private static bool NeedsATarget(ICard card) =>
-        Triggers(card).Any(trigger => trigger.When is TriggerDef.EntersSelf or TriggerDef.LeavesSelf && trigger.Targets.Count > 0);
+    /// <summary>Whether something it does as it enters, or as it leaves again, is worth paying for: what the bots ask of a
+    /// kicked entry.</summary>
+    internal static bool EntryPays(GameContext game, ICard card) =>
+        card is Card { Definition.Faces: [{ } face, ..] }
+        && face.Abilities.OfType<TriggeredAbilityDef>().Any(trigger => trigger.When is TriggerDef.EntersSelf or TriggerDef.LeavesSelf
+            && CastJudge.WorthEntryTrigger(game, card, trigger, spentForIt: true));
 }

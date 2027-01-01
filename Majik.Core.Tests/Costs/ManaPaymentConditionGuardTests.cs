@@ -23,7 +23,7 @@ public sealed class ManaPaymentConditionGuardTests
         "IsBlockedNow", "HasName", "SharesTheSourcesName", "ExactPt", "InYourTurn", "InAnotherTurn",
         "NoSpellCastByYouThisTurn", "NonlandEntriesForYou", "OwnedByTheController", "IsTheAttachedHost",
         "SharesTypeWithHost", "SourceIsAttached", "YouControlTotalPowerAtLeast", "YouHavePoison", "YouHoldTheBlessing",
-        "YouHoldTheCrown", "IsAttachedToTheSource", "DevotionBelow", "YouCompletedDungeon", "YouHoldInitiative",
+        "YouHoldTheCrown", "IsAttachedToTheSource", "DevotionBelow", "YouCompletedDungeon", "YouHoldInitiative", "PricePaidWas",
     ];
 
     [Fact]

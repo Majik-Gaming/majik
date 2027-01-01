@@ -123,7 +123,7 @@ internal static class DeclarationReach
             or ObjectFilter.HasChosenCreatureType or ObjectFilter.HasChosenColor or ObjectFilter.IsHistoricObject or ObjectFilter.PermanentManaValue
             or ObjectFilter.CardManaValue or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ExactPt
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.OwnedByTheController
-            or ObjectFilter.NotTheSource or ObjectFilter.IsAToken or ObjectFilter.IsMonstrous or ObjectFilter.IsCommander
+            or ObjectFilter.NotTheSource or ObjectFilter.IsAToken or ObjectFilter.IsMonstrous or ObjectFilter.PricePaidWas or ObjectFilter.IsCommander
             or ObjectFilter.IsModified
             or ObjectFilter.EnteredThisTurn or ObjectFilter.WithCounters or ObjectFilter.SourceCounters
             or ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow

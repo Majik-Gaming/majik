@@ -19,8 +19,8 @@ internal static class PaidPriceAbilities
 {
     internal const string Blitz = "Blitz";
 
-    private const string DashHaste = "Dash: haste";
-    private const string BlitzHaste = "Blitz: haste";
+    private const string DashHaste = "Dash: Haste";
+    private const string BlitzHaste = "Blitz: Haste";
 
     /// <summary>What <paramref name="row"/> brings to <paramref name="card"/>, for the caller to give it.</summary>
     internal static IEnumerable<IAbility> BroughtTo(Permanent card, Player owner, TurnCastPrice row)
@@ -28,13 +28,7 @@ internal static class PaidPriceAbilities
         if ((row.Brings & PriceBrings.SacrificedAsItEnters) != 0)
             yield return EvokeFactory.Build(card, owner);
         if ((row.Brings & PriceBrings.Haste) != 0)
-        {
-            var dash = row.Keyword == AlternativePriceKeyword.Dash;
-            yield return new ConditionalSelfGrant(new KeywordAbility("Haste", card, owner),
-                dash ? static bearer => bearer.PricePaid == AlternativePriceKeyword.Dash
-                    : static bearer => bearer.PricePaid == AlternativePriceKeyword.Blitz,
-                keyword: null, dash ? DashHaste : BlitzHaste, "Haste");
-        }
+            yield return AbilityCondition.PaidPrice(row.Keyword).Grant(new KeywordAbility("Haste", card, owner));
         if ((row.Brings & PriceBrings.DrawsWhenItDies) != 0)
             yield return BlitzDies(card, owner);
     }

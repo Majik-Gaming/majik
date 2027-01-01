@@ -194,6 +194,9 @@ public sealed record BoardObject(
 
     public CardSubtype? ChosenCreatureType { get; init; }
 
+    /// <summary>CR 400.7: the keyword whose alternative cost was paid for this object.</summary>
+    internal Costs.AlternativePriceKeyword? PricePaid { get; init; }
+
     /// <summary>CR 607.2d, 607.5a: the color the permanent chose as it entered, for the abilities that came with the choice.</summary>
     public ValueObjects.ManaColor? ChosenColor { get; init; }
 

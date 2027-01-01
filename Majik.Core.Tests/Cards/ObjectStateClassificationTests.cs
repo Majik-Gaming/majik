@@ -50,7 +50,7 @@ public class ObjectStateClassificationTests
         "Card._printedManaCostValue", "Card._splitCombinedCost", "Card.ColorIndicator", "Card.IsDevoid",
         "Card.TokenColorsOverride", "Card.AdventureSpec", "Card.SplitSpec", "Card._mdfcState", "Card.BackFaceOf",
         "Card._castTimingRestriction", "Card._restrictedCastZones", "Card.IsVanillaShell",
-        "Card.SelfManagesEntersWithCounters", "Card.PaymentWish", "Card.PrintedEvoke", "Card.PrintedFlashback", "Card.PrintedHarmonize",
+        "Card.SelfManagesEntersWithCounters", "Card.PaymentWish", "Card.PrintedGraveyardKeyword", "Card.PrintedFlashback", "Card.PrintedHarmonize",
         "Card.PrintedDiscardCast", "Card.PrintedKickers", "Card.PrintedSquad", "Card.UnreadSquadCost", "Card.PrintedOffspring", "Card.PrintedTurnPrice", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",
@@ -173,6 +173,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(DateTime) ? DateTime.UnixEpoch
                 : type == typeof(Guid) ? Guid.NewGuid()
                 : type == typeof(IReadOnlyList<string>) ? new[] { "A name" }
+                : type == typeof(Majik.Core.Costs.AlternativePriceKeyword) ? Majik.Core.Costs.AlternativePriceKeyword.Dash
                 : throw new InvalidOperationException($"teach this test to set {property.Name} ({type.Name})");
             property.SetValue(state, value);
         }

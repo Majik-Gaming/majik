@@ -9,8 +9,8 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 611.3a — what must be true for an object to have the abilities printed under a condition: max speed
-/// (CR 702.178a), a station symbol (CR 722.2) or a level symbol (CR 711.2). Each
-/// ability under it is a <see cref="ConditionalSelfGrant"/>.
+/// (CR 702.178a), a station symbol (CR 722.2), a level symbol (CR 711.2) or a keyword's price paid for it
+/// (CR 702.109a, 702.152a). Each ability under it is a <see cref="ConditionalSelfGrant"/>.
 /// </summary>
 /// <param name="Holds">Asked of the permanent that prints the condition.</param>
 /// <param name="Reads">The mutations that can change the answer.</param>
@@ -41,8 +41,7 @@ internal sealed record AbilityCondition(
         return new(ability, Holds, Keyword, printed ?? (child is null ? Name : Prefix + child), child)
         {
             Reads = Reads,
-            // Every condition of this shape is a printed symbol.
-            IsUnderOwnSymbol = true,
+            IsUnderOwnSymbol = IsSymbol,
             StartsAt = StartsAt,
             ChargeThreshold = ChargeThreshold,
             ConditionFilter = ConditionFilter,
@@ -74,6 +73,16 @@ internal sealed record AbilityCondition(
         ConditionFilter = symbol.InBand,
     };
 
+    // "As long as that price was paid, it has …": no symbol on the card, and no face is registered under it.
+    internal static AbilityCondition PaidPrice(Costs.AlternativePriceKeyword keyword) => new(
+        bearer => bearer.PricePaid == keyword, GrantMutation.All, Keyword: null, Name: keyword.ToString(),
+        Prefix: $"{keyword}: ", StartsAt: Layer.Abilities, Printed: static frame => frame)
+    {
+        IsSymbol = false,
+        ConditionFilter = new ObjectFilter.PricePaidWas(keyword),
+    };
+
+    private bool IsSymbol { get; init; } = true;
     private int? ChargeThreshold { get; init; }
     /// <summary>The same test as data for the live and projected layer passes. Required: the filter says what
     /// a payment can change (<see cref="ManaRead.InputsOf"/>), and a callback alone says nothing.</summary>

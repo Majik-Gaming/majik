@@ -67,6 +67,56 @@ public sealed class PaidPriceBotTests
 
     [Theory]
     [MemberData(nameof(Bots))]
+    public async Task AnEvokeIsPaid_OnlyForATargetItsEntryCanUse(bool clientBot, int seats)
+    {
+        Task<string> With(string name, string land, string? theirs) => Way(clientBot, seats, name, [land, "Wastes"],
+            arrange: game => { if (theirs is not null) game.Place(game.Bob, theirs); });
+
+        // A black creature is no target of Shriekmaw, and a creature none of Ingot Chewer or Wispmare.
+        Assert.Equal("none", await With("Shriekmaw", "Swamp", "Walking Corpse"));
+        Assert.Equal("none", await With("Ingot Chewer", "Mountain", "Grizzly Bears"));
+        Assert.Equal("none", await With("Wispmare", "Plains", "Grizzly Bears"));
+        Assert.Equal("Evoke", await With("Ingot Chewer", "Mountain", "Ornithopter"));
+        Assert.Equal("Evoke", await With("Wispmare", "Plains", "Glorious Anthem"));
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnEvokeThatExilesFromAGraveyard_WaitsForACardThere(bool clientBot, int seats)
+    {
+        Assert.Equal("none", await Way(clientBot, seats, "Offalsnout", ["Swamp"]));
+        Assert.Equal("Evoke", await Way(clientBot, seats, "Offalsnout", ["Swamp"],
+            arrange: game => game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard)));
+    }
+
+    // CR 601.2c: "any number" may be none, so the price is paid only when there is one of the others' to take.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnEvokeWithACardFromHand_IsNotPaidToAimAtItsOwn(bool clientBot, int seats)
+    {
+        Task<string> With(bool theirs) => Way(clientBot, seats, "Fury", [], arrange: game =>
+        {
+            game.Place(game.Alice, "Raging Goblin", ZoneType.Hand);
+            game.Place(game.Alice, "Grizzly Bears");
+            if (theirs) game.Place(game.Bob, "Grizzly Bears");
+        });
+
+        Assert.Equal("none", await With(theirs: false));
+        Assert.Equal("Evoke", await With(theirs: true));
+    }
+
+    // Its target is a player, so an empty board is no reason to hold it.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnEvokeAimedAtAPlayer_IsPaidOnAnEmptyBoard(bool clientBot, int seats) =>
+        Assert.Equal("Evoke", await Way(clientBot, seats, "Grief", [], arrange: game =>
+        {
+            game.Place(game.Alice, "Walking Corpse", ZoneType.Hand);
+            game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        }));
+
+    [Theory]
+    [MemberData(nameof(Bots))]
     public async Task AWarpWithAnEntryEffect_IsPaidEarly(bool clientBot, int seats)
     {
         Assert.Equal("Warp", await Way(clientBot, seats, "Sinister Cryologist", ["Island"],

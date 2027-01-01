@@ -572,21 +572,15 @@ public class PriorityPolicy
     /// enters-the-battlefield effect is worth anything; no body is credited.
     /// The card leaves hand, and an evoke that exiles a card costs a second
     /// card. The effect is credited like a one-shot spell (its mana value in
-    /// tempo), and only when there is something to aim it at: an opposing
-    /// creature or a spell on the stack. Otherwise evoking scores below passing.
+    /// tempo), and only when it finds something worth doing now
+    /// (<c>HoldPaidPrice.EntryPays</c>). Otherwise evoking scores below passing.
     /// </summary>
     private double ProjectEvokeDelta(
         ICard card, Majik.Core.Costs.PrintedAlternativeCost evoke, GameContext ctx, Player self)
     {
         double delta = -_weights.HandSize * (evoke.NamedCard is null ? 1 : 2);
-        var opponentHasCreature = ctx.AllPlayers
-            .Where(p => !ReferenceEquals(p, self))
-            .Any(p => p.Zones.Battlefield.GetCards().Any(c => c.HasType(Majik.Core.Cards.Types.CardType.Creature)));
-        if (opponentHasCreature || ctx.Stack.Count > 0
-            || Majik.Core.Players.Agents.BotPolicies.HoldPaidPrice.ActsUnaimed(card))
-        {
+        if (Majik.Core.Players.Agents.BotPolicies.HoldPaidPrice.EntryPays(ctx, card))
             delta += _weights.Tempo * Math.Max(1, ApproxCmc(card));
-        }
         return delta;
     }
 
