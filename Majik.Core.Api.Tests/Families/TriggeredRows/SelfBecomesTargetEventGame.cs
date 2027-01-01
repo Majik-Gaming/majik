@@ -240,7 +240,11 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         // Last: the instruction may take the source with it.
         if (!source.IsPresentOnBattlefield) return;
         if (countered) source.Counters.Add(CounterType.PlusOnePlusOne, 1);
-        await Aim(main, how, source, !another, "the source itself");
+        // A watcher that is not of the noun, an enchantment that watches creatures, is not one of them (CR 109.2).
+        var ofTheNoun = anyPermanent || source.IsEffectivelyCreature()
+            && (subtypes.Length == 0 || subtypes.Any(source.HasSubtype)
+                || head == Wolf && source.HasSubtype(CardSubtype.Werewolf));
+        await Aim(main, how, source, ofTheNoun && !another, "the source itself");
     }
 
     internal static Card Hold(TestGame game, Player owner, bool uncounterable = false, bool twice = false,
