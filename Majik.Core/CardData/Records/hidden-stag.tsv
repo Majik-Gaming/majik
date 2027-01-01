@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hidden Stag	hash	9e0a2e5db7bb875a	
+Hidden Stag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Hidden Stag	1	family:triggered(watched-event;Whenever an opponent plays a land^ if ~ is an enchantment^ it becomes a 3/2 Elk Beast creature.)	Whenever an opponent plays a land, if this permanent is an enchantment, it becomes a 3/2 Elk Beast creature.
+Hidden Stag	2	family:triggered(watched-event;Whenever you play a land^ if ~ is a creature^ it becomes an enchantment.)	Whenever you play a land, if this permanent is a creature, it becomes an enchantment.

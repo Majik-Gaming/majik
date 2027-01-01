@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Guardian	hash	333361a92036249c	
+Opal Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W} Enchantment
+Opal Guardian	1	family:triggered(watched-event;When an opponent casts a creature spell^ if this permanent is an enchantment^ ~ becomes a 3/4 Gargoyle creature with flying and protection from red.)	When an opponent casts a creature spell, if this permanent is an enchantment, this enchantment becomes a 3/4 Gargoyle creature with flying and protection from red.

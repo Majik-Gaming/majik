@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Champion	hash	c5bcd54fb99ff4ad	
+Opal Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Opal Champion	1	family:triggered(watched-event;When an opponent casts a creature spell^ if ~ is an enchantment^ it becomes a 3/3 Knight creature with first strike.)	When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 3/3 Knight creature with first strike.

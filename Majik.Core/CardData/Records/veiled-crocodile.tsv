@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veiled Crocodile	hash	adebd78e2aee1105	
+Veiled Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Veiled Crocodile	1	family:triggered(watched-event;When a player has no cards in hand^ if ~ is an enchantment^ it becomes a 4/4 Crocodile creature.)	When a player has no cards in hand, if this permanent is an enchantment, it becomes a 4/4 Crocodile creature.

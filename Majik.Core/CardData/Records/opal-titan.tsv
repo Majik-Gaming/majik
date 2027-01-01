@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Titan	hash	82523c20ff3cd39e	
+Opal Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Opal Titan	1	family:triggered(watched-event;When an opponent casts a creature spell^ if ~ is an enchantment^ it becomes a 4/4 Giant creature with protection from each of that spell's colors.)	When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 4/4 Giant creature with protection from each of that spell's colors.

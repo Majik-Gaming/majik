@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burgeoning	hash	3db6903016c8ef7b	
+Burgeoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Burgeoning	1	family:triggered(watched-event;Whenever an opponent plays a land^ you may put a land card from your hand onto the battlefield.)	Whenever an opponent plays a land, you may put a land card from your hand onto the battlefield.

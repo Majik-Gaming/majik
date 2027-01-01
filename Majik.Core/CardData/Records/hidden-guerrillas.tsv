@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Guerrillas	hash	6a2473113faa7105	
+Hidden Guerrillas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Hidden Guerrillas	1	family:triggered(watched-event;When an opponent casts an artifact spell^ if ~ is an enchantment^ it becomes a 5/3 Soldier creature with trample.)	When an opponent casts an artifact spell, if this permanent is an enchantment, it becomes a 5/3 Soldier creature with trample.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LurkingJackals", "name": "Lurking Jackals",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ControlState", "condition": {"$type": "PlayerCount", "who": "AnOpponent",
+        "measure": "Life", "comparison": "AtMost", "count": 10
+      }},
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 3, "subtypes": ["Jackal"],
+        "toughness": 2, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

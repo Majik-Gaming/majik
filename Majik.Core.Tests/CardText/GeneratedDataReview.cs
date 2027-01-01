@@ -131,7 +131,7 @@ internal static class GeneratedDataReview
             or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf or EffectDef.AnimatePermanent, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
-            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
+            or (EffectDef.BecomeForm, nameof(EffectDef.BecomeForm.Keywords))
             or (EffectDef.LoseKeyword, nameof(EffectDef.LoseKeyword.Keyword))
             or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
@@ -194,7 +194,7 @@ internal static class GeneratedDataReview
             or QuantityDef.SourcePower or QuantityDef.SourceToughness or QuantityDef.SourceCounters
             or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or CostDef.ExileSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
-            or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm or EffectDef.ExileThisSpell
+            or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeForm or EffectDef.ExileThisSpell
             or TriggerDef.SpellCast.ManaValueTest.EqualsCounters, "PrintedReference")
             or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
