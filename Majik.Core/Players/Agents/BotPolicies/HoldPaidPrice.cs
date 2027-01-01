@@ -73,8 +73,8 @@ internal sealed class HoldPaidPrice() : CastHold(99, 99)
     private static bool Payable(GameContext game, ICard card, Func<IAlternativeCost?, bool> way)
     {
         var dry = new OfferDryRun(game, game.Self.Game?.Services.Effects);
-        foreach (var option in CastOptions.Candidates(game.Self, game))
-            if (ReferenceEquals(option.Card, card) && way(option.Alternative) && dry.Offer(option) is not null) return true;
+        foreach (var option in CastOptions.Candidates(game.Self, game, card))
+            if (way(option.Alternative) && dry.Offer(option) is not null) return true;
         return false;
     }
 

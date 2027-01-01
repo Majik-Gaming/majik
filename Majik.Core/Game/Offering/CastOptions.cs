@@ -187,10 +187,13 @@ internal static class CastOptions
     private static string LowerFirst(string text) =>
         text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
 
-    public static IEnumerable<CastOption> Candidates(Player self, GameContext ctx)
+    /// <param name="only">Read the ways of this one card and no other, for a caller that asks about one card of a
+    /// full hand; null: every card's, the land plays with them.</param>
+    public static IEnumerable<CastOption> Candidates(Player self, GameContext ctx, ICard? only = null)
     {
         foreach (var card in self.Zones.Hand.GetCards())
         {
+            if (only is not null && !ReferenceEquals(card, only)) continue;
             if (FaceDownCastCost.Of(card) is { } faceDown && WithTotalCost(FaceDown(card, faceDown), self, ctx) is { } morph)
                 yield return morph;
             if (OnlyPlaysAsLand(card)) continue;
@@ -203,6 +206,7 @@ internal static class CastOptions
         }
         foreach (var card in self.Zones.Graveyard.GetCards())
         {
+            if (only is not null && !ReferenceEquals(card, only)) continue;
             foreach (var option in FromGraveyard(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
@@ -210,12 +214,13 @@ internal static class CastOptions
                     if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
-        if (ctx.LandPlayAvailable)
+        if (only is null && ctx.LandPlayAvailable)
             foreach (var card in PlayPermissions.Lands(self, ctx.AllPlayers, ctx.ActivePlayer, backFace: true))
                 yield return BackLand(card, ((Card)card).MdfcState!.CastableBackFace!.Name, $" {FromZone(card.Zone)}");
 
         foreach (var option in Permitted(self, ctx))
         {
+            if (only is not null && !ReferenceEquals(option.Card, only)) continue;
             if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
             foreach (var way in ExtraVariants(option))
                 if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
