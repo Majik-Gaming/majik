@@ -1,0 +1,6 @@
+card	line	proved by	text
+Urza's Rage	hash	6b2df392367222b3	
+Urza's Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Urza's Rage	1	family:kicker-keyword({8}{R})	Kicker {8}{R}
+Urza's Rage	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Urza's Rage	3	family:spell-instruction(kicked;Urza's Rage deals 3 damage to any target. If this spell was kicked%2C instead it deals 10 damage to that permanent or player and the damage can't be prevented)	Urza's Rage deals 3 damage to any target. If this spell was kicked, instead it deals 10 damage to that permanent or player and the damage can't be prevented.

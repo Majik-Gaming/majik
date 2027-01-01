@@ -64,7 +64,7 @@ internal static class DamageShieldWorth
         var pool = AmountForecast.For(shield.Amount, game.Self, null, null) ?? 0;
         if (pool <= 0) return 0;
 
-        var preview = game.Self.Replacements?.PreviewDamageSequence(greatest: false);
+        var preview = game.Self.Replacements?.PreviewProposedDamageSequence(greatest: false);
         var life = 0;
         var poison = 0;
         var deathtouchDamage = 0;
@@ -142,7 +142,7 @@ internal static class DamageShieldWorth
         {
             if (amount <= 0 || DamageFunnel.IntentFor(recipient, amount, source, combat) is not { } hit) return;
             if (game.Self.Replacements?.CantBePrevented(hit) == true) return;
-            var judged = preview is null ? hit : preview(hit);
+            var judged = preview is null ? hit : preview(hit, null, combat ? 1 : 0);
             if (judged is null || !ReferenceEquals(judged.Target, recipient)) return;
             if (recipient is Player && judged.SourceInfo?.PoisonToPlayers == true) poison += judged.Amount;
             else life += judged.Amount;

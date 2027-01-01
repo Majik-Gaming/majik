@@ -11,6 +11,12 @@ public interface IDamagePrevention : IReplacementEffect<DamageIntent>
 {
 }
 
+/// <summary>CR 615.5, 615.12. The part that still happens when the matched damage cannot be prevented.</summary>
+internal interface IIndependentDamagePrevention : IDamagePrevention
+{
+    void ApplyRider(DamageIntent intent);
+}
+
 /// <summary>CR 615.7. A fixed amount of prevention available across damage events.</summary>
 internal interface IFiniteDamagePrevention : IDamagePrevention
 {

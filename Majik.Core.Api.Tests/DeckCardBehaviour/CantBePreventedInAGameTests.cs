@@ -130,10 +130,13 @@ public sealed class CantBePreventedInAGameTests
     /// <summary>Bonecrusher Giant's Stomp: "Damage can't be prevented this
     /// turn. Stomp deals 2 damage to any target." Cast as an Adventure, its 2
     /// damage gets past Endure.</summary>
-    [Fact]
-    public async Task Stomp_ThroughAShield_DealsTwoDamage()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Stomp_ThroughAShield_DealsTwoDamage(int seats)
     {
-        var t = await AfterBobsEndure(new[] { "Bonecrusher Giant" }, new[] { "Mountain", "Mountain" }, "Bonecrusher Giant", adventure: true);
+        var t = await AfterBobsEndure(new[] { "Bonecrusher Giant" }, new[] { "Mountain", "Mountain" },
+            "Bonecrusher Giant", adventure: true, seats: seats);
 
         t.Bob.LifeTotal.Should().Be(18);
     }
@@ -177,11 +180,11 @@ public sealed class CantBePreventedInAGameTests
 
     /// <summary>In Bob's turn, Bob casts Endure, then Alice casts
     /// <paramref name="spell"/> at him.</summary>
-    private static async Task<LiveTable> AfterBobsEndure(string[] aliceHand, string[] aliceField, string spell, bool adventure = false)
+    private static async Task<LiveTable> AfterBobsEndure(string[] aliceHand, string[] aliceField, string spell, bool adventure = false, int seats = 2)
     {
-        var t = LiveTable.Create(
-            new Seat(Hand: aliceHand, Battlefield: aliceField),
-            new Seat(Hand: new[] { "Endure" }, Battlefield: new[] { "Plains", "Plains", "Plains", "Plains", "Plains" }));
+        var alice = new Seat(Hand: aliceHand, Battlefield: aliceField);
+        var bob = new Seat(Hand: ["Endure"], Battlefield: ["Plains", "Plains", "Plains", "Plains", "Plains"]);
+        var t = seats == 4 ? LiveTable.Create(alice, bob, new Seat(), new Seat()) : LiveTable.Create(alice, bob);
         var endure = t.In(t.Bob, ZoneType.Hand, "Endure");
         var card = t.In(t.Alice, ZoneType.Hand, spell);
         t.PreferTargets.Add(t.Bob.Id);

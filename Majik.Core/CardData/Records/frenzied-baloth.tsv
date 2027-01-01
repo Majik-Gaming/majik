@@ -1,0 +1,7 @@
+card	line	proved by	text
+Frenzied Baloth	hash	62bd9f8a16663a26	
+Frenzied Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Beast 3/2
+Frenzied Baloth	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Frenzied Baloth	2	family:combat-keyword(trample;haste)	Trample, haste
+Frenzied Baloth	3	family:spells-cant-be-countered(Creature spells you control)	Creature spells you control can't be countered.
+Frenzied Baloth	4	family:damage-suppression(Combat)	Combat damage can't be prevented.
