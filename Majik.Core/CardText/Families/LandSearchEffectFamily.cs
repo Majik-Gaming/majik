@@ -25,14 +25,16 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     // What agrees with what is left to Print, which the match is compared with.
     [GeneratedRegex(@"^(?:[Ss]earch your library|(?<each>[Ee]ach (?:player|opponent)) may search their library) for "
-        + @"(?:an?|(?<upTo>up to )?(?<number>[a-z]+)) (?:(?<basic>basic )?(?<types>[A-Za-z, -]+?) )?"
-        + @"cards?(?<basicType> with a basic land type)?(?: with mana value (?<bound>X|[0-9]+) or less)?(?<share> that share a land type)?, "
+        + @"(?:an?|(?<any>any number of)|(?<upTo>up to )?(?<number>[A-Za-z]+)) (?:(?<basic>basic )?(?<types>[A-Za-z, /-]+?) )?"
+        + @"cards?(?<basicType> with a basic land type)?(?: with mana value (?<bound>X|[0-9]+)(?: or (?<comparison>less|greater|[0-9]+))?)?(?<share> that share a land type)?, "
         + @"(?:(?:put (?<battlefield>it|that card|them|those cards) onto the battlefield(?<tapped> tapped)?"
-        + @"|put (?<grave>it|that card) into your graveyard"
+        + @"|put (?<grave>it|that card|them|those cards) into your graveyard"
+        + @"|put (?<private>it|that card|them|those cards) into your hand"
+        + @"|exile (?<exile>it|that card|them|those cards)"
         + @"|reveal (?<hand>it|that card|them|those cards), put (?:it|them) into (?:your|their) hand"
         + @"|reveal (?<split>them|those cards), put one onto the battlefield tapped and the other into your hand), "
         + @"then shuffle(?<untap>\. Then if you control (?<count>[a-z]+) or more lands, untap that land)?"
-        + @"|(?:reveal (?<topReveal>it|that card), )?then shuffle and put (?<top>that card|the card) on top)$")]
+        + @"|(?:reveal (?<topReveal>it|that card|them|those cards), )?then shuffle and put (?<top>that card|the card|them|those cards) on top(?<ordered> in any order)?)$")]
     private static partial Regex Printed();
 
     public string Id => "effect.search-for-lands";
@@ -67,7 +69,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var topReveal = m.Groups["topReveal"];
         var secondArticle = false;
         var finds = m.Groups["basicType"].Success ? !basic && quality == "land" ? LandQuality.WithBasicLandType : null
-            : (top.Success || m.Groups["grave"].Success) && quality.Length == 0 ? ObjectFilter.Any
+            : quality.Length == 0 ? ObjectFilter.Any
+            : quality.Contains(AndOr, StringComparison.Ordinal) ? ReadAndOr(basic, quality)
             : quality.Contains(Another, StringComparison.Ordinal) ? Either(basic, quality, out secondArticle)
             : Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality, allowAlternatives: true));
         if (finds is null) return null;
@@ -76,10 +79,15 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         {
             // A bound after "A card or B card" is the second card's alone: not read.
             if (quality.Contains(Another, StringComparison.Ordinal)) return null;
-            if (most.ValueSpan is "X") bound = new ManaValueBound(QuantityDef.AnnouncedX, AtLeast: false);
-            else if (int.TryParse(most.ValueSpan, System.Globalization.NumberStyles.None,
-                         System.Globalization.CultureInfo.InvariantCulture, out var value))
-                bound = new ManaValueBound(QuantityDef.Of(value), AtLeast: false);
+            var comparison = m.Groups["comparison"].Value;
+            if (Number(comparison) is { } upper)
+            {
+                if (Number(most.Value) is not { } lower || upper <= lower || upper - lower != 1) return null;
+                finds &= ObjectFilter.CardManaValueAtMost(upper) & !ObjectFilter.CardManaValueAtMost(lower - 1);
+            }
+            else if ((most.Value == "X" ? QuantityDef.AnnouncedX : Number(most.Value) is { } fixedValue
+                         ? QuantityDef.Of(fixedValue) : null) is { } value)
+                bound = new ManaValueBound(value, AtLeast: comparison == "greater") { Exactly = comparison.Length == 0 };
             else return null;
         }
         var searchers = m.Groups["each"] is not { Success: true } each ? LibrarySearchers.You
@@ -88,32 +96,39 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var to = top.Success ? FoundLandsGo.TopAfterShuffle
             : split.Success ? FoundLandsGo.TappedBattlefieldThenHand
             : m.Groups["grave"].Success ? FoundLandsGo.IntoYourGraveyard
-            : m.Groups["hand"].Success ? FoundLandsGo.IntoYourHand
+            : m.Groups["exile"].Success ? FoundLandsGo.IntoExile
+            : m.Groups["hand"].Success || m.Groups["private"].Success ? FoundLandsGo.IntoYourHand
             : m.Groups["tapped"].Success ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.OntoTheBattlefield;
         var says = (to switch
         {
             FoundLandsGo.TopAfterShuffle => topReveal,
             FoundLandsGo.TappedBattlefieldThenHand => split,
-            FoundLandsGo.IntoYourHand => m.Groups["hand"],
+            FoundLandsGo.IntoYourHand => m.Groups["private"].Success ? m.Groups["private"] : m.Groups["hand"],
+            FoundLandsGo.IntoExile => m.Groups["exile"],
             FoundLandsGo.IntoYourGraveyard => m.Groups["grave"],
             _ => m.Groups["battlefield"],
         }).Value
             is "that card" or "those cards";
-        var several = m.Groups["number"].Success ? LineText.NumberOf(m.Groups["number"].Value) : 1;
-        if (m.Groups["number"].Success && several < 2) return null;
+        var number = m.Groups["number"];
+        var takesX = number.Value == "X";
+        var any = m.Groups["any"].Success;
+        var count = any ? EffectDef.SearchForLands.Unbounded : !number.Success || takesX ? 1 : ReadCount(number.Value);
+        if (number.Success && !takesX && count < 2) return null;
         ConditionDef? untapIf = null;
         if (m.Groups["untap"].Success)
         {
-            var count = LineText.NumberOf(m.Groups["count"].Value);
-            if (to != FoundLandsGo.OntoTheBattlefieldTapped || count < 2) return null;
-            untapIf = new ConditionDef.YouControlAtLeast(count, ObjectFilter.Is(CardType.Land));
+            var threshold = LineText.NumberOf(m.Groups["count"].Value);
+            if (to != FoundLandsGo.OntoTheBattlefieldTapped || threshold < 2) return null;
+            untapIf = new ConditionDef.YouControlAtLeast(threshold, ObjectFilter.Is(CardType.Land));
         }
 
         var node = new EffectDef.SearchForLands(finds, to)
         {
-            Count = several, UpTo = m.Groups["upTo"].Success, ShareALandType = m.Groups["share"].Success,
+            Count = count, Amount = takesX ? QuantityDef.AnnouncedX : null,
+            UpTo = any || m.Groups["upTo"].Success, ShareALandType = m.Groups["share"].Success,
             SaysCard = says, UntapFoundIf = untapIf,
-            Reveal = top.Success && !topReveal.Success ? false : null,
+            Reveal = (top.Success && !topReveal.Success) || m.Groups["private"].Success ? false : null,
+            TopInAnyOrder = m.Groups["ordered"].Success,
             TheCardOnTop = top.Value == "the card",
             ManaValue = bound,
             Searchers = searchers,
@@ -148,7 +163,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     internal static string? Sought(EffectDef.SearchForLands node)
     {
         if (NamedQualityWords.PrintCard(node.Finds, plural: false, alternatives: true) is { } named) return named;
-        if (node.To == FoundLandsGo.IntoYourGraveyard && node.Finds == ObjectFilter.Any) return "card";
+        if (node.Finds == ObjectFilter.Any) return "card";
+        if (Range(node.Finds) is { } range) node = node with { Finds = range.Filter };
         if (LandQuality.Words(node.Finds) is { } land) return land;
         if (LibrarySearchQuality.Words(node.Finds) is { } quality) return $"{quality} card";
         if (node.Finds is not ObjectFilter.Or(var left, var right) || Side(left) is not { } first || Side(right) is not { } second)
@@ -185,41 +201,43 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
             return node is { ManaValue: null, Searchers: LibrarySearchers.You, SecondArticle: false }
                 ? QualifiedSearchWords.Print(node) : null;
         if (NamedLibrarySearchWords.Sought(node) is not null) return NamedLibrarySearchWords.Print(node);
-        if (node.ManaValue is { AtLeast: true } || node.ManaValue is { Value: not (QuantityDef.Fixed or QuantityDef.X) }) return null;
+        if (node.ManaValue is { AtLeast: true, Exactly: true } or { Value: not (QuantityDef.Fixed or QuantityDef.X) }) return null;
         // Each player's search is their own choice; what it finds goes to the battlefield or the hand, and nothing after it.
         if (node.Searchers != LibrarySearchers.You
             && (node is not { May: true, ShareALandType: false, UntapFoundIf: null, SaysCard: false, Reveal: null }
                 || node.To is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand or FoundLandsGo.IntoYourGraveyard)) return null;
         if (node.To == FoundLandsGo.TopAfterShuffle) return PrintTop(node);
+        if (node.TopInAnyOrder || node.Amount is not null && node is not { Amount: QuantityDef.X, Count: 1 }) return null;
         if (node.TheCardOnTop || node.Finds == LandQuality.WithBasicLandType
             && node is not { Count: 1, ManaValue: null, ShareALandType: false, UntapFoundIf: null }) return null;
         if (node.To == FoundLandsGo.TappedBattlefieldThenHand
             && (node is not { Count: 2, UpTo: true, ShareALandType: false, Reveal: null, UntapFoundIf: null,
                     ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false }
-                || node.Finds != LandQuality.Of(basic: true, []))) return null;
-        if (node.To == FoundLandsGo.IntoYourGraveyard && node.Count != 1) return null;
-        var several = node.Count > 1;
+                || !CanFindTwoBasics(node.Finds))) return null;
+        var several = node.Count > 1 || node.Amount is not null;
         if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType))) return null;
         var words = LandQuality.Words(node.Finds);
         if (words is null)
         {
-            if (node.ShareALandType || node.UntapFoundIf is not null || (several && node is not { Count: 2, UpTo: true })
+            if (node.ShareALandType || node.UntapFoundIf is not null
                 || (node.To is FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped
-                    && !LibrarySearchQuality.GuaranteesPermanent(node.Finds))
+                    && !LibrarySearchQuality.GuaranteesPermanent(node.Finds) && AndOrWords(node.Finds) is null)
                 || (words = Sought(node)) is null) return null;
             // "A card or B card" has no plural or bound of its own.
             if (node.Finds is ObjectFilter.Or && LibrarySearchQuality.Words(node.Finds) is null
-                && (several || node.ManaValue is not null)) return null;
+                && (several && AndOrWords(node.Finds) is null || node.ManaValue is not null)) return null;
         }
         if (node.SecondArticle && LibrarySearchQuality.Words(node.Finds) is not null) return null;
         var bounded = node.ManaValue is { } limit
-            ? $" with mana value {(limit.Value is QuantityDef.Fixed fixedValue ? DefinitionLiterals.Number(fixedValue.Value) : "X")} or less"
-            : "";
+            ? $" with mana value {(limit.Value is QuantityDef.Fixed fixedValue ? DefinitionLiterals.Number(fixedValue.Value) : "X")}"
+                + (limit.Exactly ? "" : limit.AtLeast ? " or greater" : " or less")
+            : Range(node.Finds) is { } range ? $" with mana value {I(range.Lower)} or {I(range.Upper)}" : "";
         string sought;
         if (!several) sought = $"{LineText.Article(words)} {words}{bounded}";
-        else if (LineText.NumberWord(node.Count) is { } number)
-            sought = $"{(node.UpTo ? "up to " : "")}{number} {words}s{bounded}{(node.ShareALandType ? " that share a land type" : "")}";
+        else if (PluralAmount(node) is { } number)
+            sought = $"{number} {AndOrWords(node.Finds) ?? words + "s"}{bounded}{(node.ShareALandType ? " that share a land type" : "")}";
         else return null;
+        if (node.Reveal is not null && node is not { Reveal: false, To: FoundLandsGo.IntoYourHand }) return null;
         var it = (several, node.SaysCard) switch
         {
             (false, false) => "it",
@@ -231,6 +249,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var put = node.To switch
         {
             FoundLandsGo.IntoYourGraveyard => $"put {it} into your graveyard",
+            FoundLandsGo.IntoExile => $"exile {it}",
+            FoundLandsGo.IntoYourHand when node.Reveal == false => $"put {it} into your hand",
             FoundLandsGo.OntoTheBattlefield => $"put {it} onto the battlefield",
             FoundLandsGo.OntoTheBattlefieldTapped => $"put {it} onto the battlefield tapped",
             FoundLandsGo.IntoYourHand =>
@@ -259,6 +279,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     private static string? PrintTop(EffectDef.SearchForLands node)
     {
+        if (node.Count > 1) return PrintTopSeveral(node);
+        if (node.TopInAnyOrder || node.Amount is not null) return null;
         if (node is not { Count: 1, UpTo: false, ShareALandType: false, UntapFoundIf: null,
             ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false, Reveal: not true,
             ManaValue: null, Searchers: LibrarySearchers.You }) return null;

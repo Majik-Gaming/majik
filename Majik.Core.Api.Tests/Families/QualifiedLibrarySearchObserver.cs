@@ -16,8 +16,10 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class QualifiedLibrarySearchObserver
 {
     [GeneratedRegex(@"^(?:(?:you may )?search your library|(?<each>each (?:player|opponent)) may search their library) for "
-        + @"(?:an? |(?<several>up to (?<most>two|three) ))(?:(?<quality>[A-Za-z -]+?) )?cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
-        + @"(?: with mana value (?<bound>X|[0-9]+) or less)?, (?<move>reveal |put ).+?, then shuffle\.?$", RegexOptions.IgnoreCase)]
+        + @"(?:an?|(?<any>any number of)|(?:up to )?(?<count>two|three|four|five|ten|X)) "
+        + @"(?:(?<quality>[A-Za-z ,/-]+?) )?cards?(?:(?<join> or (?:an? )?| and/or )(?<alternate>[A-Za-z -]+?) cards?)?"
+        + @"(?: with mana value (?<bound>X|[0-9]+)(?: or (?<comparison>less|greater|[0-9]+))?)?, "
+        + @"(?<move>reveal |put |exile |then shuffle).+?\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex Printed();
 
     [GeneratedRegex(@"^(?:you may )?search your library for (?:a card|any number of cards|up to (?:two|three) cards) named "
@@ -43,33 +45,50 @@ internal sealed partial class QualifiedLibrarySearchObserver
     private readonly string _each;
     private readonly string[] _names;
     private readonly bool _unbounded;
+    private readonly bool _reveals;
+    private readonly bool _onTop;
+    private readonly bool _split;
+    private readonly string _bound;
+    private readonly string _comparison;
 
     internal QualifiedLibrarySearchObserver(string words)
     {
         var printed = Words(words);
         Assert.True(printed.Success, words);
-        _quality = printed.Groups["quality"].Value;
+        _quality = Quality(printed);
+        _bound = printed.Groups["bound"].Value;
+        _comparison = printed.Groups["comparison"].Value;
         _each = printed.Groups["each"].Value;
         _names = Names(printed.Groups["name"].Value);
-        _witness = _names.FirstOrDefault() ?? Witness(_quality, printed.Groups["bound"].Value)
+        _witness = _names.FirstOrDefault() ?? Witness(_quality, _bound, _comparison)
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
-        _unbounded = printed.Value.Contains("for any number of cards named ", StringComparison.OrdinalIgnoreCase);
+        _unbounded = printed.Value.Contains("for any number of ", StringComparison.OrdinalIgnoreCase);
         _count = Found(printed);
-        _destination = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
-            ? ZoneType.Hand : words.Contains("into your graveyard", StringComparison.OrdinalIgnoreCase)
-                ? ZoneType.Graveyard : ZoneType.Battlefield;
+        _onTop = words.Contains(" on top", StringComparison.OrdinalIgnoreCase);
+        _split = words.Contains(" put one onto the battlefield tapped and the other into your hand", StringComparison.OrdinalIgnoreCase);
+        _reveals = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase);
+        _destination = _onTop ? ZoneType.Library
+            : _split ? ZoneType.Battlefield
+            : words.Contains("into your hand", StringComparison.OrdinalIgnoreCase) || words.Contains("into their hand", StringComparison.OrdinalIgnoreCase)
+                ? ZoneType.Hand
+            : words.Contains(", exile ", StringComparison.OrdinalIgnoreCase) ? ZoneType.Exile
+            : words.Contains("into your graveyard", StringComparison.OrdinalIgnoreCase) ? ZoneType.Graveyard : ZoneType.Battlefield;
         _tapped = words.Contains("battlefield tapped", StringComparison.OrdinalIgnoreCase);
     }
 
     private static int Found(Match printed)
     {
-        if (printed.Value.Contains("for any number of cards named ", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (printed.Value.Contains("for any number of ", StringComparison.OrdinalIgnoreCase)) return 2;
         if (printed.Value.Contains("for up to three cards named ", StringComparison.OrdinalIgnoreCase)) return 3;
         if (printed.Value.Contains("for up to two cards named ", StringComparison.OrdinalIgnoreCase)) return 2;
-        return printed.Groups["most"].Value.ToUpperInvariant() switch
+        return printed.Groups["count"].Value.ToUpperInvariant() switch
         {
             "TWO" => 2,
             "THREE" => 3,
+            "FOUR" => 4,
+            "FIVE" => 5,
+            "TEN" => 10,
+            "X" => BoardSpellGame.X,
             _ => 1,
         };
     }
@@ -80,7 +99,12 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal static bool Reads(string words) => (words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
             || words.StartsWith("each ", StringComparison.OrdinalIgnoreCase)
             || words.StartsWith("you may search your library for ", StringComparison.OrdinalIgnoreCase))
-        && Words(words).Success;
+        && Words(words) is { Success: true } printed
+        && (printed.Value.EndsWith("then shuffle", StringComparison.OrdinalIgnoreCase)
+            || printed.Value.EndsWith("then shuffle.", StringComparison.OrdinalIgnoreCase)
+            || printed.Value.Contains("then shuffle and put ", StringComparison.OrdinalIgnoreCase)
+            && (printed.Value.TrimEnd('.').EndsWith(" on top", StringComparison.OrdinalIgnoreCase)
+                || printed.Value.TrimEnd('.').EndsWith(" on top in any order", StringComparison.OrdinalIgnoreCase)));
 
     internal static IEnumerable<string> LibraryWitnesses(string oracle, bool revealOnly = false)
     {
@@ -89,19 +113,36 @@ internal sealed partial class QualifiedLibrarySearchObserver
             var start = line.IndexOf("search your library for ", StringComparison.OrdinalIgnoreCase);
             if (start < 0) continue;
             var printed = Words(line[start..]);
-            if (!printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase))
+            if (!Reads(line) || !printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase))
                 continue;
             var names = Names(printed.Groups["name"].Value);
-            var witness = names.FirstOrDefault() ?? Witness(printed.Groups["quality"].Value, printed.Groups["bound"].Value);
+            var witness = names.FirstOrDefault() ?? Witness(Quality(printed), printed.Groups["bound"].Value, printed.Groups["comparison"].Value);
             if (witness is null || names.Length > 0 && !CardImplementation.IsPlayable(witness, out _)) continue;
             yield return witness;
             for (var i = 1; i < Found(printed); i++) yield return witness;
         }
     }
 
-    // Under X the witness costs nothing, so it fits whatever a game announces.
-    private static string? Witness(string quality, string bound) => Witnesses.Value.FirstOrDefault(card => Fits(card, quality)
-        && (bound.Length == 0 || (card.Cmc ?? 0) <= (bound is "X" or "x" ? 0 : int.Parse(bound, System.Globalization.CultureInfo.InvariantCulture))))?.Name;
+    private static string Quality(Match printed) => printed.Groups["alternate"].Success
+        ? $"{printed.Groups["quality"].Value} or {printed.Groups["alternate"].Value}" : printed.Groups["quality"].Value;
+
+    private static string? Witness(string quality, string bound, string comparison) =>
+        Witnesses.Value.FirstOrDefault(card => Fits(card, quality) && Admits(card, bound, comparison))?.Name;
+
+    private static bool Admits(CardEntity card, string bound, string comparison)
+    {
+        if (bound.Length == 0) return true;
+        // Under X the witness costs nothing, so it fits whatever a game announces.
+        var amount = bound is "X" or "x" ? 0 : int.Parse(bound, System.Globalization.CultureInfo.InvariantCulture);
+        var value = card.Cmc ?? 0;
+        return comparison switch
+        {
+            "less" => value <= amount,
+            "greater" => value >= amount,
+            "" => value == amount,
+            _ => value == amount || value == int.Parse(comparison, System.Globalization.CultureInfo.InvariantCulture),
+        };
+    }
 
     // "Instant or sorcery": either one.
     private static bool Fits(CardEntity card, string quality) =>
@@ -109,10 +150,12 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     /// <summary>Whether the named card has every printed quality the search asks for.</summary>
     internal bool Finds(string name) => _names.Length > 0 ? _names.Contains(name, StringComparer.Ordinal)
-        : Fits(EmbeddedCardRepository.Shared.GetByName(name)!, _quality);
+        : EmbeddedCardRepository.Shared.GetByName(name) is { } card && Fits(card, _quality) && Admits(card, _bound, _comparison);
 
     private static bool Describes(CardEntity card, string word)
     {
+        if (word == "nonland") return !Describes(card, "land");
+        if (word == "nonlegendary") return !Describes(card, "legendary");
         if (word == "colorless") return card.Colors is null or "" or "[]";
         foreach (var (name, symbol) in Colors)
             if (name == word) return card.Colors.Contains($"\"{symbol}\"", StringComparison.Ordinal);
@@ -125,6 +168,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal int Count => _count;
     internal bool FindsByName => _names.Length > 0;
     internal bool GoesToHand => _destination == ZoneType.Hand;
+    internal bool StaysInLibrary => _onTop;
 
     // CR 101.4: who the words have search, in turn order.
     internal IEnumerable<Player> Searchers(TestGame game, Player you) => _each.Length == 0 ? [you]
@@ -185,20 +229,29 @@ internal sealed partial class QualifiedLibrarySearchObserver
             var destination = _destination == ZoneType.Graveyard && game.Players.Any(seat =>
                 seat.Zones.Battlefield.CardsView.Any(card => card.Name == ScenarioKit.GraveyardReplacement))
                 ? ZoneType.Exile : _destination;
+            if (_split && arrived % _count > 0) destination = ZoneType.Hand;
             if (e.ToZone != destination) return;
-            if (_destination == ZoneType.Hand) ordered &= shown > arrived;
-            else if (_destination == ZoneType.Battlefield) ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
+            if (_reveals) ordered &= shown > arrived;
+            if (destination == ZoneType.Battlefield) ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
             arrived++;
         });
         game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e =>
         {
-            if (e.Player == player) ordered &= arrived == ++shuffles * _count;
+            if (e.Player != player) return;
+            shuffles++;
+            if (_onTop)
+            {
+                var atTop = player.Zones.Library.CardsView.Take(_count).Count(card => card.Name == _witness);
+                ordered &= atTop == _count && (!_reveals || shown == shuffles * _count);
+                arrived += atTop;
+            }
+            ordered &= arrived == shuffles * _count;
         });
 
         return times =>
         {
             if (includesEarlierEvents) times = Math.Max(times, shuffles);
-            var expectedShown = GoesToHand ? times * _count : 0;
+            var expectedShown = _reveals ? times * _count : 0;
             return shuffles == times && arrived == times * _count && shown == expectedShown && ordered
                 ? "search resolved" : $"{shuffles} shuffles, {arrived} arrivals, {shown} reveals, in order: {ordered}";
         };

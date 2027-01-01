@@ -26,6 +26,7 @@ public sealed class SearchLibraryTemplate : ISpellTemplate
 
     public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText)
     {
+        if (TutorTemplateWords.Extract(oracleText, qualified: true) is { } complete) return complete;
         var m = Pattern.Match(oracleText);
         return m.Success
             ? new Dictionary<string, string> { ["kind"] = m.Groups["kind"].Value }
@@ -33,5 +34,6 @@ public sealed class SearchLibraryTemplate : ISpellTemplate
     }
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        SearchSpellFactory.SearchLibrarySpell(ctx.Caster, @params["kind"], SearchSpellFactory.RevealReason(ctx));
+        @params.ContainsKey("search") ? TutorTemplateWords.Bind(@params, ctx)
+            : SearchSpellFactory.SearchLibrarySpell(ctx.Caster, @params["kind"], SearchSpellFactory.RevealReason(ctx));
 }

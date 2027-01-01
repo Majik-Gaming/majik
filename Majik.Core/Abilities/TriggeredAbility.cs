@@ -1595,6 +1595,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.SearchForLands { Searchers: Definitions.LibrarySearchers.You } search)
+        {
+            if (Zones.LandSearchRider.AvailableZones(controller, search.Zones, out _) == 0) return null;
+            if (Players.Agents.SearchWorth.Gain(controller, search) == 0)
+                return offered with { Intent = BotIntent.NoBenefit };
+        }
         // A "may" that would only remove or harm what the controller controls helps nobody: no bot accepts it.
         if (frame.Effect.DescribeRecipientChange() is { Helps: false, Temporary: false, Returns: false }
             && AimsOnlyAtOwnPermanents(context.ChosenTargets, controller))

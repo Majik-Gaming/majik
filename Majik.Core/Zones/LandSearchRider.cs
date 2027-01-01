@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -108,17 +109,23 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         RevealFound(searcher, found, sourceName);
         if (Destination == FoundLandsGo.TopAfterShuffle)
         {
-            LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", found.FirstOrDefault());
-            return found;
+            IReadOnlyList<ICard> order = found;
+            if (found.Count > 1 && searchCtx.DecisionsOf(searcher) is { } decisions)
+                order = await decisions.ChooseLookedOrderAsync(searcher, searchCtx.Game, found,
+                    "Order the found cards from the top of your library", () => !searcher.HasLost, searchCtx.Ct, searchCtx)
+                    .ConfigureAwait(false);
+            if (!searcher.HasLost)
+                LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", order);
+            return order;
         }
-        if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
+        var moved = found.Count == 0 ? [] : await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
         if (searcher.HasLost) return [];
-        foreach (var card in found)
+        foreach (var card in moved)
             if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         if (searchesLibrary || !ConditionalShuffle) Shuffle(searcher, sourceName);
-        return found;
+        return moved;
     }
 
     /// <summary>"Each player may search their library …": in turn order each chooses whether to search and what to take
@@ -191,16 +198,24 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     {
         var decisions = ctx.DecisionsOf(searcher);
         var searchCtx = ctx.AsYou(searcher);
+        // CR 608.2d: do not offer an impossible optional search. A mandatory independent shuffle still happens.
+        var available = AvailableZones(searcher, Zones, out var libraryLimit);
+        if (available == 0) return Optional ? null : ([], false, searchCtx);
         if (Optional && decisions != null)
         {
             var tapped = EntersTapped ? " tapped" : string.Empty;
-            var put = Destination == FoundLandsGo.IntoYourGraveyard ? "put it into your graveyard" : IntoHand
-                ? $"put {(Count == 1 ? "it" : "them")} into your hand"
-                : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
+            var pronoun = Count == 1 ? "it" : "them";
+            var put = Destination switch
+            {
+                FoundLandsGo.IntoYourGraveyard => $"put {pronoun} into your graveyard",
+                FoundLandsGo.IntoExile => $"exile {pronoun}",
+                FoundLandsGo.TopAfterShuffle => $"put {pronoun} on top",
+                _ => IntoHand ? $"put {pronoun} into your hand" : $"put {pronoun} onto the battlefield{tapped}",
+            };
             var sought = Count == 1
                 ? $"{("aeiouAEIOU".Contains(Description[0]) ? "an" : "a")} {Description}"
                 : Count == EffectDef.SearchForLands.Unbounded ? $"any number of {Cards(Description)}"
-                    : $"up to {Number(Count)} {Cards(Description)}";
+                    : $"{(UpTo ? "up to " : "")}{Number(Count)} {Cards(Description)}";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
                     IntoHand || Destination == FoundLandsGo.IntoYourGraveyard ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
@@ -208,15 +223,6 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             if (!yes) return null;
         }
 
-        // CR 608.2d: a library this player can't search is no choice, so what is left of the search is made (CR 609.3).
-        var libraryLimit = (Zones & SearchZones.Library) != 0
-            ? searcher.Game?.Services.Effects.LibrarySearchLimit(searcher)
-            : null;
-        var available = libraryLimit == 0 ? Zones & ~SearchZones.Library : Zones;
-        if (available == 0)
-        {
-            return ([], false, searchCtx);
-        }
         var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
         if (searcher.HasLost) return null;
         var searchesLibrary = (chosen & SearchZones.Library) != 0;
@@ -226,10 +232,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         IReadOnlyList<ICard>? shown = searchesGraveyard || libraryLimit.HasValue
             ? [.. library.Take(libraryLimit ?? int.MaxValue), .. graveyard]
             : null;
-        if (Zones != SearchZones.Library)
-            EventBusRegistry.Get(searcher)?.Publish(new ZonesSearchedEvent(searcher, chosen));
+        EventBusRegistry.Get(searcher)?.Publish(new ZonesSearchedEvent(searcher, chosen));
 
         var candidates = (shown ?? library).Where(Finds).ToList();
+        var publicMatches = searchesGraveyard ? candidates.Count(static card => card.Zone == ZoneType.Graveyard) : 0;
         var maximum = Count == EffectDef.SearchForLands.Unbounded ? Math.Max(1, candidates.Count) : Count;
         var found = new List<ICard>(Math.Min(maximum, candidates.Count));
         // CR 701.23a, b. The searcher looks through the library even where nothing in it matches. Only a search for just
@@ -237,23 +243,32 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var looksWithNoMatches = searchesLibrary && (UpTo || HasQuality);
         while (found.Count < maximum && (looksWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
-            var mayDecline = UpTo || HasQuality
-                && (!searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard));
+            var mayDecline = UpTo || HasQuality && publicMatches == 0;
             var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count),
                     revealReason: null, shown, searchesLibrary, mayDecline,
                     qualified: JudgesDestination || Zones != SearchZones.Library
                         || Destination == FoundLandsGo.TappedBattlefieldThenHand,
-                    toBattlefield: JudgesDestination && !IntoHand)
+                    toBattlefield: JudgesDestination && !IntoHand && Destination != FoundLandsGo.TopAfterShuffle)
                 .ConfigureAwait(false);
             if (searcher.HasLost) return null;
             if (pick is null) break;
+            if (pick.Zone == ZoneType.Graveyard) publicMatches--;
             found.Add(pick);
             if (found.Count == maximum) break;
             candidates.Remove(pick);
             if (ShareALandType && found.Count == 1)
+            {
                 candidates.RemoveAll(card => !SharesALandType(pick, card));
+                if (searchesGraveyard) publicMatches = candidates.Count(static card => card.Zone == ZoneType.Graveyard);
+            }
         }
         return (found, searchesLibrary, searchCtx);
+    }
+
+    internal static SearchZones AvailableZones(Player player, SearchZones zones, out int? libraryLimit)
+    {
+        libraryLimit = (zones & SearchZones.Library) == 0 ? null : player.Game?.Services.Effects.LibrarySearchLimit(player);
+        return libraryLimit == 0 ? zones & ~SearchZones.Library : zones;
     }
 
     // The words over one pick: which of several it is, and what a card after the first must share.
@@ -268,36 +283,38 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     }
 
     // Lands found together move as one event (CR 603.6a, 701.23h).
-    private async ValueTask MoveFoundAsync(List<ICard> found, Player searcher, ResolutionContext searchCtx)
+    private async ValueTask<IReadOnlyList<ICard>> MoveFoundAsync(List<ICard> found, Player searcher, ResolutionContext searchCtx)
     {
-        if (IntoHand)
+        var to = Destination switch
         {
-            await LibrarySearch.MoveToHandAsync(searchCtx, searcher, found).ConfigureAwait(false);
-            return;
-        }
-
-        // The awaited entry: a shock land's "you may pay 2 life" asks the searcher.
-        var zones = ZoneServiceRegistry.Get(searcher);
-        if (Destination == FoundLandsGo.IntoYourGraveyard)
-        {
-            var moves = found.Select(card => new ZoneMove(card, ZoneType.Graveyard)).ToArray();
-            await ZoneService.MoveCardsOfAsync(searcher, moves, searchCtx).ConfigureAwait(false);
-            return;
-        }
+            FoundLandsGo.IntoYourGraveyard => ZoneType.Graveyard,
+            FoundLandsGo.IntoExile => ZoneType.Exile,
+            _ => IntoHand ? ZoneType.Hand : ZoneType.Battlefield,
+        };
+        var zones = ResolvingGame.Zones(searchCtx, ZoneServiceRegistry.Get(searcher)) ?? Game.GameBuilder.BuildDetached().Services.Zones;
         if (Destination == FoundLandsGo.TappedBattlefieldThenHand)
         {
-            await ZoneService.PutOntoBattlefieldAsync(found[0], searcher, searchCtx, zones, tapped: true)
-                .ConfigureAwait(false);
-            if (found is [_, var other] && !searcher.HasLost)
-                await LibrarySearch.MoveToHandAsync(searchCtx, searcher, [other]).ConfigureAwait(false);
-            return;
+            var hand = found.Count > 1 ? Proposal(found[1], ZoneType.Hand) : (ZoneMove?)null;
+            var entered = await zones.MoveCardsReportingAsync([Proposal(found[0], to)], searchCtx).ConfigureAwait(false);
+            if (hand is { } other && !searcher.HasLost)
+                await zones.MoveCardsToAsync([other], searchCtx).ConfigureAwait(false);
+            return LiveArrivals(entered, [found[0]], to);
         }
-        if (found is [var only])
-            await ZoneService.PutOntoBattlefieldAsync(only, searcher, searchCtx, zones, EntersTapped).ConfigureAwait(false);
-        else
-            await ZoneService.PutOntoBattlefieldAsync(
-                    [.. found.Select(card => new ZoneMove(card, ZoneType.Battlefield, searcher, EntersTapped))], searchCtx, zones)
-                .ConfigureAwait(false);
+        var moved = await zones.MoveCardsReportingAsync([.. found.Select(card => Proposal(card, to))], searchCtx)
+            .ConfigureAwait(false);
+        return LiveArrivals(moved, found, to);
+
+        ZoneMove Proposal(ICard card, ZoneType zone) => new(card, zone, zone == ZoneType.Battlefield ? searcher : null,
+            zone == ZoneType.Battlefield && (EntersTapped || Destination == FoundLandsGo.TappedBattlefieldThenHand))
+        {
+            ExpectedObject = (card as Card)?.Ref,
+        };
+    }
+
+    private static IReadOnlyList<ICard> LiveArrivals(IReadOnlyList<CommittedZoneMove> moves, List<ICard> found, ZoneType destination)
+    {
+        var arrived = moves.Where(move => move.To == destination).Select(move => move.Result).ToHashSet();
+        return found.Where(card => card is Card concrete && arrived.Contains(concrete.Ref)).ToArray();
     }
 
     private static bool SharesALandType(ICard first, ICard other) => LandSubtypes.All

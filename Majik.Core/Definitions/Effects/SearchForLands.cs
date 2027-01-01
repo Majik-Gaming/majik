@@ -26,6 +26,9 @@ public enum FoundLandsGo
 
     /// <summary>Put the found card into your graveyard (CR 701.23a).</summary>
     IntoYourGraveyard,
+
+    /// <summary>Exile the found cards before shuffling (CR 701.13a, 701.24a).</summary>
+    IntoExile,
 }
 
 /// <summary>Who makes a search (CR 101.4, 608.2d).</summary>
@@ -57,6 +60,9 @@ public abstract partial record EffectDef
 
         /// <summary>How many cards are looked for, or <see cref="Unbounded"/>.</summary>
         public int Count { get; init; } = 1;
+
+        /// <summary>The announced X used as the number of cards to find (CR 107.3a).</summary>
+        public QuantityDef? Amount { get; init; }
 
         /// <summary>"May search": the searcher chooses whether to; without a search there is no shuffle
         /// (CR 608.2d, 701.23a). Written by a sentence that names the searcher (<see cref="ThenForTargetController"/>);
@@ -90,6 +96,9 @@ public abstract partial record EffectDef
         /// <summary>The final instruction uses "the card".</summary>
         public bool TheCardOnTop { get; init; }
 
+        /// <summary>The line explicitly puts the selected cards on top in a chosen order.</summary>
+        public bool TopInAnyOrder { get; init; }
+
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
         public SearchZones Zones { get; init; } = SearchZones.Library;
 
@@ -120,7 +129,7 @@ public abstract partial record EffectDef
         internal override int? ResolutionTradeValue(EffectContext context) =>
             Players.Agents.SearchWorth.Gain(context.Controller, this);
 
-        internal override bool ReadsAnnouncedX => ManaValue?.Value == QuantityDef.AnnouncedX;
+        internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX || ManaValue?.Value == QuantityDef.AnnouncedX;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
@@ -132,9 +141,9 @@ public abstract partial record EffectDef
             if (Zones != SearchZones.Library) writer.Namespaces.Add("Majik.Core.Zones");
             if (ManaValue is { } bound)
             {
-                if (bound.Value.SourceIn(writer) is not { } value) return null;
+                if (bound.SourceIn(writer) is not { } value) return null;
                 writer.Namespaces.Add("Majik.Core.Definitions");
-                source = LandSearchSource.WithBound(source, value, bound.AtLeast);
+                source = LandSearchSource.WithMember(source, $"ManaValue = {value}");
             }
             return source;
         }
@@ -154,8 +163,9 @@ public abstract partial record EffectDef
                 var bound = limit.Value.Evaluate(context);
                 var within = limit.AtLeast
                     ? !ObjectFilter.CardManaValueAtMost(bound - 1) : ObjectFilter.CardManaValueAtMost(bound);
-                filter &= within;
-                description = $"{description} with mana value {DefinitionLiterals.Number(bound)} or {(limit.AtLeast ? "greater" : "less")}";
+                filter &= limit.Exactly ? within & !ObjectFilter.CardManaValueAtMost(bound - 1) : within;
+                var comparison = limit.Exactly ? "" : limit.AtLeast ? " or greater" : " or less";
+                description = $"{description} with mana value {DefinitionLiterals.Number(bound)}{comparison}";
             }
             var rider = new LandSearchRider(
                 card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
@@ -163,7 +173,7 @@ public abstract partial record EffectDef
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
                 Destination = To,
-                Count = Count,
+                Count = Amount?.Evaluate(context) ?? Count,
                 ShareALandType = ShareALandType,
                 Optional = May,
                 Zones = Zones,
@@ -171,7 +181,7 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = filter != ObjectFilter.Any,
-                JudgesDestination = Tutors && To is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.IntoYourGraveyard),
+                JudgesDestination = Tutors && To is not (FoundLandsGo.IntoYourGraveyard or FoundLandsGo.IntoExile),
                 ShuffleReason = To switch
                 {
                     FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),

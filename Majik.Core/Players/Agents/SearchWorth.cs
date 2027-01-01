@@ -13,15 +13,18 @@ internal static class SearchWorth
 {
     internal static int Gain(Player player, EffectDef.SearchForLands search)
     {
-        var limit = player.Game?.Services.Effects.LibrarySearchLimit(player) ?? int.MaxValue;
-        var reachable = Math.Min(limit, player.Zones.Library.Count);
+        var zones = Zones.LandSearchRider.AvailableZones(player, search.Zones, out var limit);
+        var reachable = (zones & Zones.SearchZones.Library) == 0 ? 0 : Math.Min(limit ?? int.MaxValue, player.Zones.Library.Count);
         // A card of that name that the searcher can see elsewhere is not in the library.
         if (reachable > 0 && NamesIn(search.Finds) is { } names) reachable = Math.Min(reachable, SeatLibrary.MostNamed(player, names));
+        if ((zones & Zones.SearchZones.Graveyard) != 0) reachable += player.Zones.Graveyard.Count;
         if (reachable == 0) return 0;
         var perCard = search.To switch
         {
             FoundLandsGo.OntoTheBattlefield => 6,
             FoundLandsGo.OntoTheBattlefieldTapped => 5,
+            FoundLandsGo.TopAfterShuffle or FoundLandsGo.IntoYourGraveyard => 2,
+            FoundLandsGo.IntoExile => 1,
             _ => CreatureSacrificeActivationPolicy.PointsPerCard,
         };
         // The number of matching cards in a named search is private. An unbounded search promises an opportunity,
