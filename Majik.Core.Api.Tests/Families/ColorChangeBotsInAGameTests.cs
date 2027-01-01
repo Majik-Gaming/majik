@@ -2,6 +2,7 @@ using Majik.Bot;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -12,6 +13,69 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class ColorChangeBotsInAGameTests
 {
+    public static TheoryData<int, bool, string, string, ManaColor> Wisps()
+    {
+        var cases = new TheoryData<int, bool, string, string, ManaColor>();
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var shipped in new[] { false, true })
+        {
+            cases.Add(seats, shipped, "Aphotic Wisps", "B", ManaColor.Black);
+            cases.Add(seats, shipped, "Cerulean Wisps", "U", ManaColor.Blue);
+            cases.Add(seats, shipped, "Crimson Wisps", "R", ManaColor.Red);
+            cases.Add(seats, shipped, "Niveous Wisps", "W", ManaColor.White);
+            cases.Add(seats, shipped, "Viridescent Wisps", "G", ManaColor.Green);
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(Wisps))]
+    public async Task AColorCantripWithATargetedRiderWaitsForTheRightSide(
+        int seats, bool shipped, string name, string mana, ManaColor color)
+    {
+        using var game = Seats(seats);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var tapsTarget = color == ManaColor.White;
+        game.SetTurn(you);
+        var wrong = PutCreature(tapsTarget ? you : foe);
+        var cantrip = game.Place(you, name, ZoneType.Hand);
+        IPlayerAgent bot = shipped ? BotSeat.Create(you, "Midrange", seed: 7610, strategy: "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+        game.AddMana(you, mana);
+
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Equal(ZoneType.Hand, cantrip.Zone);
+
+        var right = PutCreature(tapsTarget ? foe : you);
+        var draws = game.Record<CardDrawnEvent>();
+        var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(cantrip, action.Card);
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+
+        Assert.Equal([color], CurrentCharacteristics.Colors(right));
+        Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(wrong));
+        Assert.Same(you, Assert.Single(draws).Player);
+        if (color == ManaColor.Black) Assert.True(CombatAbilities.HasKeyword(right, "Fear"));
+        if (color == ManaColor.Red) Assert.True(CombatAbilities.HasKeyword(right, "Haste"));
+        if (color == ManaColor.Green) Assert.Equal(3, right.GetEffectivePower());
+        if (color == ManaColor.Blue)
+        {
+            Assert.False(right.IsTapped);
+            Assert.True(wrong.IsTapped);
+        }
+        if (tapsTarget) Assert.True(right.IsTapped);
+
+        Permanent PutCreature(Player player)
+        {
+            var creature = (Permanent)game.Enter(player, "Wind Drake");
+            if (color == ManaColor.Blue) creature.Tap();
+            if (color != ManaColor.Red) creature.ClearSummoningSickness();
+            return creature;
+        }
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]

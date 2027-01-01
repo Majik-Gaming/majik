@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
@@ -61,11 +62,24 @@ public static class RequiredTargetsPolicy
     {
         if (slots == 2 && effect is EffectDef.Instructions independent
             && JoinedTargetWorth.Value(independent, spec, ctx, chooser, sorcery: sorcery) is { } joined) return joined.Value > 0;
-        if (slots == 1 && effect is EffectDef.Instructions bound && InstructionWorth.JudgesBoundTarget(bound))
+        if (slots == 1 && effect is EffectDef.Instructions steps)
         {
             var target = spec(0);
-            return InstructionWorth.BoundTargetHasValue(bound, ctx, TargetEvaluator.Candidates(target, ctx, chooser),
-                target.Min == 0);
+            var valuesTogether = InstructionWorth.JudgesBoundTarget(steps);
+            // Judge what the spell does to its required target apart from what it does for the caster (CR 601.2c, 608.2c).
+            var direction = chooser.SourceIsSpell && target is { Min: 1, Max: 1, Filter: ZoneSelector }
+                && steps.Steps.Any(InstructionWorth.HasIndependentPayoff) ? TargetEffect.OfSlot(steps, 0)?.Polarity : null;
+            if (direction is TargetPolarity.Beneficial or TargetPolarity.Harmful)
+            {
+                var candidates = TargetEvaluator.Candidates(target, ctx, chooser).Where(candidate =>
+                    candidate is not Permanent permanent || ContextOpponents.AreOpposed(ctx.Self, permanent.Controller)
+                        == (direction == TargetPolarity.Harmful));
+                if (valuesTogether) return InstructionWorth.BoundTargetHasValue(steps, ctx, candidates, optional: false);
+                if (!candidates.Any()) return false;
+            }
+            if (valuesTogether)
+                return InstructionWorth.BoundTargetHasValue(steps, ctx, TargetEvaluator.Candidates(target, ctx, chooser),
+                    target.Min == 0);
         }
         if (DoubleCountersPolicy.Worth(effect, spec, chooser, ctx) is { } doubled) return doubled;
         // The exact X and the value of each exchange are judged together by AimedByXPolicy.

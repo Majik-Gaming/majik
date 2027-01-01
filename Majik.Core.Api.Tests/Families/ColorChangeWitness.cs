@@ -14,6 +14,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Observes the instruction using the printing and the state of the game before it resolves.</summary>
 internal sealed partial record ColorChangeWitness(string Words, Match Change)
 {
+    private const string OneColor = "the color of your choice";
+    private const string MultipleColors = "the color or colors of your choice";
+
     [GeneratedRegex(@"\bbecomes? (?<color>white|blue|black|red|green|colorless|the color(?: or colors)? of your choice)\b")]
     private static partial Regex ColorWords();
 
@@ -37,23 +40,75 @@ internal sealed partial record ColorChangeWitness(string Words, Match Change)
 
     internal bool AddsColor => Words.Contains("in addition to", StringComparison.Ordinal);
 
+    internal bool UntilCleanup => Words.Contains("until end of turn", StringComparison.OrdinalIgnoreCase);
+
     internal bool TargetsSeveral => Words.StartsWith("one or more", StringComparison.OrdinalIgnoreCase)
         || Words.StartsWith("any number", StringComparison.OrdinalIgnoreCase);
 
     private string Color => Change.Groups["color"].Value;
 
+    internal IEnumerable<string> Mutations()
+    {
+        const string duration = " until end of turn";
+        const string addition = " in addition to its other colors";
+        var color = Change.Groups["color"];
+        string WithColor(string other) => Words[..color.Index] + other + Words[(color.Index + color.Length)..];
+
+        yield return WithColor(Color == "blue" ? "red" : "blue");
+        if (Color is OneColor or MultipleColors)
+            yield return WithColor(Color == OneColor ? MultipleColors : OneColor);
+        else
+        {
+            yield return WithColor(OneColor);
+            if (Color != "colorless" && !AddsColor) yield return WithColor("colorless");
+        }
+
+        yield return UntilCleanup ? Words.Replace(duration, "", StringComparison.Ordinal) : Words[..^1] + duration + ".";
+        if (AddsColor) yield return Words.Replace(addition, "", StringComparison.Ordinal);
+        var otherTarget = Target switch
+        {
+            "spell or permanent" or "permanent" or "artifact creature" => "creature",
+            "creature" => "permanent",
+            "creature you control" => "creature",
+            "permanent you control" => "permanent",
+            "instant or sorcery spell" => "spell",
+            "spell" => "instant or sorcery spell",
+            _ => null,
+        };
+        if (otherTarget is not null)
+        {
+            var noun = TargetWords().Match(Words).Groups["noun"];
+            yield return Words[..noun.Index] + otherTarget + Words[(noun.Index + noun.Length)..];
+        }
+        if (Words.Contains("gains flying", StringComparison.Ordinal))
+            yield return Words.Replace("gains flying", "gains haste", StringComparison.Ordinal);
+        if (Words.Contains("gets +1/+1", StringComparison.Ordinal))
+            yield return Words.Replace("gets +1/+1", "gets +2/+1", StringComparison.Ordinal);
+    }
+
     internal ManaColor[] ChosenColors => Color switch
     {
-        "the color of your choice" => [ManaColor.Red],
-        "the color or colors of your choice" => [ManaColor.Blue, ManaColor.Red],
+        OneColor => [ManaColor.Red],
+        MultipleColors => [ManaColor.Blue, ManaColor.Red],
         "colorless" => [],
         _ => [Enum.Parse<ManaColor>(Color, ignoreCase: true)],
     };
 
     internal void Queue(TestGame game, Player player)
     {
-        if (Color == "the color of your choice") InstructionGame.QueueColor(game, player);
-        if (Color == "the color or colors of your choice") game.Script(player).QueueModes(1, 3);
+        if (Color == OneColor) InstructionGame.QueueColor(game, player);
+        if (Color == MultipleColors) game.Script(player).QueueModes(1, 3);
+    }
+
+    internal void QueueMutantChoices(TestGame game, Player player)
+    {
+        // Mutants can ask a different color question. Answer it so the resulting colors decide the check.
+        if (Color != OneColor)
+        {
+            var answer = Color == "red" ? "Blue" : "Red";
+            game.Script(player).QueueChoice(options => [.. options.Where(option => option.ToString() == answer)]);
+        }
+        if (Color != MultipleColors) game.Script(player).QueueModes(1, 3);
     }
 
     internal static Spell PutSpell(TestGame game, Player player)
