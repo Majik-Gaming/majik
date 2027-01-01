@@ -19,7 +19,9 @@ internal sealed class HoldLosingSacrifice() : CastHold(101, 101)
     {
         var game = cast.Game;
         var self = cast.Self;
-        if (cast.Definition?.Effect is EffectDef.PlayerSacrifices
+        // The printed card first, so that a card without such words costs the question nothing.
+        if ((cast.Card as Card)?.Definition is not { } printed) return false;
+        if (printed.Faces[0].Spell?.Effect is EffectDef.PlayerSacrifices
             { Who: Drawers.Each or Drawers.EachOtherPlayer or Drawers.Target } edict)
         {
             var taken = edict.Who is Drawers.Target
@@ -28,10 +30,11 @@ internal sealed class HoldLosingSacrifice() : CastHold(101, 101)
             return taken < Math.Max(SacrificeTradePolicy.CardValue(cast.Card), LeastWorthTaking);
         }
 
-        if ((cast.Card as Card)?.Definition is not { } printed) return false;
-        foreach (var ability in printed.Faces[0].Abilities)
+        // By index: a game without such a card allocates nothing here.
+        var abilities = printed.Faces[0].Abilities;
+        for (var i = 0; i < abilities.Count; i++)
         {
-            if (ability is not TriggeredAbilityDef
+            if (abilities[i] is not TriggeredAbilityDef
                 {
                     Optional: false, If: null, When: TriggerDef.EntersSelf,
                     Effect: EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Each } } entering,
