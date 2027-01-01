@@ -116,6 +116,7 @@ public sealed class CombatRequirementsInAGameTests
         var arrival = (Permanent)game.Place(game.Bob, "Raging Goblin");
         var request = AttackEachCombatInAGameTests.Request(game, game.Bob);
         AttackEachCombatInAGameTests.Required(request, arrival, game.Alice);
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(arrival, game.Alice)]));
         await game.RunTurnAsync(game.Bob, game.Context(game.Bob).TurnNumber);
         arrival.Untap();
         Assert.Equal(0, AttackEachCombatInAGameTests.Request(game, game.Bob).RequirementsObeyed(arrival, game.Alice));
