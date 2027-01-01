@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Soulgorger	hash	d80b3adfcca733c8	
+Phyrexian Soulgorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Snow Artifact Creature — Phyrexian Construct 8/8
+Phyrexian Soulgorger	1	family:cumulative-upkeep(—Sacrifice a creature.)	Cumulative upkeep—Sacrifice a creature.

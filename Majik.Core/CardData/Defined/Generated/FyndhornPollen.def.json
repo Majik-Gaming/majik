@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "FyndhornPollen", "name": "Fyndhorn Pollen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{1}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "PtModify", "delta": {"power": -1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "power": -1,
+          "toughness": {"$type": "Negated", "inner": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -65,6 +65,8 @@ public static class PaymentOfferPolicy
                     : KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
 
             case UnpaidConsequence.SacrificePermanent:
+                if (offer.Spend.IsCumulativeUpkeep)
+                    return CumulativeUpkeepPolicy.ShouldPay(offer, mana, life, hasOther);
                 return KeepPermanentPolicy.ShouldPay(offer, mana, discards, hand, hasOther);
 
             case UnpaidConsequence.OpponentBenefits:
@@ -120,7 +122,7 @@ public static class PaymentOfferPolicy
         Keywords.CounterActions.BlightCandidates(payer, count, cost)
             .Select(creature => BotPolicies.CounterActionPolicy.BlightLoss(creature, count)).DefaultIfEmpty(fallback).Min();
 
-    private static bool LowAfterLoss(Player payer, int lost) => payer.LifeTotal - lost < 10;
+    internal static bool LowAfterLoss(Player payer, int lost) => payer.LifeTotal - lost < 10;
 
     private static int BlightReward(PaymentOffer offer) =>
         offer.ConditionalEffect is { Effect.Then: { } benefit, Probe: { Game: { } game, Source: var source } }

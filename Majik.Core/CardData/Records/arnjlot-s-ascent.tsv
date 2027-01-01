@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arnjlot's Ascent	hash	eaf68dfa56f75c41	
+Arnjlot's Ascent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment
+Arnjlot's Ascent	1	family:cumulative-upkeep( {U})	Cumulative upkeep {U}
+Arnjlot's Ascent	2	family:pump-activation(target;{1}: Target creature gains flying until end of turn.)	{1}: Target creature gains flying until end of turn.
