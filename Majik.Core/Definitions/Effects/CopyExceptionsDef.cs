@@ -77,7 +77,10 @@ internal sealed record CopyExceptionsDef(
     }
 
     /// <summary>The runtime form. An absent kind stays null there, so it costs nothing.</summary>
-    internal CopyExceptions ToExceptions() => new(
+    /// <exception cref="NotSupportedException">The host doesn't supply the ability the copy keeps.</exception>
+    internal CopyExceptions ToExceptions() => KeepAbility
+        ? throw new NotSupportedException("Only the effect that makes the copy can supply the ability it keeps (CR 707.9a).")
+        : new(
         Name: Name,
         PowerToughness: PowerToughness,
         AddTypes: Array(AddTypes),

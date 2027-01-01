@@ -72,4 +72,56 @@ public sealed class BotEntryCopyGamesTests
         copy.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
         original.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    /// <summary>CR 614.12, 704.5f: a 0/0 that can copy nothing better waits in the hand, for X too.</summary>
+    [Theory]
+    [InlineData("Clone", false)]
+    [InlineData("Clone", true)]
+    [InlineData("Phantasmal Image", false)]
+    [InlineData("Phantasmal Image", true)]
+    [InlineData("Altered Ego", false)]
+    [InlineData("Altered Ego", true)]
+    public async Task ACopyWaitsForSomethingToCopy(string name, bool client)
+    {
+        foreach (var (mine, theirs, copied) in new[]
+            { (null, null, null), ("Isamaru, Hound of Konda", null, null), ("Llanowar Elves", "Serra Angel", "Serra Angel") })
+        {
+            using var game = Alone(client, "Island", "Forest");
+            if (mine is not null) game.Place(game.Alice, mine);
+            if (theirs is not null) game.Place(game.Bob, theirs);
+            var copy = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+
+            await game.RunTurnAsync(game.Alice);
+
+            copy.Zone.Should().Be(copied is null ? ZoneType.Hand : ZoneType.Battlefield);
+            if (copied is not null) copy.GetEffectiveName().Should().Be(copied);
+        }
+    }
+
+    /// <summary>CR 508.1, 614.12: a raid copy is offered only after the attack.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARaidCopyIsCastAfterTheAttack(bool client)
+    {
+        using var game = Alone(client, "Island", "Mountain");
+        ((Permanent)game.Place(game.Alice, "Serra Angel")).ClearSummoningSickness();
+        var raider = (Permanent)game.Place(game.Alice, "Protean Raider", ZoneType.Hand);
+
+        await game.RunTurnAsync(game.Alice);
+
+        raider.Zone.Should().Be(ZoneType.Battlefield);
+        raider.GetEffectiveName().Should().Be("Serra Angel");
+        game.Bob.LifeTotal.Should().Be(16);
+    }
+
+    private static TestGame Alone(bool client, params string[] lands)
+    {
+        var seat = new TestSeat(Deck: ["Island"]);
+        var game = new TestGame(seat, seat);
+        game.SetAgent(game.Alice, client ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent());
+        for (var i = 0; i < 4; i++)
+            foreach (var land in lands) game.Place(game.Alice, land);
+        return game;
+    }
 }

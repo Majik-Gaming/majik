@@ -56,6 +56,35 @@ public sealed class EntersAsCopyFamilyReaderTests
         Family.Read(card, line).Should().BeNull();
     }
 
+    // One word of a released line changed to one the family does not carry: the whole line is refused.
+    [Theory]
+    [InlineData("Altered Ego", "X additional", "X fewer")]
+    [InlineData("Altered Ego", "+1/+1 counters", "+1/+0 counters")]
+    [InlineData("Auton Soldier", "has myriad", "has myriad 2")]
+    [InlineData("Copycrook", "it connives", "it connives twice and wins")]
+    [InlineData("Dack's Duplicate", "and dethrone", "or dethrone")]
+    [InlineData("Dominion Saboteur", "number and kinds", "number or kinds")]
+    [InlineData("Dominion Saboteur", "If you do", "If you don't")]
+    [InlineData("Machine God's Effigy", "it's an artifact and", "it's not an artifact and")]
+    [InlineData("Mercurial Pretender", "its owner's hand", "its owner's sideboard")]
+    [InlineData("Mockingbird", "less than or equal to", "different from")]
+    [InlineData("Mockingbird", "spent to cast", "paid to cast")]
+    [InlineData("Phantasmal Image", "the target of", "the tenth target of")]
+    [InlineData("Protean Raider", "you attacked", "an opponent attacked")]
+    [InlineData("Sakashima's Protege", "entered this turn", "entered last turn")]
+    [InlineData("Spark Double", "if it's a planeswalker", "if it's a battle")]
+    [InlineData("Undercover Operative", "if you control", "if you own")]
+    public void ANearMissOfAReleasedLineIsRefused(string name, string printed, string changed)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var (line, _) = Assert.Single(Read(row));
+        line.Should().Contain(printed);
+        line = line.Replace(printed, changed, StringComparison.Ordinal);
+        var card = new CardEntity { Name = name, TypeLine = row.TypeLine, OracleText = line };
+
+        Family.Read(card, line).Should().BeNull();
+    }
+
     // "Her name is ... and she's a legendary Trill": one clause for every pronoun, and no word of it is dropped.
     [Theory]
     [InlineData("she", "her", "")]

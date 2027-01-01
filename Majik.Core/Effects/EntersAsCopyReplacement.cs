@@ -124,8 +124,8 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                 or { AddAbilities.Count: > 0 }
                 || _line is { PlusOneCounterIfCreature: true } or { LoyaltyCounterIfPlaneswalker: true }
                     or { CounterIfOwnDonor: not null } or { CopyDonorCounters: true } or { EntryCounters.Count: > 0 }
-                || _card is Permanent { PrintedPowerToughness: { Toughness: > 0 } } body
-                && CurrentCharacteristics.HasType(body, CardType.Creature)
+                // A creature is weighed against its own body, a 0/0 included.
+                || _card is Permanent body && CurrentCharacteristics.HasType(body, CardType.Creature)
                 ? new ScoredChoices(candidates, (Permanent)_card, _line, castX) : new CopyChoices(candidates, (Permanent)_card),
             Optional: true)
         {
@@ -151,13 +151,14 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         public int CastX { get; } = castX;
     }
 
+    // TappedBefore: whether the permanent was entering tapped for another reason than this copy.
     internal sealed record EntryExtras(EntersAsCopy Line, IReadOnlySet<CardType> CopiedTypes, bool OwnDonor,
-        IReadOnlyList<KeyValuePair<CounterType, int>> DonorCounters)
+        IReadOnlyList<KeyValuePair<CounterType, int>> DonorCounters, bool TappedBefore)
     {
         internal ZoneMoveIntent Apply(ZoneMoveIntent entry)
         {
             // CR 614.12, 707.9f. Read the prospective entrant after its copy and other exceptions, including statics.
-            entry = entry with { CopyEntryExtras = null, EntersTapped = entry.EntersTapped || Line.EntersTapped };
+            entry = entry with { CopyEntryExtras = null };
             var result = entry;
             if (Line.PlusOneCounterIfCreature || Line.LoyaltyCounterIfPlaneswalker)
             {
@@ -207,12 +208,15 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
 
         // CR 707.9e. An entry rider belongs to the accepted copy. A later accepted copy supersedes it.
         if (!_line.HasEntryExtras && intent.CopyEntryExtras is null) return intent;
+        var tapped = intent.CopyEntryExtras?.TappedBefore ?? intent.EntersTapped;
         return intent with
         {
+            // CR 616.1c, 616.1e. "Enters tapped" is part of the event the other replacements then see and may change.
+            EntersTapped = tapped || _line.EntersTapped,
             CopyEntryExtras = _line.HasEntryExtras
                 ? new(_line, gifts.ActiveValues!.Spec.Values.Types,
                     ReferenceEquals(intent.Controller ?? target.Owner, source.Controller),
-                    _line.CopyDonorCounters ? [.. source.Counters.All] : [])
+                    _line.CopyDonorCounters ? [.. source.Counters.All] : [], tapped)
                 : null,
         };
     }
