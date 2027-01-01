@@ -111,6 +111,26 @@ public sealed partial class GainControlInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task MindFlayerGrantsNoControlIfItChangedHandsBeforeResolution(int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        using var scope = game.Game.EnterScope();
+        var flayer = (Permanent)game.Game.CreateCard(game.Alice, "Mind Flayer");
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Enter(game.Alice, flayer);
+        flayer.ChangeController(game.Players[^1]);
+
+        await game.ResolveAsync();
+
+        Assert.Same(game.Bob, target.Controller);
+        flayer.ChangeController(game.Alice);
+        Assert.Same(game.Bob, target.Controller);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task TheCopiedActivationAndTheOriginalOverlaySowersGrantWithoutMovingAttachments(int seats)
     {
         using var game = EnteredThisTurnInAGameTests.NewGame(seats);

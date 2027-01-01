@@ -45,6 +45,7 @@ public sealed class GainControlBotsInAGameTests
         Assert.False(best.IsTapped);
         Assert.Same(game.Bob, small.Controller);
         Assert.Same(game.Alice, own.Controller);
+        Assert.Equal(4, game.Alice.ManaPool.Total);
         Assert.Contains((await bot.DeclareAttackersAsync(game.Context(game.Alice), [best])).Attackers,
             attack => attack.Attacker == best);
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
@@ -150,6 +151,7 @@ public sealed class GainControlBotsInAGameTests
         crew.Tap();
         var seer = Put(game, game.Alice, "Viscera Seer");
         seer.Tap();
+        game.Place(game.Alice, "Mountain", ZoneType.Library);
         var wall = Put(game, game.Players[^1], "Wall of Frost");
         wall.Tap();
         CountersService.Add(wall, CounterType.Stun);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Keldon Overseer	hash	a45335ed53758bc9	
+Keldon Overseer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 3/1
+Keldon Overseer	1	family:kicker-keyword({3}{R})	Kicker {3}{R}
+Keldon Overseer	2	family:combat-keyword(haste)	Haste
+Keldon Overseer	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.)	When this creature enters, if it was kicked, gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.

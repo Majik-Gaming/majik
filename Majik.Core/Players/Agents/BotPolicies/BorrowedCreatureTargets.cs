@@ -2,7 +2,7 @@ using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
-internal sealed class BorrowedCreatureTargets() : TargetChoice(77, 58)
+internal sealed class BorrowedCreatureTargets() : TargetChoice(76, 58)
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
