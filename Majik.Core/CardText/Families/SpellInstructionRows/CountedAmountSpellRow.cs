@@ -37,5 +37,5 @@ internal sealed class CountedAmountSpellRow : SpellInstructionRow
     internal override bool Accepts(SpellDef spell) => Counted(spell.Effect)
         && (spell.Targets.Count == 0 || spell.Targets is [var target]
             && (spell.Effect is EffectDef.GainLife { Amount: QuantityDef.TargetPower { SaysTarget: true } }
-                ? target == TargetSpec.Creature() : LoseLifeEffectFamily.IsPlayer(target)));
+                ? target == TargetSpec.CreaturePermanent : LoseLifeEffectFamily.IsPlayer(target)));
 }

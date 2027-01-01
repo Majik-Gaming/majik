@@ -29,7 +29,7 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         TargetSlot(effect) is { } slot ? slot == 0 && targets is [var target]
             && (effect is EffectDef.GainLife { Amount: QuantityDef.TargetPower { SaysTarget: true } }
-                ? target == TargetSpec.Creature() : LoseLifeEffectFamily.IsPlayer(target))
+                ? target == TargetSpec.CreaturePermanent : LoseLifeEffectFamily.IsPlayer(target))
         : base.Takes(effect, targets);
 
     internal override bool MayBeOptional(EffectDef effect) =>

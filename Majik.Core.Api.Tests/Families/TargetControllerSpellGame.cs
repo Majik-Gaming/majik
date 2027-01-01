@@ -12,6 +12,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -27,25 +28,26 @@ internal static class TargetControllerSpellGame
 {
     private static readonly string[] Cards =
     [
-        "Grizzly Bears", "Serra Angel", "Walking Corpse", "Llanowar Elves", "Glorious Anthem", "Mind Stone",
+        "Giant Spider", "Serra Angel", "Walking Corpse", "Llanowar Elves", "Glorious Anthem", "Mind Stone",
         "Seat of the Synod", "Plains", "Island", "Mountain",
     ];
 
     /// <summary>What the second sentence gives the controller.</summary>
-    internal sealed record Debt(int Life, string CountedLife, bool ForCaster, int Damage, int Tokens, string Token,
+    internal sealed record Debt(int Life, string CountedLife, bool ForCaster, bool LosesCount, int Damage, int Tokens, string Token,
         string Size, string Colors, string Keyword, bool? SearchesTapped)
     {
         internal int AmountOf(Permanent permanent)
         {
             var creature = permanent as Creature;
-            return CountedLife switch
+            var amount = CountedLife switch
             {
                 "its power" => Math.Max(0, creature!.GetEffectivePower()),
                 "its toughness" => Math.Max(0, creature!.GetEffectiveToughness()),
                 "its mana value" => CurrentCharacteristics.ManaValue(permanent),
-                "its power plus its toughness" => -Math.Max(0, creature!.GetEffectivePower() + creature.GetEffectiveToughness()),
+                "its power plus its toughness" => Math.Max(0, creature!.GetEffectivePower() + creature.GetEffectiveToughness()),
                 _ => 0,
             };
+            return LosesCount ? -amount : amount;
         }
 
         internal int LifeChange(int counted) => Life - Damage + counted;
@@ -67,8 +69,11 @@ internal static class TargetControllerSpellGame
         var searches = sentence.Contains("may search their library for a basic land card", StringComparison.Ordinal);
         var debt = new Debt(
             Number(Regex.Match(sentence, @"gains (\d+) life")) - Number(Regex.Match(sentence, @"loses (\d+) life")),
-            Regex.Match(sentence, @"life equal to (its power(?: plus its toughness)?|its toughness|its mana value)$").Groups[1].Value,
+            Regex.Match(sentence, @"life equal to (its power(?: plus its toughness)?|its toughness|its mana value|that permanent's mana value)$")
+                .Groups[1].Value.Replace("that permanent's mana value", "its mana value", StringComparison.Ordinal),
             forCaster,
+            sentence.Contains("lose life equal to ", StringComparison.OrdinalIgnoreCase)
+                || sentence.Contains("loses life equal to ", StringComparison.OrdinalIgnoreCase),
             Number(Regex.Match(sentence, @"deals (\d+) damage to that")),
             made.Success ? Count(made.Groups["count"].Value) : 0,
             made.Groups["token"].Value, made.Groups["size"].Value,
@@ -93,6 +98,15 @@ internal static class TargetControllerSpellGame
 
     internal static IReadOnlyList<Permanent> Permanents(TestGame game) =>
         [.. game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())];
+
+    internal static async Task DeclareAttackers(TestGame game, Player caster, Player attacker, string paragraph)
+    {
+        if (!paragraph.Contains("attacking creature", StringComparison.Ordinal)) return;
+        game.SetTurn(attacker, StepStateType.DeclareAttackers, turn: 2);
+        var attacking = Permanents(game).Where(p => p.Controller == attacker && p.IsEffectivelyCreature()
+            && p.Name is "Giant Spider" or "Walking Corpse");
+        await DefendingPlayerDamageInAGameTests.Declare(game, attacker, [.. attacking.Select(p => (p, (object)caster))]);
+    }
 
     /// <summary>What every player has, before something is paid out.</summary>
     internal sealed class Before
@@ -192,13 +206,14 @@ internal static class TargetControllerSpellGame
     internal static async Task Plays(string name, Variant variant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var debt = Owed(ParagraphOf(row));
+        var paragraph = ParagraphOf(row);
+        var debt = Owed(paragraph);
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var (you, owner) = (table.You, table.Owner);
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
-        await Board(game, BoardExtra(ParagraphOf(row)));
+        await Board(game, BoardExtra(paragraph));
         // CR 108.3, 608.2h: the rider is the controller's, so the caster's cards are given to a foe who then gets it.
         if (variant == Variant.ControlChange)
         {
@@ -209,6 +224,8 @@ internal static class TargetControllerSpellGame
                 game.Services.Effects.Register(ControlEffects.Gain(permanent, other));
         }
 
+        var attacker = variant == Variant.ControlChange ? table.Foe : game.Players.Last(p => p != caster);
+        await DeclareAttackers(game, caster, attacker, paragraph);
         var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var chosen = Choosing(game, caster, offered => variant switch
         {
@@ -239,7 +256,7 @@ internal static class TargetControllerSpellGame
         payment?.Zone.Should().Be(ZoneType.Graveyard);
         var target = chosen()!;
         var controller = target.Controller!;
-        var destroys = ParagraphOf(row).StartsWith("Destroy", StringComparison.Ordinal);
+        var destroys = paragraph.StartsWith("Destroy", StringComparison.Ordinal);
         var damage = game.Record<DamageDealtEvent>();
 
         if (target is Creature && debt.CountedLife is "its power" or "its toughness")
@@ -312,9 +329,11 @@ internal static class TargetControllerSpellGame
         var copyAmount = 0;
         game.Script(copier).OtherTargets = request =>
         {
-            second = request.LegalCandidates.OfType<Permanent>()
-                .First(p => p != target && !ReferenceEquals(p.Controller, controller));
+            var candidates = request.LegalCandidates.OfType<Permanent>().Where(p => p != target).ToArray();
+            second = candidates.FirstOrDefault(p => !ReferenceEquals(p.Controller, controller)) ?? candidates.First();
             theirs = second.Controller!;
+            if (second is Creature && debt.CountedLife is "its power" or "its toughness")
+                ObjectAmountWitness.SeparateBody(game, second);
             copyAmount = debt.AmountOf(second);
             if (debt.SearchesTapped is not null) Searches(game, theirs);
             return [second];
@@ -349,6 +368,7 @@ internal static class TargetControllerSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         await Board(game, BoardExtra(ParagraphOf(row)));
+        await DeclareAttackers(game, you, foe, ParagraphOf(row));
         var chosen = Choosing(game, you, offered => Pick(offered, you));
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);

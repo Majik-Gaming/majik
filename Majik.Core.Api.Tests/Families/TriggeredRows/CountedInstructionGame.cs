@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Counters;
 using Majik.Core.Primitives;
@@ -19,7 +20,7 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
     private const string SourcePower = "you gain life equal to its power";
     private const string SourcePowerLoss = "target player loses life equal to its power";
     internal static bool ReadsSourcePower(string words) => words is SourcePower or SourcePowerLoss;
-    private readonly PerGame<int> _powerBeforeDeath = new();
+    private readonly PerGame<IReadOnlyList<CardMovedEvent>> _moves = new();
 
     private const string TheirLoss = "each opponent loses life equal to the life they lost this turn";
 
@@ -40,25 +41,9 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
         string head, string words)
     {
         if (at is SelfDeathEventGame && ReadsSourcePower(words))
-        {
             source.Counters.Add(CounterType.PlusOnePlusOne, 2);
-            ObjectAmountWitness.SeparateBody(game, source);
-            _powerBeforeDeath[game] = Math.Max(0, source.GetEffectivePower());
-            if (words == SourcePowerLoss) game.Script(you).QueueTargets([game.Players.Last(seat => seat != you)]);
-            return;
-        }
         Arrange(game, you, source, head, words);
     }
-
-    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) =>
-        (at, words) switch
-        {
-            (SelfDeathEventGame, SourcePower) => Life(game, seat => seat == you ? _powerBeforeDeath[game] : 0),
-            (SelfDeathEventGame, SourcePowerLoss) => Life(game,
-                seat => seat == game.Players.Last(opponent => opponent != you) ? -_powerBeforeDeath[game] : 0),
-            _ => Watch(game, you, source, words),
-        };
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -72,6 +57,24 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
         if (!Words.Contains(words, StringComparer.Ordinal) && CountedWords.Of(words) is { } count)
         {
             count.Arrange(game);
+            if (count.ReadsSourceBody)
+            {
+                if (source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
+                _moves[game] = game.Record<CardMovedEvent>();
+            }
+            if (count.TargetsPlayer)
+            {
+                var target = InstructionGame.Opponent(game, you);
+                game.Script(you).OtherTargets = request =>
+                {
+                    Assert.True(request.LegalCandidates.OfType<Player>().ToHashSet().SetEquals(
+                        game.Players.Where(seat => seat.IsInGame
+                            && (!count.TargetsOpponent || game.Game.AreOpponents(you.Id, seat.Id)))));
+                    return [target];
+                };
+            }
+            if (words.StartsWith("draw ", StringComparison.Ordinal))
+                for (var i = 0; i < 24; i++) game.Place(you, "Island", ZoneType.Library);
             return;
         }
         var seats = game.Players.ToList();
@@ -103,12 +106,21 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
         }
         if (!Words.Contains(words, StringComparer.Ordinal) && CountedWords.Of(words) is { } count)
         {
-            var beforeCount = game.Players.Select(p => (Player: p, p.LifeTotal)).ToArray();
+            var amount = count.ReadsSourceBody && !source.IsPresentOnBattlefield
+                && _moves[game].LastOrDefault(move => ReferenceEquals(move.Card, source)
+                    && move.FromZone == ZoneType.Battlefield)?.Departed is { } last
+                ? count.Body(last.Power, last.Toughness)
+                : count.Count(game, you, source);
+            var change = count.Does(amount);
+            var target = count.TargetsPlayer ? InstructionGame.Opponent(game, you) : null;
+            var beforeCount = game.Players.Select(seat => (seat, Hand: seat.Zones.Hand.Count, seat.LifeTotal)).ToArray();
             return times =>
             {
-                var (_, gain, other) = count.Does(count.Count(game, you, source));
-                foreach (var (seat, life) in beforeCount)
-                    Assert.Equal(life + times * (seat == you ? gain : other), seat.LifeTotal);
+                foreach (var (seat, hand, life) in beforeCount)
+                {
+                    Assert.Equal(hand + (seat == you ? times * change.Drawn : 0), seat.Zones.Hand.Count);
+                    Assert.Equal(life + times * count.LifeChange(game, you, seat, target, change), seat.LifeTotal);
+                }
             };
         }
         var mine = game.Players.ToList().IndexOf(you) + 1;

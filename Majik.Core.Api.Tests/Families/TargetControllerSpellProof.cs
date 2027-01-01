@@ -31,7 +31,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         OracleText = Family.TryRender(node) ?? "",
     };
 
-    public override void Arrange(LineReading node, Scene scene) { }
+    public override void Arrange(LineReading node, Scene scene) => scene.Facts["printed"] = Words(node);
 
     private static string Words(LineReading node) => node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
 
@@ -40,8 +40,9 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         var game = scene.Game;
         var you = scene.You;
         game.SetTurn(you);
-        var words = Words(node);
+        var words = (string)scene.Facts["printed"]!;
         await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardExtra(words));
+        await TargetControllerSpellGame.DeclareAttackers(game, you, game.Bob, words);
         // Named apart from any card: a name in the records is refused or played by them.
         var definition = CardDefinition.Instant(Fixture, "{0}");
         var spell = Family.DefineSpell(node)!;
@@ -103,9 +104,8 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
                     $"{(number.Groups[1].Value == "gains" ? "loses" : "gains")} {number.Groups[2].Value} ");
         }
 
-        // The creature the proof picks has power 3: the board's Grizzly Bears under its Glorious Anthem.
         if (partition == TargetControllerSpellFamily.GainsLife && words.EndsWith("gains life equal to its power", StringComparison.Ordinal))
-            yield return Changed("gains life equal to its power", "gains 4 life");
+            yield return Changed("gains life equal to its power", "gains 9 life");
         if (words.EndsWith("gain life equal to its power", StringComparison.OrdinalIgnoreCase))
             yield return Changed("its power", "its toughness");
         if (words.EndsWith("gain life equal to its toughness", StringComparison.OrdinalIgnoreCase))

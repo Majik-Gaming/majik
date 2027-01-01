@@ -46,7 +46,7 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
         const string aimed = "you gain life equal to ";
         if (phrase.Text.StartsWith(aimed, StringComparison.Ordinal)
             && phrase.Text[aimed.Length..] is ObjectAmountWords.TargetCreaturePower or ObjectAmountWords.TargetCreatureToughness)
-            return new(new QuantityDef.TargetPower(grammar.DeclareTarget(Targeting.TargetSpec.Creature()))
+            return new(new QuantityDef.TargetPower(grammar.DeclareTarget(Targeting.TargetSpec.CreaturePermanent))
                 { SaysTarget = true, Toughness = phrase.Text[aimed.Length..] == ObjectAmountWords.TargetCreatureToughness });
         if (CountedSentence.Life(phrase, grammar) is not { } sentence) return null;
         var (head, counted) = sentence;

@@ -434,7 +434,6 @@ Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
-Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-

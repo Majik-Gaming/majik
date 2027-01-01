@@ -350,6 +350,7 @@ internal static partial class TriggeredLineGames
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             if (words.Own is DepartureInstructionGame departure)
                 departure.BeforeMove(game, you, words, leaving.Single(), expected, accepts: fired % 2 == 0);
+            if (words.Own is CountedDamageEffectGame damage) damage.MeasureDeparture(game, (Permanent)leaving[0].Card);
             // CR 603.10a: "that player" is whoever controlled the permanent as it left.
             if (words.Dealt is { To: "that player" }) Struck.AddOrUpdate(game, ((Permanent)leaving[0].Card).Controller!);
             Depart(game, leaving);

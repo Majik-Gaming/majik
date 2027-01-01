@@ -5,6 +5,7 @@ Crumble
 Diamond Valley
 Disciple of Griselbrand
 Divine Offering
+Feed the Swarm
 Flourishing Hunter
 Infernal Reckoning
 Kheru Dreadmaw
@@ -16,6 +17,8 @@ Phthisis
 Serene Offering
 Setessan Petitioner
 Sever Soul
+Shaman of the Pack
+Sunscourge Champion
 Tainted Sigil
 Terashi's Grasp
 Wound Reflection

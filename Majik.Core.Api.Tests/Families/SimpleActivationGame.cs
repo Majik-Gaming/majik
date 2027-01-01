@@ -476,13 +476,16 @@ internal sealed partial class SimpleActivationGame
         ?? (_printed.Counted is not { } counted ? _printed.Life
             : counted.Does(counted.Count(_game, _you, _source)).YourLife);
 
-    private int LifeChange(Player seat, int? life = null)
+    private int LifeChange(Player seat, int? life = null, int lossMultiplier = 1)
     {
-        if (ReferenceEquals(seat, _you)) return (life ?? LifeGained) - _printed.LifePaid;
+        if (ReferenceEquals(seat, _you)) {
+            var yours = life ?? LifeGained;
+            return (yours < 0 ? yours * lossMultiplier : yours) - _printed.LifePaid;
+        }
         if (_printed.Counted is { } counted && (counted.LosesEachPlayer
             || (counted.TargetsPlayer ? ReferenceEquals(seat, _instructionTarget) : _game.Game.AreOpponents(_you.Id, seat.Id))))
-            return counted.Does(counted.Count(_game, _you, _source)).OpponentsLife;
-        return _printed.OpponentsLosePaidPower && _game.Game.AreOpponents(_you.Id, seat.Id) ? -(_sacrificedPower ?? 0) : 0;
+            return counted.Does(counted.Count(_game, _you, _source)).OpponentsLife * lossMultiplier;
+        return _printed.OpponentsLosePaidPower && _game.Game.AreOpponents(_you.Id, seat.Id) ? -(_sacrificedPower ?? 0) * lossMultiplier : 0;
     }
 
     internal IReadOnlyList<Permanent> Fodder => _fodder;
@@ -1119,7 +1122,7 @@ internal sealed partial class SimpleActivationGame
 
     /// <summary>What the printed words say the activation did, to every seat.</summary>
     internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
-        ZoneType returnedTo = ZoneType.Hand, int tokens = 1)
+        ZoneType returnedTo = ZoneType.Hand, int tokens = 1, int lossMultiplier = 1)
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
@@ -1157,7 +1160,7 @@ internal sealed partial class SimpleActivationGame
             var action = _printed.SharedInstruction?.Keyword;
             var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null || _printed.AttachedOperation is not null)
-                after.Life.Should().Be(before.Life + LifeChange(seat, life),
+                after.Life.Should().Be(before.Life + LifeChange(seat, life, lossMultiplier),
                     $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)

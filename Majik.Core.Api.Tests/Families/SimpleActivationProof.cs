@@ -8,7 +8,9 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Spell = Majik.Core.Spells.Spell;
 
@@ -59,7 +61,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
     }
 
-    internal async Task PlayActivation(LineReading original, ActivatedAbilityDef? definition, Scene scene, bool alreadySuspected = false)
+    internal async Task PlayActivation(LineReading original, ActivatedAbilityDef? definition, Scene scene, bool alreadySuspected = false,
+        bool replaceLife = false, bool removeSource = false)
     {
         var (game, you) = (scene.Game, scene.You);
         var line = Line(original);
@@ -83,7 +86,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
         if (definition is not null) builder.WithAbility(definition);
-        var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        var table = Table.Of(game);
+        var source = game.Place(table.Owner, (Permanent)DefinitionBuild.Build(builder.Build(), table.Owner));
+        if (table.Owner != you)
+        {
+            source = table.TakeNow(source);
+            source.ClearSummoningSickness();
+        }
         if (alreadySuspected) SuspectAction.Apply(source, source.Ref);
 
         if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
@@ -115,7 +124,20 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             }
 
             color?.QueueMutantChoices(game, you);
+            if (removeSource && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
+            if (replaceLife)
+            {
+                game.Services.Replacements.Register(new LambdaReplacement<LifeGainIntent>(
+                    (_, _) => true, (intent, _) => intent with { Amount = 2 * intent.Amount }));
+                game.Services.Replacements.Register(new LambdaReplacement<LifeLossIntent>(
+                    (_, _) => true, (intent, _) => intent with { Amount = 2 * intent.Amount }));
+            }
             await game.ResolveAsync();
+            if (replaceLife)
+            {
+                run.Check(life: run.LifeGained > 0 ? 2 * run.LifeGained : null, lossMultiplier: 2);
+                scene.Facts["checked activation"] = true;
+            }
             if (checkColors is not null)
             {
                 run.Check();
@@ -145,7 +167,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             copy.Controller.Should().BeSameAs(scene.You);
             copy.ChosenTargets.Should().ContainSingle().Which.Should().BeSameAs(scene.You);
         }
-        else if (!scene.Facts.ContainsKey("checked colors"))
+        else if (!scene.Facts.ContainsKey("checked colors") && !scene.Facts.ContainsKey("checked activation"))
             ((SimpleActivationGame)scene.Facts["run"]!).Check();
     }
 
@@ -179,9 +201,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (!effect.Contains("activated ability", StringComparison.Ordinal))
                 yield return With(costs + ": Counter target activated ability.");
         }
-        else if (partition == SimpleInstructionRows.CountedGainLife
-            && instruction.Contains("the sacrificed creature's toughness", StringComparison.Ordinal))
-            yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
+        else if (partition == SimpleInstructionRows.CountedGainLife || partition == "counted")
+        {
+            var end = restriction < 0 ? "" : effect[restriction..];
+            var verbEnd = instruction.IndexOf(" life", StringComparison.Ordinal);
+            var verb = instruction[..verbEnd].Split(" equal to", 2, StringSplitOptions.None)[0];
+            if (char.IsDigit(verb[^1])) verb = verb[..verb.LastIndexOf(' ')];
+            var fixedPartition = verb.Contains("gain", StringComparison.OrdinalIgnoreCase) ? SimpleInstructionRows.GainLife : "lose-life";
+            yield return With($"{costs}: {verb} 17 life.{end}", fixedPartition);
+        }
         else if (partition is PreventCombatDamageRow.Partition or "become-form")
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
         else if (partition == "change-colors")

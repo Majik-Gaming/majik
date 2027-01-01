@@ -1,7 +1,7 @@
 family	partition	scenario	result	games	exclusions
-simple-activation	counted	Baseline	missing	-	-
-simple-activation	counted	ControlChange	missing	-	-
-simple-activation	counted	LastKnownInformation	missing	-	-
-simple-activation	counted	ThreeSeats	missing	-	-
-simple-activation	counted	Replacement	missing	-	-
-simple-activation	counted	Copy	missing	-	-
+simple-activation	counted	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	counted	ControlChange	passed	SimpleActivationProofTests.CountedAmountsUnderAnotherControllersControl	-
+simple-activation	counted	LastKnownInformation	passed	SimpleActivationProofTests.CountedAmountsAfterTheSourceLeaves	-
+simple-activation	counted	ThreeSeats	passed	SimpleActivationProofTests.CountedAmountsAtThreeSeats	-
+simple-activation	counted	Replacement	passed	SimpleActivationProofTests.CountedAmountsWithLifeChangesReplaced	-
+simple-activation	counted	Copy	passed	SimpleActivationProofTests.CountedAmountsAsATokenCopy	-

@@ -399,8 +399,26 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
         await VerifyAttack(game, you, source, expectedPower: 10);
     }
 
+    [Fact]
+    public async Task TheGreatestArtifactManaValueCanRaiseBothStats()
+    {
+        const string line = "Whenever this creature attacks, it gets +X/+X until end of turn, where X is the greatest mana value among artifacts you control.";
+        var row = new CardEntity { Name = Hawk, TypeLine = "Creature", OracleText = line };
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(row, line));
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        var definition = CardDefinition.Creature(Hawk, "", 4, 4).WithAbility(TriggeredLineFamily.Frame(reading)!);
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(definition.Build(), you));
+        source.ClearSummoningSickness();
+        game.Place(you, "Mind Stone");
+        game.Place(you, "Wurmcoil Engine");
+        game.Place(game.Bob, "Darksteel Colossus");
+
+        await VerifyAttack(game, you, source, expectedPower: 10, expectedToughness: 10);
+    }
+
     private static async Task VerifyAttack(TestGame game, Player you, Permanent source, int expectedPower,
-        Action? respond = null, Action? after = null)
+        Action? respond = null, Action? after = null, int expectedToughness = 4)
     {
         var foe = game.Players.First(player => player != you);
         var attacks = game.Record<CreatureAttacksEvent>();
@@ -411,7 +429,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
             if (e.StackObject is not TriggeredAbility trigger || !ReferenceEquals(trigger.Source, source)) return;
             Assert.False(resolved);
             resolved = true;
-            Assert.Equal((expectedPower, 4), (source.GetEffectivePower(), source.GetEffectiveToughness()));
+            Assert.Equal((expectedPower, expectedToughness), (source.GetEffectivePower(), source.GetEffectiveToughness()));
             after?.Invoke();
         });
         game.Script(you).QueueAttackers(new CombatPlan([new(source, foe)]));
