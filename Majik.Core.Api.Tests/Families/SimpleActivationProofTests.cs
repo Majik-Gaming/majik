@@ -993,8 +993,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 var life = table.You.LifeTotal;
                 var battlefield = table.You.Zones.Battlefield.Count;
                 var tapped = source.IsTapped;
+                var stackBefore = game.Services.Stack.GetAll().ToArray();
                 (await game.ActivateAsync(table.You, ability)).Should().BeFalse($"{line} is short of {missing}");
-                game.Services.Stack.Count.Should().Be(0);
+                game.Services.Stack.GetAll().Should().Equal(stackBefore);
                 table.You.ManaPool.Total.Should().Be(mana);
                 table.You.LifeTotal.Should().Be(life);
                 table.You.Zones.Battlefield.Count.Should().Be(battlefield);

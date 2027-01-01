@@ -512,7 +512,7 @@ public class Spell : ISpell, IHoldsObjects
     // The existing observation slot also holds the rules values when a consumer
     // retains a cast. Ordinary spells need no additional per-cast storage.
     // Common spells hold their observation directly. Only a recolored spell needs the wrapper.
-    private object? _copyObservation;
+    private Majik.Core.Events.ICardObservation? _copyObservation;
 
     internal Majik.Core.Effects.SpellColorState? ColorState
     {
@@ -522,7 +522,7 @@ public class Spell : ISpell, IHoldsObjects
 
     internal Majik.Core.Events.ICardObservation? CopyObservation
     {
-        get => ColorState?.Observation ?? _copyObservation as Majik.Core.Events.ICardObservation;
+        get => ColorState is { } state ? state.Observation : _copyObservation;
         set => _copyObservation = ColorState is { } state ? state with { Observation = value } : value;
     }
     internal SpellCopyValues? RetainedCopyValues => CopyObservation as SpellCopyValues;

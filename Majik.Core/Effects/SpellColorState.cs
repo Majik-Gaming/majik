@@ -13,6 +13,7 @@ namespace Majik.Core.Effects;
 /// effects into the permanent it becomes (CR 400.7a, 608.3f).</summary>
 internal sealed record SpellColorState(
     ImmutableArray<SpellColorState.Change> Changes, ImmutableHashSet<ManaColor> Colors, ICardObservation? Observation)
+    : ICardObservation
 {
     internal sealed record Change(LayerPart.Color Part, DurationDef Duration, Timestamp Timestamp);
 

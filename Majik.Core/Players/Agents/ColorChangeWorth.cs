@@ -48,7 +48,7 @@ internal static class ColorChangeWorth
         for (var i = 0; i < cards.Count; i++)
         {
             if (cards[i] is not Card { IsPresentOnBattlefield: true } card) continue;
-            var abilities = card.AbilitiesOfEveryFace;
+            var abilities = card.Abilities;
             for (var j = 0; j < abilities.Count; j++)
                 if (abilities[j] is IActivatedAbility activation && IsActivation(activation)) return true;
         }

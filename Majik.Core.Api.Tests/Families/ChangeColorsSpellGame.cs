@@ -22,6 +22,7 @@ internal sealed class ChangeColorsSpellGame : BoardSpellGame
         if (words.Contains("untap that creature", StringComparison.OrdinalIgnoreCase)) ((Majik.Core.Cards.Permanent)first).Tap();
         var spell = color.TargetsOnlySpell ? ColorChangeWitness.PutSpell(game, foe) : null;
         object[] legal = color.TargetsOnlySpell ? [spell!]
+            : color.TargetsSpell ? [first, second, witness, Put(game, foe, "Forest")]
             : [first, second, witness];
         object[] chosen = spell is not null ? [spell] : color.TargetsSeveral ? [first, second] : [first];
         var observations = legal.Select(target => (target, Watch: color.Watch(target))).ToArray();
