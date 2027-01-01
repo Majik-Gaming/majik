@@ -84,6 +84,32 @@ public sealed partial class CardsByNameInAGameTests
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task KnowledgeCountsTheCardsThatADredgedFirstDrawMills(int seats)
+    {
+        const string name = "Accumulated Knowledge";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var imp = game.Place(you, "Stinkweed Imp", ZoneType.Graveyard);
+        foreach (var milled in new[] { name, "Island", name, "Forest", "Plains" }) game.Place(you, milled, ZoneType.Library);
+        var drawn = new[] { "Swamp", "Mountain" }.Select(land => game.Place(you, land, ZoneType.Library)).ToArray();
+        var left = game.Place(you, "Wastes", ZoneType.Library);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "1U");
+        game.Script(you).QueueYesNo(true);
+
+        Assert.True(await game.CastAsync(you, spell));
+        await game.ResolveAsync();
+
+        // CR 608.2c, 608.2h: the second instruction counts what the first has put into the graveyard.
+        Assert.Equal([imp, .. drawn], you.Zones.Hand.GetCards());
+        Assert.Same(left, Assert.Single(you.Zones.Library.GetCards()));
+    }
+
     [Fact]
     public async Task ACardThatMatchesBothSplitNamesCountsAsOneCard()
     {

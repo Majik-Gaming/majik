@@ -45,6 +45,9 @@ public sealed partial class CardsByNameInAGameTests
         Assert.Equal(power, foreign.GetEffectivePower());
         Assert.Equal(2, similar.GetEffectivePower());
         Assert.Equal(0, noncreature.GetEffectivePower());
+        // CR 611.2c: who is boosted is settled as the ability resolves.
+        var late = (Permanent)await game.EnterAsync(you, name);
+        Assert.Equal(power, late.GetEffectivePower());
     }
 
     [Theory]
