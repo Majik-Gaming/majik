@@ -137,7 +137,7 @@ public class LibraryPickVisibilityInAGameTests
     {
         var t = LiveTable.Create(
             new Seat { Hand = [card], Battlefield = Of(3, "Swamp") }, new Seat());
-        var moves = new List<(EventDto Public, EventDto Searcher, EventDto Opponent)>();
+        var moves = new List<(EventDto Spectator, EventDto Searcher, EventDto Opponent)>();
         using var sub = t.Facade.SubscribeEnvelopes(envelope =>
         {
             if (envelope.Public.Type != "CardMovedEvent"
@@ -145,7 +145,7 @@ public class LibraryPickVisibilityInAGameTests
                 || envelope.Public.Payload.GetProperty("to").GetString() != "Hand"
                 || envelope.Public.Payload.GetProperty("ownerId").GetGuid() != t.Alice.Id) return;
             if (envelope.PerPlayer is { } players)
-                moves.Add((envelope.Public, players[t.Alice.Id], players[t.Bob.Id]));
+                moves.Add((Assert.IsType<EventDto>(envelope.Spectator), players[t.Alice.Id], players[t.Bob.Id]));
         });
 
         var asked = Assert.Single(await PlayAsync(t, card, pick: null));
@@ -158,8 +158,12 @@ public class LibraryPickVisibilityInAGameTests
         Assert.Equal(1, asked.Prompt.ChoiceView!.Min);
         var move = Assert.Single(moves.Where(move => move.Searcher.Payload.TryGetProperty("cardId", out var id)
             && asked.AliceLibrary.Contains(id.GetGuid())));
-        Assert.True(move.Public.Payload.GetProperty("hidden").GetBoolean());
-        Assert.True(move.Opponent.Payload.GetProperty("hidden").GetBoolean());
+        foreach (var redacted in new[] { move.Spectator.Payload, move.Opponent.Payload })
+        {
+            Assert.True(redacted.GetProperty("hidden").GetBoolean());
+            Assert.False(redacted.TryGetProperty("cardId", out _));
+            Assert.False(redacted.TryGetProperty("cardName", out _));
+        }
     }
 
     [Fact]

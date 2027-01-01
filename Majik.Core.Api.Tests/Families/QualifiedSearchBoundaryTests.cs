@@ -32,12 +32,13 @@ public sealed partial class QualifiedSearchBoundaryTests
 
     [Theory]
     [InlineData(2)]
+    [InlineData(3)]
     [InlineData(4)]
     public async Task TheStolenAndCopiedSearchesUseTheirControllersAfterTheSourceLeaves(int seats)
     {
         var stock = new TestSeat(Deck: ScenarioKit.Library);
-        var extra = seats == 4 ? stock : null;
-        using var game = new TestGame(stock, stock, extra, dave: extra, playersGame: true);
+        var extra = seats >= 3 ? stock : null;
+        using var game = new TestGame(stock, stock, extra, dave: seats == 4 ? stock : null, playersGame: true);
         var you = game.Alice;
         var copier = game.Players[^1];
         var kirk = game.Place(game.Bob, Kirk, ZoneType.Hand);
@@ -130,6 +131,8 @@ public sealed partial class QualifiedSearchBoundaryTests
 
     [Theory]
     [InlineData(Kirk, 1, true)]
+    [InlineData("Demonic Tutor", 1, true)]
+    [InlineData("Demonic Tutor", 1, false)]
     [InlineData("Fabricate", 1, true)]
     [InlineData("Fabricate", 1, false)]
     [InlineData("Mystical Tutor", 1, true)]
@@ -142,7 +145,8 @@ public sealed partial class QualifiedSearchBoundaryTests
     {
         var library = name == Kirk ? new[] { "Forest", "Plains" }
             : Enumerable.Repeat(name switch { "Cultivate" => "Forest", "Fabricate" => "Sphere of the Suns", _ => "Opt" }, 12).ToArray();
-        var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Plains", "Island", "Forest", "Forest"],
+        var mana = name == "Demonic Tutor" ? new[] { "Swamp", "Swamp" } : ["Plains", "Island", "Forest", "Forest"];
+        var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: mana,
             Graveyard: [Enterprise], Library: library), new Seat(), new Seat(), new Seat());
         using var live = table.Facade;
         var source = table.In(table.Alice, ZoneType.Hand, name);
@@ -172,7 +176,7 @@ public sealed partial class QualifiedSearchBoundaryTests
         concession.Should().NotBeNull();
         await concession!.WaitAsync(HangGuard.Bound);
         departing.IsInGame.Should().BeFalse();
-        found.Should().HaveCount(casterLeaves ? 0 : name == "Cultivate" ? 2 : 1);
+        found.Should().HaveCount(casterLeaves || name == "Demonic Tutor" ? 0 : name == "Cultivate" ? 2 : 1);
         shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
     }
 

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Open the Armory	hash	861a8e1a74049637	
-Open the Armory	0	-	{1}{W} Sorcery
-Open the Armory	1	-	Search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.
+Open the Armory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Open the Armory	1	family:spell-instruction(search-library;search your library for an Aura or Equipment card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.

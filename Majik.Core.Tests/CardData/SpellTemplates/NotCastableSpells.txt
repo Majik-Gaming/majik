@@ -6,6 +6,7 @@
 # #4908: spells a template bound with a target phrase the card does not print (wider or other targets than its text allows); refused until the template passes the printed phrase (#4916).
 # #4887 (owner decision #4885): convoke and strive spells the wrapper template bound "in full" whatever the template under the keyword line dropped ("up to two", a second sentence, a mode), or with no effect at all; none is implemented.
 # #4887 (owner decisions #4884, #4885; seen in #4839): spells bound through the stub template for "gains protection from the color of your choice", which asked for no color and granted a protection that protected from nothing (CR 702.16); the template is removed and none is implemented.
+# The shared search reader retires tutor fallbacks that ignored the printed quality, count or additional instructions.
 Abuelo's Awakening
 Abzan Advantage
 Academic Dispute
@@ -27,6 +28,7 @@ Alchemist's Retrieval
 Allies at Last
 Allure of the Unknown
 Alpha Brawl
+Analyze the Pollen
 Anchor to the Aether
 Ancient Vendetta
 Angel's Grace
@@ -56,6 +58,7 @@ Assault // Battery
 Assault on Osgiliath
 Assure // Assemble
 Atlantis Attacks
+Attune with Aether
 Aura Barbs
 Aurelia's Fury
 Autumn's Veil
@@ -83,6 +86,7 @@ Bedeck // Bedazzle
 Behind the Mask
 Behold the Beyond
 Beseech the Mirror
+Beseech the Queen
 Betrayal at the Vault
 Beyeen Veil // Beyeen Coast
 Beyond the Quiet
@@ -114,6 +118,7 @@ Boros Fury-Shield
 Bouncer's Beatdown
 Bound // Determined
 Brace for Impact
+Brave the Wilds
 Break Out
 Breaking // Entering
 Bribery
@@ -135,6 +140,7 @@ Call Damage Control
 Call to the Netherworld
 Candles' Glow
 Cankerous Thirst
+Caravan Vigil
 Carnival // Carnage
 Cartographer's Survey
 Catch // Release
@@ -144,6 +150,7 @@ Cauldron Haze
 Cauldron's Gift
 Cease // Desist
 Celestial Flare
+Celestial Reunion
 Cerebral Eruption
 Chameleon Blur
 Channel Harm
@@ -186,6 +193,7 @@ Corpse Explosion
 Corpse Lunge
 Corrupt
 Cosmium Confluence
+Coveted Prize
 Crack the Earth
 Crackle with Power
 Cranial Extraction
@@ -212,6 +220,7 @@ Dance of the Skywise
 Daring Discovery
 Dark Bargain
 Dark Deal
+Dark Petition
 Darkness Descends
 Dawnglow Infusion
 Day of Black Sun
@@ -231,6 +240,7 @@ Deft Dismissal
 Deglamer
 Deliver Unto Evil
 Demonic Bargain
+Demonic Counsel
 Deploy the Gatewatch
 Depose // Deploy
 Descent of the Dragons
@@ -242,8 +252,10 @@ Devastating Onslaught
 Devastation Tide
 Dichotomancy
 Die Young
+Dig Up
 Diminish
 Dimir Machinations
+Dina's Guidance
 Dire Downdraft
 Disarm
 Disaster Radius
@@ -261,6 +273,7 @@ Divine Reckoning
 Divine Smite
 Dogpile
 Double Major
+Doubling Chant
 Dovin's Dismissal
 Downsize
 Draconic Intervention
@@ -411,6 +424,7 @@ Ghastly Conscription
 Ghostway
 Gideon's Battle Cry
 Gideon's Sacrifice
+Gift of Estates
 Gift of Tusks
 Gift of the Gargantuan
 Gift of the Viper
@@ -492,11 +506,13 @@ Improvisation Capstone
 In Garruk's Wake
 Incite
 Incite Hysteria
+Increasing Ambition
 Increasing Confusion
 Incriminate
 Incubation // Incongruity
 Induce Despair
 Inevitable Betrayal
+Infernal Tutor
 Infinite Obliteration
 Inflame
 Infuse with the Elements
@@ -572,6 +588,7 @@ Malakir Rebirth // Malakir Mire
 Mana Seism
 Manifest Dread
 March from the Tomb
+March of Burgeoning Life
 March of Swirling Mist
 Mark for Death
 Marsh Casualties
@@ -580,6 +597,7 @@ Mass Manipulation
 Mass Polymorph
 Master Warcraft
 Mathemagics
+Mausoleum Secrets
 Meeting of the Five
 Memoricide
 Memories Returning
@@ -627,6 +645,7 @@ Mutant Chain Reaction
 Mutant's Prey
 Mutinous Massacre
 Mystic Reflection
+Mystical Teachings
 Mythos of Brokkos
 Mythos of Snapdax
 Mythos of Vadrok
@@ -740,6 +759,7 @@ Reap the Past
 Reason // Believe
 Rebuild the City
 Rebuking Ceremony
+Reclaim the Wastes
 Reconstruct History
 Recurring Insight
 Red Sun's Twilight
@@ -782,6 +802,7 @@ Revival // Revenge
 Revive the Fallen
 Reweave
 Ricochet Trap
+Ringsight
 Rise // Fall
 Rise and Shine
 Rise from the Wreck
@@ -808,6 +829,7 @@ Rona's Vortex
 Rookie Mistake
 Rough // Tumble
 Rouse the Mob
+Ruin in Their Wake
 Run Away Together
 Run Behind
 Run Out of Town
@@ -816,6 +838,7 @@ Runeflare Trap
 Runic Repetition
 Rush of Dread
 Rush of Inspiration // Crackling Falls
+Rushed Rebirth
 Sadistic Sacrament
 Said // Done
 Sanguimancy
@@ -855,6 +878,7 @@ Shadow of the Grave
 Shadows' Verdict
 Shape Anew
 Shard Convergence
+Shared Summons
 Shatter the Source
 Shattered Perception
 Shatterskull Smashing // Shatterskull, the Hammer Pass
@@ -915,6 +939,7 @@ Sphinx's Revelation
 Spikefield Hazard // Spikefield Cave
 Spinning Wheel Kick
 Splendid Agony
+Splinter's Technique
 Split the Party
 Spoils of the Vault
 Spreading Flames
@@ -1000,6 +1025,7 @@ Thought Hemorrhage
 Thoughts of Ruin
 Thrash // Threat
 Threats Undetected
+Three Dreams
 Thrive
 Throes of Chaos
 Through the Breach
@@ -1043,6 +1069,7 @@ Twinflame
 Twinstrike
 Twist Allegiance
 Tyrannize
+Uncage the Menagerie
 Uncharted Voyage
 Uncovered Clues
 Under the Skin

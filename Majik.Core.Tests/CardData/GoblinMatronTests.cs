@@ -104,6 +104,7 @@ public class GoblinMatronTests
         game.Place(alice, goblinGuide, ZoneType.Library);
 
         game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == goblinGuide));
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Goblin Matron");
         await game.ResolveAsync();
 
@@ -131,6 +132,7 @@ public class GoblinMatronTests
             subtypes: new[] { CardSubtype.Bear });
         game.Place(alice, bear, ZoneType.Library);
 
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Goblin Matron");
         await game.ResolveAsync();
         bear.Zone.Should().Be(ZoneType.Library,
@@ -164,6 +166,7 @@ public class GoblinMatronTests
             return null;
         });
 
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Goblin Matron");
         await game.ResolveAsync();
 

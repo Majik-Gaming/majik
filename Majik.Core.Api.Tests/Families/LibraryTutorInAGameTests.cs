@@ -1,5 +1,4 @@
 using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
@@ -18,18 +17,25 @@ public sealed class LibraryTutorInAGameTests
     [Theory]
     [ExpectsRefusedAnswer(typeof(ChooseOne<ICard>))]
     [InlineData(2, 0)]
+    [InlineData(2, 1)]
     [InlineData(2, 2)]
+    [InlineData(3, 2)]
     [InlineData(4, 2)]
+    [InlineData(4, 100)]
     public async Task DemonicTutorFindsOnePrivatelyEvenIfThePlayerTriesToPass(int seats, int librarySize)
     {
-        var search = Assert.IsType<EffectDef.SearchForLands>(LandSearchEffectFamily.ReadLibrary(
-            "Search your library for a card, put that card into your hand, then shuffle"));
         using var game = Table(seats);
         var you = game.Alice;
-        foreach (var name in new[] { "Forest", "Opt" }.Take(librarySize))
-            game.Place(you, name, ZoneType.Library);
-        var spell = Fixture(game, search);
-        game.Script(you).QueueLibraryPick(_ => null);
+        for (var index = 0; index < librarySize; index++)
+            game.Place(you, index == 0 ? "Forest" : "Opt", ZoneType.Library);
+        game.AddMana(you, "BB");
+        var spell = game.Place(you, "Demonic Tutor", ZoneType.Hand);
+        var offered = 0;
+        game.Script(you).QueueLibraryPick(cards =>
+        {
+            offered = cards.Count;
+            return null;
+        });
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
         var shuffles = game.Record<LibraryShuffledEvent>();
@@ -38,6 +44,7 @@ public sealed class LibraryTutorInAGameTests
         Assert.True(await game.CastAsync(you, spell));
         await game.ResolveAsync();
 
+        Assert.Equal(librarySize, offered);
         Assert.Equal(Math.Min(1, librarySize), you.Zones.Hand.CardsView.Count);
         Assert.Empty(reveals);
         Assert.Empty(draws);
@@ -50,10 +57,6 @@ public sealed class LibraryTutorInAGameTests
     [InlineData(4)]
     public async Task BeholdDiscardsFirstThenTakesAllAvailableCards(int seats)
     {
-        const string text = "Discard your hand. Search your library for three cards, put them into your hand, then shuffle.";
-        var fixture = new CardEntity { Name = "Fixture Tutor", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
-        var family = new OrderedStepsSpellFamily();
-        var parsed = Assert.IsType<SpellDef>(family.DefineSpell(Assert.IsType<Majik.Core.CardText.LineReading>(family.Read(fixture, text))));
         using var game = Table(seats);
         var you = game.Alice;
         var discard = game.Place(you, "Mountain", ZoneType.Hand);
@@ -68,7 +71,8 @@ public sealed class LibraryTutorInAGameTests
         var reveals = game.Record<CardRevealedEvent>();
         var shuffles = game.Record<LibraryShuffledEvent>();
 
-        await Cast(game, Fixture(game, parsed.Effect));
+        game.AddMana(you, "BBBBBBB");
+        await Cast(game, game.Place(you, "Behold the Beyond", ZoneType.Hand));
 
         Assert.Contains(first, you.Zones.Hand.CardsView);
         Assert.Contains(second, you.Zones.Hand.CardsView);
@@ -99,6 +103,38 @@ public sealed class LibraryTutorInAGameTests
 
         Assert.Equal(accepts ? ZoneType.Hand : ZoneType.Library, two.Zone);
         Assert.Equal(accepts ? 1 : 0, reveals.Count);
+        Assert.Single(shuffles);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task OpenTheArmoryOffersBothAlternativesAndRevealsOnlyTheChosenCard(int seats, bool chooseAura)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var aura = game.Place(you, "Pacifism", ZoneType.Library);
+        var equipment = game.Place(you, "Bonesplitter", ZoneType.Library);
+        game.Place(you, "Sol Ring", ZoneType.Library);
+        game.Place(you, "Grizzly Bears", ZoneType.Library);
+        var pick = chooseAura ? aura : equipment;
+        game.Script(you).QueueLibraryPick(cards =>
+        {
+            Assert.Equal(2, cards.Count);
+            Assert.Contains(aura, cards);
+            Assert.Contains(equipment, cards);
+            return pick;
+        });
+        var reveals = game.Record<CardRevealedEvent>();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+
+        game.AddMana(you, "WW");
+        await Cast(game, game.Place(you, "Open the Armory", ZoneType.Hand));
+
+        Assert.Same(pick, Assert.Single(you.Zones.Hand.CardsView));
+        var revealed = Assert.Single(reveals);
+        Assert.Same(pick, revealed.Card);
+        Assert.Null(revealed.Viewers);
         Assert.Single(shuffles);
     }
 
@@ -195,7 +231,8 @@ public sealed class LibraryTutorInAGameTests
     internal static async Task PlayJoined(CardEntity card, string words, int seats, SpellDef? definition = null)
     {
         var search = new QualifiedLibrarySearchObserver(JoinedSearch(words)!);
-        using var game = Table(seats);
+        using var game = Table(Math.Max(seats, NodePilot.Table.MinimumSeats));
+        NodePilot.Table.Count();
         var you = game.Alice;
         game.AddMana(you, new string('B', 10) + new string('U', 5));
         var spell = definition is null ? game.Place(you, card.Name, ZoneType.Hand) : Fixture(game, definition.Effect);
@@ -228,8 +265,8 @@ public sealed class LibraryTutorInAGameTests
 
     private static TestGame Table(int seats)
     {
-        var extra = seats == 4 ? new TestSeat() : null;
-        return new TestGame(new TestSeat(), new TestSeat(), extra, dave: extra, playersGame: true);
+        var extra = seats >= 3 ? new TestSeat() : null;
+        return new TestGame(new TestSeat(), new TestSeat(), extra, dave: seats == 4 ? extra : null, playersGame: true);
     }
 
     private static ICard Fixture(TestGame game, EffectDef search) =>

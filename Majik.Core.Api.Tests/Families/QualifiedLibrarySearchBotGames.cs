@@ -25,6 +25,8 @@ public sealed class QualifiedLibrarySearchBotGames
     [InlineData("Demonic Tutor", false, true)]
     [InlineData("Transit Mage", false, false)]
     [InlineData("Transit Mage", false, true)]
+    [InlineData("Planar Portal", true, false)]
+    [InlineData("Planar Portal", true, true)]
     public async Task TheBotSearchesDuringAFourSeatGame(string name, bool activation, bool shipped)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
@@ -37,7 +39,7 @@ public sealed class QualifiedLibrarySearchBotGames
         game.Place(you, "Jace Beleren", ZoneType.Library);
         game.Place(you, "Isamaru, Hound of Konda", ZoneType.Library);
         if (name == "Fabricate") game.Place(you, "Sphere of the Suns", ZoneType.Library);
-        if (name is "Demonic Tutor" or "Transit Mage")
+        if (name is "Demonic Tutor" or "Transit Mage" or "Planar Portal")
         {
             game.Place(you, "Swamp");
             game.Place(you, "Hill Giant");
@@ -45,7 +47,9 @@ public sealed class QualifiedLibrarySearchBotGames
         }
         if (name == "Transit Mage") game.Place(you, "Icy Manipulator", ZoneType.Library);
         foreach (var land in new[] { "Forest", "Plains", "Island", "Wastes" }) game.Place(you, land);
+        if (name == "Planar Portal") game.Place(you, "Wastes");
         game.SetTurn(you, turn: 2);
+        if (name == "Planar Portal" && !shipped) game.AddMana(you, "CCCCCC");
         var shuffles = game.Record<LibraryShuffledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
 
@@ -54,10 +58,10 @@ public sealed class QualifiedLibrarySearchBotGames
 
         Assert.True(result.TurnsPlayed > 0);
         Assert.Single(shuffles, e => e.Player == you);
-        if (name == "Demonic Tutor")
+        if (name is "Demonic Tutor" or "Planar Portal")
         {
             Assert.Empty(revealed.Where(e => e.Player == you && e.From == ZoneType.Library));
-            Assert.Equal(ZoneType.Graveyard, source.Zone);
+            Assert.Equal(name == "Demonic Tutor" ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
             return;
         }
         var choice = Assert.Single(revealed, e => e.Player == you && e.From == ZoneType.Library && e.Viewers is null);

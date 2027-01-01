@@ -70,6 +70,7 @@ public class TributeMageTests
         game.Place(alice, sword, ZoneType.Library);
 
         game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == sword));
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Tribute Mage");
         await game.ResolveAsync();
 
@@ -99,6 +100,7 @@ public class TributeMageTests
         var big = new Artifact("Three-Cost Artifact", "3");
         game.Place(alice, big, ZoneType.Library);
 
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Tribute Mage");
         await game.ResolveAsync();
         trinket.Zone.Should().Be(ZoneType.Library,
@@ -118,6 +120,7 @@ public class TributeMageTests
         var unrelated = new Card("Random Card", "");
         game.Place(alice, unrelated, ZoneType.Library);
 
+        game.Script(alice).QueueYesNo(true);
         await game.EnterAsync(alice, "Tribute Mage");
         await game.ResolveAsync();
         unrelated.Zone.Should().Be(ZoneType.Library);

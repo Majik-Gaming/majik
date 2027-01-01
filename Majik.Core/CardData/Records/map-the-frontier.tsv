@@ -1,4 +1,4 @@
 card	line	proved by	text
 Map the Frontier	hash	097423e2cea784df	
-Map the Frontier	0	-	{3}{G} Sorcery
-Map the Frontier	1	-	Search your library for up to two basic land cards and/or Desert cards, put them onto the battlefield tapped, then shuffle.
+Map the Frontier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Map the Frontier	1	family:spell-instruction(search-library;search your library for up to two basic land cards and/or Desert cards%2C put them onto the battlefield tapped%2C then shuffle)	Search your library for up to two basic land cards and/or Desert cards, put them onto the battlefield tapped, then shuffle.

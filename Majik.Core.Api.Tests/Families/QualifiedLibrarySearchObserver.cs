@@ -168,6 +168,9 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal int Count => _count;
     internal bool FindsByName => _names.Length > 0;
     internal bool GoesToHand => _destination == ZoneType.Hand;
+    internal bool Reveals => _reveals;
+    // CR 701.19b: a search of a hidden zone for a stated quality may fail to find.
+    internal bool HasStatedQuality => _quality.Length > 0 || _bound.Length > 0 || FindsByName;
     internal bool StaysInLibrary => _onTop;
     internal int CardsToHand(int found) => _split ? Math.Max(0, found - 1) : GoesToHand ? found : 0;
 
