@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "InfectiousBloodlust", "name": "Infectious Bloodlust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"],
+        "characteristics": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Haste"
+          }]}}
+        ]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Infectious Bloodlust"},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

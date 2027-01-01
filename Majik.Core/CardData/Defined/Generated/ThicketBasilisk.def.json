@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ThicketBasilisk", "name": "Thicket Basilisk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Basilisk"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+        ]},
+        "perPair": true
+      },
+      "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+        "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "InfernalMedusa", "name": "Infernal Medusa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Gorgon"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+        "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+          "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+          ]},
+          "perPair": true
+        },
+        "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+          "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+        }
+      }
+    ]
+  }]}
+}

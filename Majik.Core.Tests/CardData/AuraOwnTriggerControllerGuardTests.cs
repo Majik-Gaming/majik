@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -58,9 +59,11 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Curiosity"] = "the Aura's controller",
         // BlockChangeInAGameTests plays the Aura on an opposing combatant (CR 109.5, 603.3a).
         ["Contaminated Bond"] = "the enchanted creature's controller loses life",
+        ["Contempt"] = "the Aura and its attacking host return to their owners' hands",
         ["Favor of the Woods"] = "the Aura's controller gains life",
         ["Luminous Wake"] = "the Aura's controller gains life",
         ["Sinister Possession"] = "the enchanted creature's controller loses life",
+        ["Venom"] = "the other creature in the combat pair is destroyed",
         ["Primal Cocoon"] = "the Aura's controller sacrifices it",
         // AnAurasSacrificeTriggerNamesTheCreaturesControllerOrTheDamagedPlayer separates the three (CR 608.2h).
         ["Funeral March"] = "the enchanted creature's last controller sacrifices",
@@ -80,6 +83,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Elephant Guide"] = "the Aura's controller",
         ["Failed Conversion"] = "the Aura's controller",
         ["Griffin Guide"] = "the Aura's controller",
+        ["Infectious Bloodlust"] = "the Aura's controller",
         ["Most Wanted"] = "the Aura's controller",
         ["Valor of the Worthy"] = "the Aura's controller",
         // "draw a card": the Aura's controller (StickyFingers_DiesTrigger_DrawsForTheAurasController).
@@ -183,6 +187,37 @@ public sealed class AuraOwnTriggerControllerGuardTests
 
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
         game.Bob.Zones.Hand.GetCards().Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("ReleaseCohort", "check")]
+    public async Task InfectiousBloodlustSearchesForItsCurrentController()
+    {
+        const string name = "Infectious Bloodlust";
+        using var game = new TestGame(carol: new(), dave: new());
+        var host = game.Place(game.Bob, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var copies = game.Players.Select(player => game.Place(player, name, ZoneType.Library)).ToArray();
+        var found = copies.Single(card => card.Owner == game.Carol);
+
+        game.AddMana(game.Alice, "1R");
+        Assert.True(await game.CastAsync(game.Alice, aura, host));
+        await game.ResolveAsync();
+        Assert.Same(host, aura.AttachedTo);
+        aura.ChangeController(game.Carol);
+        game.Script(game.Carol).QueueYesNo(true);
+        game.Script(game.Carol).QueueLibraryPick(cards =>
+        {
+            Assert.Same(found, Assert.Single(cards));
+            return found;
+        });
+
+        game.Leave(host, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, found.Zone);
+        Assert.All(copies.Where(card => card.Owner != game.Carol),
+            card => Assert.Equal(ZoneType.Library, card.Zone));
     }
 
     /// <summary>The Aura's own words: quoted granted abilities and

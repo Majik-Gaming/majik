@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Abomination", "name": "Abomination",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 2, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "Green"},
+            {"$type": "HasColor", "color": "White"}
+          ]}
+        ]},
+        "perPair": true
+      },
+      "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+        "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+      }
+    }]
+  }]}
+}

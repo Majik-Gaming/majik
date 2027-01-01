@@ -1,0 +1,6 @@
+card	line	proved by	text
+Avarax	hash	8c044c780e552cef	
+Avarax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Beast 3/3
+Avarax	1	family:combat-keyword(haste)	Haste
+Avarax	2	family:triggered(watched-event;When ~ enters^ you may search your library for a card named Avarax^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a card named Avarax, reveal it, put it into your hand, then shuffle.
+Avarax	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BrackwaterElemental", "name": "Brackwater Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "DelayedObjectAction", "action": "Sacrifice", "timing": "NextEndStep",
+          "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{2}{U}"}
+    ]
+  }]}
+}

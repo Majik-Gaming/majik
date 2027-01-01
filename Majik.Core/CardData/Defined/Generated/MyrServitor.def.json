@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MyrServitor", "name": "Myr Servitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "AllGraveyardCards", "filter": {"$type": "HasName", "name": "Myr Servitor"}},
+        "to": {"$type": "Battlefield", "underOwnersControl": true}
+      },
+      "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+    }]
+  }]}
+}

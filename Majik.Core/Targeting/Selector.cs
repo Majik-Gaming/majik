@@ -256,7 +256,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
     /// <summary>What a card in a graveyard can be described by as a target: its types, colours and mana value.</summary>
     private static bool IsCardDescription(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.AnyObject or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.CardManaValue => true,
+        ObjectFilter.AnyObject or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.CardManaValue or ObjectFilter.HasName => true,
         ObjectFilter.Not(ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype) => true,
         ObjectFilter.And(var a, var b) => IsCardDescription(a) && IsCardDescription(b),
         ObjectFilter.Or(var a, var b) => IsCardDescription(a) && IsCardDescription(b),

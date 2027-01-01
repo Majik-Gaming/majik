@@ -84,7 +84,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         // CR 107.3c: a value first read at resolution cannot determine what this cast pays.
         if (read.Spell.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
             && face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) return null;
-        var reading = Reading(read.Spell, words, read.Self, printed.Face);
+        var reading = Reading(read.Spell, words, read.Self, printed.Face, face);
         if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
         return PrintLine(reading) is { } back
             && LineText.Prints(back, printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}", face) ? reading : null;
@@ -144,16 +144,16 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     private static bool AnnouncesX(CardEntity face) => face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
         || face.OracleText?.Contains("As an additional cost to cast this spell, pay X life.", StringComparison.Ordinal) == true;
 
-    private LineReading Reading(SpellDef spell, string words, string? self, string? face) =>
-        new(Name, Parameters(PartitionOfFrame(spell), spell, words), self, face);
+    private LineReading Reading(SpellDef spell, string words, string? self, string? face, CardEntity? card) =>
+        new(Name, Parameters(PartitionOfFrame(spell), spell, words), self, face) { NamedSource = NamedQualityWords.SourceFor(words, card) };
 
     /// <summary>The spell a citation's reading stands for: only the canonical spelling, the one the reader writes.</summary>
     private protected SpellDef? SpellOf(LineReading reading)
     {
         if (reading.Family != Name || (reading.Rest is { } label && !IsLineFragment(label))
             || Instruction(reading) is not { } words) return null;
-        var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
-        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading with { FuseFace = false }
+        var fixture = new CardEntity { Name = reading.NamedSource ?? reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
+        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest, fixture) == reading with { FuseFace = false }
             ? read.Spell : null;
     }
 
@@ -181,8 +181,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
 
     EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
         SpellOf(reading) is { } alone && Instruction(reading) is { } words
-            ? ReadInstruction(new Phrase(words, reading.Self is null ? face
-                : new CardEntity { Name = reading.Self, TypeLine = face.TypeLine, ManaCost = face.ManaCost }), session)
+            ? ReadInstruction(new Phrase(words, (reading.NamedSource ?? reading.Self) is not { } name ? face
+                : new CardEntity { Name = name, TypeLine = face.TypeLine, ManaCost = face.ManaCost }), session)
             : null;
 
     public sealed override SpellDef? DefineSpell(LineReading reading) =>
@@ -194,13 +194,15 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     /// <summary>Whether this family writes <paramref name="spell"/> into a definition.</summary>
     private protected virtual bool Writes(SpellDef spell, string cardName) =>
         Accepts(spell)
-        && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell);
+        && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell, cardName);
 
     // A spell whose citation would not read back as itself is never written: no record could cite it.
     // CR 201.5. A joined instruction can keep its source name in one step and need it supplied in another.
-    private bool Cites(SpellDef spell) =>
+    private bool Cites(SpellDef spell, string cardName) =>
         Render(spell, spell.Effect.SelfWords ?? Fixture) is { } words
-        && SpellOf(Reading(spell, words, SelfIn(spell, words), face: null)) == spell;
+        && SpellOf(Reading(spell, words, SelfIn(spell, words), face: null,
+            card: words.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal)
+                ? new CardEntity { Name = cardName, TypeLine = "Instant", ManaCost = "{X}" } : null)) == spell;
 
     /// <summary>Whether <paramref name="words"/> are words of <paramref name="spell"/>: the ones it is rendered as, or
     /// for a family that reads a second printed wording of the same instruction, that too.</summary>

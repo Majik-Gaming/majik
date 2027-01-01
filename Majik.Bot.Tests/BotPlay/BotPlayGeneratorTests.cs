@@ -233,12 +233,15 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
     public async Task ACase_ReplaysTheSameGame()
     {
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        var game = BotPlayRunner.Schedule(cycle.Decks, 7, 1).First(g => g.Decks.Count == 2);
-        var first = await BotPlayRunner.PlayAsync(game, BotPlayRunner.ShortGameTurns);
+        var game = BotPlayRunner.Schedule(cycle.Decks, 7, 1).First(g => g.Decks.Count == 2)
+            with { MaxTurns = BotPlayRunner.ShortGameTurns };
+        var first = await BotPlayRunner.PlayAsync(game, game.MaxTurns);
         var written = BotPlayReport.CaseOf(game, first, "abc").Serialize();
 
         var read = BotPlayCase.Read(written);
-        var again = await BotPlayRunner.PlayAsync(read.Game, BotPlayRunner.ShortGameTurns);
+        read.MaxTurns.Should().Be(BotPlayRunner.ShortGameTurns);
+        read.Game.MaxTurns.Should().Be(read.MaxTurns);
+        var again = await BotPlayRunner.PlayAsync(read.Game, read.Game.MaxTurns);
 
         var replayed = BotPlayReport.CaseOf(read.Game, again, "abc");
         replayed.Signatures.Should().Equal(read.Signatures);

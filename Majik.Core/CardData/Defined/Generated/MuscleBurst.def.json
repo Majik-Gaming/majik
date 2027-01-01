@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MuscleBurst", "name": "Muscle Burst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "Sum", "a": 3,
+          "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasName", "name": "Muscle Burst"},
+            "zone": "Graveyard"
+          }}
+        }},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

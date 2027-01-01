@@ -102,10 +102,12 @@ public sealed class TriggeredMayInventoryTests
 
     private static string WithoutReminder(string line) => Regex.Replace(line, @"\([^)]*\)", "").Trim();
 
-    private static string SelfAsThis(string name, string text)
+    private static string SelfAsThis(CardEntity card, string text)
     {
-        var shortName = name.Split(',')[0];
-        return text.Replace(name, "this").Replace(shortName, "this");
+        if (text.Contains(" named ", StringComparison.Ordinal))
+            return SelfReference.MarkNames(text, card, "this");
+        var shortName = card.Name.Split(',')[0];
+        return text.Replace(card.Name, "this").Replace(shortName, "this");
     }
 
     /// <summary>The trigger lines of the card that say "you may" (reminder text aside).</summary>
@@ -117,7 +119,7 @@ public sealed class TriggeredMayInventoryTests
             var bodies = sections.Lines.ToDictionary(line => line.Line.Number, line => line.Body);
             paragraphs = PrintedLines.Of(card).Skip(1).Select(line => bodies.GetValueOrDefault(line.Number, line.Text));
         }
-        return paragraphs.Select(line => WithoutReminder(SelfAsThis(card.Name, line.Trim())))
+        return paragraphs.Select(line => WithoutReminder(SelfAsThis(card, line.Trim())))
             .Where(line => TriggerStart.IsMatch(line) && YouMay.IsMatch(line)).ToList();
     }
 
@@ -125,7 +127,7 @@ public sealed class TriggeredMayInventoryTests
     {
         if (!Regex.IsMatch(line, @"^Whenever this [\p{L}]+ attacks\b", RegexOptions.IgnoreCase)
             || StationSections.Of(card, out _) is not { } sections) return null;
-        return sections.Lines.FirstOrDefault(under => WithoutReminder(SelfAsThis(card.Name, under.Body)) == line)?.Counters;
+        return sections.Lines.FirstOrDefault(under => WithoutReminder(SelfAsThis(card, under.Body)) == line)?.Counters;
     }
 
     private static bool IsPermissionOnly(string line)
@@ -761,13 +763,14 @@ public sealed class TriggeredMayInventoryTests
             }
             var card = repo.GetByName(name)!;
             var optionalObservation = await BlockChangePrintedGame.Asked(card, line)
+                ?? await NamedOptionalSearchInventoryGame.Asked(card, line)
                 ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedAfterDamage(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)
                 ?? await EquipmentTokenInstructionGame.Asked(card, line);
             if (optionalObservation is null && line.Contains(" deals damage to ", StringComparison.Ordinal)
-                && PrintedLines.Of(card).FirstOrDefault(printed => WithoutReminder(SelfAsThis(name, printed.Text)) == line) is { } damage)
+                && PrintedLines.Of(card).FirstOrDefault(printed => WithoutReminder(SelfAsThis(card, printed.Text)) == line) is { } damage)
                 optionalObservation = await WatchedDamagePrintedGames.AskedAfterPlayerHit(card, damage.Text);
             if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");

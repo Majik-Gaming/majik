@@ -52,7 +52,10 @@ public abstract partial record EffectDef
     /// <param name="To">Where they go.</param>
     public sealed record SearchForLands(ObjectFilter Finds, FoundLandsGo To) : EffectDef
     {
-        /// <summary>How many cards are looked for.</summary>
+        /// <summary>The printed search permits any number of matching cards.</summary>
+        public const int Unbounded = int.MaxValue;
+
+        /// <summary>How many cards are looked for, or <see cref="Unbounded"/>.</summary>
         public int Count { get; init; } = 1;
 
         /// <summary>"May search": the searcher chooses whether to; without a search there is no shuffle

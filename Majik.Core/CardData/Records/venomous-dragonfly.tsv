@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venomous Dragonfly	hash	256c3c8804b0c89a	
+Venomous Dragonfly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Insect 1/1
+Venomous Dragonfly	1	family:combat-keyword(flying)	Flying
+Venomous Dragonfly	2	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a creature^ destroy that creature at end of combat.)	Whenever this creature blocks or becomes blocked by a creature, destroy that creature at end of combat.

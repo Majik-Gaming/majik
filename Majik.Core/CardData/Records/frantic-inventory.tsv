@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frantic Inventory	hash	8913dc928b645f84	
+Frantic Inventory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Frantic Inventory	1	family:ordered-steps-spell(draw a card; then draw cards equal to the number of cards named Frantic Inventory in your graveyard)	Draw a card, then draw cards equal to the number of cards named Frantic Inventory in your graveyard.

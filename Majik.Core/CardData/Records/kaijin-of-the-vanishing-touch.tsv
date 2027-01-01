@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kaijin of the Vanishing Touch	hash	406f11e6f45b075f	
+Kaijin of the Vanishing Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Spirit 0/3
+Kaijin of the Vanishing Touch	1	family:combat-keyword(defender)	Defender
+Kaijin of the Vanishing Touch	2	family:triggered(delayed-combat-action;Whenever ~ blocks a creature^ return that creature to its owner's hand at end of combat.)	Whenever this creature blocks a creature, return that creature to its owner's hand at end of combat.

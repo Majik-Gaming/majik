@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kindle	hash	9f38826e938b6b6a	
+Kindle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Kindle	1	family:spell-instruction(damage;Kindle deals X damage to any target%2C where X is 2 plus the number of cards named Kindle in all graveyards)	Kindle deals X damage to any target, where X is 2 plus the number of cards named Kindle in all graveyards.
