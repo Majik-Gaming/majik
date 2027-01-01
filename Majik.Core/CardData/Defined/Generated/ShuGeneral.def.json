@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShuGeneral", "name": "Shu General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}, {"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

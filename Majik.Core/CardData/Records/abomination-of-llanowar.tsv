@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abomination of Llanowar	hash	3ca12be6c376ae17	
+Abomination of Llanowar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Elf Horror */*
+Abomination of Llanowar	1	family:combat-keyword(vigilance;menace;separator=semicolon)	Vigilance; menace
+Abomination of Llanowar	2	family:counted-size(each the number of Elves you control plus the number of Elf cards in your graveyard)	Abomination of Llanowar's power and toughness are each equal to the number of Elves you control plus the number of Elf cards in your graveyard.

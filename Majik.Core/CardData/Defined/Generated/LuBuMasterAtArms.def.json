@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LuBuMasterAtArms", "name": "Lu Bu, Master-at-Arms",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}
