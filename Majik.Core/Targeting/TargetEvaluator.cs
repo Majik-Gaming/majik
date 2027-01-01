@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Targeting;
 
@@ -280,6 +281,8 @@ public static class TargetEvaluator
 
     private static object? SourceForTargetability(TargetChooser chooser)
     {
+        // CR 707.10c: a copy shares its card with the original, whose own change of color is not the copy's.
+        if (chooser.SourceIsSpell && chooser.Self is Spell spell && (spell.ColorState is not null || spell.IsCopy)) return spell;
         if (chooser.SourceIsSpell || chooser.Source is not Card card || chooser.SourceObject is not { } source
             || card.Ref == source) return chooser.Source;
 

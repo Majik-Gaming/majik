@@ -132,7 +132,7 @@ public static class ConsignToMemoryFactory
 
                                 case ISpell spell:
                                     if (!stack.GetAll().Contains(spell)) return;
-                                    if (CardColors.GetColors(spell.Card).Count != 0)
+                                    if (CurrentCharacteristics.Colors(spell).Count != 0)
                                     {
                                         // Coloured spell → illegal at
                                         // resolution.

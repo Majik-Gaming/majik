@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Mongrel	hash	a26d195c76577e91	
+Wild Mongrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dog 2/2
+Wild Mongrel	1	family:simple-activation(change-colors;Discard a card: This creature gets +1/+1 and becomes the color of your choice until end of turn.)	Discard a card: This creature gets +1/+1 and becomes the color of your choice until end of turn.

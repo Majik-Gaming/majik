@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AislingLeprechaun", "name": "Aisling Leprechaun",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "HasCardType", "type": "Creature"},
+        "perPair": true
+      },
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "colors": ["Green"], "choice": "Fixed", "duration": "IndefiniteDuration"
+      }
+    }]
+  }]}
+}

@@ -27,6 +27,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
 
     public string? Duration(DurationDef duration)
     {
+        if (duration == DurationDef.Indefinite) return Using("Majik.Core.Layers", "DurationDef.Indefinite");
         if (duration == DurationDef.UntilEndOfTurn) return Using("Majik.Core.Layers", "DurationDef.UntilEndOfTurn");
         if (duration is not DurationDef.Conditional c) return null;
         var conditions = string.Join(", ", c.Conditions.Select(t =>

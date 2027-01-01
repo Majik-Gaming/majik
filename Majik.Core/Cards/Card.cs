@@ -374,7 +374,7 @@ public partial class Card : ICard
     /// check see the spell a cast option would put on the stack (CR 601.2f
     /// applies cost changes to that spell).
     /// </summary>
-    [NotCopied(CopyRule.Transient, "A synchronous calculation's view of the proposed spell.")]
+    [NotCopied(CopyRule.Transient, "A synchronous calculation's view of the proposed face or colors.")]
     private FaceScope? _projectedFace;
 
     internal bool HasFaceDownCastFace => ReferenceEquals(CastFace, SpellFace.FaceDown);
@@ -404,7 +404,23 @@ public partial class Card : ICard
         return scope;
     }
 
-    private sealed class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
+    internal IReadOnlySet<ManaColor>? ProjectedColors => _projectedFace?.Colors;
+
+    // Forecast a color change with the same scoped reads used for a proposed cast face.
+    internal IDisposable ReadAsColors(IReadOnlySet<ManaColor> colors)
+    {
+        var scope = new ColorScope(this, colors, _projectedFace);
+        _projectedFace = scope;
+        return scope;
+    }
+
+    private sealed class ColorScope(Card card, IReadOnlySet<ManaColor> colors, FaceScope? previous)
+        : FaceScope(card, previous?.Face, previous?.InspectExiledFace == true, previous?.ProjectsCastFace == true, previous)
+    {
+        public override IReadOnlySet<ManaColor> Colors => colors;
+    }
+
+    private class FaceScope(Card card, SpellFace? face, bool inspectExiledFace, bool projectsCastFace, FaceScope? previous) : IDisposable
     {
         private readonly ContinuousEffectsService.ReadCaches? _caches =
             ((card as Permanent)?.ActiveEffects ?? card.Owner?.Game?.Services.Effects)?.IsolateReadCaches();
@@ -412,6 +428,7 @@ public partial class Card : ICard
         public SpellFace? Face { get; } = face;
         public bool InspectExiledFace { get; } = inspectExiledFace;
         public bool ProjectsCastFace { get; } = projectsCastFace;
+        public virtual IReadOnlySet<ManaColor>? Colors => previous?.Colors;
 
         public void Dispose()
         {
@@ -647,6 +664,13 @@ public partial class Card : ICard
     internal bool HasCommittedKeywordGrant => _object?.Spell?.HasCommittedKeywordGrant == true;
 
     internal void NoteCommittedKeywordGrant() => SpellWrite.HasCommittedKeywordGrant = true;
+
+    /// <summary>The colors an effect gave the spell this card is now (CR 105.3). They belong to that object, so they are
+    /// there until its card leaves the stack, also once the spell has been countered, and never after (CR 400.7).</summary>
+    internal IReadOnlySet<ManaColor>? ChangedSpellColors =>
+        _zone == ZoneType.Stack ? _object?.Spell?.ChangedColors : null;
+
+    internal void NoteSpellColors(ImmutableHashSet<ManaColor>? colors) => SpellWrite.ChangedColors = colors;
 
     // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
     internal sealed record StackPowerSnapshot(int? Power, ImmutableHashSet<ManaColor> Colors);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kavu Chameleon	hash	792cc3018a389820	
+Kavu Chameleon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Kavu 4/4
+Kavu Chameleon	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Kavu Chameleon	2	family:simple-activation(change-colors;{G}: This creature becomes the color of your choice until end of turn.)	{G}: This creature becomes the color of your choice until end of turn.

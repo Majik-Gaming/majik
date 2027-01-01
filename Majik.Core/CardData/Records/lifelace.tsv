@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifelace	hash	83eaa38022e07957	
+Lifelace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Lifelace	1	family:spell-instruction(change-colors;target spell or permanent becomes green)	Target spell or permanent becomes green.
