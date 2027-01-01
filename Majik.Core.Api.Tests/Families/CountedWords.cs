@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -51,13 +51,15 @@ internal sealed partial class CountedWords
             return new(sentence.Groups["verb"].Value, Match.Empty, nounWords);
         var noun = Noun().Match(nounWords);
         return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success)
-            && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
+            && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery" or Either
                 || Enum.TryParse<CardSubtype>(head, out _))
             ? new(sentence.Groups["verb"].Value, noun) : null;
     }
 
+    private const string Either = "artifacts and enchantments";
+
     private static string Head(Match noun) => noun.Groups["head"].Value is var head && head.StartsWith("creature", StringComparison.Ordinal)
-        ? "creature" : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact"
+        ? "creature" : head == Either ? Either : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact"
             : head.StartsWith("land", StringComparison.Ordinal) ? "land"
             : head is "Elves" ? "Elf" : head.EndsWith('s') && Enum.TryParse<CardSubtype>(head[..^1], out _) ? head[..^1] : head;
 
@@ -121,7 +123,9 @@ internal sealed partial class CountedWords
         if (head.Length == 0) game.Place(seat, "Island", Zone);
         else if (head == "creature")
         {
-            var card = game.Place(seat, "Grizzly Bears", Zone);
+            var black = _noun.Groups["state"].Value == "black";
+            if (black) game.Place(seat, "Grizzly Bears", Zone);
+            var card = game.Place(seat, black ? "Walking Corpse" : "Grizzly Bears", Zone);
             if (_noun.Groups["state"].Value == "tapped") ((Permanent)card).Tap();
         }
         else if (head is "Forest") game.Place(seat, "Forest", Zone);
@@ -132,6 +136,11 @@ internal sealed partial class CountedWords
             var host = (Permanent)game.Place(seat, (Card)DefinitionBuild.Build(
                 CardDefinition.Creature("Fixture Host", "", 1, 4).Build(), seat));
             ((Permanent)game.Place(seat, "Holy Strength")).AttachTo(host);
+        }
+        else if (head == Either)
+        {
+            game.Place(seat, (Card)DefinitionBuild.Build(CardDefinition.Artifact("Fixture Artifact", "").Build(), seat), Zone);
+            game.Place(seat, (Card)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), seat), Zone);
         }
         else if (head == "instant and sorcery")
         {
@@ -163,6 +172,7 @@ internal sealed partial class CountedWords
             "" => true,
             "creature" => card.HasType(CardType.Creature),
             "artifact" => card.HasType(CardType.Artifact),
+            Either => card.HasType(CardType.Artifact) || card.HasType(CardType.Enchantment),
             "land" => card.HasType(CardType.Land),
             "instant and sorcery" => card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery),
             _ => card.HasSubtype(Enum.Parse<CardSubtype>(head)),
@@ -172,6 +182,7 @@ internal sealed partial class CountedWords
         {
             "tapped" => card is Permanent { IsTapped: true },
             "green" => card is Permanent permanent && permanent.GetEffectiveColors().Contains(ManaColor.Green),
+            "black" => card is Permanent permanent && permanent.GetEffectiveColors().Contains(ManaColor.Black),
             _ => true,
         };
     }
@@ -185,7 +196,8 @@ internal sealed partial class CountedWords
         if (_special == "greatest power among creatures you control")
             return permanents.Where(card => card.Controller == you && card.IsEffectivelyCreature()
                 && excluded?.Contains(card) != true).Select(card => card.GetEffectivePower()).DefaultIfEmpty(0).Max();
-        var counted = game.Players.Where(seat => EverySeat || seat == you).SelectMany(seat => Zone switch
+        var counted = game.Players.Where(seat => Where == "your opponents control"
+            ? game.Game.AreOpponents(you.Id, seat.Id) : EverySeat || seat == you).SelectMany(seat => Zone switch
         {
             ZoneType.Graveyard => seat.Zones.Graveyard.GetCards().Where(card => card is not Permanent { IsToken: true }),
             ZoneType.Hand => seat.Zones.Hand.GetCards(),

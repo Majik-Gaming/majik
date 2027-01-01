@@ -101,8 +101,9 @@ public sealed class TakenAction
     /// <summary>The state at the reversal, before priority passes or the stack resolves (CR 734.1, 117.4).</summary>
     public string? StateAfterReversal { get; set; }
 
-    /// <summary>The source's default activator as the proposal began (CR 602.2).</summary>
-    public Player? ActivatorBefore { get; init; }
+    /// <summary>Why the engine's own rule said the actor might not begin this activation, asked of the ability chosen as the
+    /// proposal began (CR 602.2, 113.6); null when they might, or for an action that activates nothing.</summary>
+    public string? ActivationRefusal { get; init; }
 
     /// <summary>What the engine said it could not take back (CR 734.1).</summary>
     public List<string> Kept { get; } = new();

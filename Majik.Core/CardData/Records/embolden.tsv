@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embolden	hash	693ae533c3aded50	
+Embolden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Embolden	1	family:spell-instruction(fixed-divided-prevention;prevent the next 4 damage that would be dealt this turn to any number of targets%2C divided as you choose)	Prevent the next 4 damage that would be dealt this turn to any number of targets, divided as you choose.
+Embolden	2	family:flashback-keyword({1}{W})	Flashback {1}{W}

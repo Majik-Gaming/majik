@@ -155,6 +155,12 @@ public static class PhaseOutPolicy
                 ? 1 + SacrificeTradePolicy.GiveUpValue(permanent) : 0;
     }
 
+    // A way out already waiting on the stack is enough (CR 117.3c).
+    internal static bool ThreatensCreature(GameContext game, Permanent permanent) =>
+        permanent.IsEffectivelyCreature()
+        && !game.Stack.GetAll().Any(waiting => waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent))
+        && WorthSaving(game, permanent);
+
     private static bool WorthSaving(GameContext game, Permanent permanent)
     {
         if (OnlyBlocker(game, permanent)) return false;

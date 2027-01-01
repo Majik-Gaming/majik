@@ -373,7 +373,10 @@ public sealed class TriggeredFrameFamilyTests
         var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
         frame.When.Should().Be(new TriggerDef.AttacksSelf("Nogi"));
         frame.If.Should().Be(new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Dragon)));
-        frame.Effect.Should().Be(new EffectDef.BecomeCreatureForm("Nogi", CardSubtype.Dragon, 5, 5, "Flying"));
+        frame.Effect.Should().Be(new EffectDef.BecomeForm("Nogi")
+        {
+            Subtypes = Seq.Of(CardSubtype.Dragon), Power = new QuantityDef.Fixed(5), Toughness = new QuantityDef.Fixed(5), Keywords = Seq.Of("Flying"), UntilEndOfTurn = true,
+        });
         frame.Targets.Should().BeEmpty();
         ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
     }

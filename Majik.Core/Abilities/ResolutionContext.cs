@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Primitives;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -189,6 +190,17 @@ public record ResolutionContext(
             if (named.HasStayedIn(ZoneType.Stack))
                 return TriggeringCastSpell is { } spell ? (named.Card as Permanent)?.PowerAsSpell(spell.Controller) : null;
             return named.Card.Memory?.Of(named.Object) is { Zone: ZoneType.Stack } departed ? departed.CastSpellPower : null;
+        }
+    }
+
+    /// <summary>CR 608.2h. The cast spell's colors now, or as it last was on the stack; null when they weren't kept.</summary>
+    internal IReadOnlySet<ManaColor>? TriggeringCastSpellColors
+    {
+        get
+        {
+            if (!ReadsCastSpellPower || TriggeringObject is not { } named) return null;
+            if (named.HasStayedIn(ZoneType.Stack)) return CurrentCharacteristics.Colors(named.Card);
+            return named.Card.Memory?.Of(named.Object) is { Zone: ZoneType.Stack } departed ? departed.CastSpellColors : null;
         }
     }
 

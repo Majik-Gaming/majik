@@ -96,7 +96,8 @@ internal static partial class OrderedSteps
                     || AffectedGroupFamily.SubtypeByPlural(noun.ToString()) is not null) ? piece : SliceInfo.Lower(piece);
         }
 
-        var readsPermanents = reader.ReadsEarlierTargets && HasPermanentRider(text);
+        var readsPermanents = reader.ReadsEarlierTargets
+            && (HasPermanentRider(text) || DamageMatchPhrase.ShieldsThoseCreatures(text));
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
@@ -118,7 +119,8 @@ internal static partial class OrderedSteps
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
                 var asked = (readsPermanents && Pronoun(words.Text) is not null
-                    || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text))
+                    || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text)
+                    || DamageMatchPhrase.NamesThoseCreatures(words.Text))
                     ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
                 if (!probes.TryGetValue(key, out var probe))
@@ -259,6 +261,10 @@ internal static partial class OrderedSteps
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
+        // CR 608.2c. "Those creatures" are the several targets of the instruction before. A piece read apart declared
+        // none, so it is told there are several; the reading of the whole line asks the line's own target.
+        if (earlier.Permanent is not null && grammar.Targets.Count == 0 && DamageMatchPhrase.NamesThoseCreatures(piece))
+            grammar.DeclareTarget(TargetSpec.Creature() with { Min = 0, Max = int.MaxValue });
         if (readsPermanents && Pronoun(piece) is { } pronoun)
         {
             Affected? who = earlier.Permanent is { } slot ? new Affected.Target(slot)

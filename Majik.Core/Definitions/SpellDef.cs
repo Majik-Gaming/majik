@@ -24,9 +24,9 @@ public sealed record SpellDef : IDefinitionData
         DefinitionTargets.RefuseRuntimeBound(targets, effect);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
-        if (EffectDef.DivideDamage.In(effect) is { TargetSlot: var slot }
+        if (EffectDef.DividedAmongTargets.In(effect) is { TargetSlot: var slot }
             && (slot < 0 || slot >= targets.Count || targets[slot].Min != 0))
-            throw new ArgumentException("An announced damage amount requires an optional target slot (CR 601.2d).", nameof(targets));
+            throw new ArgumentException("An announced division requires an optional target slot (CR 601.2d).", nameof(targets));
         if (kicked is { Kicked: not null })
             throw new ArgumentException("A kicked spell has no kicked spell of its own.", nameof(kicked));
         if (kicked is null && wording != KickedWording.Extra)
@@ -98,7 +98,7 @@ public sealed record SpellDef : IDefinitionData
 
         if (effect is not EffectDef.Modal modal)
         {
-            var divided = EffectDef.DivideDamage.In(effect);
+            var divided = EffectDef.DividedAmongTargets.In(effect);
             return new SpellDefinition(
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,

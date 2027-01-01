@@ -87,7 +87,7 @@ internal static class SpellParagraphs
                     && sole.Description.StartsWith("target creature", StringComparison.Ordinal)))
                 return null;
             changed = step.ChangedTargetSlot ?? (LeansOnATarget(spell) || OrderedSteps.NamesNoObject(step) ? changed : null);
-            if (step is EffectDef.DivideDamage)
+            if (step is EffectDef.DividedAmongTargets)
             {
                 // The cast can store one division (CR 601.2d).
                 if (divides) return null;

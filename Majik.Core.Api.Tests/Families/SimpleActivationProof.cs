@@ -196,7 +196,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (!effect.Contains("activated ability", StringComparison.Ordinal))
                 yield return With(costs + ": Counter target activated ability.");
         }
-        else if (partition == PreventCombatDamageRow.Partition)
+        else if (partition is PreventCombatDamageRow.Partition or "become-form")
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
         else if (partition is DamageShieldWords.Row or DamageRedirectSpellGame.Id)
         {
