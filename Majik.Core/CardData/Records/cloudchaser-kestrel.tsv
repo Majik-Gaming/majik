@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cloudchaser Kestrel	hash	1c27589929a469e4	
+Cloudchaser Kestrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Bird 2/2
+Cloudchaser Kestrel	1	family:combat-keyword(flying)	Flying
+Cloudchaser Kestrel	2	family:triggered(watched-event;When ~ enters^ destroy target enchantment.)	When this creature enters, destroy target enchantment.
+Cloudchaser Kestrel	3	family:simple-activation(change-colors;{W}: Target permanent becomes white until end of turn.)	{W}: Target permanent becomes white until end of turn.

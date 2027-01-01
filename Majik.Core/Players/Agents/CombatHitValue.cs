@@ -13,7 +13,9 @@ internal static class CombatHitValue
 {
     internal static bool CanMatter(Player player)
     {
-        if (player.Game?.Services.Triggers.CombatForecastTriggers is not { } triggers) return false;
+        if (player.Game?.Services.Triggers is not { } manager) return false;
+        if (manager.HasWatchedPlayerHits) return true;
+        var triggers = manager.CombatForecastTriggers;
         for (var i = 0; i < triggers.Count; i++)
             if (Watches(triggers[i].Definition)) return true;
         return false;

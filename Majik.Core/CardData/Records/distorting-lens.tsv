@@ -1,0 +1,4 @@
+card	line	proved by	text
+Distorting Lens	hash	96a3cef5265b77ab	
+Distorting Lens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Distorting Lens	1	family:simple-activation(change-colors;{T}: Target permanent becomes the color of your choice until end of turn.)	{T}: Target permanent becomes the color of your choice until end of turn.

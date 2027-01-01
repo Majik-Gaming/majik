@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ZhangLiaoHeroOfHefei", "name": "Zhang Liao, Hero of Hefei",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "Zhang Liao"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "TriggeringPlayer", "wording": "ThatOpponent"},
+        "count": 1
+      }
+    }]
+  }]}
+}

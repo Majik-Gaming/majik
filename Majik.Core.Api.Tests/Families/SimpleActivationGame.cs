@@ -588,6 +588,8 @@ internal sealed partial class SimpleActivationGame
                 : instruction.LibraryMove is { } libraryMove
                 ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null
                 : instruction.AttachmentTarget is not null ? instruction.PutAttachmentTarget(_game, _you, _source)
+                : ColorChangeWitness.Read(instruction.Words) is { TargetsOnlySpell: true }
+                ? ColorChangeWitness.PutSpell(_game, InstructionGame.Opponent(_game, _you))
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
@@ -1016,6 +1018,7 @@ internal sealed partial class SimpleActivationGame
         _game.Script(_you).DiscardQueuedAnswers();
         if (_activated)
         {
+            if (_printed.SharedInstruction is { } shared) ColorChangeWitness.Read(shared.Words)?.Queue(_game, _you);
             QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
             _topTake?.Queue();
             _topOrder?.Queue();

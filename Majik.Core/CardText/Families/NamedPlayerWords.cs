@@ -13,6 +13,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private const string EachPlayer = "each player ";
     private const string EachOpponent = "each opponent ";
     private const string EventPlayer = "that player ";
+    private const string EventOpponent = "that opponent ";
     internal const string DamageSourceController = "that source's controller";
     internal const string DamageSpellController = "that spell's controller";
     internal const string TargetingController = "that spell or ability's controller";
@@ -27,6 +28,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _eachPlayer = EachPlayer + thirdPerson + " ";
     private readonly string _eachOpponent = EachOpponent + thirdPerson + " ";
     private readonly string _eventPlayer = EventPlayer + thirdPerson + " ";
+    private readonly string _eventOpponent = EventOpponent + thirdPerson + " ";
     private readonly string _sourceController = DamageSourceController + " " + thirdPerson + " ";
     private readonly string _spellController = DamageSpellController + " " + thirdPerson + " ";
     private readonly string _itsController = ItsController + thirdPerson + " ";
@@ -36,12 +38,13 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _optionalPlayer = Have + Player + verb + " ";
     private readonly string _optionalOpponent = Have + Opponent + verb + " ";
     private readonly string _optionalEventPlayer = Have + EventPlayer + verb + " ";
+    private readonly string _optionalEventOpponent = Have + EventOpponent + verb + " ";
     private readonly string _self = verb + " ";
     private readonly string _infinitive = " " + verb + " ";
     private readonly string _conjugated = " " + thirdPerson + " ";
 
     internal ImmutableArray<string> Prefixes =>
-        [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _defender, _itsController, _thatCreaturesController,
+        [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
             _thatPermanentsController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
@@ -63,6 +66,10 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
             return (new Drawers.TriggeringPlayer(), null, _eventPlayer.Length);
         if (targets == 0 && text.StartsWith(_optionalEventPlayer, StringComparison.Ordinal))
             return (new Drawers.TriggeringPlayer(), null, _optionalEventPlayer.Length);
+        if (targets == 0 && text.StartsWith(_eventOpponent, StringComparison.Ordinal))
+            return (new Drawers.TriggeringPlayer(EventPlayerWording.ThatOpponent), null, _eventOpponent.Length);
+        if (targets == 0 && text.StartsWith(_optionalEventOpponent, StringComparison.Ordinal))
+            return (new Drawers.TriggeringPlayer(EventPlayerWording.ThatOpponent), null, _optionalEventOpponent.Length);
         if (targets == 0 && text.StartsWith(_itsController, StringComparison.Ordinal))
             return (new Drawers.ObjectController(), null, _itsController.Length);
         if (targets == 0 && text.StartsWith(_thatCreaturesController, StringComparison.Ordinal))
@@ -82,6 +89,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.Each => _eachOpponent,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
+        Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatOpponent } => _eventOpponent,
         Drawers.TriggeringPlayer => _eventPlayer,
         Drawers.DefendingPlayer => _defender,
         Drawers.ObjectController controller => controller.SaysThatCreature ? _thatCreaturesController
@@ -106,6 +114,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         EventPlayerWording.DamageSourceController => TriggerOffer.DamageSourceController,
         EventPlayerWording.DamageSpellController => TriggerOffer.DamageSpellController,
         EventPlayerWording.TargetingController => TriggerOffer.TargetingObject,
+        EventPlayerWording.ThatOpponent => TriggerOffer.Player | TriggerOffer.NamedOpponent,
         _ => TriggerOffer.Player,
     };
 }

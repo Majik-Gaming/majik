@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HuntingCheetah", "name": "Hunting Cheetah",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "to": "IntoYourHand", "saysCard": true
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -13,8 +13,14 @@ internal sealed partial class WholeHandRedrawInstructionGame : TriggerInstructio
     private const string Fixed = "discard your hand, then draw three cards";
     private const string Optional = "you may discard your hand. If you do, draw a card for each card discarded this way";
 
+    private const string Damaged = "that player discards all the cards in their hand, then draws that many cards";
+
     internal override string Id => "whole-hand-redraw";
-    internal override IReadOnlyList<string> Words => [Fixed, Optional];
+    internal override IReadOnlyList<string> Words => [Fixed, Optional, Damaged];
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words == Damaged ? at is WatchedDamageEventGame ? [WatchedDamageEventGame.SelfHitsPlayer] : []
+            : base.HeadsFor(at, words);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head) : null;
@@ -22,8 +28,9 @@ internal sealed partial class WholeHandRedrawInstructionGame : TriggerInstructio
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         // Two cards, so that "a card for each card discarded" differs from "a card".
-        game.Place(you, "Forest", ZoneType.Hand);
-        game.Place(you, "Forest", ZoneType.Hand);
+        var drawer = words == Damaged ? Opponents(game, you)[^1] : you;
+        game.Place(drawer, "Forest", ZoneType.Hand);
+        game.Place(drawer, "Forest", ZoneType.Hand);
         foreach (var player in game.Players)
             for (var i = 0; i < 24; i++) game.Place(player, "Island", ZoneType.Library);
     }
@@ -41,13 +48,15 @@ internal sealed partial class WholeHandRedrawInstructionGame : TriggerInstructio
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var held = you.Zones.Hand.Count;
+        var drawer = words == Damaged ? Opponents(game, you)[^1] : you;
+        var held = drawer.Zones.Hand.Count;
         var drawn = game.Record<CardDrawnEvent>();
         var discarded = game.Record<DiscardedEvent>();
         return times =>
         {
-            var perTrigger = words == Optional ? held : Drawn(words);
-            Assert.Equal(times * perTrigger, drawn.Count(e => e.Player == you));
+            var perTrigger = words is Optional or Damaged ? held : Drawn(words);
+            Assert.Equal(times * perTrigger, drawn.Count(e => e.Player == drawer));
+            if (words == Damaged) Assert.All(drawn, draw => Assert.Same(drawer, draw.Player));
             var batches = discarded.Where(e => e.Source == source).GroupBy(e => e.Together)
                 .Select(batch => batch.Count()).ToArray();
             if (times == 0)

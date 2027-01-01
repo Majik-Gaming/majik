@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PrismaticLace", "name": "Prismatic Lace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": [], "choice": "OneOrMore", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

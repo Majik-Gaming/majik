@@ -108,6 +108,11 @@ public static class PairedDrawPolicy
         return taken;
     }
 
+    /// <summary>Whether a draw aimed at <paramref name="player"/> would take more cards than their library holds.</summary>
+    internal static bool DecksTarget(EffectDef? effect, int slot, Player player) =>
+        effect is EffectDef.PlayersDraw { Who: Drawers.Target target, Count: QuantityDef.Fixed { Value: > 0 } count }
+        && target.Slot == slot && Decks(player, Expected(player, count.Value));
+
     private static double CardValue(Player player)
     {
         var lands = player.Zones.Battlefield.GetCards().Count(card => CurrentCharacteristics.HasType(card, CardType.Land));

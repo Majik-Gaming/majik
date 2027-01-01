@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skullknocker Ogre	hash	f671e31ba1ebab43	
+Skullknocker Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre 4/3
+Skullknocker Ogre	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that player discards a card at random. If the player does^ they draw a card.)	Whenever this creature deals damage to an opponent, that player discards a card at random. If the player does, they draw a card.

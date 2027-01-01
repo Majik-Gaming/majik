@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Purelace", "name": "Purelace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ChangeColors",
+        "who": {"$type": "Target", "slot": 0},
+        "colors": ["White"], "choice": "Fixed", "duration": "IndefiniteDuration"
+      },
+      "targets": [{
+        "description": "target spell or permanent",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject", "permanent": "AnyObject"}
+      }]
+    }
+  }]}
+}

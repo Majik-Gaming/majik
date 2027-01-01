@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PrismwakeMerrow", "name": "Prismwake Merrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "Target", "slot": 0},
+          "colors": [], "choice": "OneOrMore", "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

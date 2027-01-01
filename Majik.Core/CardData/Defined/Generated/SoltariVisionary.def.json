@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SoltariVisionary", "name": "Soltari Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Soltari", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target enchantment that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Enchantment"}
+        }]
+      }
+    ]
+  }]}
+}

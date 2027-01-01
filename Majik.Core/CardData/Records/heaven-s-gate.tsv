@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heaven's Gate	hash	d724ac474df893c3	
+Heaven's Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Heaven's Gate	1	family:spell-instruction(change-colors;one or more target creatures become white until end of turn)	One or more target creatures become white until end of turn.

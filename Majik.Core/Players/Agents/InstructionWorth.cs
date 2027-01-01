@@ -17,11 +17,25 @@ public static class InstructionWorth
     public static bool JudgesBoundTarget(EffectDef.Instructions steps) =>
         SequenceWorth.BoundPart(steps) is not null && SequenceWorth.Supports(steps);
 
+    /// <summary>Whether the instruction pays the caster independently of a target.</summary>
+    internal static bool HasIndependentPayoff(EffectDef step) =>
+        step is EffectDef.Draw or EffectDef.GainLife { Who: null or Drawers.You }
+            or EffectDef.CreateCreatureTokens;
+
     /// <summary>Values the best legal choice for the one shared slot, including no target when allowed.</summary>
     public static bool BoundTargetHasValue(EffectDef.Instructions steps, GameContext game,
         IEnumerable<object> candidates, bool optional) =>
         optional && SequenceWorth.Of(steps, game, null, null) > 0
-        || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
+        || candidates.Any(candidate => WorthBindingTarget(steps, game, candidate));
+
+    private static bool WorthBindingTarget(EffectDef.Instructions steps, GameContext game, object candidate)
+    {
+        // A payoff beside a bound instruction cannot pay for a loss on its target (CR 608.2c).
+        if (candidate is Permanent permanent && SequenceWorth.BoundPart(steps) is { } bound
+            && !ReferenceEquals(steps, bound) && BoundStepWorth.For(bound, game, permanent, source: false) < 0)
+            return false;
+        return SequenceWorth.Of(steps, game, null, candidate) > 0;
+    }
 
     /// <summary>Whether a joined cast costs too much life or time (CR 704.5a, 614.10a).</summary>
     internal static bool HoldsJoinedSelfCost(EffectDef? effect, ICard source, GameContext game) =>
@@ -84,6 +98,8 @@ public static class InstructionWorth
         Func<Permanent, bool>? givesUp = null)
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
+        if (ColorChangeWorth.ChangesColors(frame.Effect) && source is Permanent changing
+            && SourceActionActivation.IsPending(ability, changing, game)) return (0, null);
         if (ShieldAndLifeX.Applies(ability))
         {
             var (value, aim, _) = ShieldAndLifeX.ForActivation(game, ability, givesUp);

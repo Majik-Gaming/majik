@@ -203,13 +203,13 @@ public static class BlockLegality
 
         // CR 702.36b — fear: only artifact creatures and/or black creatures.
         if (CombatAbilities.HasFear(attacker) && !blockerIsArtifact
-            && !blocker.GetEffectiveColors().Contains(ManaColor.Black))
+            && !CurrentCharacteristics.Colors(blocker).Contains(ManaColor.Black))
             return new("attacker has fear; blocker is neither an artifact nor black (CR 702.36b)");
 
         // CR 702.13b — intimidate: only artifact creatures and/or creatures
         // that share a colour with it.
         if (CombatAbilities.HasIntimidate(attacker) && !blockerIsArtifact
-            && !blocker.GetEffectiveColors().Overlaps(attacker.GetEffectiveColors()))
+            && !CurrentCharacteristics.Colors(blocker).Overlaps(CurrentCharacteristics.Colors(attacker)))
             return new("attacker has intimidate; blocker is not an artifact and shares no colour with it (CR 702.13b)");
 
         // CR 702.118b — skulk: can't be blocked by creatures with greater power.

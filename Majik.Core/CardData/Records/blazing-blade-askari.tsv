@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blazing Blade Askari	hash	a4b0480d31576b2c	
+Blazing Blade Askari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Knight 2/2
+Blazing Blade Askari	1	family:combat-keyword(flanking)	Flanking
+Blazing Blade Askari	2	family:simple-activation(change-colors;{2}: This creature becomes colorless until end of turn.)	{2}: This creature becomes colorless until end of turn.
