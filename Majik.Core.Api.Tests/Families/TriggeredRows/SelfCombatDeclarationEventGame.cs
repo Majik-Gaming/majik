@@ -18,7 +18,8 @@ internal sealed class SelfCombatDeclarationEventGame : TriggerEventGame
     internal override int Halves => 2;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words == "sacrifice it at end of combat" ? null : "CR 511.2: this form proves the delayed sacrifice.";
+        words == "sacrifice it at end of combat" || then is DelayedObjectActionInstructionGame
+            ? null : "CR 511.2: this form proves a delayed action.";
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
         CauseHalf(1, game, you, source, head, watch);

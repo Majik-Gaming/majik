@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Windscouter", "name": "Windscouter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "EndOfCombat",
+          "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+        }
+      }
+    ]
+  }]}
+}

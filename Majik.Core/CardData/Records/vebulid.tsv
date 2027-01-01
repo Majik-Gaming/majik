@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vebulid	hash	7fbb10de880e38fd	
+Vebulid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Phyrexian Horror 0/0
+Vebulid	1	family:own-entry-counters(;;;;a;+1/+1;it;)	This creature enters with a +1/+1 counter on it.
+Vebulid	2	family:triggered(watched-event;At the beginning of your upkeep^ you may put a +1/+1 counter on ~.)	At the beginning of your upkeep, you may put a +1/+1 counter on this creature.
+Vebulid	3	family:triggered(delayed-combat-action;When ~ attacks or blocks^ destroy it at end of combat.)	When this creature attacks or blocks, destroy it at end of combat.

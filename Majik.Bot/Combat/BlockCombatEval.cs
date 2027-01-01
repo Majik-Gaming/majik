@@ -174,7 +174,8 @@ internal static class BlockCombatEval
         var watched = allAttackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
         var combat = statics?.After(allAttackers, plan);
         var ring = allAttackers.Count > 0 && allAttackers[0].Controller?.Ring is { TemptCount: >= 3 };
-        var projects = damageSteps || combat is not null || watched || hitWatchers || ring;
+        var delayed = defender?.Game?.Services.Triggers.HasDelayedCombatForecast == true;
+        var projects = damageSteps || combat is not null || watched || hitWatchers || ring || delayed;
         var (hitPoints, poison, own) = (0, 0, 0);
         var (through, attackersLost, blockersLost) = hitWatchers && defender is not null
             ? CombatSearch.WatchedBlockCost(defender, allAttackers, plan, out hitPoints, out poison, out own,
@@ -310,6 +311,8 @@ internal static class BlockCombatEval
             if (combat is not null || standing is not null || destroyedByTrigger is not null) AfterEarlyDamage();
         }
         DamageStep(first: false);
+        if (DelayedCombatValue.Departures(active, attackers, plan) is { } delayed)
+            (departed ??= []).UnionWith(delayed);
         through += lifeLostToRing;
         return remaining.Count == attackers.Count + blockers.Length ? (through, Lost(attackers), Lost(blockers))
             : (through, Lost(attackers) + Lost(RedirectedLosses(activeSide: true)),
