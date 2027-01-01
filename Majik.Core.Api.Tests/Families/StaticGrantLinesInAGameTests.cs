@@ -1,6 +1,7 @@
 using FluentAssertions;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.Targeting;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -302,6 +303,8 @@ public sealed partial class StaticGrantLinesInAGameTests
 
     private const string ThatManyCounters = "that many +1/+1 counters";
 
+    private const string SelfTargetedHead = "Whenever this creature becomes the target of a spell, ";
+
     // The combat damage that makes a quote trigger: more than one where "that many" counts it, so that it is not mistaken for "a".
     private static int CombatDamage(string quote) => quote.Contains(ThatManyCounters, StringComparison.Ordinal) ? 2 : 1;
 
@@ -335,7 +338,9 @@ public sealed partial class StaticGrantLinesInAGameTests
         // CR 608.2h: "that many" is the damage just dealt or the life just gained.
         var counters = Says(ThatManyCounters) ? (hits ? CombatDamage(quote) : lifeGain) : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
         return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, counters,
-            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? CombatDamage(quote) : 0), Says("exile the top card") ? 1 : 0, token,
+            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? CombatDamage(quote) : 0)
+                // Aimed at "you" as the quote fires (CR 115.4).
+                - (quote.StartsWith(SelfTargetedHead, StringComparison.Ordinal) && Says("deals 2 damage to any target") ? 2 : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
@@ -427,6 +432,14 @@ public sealed partial class StaticGrantLinesInAGameTests
             }
             if (tapped is not null) game.Script(you).QueueTargets([tapped]);
             game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
+        }
+        else if (Starts(SelfTargetedHead))
+        {
+            // CR 603.2: another player's spell aimed at the bearer.
+            game.Script(you).QueueTargets([you]);
+            var aimed = SelfBecomesTargetEventGame.Hold(game, foe, targetSpec: TargetSpec.Permanent());
+            game.Script(foe).QueueNextTargets([bearer]);
+            (await game.ActAsync(foe, new PriorityAction.CastSpell(aimed, []))).Should().BeTrue();
         }
         else if (Starts("Whenever a creature an opponent controls dies"))
             game.Leave((Permanent)game.Place(foe, "Metallic Sliver"), ZoneType.Graveyard);

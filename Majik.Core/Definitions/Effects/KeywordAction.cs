@@ -13,6 +13,10 @@ public abstract partial record EffectDef
     internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null)
         : EffectDef, IUnpaidArm
     {
+        // CR 701.50a: a connive is a card and perhaps a counter for the conniving creature's controller.
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            Action is KeywordActionKind.Connive ? new(false, 0, side, 0) : default;
+
         internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
             trigger.Watches(KeywordActionCase.Of(Action).Id);
 

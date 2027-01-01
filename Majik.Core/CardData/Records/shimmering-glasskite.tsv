@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shimmering Glasskite	hash	e2aeeca2187b699b	
+Shimmering Glasskite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Spirit 2/3
+Shimmering Glasskite	1	family:combat-keyword(flying)	Flying
+Shimmering Glasskite	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability for the first time each turn^ counter that spell or ability.)	Whenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability.

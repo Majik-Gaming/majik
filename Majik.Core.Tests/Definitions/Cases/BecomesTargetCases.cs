@@ -13,6 +13,7 @@ internal sealed class BecomesTargetCase : RecordCase<TriggerDef.BecomesTarget>
         new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Bird)),
         new TriggerDef.BecomesTarget(ObjectFilter.Any, "this creature", TriggerPlayer.You, FirstEachTurn: true),
         new TriggerDef.BecomesTarget(ObjectFilter.Any, "this creature", SpellOnly: true),
+        new TriggerDef.BecomesTarget(ObjectFilter.Any, "this creature", TriggerPlayer.APlayer, SpellOnly: true) { AuraSpell = true },
         Make() with { Whose = TriggerPlayer.APlayer },
         Make() with { Another = true },
         Make() with { InstantOrSorcery = true },

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retromancer	hash	0622d4c3399d7005	
+Retromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Lizard Shaman 3/3
+Retromancer	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ ~ deals 3 damage to that spell or ability's controller.)	Whenever this creature becomes the target of a spell or ability, this creature deals 3 damage to that spell or ability's controller.

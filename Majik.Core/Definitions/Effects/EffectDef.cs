@@ -173,6 +173,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// (CR 608.2h, 707.10, 701.6a).</summary>
     internal virtual bool NamesTriggeringCast => false;
 
+    /// <summary>The instruction names "that spell or ability" whose choice of targets fired the trigger (CR 603.2, 608.2h).</summary>
+    internal virtual bool NamesTargetingEntry => false;
+
     /// <summary>When adding mana that is lost as the step ends (CR 106.4) is all this would do if it resolved now, the
     /// payloads it could add, one for each color its caster may choose; null otherwise. <paramref name="spell"/> is the
     /// card being looked at.</summary>

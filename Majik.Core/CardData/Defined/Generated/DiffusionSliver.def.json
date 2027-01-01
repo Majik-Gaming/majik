@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DiffusionSliver", "name": "Diffusion Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"}
+      ]}},
+      "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true,
+        "unlessControllerPays": 2
+      }
+    }]
+  }]}
+}

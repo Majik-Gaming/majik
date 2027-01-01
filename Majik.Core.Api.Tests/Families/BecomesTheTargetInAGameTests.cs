@@ -17,7 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// CR 115.7, 601.2c, 603.2c, 603.3b, 608.2b, 608.2h: abilities that trigger when a permanent or a player becomes the target of a
 /// spell or ability, played with the printed cards. Rulings are named by card and date.
 /// </summary>
-public sealed class BecomesTheTargetInAGameTests
+public sealed partial class BecomesTheTargetInAGameTests
 {
     internal static TestGame Table(int seats) => seats switch
     {

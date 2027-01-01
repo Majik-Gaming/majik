@@ -17,7 +17,7 @@ internal sealed class OptionalDiscardDrawInstructionGame : TriggerInstructionGam
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is SelfEntryEventGame or SelfDeathEventGame or SelfAttackEventGame and not FirstAttackEventGame or SelfEntryOrAttackEventGame
-            or SelfCombatDamageEventGame or BecomesTappedEventGame
+            or SelfCombatDamageEventGame or BecomesTappedEventGame or SelfBecomesTargetEventGame
             ? at.Excludes(this, head, words)
             : "CR 118.12: no other event has a game of this offer yet.";
 
