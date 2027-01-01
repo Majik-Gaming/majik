@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heckling Fiends	hash	5195ef326192040d	
+Heckling Fiends	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Devil 2/2
+Heckling Fiends	1	family:simple-activation(declaration-requirement;{2}{R}: Target creature attacks this turn if able.)	{2}{R}: Target creature attacks this turn if able.

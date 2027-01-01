@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alluring Scent	hash	7d19ed5abc604055	
+Alluring Scent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Sorcery
+Alluring Scent	1	family:spell-instruction(declaration-requirement;all creatures able to block target creature this turn do so)	All creatures able to block target creature this turn do so.

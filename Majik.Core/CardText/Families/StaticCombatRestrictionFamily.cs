@@ -144,7 +144,8 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         if (ability is not RuleEffects.StaticCombatRule frame) return null;
         var mustAttack = frame.Changes is [RuleChange.MustAttack];
         var selectorSource = StaticRuleSubject.Write(frame.Affects);
-        if (selectorSource is null || frame.Characteristics.Count > 0 || frame.Changes.Any(change => change is RuleChange.CantActivate))
+        if (selectorSource is null || frame.Characteristics.Count > 0
+            || frame.Changes.Any(change => change is RuleChange.CantActivate or RuleChange.RequireBlock))
             return WriteDeclaration(frame, cardName);
         if (frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
 

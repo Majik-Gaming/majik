@@ -384,6 +384,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("flying", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
         }
+        else if (partition == DeclarationRequirementRow.Partition)
+        {
+            if (effect.Contains("Target artifact creature", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target artifact creature", "Target creature", StringComparison.Ordinal));
+            if (effect.Contains("this creature this turn if able", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("blocks this creature this turn", "attacks this turn", StringComparison.Ordinal));
+            if (effect.Contains("Creatures target player controls", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Creatures target player controls", "Creatures you control", StringComparison.Ordinal));
+            yield return With(costs + (effect.Contains(" this turn ", StringComparison.Ordinal)
+                ? effect.Replace(" this turn ", " next turn ", StringComparison.Ordinal)
+                : effect.Replace(" this combat ", " next combat ", StringComparison.Ordinal)));
+        }
         else if (partition == "restrict-combat")
             yield return With(costs + effect.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))

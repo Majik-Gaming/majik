@@ -410,6 +410,8 @@ public static class TargetCollection
                 CandidateMana = manaOf,
                 WithinPrice = chosen is null ? null : picks => prices!.Within(chosen, req, live, picks),
             };
+            if (index == 1 && requests.Count == 2 && req.Effect is Definitions.EffectDef.RestrictCombat)
+                promptReq = promptReq with { EarlierPicks = collected[0] };
             if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
                 promptReq = promptReq with
                 {
