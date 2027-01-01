@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sardian Avenger	hash	61604821f5e4cbb7	
+Sardian Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/1
+Sardian Avenger	1	family:combat-keyword(first strike;trample)	First strike, trample
+Sardian Avenger	2	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+0 until end of turn^ where X is the number of artifacts your opponents control.)	Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of artifacts your opponents control.
+Sardian Avenger	3	family:triggered(watched-event;Whenever an artifact an opponent controls is put into a graveyard from the battlefield^ ~ deals 1 damage to that player.)	Whenever an artifact an opponent controls is put into a graveyard from the battlefield, this creature deals 1 damage to that player.

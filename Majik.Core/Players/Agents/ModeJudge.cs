@@ -384,6 +384,10 @@ public static class ModeJudge
 
         internal double NamedGain(EffectDef.GainLife effect)
         {
+            var scale = self.LifeTotal <= 8 ? 0.25 : 0.075;
+            if (effect is { Amount: QuantityDef.X, Who: Drawers.Target variable })
+                return (uint)variable.Slot < (uint)pools.Count && pools[variable.Slot].Contains(self)
+                    ? Math.Max(0, LifeGainRiderPolicy.Worth(self, self, forecastX)) * scale : 0;
             if (effect.Amount is not QuantityDef.Fixed amount) return Unread;
             var worth = effect.Who switch
             {
@@ -393,7 +397,7 @@ public static class ModeJudge
                 Drawers.Each group => LifeGainRiderPolicy.GroupWorth(ctx, self, group, amount.Value),
                 _ => 0,
             };
-            return worth * (self.LifeTotal <= 8 ? 0.25 : 0.075);
+            return worth * scale;
         }
 
         internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
@@ -456,7 +460,7 @@ public static class ModeJudge
                 return (uint)target.Slot < (uint)pools.Count ? pools[target.Slot].Select(Saved).DefaultIfEmpty(0).Max() : 0;
             return shield.Players is DamagedPlayers.You or DamagedPlayers.Each ? Saved(self) : 0;
 
-            double Saved(object recipient) => DamageShieldWorth.For(ctx, shield, recipient) switch
+            double Saved(object recipient) => DamageShieldWorth.ForTarget(ctx, shield, recipient, forecastX) switch
             {
                 <= 0 => 0,
                 >= SacrificeGain.Win => SacrificeGain.Win,

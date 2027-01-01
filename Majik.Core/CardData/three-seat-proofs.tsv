@@ -305,6 +305,7 @@ Disciple of the Vault	1	target opponent	ThreeSeatTargetOpponentTests.DiscipleOfT
 Dismantling Wave	1	each opponent	ThreeSeatEachOpponentTests.DismantlingWaveChoosesOnePermanentFromEachOpponent	For each opponent, destroy up to one target artifact or enchantment that player controls.
 Disposal Mummy	1	an opponent	GraveyardExileThreeSeatTests.EitherOpponentCanSupplyTheTarget	When this creature enters, exile target card from an opponent's graveyard.
 Disruptor Wanderglyph	1	an opponent	GraveyardExileThreeSeatTests.EitherOpponentCanSupplyTheTarget	Whenever this creature attacks, exile target card from an opponent's graveyard.
+Dockside Extortionist	1	an opponent	ThreeSeatYourOpponentsCountTests.TreasuresForTheArtifactsAndEnchantmentsOfBothOpponents	When this creature enters, create X Treasure tokens, where X is the number of artifacts and enchantments your opponents control.
 Dogged Pursuit	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	At the beginning of your end step, each opponent loses 1 life and you gain 1 life.
 Dominator Drone	3	each opponent	ThreeSeatEachOpponentTests.DominatorDrone_WithAnotherColorlessCreature_EachOpponentLosesTwo	When this creature enters, if you control another colorless creature, each opponent loses 2 life.
 Dragonhawk, Fate's Tempest	2	each opponent	DragonhawkThreeSeatTests.TheEndStepDamageReachesBothOpponentsAndNotItsController	Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.
@@ -905,6 +906,7 @@ Psychotic Haze	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEac
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
 Putrid Warrior	1	each player	ReleasedPermanentThreeSeatTests.EachModeReachesTheThirdSeat	Whenever this creature deals damage, choose one — • Each player loses 1 life. • Each player gains 1 life.
+Pygmy Kavu	1	an opponent	ThreeSeatYourOpponentsCountTests.ACardForEachBlackCreatureBothOpponentsControl	When this creature enters, draw a card for each black creature your opponents control.
 Quark's Bar	2	each opponent	ModalLandTriggersThreeSeatTests.TheUntappedEntryDealsDamageToBothOpponents	When this land enters untapped, choose one — • This land deals 1 damage to each opponent. • Surveil 1.
 Quarrel	1	an opponent	ObjectAmountThreeSeatTests.CreatureYouControlHitsTheChosenOpponentsCreature	Target creature you control deals damage equal to its power to target creature an opponent controls.
 Queen Brahne	2	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
@@ -953,6 +955,7 @@ Rewards of Diversity	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTr
 Rhox Veteran	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.
 Riddlemaster Sphinx	2	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, you may return target creature an opponent controls to its owner's hand.
 Rimefur Reindeer	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever an enchantment you control enters, tap target creature an opponent controls.
+Riot Control	1	an opponent	ThreeSeatYourOpponentsCountTests.LifeForEachCreatureBothOpponentsControl	You gain 1 life for each creature your opponents control. Prevent all damage that would be dealt to you this turn.
 Ripclaw Wrangler	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this Vehicle enters, each opponent discards a card.
 Risk Factor	1	target opponent	-	Target opponent may have Risk Factor deal 4 damage to them. If that player doesn't, you draw three cards.
 Risky Shortcut	1	each player	ThreeSeatLifeRecipientTests.ASpellChangesEachPlayersLifeAndDrawsForItsCaster	Draw two cards. Each player loses 2 life.
@@ -992,6 +995,8 @@ Sanctuary Lockdown	2	an opponent	OpposingCreaturesThreeSeatTests.TapHumansToTapA
 Sanctum Seeker	1	each opponent	IndividualAttackThreeSeatTests.LifeLossFollowsThePrintedPlayers	Whenever a Vampire you control attacks, each opponent loses 1 life and you gain 1 life.
 Sanguine Bond	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
 Sanguine Syphoner	1	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatEachOpponentTests.SanguineSyphoner_WhenItAttacks_EachOpponentLosesOne	Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.
+Sardian Avenger	2	an opponent	ThreeSeatYourOpponentsCountTests.ThePowerCountsTheArtifactsOfBothOpponents	Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of artifacts your opponents control.
+Sardian Avenger	3	an opponent	ThreeSeatYourOpponentsCountTests.TheDamageGoesToTheOpponentWhoseArtifactWasPutThere	Whenever an artifact an opponent controls is put into a graveyard from the battlefield, this creature deals 1 damage to that player.
 Satyr Firedancer	1	an opponent	WatchedDamageThreeSeatTests.TheDamageTargetMustBelongToThePlayerHitByTheSpell	Whenever an instant or sorcery spell you control deals damage to an opponent, this creature deals that much damage to target creature that player controls.
 Savage Gorger	2	an opponent	PrintedOpponentLinesInAGameTests.OnlyTheThirdSeatLosesLifeAndTheEndStepStillTriggers	At the beginning of your end step, if an opponent lost life this turn, put a +1/+1 counter on this creature.
 Scalding Salamander	1	defending player	GroupDamageSentencesThreeSeatTests.TheSweepReachesTheSeatsItsWordsName	Whenever this creature attacks, you may have it deal 1 damage to each creature without flying defending player controls.
@@ -1313,6 +1318,7 @@ Village Pillagers	3	an opponent	WatchedDepartureThreeSeatTests.VillagePillagersH
 Vindictive Vampire	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever another creature you control dies, this creature deals 1 damage to each opponent and you gain 1 life.
 Vines of Vastwood	2	an opponent	ThreeSeatAnOpponentControlsTests.VinesOfVastwood_NeitherOpponentTargetsTheCreature	Target creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.
 Viridian Betrayers	1	an opponent	StaticPlayerFactsThreeSeatTests.PoisonInTheThirdSeatCanGiveTheBonus	This creature has infect as long as an opponent is poisoned.
+Viridian Lorebearers	1	an opponent	ThreeSeatYourOpponentsCountTests.TheBonusCountsTheArtifactsOfBothOpponents	{3}{G}, {T}: Target creature gets +X/+X until end of turn, where X is the number of artifacts your opponents control.
 Viridian Revel	1	an opponent	WatchedDepartureThreeSeatTests.EitherOpponentCanCauseTheDepartureTrigger	Whenever an artifact is put into an opponent's graveyard from the battlefield, you may draw a card.
 Virus Beetle	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
 Vision Skeins	1	each player	ThreeSeatEachPlayerTests.VisionSkeins_EachPlayerDraws	Each player draws two cards.

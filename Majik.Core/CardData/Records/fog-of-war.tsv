@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fog of War	hash	eb2a2a0f22b27e6c	
+Fog of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Fog of War	1	family:ordered-steps-spell(you gain 1 life for each creature on the battlefield. Prevent all combat damage that would be dealt this turn by creatures with power 3 or less)	You gain 1 life for each creature on the battlefield. Prevent all combat damage that would be dealt this turn by creatures with power 3 or less.

@@ -270,6 +270,9 @@ public sealed record DamageDivisionSpec(
     /// <summary>CR 601.2d — accept only a legal split into the announcement log.</summary>
     internal bool ValidateOnSubmit { get; init; }
 
+    /// <summary>CR 615.7 — the shares are shields, not damage: the prompt and the bots say which.</summary>
+    internal bool Prevents { get; init; }
+
     /// <summary>CR 601.2d — a characteristic quantity read when the division is announced.</summary>
     internal Layers.Quantity? AnnouncementAmount { get; init; }
 

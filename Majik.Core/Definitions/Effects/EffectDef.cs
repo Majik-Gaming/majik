@@ -309,6 +309,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction registers prevention through cleanup, including as an ordered step.</summary>
     internal virtual bool IncludesTurnDamagePrevention() => false;
 
+    /// <summary>Whether a bot that joins this to a turn-long shield still waits for the damage: this is not worth the shield
+    /// on its own.</summary>
+    internal virtual bool WaitsForTurnDamage => false;
+
     /// <summary>The counted damage dealt to the target in <paramref name="slot"/>: this instruction, or one of its ordered steps.</summary>
     internal virtual WhereX? CountedDamageAt(int slot) => null;
 

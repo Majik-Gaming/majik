@@ -2568,7 +2568,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             IsToken = StateSnapshotter.IsVisibleToken(target as ICard, _player),
         }).ToList();
         var name = StateSnapshotter.DisplayName(source, _player);
-        var label = combat is null ? $"Divide {total} damage" : $"Assign {name}'s {total} combat damage";
+        // CR 615.7: a divided shield shares out damage to prevent.
+        var prevents = announced?.Prevents == true || (correction?.Decision as Distribute)?.Prevents == true;
+        var label = prevents ? $"Prevent {total} damage: divide it"
+            : combat is null ? $"Divide {total} damage" : $"Assign {name}'s {total} combat damage";
         if (correction is not null)
         {
             var instruction = suggested is null ? "Enter a legal division." : "Confirm or correct the suggested division.";
@@ -2592,6 +2595,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 Combat: combat is not null, Trample: combat?.Trample ?? false, MinimumPerTarget: combat is null ? 1 : 0)
             {
                 SourceIsToken = StateSnapshotter.IsVisibleToken(source, _player),
+                Prevents = prevents,
             });
         try
         {

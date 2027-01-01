@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Remedy", "name": "Remedy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventDividedDamage", "targetSlot": 0, "amount": 5},
+      "targets": [{"description": "any target", "min": 0, "max": 5}]
+    }
+  }]}
+}
