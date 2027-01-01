@@ -31,6 +31,9 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
 
         internal override bool ReadsAnnouncedX => false;
+        internal override Players.Agents.SweepForecast.Forecast? ForecastSweep(Game.GameContext game, ICard source,
+            Costs.IAlternativeCost? alternative) => Then is DealDamage { Recipient: Affected.Each } hit
+                ? Players.Agents.SweepForecast.OfCounted(Amount, hit, game, source, alternative) : null;
 
         // The count may want colors from the payment (converge).
         internal override Payments.PaymentPreference? PaymentWish => Amount.PaymentWish ?? Then.PaymentWish;

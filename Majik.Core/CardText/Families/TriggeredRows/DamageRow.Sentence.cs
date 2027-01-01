@@ -134,12 +134,4 @@ internal sealed partial class DamageRow
             || chosen == first && BackReference(targets[chosen]) is not null
             || chosen != first && (targets[chosen] == TargetSpec.Player() || targets[chosen] == TargetSpec.Opponent());
     }
-
-    private static int? SentenceSlot(EffectDef effect) => effect switch
-    {
-        EffectDef.DealDamage { Recipient: Affected.ControlledByTarget controlled } => controlled.Slot,
-        EffectDef.DealDamageTogether both => (both.First.Recipient as Affected.Target)?.Slot
-            ?? (both.Second.Recipient as Affected.ControlledByTarget)?.Slot,
-        _ => null,
-    };
 }

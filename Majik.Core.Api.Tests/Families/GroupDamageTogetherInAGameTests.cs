@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -16,7 +15,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// One sentence of damage to a group (CR 608.2f): a targeted player's creatures, two amounts in one sentence, and an
 /// amount counted as the spell resolves (CR 608.2h). A permanent that both halves name is dealt the sum once.
 /// </summary>
-[OwnCardRows("each row is a printed sentence whose group, amount or player decides who is hit")]
 public sealed partial class GroupDamageTogetherInAGameTests
 {
     private static TestGame Table(int seats)

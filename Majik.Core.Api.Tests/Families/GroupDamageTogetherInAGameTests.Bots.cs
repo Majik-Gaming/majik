@@ -16,6 +16,25 @@ public sealed partial class GroupDamageTogetherInAGameTests
 
     public static TheoryData<int, bool> Tables => new() { { 2, false }, { 2, true }, { 4, false }, { 4, true } };
 
+    // Converge (CR 106.1, 601.2h): the bot pays an entry ability's colors as it does a sorcery's, with more lands than it needs.
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public async Task ABotSpendsEveryColorOnRadiantEpicure(int seats, bool client)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        var epicure = game.Place(game.Alice, "Radiant Epicure", ZoneType.Hand);
+        foreach (var land in new[] { "Swamp", "Swamp", "Swamp", "Swamp", "Plains", "Island", "Mountain", "Forest" })
+            game.Place(game.Alice, land);
+        Seat(game, client);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, epicure.Zone);
+        Assert.Equal(25, game.Alice.LifeTotal);
+        Assert.All(game.Players.Skip(1), player => Assert.Equal(15, player.LifeTotal));
+    }
+
     // The bot casts a sweep that takes more from the other side than from its own, and holds one that does not.
     [Theory]
     [MemberData(nameof(Tables))]

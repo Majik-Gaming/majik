@@ -31,7 +31,7 @@ public sealed partial class TurnState
     /// <summary>CR 700.4 — nontoken creatures whose battlefield move went to a graveyard this turn.</summary>
     internal int NontokenCreaturesDiedThisTurn { get; private set; }
 
-    /// <summary>Artifacts put into graveyards from the battlefield this turn, tokens too (CR 110.5g, 111.7).</summary>
+    /// <summary>Artifacts put into graveyards from the battlefield this turn, tokens too (CR 111.7).</summary>
     internal int ArtifactsPutIntoGraveyardsThisTurn { get; private set; }
 
     internal void RecordArtifactPutIntoGraveyard() => ArtifactsPutIntoGraveyardsThisTurn++;

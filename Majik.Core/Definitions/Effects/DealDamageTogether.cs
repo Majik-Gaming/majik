@@ -17,6 +17,12 @@ public abstract partial record EffectDef
         public DamageJoining Joining { get; init; }
 
         internal override string? SelfWords => First.SelfWords;
+        internal override int? DamageSentenceSlot =>
+            (First.Recipient as Affected.Target)?.Slot ?? (Second.Recipient as Affected.ControlledByTarget)?.Slot;
+        internal override Players.Agents.SweepForecast.Forecast? ForecastSweep(Game.GameContext game, ICard source,
+            Costs.IAlternativeCost? alternative) =>
+            First.Recipient is Affected.Each && Second.Recipient is Affected.Each
+                ? Players.Agents.SweepForecast.OfTwoAmounts(this, game, source, alternative) : null;
         internal override BotIntent Intent => First.Intent | Second.Intent;
         internal override bool ReadsAnnouncedX => First.ReadsAnnouncedX || Second.ReadsAnnouncedX;
         internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Second.EventAmountNeeds;

@@ -330,6 +330,12 @@ public abstract partial record EffectDef
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
 
+        // "Destroy all artifacts, then ~ deals damage ...": the damage is counted and dealt after the step before it.
+        internal override Players.Agents.SweepForecast.Forecast? ForecastSweep(Game.GameContext game, ICard source,
+            Costs.IAlternativeCost? alternative) =>
+            Steps is [Destroy { Who: Affected.Each destroyed }, WhereX { Then: DealDamage { Recipient: Affected.Each } hit } after]
+                ? Players.Agents.SweepForecast.AfterDestroying(destroyed, after.Amount, hit, game, source) : null;
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth)
         {
             var value = 0;

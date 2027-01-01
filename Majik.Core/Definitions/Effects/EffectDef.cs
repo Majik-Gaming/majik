@@ -275,6 +275,15 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
     internal virtual Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The target slot a damage sentence names first, where it is more than one recipient: its first amount's,
+    /// or the slot of the player whose permanents it hits.</summary>
+    internal virtual int? DamageSentenceSlot => null;
+
+    /// <summary>What casting a spell of this damage would take now, with the X or the colors that earn it, weighed in one
+    /// walk of the board (CR 608.2f); null for an effect a bot does not judge this way.</summary>
+    internal virtual Players.Agents.SweepForecast.Forecast? ForecastSweep(Game.GameContext game, Cards.ICard source,
+        Costs.IAlternativeCost? alternative) => null;
+
     /// <summary>The damage instruction whose amount is fixed by this effect on resolution (CR 608.2h).</summary>
     internal virtual DealDamage? CountedDamage() => null;
 

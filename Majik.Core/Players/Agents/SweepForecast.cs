@@ -24,51 +24,47 @@ internal static class SweepForecast
 
     /// <summary>The best cast of this spell now, or null for a spell this does not judge. A spell that also deals damage to
     /// a target it names is judged by the target, not held.</summary>
-    internal static Forecast? OfCast(SpellDefinition spell, GameContext game, ICard source, IAlternativeCost? alternative = null)
-    {
-        switch (spell.Effect)
-        {
-            case EffectDef.DealDamage damage when NamesAPlayersGroup(damage):
-            {
-                var best = int.MinValue;
-                foreach (var seat in game.AllPlayers)
-                    if (!seat.HasLost && ContextOpponents.AreOpposed(game.Self, seat))
-                        best = Math.Max(best, OfNamed(damage, game, source, seat));
-                return new(best, 0);
-            }
-            case EffectDef.DealDamageTogether { First.Recipient: Affected.Each, Second.Recipient: Affected.Each } both:
-            {
-                var largest = both.ReadsAnnouncedX
-                    ? BotPolicies.EngineXChoice.LargestX(game, source, alternative) : 0;
-                var best = new Forecast(int.MinValue, 0);
-                for (var x = 0; x <= largest; x++)
-                {
-                    if (Of(both.First, x) is not { } first || Of(both.Second, x) is not { } second) return null;
-                    // One source dealing one object damage twice is one hit of the sum (CR 120.4, 608.2f).
-                    var hits = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-                    foreach (var (target, amount) in Struck(both.First, first, game, source).Concat(Struck(both.Second, second, game, source)))
-                        hits[target] = hits.GetValueOrDefault(target) + amount;
-                    var value = GroupDamageWorth.Weigh(game, source, hits.Select(static hit => (hit.Key, hit.Value)));
-                    if (value > best.Value) best = new(value, x);
-                }
-                return best;
+    internal static Forecast? OfCast(SpellDefinition spell, GameContext game, ICard source, IAlternativeCost? alternative = null) =>
+        spell.Effect?.ForecastSweep(game, source, alternative);
 
-                int? Of(EffectDef.DealDamage part, int x) =>
-                    part.Amount == QuantityDef.AnnouncedX ? x : part.Amount.Printed;
-            }
-            case EffectDef.WhereX { Then: EffectDef.DealDamage { Recipient: Affected.Each } hit } counted:
-            {
-                if (counted.Amount is QuantityDef.CastManaSpent.Colors)
-                    return ByColors(hit, game, source, alternative);
-                return AmountForecast.For(counted.Amount, game.Self, source as Card) is { } amount
-                    ? new(GroupDamageWorth.Weigh(game, source, Struck(hit, amount, game, source)), 0) : null;
-            }
-            case EffectDef.Instructions
-                { Steps: [EffectDef.Destroy { Who: Affected.Each destroyed }, EffectDef.WhereX { Then: EffectDef.DealDamage { Recipient: Affected.Each } hit } after] }:
-                return AfterDestroying(destroyed, after.Amount, hit, game, source);
-            default:
-                return null;
+    /// <summary>The best opponent to target with damage to a player's group.</summary>
+    internal static Forecast OfPlayersGroup(EffectDef.DealDamage damage, GameContext game, ICard source)
+    {
+        var best = int.MinValue;
+        foreach (var seat in game.AllPlayers)
+            if (!seat.HasLost && ContextOpponents.AreOpposed(game.Self, seat))
+                best = Math.Max(best, OfNamed(damage, game, source, seat));
+        return new(best, 0);
+    }
+
+    /// <summary>Two groups hit at once, at the best X that can be paid (CR 107.3a).</summary>
+    internal static Forecast? OfTwoAmounts(EffectDef.DealDamageTogether both, GameContext game, ICard source,
+        IAlternativeCost? alternative)
+    {
+        var largest = both.ReadsAnnouncedX ? BotPolicies.EngineXChoice.LargestX(game, source, alternative) : 0;
+        var best = new Forecast(int.MinValue, 0);
+        for (var x = 0; x <= largest; x++)
+        {
+            if (Of(both.First, x) is not { } first || Of(both.Second, x) is not { } second) return null;
+            // One source dealing one object damage twice is one hit of the sum (CR 120.4, 608.2f).
+            var hits = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+            foreach (var (target, amount) in Struck(both.First, first, game, source).Concat(Struck(both.Second, second, game, source)))
+                hits[target] = hits.GetValueOrDefault(target) + amount;
+            var value = GroupDamageWorth.Weigh(game, source, hits.Select(static hit => (hit.Key, hit.Value)));
+            if (value > best.Value) best = new(value, x);
         }
+        return best;
+
+        static int? Of(EffectDef.DealDamage part, int x) => part.Amount == QuantityDef.AnnouncedX ? x : part.Amount.Printed;
+    }
+
+    /// <summary>A group dealt an amount counted as the spell resolves (CR 608.2h).</summary>
+    internal static Forecast? OfCounted(QuantityDef counted, EffectDef.DealDamage hit, GameContext game, ICard source,
+        IAlternativeCost? alternative)
+    {
+        if (counted is QuantityDef.CastManaSpent.Colors) return ByColors(hit, game, source, alternative);
+        return AmountForecast.For(counted, game.Self, source as Card) is { } amount
+            ? new(GroupDamageWorth.Weigh(game, source, Struck(hit, amount, game, source)), 0) : null;
     }
 
     /// <summary>The colors of mana to spend on a "converge" sweep, or null for any other spell (CR 601.2g-h).</summary>
@@ -108,7 +104,7 @@ internal static class SweepForecast
     }
 
     // The permanents destroyed first are gone when the damage is counted and dealt (CR 608.2c, 702.12b).
-    private static Forecast? AfterDestroying(Affected.Each destroyed, QuantityDef counted, EffectDef.DealDamage hit,
+    internal static Forecast? AfterDestroying(Affected.Each destroyed, QuantityDef counted, EffectDef.DealDamage hit,
         GameContext game, ICard source)
     {
         if (AmountForecast.For(counted, game.Self, source as Card) is not { } already) return null;

@@ -70,7 +70,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage, Amount: not (QuantityDef.SacrificedPower or QuantityDef.ExiledCardPower) };
 
     internal override int? TargetSlot(EffectDef effect) =>
-        SentenceSlot(effect) ?? (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
+        effect.DamageSentenceSlot ?? (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {
