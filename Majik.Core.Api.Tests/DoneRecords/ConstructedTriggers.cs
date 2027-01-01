@@ -393,6 +393,14 @@ internal static class ConstructedTriggers
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
                     }
+                    else if (name == CumulativeUpkeepFactory.Keyword)
+                    {
+                        // CR 702.24a: the frame comparison below checks the printed price.
+                        Marker(name, null);
+                        if (!frames.Any(f => f is { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep },
+                                If: ConditionDef.SourceInZone { Zone: ZoneType.Battlefield }, Effect: EffectDef.CumulativeUpkeep }))
+                            Report("no typed cumulative upkeep trigger");
+                    }
                     else if (name == "Echo")
                     {
                         // CR 702.30a: the frame comparison below checks the typed condition and payment.

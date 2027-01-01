@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prismatic Circle	hash	25fd502968fc777b	
+Prismatic Circle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Prismatic Circle	1	family:cumulative-upkeep( {1})	Cumulative upkeep {1}
+Prismatic Circle	2	family:as-enters-choice(a color;this enchantment)	As this enchantment enters, choose a color.
+Prismatic Circle	3	family:chosen-source-shield-activation(;{1}: The next time a source of your choice of the chosen color would deal damage to you this turn%2C prevent that damage.)	{1}: The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage.

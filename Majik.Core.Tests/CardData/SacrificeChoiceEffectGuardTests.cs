@@ -173,6 +173,22 @@ public sealed class SacrificeChoiceEffectGuardTests
     }
 
     [Fact]
+    public void ADecodedManaUpkeepCannotStandInForThePrintedSacrificePrice()
+    {
+        var generated = DefinitionGenerator.Generate(Repo.GetByName("Phyrexian Soulgorger")!).Card!;
+        var wrong = CardDefinition.Creature(generated.Card, "{3}", 8, 8)
+            .WithAbility(Majik.Core.Keywords.CumulativeUpkeepFactory.Frame(
+                new EffectDef.CumulativeUpkeep(Seq.Of<CostDef>(new CostDef.Mana("{2}")))))
+            .Build();
+
+        CardDefinition Decode(CardDefinition definition) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, definition), generated.ClassName, definition.Name);
+
+        MissingChoice(Decode(generated.Definition)).Should().BeNull();
+        MissingChoice(Decode(wrong)).Should().Be("no sacrifice instruction in the definition");
+    }
+
+    [Fact]
     public void ADecodedLoyaltyAbilityNeedsTheSharedSacrificeChoice()
     {
         var generated = DefinitionGenerator.Generate(Repo.GetByName("Grist, the Hunger Tide")!).Card!;
@@ -235,7 +251,9 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static string? MissingChoice(IDefinitionData definition)
     {
         var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
-            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.SacrificeOne or EffectDef.PlayerSacrifices)
+            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.SacrificeOne
+                or EffectDef.PlayerSacrifices
+            || effect is EffectDef.CumulativeUpkeep upkeep && upkeep.Price.Any(cost => cost is CostDef.Sacrifice))
             .Select(effect => effect.GetType().Name).Distinct(StringComparer.Ordinal).ToArray();
         if (routes.Length == 0) return "no sacrifice instruction in the definition";
         foreach (var route in routes)
@@ -319,8 +337,9 @@ public sealed class SacrificeChoiceEffectGuardTests
         if (!visited.Add(file)) return false;
         var code = CodeOf(file);
         if (code.Contains("SacrificeChoice.ChooseAsync(", StringComparison.Ordinal)) return true;
-        // CR 118.12: sacrificing as an optional payment uses the payment's choice.
-        if (code.Contains("PaymentOffer.MayPay(", StringComparison.Ordinal)
+        // CR 118.3, 118.12: sacrificing as a resolution payment uses the payment's choice.
+        if ((code.Contains("PaymentOffer.MayPay(", StringComparison.Ordinal)
+                || code.Contains(".OfferToAvoid(", StringComparison.Ordinal))
             && (code.Contains("ResolutionPayment.TryPayAsync(", StringComparison.Ordinal)
                 || code.Contains("ResolutionPayment.PayWithReceiptAsync(", StringComparison.Ordinal))) return true;
         // The same question as a decision, for several players who choose in

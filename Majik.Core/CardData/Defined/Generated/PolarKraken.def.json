@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PolarKraken", "name": "Polar Kraken",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Kraken"], "power": 11, "toughness": 11
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        }]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      }
+    ]
+  }]}
+}

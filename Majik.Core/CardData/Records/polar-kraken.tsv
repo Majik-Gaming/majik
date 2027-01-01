@@ -1,0 +1,6 @@
+card	line	proved by	text
+Polar Kraken	hash	b6f0b657176a6bf2	
+Polar Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{U}{U}{U} Creature — Kraken 11/11
+Polar Kraken	1	family:combat-keyword(trample)	Trample
+Polar Kraken	2	family:enters-tapped(this)	This creature enters tapped.
+Polar Kraken	3	family:cumulative-upkeep(—Sacrifice a land.)	Cumulative upkeep—Sacrifice a land.
