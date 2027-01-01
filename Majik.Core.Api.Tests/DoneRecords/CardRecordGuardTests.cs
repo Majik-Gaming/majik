@@ -95,7 +95,9 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
             $"each record under Majik.Core/CardData/Records must match the card data and the [Validates] tests; {GeneratedTables.HowToRegenerate("records")}");
 
         // What the engine ships is what the source tree holds.
-        CardRecords.All.Keys.Should().BeEquivalentTo(expected.Keys, "the records embedded in Majik.Core are these files: build again");
+        // Never BeEquivalentTo: it pairs every name with every other. The keys of each side are distinct.
+        CardRecords.All.Keys.Except(expected.Keys).Should().BeEmpty("the records embedded in Majik.Core are these files: build again");
+        expected.Keys.Except(CardRecords.All.Keys).Should().BeEmpty("the records embedded in Majik.Core are these files: build again");
         CardRecords.All.Where(r => CardRecords.Format(r.Value) != CardRecords.Format(expected[r.Key])).Select(r => r.Key)
             .Should().BeEmpty("the records embedded in Majik.Core are these files: build again");
     }
