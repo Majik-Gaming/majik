@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
@@ -14,6 +15,7 @@ using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Whole cards that change a color, with the other lines printed on them (CR 105.3, 613.1e).</summary>
+[OwnCardRows("a color change beside a second effect: several targets at once of which one is left out, and an exile that asks for the color")]
 public sealed class ColorChangingCardsInAGameTests
 {
     private static ActivatedAbility Ability(Permanent source, int index = 0) =>
