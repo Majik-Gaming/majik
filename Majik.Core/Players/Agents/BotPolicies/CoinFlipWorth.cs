@@ -31,7 +31,11 @@ internal static class CoinFlipWorth
             || change < 0 && LifePayment.IsLethal(you, lifePrice - change))
             return LostGame;
 
-        return draws * CardValue + change + Position(effect, game, source);
+        // A card for each player is worth nothing to one of them.
+        var theirs = 0;
+        foreach (var opponent in game.Opponents)
+            if (opponent.IsInGame) theirs = Math.Max(theirs, effect.CardsTakenFromLibrary(probe, opponent));
+        return (draws - theirs) * CardValue + change + Position(effect, game, source);
     }
 
     private static int Position(EffectDef effect, GameContext game, ICard source) =>
@@ -44,7 +48,9 @@ internal sealed class HoldUnsafeCoinFlipSpell() : CastHold(170, 170)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
         cast.Definition?.Effect is EffectDef.FlipCoins { Flipper: Drawers.You } flip
-        && CoinFlipWorth.Expected(flip, cast.Game, cast.Card) < 0;
+        && CoinFlipWorth.Expected(flip, cast.Game, cast.Card) is var worth
+        // An untargeted flip that gains nothing would only spend the card.
+        && (flip.HasInstructionValue ? worth <= 0 : worth < 0);
 }
 
 internal sealed class CheckCoinFlipActivation() : ActivationCheck(191, 191)

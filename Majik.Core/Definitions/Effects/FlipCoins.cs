@@ -52,6 +52,11 @@ public abstract partial record EffectDef
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             CoinFlipWorth.Expected(this, game, source) / 2;
 
+        /// <summary>The worst result: a bot doesn't stake its last life on a coin each upkeep.</summary>
+        internal override int ControllerLifeThreat => InnerEffects.Select(effect => effect.ControllerLifeThreat).Prepend(0).Max();
+
+        internal override int OwnUpkeepLoss(Player player) => Flipper is Drawers.You ? ControllerLifeThreat : 0;
+
         internal override StackTargetOperations StackOperationsAt(int slot) => InnerEffects.Aggregate(
             StackTargetOperations.None, (operations, effect) => operations | effect.StackOperationsAt(slot));
 
