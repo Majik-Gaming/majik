@@ -69,7 +69,8 @@ public abstract partial record EffectDef
         internal override int LifeTakenFromTappedHostsController =>
             Recipient is Affected.TriggeringPermanentController && Amount is QuantityDef.Fixed { Value: var dealt } ? dealt : 0;
 
-        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
+        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null
+            || SweepForecast.NamesAPlayersGroup(this);
 
         internal override int ControllerLifeThreat =>
             Players == DamagedPlayers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
@@ -92,7 +93,7 @@ public abstract partial record EffectDef
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
                 or Affected.TriggeringPlayer or Affected.ChosenPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
-                or Affected.TriggeringPermanent or Affected.ControlledByTarget or Affected.DeclaredAttackers
+                or Affected.TriggeringPermanent or Affected.ControlledByTarget
                 ? Recipient
                 : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the effect or firing.",
                     nameof(Recipient));
@@ -244,7 +245,7 @@ public abstract partial record EffectDef
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.ChosenPlayer
                     or Affected.TriggeringPermanentController
                     or Affected.AttackedByIt or Affected.Target or Affected.TriggeringPermanent
-                    or Affected.ControlledByTarget or Affected.DeclaredAttackers)) return null;
+                    or Affected.ControlledByTarget)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);

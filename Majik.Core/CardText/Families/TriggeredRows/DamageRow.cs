@@ -23,7 +23,6 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal const string Attacked = "the player or planeswalker it's attacking";
     private const string ThatCreatureAttacks = "the player or planeswalker that creature is attacking";
     private const string Have = "have ";
-    private const string ThoseAttackers = "each of those creatures";
     private const string Deals = SourceDamagePhrase.Deals;
     private const string Deal = SourceDamagePhrase.Deal;
     private const string XDamage = SourceDamagePhrase.AnnouncedX + SourceDamagePhrase.To;
@@ -183,9 +182,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        (effect.CountedDamage()?.Recipient is not Affected.DeclaredAttackers
-            || trigger is TriggerDef.PlayerAttacks { ByAnyPlayer: true, Goaded: false })
-        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
+        (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
         && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { PrintedReference: { } reference } }
             || trigger is TriggerDef.WatchedDamage
@@ -274,9 +271,6 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             ? new Affected.TriggeringPermanent() : null;
         if (!named && namedDealer is null) return null;
 
-        // The attackers the event declared, hit whether or not they are still attacking (CR 400.7, 508.3b).
-        if (!have && counted && recipient == ThoseAttackers)
-            return new EffectDef.DealDamage(new Affected.DeclaredAttackers(), amount) { PrintedSource = source };
         if (!have && counted && recipient == "each opponent")
             return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
         if ((counted ? !have : amount is QuantityDef.Fixed || amount == QuantityDef.AnnouncedX) && ReadGroup(source, amount, recipient) is { } groupDamage)
@@ -357,7 +351,6 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     // A counted sweep of two card types says "each" of both, as a fixed one does.
     private static string? RecipientWords(EffectDef.DealDamage damage, IRenderer renderer, bool counted = false) =>
         damage.Recipient is Affected.ControlledByTarget controlled ? ControlledWords(controlled, renderer, named: null)
-            : damage.Recipient is Affected.DeclaredAttackers { SaysThey: false } ? ThoseAttackers
             : damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector } ? ThatPlayersCreatures
             : damage.Recipient is Affected.Each group ? GroupWords(group, damage, splitTypes: counted || IsFixedGroup(damage))
             : damage.Players == DamagedPlayers.Each ? "each player"

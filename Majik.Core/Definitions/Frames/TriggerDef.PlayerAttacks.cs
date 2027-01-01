@@ -76,8 +76,7 @@ public abstract partial record TriggerDef
                 if (Goaded && !declaration.HasGoadedAttacker) return false;
                 if (qualifies is not null && (ability is not TriggeredAbility firingWhile || !qualifies(firingWhile))) return false;
                 if (ability is TriggeredAbility { Definition.Effect: { } effect } grouped
-                    && (TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers
-                        || effect.CountedDamage()?.Recipient is Affected.DeclaredAttackers))
+                    && TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers)
                 {
                     var cohort = declaration.DeclaredObjects;
                     if (Goaded)

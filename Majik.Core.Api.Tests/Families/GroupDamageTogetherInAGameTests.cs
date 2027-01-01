@@ -392,42 +392,6 @@ public sealed partial class GroupDamageTogetherInAGameTests
         Assert.Equal(4, creature.MarkedDamage);
     }
 
-    /// <summary>Any player's attack fires it once; the attackers declared are hit, and the number is counted as it
-    /// resolves, so one removed from combat is hit but not counted (CR 508.3b, 608.2h).</summary>
-    [Theory]
-    [InlineData(2, false, false)]
-    [InlineData(4, false, false)]
-    [InlineData(2, true, false)]
-    [InlineData(4, true, false)]
-    [InlineData(2, false, true)]
-    [InlineData(4, false, true)]
-    public async Task LightmineFieldHitsTheDeclaredAttackersForTheNumberAttacking(int seats, bool mine, bool removed)
-    {
-        using var game = Table(seats);
-        game.Place(game.Alice, "Lightmine Field", ZoneType.Battlefield);
-        var attacking = mine ? game.Alice : game.Bob;
-        var defending = mine ? Other(game, seats) : game.Alice;
-        var attackers = new[] { "One", "Two", "Three" }.Select(name => Creature(game, attacking, name)).ToArray();
-        var home = Creature(game, attacking, "Home");
-        var hits = game.Record<DamageDealtEvent>();
-        game.SetTurn(attacking);
-        game.Script(attacking).QueueAttackers(new Majik.Core.Players.Agents.CombatPlan(
-            [.. attackers.Select(attacker => new Majik.Core.Players.Agents.AttackerDeclaration(attacker, defending))]));
-        if (removed)
-            game.Script(attacking).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareAttackers, _ =>
-            {
-                game.Game.Combat!.RemoveFromCombat(attackers[0]);
-                return Majik.Core.Players.Agents.PriorityAction.Pass;
-            });
-
-        await game.RunTurnAsync(attacking);
-
-        var dealtByField = hits.Where(hit => hit.DamageType != DamageType.Combat).ToArray();
-        Assert.Equal(3, dealtByField.Length);
-        Assert.All(dealtByField, hit => Assert.Equal(removed ? 2 : 3, hit.Amount));
-        Assert.All(attackers, attacker => Assert.Contains(dealtByField, hit => ReferenceEquals(hit.TargetCard, attacker)));
-    }
-
     /// <summary>The exiled card's power, as the card was given up (CR 118.8, 608.2h).</summary>
     [Theory]
     [InlineData(2)]

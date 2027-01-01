@@ -100,7 +100,7 @@ internal static class GroupDamageWorth
 
     // What its controller gives up with a permanent the damage destroys. A visible regeneration shield leaves it on the
     // board, but using it up makes progress (CR 701.19a).
-    private static int Loss(Permanent permanent) => permanent.HasRegenerationShield && permanent.IsEffectivelyCreature()
+    internal static int Loss(Permanent permanent) => permanent.HasRegenerationShield && permanent.IsEffectivelyCreature()
         ? 1 : SacrificeTradePolicy.Value(permanent);
 
     // An activation of this one is still to resolve: what it takes is judged on the board after it.
@@ -188,19 +188,35 @@ internal static class GroupDamageWorth
         int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null,
         IReadOnlyList<object>? destroyable = null)
     {
-        var you = game.Self;
         var amount = ((QuantityDef.Fixed)damage.Amount).Value;
+        return Weigh(game, source, Struck(), price, repeatPrice, entrant, destroyable);
+
+        IEnumerable<(object, int)> Struck()
+        {
+            foreach (var permanent in board)
+                if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent))
+                    yield return (permanent, damage.AmountTo(permanent, amount));
+            foreach (var seat in game.AllPlayers)
+                if (!seat.HasLost && (damage.Players == DamagedPlayers.Each
+                    || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(game.Self, seat)))
+                    yield return (seat, amount);
+        }
+    }
+
+    /// <summary>What one damage event takes: each of <paramref name="struck"/> is dealt its own amount, once. The value is
+    /// what the other side loses less what this side loses, less <paramref name="price"/>.</summary>
+    internal static int Weigh(GameContext game, ICard source, IEnumerable<(object Target, int Amount)> struck, int price = 0,
+        string? repeatPrice = null, Permanent? entrant = null, IReadOnlyList<object>? destroyable = null)
+    {
+        var you = game.Self;
         // CR 120.3f. Lifelink pays the permanent's controller, not a guest who activates its ability.
         var dealer = source is Permanent { IsPresentOnBattlefield: true, Controller: { } holder } ? holder : you;
         var info = DamageSourceInfo.Of(source) with { Controller = dealer };
         var replacements = you.Game?.Services.Replacements;
         var preview = MayChange(replacements, you) ? replacements!.PreviewProposedDamageSequence(greatest: false) : null;
         var hits = new Dictionary<object, int>();
-        foreach (var permanent in board)
-            if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent)) Add(permanent);
-        foreach (var seat in game.AllPlayers)
-            if (!seat.HasLost && (damage.Players == DamagedPlayers.Each
-                || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(you, seat))) Add(seat);
+        foreach (var (target, amount) in struck)
+            Add(target, amount);
 
         var worth = Score(1);
         if (worth > 0 || repeatPrice is null || preview is not null || source is not Permanent origin) return worth;
@@ -224,9 +240,10 @@ internal static class GroupDamageWorth
         bool StaysAfter(Permanent origin, int times) => !hits.TryGetValue(origin, out var hit)
             || !Fells(origin, hit * times, info.Deathtouch) || times == 1 && origin.HasRegenerationShield;
 
-        void Add(object target)
+        void Add(object target, int amount)
         {
-            if (DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
+            // CR 120.8: 0 damage is none.
+            if (amount <= 0 || DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
             if (preview is null && ProtectionStops(hit, target, source, replacements)) return;
             var result = preview is null ? hit : preview(hit, null, 0);
             if (result is { Amount: > 0, Target: { } reached })

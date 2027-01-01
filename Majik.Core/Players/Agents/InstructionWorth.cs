@@ -105,7 +105,9 @@ public static class InstructionWorth
                 if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
                 var value = frame.Effect is EffectDef.Instructions joined
                     ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
-                    : frame.Effect is EffectDef.PreventDamage shield
+                    : SweepForecast.NamesAPlayersGroup(frame.Effect)
+                        ? SweepForecast.OfNamed((EffectDef.DealDamage)frame.Effect, game, source, candidate)
+                        : frame.Effect is EffectDef.PreventDamage shield
                         ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
                         : frame.Effect is EffectDef.PreventAllDamageThisTurn turnShield
                             ? TurnDamageWorth.For(game, turnShield, source, candidate, givesUp)

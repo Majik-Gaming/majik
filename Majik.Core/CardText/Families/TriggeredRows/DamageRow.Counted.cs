@@ -26,7 +26,7 @@ internal sealed partial class DamageRow
         if (label > 0) phrase = phrase with { Text = phrase.Text[label..] };
         var defined = CountedSentence.ReadWhereX(phrase, session);
         var slot = defined is { } x ? (x.Head, x.Amount, CountedSentence.Placement.DefinedX)
-            : (readsObjectAmount ? ReadExiledPower(phrase) : null) ?? ReadAttackerCount(phrase) ?? CountedSentence.ReadEqualTo(phrase, session, " " + Damage, readsObjectAmount)
+            : (readsObjectAmount ? ReadExiledPower(phrase) : null) ?? CountedSentence.ReadEqualTo(phrase, session, " " + Damage, readsObjectAmount)
                 ?? ReadDamageForEach(phrase, session);
         if (slot is not { } filled || (!CountQuantityFamily.IsCounted(filled.Amount)
                 && !(readsObjectAmount && filled.Amount is QuantityDef.SacrificedPower or QuantityDef.ExiledCardPower))
@@ -73,16 +73,6 @@ internal sealed partial class DamageRow
         if (at < 0) return null;
         return (phrase.Text.Remove(at, ExiledPower.Length), new QuantityDef.ExiledCardPower(),
             CountedSentence.Placement.EqualToBeforeRecipient);
-    }
-
-    // The count of attackers, read for the sentence that hits them: no other count of attackers has a game yet.
-    private static (string Body, QuantityDef Amount, CountedSentence.Placement Position)? ReadAttackerCount(Phrase phrase)
-    {
-        const string counted = " equal to the number of attacking creatures";
-        return phrase.Text.EndsWith(" to " + ThoseAttackers + counted, StringComparison.Ordinal)
-            ? (phrase.Text[..^counted.Length], new QuantityDef.InView(CountNoun.CurrentAttackers),
-                CountedSentence.Placement.EqualToAfterInstruction)
-            : null;
     }
 
     private static (string Body, QuantityDef Amount, CountedSentence.Placement Position)? ReadDamageForEach(
