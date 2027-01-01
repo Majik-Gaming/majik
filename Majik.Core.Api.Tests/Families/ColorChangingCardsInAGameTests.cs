@@ -332,4 +332,39 @@ public sealed class ColorChangingCardsInAGameTests
         await game.ResolveAsync();
         Assert.Equal(exiled ? ZoneType.Exile : ZoneType.Graveyard, opt.Zone);
     }
+
+    // CR 702.13b, 702.36b: fear and intimidate compare the colors the creatures have now, on both sides of the block.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FearAndIntimidateAskTheCurrentColor(int seats)
+    {
+        using var game = Seats(seats);
+        game.SetTurn(game.Alice);
+        var boar = (Permanent)game.Place(game.Alice, "Bladetusk Boar");
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var angel = (Permanent)game.Place(game.Bob, "Serra Angel");
+        await ScenarioKit.Cast(game, game.Alice, "Aphotic Wisps", "B", bears);
+        await game.ResolveAsync();
+        Assert.True(Blocks(giant, boar));
+        Assert.False(Blocks(angel, boar));
+        Assert.False(Blocks(giant, bears));
+        Assert.False(Blocks(angel, bears));
+
+        await Recolor("Deathlace", "B", giant);
+        Assert.False(Blocks(giant, boar));
+        Assert.True(Blocks(giant, bears));
+        await Recolor("Purelace", "W", boar);
+        Assert.False(Blocks(giant, boar));
+        Assert.True(Blocks(angel, boar));
+
+        bool Blocks(Permanent blocker, Permanent attacker) => BlockLegality.CanBlock(blocker, attacker, game.Services.Effects);
+
+        async Task Recolor(string lace, string mana, Permanent target)
+        {
+            await ScenarioKit.Cast(game, game.Alice, lace, mana, target);
+            await game.ResolveAsync();
+        }
+    }
 }

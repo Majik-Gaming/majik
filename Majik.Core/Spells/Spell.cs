@@ -536,7 +536,7 @@ public class Spell : ISpell, IHoldsObjects
 
     /// <summary>Gives this spell the colors of <paramref name="state"/> (CR 105.3). Its card answers for it until it leaves
     /// the stack. A copy shares the card with its original, so its colors are on the copy alone (CR 707.2, 707.10).</summary>
-    internal void SetColorState(Majik.Core.Effects.SpellColorState? state)
+    internal void SetColorState(Effects.SpellColorState? state)
     {
         _copyObservation = state is null ? CopyObservation : state;
         if (!IsCopy && Card is Card { Zone: Zones.ZoneType.Stack } card && (SourceObject is not { } cast || cast == card.Ref))
