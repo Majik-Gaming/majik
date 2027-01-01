@@ -52,12 +52,14 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
         if (additional.Exists(c => c is IChooseCostOption))
         {
-            var trial = proposal with { Additional = additional.ToImmutableList(), X = proposal.FixedX };
+            var trial = proposal with { Definition = definition, Additional = additional.ToImmutableList(), X = proposal.FixedX };
             var trialContext = new CastDryContext(ctx,
                 new ManaAvailability(proposal.Payment?.Context ?? PaymentContext.For(caster)), null);
             await SacrificeCostPrompt.ChooseCostOptionsAsync(
                 additional, caster, card, agent, ctx, reask,
-                () => ActivateManaAbilities.CanPayOption(trial, trialContext, skipMana: proposal.Payment is null),
+                () => ComparisonCastX.Applies(definition)
+                    ? !ComparisonCastX.Payable(trial, trialContext, skipMana: proposal.Payment is null).IsEmpty
+                    : ActivateManaAbilities.CanPayOption(trial, trialContext, skipMana: proposal.Payment is null),
                 ct).ConfigureAwait(false);
         }
 
@@ -168,7 +170,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     // Reducing {2/W} or applying a minimum before choosing life can otherwise
     // give a different answer from the payment.
     internal static IEnumerable<(CastProposal Proposal, TotalCost Total)> PayableAnnouncements(
-        CastProposal proposal, CastDryContext trial, ManaCost price)
+        CastProposal proposal, CastDryContext trial, ManaCost price, Func<Player, bool>? useHelper = null)
     {
         foreach (var announcement in AnnouncedSymbols.Of(price))
         {
@@ -181,7 +183,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
                     : proposal.Additional.Add(new PayLifeAdditionalCost(announcement.Life)),
             };
             var total = DetermineTotalCost.Cheapest(with, trial);
-            if (ActivateManaAbilities.CanPay(with, trial, total)) yield return (with, total);
+            if (ActivateManaAbilities.CanPay(with, trial, total, useHelper: useHelper)) yield return (with, total);
         }
     }
 

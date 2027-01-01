@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
@@ -75,9 +76,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         Selector selector = Selector.Permanents(filter);
         if (comparison is { } bound)
         {
-            if (exactX || maximum is not null || !(phrase.AnnouncesTargetComparisonX || phrase.Card is null
-                || (LineText.IsA(phrase.Card, "Instant") || LineText.IsA(phrase.Card, "Sorcery"))
-                    && SpellLineFamily.AnnouncesX(phrase.Card))) return null;
+            if (exactX || maximum is not null || !AnnouncesComparisonX(phrase)) return null;
             selector = new AnnouncedXSelector(selector, bound);
         }
         var spec = new TargetSpec(selector, terms.Min, terms.Max, new TargetRules(terms.Other))
@@ -86,6 +85,16 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             MaximumQuantity = maximum,
         };
         return exactX ? spec.ExactlyX() : spec;
+    }
+
+    private static bool AnnouncesComparisonX(Phrase phrase)
+    {
+        if (phrase.AnnouncesTargetComparisonX || phrase.Card is null) return true;
+        var card = phrase.Card;
+        if (!(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) || !SpellLineFamily.AnnouncesX(card))
+            return false;
+        // CR 601.2b, 601.2f: this reader can bind the price only after the optional cost has a typed cast route.
+        return AdditionalCostSentence.Find(card.OracleText) is not { } clause || !AdditionalCostSentence.IsOptional(clause);
     }
 
     // The target phrase without the words that say what X is.

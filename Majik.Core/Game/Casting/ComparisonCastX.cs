@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Costs;
 using Majik.Core.Payments;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 
@@ -14,7 +15,7 @@ internal static class ComparisonCastX
 
     internal static ImmutableArray<TargetXOptions.Range> Payable(
         CastProposal proposal, CastDryContext context, int? fixedX = null, bool skipMana = false,
-        Func<object, bool>? worthwhile = null)
+        Func<object, bool>? worthwhile = null, bool forBot = false)
     {
         var (card, caster, definition, alternative) =
             (proposal.Card, proposal.Caster, proposal.Definition, proposal.Alternative);
@@ -29,11 +30,13 @@ internal static class ComparisonCastX
         bool CanPay(int x)
         {
             var trial = proposal with { X = x };
+            Func<Player, bool>? helper = forBot && Assist.Has(card)
+                ? seat => AssistPolicy.CanCountOn(seat, trial, game) : null;
             if (!trial.Additional.Any(cost => cost is IChooseCostOption option && option.ChosenOption is null))
-                return ActivateManaAbilities.CanPayOption(trial, context, skipMana);
+                return ActivateManaAbilities.CanPayOption(trial, context, skipMana, helper);
             var choices = trial.Additional.OfType<IChooseCostOption>().ToArray();
             return SacrificeCostPrompt.PayableOptions(choices, 0, caster, card,
-                () => ActivateManaAbilities.CanPayOption(trial, context, skipMana)).Any();
+                () => ActivateManaAbilities.CanPayOption(trial, context, skipMana, helper)).Any();
         }
 
         var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, proposal.Additional,

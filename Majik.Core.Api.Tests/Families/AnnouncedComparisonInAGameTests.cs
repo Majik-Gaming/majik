@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -7,6 +8,8 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -179,6 +182,39 @@ public sealed class AnnouncedComparisonInAGameTests
         if (pump) game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(runner, 1, 0));
         await game.ResolveAsync();
         Assert.Equal(!pump, game.Services.Effects.HasRestriction(runner, CombatRestriction.CannotBeBlocked));
+    }
+
+    [Theory]
+    [InlineData(2, false, 1073, true)]
+    [InlineData(2, true, 6012, false)]
+    [InlineData(4, true, 6082, true)]
+    [InlineData(4, false, 6022, true)]
+    [InlineData(4, true, 7021, false)]
+    public async Task BotsUseTheCheapestWorthwhileComparison(int seats, bool shipped, int seed, bool enemyTarget)
+    {
+        var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
+        using var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
+            seed: seed, playersGame: true);
+        var caster = game.Alice;
+        game.SetAgent(caster, shipped
+            ? new BotPlayerAgent(caster, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        game.SetTurn(game.Bob, StepStateType.End);
+        var card = game.Place(caster, "Disembowel", ZoneType.Hand);
+        var own = game.Place(caster, "Llanowar Elves");
+        var closest = game.Place(enemyTarget ? game.Bob : caster, "Wall of Wood");
+        var expensive = game.Place(game.Bob, "Giant Spider");
+        game.AddMana(caster, enemyTarget ? "4B" : "2B");
+        var casts = game.Record<SpellCastEvent>();
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        Assert.Equal(ZoneType.Battlefield, expensive.Zone);
+        Assert.Equal(enemyTarget ? ZoneType.Graveyard : ZoneType.Battlefield, closest.Zone);
+        if (enemyTarget)
+            Assert.Equal(2, Assert.IsAssignableFrom<Spells.Spell>(
+                Assert.Single(casts, cast => cast.Spell.Card == card).Spell).TotalManaSpentThisCast);
+        else
+            Assert.DoesNotContain(casts, cast => cast.Spell.Card == card);
     }
 
     private static TestGame NewGame(int seats)
