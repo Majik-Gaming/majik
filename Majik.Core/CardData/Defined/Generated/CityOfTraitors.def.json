@@ -3,7 +3,7 @@
   "definition": {"faces": [{
     "printed": {"manaCost": "", "types": ["Land"]},
     "abilities": [
-      {"$type": "TriggeredAbilityDef", "when": "AnotherLandPlayed",
+      {"$type": "TriggeredAbilityDef", "when": {"$type": "LandPlayed", "who": "You", "another": true, "saysWhen": true},
         "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this land"}}
       },
       {"$type": "TapManaDef", "outputs": ["{C}{C}"]}

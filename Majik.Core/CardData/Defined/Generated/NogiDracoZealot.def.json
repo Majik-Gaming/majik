@@ -12,8 +12,8 @@
       },
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "AttacksSelf", "printedReference": "Nogi"},
-        "effect": {"$type": "BecomeCreatureForm", "printedReference": "Nogi", "subtype": "Dragon", "power": 5,
-          "toughness": 5, "keyword": "Flying"
+        "effect": {"$type": "BecomeForm", "printedReference": "Nogi", "subtypes": ["Dragon"], "power": 5,
+          "toughness": 5, "keywords": ["Flying"], "untilEndOfTurn": true
         },
         "if": {"$type": "YouControlAtLeast", "count": 3,
           "filter": {"$type": "HasCardSubtype", "subtype": "Dragon"}

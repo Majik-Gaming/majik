@@ -876,7 +876,7 @@ public class Permanent : Card
         status.EndLinks(State.ReadDepartureLinks());
         return new ObjectSnapshot(Ref, this, ZoneType.Battlefield, ZoneType.Battlefield, status, CastOfThisObject.Copy(),
             ChoicesMade?.Copy(), Controller, departure.Copiable, departure.Names, departure.DamageKeywords,
-            departure.DamageCharacteristics, castSpellPower: null);
+            departure.DamageCharacteristics, castSpell: null);
     }
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.

@@ -9,7 +9,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record ConditionDef
 {
-    public enum CountSubject { You, AnOpponent, ThatPlayer, ThePlayer, TheOpposingPlayer, EachPlayer }
+    public enum CountSubject { You, AnOpponent, ThatPlayer, ThePlayer, TheOpposingPlayer, EachPlayer, APlayer }
     public enum CountMeasure { Hand, Life, Poison }
     public enum CountComparison { AtLeast, AtMost, Exactly, None, ACard }
 
@@ -47,6 +47,11 @@ public abstract partial record ConditionDef
                     foreach (var player in seated)
                         if (ContextOpponents.AreOpposed(controller, player) && Meets(player, proposedSpell)) return true;
                     return false;
+                case CountSubject.APlayer:
+                    if (seated is not null)
+                        foreach (var player in seated)
+                            if (Meets(player, proposedSpell)) return true;
+                    return false;
                 case CountSubject.EachPlayer:
                     if (seated is not null)
                         foreach (var player in seated)
@@ -75,6 +80,12 @@ public abstract partial record ConditionDef
             {
                 foreach (var player in board.Players)
                     if (board.IsOpposingController(controller, player.Ref) && Meets(player)) return true;
+                return false;
+            }
+            if (Who == CountSubject.APlayer)
+            {
+                foreach (var player in board.Players)
+                    if (Meets(player)) return true;
                 return false;
             }
             if (Who != CountSubject.EachPlayer) return false;

@@ -234,7 +234,7 @@ public partial class Card : ICard
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
         ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, Effects.DamageKeywords damageKeywords,
-        Effects.DamageSourceCharacteristics? damageCharacteristics, int? castSpellPower)
+        Effects.DamageSourceCharacteristics? damageCharacteristics, StackPowerSnapshot? castSpell)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         if (status?.PhaseOutSnapshot is { } phased)
@@ -246,7 +246,7 @@ public partial class Card : ICard
             return;
         }
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
-            Controller, copiable, names, damageKeywords, damageCharacteristics, castSpellPower));
+            Controller, copiable, names, damageKeywords, damageCharacteristics, castSpell));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -649,10 +649,10 @@ public partial class Card : ICard
     internal void NoteCommittedKeywordGrant() => SpellWrite.HasCommittedKeywordGrant = true;
 
     // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
-    internal readonly record struct StackPowerSnapshot(int? Power);
+    internal readonly record struct StackPowerSnapshot(int? Power, ImmutableHashSet<ManaColor> Colors);
 
     internal StackPowerSnapshot? CaptureStackPower() => _object?.Spell?.CastPowerCaster is { } caster
-        ? new((this as Permanent)?.PowerAsSpell(caster)) : null;
+        ? new((this as Permanent)?.PowerAsSpell(caster), CurrentCharacteristics.Colors(this).ToImmutableHashSet()) : null;
 
     /// <summary>
     /// CR 406.3 — this card is in exile face down (Bomat Courier, Vivien,
@@ -819,8 +819,8 @@ public partial class Card : ICard
             ? CardNames.Current(this) : default);
         var damageKeywords = asItLeaves?.DamageKeywords ?? ((previousZone == ZoneType.Stack && value != previousZone) || copiable is not null
             ? Effects.DamageKeywords.Of(this) : default);
-        var castSpellPower = previousZone == ZoneType.Stack && value != previousZone && !_keepsIdentity
-            ? (stackPower ?? CaptureStackPower())?.Power : null;
+        var castSpell = previousZone == ZoneType.Stack && value != previousZone && !_keepsIdentity
+            ? stackPower ?? CaptureStackPower() : null;
         _zone = value;
         // CR 400.7 — an object that changes zones is a new object. This is
         // the one place that ends the old one: every move funnels through
@@ -846,7 +846,7 @@ public partial class Card : ICard
                 if (graveyardBody is { } size)
                     gone = new PermanentState(owner: null) { Power = size.Power, Toughness = size.Toughness };
                 Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords,
-                    asItLeaves?.DamageCharacteristics, castSpellPower);
+                    asItLeaves?.DamageCharacteristics, castSpell);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
