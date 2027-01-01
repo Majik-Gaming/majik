@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonstorm Forecaster	hash	53f10a5d5da505e4	
+Dragonstorm Forecaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Scout 0/3
+Dragonstorm Forecaster	1	family:simple-activation(search-library;{2}%2C {T}: Search your library for a card named Dragonstorm Globe or Boulderborn Dragon%2C reveal it%2C put it into your hand%2C then shuffle.)	{2}, {T}: Search your library for a card named Dragonstorm Globe or Boulderborn Dragon, reveal it, put it into your hand, then shuffle.

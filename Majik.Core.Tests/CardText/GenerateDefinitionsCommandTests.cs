@@ -222,10 +222,10 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {
-        var run = Run("--card", "Diligent Farmhand");
+        var run = Run("--card", "Festering Newt");
 
         run.Exit.Should().Be(0, "a refusal is the report, not a failure");
-        run.Output.Should().Contain("Diligent Farmhand").And.Contain("line 2 is not read whole by any family").And.Contain("1 refused");
+        run.Output.Should().Contain("Festering Newt").And.Contain("line 1 is not read whole by any family").And.Contain("1 refused");
         Directory.GetFiles(_folder).Should().BeEmpty();
     }
 

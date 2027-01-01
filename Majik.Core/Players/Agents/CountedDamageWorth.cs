@@ -20,12 +20,7 @@ internal static class CountedDamageWorth
             && game.Self.Replacements is { } bus && StandingDamageForecast.Active(game.Self))
         {
             var candidates = TargetEvaluator.Candidates(aimed.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true));
-            var enemies = candidates.Where(target => target switch
-            {
-                Player player => ContextOpponents.AreOpposed(game.Self, player),
-                Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(game.Self, controller),
-                _ => false,
-            });
+            var enemies = candidates.Where(target => IsOpposed(game.Self, target));
             // Other cast policies keep their usual valuations. Hold only if every opposing target takes nothing.
             var hasEnemy = false;
             foreach (var enemy in enemies)
@@ -42,12 +37,21 @@ internal static class CountedDamageWorth
         if (damage.Recipient is not Definitions.Affected.Target)
             return damage.Recipient is Definitions.Affected.Each group && damage.Players == Definitions.DamagedPlayers.None
                 && !group.PicksAny(game.Self, amount);
+        if (spell.TargetRequests is not [var request]) return false;
+        var targets = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source));
+        // The life is worth the card where the damage kills nothing, but not at the cost of the caster's own creature.
         if (spell.Effect is Definitions.EffectDef.WhereX { Then: Definitions.EffectDef.Instructions }
-            && game.Self.PreviewLifeGain(amount) > 0) return false;
-        return spell.TargetRequests is [var request]
-            && Best(game.Self, source, amount, TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source)),
-                proposedSpell: StandingDamageForecast.Active(game.Self)) is null;
+            && game.Self.PreviewLifeGain(amount) > 0)
+            return !targets.Any(target => IsOpposed(game.Self, target));
+        return Best(game.Self, source, amount, targets, proposedSpell: StandingDamageForecast.Active(game.Self)) is null;
     }
+
+    private static bool IsOpposed(Player self, object target) => target switch
+    {
+        Player player => ContextOpponents.AreOpposed(self, player),
+        Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(self, controller),
+        _ => false,
+    };
 
     internal static int? FixedTargetDamage(EffectDef? effect) =>
         effect is EffectDef.DealDamage

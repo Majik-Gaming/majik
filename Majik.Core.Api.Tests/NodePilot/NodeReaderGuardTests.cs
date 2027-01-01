@@ -453,6 +453,8 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Delver of Secrets", true)]
     [InlineData("Insectile Aberration", true)]
+    [InlineData("Wirefly", true)]
+    [InlineData("Wirefly and attacking", false)]
     [InlineData("Delver of Secrets // Insectile Aberration", false)]
     public void NamedSubjectsUseIndividualFaceNames(string name, bool read)
     {

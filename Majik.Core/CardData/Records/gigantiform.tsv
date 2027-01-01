@@ -1,0 +1,7 @@
+card	line	proved by	text
+Gigantiform	hash	a71ed89db0ba457d	
+Gigantiform	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment — Aura
+Gigantiform	1	family:kicker-keyword({4})	Kicker {4}
+Gigantiform	2	family:enchant-creature(creature)	Enchant creature
+Gigantiform	3	family:attached-layer-transformation(Enchanted creature has base power and toughness 8/8 and has trample.)	Enchanted creature has base power and toughness 8/8 and has trample.
+Gigantiform	4	family:triggered(watched-event;When ~ enters^ if it was kicked^ you may search your library for a card named Gigantiform^ put it onto the battlefield^ then shuffle.)	When this Aura enters, if it was kicked, you may search your library for a card named Gigantiform, put it onto the battlefield, then shuffle.

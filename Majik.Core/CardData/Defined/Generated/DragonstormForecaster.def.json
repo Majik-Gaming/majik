@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DragonstormForecaster", "name": "Dragonstorm Forecaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasName", "name": "Dragonstorm Globe"},
+          {"$type": "HasName", "name": "Boulderborn Dragon"}
+        ]},
+        "to": "IntoYourHand"
+      }
+    }]
+  }]}
+}

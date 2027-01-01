@@ -1,0 +1,42 @@
+# Spells and abilities count, find, return, and boost cards with the printed name.
+Accumulated Knowledge
+Aether Burst
+Andromedan Automatons
+Avarax
+Battalion Foot Soldier
+Bogbrew Witch
+Daru Cavalier
+Demigod of Revenge
+Diligent Farmhand
+Dragonstorm Forecaster
+Elvish Clancaller
+Embermage Goblin
+Faerie Miscreant
+Feast of Flesh
+Flame Burst
+Frantic Inventory
+Galvanic Bombardment
+Gary Clone
+Gathering Throng
+Genasi Enforcers
+Gigantiform
+Groffskithur
+Howling Wolf
+Infectious Bloodlust
+Kindle
+Kjeldoran War Cry
+Legion Conquistador
+Llanowar Sentinel
+Magitek Infantry
+Muscle Burst
+Myr Servitor
+Nesting Wurm
+Pack Mastiff
+Renowned Weaponsmith
+Screaming Seahawk
+Skyshroud Sentinel
+Squadron Hawk
+Take Inventory
+Welkin Hawk
+Whisper Squad
+Wretched Throng

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demigod of Revenge	hash	c35468e7d1767621	
+Demigod of Revenge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R}{B/R}{B/R}{B/R}{B/R} Creature — Spirit Avatar 5/4
+Demigod of Revenge	1	CardsByNameInAGameTests.TheCastTriggerCanReturnItsOwnCounteredSpellIfStillWaiting, family:triggered(watched-event;When you cast this spell^ return all cards named Demigod of Revenge from your graveyard to the battlefield.)	When you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield.
+Demigod of Revenge	2	family:combat-keyword(flying;haste)	Flying, haste

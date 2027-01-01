@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BattalionFootSoldier", "name": "Battalion Foot Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Battalion Foot Soldier"},
+        "to": "IntoYourHand", "count": 2147483647, "upTo": true
+      },
+      "optional": true
+    }]
+  }]}
+}

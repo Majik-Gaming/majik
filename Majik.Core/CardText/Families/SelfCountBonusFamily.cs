@@ -43,23 +43,25 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
             && (!m.Groups["where"].Success || !card.TypeLine.EndsWith(" Vehicle", StringComparison.Ordinal))) return null;
         var noun = m.Groups["where"].Success ? StaticCountBonusFamily.CiteWhere(m.Groups["where"].Value) : m.Groups["each"].Value;
         var reading = new LineReading(Name,
-            $"{(m.Groups["domain"].Success ? Domain : "")}{m.Groups["power"].Value}/{m.Groups["toughness"].Value} {noun}",
-            OwnName);
+            $"{(m.Groups["domain"].Success ? Domain : "")}{m.Groups["power"].Value}/{m.Groups["toughness"].Value} {noun}", OwnName)
+        {
+            NamedSource = NamedQualityWords.SourceFor(noun, card),
+        };
         return PrintLine(reading) == m.Value ? reading : null;
     }
 
     private static (bool Domain, StaticCountBonusFamily.Term Power, StaticCountBonusFamily.Term Toughness,
-        string Noun, Quantity Value, bool Where)? Parse(string parameters)
+        string Noun, Quantity Value, bool Where)? Parse(LineReading reading)
     {
-        if (Cited().Match(parameters) is not { Success: true } m) return null;
+        if (Cited().Match(reading.Parameters) is not { Success: true } m) return null;
         if (StaticCountBonusFamily.TermOf(m.Groups["power"].Value) is not { } power
             || StaticCountBonusFamily.TermOf(m.Groups["toughness"].Value) is not { } toughness) return null;
         var noun = m.Groups["noun"].Value;
         var where = power.Number is null || toughness.Number is null;
         if (!where && (power.Number == 0 && toughness.Number == 0
             || power is { Number: 0, Sign: '-' } || toughness is { Number: 0, Sign: '-' })) return null;
-        var value = where ? StaticCountBonusFamily.WhereValue(noun)
-            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal));
+        var value = where ? StaticCountBonusFamily.WhereValue(noun, reading.NamedCard)
+            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal), card: reading.NamedCard);
         return value is null ? null : (m.Groups["domain"].Success, power, toughness, noun, value, where);
     }
 
@@ -71,13 +73,13 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
         base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
 
     protected override string? PrintLine(LineReading reading) =>
-        reading.Rest is null && Parse(reading.Parameters) is var (domain, power, toughness, noun, _, where)
+        reading.Rest is null && Parse(reading) is var (domain, power, toughness, noun, _, where)
             ? $"{(domain ? DomainLabel : "")}{OwnName} gets {power.Printed}/{toughness.Printed}"
                 + (where ? $"{StaticCountBonusFamily.WhereX}{StaticCountBonusFamily.WhereWords(noun)}." : $" for each {noun}.")
             : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && Parse(reading.Parameters) is var (_, power, toughness, _, value, where)
+        reading.Family == Name && Parse(reading) is var (_, power, toughness, _, value, where)
             ? Seq.Of<AbilityDef>(Bonus(new PtFormula(StaticCountBonusFamily.Of(power, value, where),
                 StaticCountBonusFamily.Of(toughness, value, where)))) : null;
 

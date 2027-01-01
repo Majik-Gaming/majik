@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wretched Throng	hash	e1a36489f5c78975	
+Wretched Throng	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Zombie Horror 2/1
+Wretched Throng	1	family:triggered(watched-event;When ~ dies^ you may search your library for a card named Wretched Throng^ reveal it^ put it into your hand^ then shuffle.)	When this creature dies, you may search your library for a card named Wretched Throng, reveal it, put it into your hand, then shuffle.

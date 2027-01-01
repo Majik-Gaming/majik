@@ -1,9 +1,11 @@
 using System.Runtime.CompilerServices;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
 
@@ -14,6 +16,7 @@ internal sealed class QualifiedLibrarySearchEffectGame : TriggeredEffectGame
     private const string May = "you may ";
     private sealed record Observation(QualifiedLibrarySearchObserver Search, Action<int> Watch);
     private readonly ConditionalWeakTable<TestGame, Observation> _watch = new();
+    private readonly ConditionalWeakTable<ICard, object> _searchedAuras = new();
 
     internal override string Id => SearchInstructionRow.Name;
     internal override (string Trigger, string Effect) Example =>
@@ -42,9 +45,21 @@ internal sealed class QualifiedLibrarySearchEffectGame : TriggeredEffectGame
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         var observer = new QualifiedLibrarySearchObserver(words.OwnWords!);
-        observer.Arrange(game, you);
+        var witnesses = observer.Arrange(game, you);
+        if (observer.FindsByName)
+        {
+            // CR 603.2: a found copy can have an entry trigger of its own. Isolate the selected line.
+            game.Services.Triggers.AddAbilitySuppression(observer, ability =>
+                ability is TriggeredAbility { Source: ICard copy } && witnesses.Contains(copy));
+            foreach (var card in witnesses.Where(card => card.HasSubtype(CardSubtype.Aura)))
+                _searchedAuras.Add(card, observer);
+        }
         _watch.AddOrUpdate(game, new(observer, observer.Watch(game, you, includesEarlierEvents: true)));
     }
+
+    // CR 303.4f: a searched Aura can enter attached and change its host's characteristics.
+    internal override bool ChangesUnnamed(Permanent permanent) =>
+        permanent.Attachments.Any(aura => _searchedAuras.TryGetValue(aura, out _));
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
