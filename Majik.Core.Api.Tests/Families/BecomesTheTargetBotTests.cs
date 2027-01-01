@@ -1,0 +1,121 @@
+using Majik.Bot;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Both bots price what aiming at a watched object sets off (CR 603.2): each board plays differently without the
+/// watcher, except where the price is worth paying.</summary>
+public sealed class BecomesTheTargetBotTests
+{
+    public static TheoryData<int, bool, bool> Boards
+    {
+        get
+        {
+            var data = new TheoryData<int, bool, bool>();
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var client in new[] { false, true })
+                    foreach (var watched in new[] { false, true }) data.Add(seats, client, watched);
+            return data;
+        }
+    }
+
+    private static TestGame Table(int seats, bool client, out IPlayerAgent bot)
+    {
+        var game = BecomesTheTargetInAGameTests.Table(seats);
+        bot = client ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 7, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        return game;
+    }
+
+    private static async Task<PriorityAction> Priority(TestGame game, IPlayerAgent bot)
+    {
+        game.AddMana(game.Alice, "RRRBBB");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        var context = game.Context(game.Alice);
+        using var scope = game.Game.EnterScope();
+        return await bot.ChoosePriorityActionAsync(context);
+    }
+
+    // Horobi: a counter on the bot's own creature would destroy it, so its trigger removes the best opposing one.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task ATriggerThatHelpsItsTargetIsTurnedOnTheOpponentBesideHorobi(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out _);
+        var them = game.Players[^1];
+        var mine = BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        var angel = BecomesTheTargetInAGameTests.Put(game, them, "Serra Angel");
+        var horobi = watched ? BecomesTheTargetInAGameTests.Put(game, them, "Horobi, Death's Wail") : null;
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        var dancer = (Permanent)game.Enter(game.Alice, "Satyr Grovedancer");
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Battlefield, ZoneType.Battlefield), (mine.Zone, dancer.Zone));
+        // One of theirs dies to the counter: Horobi is a creature as well.
+        if (horobi is not null)
+            Assert.Single(new[] { angel, horobi }, creature => creature.Zone == ZoneType.Graveyard);
+        else
+            Assert.Equal(1, mine.Counters.Count(CounterType.PlusOnePlusOne)
+                + dancer.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    // Wild Defiance: three damage no longer kills their 2/2, so the creature-only spell stays in hand.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task DamageThatNoLongerKillsIsHeld(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var bears = BecomesTheTargetInAGameTests.Put(game, them, "Grizzly Bears");
+        if (watched) BecomesTheTargetInAGameTests.Put(game, them, "Wild Defiance");
+        var strangle = game.Place(game.Alice, "Strangle", ZoneType.Hand);
+
+        var action = await Priority(game, bot);
+
+        if (watched) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(strangle, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.Equal(ZoneType.Battlefield, bears.Zone);
+    }
+
+    // Leyline of Combustion: at two life, aiming at their permanent loses the game.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task RemovalIsHeldWhenTheLeylineWouldBeLethal(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        BecomesTheTargetInAGameTests.Put(game, them, "Serra Angel");
+        if (watched) BecomesTheTargetInAGameTests.Put(game, them, "Leyline of Combustion");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.Alice.LifeTotal = 2;
+
+        var action = await Priority(game, bot);
+
+        if (watched) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
+    // Shapers' Sanctuary: a card to them is a price worth paying for their best creature.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task RemovalIsStillCastWhenItOnlyDrawsThemACard(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        BecomesTheTargetInAGameTests.Put(game, them, "Serra Angel");
+        if (watched) BecomesTheTargetInAGameTests.Put(game, them, "Shapers' Sanctuary");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        var action = await Priority(game, bot);
+
+        Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+}

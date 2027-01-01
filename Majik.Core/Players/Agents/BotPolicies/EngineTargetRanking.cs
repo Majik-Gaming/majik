@@ -205,6 +205,8 @@ internal static class EngineTargetRanking
         {
             var reaches = request?.PreviewedDamage?.GetValueOrDefault(c, request.FixedDamageForecast ?? aimed.Damage)
                 ?? aimed.Damage;
+            var price = request is null ? default : AimForecast.Of(ctx, c, AimForecast.SpellBeingAimed(ctx, request));
+            if (AimForecast.Ruins(ctx, c, price, reaches)) return -100_000;
             if (request?.PreviewedDamage?.ContainsKey(c) == true && reaches == 0
                 && !OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed)) return double.MinValue;
             if (c is Player player && ContextOpponents.AreOpposed(self, player)
@@ -217,7 +219,7 @@ internal static class EngineTargetRanking
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
-                + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                + CastJudge.CastTargetReward(helpfulCast, self, request, c) + AimForecast.Points(price);
             if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
             if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
                 return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);

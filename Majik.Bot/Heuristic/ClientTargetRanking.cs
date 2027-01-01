@@ -65,6 +65,9 @@ internal static class ClientTargetRanking
         var scored = request.LegalCandidates
             .Select(c =>
             {
+                var price = AimForecast.Of(ctx, c, AimForecast.SpellBeingAimed(ctx, request));
+                if (AimForecast.Ruins(ctx, c, price, request.PreviewedDamage?.GetValueOrDefault(c, effect.Damage)
+                        ?? effect.Damage)) return (candidate: c, score: -100_000.0);
                 if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect))
                 {
                     var removed = Score(c, self, new TargetEffect(TargetPolarity.Harmful), threat);
@@ -80,7 +83,8 @@ internal static class ClientTargetRanking
                     if (damage == 0) return (candidate: c, score: double.MinValue);
                     aimed = effect with { Polarity = TargetPolarity.Harmful, Damage = damage };
                 }
-                var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c)
+                    + AimForecast.Points(price);
                 if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0

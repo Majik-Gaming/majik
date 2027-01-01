@@ -20,16 +20,34 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
     public bool Matches(GameEvent e, ITriggeredAbility ability) =>
         e is TargetsChosenEvent chosen && ability is TriggeredAbility trigger && Count(chosen, trigger) != 0;
 
+    // CR 113.1, 205.2a, 102.2: which spells and abilities, and whose.
+    private static bool Takes(TriggerDef.BecomesTarget words, Player you, Player actor, ICard? spell) =>
+        !(words.SpellOnly && spell is null || words.AbilityOnly && spell is not null)
+        && (!words.InstantOrSorcery || spell is not null && (CurrentCharacteristics.HasType(spell, CardType.Instant)
+            || CurrentCharacteristics.HasType(spell, CardType.Sorcery)))
+        && (words.Who != TriggerPlayer.You || actor.Id == you.Id)
+        && (words.Who != TriggerPlayer.AnOpponent || ContextOpponents.AreOpposed(you, actor));
+
+    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> would set the trigger off; nothing of the
+    /// turn is asked.</summary>
+    internal static bool WouldTake(TriggerDef.BecomesTarget words, Player actor, ICard? spell, Permanent bearer, object chosen,
+        Player you)
+    {
+        if (!Takes(words, you, actor, spell)) return false;
+        if (words.PrintedReference is not null) return ReferenceEquals(chosen, bearer);
+        if (words.EnchantedCreature) return ReferenceEquals(chosen, bearer.AttachedTo);
+        if (chosen is Player player)
+            return words.Players is { } among && (among != TriggerPlayer.You || ReferenceEquals(player, you));
+        return chosen is Permanent { IsPresentOnBattlefield: true } permanent
+            && new WatchedSubject(words.What, words.Whose, words.Another, null).Matches(permanent, bearer, you);
+    }
+
     internal int Count(TargetsChosenEvent chosen, TriggeredAbility ability)
     {
         var you = Triggers.You(ability, builtFor);
         var actor = chosen.TargetingController;
         var spell = chosen.TargetingSpell;
-        if (words.SpellOnly && spell is null || words.AbilityOnly && spell is not null) return 0;
-        if (words.InstantOrSorcery && !CurrentCharacteristics.HasType(spell!, CardType.Instant)
-            && !CurrentCharacteristics.HasType(spell!, CardType.Sorcery)) return 0;
-        if (words.Who == TriggerPlayer.You && actor.Id != you.Id
-            || words.Who == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, actor)) return 0;
+        if (!Takes(words, you, actor, spell)) return 0;
 
         var bearer = (Permanent)ability.Source!;
         if (words.FirstEachTurn)
