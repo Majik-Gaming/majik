@@ -21,6 +21,10 @@ public abstract partial record Affected
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
             targets is [var target] ? target.Description : null;
 
+        internal override int? TargetSlot => Slot;
+
+        internal override Affected AtTargetSlot(int slot) => this with { Slot = slot };
+
         internal override bool OnlyWhileACreature => false;
 
         internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>

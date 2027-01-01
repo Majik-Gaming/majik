@@ -14,18 +14,17 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>
-    /// "[The source] becomes a 5/5 Treefolk creature with ...": the source takes a new form, as data (CR 205.1a, 400.7,
-    /// 611.2c, 613.1d, 613.1f, 613.4b). With a <see cref="Type"/> the permanent has that card type and no other; with none
-    /// it keeps its card types and only its creature types are replaced. What it is given is there until it leaves, or
-    /// until cleanup (CR 514.2); its name, color, mana value, counters and printed abilities stay. The effect is no
-    /// copiable value (CR 707.2).
+    /// Sets the base size or changes the form of the permanents named by a resolving instruction (CR 608.2c,
+    /// 611.2c, 613.1d–f, 613.4b). Only the printed characteristics change. Effects on fixed objects expire at
+    /// the printed boundary or when the affected object leaves (CR 400.7, 514.2).
+    /// These changes are not copiable (CR 707.2).
     /// </summary>
-    public sealed record BecomeForm(string PrintedReference) : EffectDef, IChangesAGroup
+    public sealed record BecomeForm(string? PrintedReference = null) : EffectDef, IChangesAGroup
     {
         /// <summary>The subject when the words name something other than the source.</summary>
         public Affected? Subject { get; init; }
 
-        internal Affected Who => Subject ?? new Affected.ThisObject(PrintedReference);
+        internal Affected Who => Subject ?? (PrintedReference is { } self ? new Affected.ThisObject(self) : Affected.ThisObject.ThisCreature);
         Affected IChangesAGroup.Who => Who;
 
         /// <summary>The card type it becomes, or null when it keeps the card types it has.</summary>
@@ -57,6 +56,11 @@ public abstract partial record EffectDef
 
         public bool UntilEndOfTurn { get; init; }
 
+        public DurationDef? Duration { get; init; }
+
+        internal bool EndsThisTurn => (Duration ?? (UntilEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite))
+            == DurationDef.UntilEndOfTurn;
+
         public bool DurationFirst { get; init; }
 
         public bool RepeatsDuration { get; init; }
@@ -75,25 +79,16 @@ public abstract partial record EffectDef
 
         public bool ArtifactCreature { get; init; }
 
-        internal override string? SelfWords => Subject?.SelfWords ?? (PrintedReference.Length > 0 ? PrintedReference : null);
+        internal override string? SelfWords => Subject?.SelfWords ?? PrintedReference;
         internal override IEnumerable<LinkDef> Links => Subject?.Links ?? [];
         internal override Referent NextReferent => Subject?.AsAntecedent ?? Referent.Source;
 
-        internal override int? JoinedTargetSlot => Subject switch
-        {
-            Affected.Target target => target.Slot,
-            Affected.ControlledByTarget group => group.Slot,
-            _ => null,
-        };
+        internal override int? JoinedTargetSlot => Subject?.TargetSlot;
 
         internal override int? ChangedTargetSlot => JoinedTargetSlot;
 
-        internal override EffectDef? AtJoinedTarget(int slot) => Subject switch
-        {
-            Affected.Target target => this with { Subject = target with { Slot = slot } },
-            Affected.ControlledByTarget group => this with { Subject = group with { Slot = slot } },
-            _ => null,
-        };
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Subject?.AtTargetSlot(slot) is { } target ? this with { Subject = target } : null;
 
         internal override bool ReadsAnnouncedX => Power?.XMultiplier is not (null or 0)
             || Toughness?.XMultiplier is not (null or 0);
@@ -111,7 +106,8 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => SaysBaseSize ? BotIntent.CombatTrick
             : Type is CardType.Creature ? BotIntent.Buff : BotIntent.None;
 
-        internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));
+        internal override ValueTask Resolve(EffectContext context) =>
+            Change(context, (Subject ?? Affected.ThisObject.ThisCreature).Resolve(context));
 
         ValueTask IChangesAGroup.Change(EffectContext context, IReadOnlyList<object> group) => Change(context, group);
 
@@ -119,8 +115,8 @@ public abstract partial record EffectDef
         {
             if (group.Count == 0) return ValueTask.CompletedTask;
 
-            // CR 608.2h, 611.2c–d: fix the subjects and both values before any part of the form applies.
-            var who = Who;
+            // CR 608.2h, 611.2câ€“d: fix the subjects and both values before any part of the form applies.
+            var who = Subject ?? Affected.ThisObject.ThisCreature;
             var power = Power?.Evaluate(context);
             var toughness = Toughness is not null && Toughness == Power ? power : Toughness?.Evaluate(context);
             var colors = ProtectionFromThatSpell ? context.Resolution.TriggeringCastSpellColors : null;
@@ -136,20 +132,18 @@ public abstract partial record EffectDef
         {
             if (ArtifactCreature || AddsTypes)
                 Register(TypeEffects.Animation(source, Subtypes, extraTypes: ArtifactCreature ? [CardType.Artifact] : [],
-                    untilEndOfTurn: UntilEndOfTurn));
+                    untilEndOfTurn: EndsThisTurn, replaceCreatureSubtypes: !AddsTypes && Subtypes.Count > 0));
             else if (Type is not null || Subtypes.Count > 0)
-                Register(TypeEffects.Becomes(source, Type, Subtypes, UntilEndOfTurn,
-                    UntilEndOfTurn && !SaysBaseSize ? [.. Keywords] : null));
-            if (Colors.Count > 0) Register(ColorEffects.BecomesColors(source, Colors, UntilEndOfTurn));
+                Register(TypeEffects.Becomes(source, Type, Subtypes, EndsThisTurn,
+                    EndsThisTurn && !SaysBaseSize ? [.. Keywords] : null));
+            if (Colors.Count > 0) Register(ColorEffects.BecomesColors(source, Colors, EndsThisTurn));
             if (LosesAbilities)
-                Register(UntilEndOfTurn ? AbilityEffects.LoseAllUntilEndOfTurn(source) : AbilityEffects.LoseAll(source));
+                Register(EndsThisTurn ? AbilityEffects.LoseAllUntilEndOfTurn(source) : AbilityEffects.LoseAll(source));
             foreach (var keyword in Keywords)
-                if (SaysBaseSize || !UntilEndOfTurn)
-                    Register(UntilEndOfTurn ? AbilityEffects.GrantUntilEndOfTurn(source, keyword)
-                        : Abilities.KeywordTriggers.Has(keyword) ? Give(GrantedAbility.Keyword(keyword))
-                        : AbilityEffects.Grant(source, keyword));
+                if (SaysBaseSize || !EndsThisTurn)
+                    Register(KeywordEffect(keyword));
             if (power is { } p && toughness is { } t)
-                Register(PtEffects.AnimatedBasePt(source, p, t, UntilEndOfTurn));
+                Register(PtEffects.AnimatedBasePt(source, p, t, EndsThisTurn));
             if (Protection is { } printed) Register(Give(GrantedAbility.Protection(printed.Quality, printed.Text)));
             if (colors is not null)
                 foreach (var color in Enum.GetValues<ManaColor>())
@@ -170,9 +164,17 @@ public abstract partial record EffectDef
                 Register(Give(GrantedAbility.Other(words, _ => marker) with { GrantedText = words }));
                 Register(RuleEffects.Granted(rule, source, marker));
             }
-            DefinedEffect Give(GrantedAbility ability) => AbilityEffects.Gains(source, ability, UntilEndOfTurn);
+            DefinedEffect KeywordEffect(string keyword) => EndsThisTurn ? GrantKeywords.ForTurn(source, keyword)
+                : Abilities.KeywordTriggers.Has(keyword) ? Give(GrantedAbility.Keyword(keyword))
+                : AbilityEffects.Grant(source, keyword);
 
-            void Register(ContinuousEffect effect) => source.ActiveEffects!.Register(effect, context.Resolution);
+            DefinedEffect Give(GrantedAbility ability) => AbilityEffects.Gains(source, ability, EndsThisTurn);
+
+            void Register(ContinuousEffect effect)
+            {
+                if (Duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(context.Controller);
+                source.ActiveEffects!.Register(effect, context.Resolution);
+            }
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
@@ -206,6 +208,14 @@ public abstract partial record EffectDef
                 set.Add($"Quoted = {ability}");
             }
             if (UntilEndOfTurn) set.Add("UntilEndOfTurn = true");
+            if (Duration is { } duration)
+            {
+                var lasts = duration == DurationDef.UntilYourNextTurn
+                    ? writer.Using("Majik.Core.Layers", "DurationDef.UntilYourNextTurn")
+                    : writer.Duration(duration);
+                if (lasts is null) return null;
+                set.Add($"Duration = {lasts}");
+            }
             if (DurationFirst) set.Add("DurationFirst = true");
             if (RepeatsDuration) set.Add("RepeatsDuration = true");
             if (SaysBaseSize) set.Add("SaysBaseSize = true");
@@ -217,7 +227,8 @@ public abstract partial record EffectDef
                 set.Add($"Colors = Seq.Of({string.Join(", ", Colors.Select(color => $"ManaColor.{color}"))})");
             if (ArtifactCreature) set.Add("ArtifactCreature = true");
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.ValueObjects"]);
-            return $"new EffectDef.BecomeForm({writer.Self(PrintedReference)})"
+            var reference = PrintedReference is { } self ? writer.Self(self) : "";
+            return $"new EffectDef.BecomeForm({reference})"
                 + (set.Count == 0 ? "" : " { " + string.Join(", ", set) + " }");
         }
     }

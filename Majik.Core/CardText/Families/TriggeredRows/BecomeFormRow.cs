@@ -61,19 +61,15 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
 
     // CR 603.8: a state trigger fires again while its state holds, so its new form must be what ends the "if".
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        trigger is not TriggerDef.ControlState
-        || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
-        && effect is EffectDef.BecomeForm { Subject: null, Type: CardType.Creature, UntilEndOfTurn: false };
+        effect is EffectDef.BecomeForm { Subject: null } form
+        && (trigger is not TriggerDef.ControlState
+            || condition is ConditionDef.SourceCardType { Type: CardType.Enchantment }
+                && form is { Type: CardType.Creature, UntilEndOfTurn: false });
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var form = (EffectDef.BecomeForm)effect;
-        var subject = form.Subject switch
-        {
-            null or Affected.ThisObject => TriggerOffer.SourcePermanent,
-            Affected.TriggeringPermanent => TriggerOffer.BattlefieldCreature,
-            _ => TriggerOffer.None,
-        };
+        var subject = form.Subject is null ? TriggerOffer.SourcePermanent : TriggerOffer.None;
         return subject
             | (form.PrintedReference == "it" ? TriggerOffer.It : TriggerOffer.None)
             | (form.ProtectionFromThatSpell ? TriggerOffer.ExactCast : TriggerOffer.None)
@@ -189,7 +185,7 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
 
     private static string? Words(EffectDef.BecomeForm form)
     {
-        if (form.PrintedReference.Length == 0) return null;
+        if (form.PrintedReference is not { Length: > 0 }) return null;
         var head = form.PrintedReference + Becomes;
         if (form.Type == CardType.Enchantment)
             return form == new EffectDef.BecomeForm(form.PrintedReference) { Type = CardType.Enchantment }

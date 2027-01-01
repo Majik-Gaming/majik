@@ -52,24 +52,31 @@ public static class InstructionWorth
 
     /// <summary>The base power and toughness <paramref name="effect"/> sets on a target, alone or before steps that change
     /// no size; null for any other effect.</summary>
-    internal static EffectDef.BecomeForm? SizeSetBy(EffectDef? effect) => effect switch
+    internal static EffectDef.BecomeForm? SizeSetBy(EffectDef? effect)
     {
-        EffectDef.BecomeForm { SaysBaseSize: true } form => form,
-        EffectDef.Instructions { Steps: [EffectDef.BecomeForm { SaysBaseSize: true } form, ..] } => form,
-        _ => null,
-    };
+        if (effect is EffectDef.Instructions { Steps: [var first, ..] }) effect = first;
+        return effect is EffectDef.BecomeForm { SaysBaseSize: true } form ? form : null;
+    }
 
     // CR 613.4b–d: compare the setter with the current 7b value. Modifiers and counters stay, and switches go last.
-    private static TurnChange? Resized(EffectDef.BecomeForm set, Permanent creature)
+    internal static CharacteristicsView SizeBasis(Game.Game game)
     {
-        if (set is not { Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness }
-            || creature.Controller?.Game is not { } game) return null;
         var board = LegacyBoard.CaptureForCombat(game);
-        var basis = LayerEngine.ComputeThrough(board.Board, board.Effects, Sublayer.PtSet)[creature.Ref];
-        var p = power.Value - (basis.Power ?? 0);
-        var t = toughness.Value - (basis.Toughness ?? 0);
+        return LayerEngine.ComputeThrough(board.Board, board.Effects, Sublayer.PtSet);
+    }
+
+    internal static TurnChange? Resized(EffectDef.BecomeForm set, Permanent creature,
+        CharacteristicsView? basis = null, int? x = null)
+    {
+        if (Amount(set.Power) is not { } power || Amount(set.Toughness) is not { } toughness
+            || creature.Controller?.Game is not { } game) return null;
+        var row = (basis ?? SizeBasis(game))[creature.Ref];
+        var p = power - (row.Power ?? 0);
+        var t = toughness - (row.Toughness ?? 0);
         if (creature.ActiveEffects?.Compute(creature) is CreatureCharacteristics { Switched: true }) (p, t) = (t, p);
         return new(set.Who, p, t, [.. set.Keywords]);
+
+        int? Amount(QuantityDef? amount) => amount?.Printed ?? (amount == QuantityDef.AnnouncedX ? x : null);
     }
 
     internal static int? DamageAmount(EffectDef? effect, Player you, Card? spell = null, Permanent? source = null,

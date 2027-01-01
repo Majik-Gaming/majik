@@ -71,7 +71,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    internal string? PermanentTarget => AttachmentTarget ?? Keyword?.Target ?? (
+    internal string? PermanentTarget => FormTarget ?? AttachmentTarget ?? Keyword?.Target ?? (
         RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
@@ -147,6 +147,7 @@ internal sealed partial record InstructionGame(string Words)
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
         if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
+        if (SetsBaseSize(Words)) return WatchBaseSize(chosen as Permanent ?? source!, Words);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
         if (RoleWords().Match(Words) is { Success: true } role)
         {

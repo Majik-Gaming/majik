@@ -14,6 +14,7 @@ internal sealed partial class BecomeFormRow
     private const string EndOfTurn = "until end of turn";
     private const string EndsThisTurn = " " + EndOfTurn;
     private const string LeadingDuration = EndOfTurn + ", ";
+    private const string UntilNextTurn = "until your next turn";
     private const string Exclusion = " other than this creature";
     private const string Loss = "loses all abilities";
     private const string TrailingLoss = ", " + Loss + ",";
@@ -28,12 +29,13 @@ internal sealed partial class BecomeFormRow
         RegexOptions.CultureInvariant)]
     private static partial Regex BasedForm();
 
-    private static EffectDef.BecomeForm? ReadModern(Phrase phrase, Grammar.Session session)
+    internal static EffectDef.BecomeForm? ReadModern(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
         if (!text.Contains(SizeWords, StringComparison.Ordinal)) return null;
-        var durationFirst = text.StartsWith(LeadingDuration, StringComparison.OrdinalIgnoreCase);
-        if (durationFirst) text = text[LeadingDuration.Length..];
+        var nextTurn = text.StartsWith(UntilNextTurn + ", ", StringComparison.OrdinalIgnoreCase);
+        var durationFirst = nextTurn || text.StartsWith(LeadingDuration, StringComparison.OrdinalIgnoreCase);
+        if (durationFirst) text = text[(nextTurn ? UntilNextTurn.Length + 2 : LeadingDuration.Length)..];
         var durationLast = text.EndsWith(EndsThisTurn, StringComparison.Ordinal);
         if (durationLast) text = text[..^EndsThisTurn.Length];
         if (durationFirst && durationLast || BasedForm().Match(text) is not { Success: true } match) return null;
@@ -54,8 +56,7 @@ internal sealed partial class BecomeFormRow
         var subject = match.Groups["subject"].Value;
         var excludesSource = subject.EndsWith(Exclusion, StringComparison.Ordinal);
         var noun = excludesSource ? "another " + SliceInfo.Lower(subject[..^Exclusion.Length]) : subject;
-        var who = EffectPhrases.Subject(session, phrase, noun)
-            ?? AffectedGroupFamily.ReadSweepGroup(SliceInfo.Lower(noun), phrase.Card);
+        var who = ReadSubject(phrase, session, noun);
         if (who is not (Affected.ThisObject or Affected.Target or Affected.Each or Affected.ControlledByTarget or Affected.TriggeringPermanent))
             return null;
         var shape = match.Groups["form"].Value;
@@ -63,12 +64,12 @@ internal sealed partial class BecomeFormRow
             return null;
         var hasDuration = durationFirst || durationLast;
         if (!hasDuration && shape.Length == 0) return null;
-        var form = new EffectDef.BecomeForm(who.SelfWords ?? "")
+        var form = new EffectDef.BecomeForm(who.SelfWords)
         {
             Subject = who is Affected.ThisObject ? null : who,
             Power = p,
             Toughness = t,
-            UntilEndOfTurn = hasDuration,
+            Duration = nextTurn ? DurationDef.UntilYourNextTurn : hasDuration ? DurationDef.UntilEndOfTurn : null,
             DurationFirst = durationFirst,
             LosesAbilities = loss || lossAfterSize,
             LossAfterSize = lossAfterSize,
@@ -81,11 +82,37 @@ internal sealed partial class BecomeFormRow
         if (loss && lossAfterSize || addsTypes && shape.Length == 0) return null;
         if (shape.Length > 0)
         {
-            if (ReadType(shape, form) is not { } read) return null;
+            if (ReadType(shape, form) is not { } read || who is Affected.ThisObject && read.ArtifactCreature) return null;
             form = read;
         }
         var printed = ModernWords(form, session);
         return printed == phrase.Text || printed is not null && SliceInfo.Sentence(printed) == phrase.Text ? form : null;
+    }
+
+    private static Affected? ReadSubject(Phrase phrase, Grammar.Session session, string noun)
+    {
+        var words = SliceInfo.Lower(noun);
+        if (words.EndsWith(" target player controls", StringComparison.Ordinal))
+        {
+            var group = words.StartsWith("each ", StringComparison.Ordinal) ? words : "all " + words;
+            return TapEffectFamily.ReadGroup(phrase with { Text = "tap " + group }, session)?.Who;
+        }
+        return EffectPhrases.Subject(session, phrase, noun)
+            ?? (words == "creatures your opponents control"
+                ? AffectedGroupFamily.ReadSweepGroup("all " + words, phrase.Card) : null);
+    }
+
+    private static string? SubjectWords(Affected who, IRenderer renderer)
+    {
+        if (who is Affected.ControlledByTarget controlled)
+        {
+            if (TapEffectFamily.GroupWords(controlled, renderer.Target) is not { } words) return null;
+            return words.StartsWith("tap all ", StringComparison.Ordinal) ? words[8..] : words[4..];
+        }
+        if (who is Affected.Each each
+            && AffectedGroupFamily.PrintSweepGroup(each) == "all creatures your opponents control")
+            return "creatures your opponents control";
+        return who.InstructionWords(renderer);
     }
 
     private static Seq<string> ReadKeywords(string words, Phrase phrase, IGrammar grammar) =>
@@ -97,12 +124,8 @@ internal sealed partial class BecomeFormRow
         text.SequenceEqual("X") ? QuantityDef.AnnouncedX
         : int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? QuantityDef.Of(number) : null;
 
-    private static string? PrintNumber(QuantityDef? amount) => amount switch
-    {
-        QuantityDef.Fixed fixedValue => DefinitionLiterals.Number(fixedValue.Value),
-        QuantityDef.X => "X",
-        _ => null,
-    };
+    private static string? PrintNumber(QuantityDef? amount) => amount?.Printed is { } value
+        ? DefinitionLiterals.Number(value) : amount == QuantityDef.AnnouncedX ? "X" : null;
 
     private static EffectDef.BecomeForm? ReadType(string text, EffectDef.BecomeForm form)
     {
@@ -142,17 +165,19 @@ internal sealed partial class BecomeFormRow
     };
 
     private static string Have(Affected who) =>
-        who is Affected.Each { Distributive: false } or Affected.Target { Distributive: true } ? "have" : "has";
+        who is Affected.Each { Distributive: false } or Affected.Target { Distributive: true }
+            or Affected.ControlledByTarget { Group.Distributive: false } ? "have" : "has";
 
-    private static string? ModernWords(EffectDef.BecomeForm form, IRenderer renderer)
+    internal static string? ModernWords(EffectDef.BecomeForm form, IRenderer renderer)
     {
         if (PrintNumber(form.Power) is not { } p || PrintNumber(form.Toughness) is not { } t) return null;
         var who = form.Who;
-        var subject = who.InstructionWords(renderer);
+        if (SubjectWords(who, renderer) is not { } subject) return null;
         if (form.ExcludesSourceAfterTarget && subject.StartsWith("another ", StringComparison.Ordinal))
             subject = subject["another ".Length..] + Exclusion;
-        var prefix = form.DurationFirst ? LeadingDuration : "";
-        var suffix = form.UntilEndOfTurn && !form.DurationFirst ? EndsThisTurn : "";
+        var prefix = !form.DurationFirst ? "" : form.Duration == DurationDef.UntilYourNextTurn
+            ? UntilNextTurn + ", " : LeadingDuration;
+        var suffix = form.EndsThisTurn && !form.DurationFirst ? EndsThisTurn : "";
         var loss = form.LosesAbilities && !form.LossAfterSize ? Loss + " and " : "";
         var change = Have(who);
         if (form.ArtifactCreature || form.Subtypes.Count > 0)

@@ -2,7 +2,11 @@ using Majik.Bot;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -63,13 +67,106 @@ public sealed class RingSizeBotInAGameTests
         Assert.Equal(ZoneType.Battlefield, own.Zone);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotShrinksTheEnemyAttackerInsteadOfItsOwnBlocker(bool client)
+    {
+        using var game = Table(client);
+        game.Alice.SetLifeTotal(3);
+        var blocker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var bystander = game.Place(game.Bob, "Ancient Brontodon");
+        attacker.ClearSummoningSickness();
+        var trick = game.Place(game.Alice, "Diminish", ZoneType.Hand);
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType is StepStateType.DeclareAttackers or StepStateType.DeclareBlockers)
+                game.AddMana(game.Alice, "U");
+        });
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Same(attacker, Assert.IsType<Spell>(Assert.Single(casts).Spell).ChosenTargets[0]);
+        Assert.Equal(ZoneType.Graveyard, trick.Zone);
+        Assert.Equal(ZoneType.Battlefield, blocker.Zone);
+        Assert.Equal(ZoneType.Battlefield, bystander.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotNamesThePlayerWhoseCreatureItNeedsToShrink(bool client)
+    {
+        var seat = new TestSeat(Deck: ["Wastes", "Wastes", "Wastes"], Life: 3);
+        using var game = new TestGame(seat, seat, seat, seed: Seed);
+        game.SetAgent(game.Alice, Bot(game.Alice, client, Seed));
+        game.Carol.SetLifeTotal(1);
+        var blocker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        attacker.ClearSummoningSickness();
+        var trick = game.Place(game.Alice, "Polymorphist's Jest", ZoneType.Hand);
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType is StepStateType.DeclareAttackers or StepStateType.DeclareBlockers)
+                game.AddMana(game.Alice, "1UU");
+        });
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        var cast = Assert.IsType<Spell>(Assert.Single(casts).Spell);
+        Assert.Same(trick, cast.Card);
+        Assert.Same(game.Bob, Assert.Single(cast.ChosenTargets));
+        Assert.Equal(ZoneType.Battlefield, blocker.Zone);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Diminish", false)]
+    [InlineData("Square Up", true)]
+    public async Task FourSeededBotsFinishAfterACombatSizeChange(string name, bool client)
+    {
+        var seat = new TestSeat(Deck: ["Wastes", "Wastes", "Wastes"], Life: 3);
+        using var game = new TestGame(seat, seat, seat, dave: seat, seed: Seed, playersGame: true);
+        game.SetAgent(game.Alice, Bot(game.Alice, client, Seed));
+        var blocker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        attacker.ClearSummoningSickness();
+        var trick = game.Place(game.Alice, name, ZoneType.Hand);
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType is StepStateType.DeclareAttackers or StepStateType.DeclareBlockers)
+                game.AddMana(game.Alice, name == "Diminish" ? "U" : "1U");
+        });
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        var casts = game.Record<SpellCastEvent>();
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.RunTurnAsync(game.Bob);
+        var cast = Assert.IsType<Spell>(Assert.Single(casts).Spell);
+        Assert.Same(trick, cast.Card);
+        Assert.Same(name == "Diminish" ? attacker : blocker, Assert.Single(cast.ChosenTargets));
+
+        for (var i = 1; i < game.Players.Count; i++)
+            game.SetAgent(game.Players[i], Bot(game.Players[i], client: i % 2 == 0, Seed + i));
+        await game.PlayOnAsync(game.Carol, turn: 3, lastTurn: 24).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        Assert.Single(game.Players, player => !player.HasLost);
+    }
+
     private static TestGame Table(bool client)
     {
         var game = new TestGame(new TestSeat(Deck: [.. Enumerable.Repeat("Wastes", 9)]),
             new TestSeat(Deck: [.. Enumerable.Repeat("Wastes", 9)]), seed: Seed);
-        game.SetAgent(game.Alice, client
-            ? BotSeat.Create(game.Alice, "Default", Seed, "heuristic")
-            : new HeuristicBotAgent());
+        game.SetAgent(game.Alice, Bot(game.Alice, client, Seed));
         return game;
     }
+    private static IPlayerAgent Bot(Player player, bool client, int seed) => client
+        ? BotSeat.Create(player, "Default", seed, "heuristic")
+        : new HeuristicBotAgent();
 }

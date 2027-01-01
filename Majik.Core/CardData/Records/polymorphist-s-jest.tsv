@@ -1,0 +1,4 @@
+card	line	proved by	text
+Polymorphist's Jest	hash	bbd8d742f3f22263	
+Polymorphist's Jest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Polymorphist's Jest	1	family:spell-instruction(become-form;until end of turn%2C each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1)	Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1.

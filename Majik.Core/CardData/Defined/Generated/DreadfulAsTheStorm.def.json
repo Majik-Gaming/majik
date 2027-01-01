@@ -4,9 +4,10 @@
     "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
     "spell": {
       "effect": {"$type": "Instructions", "steps": [
-        {"effect": {"$type": "BecomeForm", "printedReference": "", "power": 5, "saysBaseSize": true,
+        {"effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 5,
+          "saysBaseSize": true,
           "subject": {"$type": "Target", "slot": 0},
-          "toughness": 5, "untilEndOfTurn": true
+          "toughness": 5
         }},
         {"effect": {"$type": "KeywordAction", "action": "Tempt"}, "join": "Sentence"}
       ]},

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -8,6 +9,36 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial record InstructionGame
 {
+    [GeneratedRegex(@"base power and toughness (?<p>-?[0-9]+)/(?<t>-?[0-9]+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedForm();
+
+    [GeneratedRegex(@"\btarget (?<noun>.+?) (?:has|loses|becomes) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedFormTarget();
+
+    internal string? FormTarget => SetsBaseSize(Words)
+        && PrintedFormTarget().Match(Words).Groups["noun"] is { Success: true } noun
+            ? noun.Value.Replace(" other than this creature", "", StringComparison.Ordinal) : null;
+
+    private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words);
+
+    internal static Action<int> WatchBaseSize(Permanent creature, string words)
+    {
+        var match = PrintedForm().Match(words);
+        var expected = (Number(match, "p"), Number(match, "t"));
+        var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+        var identity = creature.Ref;
+        return times =>
+        {
+            if (!creature.IsPresentOnBattlefield || creature.Ref != identity) return;
+            Assert.Equal(times > 0 ? expected : kept,
+                (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+        };
+    }
+
+    private static int Number(Match match, string group) =>
+        int.Parse(match.Groups[group].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+
     internal bool BecomesEnchantment => IsBecomingEnchantment(Words);
 
     private static bool IsBecomingEnchantment(string words) =>

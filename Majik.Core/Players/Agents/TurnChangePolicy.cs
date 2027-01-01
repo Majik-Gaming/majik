@@ -54,7 +54,7 @@ public static class TurnChangePolicy
     // A pump or grant alone, or bound to a tap or an untap of the same permanent.
     private static bool ChangesTheTurn(EffectDef effect) =>
         TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null
-        || InstructionWorth.SizeSetBy(effect) is { UntilEndOfTurn: true };
+        || InstructionWorth.SizeSetBy(effect) is { EndsThisTurn: true };
 
     // CR 514.2, 608.2c: several instructions about groups, of which each is a change of the turn or an untap.
     private static bool IsBriefForGroups(EffectDef effect) => IsBrief(effect, aimed: false);
@@ -112,10 +112,9 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
-        if (InstructionWorth.SizeSetBy(frame.Effect) is { } size)
-            return size.Who.Foreseen(activation, game).Any(permanent =>
-                InstructionWorth.ObservedTurnChange(size, game.Self, source: source, target: permanent) is { } bonus
-                && !Empty(bonus) && MattersNow(bonus, permanent, game, frame.Timing.SorcerySpeed));
+        if (InstructionWorth.SizeSetBy(frame.Effect) is { } size && game.Self.Game is { } realGame)
+            return SizeServes(size, size.Who.Foreseen(activation, game), game,
+                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame));
         if (IsBriefForGroups(frame.Effect))
             return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
                 ? UntapServesNow(untap, game, source)
@@ -214,12 +213,21 @@ public static class TurnChangePolicy
         }
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
+        if (InstructionWorth.SizeSetBy(effect) is { } size && self.Game is { } realGame)
+        {
+            var x = size.ReadsAnnouncedX ? EngineXChoice.LargestX(game, card, null, upTo: 10) : (int?)null;
+            var sorcery = CurrentCharacteristics.HasType(card, CardType.Sorcery);
+            var basis = InstructionWorth.SizeBasis(realGame);
+            if (size.Who is Affected.ControlledByTarget group && group.Slot < definition.TargetRequests.Count)
+                return !TargetEvaluator.Candidates(definition.TargetRequests[group.Slot].Spec, game,
+                    new TargetChooser(self, card, SourceIsSpell: true)).Any(candidate =>
+                    SizeServes(size, ControlledGroup(group, candidate, game), game, sorcery, basis, x));
+            return !SizeServes(size, Reached(size.Who, definition, card, self, game), game, sorcery, basis, x);
+        }
         if (SizedByItsTarget(effect) is { } sized)
             return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
-                && !Empty(bonus) && (InstructionWorth.SizeSetBy(effect) is not null
-                    ? MattersNow(bonus, permanent, game, CurrentCharacteristics.HasType(card, CardType.Sorcery))
-                    : Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game)));
+                && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
         if (IsBriefForGroups(effect))
             return ((EffectDef.Instructions)effect).Steps.All(step => step is EffectDef.Untap untap ? !UntapServesNow(untap, game)
                 : HoldsSpell(definition with { Effect = step }, card, self, game));
@@ -250,10 +258,43 @@ public static class TurnChangePolicy
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
 
+    private static bool SizeServes(EffectDef.BecomeForm form, IEnumerable<Permanent> reached, GameContext game,
+        bool sorcery, CharacteristicsView basis, int? x = null)
+    {
+        var total = 0;
+        foreach (var permanent in reached)
+        {
+            if (InstructionWorth.Resized(form, permanent, basis, x) is not { } change || Empty(change)) continue;
+            var use = MattersNow(change, permanent, game, sorcery);
+            if (form.Who is Affected.Target)
+            {
+                if (use) return true;
+                continue;
+            }
+            if (permanent.Controller == game.Self)
+            {
+                if (Dies(permanent, change.Toughness)) total -= 3;
+                else if (use) total++;
+                else if ((change.Power < 0 || change.Toughness < 0) && Fights(permanent, game.Self)) total--;
+            }
+            else if (use) total += Dies(permanent, change.Toughness) ? 3 : 1;
+            else if ((change.Power > 0 || change.Toughness > 0) && FightsYou(permanent, game.Self)) total--;
+        }
+        return total > 0;
+    }
+
+    private static IEnumerable<Permanent> ControlledGroup(Affected.ControlledByTarget group, object candidate, GameContext game)
+    {
+        var controller = candidate as Player ?? (candidate as Permanent)?.Controller;
+        return controller is { IsInGame: true }
+            ? game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(permanent => group.Group.Includes(permanent, controller))
+            : [];
+    }
+
     // Who gets a change whose size is known only once the creature is: counted from it, or a base that is set on it.
     private static Affected? SizedByItsTarget(EffectDef effect) =>
-        InstructionWorth.SizeSetBy(effect) is { } set ? set.Who
-            : effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+        effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
                 ? TurnChangeRows.Of(effect)?.Who : null;
 
     /// <summary>Whether the enters ability <paramref name="frame"/> of <paramref name="entrant"/>, a card not cast yet, helps
@@ -333,10 +374,21 @@ public static class TurnChangePolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
+        if (candidate is Player player && request.Intent.HasAny(BotIntent.CombatTrick))
+        {
+            var namedCast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+            return InstructionWorth.SizeSetBy(AimedEffect(request, game, namedCast)) is
+                { Who: Affected.ControlledByTarget group } groupForm && game.Self.Game is { } realGame
+                && SizeServes(groupForm, ControlledGroup(group, player, game), game, IsSorcery(namedCast),
+                    InstructionWorth.SizeBasis(realGame));
+        }
         if (candidate is not Permanent permanent) return false;
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);
+        if (InstructionWorth.SizeSetBy(effect) is { Who: Affected.Target } form)
+            return InstructionWorth.Resized(form, permanent) is { } size && !Empty(size)
+                && MattersNow(size, permanent, game, IsSorcery(cast));
         if (ChosenProtectionIn(effect) is { } protection) return ProtectionChoicePolicy.Helps(protection.Options, permanent, game);
         if (effect is EffectDef.AnimatePermanent animation) return AttacksOnceAnimated(animation, permanent, game);
         // A mode's request doesn't say which of the mode's targets it asks for.
