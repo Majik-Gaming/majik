@@ -37,6 +37,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
             effect = LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
+        if (effect is EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.X }
+            && request.LegalCandidates.Contains(self)) return [self];
         if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.Mill { Who: Drawers.Target }

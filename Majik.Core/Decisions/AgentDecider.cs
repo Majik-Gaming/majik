@@ -351,7 +351,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             case PromptMethod.ChooseDamageDivision:
             {
                 var x = (Distribute)d;
-                if (x.ValidateOnSubmit && Agent is INumberPromptScreen screen)
+                // CR 615.7: the agents' call says nothing of shields, so a bot's split of them is made here.
+                if (x.Prevents && Agent is ICastJudgingAgent)
+                    return As<TAnswer, IReadOnlyList<int>>(
+                        Task.FromResult(PreventionDivision.Split(view!, x.Total, x.Recipients)));
+                if ((x.ValidateOnSubmit || x.Prevents) && Agent is INumberPromptScreen screen)
                     return As<TAnswer, IReadOnlyList<int>>(screen.ShowDivisionAsync(x, ct));
                 return As<TAnswer, IReadOnlyList<int>>(
                     Agent.ChooseDamageDivisionAsync(view, cx.Source!, x.Total, x.Recipients, ct));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Samite Censer-Bearer	hash	4d911b27ab31f604	
+Samite Censer-Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Rebel Cleric 1/1
+Samite Censer-Bearer	1	family:simple-activation(prevent-damage;{W}%2C Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you control this turn.)	{W}, Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you control this turn.

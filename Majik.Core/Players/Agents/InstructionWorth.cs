@@ -100,6 +100,11 @@ public static class InstructionWorth
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
         if (ColorChangeWorth.ChangesColors(frame.Effect) && source is Permanent changing
             && SourceActionActivation.IsPending(ability, changing, game)) return (0, null);
+        if (ShieldAndLifeX.Applies(ability))
+        {
+            var (value, aim, _) = ShieldAndLifeX.ForActivation(game, ability, givesUp);
+            return (value, aim);
+        }
         if (source is Permanent permanent && SourceActionActivation.Value(ability, frame.Effect, game, permanent, givesUp) is { } own)
             return (own, null);
         if (frame.Effect is EffectDef.Instructions sequence)
@@ -124,7 +129,7 @@ public static class InstructionWorth
                     : SweepForecast.NamesAPlayersGroup(frame.Effect)
                         ? SweepForecast.OfNamed(frame.Effect, frame.Effect.DamageSentenceSlot!.Value, game, source, candidate)
                         : frame.Effect is EffectDef.PreventDamage shield
-                        ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
+                        ? DamageShieldWorth.ForTarget(game, shield, candidate, activation: ability, givesUp: givesUp)
                         : frame.Effect is EffectDef.PreventAllDamageThisTurn turnShield
                             ? TurnDamageWorth.For(game, turnShield, source, candidate, givesUp)
                             : frame.Effect is EffectDef.RedirectDamage redirect

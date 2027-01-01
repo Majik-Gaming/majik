@@ -12,11 +12,14 @@ namespace Majik.Core.CardText.Families;
 /// can declare its own slot in the paragraph (CR 601.2c). Supported references to an earlier target are read by
 /// <see cref="OrderedSteps"/>.
 /// </summary>
+/// <param name="shieldsTurn">The paragraph prevents all of some damage this turn. Only then are a counted life gain
+/// and "untap any number of target creatures" steps here: the joined games play them beside the prevention.</param>
 /// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
 /// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
-    bool joinsRole = false) : IStepReader
+    bool joinsRole = false, bool shieldsTurn = false) : IStepReader
 {
+    private const string UntapAnyNumber = "untap any number of target creatures";
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
     // pool scan more than a card may.
     public bool ReadsReturnedCreature => joinsRole;
@@ -61,6 +64,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (words.Text.Contains(" you control", StringComparison.Ordinal)
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (words.Text.Contains(" become", StringComparison.Ordinal) && ChangeColorsRow.Read(words, grammar) is { } colors) return colors;
+        if (shieldsTurn && ReadBesideShield(words, grammar) is { } beside) return beside;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         if (SetBasePtSpellStep.Read(words, grammar) is { } baseSize) return baseSize;
         if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
@@ -88,6 +92,16 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })
             return new EffectDef.Tap(tap with { Slot = grammar.DeclareTarget(spec) });
         return JoinedTargets.Append(spell.Effect, spell.Targets[0], grammar);
+    }
+
+    // CR 608.2c, 608.2h: the life is counted as its step happens. The untapped creatures are "those creatures".
+    private static EffectDef? ReadBesideShield(Phrase words, IGrammar grammar)
+    {
+        if (words.Text == UntapAnyNumber)
+            return RemovalPhrase.Read(words, UntapAnyNumber["untap ".Length..], grammar) is { } who
+                ? new EffectDef.Untap(who) : null;
+        return SpellInstructionRow.All.OfType<CountedAmountSpellRow>().Single().Read(words, grammar)
+            is EffectDef.GainLife gained ? gained : null;
     }
 
     public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> declared) => step is not EffectDef.Instructions

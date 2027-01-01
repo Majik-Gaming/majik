@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Embolden", "name": "Embolden",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{W}"}]}],
+    "spell": {
+      "effect": {"$type": "PreventDividedDamage", "targetSlot": 0, "amount": 4},
+      "targets": [{"description": "any target", "min": 0, "max": 4}]
+    }
+  }]}
+}

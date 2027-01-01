@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WojekApothecary", "name": "Wojek Apothecary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "SharingAColor", "slot": 0}, "amount": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "flavorWord": "Radiance"
+    }]
+  }]}
+}

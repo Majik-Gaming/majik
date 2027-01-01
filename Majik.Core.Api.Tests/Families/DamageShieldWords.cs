@@ -56,21 +56,38 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
 
     internal bool HasTarget => Subject == "any target" || Subject.StartsWith("target ", StringComparison.Ordinal);
 
+    // Radiance: the target and each other creature that shares a color with it.
+    private const string SharingColor = " and each other creature that shares a color with it";
+    private const string YourCreatures = "each creature you control";
+
     internal object? Arrange(TestGame game, Player you)
     {
         Count?.Arrange(game);
+        var radiant = Subject.EndsWith(SharingColor, StringComparison.Ordinal);
+        // A creature the words name and one they don't, so that a shield on the wrong ones shows.
+        if (radiant || Subject == YourCreatures)
+        {
+            var other = InstructionGame.Opponent(game, you);
+            game.Place(you, "Grizzly Bears");
+            game.Place(other, "Grizzly Bears");
+            game.Place(other, "Hill Giant");
+        }
         if (!HasTarget) return null;
         if (Subject is "any target" or "target player or planeswalker") return InstructionGame.Opponent(game, you);
-        return TapNouns.Fodder(game, you, Subject["target ".Length..], 0);
+        var noun = radiant ? Subject[..^SharingColor.Length] : Subject;
+        return TapNouns.Fodder(game, you, noun["target ".Length..], 0);
     }
 
     internal int Pool(TestGame game, Player you, Permanent? source) => Count?.Count(game, you, source) ?? Amount;
 
     internal bool Names(object recipient, Player you, Permanent? source, object? target) =>
-        HasTarget ? ReferenceEquals(recipient, target) :
+        HasTarget ? ReferenceEquals(recipient, target) || Subject.EndsWith(SharingColor, StringComparison.Ordinal)
+            && recipient is Permanent shares && shares.IsEffectivelyCreature()
+            && shares.GetEffectiveColors().Any(((Permanent)target!).GetEffectiveColors().Contains) :
         Subject switch
         {
             "you" => recipient == you,
+            YourCreatures => recipient is Permanent mine && mine.Controller == you && mine.IsEffectivelyCreature(),
             "this creature" or "it" => recipient == source,
             "enchanted creature" => recipient == source?.AttachedTo,
             "each creature and each player" => recipient is Player || recipient is Permanent p && p.IsEffectivelyCreature(),

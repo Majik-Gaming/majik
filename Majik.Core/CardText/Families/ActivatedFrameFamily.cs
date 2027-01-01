@@ -41,8 +41,10 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
     /// <summary>The ability words that only label what their line says (CR 207.2c): every activated line of the pool that prints one
     /// states its whole effect and any restriction in its own words, so the line is read by its text. "Strange new worlds" labels the
-    /// count of differently named lands, which each line spells out.</summary>
-    private static readonly FrozenSet<string> LabelWords = new[] { "Strange new worlds" }.ToFrozenSet(StringComparer.Ordinal);
+    /// count of differently named lands, "Domain" the count of basic land types and "Radiance" the others that share a color,
+    /// which each line spells out.</summary>
+    private static readonly FrozenSet<string> LabelWords =
+        new[] { "Domain", "Radiance", "Strange new worlds" }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The word before a dash is more than flavor: the ability that follows is restricted by it or is not activated from the
     /// battlefield, and the line is not read. Any other is a flavor word, which has no rules meaning (CR 207.2d).</summary>

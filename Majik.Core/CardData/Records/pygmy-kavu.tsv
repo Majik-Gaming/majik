@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pygmy Kavu	hash	254403154bb429b6	
+Pygmy Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Kavu 1/2
+Pygmy Kavu	1	family:triggered(enters;When ~ enters^ draw a card for each black creature your opponents control.)	When this creature enters, draw a card for each black creature your opponents control.

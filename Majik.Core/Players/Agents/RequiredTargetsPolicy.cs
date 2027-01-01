@@ -114,7 +114,7 @@ public static class RequiredTargetsPolicy
     /// that could tap only its own is still held (<see cref="CastJudge"/>).</summary>
     public static bool IsTapBesideDividedDamage(EffectDef? effect, int slot) =>
         effect is EffectDef.Sequence && ChangeTo(effect, slot) is { LeavesTapped: true }
-        && EffectDef.DivideDamage.In(effect) is not null;
+        && EffectDef.DividedAmongTargets.In(effect) is EffectDef.DivideDamage;
 
     /// <summary>Choose a player for a paired draw or group tap, or a permanent for an announced opponent seat
     /// (CR 601.2c). These choices use the visible, legal pool.</summary>
