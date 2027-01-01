@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furnace Gremlin	hash	4229d22e92271609	
+Furnace Gremlin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Phyrexian Gremlin 1/2
+Furnace Gremlin	1	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.
+Furnace Gremlin	2	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:triggered(watched-event;When ~ dies^ incubate X^ where X is its power.)	When this creature dies, incubate X, where X is its power.

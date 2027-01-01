@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	create-role	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	create-role	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	create-role	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	create-role	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	create-role	Replacement	passed	SimpleActivationProofTests.ThePaidRoleIsCreatedTwiceAndOnlyTheNewestStays	-
+simple-activation	create-role	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

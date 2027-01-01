@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TangledSkyline", "name": "Tangled Skyline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 5}},
+          {"effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 5}, "join": "And"}
+        ]}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Phyrexian"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Reach"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

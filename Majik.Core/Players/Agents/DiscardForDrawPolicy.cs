@@ -32,6 +32,13 @@ public static class DiscardForDrawPolicy
         return candidates.Count(IsLand) > Math.Max(0, LandsWanted - lands) ? candidates.First(IsLand) : null;
     }
 
+    /// <summary>Whether to discard one of <paramref name="candidates"/> to draw <paramref name="draws"/> cards: always for
+    /// more cards than it costs, and one for one only for a card the bot would rather not hold.</summary>
+    internal static bool WorthTheDraws(Player player, IReadOnlyList<ICard> candidates, int draws) =>
+        // CR 121.2b, 121.3, 704.5b: a card must be left for the next draw step.
+        candidates.Count > 0 && draws < player.Zones.Library.Count && Fx.MayChooseToDraw(player, draws)
+        && (draws > 1 || Pick(player, candidates) is not null);
+
     /// <summary>Whether a fixed redraw is worth giving up the hand. Only the bot's own hand, public resources
     /// and the library count are read.</summary>
     public static bool ShouldRedraw(Player player, int count) => RedrawGain(player, count, leavingHand: null) is > 0;

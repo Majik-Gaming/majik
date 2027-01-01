@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charming Scoundrel	hash	5f3907f72f4fee58	
+Charming Scoundrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rogue 1/1
+Charming Scoundrel	1	family:combat-keyword(haste)	Haste
+Charming Scoundrel	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Discard a card%2C then draw a card. • Create a Treasure token. • Create a Wicked Role token attached to target creature you control.)	When this creature enters, choose one — • Discard a card, then draw a card. • Create a Treasure token. • Create a Wicked Role token attached to target creature you control.

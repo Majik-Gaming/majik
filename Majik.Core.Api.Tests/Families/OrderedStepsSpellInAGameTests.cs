@@ -15,6 +15,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.TestSupport;
 using Xunit;
 
@@ -273,6 +274,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (MakesARoleOrAnIncubator(printed))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
+            return;
+        }
         if (JoinedTurnDamageGame.Read(printed) is { } prevention)
         {
             foreach (var seats in new[] { 2, 4 })
@@ -514,6 +520,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    private static bool MakesARoleOrAnIncubator(string printed) =>
+        printed.Contains(" Role token attached to ", StringComparison.Ordinal)
+        || printed.EndsWith(". Incubate 3.", StringComparison.Ordinal);
+
     private static (string Immediate, string Words, TriggeredCreatureToken Token)? DelayedTokenStep(string printed)
     {
         var join = printed.IndexOf(". Create ", StringComparison.Ordinal);
@@ -555,6 +565,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                // Each such line names its own targets and checks its own tokens, so it is played by its card's name.
+                if (MakesARoleOrAnIncubator(printed.Text))
+                {
+                    await RoleAndIncubateInstructionInAGameTests.PlaySpell(row.Name, seats);
+                    continue;
+                }
                 // A sweep among other sentences needs a board; a bare drain is played from the printed words below.
                 if (GroupDamageAmongSteps().Match(printed.Text) is { Success: true } sweep && !sweep.Groups["opponents"].Success)
                 {

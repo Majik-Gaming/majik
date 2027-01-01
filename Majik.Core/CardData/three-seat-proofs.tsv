@@ -342,6 +342,7 @@ Enterprise NX-01	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPer
 Epicure of Blood	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Erebor Flamesmith	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.
 Erebos, God of the Dead	3	an opponent	LifeGainReplacementThreeSeatTests.EachOpponentIsAffectedWhenThatSeatWouldGain	Your opponents can't gain life.
+Eriette's Whisper	1	target opponent	ThreeSeatJoinedInstructionGames.WhisperDiscardsOnlyFromTheChosenOpponent	Target opponent discards two cards. Create a Wicked Role token attached to up to one target creature you control.
 Eroded Canyon	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Escaped Experiment	1	an opponent	ThreeSeatAnOpponentControlsTests.TheCountedPowerLossCanAffectAnOpponentWhoWasNotAttacked	Whenever this creature attacks, target creature an opponent controls gets -X/-0 until end of turn, where X is the number of artifacts you control.
 Eshki, Temur's Roar	1	each opponent	ThreeSeatEachOpponentTests.EshkiDamagesBothOpponentsAfterPuttingTheCounter	Whenever you cast a creature spell, put a +1/+1 counter on Eshki. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.

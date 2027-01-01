@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "FurnaceGremlin", "name": "Furnace Gremlin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Gremlin"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Incubate",
+          "amount": {"$type": "SourcePower", "printedReference": "its"}
+        }
+      }
+    ]
+  }]}
+}

@@ -139,7 +139,7 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         ? KeywordActionCase.Of(action.Action).Needs(action) : TriggerOffer.None;
 
     internal override TriggerOffer Needs(EffectDef effect, InstructionHost host) => host == InstructionHost.Trigger
-        ? Needs(effect) : Needs(effect) & ~(TriggerOffer.NewToken | TriggerOffer.Once);
+        ? Needs(effect) : Needs(effect) & ~(TriggerOffer.NewToken | TriggerOffer.NoIncubator | TriggerOffer.Once);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction { Subject: Affected.Target subject } action

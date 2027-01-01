@@ -77,6 +77,12 @@ internal static class TargetedDamageSpellGame
         using var game = Table.New(variant, CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library);
         var table = Table.Of(game);
         var (caster, copier) = Roles(table);
+        var hasRole = SpellParagraphsInAGameTests.DamagesThenCreatesARole(name);
+        if (hasRole)
+        {
+            game.Script(caster).OtherTargets = NoOptionalRole;
+            if (copier is not null) game.Script(copier).OtherTargets = NoOptionalRole;
+        }
         var seats = game.Players.ToList();
         var victimSeat = seats.First(p => !ReferenceEquals(p, caster));
         // A sorcery is cast in its caster's own main phase; an instant at the seat the scenario puts the controller in.
@@ -121,7 +127,9 @@ internal static class TargetedDamageSpellGame
             caster.ManaPool.IsEmpty.Should().BeTrue("the whole printed cost was paid");
             source = spell.Ref;
             hits.Should().BeEmpty("damage is dealt as the spell resolves, not as it is cast (CR 608.2)");
-            var request = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
+            var requests = game.Script(caster).TargetRequestsSeen;
+            requests.Should().HaveCount(hasRole ? 2 : 1);
+            var request = requests[0];
             (request.Description, request.MinTargets, request.MaxTargets).Should().Be(
                 (combat ? "target attacking or blocking creature" : "target creature", 1, 1));
             var candidates = combatOther is null ? bystanders.Prepend(victim) : new[] { victim, combatOther };
@@ -164,6 +172,12 @@ internal static class TargetedDamageSpellGame
             ScenarioKit.Unchanged(before, after, seats.IndexOf(seat));
     }
 
+    private static IReadOnlyList<object> NoOptionalRole(TargetRequest request)
+    {
+        request.MinTargets.Should().Be(0);
+        return [];
+    }
+
     /// <summary>CR 400.7, 608.2b: the creature leaves and returns while the spell waits, so it is a new object that is not the one
     /// the spell was aimed at: the spell does not resolve and nothing is damaged; the same card cast again at the new object is a
     /// new spell that resolves once.</summary>
@@ -180,6 +194,7 @@ internal static class TargetedDamageSpellGame
         var combat = TargetedDamageProof.IsCombat(ReadingOf(name));
         using var game = Table.New(Variant.Plain, CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
+        if (SpellParagraphsInAGameTests.DamagesThenCreatesARole(name)) game.Script(you).OtherTargets = NoOptionalRole;
         game.SetTurn(you);
         var wall = (Permanent)game.Place(foe, "Wall of Stone");
         var attacker = combat ? PutInCombat(game, wall, blocker: true, you) : null;

@@ -26,6 +26,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
+        // CR 118.12: with no other card in hand there is nothing to discard, so nothing is drawn.
+        internal override Func<Game.SpellEmptinessProbe, bool> WouldChangeSpell => static probe =>
+            probe.Caster.Zones.Hand.CardsView.Any(card => !ReferenceEquals(card, probe.Spell));
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Then.SourceIn(writer) is { } draw ? $"new EffectDef.OptionalDiscardDraw({draw})" : null;
 
@@ -34,8 +38,9 @@ public abstract partial record EffectDef
             if (context.SourceCard is not { } source) return;
             var payer = context.Controller;
             var cost = new CostDef.Discard(1).Bind(new CostContext(source, payer));
-            var benefit = Then.Count is QuantityDef.Fixed { Value: 1 } ? "draw a card" : "draw two cards";
-            var offer = PaymentOffer.MayPay(payer, ManaCost.Zero, source, benefit, Intent, [cost]);
+            var draws = Then.Count is QuantityDef.Fixed { Value: var printed } ? printed : 0;
+            var benefit = draws == 1 ? "draw a card" : "draw two cards";
+            var offer = PaymentOffer.MayPay(payer, ManaCost.Zero, source, benefit, Intent, [cost]) with { CardsDrawn = draws };
             if (await ResolutionPayment.TryPayAsync(offer, context.Resolution).ConfigureAwait(false))
                 await Then.Resolve(context).ConfigureAwait(false);
         }

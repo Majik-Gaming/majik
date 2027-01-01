@@ -30,6 +30,17 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (words == "incubate X twice, where X is the number of lands you control")
+        {
+            foreach (var seat in casters.Distinct())
+                for (var i = 0; i < X; i++) Put(game, seat, "Forest");
+            var incubations = game.Record<KeywordActionEvent>();
+            string Show(IEnumerable<(Player Player, int Amount)> events) =>
+                string.Join("|", events.Select(e => $"{e.Player.Id}:{e.Amount}").Order());
+            return new(() => Show(incubations.Where(e => e.Action == KeywordActionFamilies.Incubate)
+                    .Select(e => (e.Player, e.Amount))),
+                Show(casters.SelectMany(seat => new[] { (seat, X), (seat, X) })));
+        }
         if (words.StartsWith("detain ", StringComparison.Ordinal))
         {
             foe = game.Players.FirstOrDefault(seat => !casters.Contains(seat)) ?? foe;

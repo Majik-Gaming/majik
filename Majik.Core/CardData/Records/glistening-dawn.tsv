@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glistening Dawn	hash	2af94488ac9bd5c0	
+Glistening Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Glistening Dawn	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:spell-instruction(keyword-action;incubate X twice%2C where X is the number of lands you control)	Incubate X twice, where X is the number of lands you control.

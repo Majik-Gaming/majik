@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incinerating Blast	hash	84751b940071abd9	
+Incinerating Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Incinerating Blast	1	family:targeted-damage(spell;6;creature)	Incinerating Blast deals 6 damage to target creature.
+Incinerating Blast	2	family:discard-then-draw-spell(optional-1)	You may discard a card. If you do, draw a card.

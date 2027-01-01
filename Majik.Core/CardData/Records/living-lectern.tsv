@@ -1,0 +1,4 @@
+card	line	proved by	text
+Living Lectern	hash	0ff054356741382b	
+Living Lectern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Construct 0/4
+Living Lectern	1	RoleAndIncubateInstructionInAGameTests.PaidAbilitiesCreateTheirTokens, family:joined-activation(;{1}%2C Sacrifice this creature: Draw a card. Create a Sorcerer Role token attached to up to one other target creature you control. Activate only as a sorcery.)	{1}, Sacrifice this creature: Draw a card. Create a Sorcerer Role token attached to up to one other target creature you control. Activate only as a sorcery.
