@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daru Cavalier	hash	9d54883a6393c6a3	
+Daru Cavalier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/2
+Daru Cavalier	1	family:combat-keyword(first strike)	First strike
+Daru Cavalier	2	family:triggered(watched-event;When ~ enters^ you may search your library for a card named Daru Cavalier^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a card named Daru Cavalier, reveal it, put it into your hand, then shuffle.

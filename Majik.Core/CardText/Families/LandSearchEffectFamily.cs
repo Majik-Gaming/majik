@@ -50,10 +50,12 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     };
 
     public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar) =>
-        ReadLibrary(phrase.Text) ?? QualifiedSearchWords.Read(phrase.Text);
+        ReadLibrary(phrase.Text, phrase.Card) ?? QualifiedSearchWords.Read(phrase.Text, phrase.Card);
 
-    internal static EffectDef.SearchForLands? ReadLibrary(string text)
+    internal static EffectDef.SearchForLands? ReadLibrary(string text, Majik.Core.CardData.CardEntity? card = null)
     {
+        if (text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
+            return NamedLibrarySearchWords.Read(text, card);
         if (text.Length <= Head.Length || !(text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
                 || text.AsSpan(1).StartsWith(EachPlayer, StringComparison.Ordinal)
                 || text.AsSpan(1).StartsWith(EachOpponent, StringComparison.Ordinal))
@@ -145,6 +147,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     /// card". Null for a filter it has no words for.</summary>
     internal static string? Sought(EffectDef.SearchForLands node)
     {
+        if (NamedQualityWords.PrintCard(node.Finds, plural: false, alternatives: true) is { } named) return named;
         if (node.To == FoundLandsGo.IntoYourGraveyard && node.Finds == ObjectFilter.Any) return "card";
         if (LandQuality.Words(node.Finds) is { } land) return land;
         if (LibrarySearchQuality.Words(node.Finds) is { } quality) return $"{quality} card";
@@ -181,6 +184,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         if (node.Zones != Zones.SearchZones.Library)
             return node is { ManaValue: null, Searchers: LibrarySearchers.You, SecondArticle: false }
                 ? QualifiedSearchWords.Print(node) : null;
+        if (NamedLibrarySearchWords.Sought(node) is not null) return NamedLibrarySearchWords.Print(node);
         if (node.ManaValue is { AtLeast: true } || node.ManaValue is { Value: not (QuantityDef.Fixed or QuantityDef.X) }) return null;
         // Each player's search is their own choice; what it finds goes to the battlefield or the hand, and nothing after it.
         if (node.Searchers != LibrarySearchers.You

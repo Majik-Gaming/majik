@@ -167,6 +167,8 @@ internal static class GeneratedDataReview
         (EffectDef.Exile, nameof(EffectDef.Exile.UntilSourceLeaves)) =>
             text is SelfReference.Mark or "it" || NamedSource(row, text, scope, token),
         (ObjectFilter.HasName, "Name") => IsPrintedFilterName(row, text),
+        (CountAsNamedCardDef, nameof(CountAsNamedCardDef.Spell)) => IsPrintedCountingName(row, text, spell: true),
+        (CountAsNamedCardDef, nameof(CountAsNamedCardDef.CountedName)) => IsPrintedCountingName(row, text, spell: false),
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),

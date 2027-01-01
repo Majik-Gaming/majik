@@ -48,7 +48,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public void TheGamesPlayTheCardsOfTheirFrame()
     {
         string[] expected =
-        ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
+        ["Absorb", "Absorb Vis", "Accumulated Knowledge", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Bontu's Last Reckoning",
             "Bonecrusher Giant // Stomp", "Brainstorm", "Brainsurge",
@@ -61,7 +61,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
             "Failed Fording", "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
-            "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
+            "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Inventory", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glittering Wish", "Golden Wish",             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Honor the God-Pharaoh", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
@@ -81,7 +81,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
-            "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
+            "Syphon Essence", "Syphon Fuel", "Take Inventory", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "They Went This Way", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vampiric Tutor",
@@ -187,6 +187,19 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
 
+    private const string NamedDrawPrefix = "draw cards equal to the number of cards named ";
+    private const string NamedDrawAll = " in all graveyards";
+    private const string NamedDrawYours = " in your graveyard";
+
+    private static (string Name, bool All)? NamedDraw(string words)
+    {
+        if (!words.StartsWith(NamedDrawPrefix, StringComparison.Ordinal)) return null;
+        if (words.EndsWith(NamedDrawAll, StringComparison.Ordinal))
+            return (words[NamedDrawPrefix.Length..^NamedDrawAll.Length], true);
+        return words.EndsWith(NamedDrawYours, StringComparison.Ordinal)
+            ? (words[NamedDrawPrefix.Length..^NamedDrawYours.Length], false) : null;
+    }
+
     private const string Venture = "venture into the dungeon";
     private const string TakeInitiative = "you take the initiative";
 
@@ -194,7 +207,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
     // created, a change of a life total, or turns scheduled to be skipped.
-    private static List<string> Expected(string printed, TestGame game)
+    private static List<string> Expected(string printed, TestGame game, int? namedDraws = null)
     {
         var (caster, target) = (game.Alice, game.Bob);
         var events = new List<string>();
@@ -219,6 +232,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             if (IsLiveLandHold(words) || ObjectClause(words, game, events)) continue;
             // CR 701.6a: countering is none of these events; the games read it from the spell offered.
             if (words.StartsWith("counter target ", StringComparison.OrdinalIgnoreCase)) continue;
+            if (NamedDraw(words) is not null && namedDraws is { } count)
+            {
+                events.AddRange(Enumerable.Repeat($"draw {caster.Name}", count));
+                continue;
+            }
             var clause = Clause().Match(words);
             clause.Success.Should().BeTrue("\"{0}\" is a clause these games play", words);
             string Group(string name) => clause.Groups[name].Value;
@@ -307,6 +325,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 var spell = game.Place(game.Alice, name, ZoneType.Hand);
                 await prevention.Play(game, target => game.CastAsync(game.Alice, spell, target is null ? [] : [target]));
             }
+            return;
+        }
+        if (CardsByNameInAGameTests.ReadsNamedDraw(printed))
+        {
+            await CardsByNameInAGameTests.PlayNamedDraw(name, printed, Table.MinimumSeats);
             return;
         }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
@@ -724,7 +747,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 var untap = LiveHoldBoard(game, line);
                 var dungeon = HasDungeonStep(line);
                 if (dungeon) DungeonGameBoard.Arrange(game);
-                var card = IsPaidCounter(line) || dungeon ? PrintedInstructionFixture(game, row, printed)
+                var namedDraw = Clauses(line).Select(NamedDraw).SingleOrDefault(draw => draw.HasValue);
+                var card = namedDraw.HasValue ? PrintedInstructionFixture(game, row, printed, row.Name)
+                    : IsPaidCounter(line) || dungeon ? PrintedInstructionFixture(game, row, printed)
                     : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
                 HoldALand(game, line);
@@ -740,11 +765,21 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
                     game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue(line);
+                int? namedDraws = null;
+                if (namedDraw is { } counted)
+                {
+                    game.Place(game.Alice, row.Name, ZoneType.Graveyard);
+                    game.Place(game.Bob, row.Name, ZoneType.Graveyard);
+                    // The first draw does not change either graveyard. Count while the resolving spell is on the stack.
+                    IEnumerable<Player> owners = counted.All ? game.Players : [game.Alice];
+                    namedDraws = owners.Sum(player => player.Zones.Graveyard.CardsView.Count(card =>
+                        card.Name.Equals(counted.Name, StringComparison.OrdinalIgnoreCase)));
+                }
                 var events = Watch(game, line);
                 WatchTopSearch(game, line, events);
                 await game.ResolveAsync();
 
-                events.Should().Equal(Expected(line, game), line);
+                events.Should().Equal(Expected(line, game, namedDraws), line);
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
                 await CheckLiveHold(untap);
             }
@@ -806,11 +841,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Assert.Equal(ZoneType.Graveyard, other.Zone);
     }
 
-    private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed)
+    private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed, string name = "Payment Fixture")
     {
         var spell = Family.DefineSpell(Family.Read(row, printed)!)!;
         var cost = spell.ReadsAnnouncedX ? "{X}" : "{0}";
-        var definition = CardDefinition.Instant("Payment Fixture", cost)
+        var definition = CardDefinition.Instant(name, cost)
             .Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect).Build();
         if (spell.ReadsAnnouncedX)
         {

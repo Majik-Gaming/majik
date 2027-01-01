@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
@@ -39,7 +40,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         // "an Ashiok planeswalker" names a type; "a planeswalker" is the plain noun.
         var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal) && noun.Split(' ').Length == 3
             ? NamedPlaneswalker(noun)
-            : PermanentWords(noun) ?? grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
+            : PermanentWords(noun, phrase.Card) ?? grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
         if (filter is null) return null;
         if (!m.Groups["value"].Success) return new ConditionDef.YouControl(filter);
         if (!int.TryParse(m.Groups["value"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
@@ -109,7 +110,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     }
 
     // The noun phrases about a permanent that the shared noun family does not read.
-    private static ObjectFilter? PermanentWords(string noun)
+    private static ObjectFilter? PermanentWords(string noun, CardEntity? card)
     {
         if (noun == Enchanted)
             return ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura));
@@ -122,7 +123,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         if (Colored().Match(noun) is { Success: true } colored)
             return ObjectFilter.Is(Enum.Parse<ManaColor>(colored.Groups["color"].Value, ignoreCase: true));
         if (Sized().Match(noun) is not { Success: true } sized)
-            return ComplexNoun(noun);
+            return ComplexNoun(noun, card);
         var filter = ObjectFilter.Is(CardType.Creature) & new ObjectFilter.ExactPt(
             int.Parse(sized.Groups["power"].Value, CultureInfo.InvariantCulture),
             int.Parse(sized.Groups["toughness"].Value, CultureInfo.InvariantCulture));
@@ -163,7 +164,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     }
 
     // Read compound type, keyword and counter qualifiers with the same noun that describes a sweep.
-    private static ObjectFilter? ComplexNoun(string noun)
+    private static ObjectFilter? ComplexNoun(string noun, CardEntity? card)
     {
         var space = noun.IndexOf(' ', StringComparison.Ordinal);
         if (space < 0) return null;
@@ -176,7 +177,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             && first != second && noun == LandSubtypeNoun(SubtypeNames.Printed(first), SubtypeNames.Printed(second)))
             return ObjectFilter.Is(CardType.Land) & (ObjectFilter.Is(first) & ObjectFilter.Is(second));
         var each = article == "another" ? "each other " : "each ";
-        return AffectedGroupFamily.ReadSweepGroup(each + words) is { Filter: ZoneSelector group, ManaValue: null }
+        return AffectedGroupFamily.ReadSweepGroup(each + words, card) is { Filter: ZoneSelector group, ManaValue: null }
             && ComplexWords(group.Filter) == noun ? group.Filter : null;
     }
 

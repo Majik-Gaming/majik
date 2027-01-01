@@ -24,6 +24,9 @@ internal abstract class TriggerConditionGame : ITriggeredPartition
     /// <summary>A fact of the turn, once true, stays true, so no game turns it false while the ability waits.</summary>
     internal virtual bool CanBecomeFalse => true;
 
+    /// <summary>Whether the same source can make a false condition true by resolution.</summary>
+    internal virtual bool CanBecomeTrue => true;
+
     /// <summary>This condition is played in a dedicated game in place of the end-step fixture.</summary>
     internal virtual bool HasDedicatedGame => false;
 

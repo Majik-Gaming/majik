@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Servitor	hash	8dbbdbb7c07b7246	
+Myr Servitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Myr 1/1
+Myr Servitor	1	CardsByNameInAGameTests.ServitorsAreReturnedToTheirOwnersOnlyWhileTheSameServitorIsPresent, family:triggered(watched-event;At the beginning of your upkeep^ if ~ is on the battlefield^ each player returns all cards named Myr Servitor from their graveyard to the battlefield.)	At the beginning of your upkeep, if this creature is on the battlefield, each player returns all cards named Myr Servitor from their graveyard to the battlefield.

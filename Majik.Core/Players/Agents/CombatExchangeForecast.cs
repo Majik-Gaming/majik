@@ -11,7 +11,7 @@ internal static class CombatExchangeForecast
     internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths, int BlockLifeCost);
 
     internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null,
-        AttackChange attackChange = default, bool priceBlocks = false)
+        AttackChange attackChange = default, bool priceBlocks = false, Permanent? changedCreature = null)
     {
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
@@ -142,7 +142,8 @@ internal static class CombatExchangeForecast
         }
 
         AttackChange DeclarationChange(Permanent creature) =>
-            attackChange != default && attackers.Count == 1 && attackers[0] == creature ? attackChange : default;
+            attackChange != default && (changedCreature is not null ? changedCreature == creature
+                : attackers.Count == 1 && attackers[0] == creature) ? attackChange : default;
 
         bool FirstStrike(Permanent creature) => DeclarationChange(creature).FirstStrike
             || changes?.GetValueOrDefault(creature).FirstStrike == true || CombatAbilities.HasFirstStrike(creature);

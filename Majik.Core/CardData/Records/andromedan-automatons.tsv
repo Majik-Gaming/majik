@@ -1,0 +1,4 @@
+card	line	proved by	text
+Andromedan Automatons	hash	897be429be996f6a	
+Andromedan Automatons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Android 3/1
+Andromedan Automatons	1	family:triggered(watched-event;When ~ enters^ you may search your library for any number of cards named Andromedan Automatons^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for any number of cards named Andromedan Automatons, reveal them, put them into your hand, then shuffle.

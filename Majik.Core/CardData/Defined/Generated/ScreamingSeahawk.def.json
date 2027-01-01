@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScreamingSeahawk", "name": "Screaming Seahawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Screaming Seahawk"},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

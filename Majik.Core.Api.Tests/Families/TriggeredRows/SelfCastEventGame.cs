@@ -11,6 +11,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -29,6 +30,7 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame or LookAndTakeInstructionGame or LookAssignmentsInstructionGame
             || then is JoinedInstructionGame joined && joined.UsesOnlyController(words)
             || then is MayPayInstructionGame && GainControlInstructionGame.Reads(words)
+            || then is ReturnFromGraveyardInstructionGame && words.StartsWith("return all cards named ", StringComparison.Ordinal)
             || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
             : "CR 601.2i, 707.10: this row proves a search, the top-card reveal, the look at the top cards, and copying the spell with its original targets.";
 
@@ -50,8 +52,9 @@ internal sealed class SelfCastEventGame : TriggerEventGame
 
     internal static async Task<Spell> Cast(TestGame game, Player caster, Card card, params object[] targets)
     {
+        var mana = ManaCost.Parse(card.ManaCost).HybridResolutions().First().ToBraceString();
         if (card.Zone != ZoneType.Exile && card.Owner == caster)
-            return await CannotBeCounteredGames.Cast(game, caster, card, card.ManaCost, targets);
+            return await CannotBeCounteredGames.Cast(game, caster, card, mana, targets);
 
         if (card.Zone == ZoneType.Hand)
         {
@@ -60,7 +63,7 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         }
         ExilePlayPermission.GrantUntil(card, caster, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn,
             game.Services.EventBus);
-        game.AddMana(caster, card.ManaCost);
+        game.AddMana(caster, mana);
         game.SetTurn(caster);
         var offer = Assert.Single(OfferedPriorityActions.For(game.Context(caster), game.Services.Effects)
             .OfType<PriorityAction.CastSpell>(), action => action.Card == card);
@@ -68,11 +71,13 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         return Assert.IsType<Spell>(game.Services.Stack.Top);
     }
 
-    /// <summary>The effect's own game, where the words neither search nor copy the spell: they untap a group.</summary>
-    internal static TriggeredWords? Own(string line, EffectDef effect) => effect is EffectDef.Untap
-        ? TriggeredEffectGame.Reading("When you cast this spell", line[(line.IndexOf(", ", StringComparison.Ordinal) + 2)..]
-            .TrimEnd('.'))
-        : null;
+    /// <summary>Effects played by the shared untap and graveyard-return observers.</summary>
+    internal static TriggeredWords? Own(string line, EffectDef effect)
+    {
+        var instruction = line[(line.IndexOf(", ", StringComparison.Ordinal) + 2)..].TrimEnd('.');
+        return effect is EffectDef.Untap || NamedGraveyardReturnObserver.Reads(instruction)
+            ? TriggeredEffectGame.Reading("When you cast this spell", instruction) : null;
+    }
 
     internal static Task PlayReading(TestGame game, TriggeredAbilityDef? frame, bool sourceLeaves, string? search = null,
         TriggeredWords? own = null)

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Gigantiform", "name": "Gigantiform",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}},
+          {"$type": "PtSet", "formula": {"power": 8, "toughness": 8}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Gigantiform"},
+          "to": "OntoTheBattlefield"
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Gigantiform"},
+        "optional": true
+      }
+    ]
+  }]}
+}

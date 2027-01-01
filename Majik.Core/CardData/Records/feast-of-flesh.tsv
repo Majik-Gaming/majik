@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feast of Flesh	hash	65be7b9b03847a03	
+Feast of Flesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Feast of Flesh	1	family:spell-instruction(damage;Feast of Flesh deals X damage to target creature and you gain X life%2C where X is 1 plus the number of cards named Feast of Flesh in all graveyards)	Feast of Flesh deals X damage to target creature and you gain X life, where X is 1 plus the number of cards named Feast of Flesh in all graveyards.

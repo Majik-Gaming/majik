@@ -1,10 +1,14 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -105,6 +109,36 @@ public sealed class GroupRemovalWriterTests
     }
 
     [Fact]
+    public async Task ANameMatchesCardsAndTokensIncludingCopies()
+    {
+        const string text = "Destroy all creatures named Grizzly Bears.";
+        var spell = Read(text, "{0}");
+        Writer.TryWriteSpell(spell, "Fixture").Should().NotBeNull();
+
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears");
+        var copy = TokenFactory.CreateCopies((Permanent)bears, game.Bob, zones: game.Services.Zones).Single();
+        using (game.Game.EnterScope())
+            await TokenFactory.CreateOnBattlefieldAsync(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bear],
+                Named: "Grizzly Bears"), game.Alice, ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
+        var namedToken = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.IsToken);
+        var other = game.Place(game.Bob, "Hill Giant");
+        var namesake = game.Place(game.Bob,
+            DefinitionBuild.Build(CardDefinition.Artifact("Grizzly Bears", "{0}").Build(), game.Bob));
+        var fixture = game.Place(game.Alice,
+            DefinitionBuild.Build(CardDefinition.Sorcery("Fixture", "{0}").WithSpell(spell).Build(), game.Alice), ZoneType.Hand);
+
+        (await game.CastAsync(game.Alice, fixture)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        copy.Zone.Should().NotBe(ZoneType.Battlefield);
+        namedToken.Zone.Should().NotBe(ZoneType.Battlefield);
+        other.Zone.Should().Be(ZoneType.Battlefield);
+        namesake.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
     public void AGroupOfManaValueX_IsReadOnlyWithAnXToAnnounce()
     {
         const string text = "Destroy each nonland permanent with mana value X or less.";
@@ -125,7 +159,7 @@ public sealed class GroupRemovalWriterTests
     [InlineData("Destroy each creatures.")]
     [InlineData("Destroy all creatures and creatures.")]
     [InlineData("Destroy all creatures that entered under your control this turn.")]
-    [InlineData("Destroy all creatures named Grizzly Bears.")]
+    [InlineData("Destroy all creatures named Grizzly Bears with vigilance or reach.")]
     [InlineData("Destroy all creatures without protection from red.")]
     [InlineData("Destroy all creatures that are enchanted and tapped.")]
     [InlineData("Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.")]
