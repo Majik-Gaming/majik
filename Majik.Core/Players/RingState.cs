@@ -125,11 +125,17 @@ public sealed class RingState
     /// </summary>
     public void Tempt(Permanent? chosenBearer)
     {
-        TemptCount++;
-        if (chosenBearer != null)
-        {
-            DesignateRingBearer(chosenBearer);
-        }
+        Advance();
+        FinishTemptation(chosenBearer);
+    }
+
+    internal void Advance() => TemptCount++;
+
+    internal void FinishTemptation(Permanent? chosen)
+    {
+        ObjectRef? previous = RingBearer?.Ref;
+        if (chosen is not null) DesignateRingBearer(chosen);
+        _eventBus?.Publish(new RingTemptedEvent(_owner, chosen, TemptCount, previous));
     }
 
     /// <summary>
@@ -141,6 +147,7 @@ public sealed class RingState
     public void DesignateRingBearer(Permanent bearer)
     {
         ArgumentNullException.ThrowIfNull(bearer);
+        if (ReferenceEquals(_ringBearer, bearer) && _ringBearerObject == bearer.Ref) return;
 
         ClearDesignation();
         _ringBearer = bearer;

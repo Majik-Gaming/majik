@@ -11,6 +11,8 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 internal sealed class TurnChangeSpellRow : SpellInstructionRow
 {
     private const string Lasts = "until end of turn";
+    private const string OpposingCreatures = "creatures your opponents control";
+    private static readonly Affected.Each OpposingGroup = AffectedGroupFamily.ReadSweepGroup("all " + OpposingCreatures)!;
 
     // The most targets one slot is played with in games.
     private const int MostTargets = 10;
@@ -48,7 +50,10 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     }
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
-        TurnChangeRows.Read(words, grammar, anySlot: words.AsStep) is { } effect && TurnChangeRows.Of(effect, anySlot: words.AsStep) is { Who: Affected.Target or Affected.Each }
+        words.AsStep && words.Text.StartsWith(OpposingCreatures + " get -", StringComparison.Ordinal)
+            ? PumpEffectFamily.ReadSweep(words with { Text = "all " + words.Text }, grammar)
+                is { Power.Printed: < 0, Toughness.Printed: < 0 } shrink ? shrink : null
+            : TurnChangeRows.Read(words, grammar, anySlot: words.AsStep) is { } effect && TurnChangeRows.Of(effect, anySlot: words.AsStep) is { Who: Affected.Target or Affected.Each }
             ? effect
             : words.Text.Contains("-X/-X", StringComparison.Ordinal) ? ReadShrinkByX(words, grammar) : null;
 
@@ -65,7 +70,7 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     } pump && pump.Duration == DurationDef.UntilEndOfTurn;
 
     internal override bool Accepts(SpellDef spell) =>
-        IsShrinkByX(spell.Effect) && spell.Targets.Count == 0
+        spell.Targets.Count == 0 && (IsShrinkByX(spell.Effect) || IsOpposingShrink(spell.Effect))
         || TurnChangeRows.Of(spell.Effect) is { } change
         && (spell.Effect is not EffectDef.WhereX boundAmount || ObjectAmountWords.Print(boundAmount.Amount) is null
             || boundAmount.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue or QuantityDef.SacrificedPower)
@@ -78,12 +83,18 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
 
     internal override string? Render(SpellDef spell)
     {
+        if (spell.Effect is EffectDef.ModifyPt shrink && IsOpposingShrink(shrink))
+            return PumpEffectFamily.Print(shrink, Grammar.Engine.Start(), OpposingCreatures);
         if (spell.Effect is not EffectDef.WhereX { AmountPlacement: not null }
             && !TurnChangeRows.DurationFirst(spell.Effect)) return null;
         var session = Grammar.Engine.Start();
         session.UseTargets([.. spell.Targets]);
         return TurnChangeRows.RenderWithLeadingDuration(spell.Effect, session);
     }
+
+    private static bool IsOpposingShrink(EffectDef effect) =>
+        effect is EffectDef.ModifyPt { Power.Printed: < 0, Toughness.Printed: < 0 } pump
+            && pump.Who == OpposingGroup && pump.Duration == DurationDef.UntilEndOfTurn;
 
     private static IEnumerable<IPrintsDurationFirst> Parts(EffectDef effect) =>
         (effect is EffectDef.Sequence sequence ? sequence.Steps.AsEnumerable() : [effect]).OfType<IPrintsDurationFirst>();

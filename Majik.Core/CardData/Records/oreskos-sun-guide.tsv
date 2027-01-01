@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oreskos Sun Guide	hash	d8e510c691769b5b	
+Oreskos Sun Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Monk 2/2
+Oreskos Sun Guide	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ you gain 2 life.)	Inspired — Whenever this creature becomes untapped, you gain 2 life.

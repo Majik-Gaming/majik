@@ -1,0 +1,4 @@
+card	line	proved by	text
+Claim the Precious	hash	45f475f3102889d1	
+Claim the Precious	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Claim the Precious	1	family:ordered-steps-spell(destroy target creature. The Ring tempts you)	Destroy target creature. The Ring tempts you.

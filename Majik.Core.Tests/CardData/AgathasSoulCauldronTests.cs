@@ -5750,17 +5750,17 @@ public class AgathasSoulCauldronTests
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        // A REAL bespoke [CardName]-factory creature in the graveyard. Its
-        // "Sacrifice Boromir: Creatures you control gain indestructible until
-        // end of turn. The Ring tempts you." ability is now RebindSafe (the
-        // self-sacrifice cost re-homes via IRebindableCost; the grant reads
-        // ResolutionContext.Source / .Controller).
+        // A real creature of the pool in the graveyard. Its "Sacrifice Boromir:
+        // Creatures you control gain indestructible until end of turn. The Ring
+        // tempts you." ability is RebindSafe (the sacrifice of the source
+        // re-homes with it; the grant reads the resolution's source and
+        // controller).
         var boromir = (Creature)_game.Game.CreateCard(alice, "Boromir, Warden of the Tower");
         boromir.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a is not IManaAbility
-                && a.Costs.OfType<Majik.Core.Costs.SacrificeSelfCost>().Any())
+            .Single(a => a is not IManaAbility && a.Costs.OfType<AdditionalCost>()
+                .Any(c => c.CostType == AdditionalCostType.Sacrifice && c.Permanent == boromir))
             .RebindSafe.Should().BeTrue(
-                "the migrated Boromir sac ability reads ResolutionContext.Source/.Controller and is RebindSafe");
+                "the Boromir sac ability reads ResolutionContext.Source/.Controller and is RebindSafe");
         _game.Place(alice, boromir, ZoneType.Graveyard);
 
         var bearer = SeatedBearer(alice, effects, zones);
@@ -5772,19 +5772,22 @@ public class AgathasSoulCauldronTests
         Resolve(TapAbility(cauldron), boromir);
 
         var sac = GrantedActivated(bearer).Single(a =>
-            a.Costs.OfType<Majik.Core.Costs.SacrificeSelfCost>().Any());
+            a.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Sacrifice));
         sac.Source.Should().BeSameAs(bearer, "the ability is re-homed to the BEARER (CR 707.2)");
         sac.RebindSafe.Should().BeTrue("RebindTo preserves the re-source-safe provenance");
 
-        // STAGE 1 — the SacrificeSelfCost re-homes to the BEARER (IRebindableCost).
-        sac.Costs.OfType<Majik.Core.Costs.SacrificeSelfCost>()
-            .Single().Self.Should().BeSameAs(bearer,
-                "the self-sacrifice cost re-homes to the bearer (IRebindableCost.RebindTo)");
+        // STAGE 1 — the sacrifice of the source re-homes to the BEARER (AdditionalCost.RebindSource).
+        var price = sac.Costs.OfType<AdditionalCost>().Single(c => c.CostType == AdditionalCostType.Sacrifice);
+        price.Permanent.Should().BeSameAs(bearer, "the self-sacrifice cost re-homes to the bearer");
 
         // A second creature the BEARER's controller controls — should receive
         // the indestructible grant when the re-homed ability resolves.
         var other = new Creature("Other Soldier", "{W}", 1, 1);
         _game.Place(alice, other);
+
+        // Paying it sacrifices the BEARER, not the exiled Boromir.
+        price.Pay(alice);
+        bearer.Zone.Should().Be(ZoneType.Graveyard, "the BEARER is sacrificed");
 
         // Resolve the re-homed ability through a live GameContext (Source = bearer).
         var game = new Majik.Core.Game.GameContext(

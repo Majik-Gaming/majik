@@ -10,8 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 internal abstract class FixedKeywordActionEffectGame : TriggeredEffectGame
 {
     private readonly ConditionalWeakTable<TestGame, IReadOnlyList<KeywordActionEvent>> _events = [];
-    private readonly ConditionalWeakTable<Permanent, KeywordActionEvent> _affected = [];
-    private sealed record Position(int Count);
+    private readonly ConditionalWeakTable<TestGame, IReadOnlyList<RingTemptedEvent>> _temptations = [];
+    private readonly ConditionalWeakTable<Permanent, GameEvent> _affected = [];
+    private sealed record Position(int Actions, int Temptations);
     private readonly ConditionalWeakTable<Snapshot, Position> _positions = [];
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
@@ -25,12 +26,14 @@ internal abstract class FixedKeywordActionEffectGame : TriggeredEffectGame
     {
         FixedKeywordWords.Read(words.OwnWords!)!.Arrange(game, you);
         _events.AddOrUpdate(game, game.Record<KeywordActionEvent>());
+        _temptations.AddOrUpdate(game, game.Record<RingTemptedEvent>());
     }
 
     internal override bool ChangesUnnamed(Permanent permanent) => _affected.TryGetValue(permanent, out _);
 
     internal override void Observe(TestGame game, Snapshot seats) =>
-        _positions.Add(seats, new(_events.TryGetValue(game, out var receipts) ? receipts.Count : 0));
+        _positions.Add(seats, new(_events.TryGetValue(game, out var receipts) ? receipts.Count : 0,
+            _temptations.TryGetValue(game, out var tempted) ? tempted.Count : 0));
 
     internal override int DrawsFor(TriggeredWords words)
     {
@@ -45,7 +48,22 @@ internal abstract class FixedKeywordActionEffectGame : TriggeredEffectGame
         Assert.True(_events.TryGetValue(game, out var receipts));
         Assert.True(_positions.TryGetValue(was, out var before));
         Assert.True(_positions.TryGetValue(now, out var after));
-        var actions = receipts!.Skip(before!.Count).Take(after!.Count - before.Count)
+        // CR 701.54d: a temptation publishes its own event, and none of the keyword actions'.
+        if (expected.Game is RingKeywordGame)
+        {
+            Assert.True(_temptations.TryGetValue(game, out var all));
+            var tempted = all!.Skip(before!.Temptations).Take(after!.Temptations - before.Temptations).ToArray();
+            Assert.Equal(firings * expected.Repetitions, tempted.Length);
+            foreach (var temptation in tempted)
+            {
+                Assert.Same(you, temptation.Player);
+                if (temptation.Chosen is { } bearer) _affected.AddOrUpdate(bearer, temptation);
+            }
+
+            return;
+        }
+
+        var actions = receipts!.Skip(before!.Actions).Take(after!.Actions - before.Actions)
             .Where(receipt => receipt.Action == expected.Game.Id).ToArray();
         Assert.Equal(firings * expected.Repetitions, actions.Length);
         foreach (var action in actions)

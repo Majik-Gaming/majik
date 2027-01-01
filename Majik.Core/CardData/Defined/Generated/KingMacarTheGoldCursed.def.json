@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "KingMacarTheGoldCursed", "name": "King Macar, the Gold-Cursed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "King Macar", "untapped": true},
+      "effect": {"$type": "IfYouDo",
+        "act": {"who": {"$type": "Target", "slot": 0}},
+        "then": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Gold"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "optional": true, "word": "Inspired"
+    }]
+  }]}
+}

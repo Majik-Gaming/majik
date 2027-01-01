@@ -33,7 +33,7 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         _victims[game] = Victims(game, you, head, words);
 
     /// <summary>What the words may name, each queued as the choice of one trigger.</summary>
-    internal static Permanent[] Victims(TestGame game, Player you, string head, string words)
+    internal static Permanent[] Victims(TestGame game, Player you, string head, string words, params Permanent[] never)
     {
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
@@ -55,7 +55,7 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
                     ? (Permanent)game.Place(owner, DefinitionBuild.Build(
                         CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment).Build(), owner))
                     : Trinket(game, owner)).ToArray();
-        List<Permanent> excluded = [];
+        List<Permanent> excluded = [.. never];
         if (words.Contains("noncreature", StringComparison.Ordinal)) excluded.Add(TriggerEventGame.Creature(game, owner));
         if (words.Contains("nonland", StringComparison.Ordinal)) excluded.Add((Permanent)game.Place(owner, "Forest"));
         foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request =>

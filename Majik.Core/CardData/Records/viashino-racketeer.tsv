@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Racketeer	hash	41065eec774fecb2	
+Viashino Racketeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard Rogue 2/1
+Viashino Racketeer	1	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

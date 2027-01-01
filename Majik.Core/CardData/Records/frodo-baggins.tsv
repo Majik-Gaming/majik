@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frodo Baggins	hash	741b7963c5123dd5	
+Frodo Baggins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Halfling Scout 1/3
+Frodo Baggins	1	RingPartialCardGames.FrodoTemptsForItselfAndOtherLegendaryCreaturesOnItsSide	Whenever Frodo Baggins or another legendary creature you control enters, the Ring tempts you.
+Frodo Baggins	2	-	As long as Frodo Baggins is your Ring-bearer, it must be blocked if able.

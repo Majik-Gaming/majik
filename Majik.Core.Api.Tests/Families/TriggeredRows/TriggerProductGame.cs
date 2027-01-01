@@ -235,9 +235,15 @@ internal static class TriggerProductGame
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
     /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
-    internal static bool Allowed(string head, string words) =>
-        (words.StartsWith(May, StringComparison.Ordinal) ? TryFrame(head, words[May.Length..]) ?? TryFrame(head, words)
-            : TryFrame(head, words)) is { } frame && Allowed(frame);
+    internal static bool Allowed(string head, string words)
+    {
+        if (!words.StartsWith(May, StringComparison.Ordinal) || TryFrame(head, words[May.Length..]) is not { } bare)
+            return TryFrame(head, words) is { } frame && Allowed(frame);
+        // A token row plays the choice on some events only.
+        var optional = bare with { Optional = true };
+        return Allowed(bare) && (TriggerProduct.InstructionFor(bare) is not CreatureTokensRow then
+            || then.MayBeOptionalIn(optional) || WatchedEventPartition.IsOptionalHitToken(optional));
+    }
 
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>

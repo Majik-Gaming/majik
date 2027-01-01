@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ForlornPseudamma", "name": "Forlorn Pseudamma",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Intimidate"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}{B}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Black"], "subtypes": ["Zombie"], "keywords": [], "extraTypes": ["Enchantment"]
+          }
+        },
+        "word": "Inspired"
+      }
+    ]
+  }]}
+}

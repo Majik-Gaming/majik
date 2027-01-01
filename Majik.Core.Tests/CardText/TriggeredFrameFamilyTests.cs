@@ -236,6 +236,7 @@ public sealed class TriggeredFrameFamilyTests
     [Theory]
     [InlineData("Legendary Artifact", "Whenever you cast a creature spell, you may discard a card. If you do, draw a card.", 1)]
     [InlineData("Enchantment", "When this enchantment enters, you may discard a card. If you do, draw two cards.", 2)]
+    [InlineData("Enchantment", "When this enchantment enters, you may discard a card. If you do, draw a card.", 1)]
     public void TheOptionalDiscardClauseReadsBackAsOneResolutionPayment(string type, string line, int count)
     {
         var row = Creature(type: type, oracle: line);
@@ -262,15 +263,14 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
-    [InlineData("Whenever you cast a red creature spell, you may discard a card. If you do, draw a card.")]
     [InlineData("Whenever you cast a creature spell, discard a card. If you do, draw a card.")]
     [InlineData("Whenever you cast a creature spell, you may discard a card, then draw a card.")]
     [InlineData("When this enchantment enters, you may discard two cards. If you do, draw two cards.")]
     [InlineData("When this enchantment enters, you may discard a card. If you do, draw three cards.")]
     [InlineData("When this enchantment enters, you may discard a card. If you do, draw two cards. You gain 1 life.")]
+    [InlineData("Whenever you cast a red creature spell, you may discard a card. If you do, draw a card.")]
     [InlineData("Whenever you cast an artifact spell, you may discard a card. If you do, draw a card.")]
     [InlineData("Whenever you cast a creature spell, you may discard a card. If you do, draw two cards.")]
-    [InlineData("When this enchantment enters, you may discard a card. If you do, draw a card.")]
     public void TheOptionalDiscardReaderRefusesUnsupportedClauses(string line)
     {
         var row = Creature(type: "Enchantment", oracle: line);
@@ -284,7 +284,7 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Fact]
-    public void DiscoveredOptionalDiscardOwnsUnsupportedVariantsWithoutWritingThem()
+    public void AnOptionalDiscardWithASecondMayOrInAnotherZoneIsNotWritten()
     {
         var payment = new EffectDef.OptionalDiscardDraw(new EffectDef.Draw(QuantityDef.Of(1)));
         var when = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature));
@@ -292,18 +292,8 @@ public sealed class TriggeredFrameFamilyTests
         var writer = (IAbilitySourceWriter)new TriggeredLineFamily();
         writer.TryWriteAbility(valid, "Payment Fixture").Should().NotBeNull();
 
-        TriggeredAbilityDef[] mismatches =
-        [
-            new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, null), payment),
-            new TriggeredAbilityDef(new TriggerDef.EntersSelf("this enchantment"), payment),
-            valid with { Optional = true },
-            valid with { FunctionsIn = ZoneType.Graveyard },
-        ];
-        foreach (var mismatch in mismatches)
-        {
-            TriggeredLinePartition.OwnerOf(mismatch).Should().BeOfType<OptionalDiscardDrawPartition>();
+        foreach (var mismatch in new[] { valid with { Optional = true }, valid with { FunctionsIn = ZoneType.Graveyard } })
             writer.TryWriteAbility(mismatch, "Payment Fixture").Should().BeNull();
-        }
     }
 
     [Fact]

@@ -44,6 +44,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             var self = frame.If switch
             {
                 ConditionDef.SourceTapState(var source, _) => source.PrintedReference,
+                ConditionDef.ChoseOtherRingBearer choice => choice.Self,
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => threshold.PrintedReference,
                 _ => SelfOfFrame(frame),
             };

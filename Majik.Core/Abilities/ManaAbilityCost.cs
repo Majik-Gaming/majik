@@ -222,7 +222,7 @@ public static class ManaAbilityCosts
         if (!ability.TapsAsCost || ability.Source is not Permanent source) return 0;
         var damage = 0;
         foreach (var other in source.Abilities)
-            if (other is TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { PrintedReference: not null },
+            if (other is TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { PrintedReference: not null, Untapped: false },
                     Effect: EffectDef.DealDamage { Players: DamagedPlayers.You, Amount: QuantityDef.Fixed { Value: var amount } } } })
                 damage += amount;
         return source.AttachmentSlots == 0 ? damage : damage + HostTap(source).Life;
@@ -242,7 +242,7 @@ public static class ManaAbilityCosts
             if (source.AttachmentIn(slot)?.Abilities is not { } abilities) continue;
             for (var at = 0; at < abilities.Count; at++)
             {
-                if (abilities[at] is not TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { Attached: not null }, If: null, Effect: var effect } }) continue;
+                if (abilities[at] is not TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { WatchesHostTaps: true }, If: null, Effect: var effect } }) continue;
                 life += effect.LifeTakenFromTappedHostsController;
                 destroys |= effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };
             }

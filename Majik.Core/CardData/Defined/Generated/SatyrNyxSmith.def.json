@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SatyrNyxSmith", "name": "Satyr Nyx-Smith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Satyr", "Shaman"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}{R}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 1, "colors": ["Red"],
+            "subtypes": ["Elemental"], "keywords": ["Haste"], "extraTypes": ["Enchantment"]
+          }
+        },
+        "word": "Inspired"
+      }
+    ]
+  }]}
+}

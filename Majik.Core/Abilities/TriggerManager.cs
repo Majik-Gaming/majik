@@ -467,7 +467,7 @@ public partial class TriggerManager
         {
             (_combatForecastTriggers ??= []).Add(trigger);
             if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
-            if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners++;
+            if (trigger.Definition?.When is TriggerDef.BecomesTapped { WatchesHostTaps: true }) _hostTapListeners++;
             if (trigger.Definition?.CombatForecast is { } rule)
             {
                 _watchedCombatCount++;
@@ -517,7 +517,7 @@ public partial class TriggerManager
                 }
                 else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount--;
                 if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
-                if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners--;
+                if (trigger.Definition?.When is TriggerDef.BecomesTapped { WatchesHostTaps: true }) _hostTapListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;

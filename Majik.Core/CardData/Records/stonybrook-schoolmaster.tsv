@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonybrook Schoolmaster	hash	d8c4e37617bd7e86	
+Stonybrook Schoolmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Merfolk Wizard 1/2
+Stonybrook Schoolmaster	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may create a 1/1 blue Merfolk Wizard creature token.)	Whenever this creature becomes tapped, you may create a 1/1 blue Merfolk Wizard creature token.

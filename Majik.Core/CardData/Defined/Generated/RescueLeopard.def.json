@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RescueLeopard", "name": "Rescue Leopard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Cat"], "power": 4, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+    }]
+  }]}
+}

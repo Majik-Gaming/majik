@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RohirrimLancer", "name": "Rohirrim Lancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      }
+    ]
+  }]}
+}

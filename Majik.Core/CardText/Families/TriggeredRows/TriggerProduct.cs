@@ -153,6 +153,9 @@ internal enum TriggerOffer : long
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
     DiscardedCard = 1 << 29,
+
+    /// <summary>The original object chosen during the temptation, if any (CR 701.54a,d).</summary>
+    RingChoice = 1L << 51,
 }
 
 internal enum TriggerAmountKind : byte
@@ -278,6 +281,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
+
+    /// <summary>As <see cref="MayBeOptional(EffectDef)"/>, for a row that plays the choice only on some frames.</summary>
+    internal virtual bool MayBeOptionalIn(TriggeredAbilityDef frame) => MayBeOptional(frame.Effect);
 
     /// <summary>Whether <see cref="Read"/> takes its own "you may", the choice being part of the record.</summary>
     internal virtual bool SaysItsOwnMay => false;

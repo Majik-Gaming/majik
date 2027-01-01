@@ -11,7 +11,15 @@ internal sealed class ExileReturnSpellRow : SpellInstructionRow
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Exile ", StringComparison.Ordinal) && paragraph.Contains(" to the battlefield", StringComparison.Ordinal);
 
-    internal override EffectDef? Read(Phrase words, IGrammar grammar) => ExileReturnPhrase.Read(words, grammar);
+    internal override bool JoinsSteps => true;
+
+    internal override EffectDef? Read(Phrase words, IGrammar grammar)
+    {
+        if (words.AsStep && (!words.Text.StartsWith("exile target ", StringComparison.Ordinal)
+            || !words.Text.EndsWith(", then return it to the battlefield under your control", StringComparison.Ordinal)))
+            return null;
+        return ExileReturnPhrase.Read(words, grammar);
+    }
 
     internal override bool Accepts(SpellDef spell) => Render(spell) is not null;
 

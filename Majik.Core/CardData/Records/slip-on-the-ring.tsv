@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slip On the Ring	hash	8ead61716cafb76f	
+Slip On the Ring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Slip On the Ring	1	family:ordered-steps-spell(exile target creature you own; then return it to the battlefield under your control. The Ring tempts you)	Exile target creature you own, then return it to the battlefield under your control. The Ring tempts you.

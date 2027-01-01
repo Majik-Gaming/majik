@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StonybrookSchoolmaster", "name": "Stonybrook Schoolmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Blue"],
+        "subtypes": ["Merfolk", "Wizard"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}
