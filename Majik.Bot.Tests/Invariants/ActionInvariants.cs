@@ -124,10 +124,10 @@ public sealed class ActivationPermissionInvariant : IInvariant
         if (game.CompletedAction is not { Announced: true, Card: { } source } taken
             || taken.Action is not (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility
                 or PriorityAction.ActivateManaAbility)
-            || ReferenceEquals(taken.Actor, taken.ActivatorBefore)) yield break;
+            || taken.ActivationRefusal is not { } refusal) yield break;
 
         yield return new("activation without permission", $"{source.InstanceId} turn {taken.Turn}",
-            $"{taken.Actor.Name} activated {source.Name}, whose allowed activator was {taken.ActivatorBefore?.Name}");
+            $"{taken.Actor.Name} activated {source.Name}: {refusal}");
     }
 }
 

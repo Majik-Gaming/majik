@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veiled Sentry	hash	4fc0236c40cafb52	
+Veiled Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment
+Veiled Sentry	1	family:triggered(lasting-form;When an opponent casts a spell^ if ~ is an enchantment^ it becomes an Illusion creature with power and toughness each equal to that spell's mana value.)	When an opponent casts a spell, if this permanent is an enchantment, it becomes an Illusion creature with power and toughness each equal to that spell's mana value.

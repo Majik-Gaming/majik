@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riot Control	hash	3647fd019c49d3a2	
+Riot Control	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Riot Control	1	family:ordered-steps-spell(you gain 1 life for each creature your opponents control. Prevent all damage that would be dealt to you this turn)	You gain 1 life for each creature your opponents control. Prevent all damage that would be dealt to you this turn.

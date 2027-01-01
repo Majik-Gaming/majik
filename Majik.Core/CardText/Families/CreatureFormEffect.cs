@@ -13,7 +13,7 @@ internal static partial class CreatureFormEffect
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
-    internal static EffectDef.BecomeCreatureForm? Read(Phrase phrase)
+    internal static EffectDef.BecomeForm? Read(Phrase phrase)
     {
         const string prefix = "until end of turn, ";
         if (!phrase.Text.StartsWith(prefix, StringComparison.Ordinal)
@@ -27,15 +27,29 @@ internal static partial class CreatureFormEffect
         var keyword = words.Groups["keyword"].Value;
         if (!SelfReference.IsWholeReference(self, phrase.Card) || !GrantedKeywordFamily.IsPlain(keyword)) return null;
 
-        var form = new EffectDef.BecomeCreatureForm(self, subtype, power, toughness, SliceInfo.Sentence(keyword));
+        var form = new EffectDef.BecomeForm(self)
+        {
+            Subtypes = Seq.Of(subtype),
+            Power = new QuantityDef.Fixed(power),
+            Toughness = new QuantityDef.Fixed(toughness),
+            Keywords = Seq.Of(SliceInfo.Sentence(keyword)),
+            UntilEndOfTurn = true,
+        };
         return Render(form) == phrase.Text ? form : null;
     }
 
-    internal static string Render(EffectDef.BecomeCreatureForm form)
+    /// <summary>The words of the form that ends with the turn; null for any other shape.</summary>
+    internal static string? Render(EffectDef.BecomeForm form)
     {
-        var subtype = form.Subtype == CardSubtype.TimeLord ? "Time Lord" : form.Subtype.ToString();
+        if (form is not
+            {
+                UntilEndOfTurn: true, Type: null, Subtypes: [var only], Keywords: [var keyword],
+                Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
+                Protection: null, ProtectionFromThatSpell: false, Quoted: null,
+            }) return null;
+        var subtype = only == CardSubtype.TimeLord ? "Time Lord" : only.ToString();
         return $"until end of turn, {form.PrintedReference} becomes {SliceInfo.Article(subtype)} {subtype} "
-            + $"with base power and toughness {DefinitionLiterals.Number(form.Power)}/{DefinitionLiterals.Number(form.Toughness)} "
-            + $"and gains {SliceInfo.Lower(form.Keyword)}";
+            + $"with base power and toughness {DefinitionLiterals.Number(power.Value)}/{DefinitionLiterals.Number(toughness.Value)} "
+            + $"and gains {SliceInfo.Lower(keyword)}";
     }
 }

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "EnergyArc", "name": "Energy Arc",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {
+              "from": {"kind": "Target"},
+              "to": {"kind": "Target"},
+              "kind": "Combat", "eitherEnd": true
+            },
+            "wording": {"order": "PassiveTurnLast", "from": "ThoseCreatures", "to": "ThoseCreatures"}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "any number of target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647
+      }]
+    }
+  }]}
+}

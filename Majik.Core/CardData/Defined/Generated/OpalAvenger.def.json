@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "OpalAvenger", "name": "Opal Avenger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ControlState", "condition": {"$type": "PlayerCount", "who": "You", "measure": "Life",
+        "comparison": "AtMost", "count": 10
+      }},
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 3, "subtypes": ["Soldier"],
+        "toughness": 5, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

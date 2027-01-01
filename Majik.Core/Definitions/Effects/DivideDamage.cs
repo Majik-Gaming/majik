@@ -1,7 +1,6 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Definitions.Metadata;
@@ -12,46 +11,16 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 601.2d and 608.2b — divide damage when casting a spell or activating an ability.
     /// At resolution the recorded position keeps its assigned amount even when other targets are illegal.</summary>
-    internal sealed record DivideDamage : EffectDef
+    internal sealed record DivideDamage : DividedAmongTargets
     {
-        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
-
         internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, (QuantityDef)amount) { }
 
         internal DivideDamage(int targetSlot, QuantityDef.InView amount) : this(targetSlot, (QuantityDef)amount) { }
 
         [DefinitionConstructor]
-        private DivideDamage(int targetSlot, QuantityDef amount)
-        {
-            ArgumentNullException.ThrowIfNull(amount);
-            TargetSlot = targetSlot;
-            Amount = amount;
-            Division = amount.DivideAtAnnouncement(targetSlot)
-                ?? throw new ArgumentException("A division needs a fixed amount or a quantity read from the view.", nameof(amount));
-        }
-
-        internal int TargetSlot { get; }
-        internal QuantityDef Amount { get; }
-        [DefinitionDerived("The constructor builds the announcement from Amount and TargetSlot.")]
-        internal DamageDivisionSpec Division { get; }
-
-        // The cast holds one announcement. An independent instruction can have other target slots (CR 601.2c–d).
-        internal static DivideDamage? In(EffectDef? effect)
-        {
-            if (effect is not Sequence sequence) return effect as DivideDamage;
-            DivideDamage? division = null;
-            for (var i = 0; i < sequence.Steps.Count; i++)
-            {
-                if (In(sequence.Steps[i]) is not { } found) continue;
-                if (division is not null) throw new ArgumentException("A spell can record one division.", nameof(effect));
-                division = found;
-            }
-            return division;
-        }
+        private DivideDamage(int targetSlot, QuantityDef amount) : base(targetSlot, amount, prevents: false) { }
 
         internal override BotIntent Intent => BotIntent.Burn;
-
-        internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell => probe => Division.TotalFor(probe.Caster) > 0;
 
         public override bool TakesLife() => true;
 

@@ -11,6 +11,10 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26b. Untap the object named by the instruction.</summary>
     public sealed record Untap(Affected Who) : EffectDef
     {
+        // Any number of creatures untapped beside a fog is still the fog. One creature untapped and shielded is judged
+        // with what its untap is worth (SequenceWorth.UntapShield), such as an ambush block.
+        internal override bool WaitsForTurnDamage => Who is Affected.Target { Distributive: true };
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>

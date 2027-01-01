@@ -168,8 +168,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new ProtectionGrantDef(\"Protection from white and from black.\");", "string")]
     [InlineData("new ProtectionGrantDef(\"white and from black\");", "string")]
     [InlineData("new GraveyardCreatureKeywordGrantDef(CardSubtype.Mountain, \"haste until end of turn\");", "string")]
-    [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying until end of turn\");", "string")]
-    [InlineData("new EffectDef.BecomeCreatureForm(\"this creature becomes a Dragon\", CardSubtype.Dragon, 5, 5, \"Flying\");", "string")]
+    [InlineData("new EffectDef.BecomeForm(CardName) { Keywords = Seq.Of(\"Flying until end of turn\") };", "string")]
+    [InlineData("new EffectDef.BecomeForm(\"this creature becomes a Dragon\") { Keywords = Seq.Of(\"Flying\") };", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
     [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card\" };", "string")]
@@ -194,8 +194,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.EntersSelf(Unrelated: \"this creature\");")]
     [InlineData("new AbilityDef.Keyword(Unrelated: \"Flying\");")]
     [InlineData("new ProtectionGrantDef(unrelated: \"white\");")]
-    [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, Other: \"Flying\");")]
-    [InlineData("new Other.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying\");")]
+    [InlineData("new EffectDef.BecomeForm(CardName) { Other = Seq.Of(\"Flying\") };")]
+    [InlineData("new Other.BecomeForm(CardName) { Keywords = Seq.Of(\"Flying\") };")]
     [InlineData("ObjectFilter.HasKeyword(unrelated: \"flying\");")]
     [InlineData("Other.WithKeyword(\"Flying\");")]
     [InlineData("Other.WithStationSymbol(3, null, static s => s.WithKeyword(\"Flying\"));")]
@@ -333,8 +333,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Rally, \"it\");")]
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
     [InlineData("Artifact", "new ConditionDef.SelfHasFewerCounters(kind, 3, \"this artifact\");")]
-    [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(\"this creature\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
-    [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(Keyword: \"Flying\", PrintedReference: \"this creature\", Power: 5, Toughness: 5, Subtype: CardSubtype.Dragon);")]
+    [InlineData("Creature — Bird", "new EffectDef.BecomeForm(\"this creature\") { Keywords = Seq.Of(\"Flying\") };")]
+    [InlineData("Creature — Bird", "new EffectDef.BecomeForm(PrintedReference: \"this creature\") { Subtypes = Seq.Of(CardSubtype.Dragon), Keywords = Seq.Of(\"Flying\") };")]
     public void ASourceReferenceIsBuilderDataForTheRightCard(string typeLine, string source) =>
         Assert.Empty(UnexpectedText(source, WriterTestKit.Row("Zz Fixture", typeLine)));
 
@@ -346,7 +346,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.Exile(who) { UntilSourceLeaves = \"this land\" };")]
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"this enchantment\");")]
     [InlineData("new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
-    [InlineData("new EffectDef.BecomeCreatureForm(\"this land\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
+    [InlineData("new EffectDef.BecomeForm(\"this land\");")]
     public void ASourceReferenceIsCheckedAgainstTheCardsOwnNameAndTypes(string source) =>
         Assert.Contains(UnexpectedText(source, WriterTestKit.Row("Zz Fixture")), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
 

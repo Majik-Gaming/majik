@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pollen Remedy	hash	b107f8443c224369	
+Pollen Remedy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Pollen Remedy	1	family:kicker-keyword(Kicker—Sacrifice a land.)	Kicker—Sacrifice a land.
+Pollen Remedy	2	family:spell-instruction(kicked;prevent the next 3 damage that would be dealt this turn to any number of targets%2C divided as you choose. If this spell was kicked%2C prevent the next 6 damage this way instead)	Prevent the next 3 damage that would be dealt this turn to any number of targets, divided as you choose. If this spell was kicked, prevent the next 6 damage this way instead.

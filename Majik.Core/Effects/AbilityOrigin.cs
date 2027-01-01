@@ -18,7 +18,10 @@ namespace Majik.Core.Effects;
 /// permanent whose static ability does (equipment, an aura, an anthem), the
 /// card whose spell or ability created the effect, the permanent itself for a
 /// keyword counter on it. Null when the effect has no source object.</param>
-public sealed record AbilityOrigin(ICard? By);
+public sealed record AbilityOrigin(ICard? By)
+{
+    internal string? GrantedText { get; init; }
+}
 
 /// <summary>
 /// What a layer pass says of where a permanent's abilities and keywords come

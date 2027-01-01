@@ -53,6 +53,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 
     private const string Plus = " plus the number of ";
     internal const string ExiledPower = "the exiled card's power";
+    private const string TheirTappedPower = "the greatest power among tapped creatures your opponents control";
     internal const string ColorsSpent = "colors of mana spent to cast this spell";
 
     [GeneratedRegex(@"^cards? named (?<name>.+) in (?<zone>your graveyard|all graveyards|each graveyard)$")]
@@ -144,10 +145,15 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     case "basic land types among lands you control":
                         game.Place(seat, "Stomping Ground");
                         game.Place(seat, index == 0 ? "Forest" : "Island");
+                        // One land more than there are types on every seat, so a reading that counts the lands fails.
+                        if (copy == 0) game.Place(seat, "Mountain");
                         break;
                     case "creature in your party":
                     case "creatures in your party":
                         PutType(game, seat, copy == 0 ? CardSubtype.Rogue : CardSubtype.Warrior);
+                        break;
+                    case TheirTappedPower:
+                        ((Permanent)game.Place(seat, "Hill Giant")).Tap();
                         break;
                     default:
                         if (Subtype(Noun) is { } subtype) PutType(game, seat, subtype);
@@ -168,7 +174,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         "your devotion to red" => "Mons's Goblin Raiders",
         "legendary creatures you control" => "Isamaru, Hound of Konda",
         "snow lands you control" or "snow permanents you control" => "Snow-Covered Swamp",
-        "artifacts you control" or "artifact you control" or "artifact creatures you control" => "Ornithopter",
+        "artifacts you control" or "artifact you control" or "artifact creatures you control"
+            or "artifacts your opponents control" or "artifact your opponents control" => "Ornithopter",
         "Swamp you control" => "Swamp",
         "Forest you control" => "Forest",
         "land you control" or "lands you control" or "differently named lands you control" => "Mountain",
@@ -279,6 +286,10 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             "snow permanents you control" => ours.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),
             "artifacts you control" or "artifact you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact)),
             "artifact creatures you control" => ours.Count(c => c.IsEffectivelyCreature() && CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            "artifacts your opponents control" or "artifact your opponents control" => board.Count(c => Theirs(c)
+                && CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            TheirTappedPower => board.Where(c => Theirs(c) && c.IsTapped && c.IsEffectivelyCreature())
+                .Select(c => c.GetEffectivePower()).DefaultIfEmpty(0).Max(),
             "planeswalkers you control" => ours.Count(c => c.IsEffectivePlaneswalker()),
             "equipped creatures you control" => ours.Count(c => c.IsEffectivelyCreature()
                 && board.Any(item => item.HasSubtype(CardSubtype.Equipment) && ReferenceEquals(item.AttachedTo, c))),
@@ -297,6 +308,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     .Where(c => c != source || !Noun.StartsWith("other ", StringComparison.Ordinal)), subtype),
             _ => throw new InvalidOperationException($"No expectation for the printed count '{Noun}'."),
         };
+
+        bool Theirs(Permanent card) => game.Game.AreOpponents(you.Id, card.Controller!.Id);
 
         int Devotion(char color) => ours.Sum(c => (c.ManaCost ?? "").Split('}').Count(symbol => symbol.Contains(color)));
 

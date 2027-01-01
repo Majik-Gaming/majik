@@ -14,6 +14,9 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyList<IAbility>> Build)
 {
+    /// <summary>The words quoted by the granting instruction, for the bearer's ability list (CR 113.2c).</summary>
+    internal string? GrantedText { get; init; }
+
     /// <summary>CR 702.1, 509.1c, 702.98a, 702.164b — count each grant of a keyword
     /// whose instances work independently and have no associated trigger.</summary>
     internal static bool IsCountedByInstance(string keyword) =>

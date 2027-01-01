@@ -13,6 +13,9 @@
         "string"
       ]
     },
+    "prevents": {
+      "type": "boolean"
+    },
     "sourceCardName": {
       "type": "string"
     },
