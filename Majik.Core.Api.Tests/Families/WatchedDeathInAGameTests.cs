@@ -10,6 +10,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Simulation;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -484,6 +485,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed) is { } coin
+            && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves, replaced: doubled) is { } flip)
+            return flip;
         if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
             return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
@@ -1053,6 +1057,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is
+                    { Effect: EffectDef.FlipCoins, When: TriggerDef.HitsCreatureSelf or TriggerDef.SpellCast } coin)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var flipper = at.Put(card);
+                    if (coin.When is TriggerDef.SpellCast)
+                        await CoinFlipsInAGameTests.CounterOnLose(game, flipper, CoinFace.Heads, sourceLeaves: false);
+                    else
+                        await CoinFlipsInAGameTests.AttackIntoBlockerAndFlip(game, flipper, "Grizzly Bears",
+                            CoinFace.Heads, sourceLeaves: false);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

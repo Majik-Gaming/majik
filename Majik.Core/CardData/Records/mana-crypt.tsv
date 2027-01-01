@@ -1,5 +1,5 @@
 card	line	proved by	text
 Mana Crypt	hash	80bb7521b37428b4	
-Mana Crypt	0	-	{0} Artifact
-Mana Crypt	1	-	At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.
-Mana Crypt	2	-	{T}: Add {C}{C}.
+Mana Crypt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Mana Crypt	1	family:triggered(watched-event;At the beginning of your upkeep^ flip a coin. If you lose the flip^ ~ deals 3 damage to you.)	At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.
+Mana Crypt	2	family:tap-for-mana(CC)	{T}: Add {C}{C}.

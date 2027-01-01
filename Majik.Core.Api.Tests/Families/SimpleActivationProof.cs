@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -48,6 +49,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     {
         var original = (LineReading)scene.Facts[Original]!;
         var definition = omitLine ? null : Family.From(node)!;
+        if (CoinActivationGame.Reads(Line(original)))
+        {
+            await PlayCoinFixture(original, definition, scene, CoinFace.Heads);
+            using var opposite = NewScene();
+            await PlayCoinFixture(original, definition, opposite, CoinFace.Tails);
+            return;
+        }
+
         await PlayActivation(original, definition, scene);
 
         if (definition is not null && PrintedActivation.Of(Line(original)).SharedInstruction?.Keyword?.Game is SuspectOrCounterKeywordGame)
@@ -57,6 +66,17 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             await PlayActivation(original, definition, suspected, alreadySuspected: true);
             Check(original, suspected, before, suspected.Snapshot());
         }
+    }
+
+    private async Task PlayCoinFixture(LineReading original, ActivatedAbilityDef? definition, Scene scene, CoinFace call)
+    {
+        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 3).WithType(CardType.Artifact);
+        if (definition is not null) builder.WithAbility(definition);
+        var game = scene.Game;
+        var you = scene.You;
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        game.SetTurn(game.Bob);
+        await CoinActivationGame.Play(game, you, source, Line(original), call);
     }
 
     internal async Task PlayActivation(LineReading original, ActivatedAbilityDef? definition, Scene scene, bool alreadySuspected = false)
@@ -136,6 +156,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (CoinActivationGame.Reads(Line(node))) return;
         if (scene.Facts.GetValueOrDefault("shared timing") is ValueTuple<(bool, bool, bool, bool), (bool, bool, bool, bool)> timing)
             timing.Item1.Should().Be(timing.Item2, Line(node));
         if (scene.Facts.TryGetValue("delayed copies", out var events))
@@ -171,7 +192,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : line + " Activate only as a sorcery.");
         if (shared)
             foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
-        if (partition == CounterInstructionRow.Partition)
+        if (partition == CoinActivationGame.Partition)
+        {
+            yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("If you win the flip", "If you lose the flip", StringComparison.Ordinal));
+            yield return With(line.Replace("Flip a coin", "Flip a coin twice", StringComparison.Ordinal));
+            yield return With(costs + ": Flip a coin.");
+        }
+        else if (partition == CounterInstructionRow.Partition)
         {
             var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
                 ? "enchantment spell" : "creature spell";

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winter Sky	hash	e88745ff878e09f2	
+Winter Sky	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Winter Sky	1	family:spell-instruction(flip-coins;flip a coin. If you win the flip%2C Winter Sky deals 1 damage to each creature and each player. If you lose the flip%2C each player draws a card)	Flip a coin. If you win the flip, Winter Sky deals 1 damage to each creature and each player. If you lose the flip, each player draws a card.
