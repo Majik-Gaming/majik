@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 
@@ -16,6 +17,8 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public sealed record ActivatedAbilityDef : FrameDef
 {
+    internal override PaymentSight PaymentSight => PaymentSight.Activated;
+
     public ActivatedAbilityDef(Seq<CostDef> costs, Seq<TargetSpec> targets, EffectDef effect, TimingDef timing, string? flavorWord = null)
     {
         if (flavorWord is { Length: 0 }) throw new ArgumentException("A flavor word is a word.", nameof(flavorWord));
