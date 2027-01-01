@@ -48,8 +48,11 @@ internal sealed class BlockBoard
             if (maximum < _minimums[a]) unblockable[a] = true;
         }
         var answers = DeclarationAnswers.ForOneOffer();
-        foreach (var blocker in blockers)
+        var requirements = (effects ?? _attackers.FirstOrDefault()?.ActiveEffects ?? blockers.FirstOrDefault()?.ActiveEffects)
+            ?.BlockRequirementWeights(blockers, _attackers);
+        for (var b = 0; b < blockers.Count; b++)
         {
+            var blocker = blockers[b];
             if (defender is not null && !ReferenceEquals(blocker.Controller ?? blocker.Owner, defender)) continue;
             if (!_eligible.Add(blocker)) continue;
             var fx = effects ?? blocker.ActiveEffects;
@@ -61,7 +64,7 @@ internal sealed class BlockBoard
                 var attacker = _attackers[a];
                 if (!BlockLegality.OfferedPair(blocker, attacker, effects, ref unblockable[a], ref answers)) continue;
                 legal.Add(attacker);
-                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + lures[a],
+                _pairs.Add((blocker, attacker), new Pair(Options.Count, a, required + lures[a] + (requirements?[b, a] ?? 0),
                     taxed?.Invoke(blocker, attacker) == true));
             }
             if (legal.Count == 0) continue;

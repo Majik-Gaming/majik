@@ -15,11 +15,14 @@ public sealed partial class StaticCombatRestrictionFamily
 
     private static bool HasDeclarationWords(string text) =>
         text.Contains(Restriction, StringComparison.Ordinal) || text.Contains(Permission, StringComparison.Ordinal)
-        || text.Contains(EachCombat, StringComparison.Ordinal);
+        || text.Contains(EachCombat, StringComparison.Ordinal)
+        || text.Contains(" able to block ", StringComparison.Ordinal) && text.Contains(" do so.", StringComparison.Ordinal);
 
     private static RuleEffects.StaticCombatRule? DeclarationFrame(string line, CardEntity? card = null)
     {
         if (!line.EndsWith('.') || !StaticClause.TryStripLabel(line, out var text, out _)) return null;
+        if (text.EndsWith(" do so.", StringComparison.Ordinal) && StaticRequirement(text, card) is { } requirement)
+            return requirement;
         foreach (var (guard, body) in StaticClause.SplitGuard(text))
             if (DeclarationBody(body, guard.Words, negate: false, card,
                 first: guard.Placement is StaticClause.Placement.First or StaticClause.Placement.During) is { } guarded)
@@ -31,6 +34,40 @@ public sealed partial class StaticCombatRestrictionFamily
                 negate: bond == Unless, card) is { } conditional) return conditional;
         }
         return DeclarationBody(text, null, negate: false, card);
+    }
+
+    private static RuleEffects.StaticCombatRule? StaticRequirement(string text, CardEntity? card)
+    {
+        if (AllAble(text, null) is { } plain) return plain;
+        foreach (var (guard, body) in StaticClause.SplitGuard(text))
+            if (guard.Placement == StaticClause.Placement.First && AllAble(body, guard.Words) is { } conditional)
+                return conditional;
+        return null;
+
+        RuleEffects.StaticCombatRule? AllAble(string sentence, string? condition)
+        {
+            if (DeclarationRequirementRow.ReadAllAble(sentence[..^" do so.".Length]) is not { } clause) return null;
+            Selector? selector = StaticRuleSubject.Host(SliceInfo.Sentence(clause.Attacker));
+            if (selector is AttachedToSelector host)
+            {
+                if (card is not null && !StaticRuleSubject.HasAttachmentType(card, SliceInfo.Sentence(clause.Attacker)))
+                    return null;
+                if (condition is not null)
+                {
+                    if (StaticClause.ReadAttachmentGuard(condition, clause.Attacker) is not { } guard) return null;
+                    selector = Selector.AttachedToMatching(host.Filter & guard);
+                }
+            }
+            else if (condition is null && clause.Filter is not null && clause.Attacker == "this creature"
+                && (card is null || LineText.IsA(card, "Creature")))
+            {
+                // The unfiltered self wording already has a proof in CombatDeclarationFamily.
+                selector = Selector.Source;
+            }
+            if (selector is null) return null;
+            return new RuleEffects.StaticCombatRule(selector,
+                Seq.Of<RuleChange>(new RuleChange.RequireBlock(BlockSide.Attacker, Filter: clause.Filter)));
+        }
     }
 
     private static RuleEffects.StaticCombatRule? DeclarationBody(string body, string? when, bool negate, CardEntity? card, bool first = false)
@@ -123,11 +160,16 @@ public sealed partial class StaticCombatRestrictionFamily
 
     private static AbilitySourceCall? WriteDeclaration(RuleEffects.StaticCombatRule rule, string cardName)
     {
-        if (rule.Affects is not (AttachedToSelector or ZoneSelector { Zone: Zones.ZoneType.Battlefield })
+        if (rule.Affects is not (SourceSelector or AttachedToSelector or ZoneSelector { Zone: Zones.ZoneType.Battlefield })
             || rule is { Changes: [RuleChange.CantUntapDuringStep], Characteristics.Count: 0 }) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        var filter = rule.Affects is AttachedToSelector host ? host.Filter : ((ZoneSelector)rule.Affects).Filter;
-        var selector = writer.Filter(filter);
+        var selector = rule.Affects switch
+        {
+            SourceSelector => "Selector.Source",
+            AttachedToSelector host when writer.Filter(host.Filter) is { } filter => $"Selector.AttachedToMatching({filter})",
+            ZoneSelector zone when writer.Filter(zone.Filter) is { } filter => $"Selector.Permanents({filter})",
+            _ => null,
+        };
         var rules = rule.Changes.Select(change => StaticClause.CombatSource(change, writer)).ToArray();
         if (selector is null || rules.Any(change => change is null)) return null;
         var layers = rule.Characteristics.Select(part => part switch
@@ -139,8 +181,7 @@ public sealed partial class StaticCombatRestrictionFamily
             _ => null,
         }).ToArray();
         if (layers.Any(part => part is null)) return null;
-        var method = rule.Affects is AttachedToSelector ? "AttachedToMatching" : "Permanents";
-        return AbilitySourceCall.Needing($"WithAbility(new RuleEffects.StaticCombatRule(Selector.{method}({selector}), "
+        return AbilitySourceCall.Needing($"WithAbility(new RuleEffects.StaticCombatRule({selector}, "
             + $"Seq.Of<RuleChange>({string.Join(", ", rules)}), Seq.Of<LayerPart>({string.Join(", ", layers)})))",
             ["Majik.Core.Definitions", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces]);
     }

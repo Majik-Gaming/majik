@@ -587,6 +587,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.LibraryMove is { } libraryMove
                 ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null
                 : instruction.AttachmentTarget is not null ? instruction.PutAttachmentTarget(_game, _you, _source)
+                : DeclarationWitness.Reads(instruction.Words) ? new DeclarationActivationBoard(_game, _you, _source, instruction.Words)
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
@@ -822,6 +823,7 @@ internal sealed partial class SimpleActivationGame
         }
         else if (_printed.SharedInstruction is { AttachmentTarget: not null } attach)
             attach.QueueAttachmentTarget(_game, _you, _source, _instructionTarget!);
+        else if (_instructionTarget is DeclarationActivationBoard declaration) declaration.Choose();
         else if (_instructionTarget is ICard[] graveyardCards) _game.Script(_you).QueueTargets(graveyardCards);
         else if (_printed.Detains && _instructionTarget is { } detained)
             _game.Script(_you).OtherTargets = request =>
