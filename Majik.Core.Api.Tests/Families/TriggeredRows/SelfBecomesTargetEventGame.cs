@@ -42,12 +42,25 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         "Whenever a permanent you control becomes the target of a spell or ability an opponent controls";
     private const string YourCreatureBySpell = "Whenever a creature you control becomes the target of a spell";
     private const string YourCreatureByInstant = "Whenever a creature you control becomes the target of an instant or sorcery spell";
+    private const string Dragon = "Whenever a Dragon you control becomes the target of a spell or ability an opponent controls";
 
     private static readonly string[] Watched =
     [
         AnyCreature, Another, Cleric, CreatureOrWalker, YouAndYours, YourAbility, YourCreature, Wolf, Countered,
-        CounteredByAnything, YourPermanent, YourCreatureBySpell, YourCreatureByInstant,
+        CounteredByAnything, YourPermanent, YourCreatureBySpell, YourCreatureByInstant, Dragon,
     ];
+
+    internal static bool IsWatched(string head) => Watched.Contains(head, StringComparer.Ordinal);
+
+    /// <summary>The creature type a head's noun asks for: the witness has it, and so does the source, so that "another" has
+    /// a permanent of the noun to leave out.</summary>
+    internal static CardSubtype[] SubtypesOf(string head) => head switch
+    {
+        Cleric => [CardSubtype.Cleric],
+        Wolf => [CardSubtype.Wolf],
+        Dragon => [CardSubtype.Dragon],
+        _ => [],
+    };
 
     /// <summary>The permanent the watched heads' spell or ability is aimed at, which is never the source.</summary>
     internal const string Witness = "Fixture Named";
@@ -100,11 +113,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
 
     private static async Task CauseWatched(TestGame game, Player you, string head, Func<Action<int>> watch)
     {
-        var definition = CardDefinition.Creature(Witness, "", 1, 4);
-        if (head == Cleric) definition.WithSubtypes(CardSubtype.Cleric);
-        if (head == Wolf) definition.WithSubtypes(CardSubtype.Wolf);
-        var witness = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you));
-        if (head is Countered or CounteredByAnything) witness.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var witness = Matching(game, you, head, Witness, SubtypesOf(head));
 
         if (head == YourAbility)
         {
@@ -122,6 +131,116 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         var happened = watch();
         await game.ResolveAsync();
         happened(1);
+    }
+
+    private static Permanent Matching(TestGame game, Player owner, string head, string name, params CardSubtype[] subtypes)
+    {
+        var definition = CardDefinition.Creature(name, "", 1, 4);
+        if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        var made = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
+        if (head is Countered or CounteredByAnything) made.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        return made;
+    }
+
+    private enum With { Instant, Aura, Ability }
+
+    /// <summary>One more aim for each word of a printed watched head, and one for "only once each turn": whether the source
+    /// fires for it (CR 603.2). The words are read here from the head itself, not from the ability under test.</summary>
+    internal async Task Probe(TestGame game, Player you, Permanent source, string head, string words, bool limited)
+    {
+        // The instruction was checked on the first firing. Later ones only fire: a "may" is declined and any target will do.
+        var may = words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal);
+        game.Script(you).OtherTargets = request => [.. request.LegalCandidates.Take(Math.Max(request.MinTargets, 1))];
+        const string becomes = " becomes the target of ";
+        var at = head.IndexOf(becomes, StringComparison.Ordinal);
+        var noun = head["Whenever ".Length..at];
+        var of = head[(at + becomes.Length)..];
+        var abilities = of.Contains("ability", StringComparison.Ordinal);
+        var spells = of.Contains("spell", StringComparison.Ordinal);
+        var instantsOnly = of.Contains("instant or sorcery", StringComparison.Ordinal);
+        var byYou = !of.EndsWith("an opponent controls", StringComparison.Ordinal);
+        var byOpponents = !of.EndsWith("you control", StringComparison.Ordinal);
+        var another = noun.StartsWith("another ", StringComparison.Ordinal);
+        var theirsToo = !noun.Contains("you control", StringComparison.Ordinal)
+            && !noun.StartsWith("you ", StringComparison.Ordinal);
+        var anyPermanent = noun.Contains("permanent", StringComparison.Ordinal);
+        var yourPlayer = noun.StartsWith("you and/or ", StringComparison.Ordinal)
+            || noun.StartsWith("a player or ", StringComparison.Ordinal);
+        var otherPlayer = noun.StartsWith("a player or ", StringComparison.Ordinal);
+        var walkers = anyPermanent || noun.Contains("planeswalker", StringComparison.Ordinal);
+        var subtypes = SubtypesOf(head);
+        var countered = head is Countered or CounteredByAnything;
+
+        var foe = game.Players.Last(seat => seat != you);
+        var main = head == YourAbility ? you : foe;
+        var how = head == YourAbility ? With.Ability : With.Instant;
+        bool Fires(Player actor, With with) => (actor == you ? byYou : byOpponents)
+            && (with == With.Ability ? abilities : spells && (with == With.Instant || !instantsOnly));
+
+        var fired = game.Record<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>();
+        var turn = 1;
+        async Task Aim(Player actor, With with, object target, bool expected, string what, bool sameTurn = false)
+        {
+            foreach (var seat in game.Players)
+            {
+                seat.LifeTotal = 20;
+                game.Place(seat, "Forest", ZoneType.Library);
+            }
+
+            if (!sameTurn) game.SetTurn(actor, turn: ++turn);
+            // Queued for a firing that is not expected too, so that a wrong reading fails the count and not the prompt.
+            if (may) game.Script(you).QueueYesNo(false);
+            var before = fired.Count(e => ReferenceEquals(e.Ability.Source, source));
+            if (with == With.Ability)
+            {
+                // The Icy taps a permanent; the Rod is what can be aimed at a player.
+                var tool = (Permanent)game.Place(actor, target is Player ? "Rod of Ruin" : "Icy Manipulator");
+                game.AddMana(actor, target is Player ? "3" : "1");
+                Assert.True(await game.ActivateAsync(actor, tool.Abilities.OfType<IActivatedAbility>().Single(), [target]),
+                    $"{head}: {what}");
+            }
+            else
+            {
+                var spell = with == With.Aura ? game.Place(actor, "Pacifism", ZoneType.Hand)
+                    : Hold(game, actor, targetSpec: target is Player ? TargetSpec.AnyTarget() : TargetSpec.Permanent());
+                if (with == With.Aura) game.AddMana(actor, "1W");
+                game.Script(actor).QueueNextTargets([target]);
+                Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])), $"{head}: {what}");
+            }
+
+            await game.ResolveAsync();
+            var count = fired.Count(e => ReferenceEquals(e.Ability.Source, source)) - before;
+            Assert.True(count == (expected ? 1 : 0), $"{head}: {what} fired {count} times");
+        }
+
+        Permanent Fresh(Player owner) => Matching(game, owner, head, "Fixture Match", subtypes);
+
+        // Still in the turn of the first aim.
+        await Aim(main, how, Fresh(you), !limited, "a second aim in one turn", sameTurn: true);
+        foreach (var actor in new[] { foe, you })
+            foreach (var with in new[] { With.Instant, With.Aura, With.Ability })
+                await Aim(actor, with, Fresh(you), Fires(actor, with), $"{with} of {(actor == you ? "yours" : "theirs")}");
+        await Aim(main, how, Fresh(foe), theirsToo, "another player's permanent");
+        await Aim(main, how, game.Place(you, "Forest"), anyPermanent, "a land");
+        if (subtypes.Length > 0)
+            await Aim(main, how, Matching(game, you, head, "Fixture Typeless"), false, "a creature of no such type");
+        if (head == Wolf)
+            await Aim(main, how, Matching(game, you, head, "Fixture Werewolf", CardSubtype.Werewolf), true, "a Werewolf");
+        if (countered)
+            await Aim(main, how, Creature(game, you), false, "a creature with no counter");
+        if (how != With.Ability)
+        {
+            var walker = (Permanent)game.Place(you, "Jace Beleren");
+            walker.Counters.Add(CounterType.Loyalty, 3);
+            await Aim(main, how, walker, walkers, "a planeswalker");
+        }
+
+        await Aim(main, how, you, yourPlayer, "you");
+        await Aim(main, how, foe, otherPlayer, "another player");
+        // Last: the instruction may take the source with it.
+        if (!source.IsPresentOnBattlefield) return;
+        if (countered) source.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        await Aim(main, how, source, !another, "the source itself");
     }
 
     internal static Card Hold(TestGame game, Player owner, bool uncounterable = false, bool twice = false,

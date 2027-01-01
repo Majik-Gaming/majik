@@ -4,8 +4,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Create a tapped 1/1 red Officer creature token" after a permanent becomes a target (CR 110.5b, 111.3).
-/// The older entry and death proofs of the triggered line read the same token after their own events, and their games
-/// check that it enters tapped.</summary>
+/// The older death proof of the triggered line reads the same token, and its game checks that it enters tapped. After
+/// another event the line stays unread.</summary>
 internal sealed class TappedTokenAfterTargetRow : TriggerInstructionRow
 {
     private const string Create = "create a tapped ";
@@ -17,6 +17,9 @@ internal sealed class TappedTokenAfterTargetRow : TriggerInstructionRow
     internal static bool IsTappedToken(EffectDef.CreateCreatureTokens token) => token is
         { EntersTapped: true, Count: QuantityDef.Fixed { Value: 1 }, TappedAndAttacking: false, Abilities.Count: 0 }
         && CreatureTokenEffectFamily.CanWrite(token with { EntersTapped = false });
+
+    /// <summary>The event outside the product whose games play the token: a source's own death.</summary>
+    internal static bool IsPlayedAfter(TriggerDef trigger) => trigger is TriggerDef.DiesSelf;
 
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens token && IsTappedToken(token);

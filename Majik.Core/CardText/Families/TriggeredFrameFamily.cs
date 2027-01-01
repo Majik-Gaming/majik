@@ -206,11 +206,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             || trigger is TriggerDef.EachUpkeep or TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer
             || WatchedCombatDamageRow.NeedsProduct(trigger))
-        {
-            var watched = WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
-            // A watched permanent's line that the product leaves alone keeps its older reader.
-            if (watched is not null || trigger is not TriggerDef.BecomesTarget { Watches: true }) return watched;
-        }
+            return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
         var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);
@@ -318,6 +314,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (WatchedEventPartition.Watches(trigger)
                 ? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session, trigger) : null);
         if (read is null) return null;
+        // CR 110.5b: a fixed tapped token stays unread after an event whose games play none.
+        if (read is EffectDef.CreateCreatureTokens token && TappedTokenAfterTargetRow.IsTappedToken(token)
+            && !TappedTokenAfterTargetRow.IsPlayedAfter(trigger)) return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         // What a row of the product holds has its games. The exclusions below are of what no row holds.

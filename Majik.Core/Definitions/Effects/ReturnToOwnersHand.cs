@@ -56,8 +56,8 @@ public abstract partial record EffectDef
                     ? $"return {noun} to its owner's hand" : null;
 
         // An optional return is the watcher's controller's to use, never a loss they must take.
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
-            new(Loses: !optional && Who is Affected.TriggeringPermanent, 0, 0, 0);
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(Loses: !optional && Names(Who, itself), 0, 0, 0);
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false, Returns: true);
 

@@ -44,7 +44,7 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, side, 0);
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);

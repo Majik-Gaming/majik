@@ -17,7 +17,7 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, side, 0);
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)

@@ -17,8 +17,8 @@ public abstract partial record EffectDef
     {
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
-            new(Loses: Who is Affected.TriggeringPermanent
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(Loses: Names(Who, itself)
                 && !(aimed is Permanent permanent && Combat.CombatAbilities.HasIndestructible(permanent)), 0, 0, 0);
 
         internal override int? CombatHitTargetValue(object target, Players.Player controller) =>

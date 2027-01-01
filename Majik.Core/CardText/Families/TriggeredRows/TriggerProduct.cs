@@ -195,9 +195,6 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// <summary>Whether this event's row has proved the instruction.</summary>
     internal virtual bool AcceptsInstruction(EffectDef effect) => true;
     internal virtual bool AcceptsPair(TriggerDef trigger, EffectDef effect) => true;
-
-    /// <summary>A pair an older partition proves: the row neither reads nor owns it.</summary>
-    internal virtual bool OlderOwnerKeeps(TriggerDef trigger, EffectDef effect) => false;
     internal virtual bool AcceptsInstruction(TriggerDef trigger, EffectDef effect) => AcceptsInstruction(effect);
     internal virtual bool AcceptsCondition(ConditionDef? condition) => true;
     internal virtual bool AcceptsCondition(TriggerDef trigger, ConditionDef? condition) => AcceptsCondition(condition);

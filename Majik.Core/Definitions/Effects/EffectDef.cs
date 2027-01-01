@@ -65,8 +65,13 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool ReadsExiled => false;
 
     /// <summary>What this instruction of a becomes-the-target trigger does to whoever aims at <paramref name="aimed"/>
-    /// (CR 603.2). <paramref name="side"/> is 1 when the watcher is the aiming player's side and -1 when it is opposed.</summary>
-    internal virtual Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) => default;
+    /// (CR 603.2). <paramref name="itself"/>: what is aimed at is the watcher. <paramref name="side"/> is 1 when the watcher is
+    /// the aiming player's side and -1 when it is opposed.</summary>
+    internal virtual Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) => default;
+
+    // "That creature" is what was aimed at; "this creature" is only when the watcher was.
+    private protected static bool Names(Affected who, bool itself) =>
+        who is Affected.TriggeringPermanent || itself && who is Affected.ThisObject;
 
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;

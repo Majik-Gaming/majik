@@ -115,8 +115,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[Expected] = Line(node);
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
         else if (IsCreatureCastPump(node)) scene.Facts[Expected] = CreatureCastPumpInAGameTests.Expected(node);
-        else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
+        else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
             or TriggeredLineFamily.EachCombatDouble or TriggeredLineFamily.DamageReceivedDraw
             or TriggeredLineFamily.FilteredCastOpponentDamage))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
@@ -161,14 +160,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
             && TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
             return partition.Play(scene.Game, printed, omitLine ? null : frame);
-        if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
-        {
-            var game = scene.Game;
-            var definition = CardDefinition.Creature("Fixture Source", "", 4, 4);
-            if (!omitLine) definition.WithAbility(frame);
-            var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
-            return BecomesTargetDamageInAGameTests.Verify(game, game.Alice, game.Bob, source);
-        }
         if (PartitionOf(node) == TriggeredLineFamily.DamageReceivedDraw)
             return RipjawRaptorInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
@@ -499,13 +490,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("casts a spell", "casts a creature spell", StringComparison.Ordinal));
             yield return With(line.Replace("on ~", "on target creature", StringComparison.Ordinal));
         }
-        if (partition == TriggeredLineFamily.BecomesTargetDamage + ";")
-        {
-            yield return With(line.Replace("a Dragon", "another Dragon", StringComparison.Ordinal));
-            yield return With(line.Replace("an opponent controls", "you control", StringComparison.Ordinal));
-            yield return With(line.Replace("3 damage", "2 damage", StringComparison.Ordinal));
-            yield return With(line.Replace("that player", "target player", StringComparison.Ordinal));
-        }
     }
 }
 
@@ -588,7 +572,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string SpellCastPower = TriggeredLineFamily.SpellCastPower;
     private const string OpponentCastCounter = TriggeredLineFamily.OpponentCastCounter;
     private const string PlayerCastCounter = TriggeredLineFamily.PlayerCastCounter;
-    private const string BecomesTargetDamage = TriggeredLineFamily.BecomesTargetDamage;
     private const string StepIf = TriggeredLineFamily.StepIf;
     private const string EntersIf = TriggeredLineFamily.EntersIf;
     private const string UpkeepLandTokens = TriggeredLineFamily.UpkeepLandTokens;
@@ -733,7 +716,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = OpponentCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.MandatoryPlayerCastCounter)]
-    [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryGoldCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.DamageReceivedDraw)]
@@ -793,11 +775,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
             {
                 await partition.PlayCard(game, table, name);
-                continue;
-            }
-            if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))
-            {
-                await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
             if (TriggeredLineProof.IsQualifiedAttackStun(line.Reading))
@@ -1071,24 +1048,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         partition == PlayerCastCounter ? SweepAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);
-
-    [Trait("ReleaseCohortFiltered", "check")]
-    [Fact]
-    [ProvesFamily(F, Scenario.ControlChange, Partition = BecomesTargetDamage)]
-    public Task TargetDamage_UsesTheTakersController() =>
-        Proof().Sweep(BecomesTargetDamage, Variant.ControlChange, Plays, output);
-
-    [Trait("ReleaseCohortFiltered", "check")]
-    [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats, Partition = BecomesTargetDamage)]
-    public Task TargetDamage_FindsTheOpposingControllerAtThreeSeats() =>
-        Proof().Sweep(BecomesTargetDamage, Variant.ThreeSeats, Plays, output);
-
-    [Trait("ReleaseCohortFiltered", "check")]
-    [Fact]
-    [ProvesFamily(F, Scenario.Copy, Partition = BecomesTargetDamage)]
-    public Task TargetDamage_IsCopiedWithTheSource() =>
-        Proof().Sweep(BecomesTargetDamage, Variant.Copy, Plays, output);
 
     // ── The trigger is on the card as built ─────────────────────────────
 

@@ -67,6 +67,25 @@ public sealed class BecomesTheTargetBotTests
                 + dancer.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    // Only the bot's own creatures can be named and Horobi destroys whichever is: the choice is still made (CR 603.3d).
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AForcedChoiceAmongRuinedCandidatesIsStillMade(int seats, bool client)
+    {
+        using var game = Table(seats, client, out _);
+        var bears = BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        var horobi = BecomesTheTargetInAGameTests.Put(game, game.Alice, "Horobi, Death's Wail");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        var dancer = (Permanent)game.Enter(game.Alice, "Satyr Grovedancer");
+        await game.ResolveAsync();
+
+        Assert.Single(new[] { bears, dancer, horobi }, creature => creature.Zone == ZoneType.Graveyard);
+    }
+
     // Wild Defiance: three damage no longer kills their 2/2, so the creature-only spell stays in hand.
     [Theory]
     [MemberData(nameof(Boards))]

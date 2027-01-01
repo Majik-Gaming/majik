@@ -29,7 +29,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     {
         if (KickedEntryTokenFamily.Owns(frame)) return false;
         if (TriggerProduct.OwnEventRowOf(frame) is not null) return true;
-        if (TriggerProduct.EventOf(frame.When) is not { } on || on.OlderOwnerKeeps(frame.When, frame.Effect)) return false;
+        if (TriggerProduct.EventOf(frame.When) is not { } on) return false;
         var mine = on.ReservesRecords && TriggerProduct.IsRecord(frame.Effect)
             || TriggerProduct.InstructionFor(frame) is { } then
                 && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If);

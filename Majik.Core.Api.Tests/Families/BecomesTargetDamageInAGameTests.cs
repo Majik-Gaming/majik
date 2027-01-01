@@ -20,9 +20,6 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class BecomesTargetDamageInAGameTests
 {
     private const string Regent = "Thunderbreak Regent";
-    private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.BecomesTargetDamage;
-
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -193,7 +190,6 @@ public sealed class BecomesTargetDamageInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Partition)]
     public async Task TheDepartedSourceStillDealsTheDamage()
     {
         using var game = new TestGame();
@@ -209,7 +205,6 @@ public sealed class BecomesTargetDamageInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
     public async Task PreventionAppliesToTheDamageToTheUntargetablePlayer()
     {
         using var game = new TestGame();
@@ -223,8 +218,17 @@ public sealed class BecomesTargetDamageInAGameTests
         CheckDamage(damage.Where(e => e.TargetIsPlayer), source, game.Bob, 2);
     }
 
-    // Used by the family baseline (including omission) and each per-card seating, copy and control-change game.
-    internal static async Task Verify(TestGame game, Player you, Player foe, Permanent source)
+    // One announcement names a Dragon of yours, a Dragon of theirs and a creature that is neither: one hit.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OnlyYourDragonAmongTheTargetsCounts(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        await Verify(game, game.Alice, game.Bob, (Permanent)game.Place(game.Alice, Regent));
+    }
+
+    private static async Task Verify(TestGame game, Player you, Player foe, Permanent source)
     {
         var dragon = game.Place(you, "Universal Automaton");
         var otherDragon = game.Place(foe, "Universal Automaton");

@@ -547,6 +547,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (doubled && product.Instruction is CreatureTokensInstructionGame or SourceCountersInstructionGame)
                 game.Place(game.Alice, "Doubling Season");
             TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
+            if (product.Event is SelfBecomesTargetEventGame
+                && SelfBecomesTargetEventGame.SubtypesOf(product.Head) is { Length: > 0 } kinds)
+                fixture.WithSubtypes(kinds);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
                 product.Event.SourceStartsIn);
@@ -891,6 +894,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             check(1);
         }
         await then.Finish(game, you);
+        if (on is SelfBecomesTargetEventGame becomes && SelfBecomesTargetEventGame.IsWatched(head) && !sourceLeaves)
+            await becomes.Probe(game, you, source, head, words, limited);
     }
 
     private static LineReading[] PoolReadings()

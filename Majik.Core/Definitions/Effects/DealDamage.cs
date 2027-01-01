@@ -171,7 +171,7 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
-        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, 0, side < 0 && Recipient is Affected.TriggeringPlayer && Amount is QuantityDef.Fixed damage
                 ? damage.Value : 0);
 

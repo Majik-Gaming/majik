@@ -1,7 +1,5 @@
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
@@ -21,19 +19,10 @@ internal sealed class TappedTokenAfterTargetInstructionGame : TriggerInstruction
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var before = Permanents(game).ToHashSet();
-        return times =>
-        {
-            var tokens = Permanents(game).Where(permanent => !before.Contains(permanent)).ToArray();
-            Assert.Equal(times * TokenAndCounterMultiplier(you), tokens.Length);
-            Assert.All(tokens, token =>
-            {
-                Assert.True(token.IsToken && token.IsTapped);
-                Assert.Same(you, token.Controller);
-                Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
-                Assert.Contains(CardSubtype.Officer, token.Subtypes);
-                Assert.Contains(ManaColor.Red, ((Creature)token).GetEffectiveColors());
-            });
-        };
+        // The printed words say every characteristic, and what they leave out the token lacks (CR 111.3).
+        var printed = TriggeredCreatureToken.Read(words)!;
+        return times => printed.Compare(you, Permanents(game).Where(permanent => !before.Contains(permanent)),
+            times * TokenAndCounterMultiplier(you));
     }
 
     private static IEnumerable<Permanent> Permanents(TestGame game) =>

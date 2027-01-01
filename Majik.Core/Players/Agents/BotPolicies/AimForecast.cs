@@ -31,7 +31,7 @@ internal static class AimForecast
                         || !PermanentsBecomeTargetsCondition.WouldTake(when, you, spell, watcher, candidate,
                             watcher.Controller!)) continue;
                     var side = ContextOpponents.AreOpposed(you, watcher.Controller!) ? -1 : 1;
-                    var price = words.Effect.PriceOfAim(candidate, words.Optional, side);
+                    var price = words.Effect.PriceOfAim(candidate, ReferenceEquals(candidate, watcher), words.Optional, side);
                     loses |= price.Loses;
                     toughness += price.Toughness;
                     gain += price.Gain;

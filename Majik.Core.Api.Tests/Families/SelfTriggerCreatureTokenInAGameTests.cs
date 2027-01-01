@@ -314,6 +314,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
     [InlineData("When this creature enters, you may create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create eleven 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create a 1/1 red Goblin creature token that's tapped and attacking.")]
+    [InlineData("When this creature enters, create a tapped 1/1 red Goblin creature token.")]
+    [InlineData("Whenever this creature attacks, create a tapped 1/1 red Goblin creature token.")]
     [InlineData("Whenever another creature you control enters, create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create three 1/1 red Goblin creature tokens. It has \"This token can't block.\"")]
     public void EveryOtherFrameIsNotProved(string text)
@@ -355,7 +357,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
     [Theory]
     [InlineData("When this creature enters, create a 1/1 green Saproling creature token.", TriggeredLineFamily.Enters)]
     [InlineData("When this creature dies, create two 1/1 white Spirit creature tokens with flying.", TriggeredLineFamily.Dies)]
-    [InlineData("When this creature enters, create a tapped 1/1 red Goblin creature token.", TriggeredLineFamily.Enters)]
+    [InlineData("When this creature dies, create a tapped 1/1 red Goblin creature token.", TriggeredLineFamily.Dies)]
     public void ALineProvedBeforeKeepsItsPartition(string text, string partition)
     {
         var card = new CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text };
