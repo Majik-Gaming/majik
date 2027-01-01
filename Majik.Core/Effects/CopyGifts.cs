@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
 namespace Majik.Core.Effects;
@@ -31,7 +32,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal void Keep(IAbility ability, ContinuousEffectsService service)
     {
         _kept = ability;
-        _suppliesKept = On(service, target).Any(earlier => earlier.Copy is { } copy
+        _suppliesKept = service.CopyEffectsOn(target).Any(earlier => earlier.Copy is { } copy
             && (copy._abilities.Contains(ability) || copy._suppliesKept && copy.Keeps(ability)));
         if (_suppliesKept)
             Add(AbilityEffects.Copied(target, GrantedAbility.Of(ability, "the ability the copy keeps"), false, tracking));
@@ -80,7 +81,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal static void RestoreTokenText(Permanent token)
     {
         if (token.ActiveEffects is not { HasRegisteredCopyEffect: true } service) return;
-        foreach (var effect in On(service, token))
+        foreach (var effect in service.CopyEffectsOn(token))
         {
             if (effect.Copy is not { _ownsTokenBuild: true } intrinsic) continue;
             intrinsic._tokenLeftBattlefield = true;
@@ -142,18 +143,23 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         card is Permanent { ActiveEffects: { } service } permanent
             ? Latest(service, permanent)?.Copy?.Since ?? default : default;
 
+    // CR 111.4, 707.2. A one-face token built from its snapshot has no hidden
+    // entry face. When it has no static effects, its copy affects only itself.
+    internal bool IsLocalTokenSnapshot => _ownsTokenBuild && OtherFace is null
+        && Values is { } values && values.Spec.Faces is null or { Definition: { Layout: Layout.Normal, Faces.Count: 1 } }
+        && !_effects.Any(effect => effect.ChangesCharacteristics)
+        && !values.Spec.Values.Abilities.Any(ability => ability.Def is AbilityDef.Static);
+
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
         service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;
 
-    // Every read of a static ability's marker asks this, so it walks the list and allocates nothing.
     private static DefinedEffect? LatestOf(ContinuousEffectsService service, Permanent permanent, bool asEntering)
     {
         DefinedEffect? latest = null;
-        var effects = service.RegisteredEffects;
-        for (var i = 0; i < effects.Count; i++)
+        var copies = service.CopyEffectsOn(permanent);
+        for (var i = 0; i < copies.Count; i++)
         {
-            if (effects[i] is not DefinedEffect { Layer: Layer.Copy } copy || !ReferenceEquals(copy.Anchor, permanent))
-                continue;
+            var copy = copies[i];
             // CR 614.12: the entering object's replacements participate in its move.
             if ((latest is null || copy.Timestamp > latest.Timestamp)
                 && (asEntering ? copy.IsActive() && !copy.TrackedObjectGone() : copy.IsLive()))
@@ -162,16 +168,12 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         return latest;
     }
 
-    private static IEnumerable<DefinedEffect> On(ContinuousEffectsService service, Permanent permanent) =>
-        service.RegisteredEffects.OfType<DefinedEffect>()
-            .Where(e => e.Layer == Layer.Copy && ReferenceEquals(e.Anchor, permanent));
-
     // An earlier enter-as-copy replacement may already have taken effect before a
     // one-shot replacement. The copy is the snapshot chosen then (CR 707.2).
     internal static Action? RestoreEntryOnRetry(Permanent entrant)
     {
         if (entrant.ActiveEffects is not { HasRegisteredCopyEffect: true } service) return null;
-        var copies = On(service, entrant).Where(effect => effect.Copy?.AwaitsEntry == true).ToArray();
+        var copies = service.CopyEffectsOn(entrant).Where(effect => effect.Copy?.AwaitsEntry == true).ToArray();
         if (copies.Length == 0) return null;
         return () =>
         {
@@ -185,7 +187,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     {
         if (permanent.ActiveEffects is not { } service) return;
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(service);
-        foreach (var effect in On(service, permanent).Where(e => e.Copy is { AwaitsEntry: true } copy && !(keepTokenBuild && copy._ownsTokenBuild)).ToArray())
+        foreach (var effect in service.CopyEffectsOn(permanent).Where(e => e.Copy is { AwaitsEntry: true } copy && !(keepTokenBuild && copy._ownsTokenBuild)).ToArray())
             service.Unregister(effect);
     }
 
@@ -194,7 +196,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal void Begin(ContinuousEffectsService service)
     {
         var winner = Latest(service, target, asEntering: true)?.Copy;
-        var previous = On(service, target).Select(e => e.Copy).FirstOrDefault(copy => copy is { _active: true });
+        var previous = service.CopyEffectsOn(target).Select(e => e.Copy).FirstOrDefault(copy => copy is { _active: true });
         if (ReferenceEquals(previous, winner)) return;
         previous?.Withdraw(service);
         winner?.Give(service);
