@@ -216,7 +216,8 @@ internal static class EngineTargetRanking
                 return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed, aim) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
                     + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
             if (combatWard) return TargetEffect.CombatWardValue(c, self);
-            if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
+            var candidateChange = observed?.ForCandidate(c);
+            if ((candidateChange is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
@@ -231,9 +232,9 @@ internal static class EngineTargetRanking
                         && aimedDamage >= target.GetEffectiveToughness() - target.MarkedDamage
                     || CurrentCharacteristics.HasType(target, CardType.Planeswalker) && aimedDamage >= target.GetEffectiveLoyalty()))
                 score += 1000;
-            if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
+            if (candidateChange is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
                 : TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
-            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;
+            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, candidateChange)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         })
         .ThenBy(c => TargetPriceChoice.ManaFor(request, c))

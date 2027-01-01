@@ -115,7 +115,7 @@ public abstract partial record EffectDef
         {
             if (group.Count == 0) return ValueTask.CompletedTask;
 
-            // CR 608.2h, 611.2câ€“d: fix the subjects and both values before any part of the form applies.
+            // CR 608.2h, 611.2c and 611.2d: fix the subjects and both values before any part of the form applies.
             var who = Subject ?? Affected.ThisObject.ThisCreature;
             var power = Power?.Evaluate(context);
             var toughness = Toughness is not null && Toughness == Power ? power : Toughness?.Evaluate(context);

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Mass Diminish	hash	725067835c97674d	
 Mass Diminish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
-Mass Diminish	1	family:spell-instruction(become-form;until your next turn%2C creatures target player controls have base power and toughness 1/1)	Until your next turn, creatures target player controls have base power and toughness 1/1.
-Mass Diminish	2	family:flashback-keyword({3}{U})	Flashback {3}{U}
+Mass Diminish	1	ResolvingBaseSizeInAGameTests.MassDiminishTargetsAPlayerAndEndsOnTheCastersNextTurn, family:spell-instruction(become-form;until your next turn%2C creatures target player controls have base power and toughness 1/1)	Until your next turn, creatures target player controls have base power and toughness 1/1.
+Mass Diminish	2	ResolvingBaseSizeInAGameTests.MassDiminishTargetsAPlayerAndEndsOnTheCastersNextTurn, family:flashback-keyword({3}{U})	Flashback {3}{U}

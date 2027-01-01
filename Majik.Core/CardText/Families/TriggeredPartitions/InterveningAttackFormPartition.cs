@@ -1,4 +1,3 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -14,16 +13,16 @@ internal sealed class InterveningAttackFormPartition : TriggeredLinePartition
         frame.Effect is EffectDef.BecomeForm { UntilEndOfTurn: true, SaysBaseSize: false, Subject: null };
     internal override bool Accepts(TriggeredAbilityDef frame) => MatchesForm(frame);
 
-    // CR 603.4: the firing's controller must control at least three Dragons at declaration and at resolution.
+    // CR 603.4: the firing's controller must control at least three of the printed type at declaration and at resolution.
     internal static bool MatchesForm(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.AttacksSelf { While: null, PrintedReference: var self },
-        If: ConditionDef.YouControlAtLeast { Count: 3, Filter: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
+        If: ConditionDef.YouControlAtLeast { Count: 3, Filter: ObjectFilter.HasCardSubtype { Subtype: var required } },
         Effect: EffectDef.BecomeForm
         {
-            UntilEndOfTurn: true, Type: null, Subtypes: [CardSubtype.Dragon], Keywords: ["Flying"],
+            UntilEndOfTurn: true, Type: null, Subtypes: [var becomes], Keywords: ["Flying"],
             Power: QuantityDef.Fixed { Value: 5 }, Toughness: QuantityDef.Fixed { Value: 5 },
         } form,
         Targets.Count: 0, Word: null, Optional: false,
-    } && self == form.PrintedReference;
+    } && self == form.PrintedReference && required == becomes;
 }

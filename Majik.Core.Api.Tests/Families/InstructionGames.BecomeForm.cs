@@ -22,17 +22,42 @@ internal sealed partial record InstructionGame
 
     private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words);
 
+    [GeneratedRegex(@"\bbecomes an? (?<form>.*?) with base power and toughness ", RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedFormShape();
+
+    internal static (string[] Colors, string[] Subtypes) ReadFormShape(string words)
+    {
+        var name = PrintedFormShape().Match(words).Groups["form"].Value;
+        var colors = new List<string>();
+        var types = new List<string>();
+        foreach (var word in CreatureTypes.Subtypes(name))
+        {
+            if (word is "white" or "blue" or "black" or "red" or "green") colors.Add(word);
+            else if (CreatureTypes.ToSubtype(word) is { } type && CreatureTypes.IsCreatureType(type))
+                types.Add(type.ToString());
+        }
+
+        return ([.. colors.Order()], [.. types.Order()]);
+    }
+
     internal static Action<int> WatchBaseSize(Permanent creature, string words)
     {
         var match = PrintedForm().Match(words);
         var expected = (Number(match, "p"), Number(match, "t"));
         var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+        var (_, types) = ReadFormShape(words);
+        var keptTypes = CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order().ToArray();
         var identity = creature.Ref;
         return times =>
         {
             if (!creature.IsPresentOnBattlefield || creature.Ref != identity) return;
             Assert.Equal(times > 0 ? expected : kept,
                 (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+            if (types.Length != 0)
+            {
+                Assert.Equal(times > 0 ? types : keptTypes,
+                    CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order());
+            }
         };
     }
 

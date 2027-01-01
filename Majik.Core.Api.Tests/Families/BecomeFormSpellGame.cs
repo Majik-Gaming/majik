@@ -51,11 +51,9 @@ internal sealed partial class BecomeFormSpellGame : BoardSpellGame
         var loses = words.Contains("loses all abilities", StringComparison.Ordinal);
         var addsArtifact = words.Contains("artifact creature with base power and toughness", StringComparison.Ordinal);
         var addsTypes = words.Contains("in addition to its other types", StringComparison.Ordinal);
-        var types = new[] { "Dragon Illusion", "Dragon", "Elephant", "Frog", "Serpent", "Snake", "Dinosaur" };
-        var newType = types.FirstOrDefault(type => words.Contains(type + " ", StringComparison.Ordinal));
-        var colors = new[] { "green", "blue" };
-        var newColor = colors.FirstOrDefault(color => words.Contains(color + " ", StringComparison.Ordinal));
-        var grants = new[] { "Flying", "Hexproof" };
+        var (colors, types) = InstructionGame.ReadFormShape(words);
+        var newColor = colors.Length == 0 ? "green" : string.Join(",", colors);
+        var grants = new[] { "First strike", "Flying", "Haste", "Hexproof", "Trample", "Vigilance" };
         var granted = grants.Where(keyword => words.Contains(keyword.ToLowerInvariant(), StringComparison.Ordinal)).ToArray();
 
         Permanent Place(Player player)
@@ -73,18 +71,18 @@ internal sealed partial class BecomeFormSpellGame : BoardSpellGame
                 string.Join(",", CurrentCharacteristics.Subtypes(permanent).Select(type => type.ToString()).Order()),
                 string.Join(",", CurrentCharacteristics.Colors(permanent).Select(color => color.ToString().ToLowerInvariant()).Order()),
                 CombatAbilities.HasKeyword(permanent, "Vigilance"),
-                string.Join(",", grants.Where(keyword => CombatAbilities.HasKeyword(permanent, keyword))));
+                string.Join(",", grants.Where(keyword => keyword != "Vigilance" && CombatAbilities.HasKeyword(permanent, keyword))));
         }
 
         string Expected(Permanent permanent)
         {
             var changed = touched.Contains(permanent);
             if (changed && setter.EndsWith("/0", StringComparison.Ordinal)) return "gone";
-            var type = !changed || newType is null ? "Dinosaur" : string.Join(",",
-                newType.Split(' ').Concat(addsTypes ? ["Dinosaur"] : []).Distinct().Order());
+            var type = !changed || types.Length == 0 ? "Dinosaur" : string.Join(",",
+                types.Concat(addsTypes ? ["Dinosaur"] : []).Distinct().Order());
             return $"{(changed ? setter : "9/9")}/{changed && addsArtifact}/{type}/" +
-                $"{(changed && newColor is not null ? newColor : "green")}/{!changed || !loses}/" +
-                (changed ? string.Join(",", granted) : "");
+                $"{(changed ? newColor : "green")}/{!changed || !loses || granted.Contains("Vigilance")}/" +
+                (changed ? string.Join(",", granted.Where(keyword => keyword != "Vigilance")) : "");
         }
 
         return new(() => string.Join(" ", all.Select(Observe)), string.Join(" ", all.Select(Expected)))
