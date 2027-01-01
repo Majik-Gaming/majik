@@ -1,0 +1,5 @@
+card	line	proved by	text
+Planar Chaos	hash	251c68464f56bedf	
+Planar Chaos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Planar Chaos	1	family:triggered(watched-event;At the beginning of your upkeep^ flip a coin. If you lose the flip^ sacrifice ~.)	At the beginning of your upkeep, flip a coin. If you lose the flip, sacrifice this enchantment.
+Planar Chaos	2	family:triggered(watched-event;Whenever a player casts a spell^ that player flips a coin. If they lose the flip^ counter that spell.)	Whenever a player casts a spell, that player flips a coin. If they lose the flip, counter that spell.

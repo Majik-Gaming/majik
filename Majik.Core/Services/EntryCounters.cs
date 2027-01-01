@@ -107,6 +107,7 @@ public static class EntryCounters
     /// </summary>
     public static ZoneMoveIntent Resolve(ZoneMoveIntent intent, ReplacementBus? bus)
     {
+        if (intent.ToZone == ZoneType.Battlefield && intent.CopyEntryExtras is { } copy) intent = copy.Apply(intent);
         if (!Pending(intent, out var permanent)) return intent;
         var controller = EnteringController(intent, permanent);
         bus ??= controller?.Replacements;
@@ -134,6 +135,7 @@ public static class EntryCounters
         ZoneMoveIntent intent, ReplacementBus? bus, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
+        if (intent.ToZone == ZoneType.Battlefield && intent.CopyEntryExtras is { } copy) intent = copy.Apply(intent);
         if (!Pending(intent, out var permanent)) return intent;
         var controller = EnteringController(intent, permanent);
         bus ??= controller?.Replacements;

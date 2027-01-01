@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boiling Blood	hash	a1cde4c37bae33cd	
+Boiling Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Boiling Blood	1	family:spell-instruction(declaration-requirement;target creature attacks this turn if able)	Target creature attacks this turn if able.
+Boiling Blood	2	family:draw-cards(1)	Draw a card.

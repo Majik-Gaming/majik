@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SparkDouble", "name": "Spark Double",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Spark Double", "zone": "Battlefield", "from": "You",
+      "anyOf": [{"type": "Creature"}, {"type": "Planeswalker"}],
+      "except": {"removeSupertypes": ["Legendary"]},
+      "loyaltyCounterIfPlaneswalker": true, "plusOneCounterIfCreature": true
+    }]
+  }]}
+}

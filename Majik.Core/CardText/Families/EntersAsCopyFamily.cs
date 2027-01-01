@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
@@ -16,7 +18,7 @@ namespace Majik.Core.CardText.Families;
 ///
 /// <para>The line is read by <see cref="EntersAsCopyBinder.Read"/>, the one reader of these words, and claimed only when
 /// nothing is left unread and the data prints back as the exact line: the printer writes from the data, so a word the
-/// reader drops refuses the line. A counter, a quoted ability other than counted size, a duration and a power condition are not claimed here.</para>
+/// reader drops refuses the line. Older duration and minimum-power citations use their existing families.</para>
 ///
 /// <para>Parameters: <c>label;subject;tapped;article;where;kinds;pronoun;exceptions</c>. The label is the ability word
 /// (CR 207.2c), the subject <c>this creature</c> or <c>~</c> for the card's name, the pronoun what the exceptions call it.</para>
@@ -26,20 +28,31 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
 {
     public const string FamilyName = "enters-as-copy";
 
-    private const string Addition = " in addition to ";
+    private const string Raid = "If you attacked this turn, you may have ";
+    private const string ManaPaid = " with mana value less than or equal to the amount of mana spent to cast ";
     private const string ShortName = "~short";
 
     private static readonly Regex Sentence = new(
-        @"\A(?:(?<label>[^.;—""]{1,40}) — )?You may have (?<subject>[^,.;]+?) enter (?<tapped>tapped )?as a copy of (?<article>any|an|a) "
+        @"\A(?:(?<label>[^.;—""]{1,40}) — )?(?:(?<raid>If you attacked this turn, )you|You) may have (?<subject>[^,.;]+?) enter (?<tapped>tapped )?as a copy of (?<article>any|an|a) "
         + @"(?<what>[^,.;]+?)(?:, except (?<except>[^;]+?))?(?:\.|(?<=""))\z",
         RegexOptions.CultureInvariant);
 
-    private static readonly Regex Subject = new(@"\Athis (?<noun>creature|artifact|enchantment|land|Equipment)\z",
+    private static readonly Regex Subject = new(@"\Athis (?<noun>creature|artifact|enchantment|land|Equipment|Vehicle)\z",
         RegexOptions.CultureInvariant);
 
     private sealed record Shape(
         string Label, string Subject, bool Tapped, bool Any, ZoneType Zone, CopyFrom From, Seq<CopyKind> AnyOf,
-        string Pronoun, bool NamesKeywordSubject, bool CreatureTypes, CopyExceptionsDef? Except, ObjectFilter? Filter);
+        string Pronoun, bool NamesKeywordSubject, bool CreatureTypes, CopyExceptionsDef? Except, ObjectFilter? Filter)
+    {
+        internal bool Raid { get; init; }
+        internal bool ManaBound { get; init; }
+        internal bool NotLegendaryFirst { get; init; }
+        internal bool PlusOneIfCreature { get; init; }
+        internal bool LoyaltyIfWalker { get; init; }
+        internal bool PlusOneFromX { get; init; }
+        internal bool ShieldIfOwn { get; init; }
+        internal bool CopyDonorCounters { get; init; }
+    }
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         printed.Face is null ? ReadLine(text, card) : null;
@@ -49,8 +62,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         var self = card?.Name ?? OwnName;
         var sentence = Sentence.Match(text);
         if (!sentence.Success || EntersAsCopyBinder.Read(text, self) is not { Line: { } line, Unread.Count: 0 }
-            || line.UntilEndOfTurn || line.PlusOneCounterIfCreature || line.LoyaltyCounterIfPlaneswalker
-            || line.Sources.MinimumPower is not null || !line.Except.AddTapMana.IsDefaultOrEmpty || line.Except.SetTypeLine is not null)
+            || line.UntilEndOfTurn || line.Sources.MinimumPower is not null)
             return null;
 
         var subject = sentence.Groups["subject"].Value;
@@ -71,7 +83,19 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             line.Sources.Zone, line.Sources.From, new(line.Sources.AnyOf),
             Pronoun(except), except.Contains(" has ", StringComparison.Ordinal) && HasSubject(except),
             except.Contains("other creature types", StringComparison.Ordinal),
-            ExceptionsOf(line.Except, self), line.Sources.Filter);
+            ExceptionsOf(line.Except, self), line.Sources.Filter)
+        {
+            Raid = line.RequiresAttack,
+            ManaBound = line.Sources.AtMostManaSpent,
+            NotLegendaryFirst = except.StartsWith("it isn't legendary and ", StringComparison.Ordinal)
+                || except.StartsWith("it isn't legendary, ", StringComparison.Ordinal)
+                || line.Except.CountedSize is not null && line.Except.RemoveSupertypes?.Length > 0,
+            PlusOneIfCreature = line.PlusOneCounterIfCreature,
+            LoyaltyIfWalker = line.LoyaltyCounterIfPlaneswalker,
+            PlusOneFromX = line.EntryCounters is [{ Counter: var counter, Amount: QuantityDef.X }] && counter == CounterType.PlusOnePlusOne,
+            ShieldIfOwn = line.CounterIfOwnDonor == CounterType.Shield,
+            CopyDonorCounters = line.CopyDonorCounters,
+        };
         // "Name is" writes the card's whole name, so the reading keeps it and the subject says whether it is shortened.
         if (shape.Except?.Name is not null)
         {
@@ -88,7 +112,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
     }
 
     private static bool IsOneOf(CardEntity card, string noun) =>
-        LineText.FaceEntity(card, null) is { } face && (noun == "Equipment"
+        LineText.FaceEntity(card, null) is { } face && (noun is "Equipment" or "Vehicle"
             ? LineText.IsA(face, "Artifact") && face.TypeLine.Contains(noun, StringComparison.Ordinal)
             : LineText.IsA(face, char.ToUpperInvariant(noun[0]) + noun[1..]));
 
@@ -106,11 +130,14 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         var keywords = copied.AddKeywords ?? [];
         var removed = copied.RemoveSupertypes ?? [];
         var added = copied.AddSupertypes ?? [];
+        var setTypes = copied.SetTypeLine is { } set ? new Seq<CardType>(set.Types.Order()) : default;
         return name is null && !copied.SetsSize && types.Length == 0 && subtypes.Length == 0
-            && keywords.Length == 0 && removed.Length == 0 && added.Length == 0
+            && keywords.Length == 0 && removed.Length == 0 && added.Length == 0 && copied.AddAbilities.Count == 0
+            && setTypes.Count == 0 && copied.Colors is null
             ? null
             : new CopyExceptionsDef(name is null ? null : self, copied.PowerToughness, new(types), new(subtypes),
-                AddSupertypes: new(added), RemoveSupertypes: new(removed), AddKeywords: new(keywords), CountedSize: copied.CountedSize);
+                AddSupertypes: new(added), RemoveSupertypes: new(removed), AddKeywords: new(keywords), CountedSize: copied.CountedSize,
+                AddAbilities: copied.AddAbilities, SetTypes: setTypes, SetColors: copied.Colors is { } colors ? new Seq<ManaColor>(colors) : null);
     }
 
     // ── The printed words, from the data ────────────────────────────────────
@@ -129,7 +156,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         {
             OwnName => called ?? OwnName,
             ShortName => called?.Split(", ")[0] ?? OwnName,
-            var words => words,
+            var printedSubject => printedSubject,
         };
         var noun = string.Join(" or ", shape.AnyOf.Select(KindWords));
         if (shape.Zone == ZoneType.Graveyard) noun += " card";
@@ -145,70 +172,41 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         if (where is null) return null;
         if (shape.Filter is { } filter)
         {
-            if (GraveyardArrivalPhrase.Print(filter) is not { } arrival) return null;
-            where += arrival;
+            if (filter is ObjectFilter.EnteredThisTurn entry) where = EntryHistoryPhrase.Write(entry);
+            else if (GraveyardArrivalPhrase.Print(filter) is { } arrival) where += arrival;
+            else return null;
         }
+        if (shape.ManaBound) where += ManaPaid + subject;
         var article = shape.Any ? "any" : Article(noun);
-        var except = "";
-        var punctuation = ".";
-        if (shape.Except is { } exceptions)
+        var words = shape.Except is { } exceptions ? ExceptionWords(exceptions, shape, cardName ?? OwnName) : null;
+        if (shape.Except is not null && words is null) return null;
+        if (shape.PlusOneIfCreature || shape.LoyaltyIfWalker || shape.ShieldIfOwn || shape.PlusOneFromX)
         {
-            if (ExceptionWords(exceptions, shape, cardName ?? OwnName) is not { } words) return null;
-            except = $", except {words}";
-            if (words.EndsWith('"')) punctuation = "";
+            var riders = new List<string>(3);
+            if (shape.PlusOneIfCreature) riders.Add(CopyExceptionPhrase.CreatureCounter);
+            if (shape.LoyaltyIfWalker) riders.Add(CopyExceptionPhrase.WalkerCounter);
+            if (shape.PlusOneFromX) riders.Add(CopyExceptionPhrase.ChosenXCounter);
+            if (shape.ShieldIfOwn) riders.Add(CopyExceptionPhrase.ChosenShield);
+            words = CopyExceptionPhrase.WithEntryRiders(words, riders);
         }
-
+        var except = words is null ? "" : $", except {words}";
+        var punctuation = words?.EndsWith('"') == true ? "" : ".";
         var label = shape.Label.Length > 0 ? $"{shape.Label} — " : "";
-        return $"{label}You may have {subject} enter {(shape.Tapped ? "tapped " : "")}as a copy of {article} {noun} {where}{except}{punctuation}";
+        var lead = shape.Raid ? Raid : "You may have ";
+        var after = shape.CopyDonorCounters ? $" {EntersAsCopyBinder.RepeatDonorCounters}" : "";
+        return $"{label}{lead}{subject} enter {(shape.Tapped ? "tapped " : "")}as a copy of {article} {noun} {where}{except}{punctuation}{after}";
     }
 
-    private static string? ExceptionWords(CopyExceptionsDef except, Shape shape, string self)
-    {
-        if (except.CountedSize is not null)
-            return shape.Pronoun == "it" && !shape.CreatureTypes
-                ? CopyExceptionPhrase.Write(except, self,
-                    new CopyExceptionWording(NotLegendaryFirst: except.RemoveSupertypes.Count > 0))
-                : null;
+    private static CopyExceptionsDef NamedFor(CopyExceptionsDef exceptions, string self) =>
+        exceptions.Name is null ? exceptions : new CopyExceptionsDef(self, exceptions.PowerToughness,
+            exceptions.AddTypes, exceptions.AddSubtypes, exceptions.AddSupertypes, exceptions.RemoveSupertypes,
+            exceptions.AddKeywords, exceptions.CountedSize, exceptions.AddAbilities, exceptions.SetTypes, exceptions.SetColors);
 
-        var wording = new CopyExceptionWording(His: shape.Pronoun == "he", Her: shape.Pronoun == "she");
-        if (except.AddSupertypes.Count > 0)
-            return CopyExceptionPhrase.Write(new CopyExceptionsDef(except.Name is null ? null : self,
-                except.PowerToughness, except.AddTypes, except.AddSubtypes, except.AddSupertypes,
-                except.RemoveSupertypes, except.AddKeywords, except.CountedSize), self, wording);
-
-        var possessive = wording.Possessive;
-        var clauses = new List<string>(3);
-        if (except.Name is not null) clauses.Add($"{possessive} name is {self}");
-        var words = except.AddSubtypes.Select(SubtypeNames.Printed)
-            .Concat(except.AddTypes.Select(type => type.ToString().ToLowerInvariant())).ToList();
-        if (except.PowerToughness is var (power, toughness))
-        {
-            if (words.Count > 0) return null;
-            clauses.Add(string.Create(CultureInfo.InvariantCulture, $"{shape.Pronoun}'s {power}/{toughness}"));
-        }
-        else if (words.Count > 0)
-        {
-            var named = string.Join(' ', words);
-            clauses.Add($"{shape.Pronoun}'s {Article(named)} {named}{Addition}{possessive} other "
-                + (shape.CreatureTypes ? "creature types" : "types"));
-        }
-
-        foreach (var keyword in except.AddKeywords)
-            clauses.Add($"{(shape.NamesKeywordSubject ? shape.Pronoun + " " : "")}has {keyword.ToLowerInvariant()}");
-        if (except.RemoveSupertypes.Count > 0)
-        {
-            if (except.RemoveSupertypes != Seq.Of(CardSupertype.Legendary)) return null;
-            clauses.Add($"{shape.Pronoun} isn't legendary");
-        }
-
-        return clauses.Count switch
-        {
-            1 => clauses[0],
-            2 => $"{clauses[0]} and {clauses[1]}",
-            3 => $"{clauses[0]}, {clauses[1]}, and {clauses[2]}",
-            _ => null,
-        };
-    }
+    private static string? ExceptionWords(CopyExceptionsDef except, Shape shape, string self) =>
+        CopyExceptionPhrase.Write(NamedFor(except, self), self,
+            new CopyExceptionWording(NotLegendaryFirst: shape.NotLegendaryFirst || except.CountedSize is not null && except.RemoveSupertypes.Count > 0,
+                His: shape.Pronoun == "he", Her: shape.Pronoun == "she", Entry: true, CreatureTypes: shape.CreatureTypes,
+                ImplicitSubject: !shape.NamesKeywordSubject));
 
     private static string Article(string words) => "aeiouAEIOU".Contains(words[0]) ? "an" : "a";
 
@@ -234,17 +232,31 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             if (e.PowerToughness is var (p, t)) exceptions.Add(string.Create(CultureInfo.InvariantCulture, $"size={p}/{t}"));
             if (e.CountedSize is { } count && CountNoun.Print(count, plural: true) is { } noun)
                 exceptions.Add($"count={noun}");
+            exceptions.AddRange(e.SetTypes.Select(type => $"set={type}"));
+            if (e.SetColors is { } colors) exceptions.Add("colors=" + string.Join('+', colors));
             exceptions.AddRange(e.AddTypes.Select(type => $"type={type}"));
             exceptions.AddRange(e.AddSubtypes.Select(subtype => $"sub={subtype}"));
             exceptions.AddRange(e.AddKeywords.Select(keyword => $"kw={keyword}"));
             exceptions.AddRange(e.AddSupertypes.Select(super => $"super={super}"));
             exceptions.AddRange(e.RemoveSupertypes.Select(super => $"not={super}"));
+            exceptions.AddRange(e.AddAbilities.Select(frame =>
+                $"ability={Uri.EscapeDataString(QuotedAbility.PrintCopy(frame)!)}"));
         }
 
-        var style = string.Join('+', new[] { s.Pronoun, s.NamesKeywordSubject ? "subject" : null, s.CreatureTypes ? "creature" : null }
+        var style = string.Join('+', new[] { s.Pronoun, s.NamesKeywordSubject ? "subject" : null, s.CreatureTypes ? "creature" : null,
+            s.Raid ? "raid" : null, s.ManaBound ? "mana" : null, s.NotLegendaryFirst && s.Except?.CountedSize is null ? "ordinary-first" : null,
+            s.PlusOneIfCreature ? "creature-counter" : null, s.LoyaltyIfWalker ? "walker-counter" : null,
+            s.PlusOneFromX ? "x-counter" : null, s.ShieldIfOwn ? "donor-shield" : null,
+            s.CopyDonorCounters ? "donor-counters" : null }
             .Where(x => x is not null));
+        var filter = s.Filter switch
+        {
+            ObjectFilter.GraveyardArrival arrival => $"/{arrival.Origin}",
+            ObjectFilter.EnteredThisTurn => "/entered",
+            _ => "",
+        };
         return string.Join(';', s.Label, s.Subject, s.Tapped ? "tapped" : "", s.Any ? "any" : "a",
-            $"{s.Zone}/{s.From}{(s.Filter is ObjectFilter.GraveyardArrival arrival ? $"/{arrival.Origin}" : "")}", kinds, style, string.Join('|', exceptions));
+            $"{s.Zone}/{s.From}{filter}", kinds, style, string.Join('|', exceptions));
     }
 
     private static Shape? Decode(LineReading reading)
@@ -256,9 +268,14 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             || subject is not (OwnName or ShortName) && !Subject.IsMatch(subject)
             || where.Split('/') is not [var zoneName, var fromName, .. var origins]
             || !Named(zoneName, out ZoneType zone) || zone is not (ZoneType.Battlefield or ZoneType.Graveyard)
-            || !Named(fromName, out CopyFrom from)
-            || origins is not ([] or [nameof(ZoneType.Battlefield)]) || origins.Length > 0 && zone != ZoneType.Graveyard)
+            || !Named(fromName, out CopyFrom from))
             return null;
+        ObjectFilter? filter = null;
+        if (origins is [nameof(ZoneType.Battlefield)] && zone == ZoneType.Graveyard)
+            filter = new ObjectFilter.GraveyardArrival(ZoneType.Battlefield);
+        else if (origins is ["entered"] && zone == ZoneType.Battlefield)
+            filter = EntryHistoryPhrase.Short;
+        else if (origins.Length > 0) return null;
 
         var anyOf = new List<CopyKind>();
         foreach (var entry in kinds.Split('|'))
@@ -277,20 +294,28 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         string? name = null;
         (int, int)? size = null;
         Quantity? countedSize = null;
-        List<CardType> types = [];
+        List<CardType> types = [], setTypes = [];
+        Seq<ManaColor>? colors = null;
         List<CardSubtype> subtypes = [];
         List<string> keywords = [];
         List<CardSupertype> removed = [];
         List<CardSupertype> added = [];
+        List<FrameDef> abilities = [];
         foreach (var entry in exceptions.Split('|', StringSplitOptions.RemoveEmptyEntries))
         {
             var (key, value) = entry.IndexOf('=') is var at and > 0 ? (entry[..at], entry[(at + 1)..]) : (entry, "");
             if (key == "name") name = OwnName;
+            else if (key == "set" && Named(value, out CardType set)) setTypes.Add(set);
+            else if (key == "colors" && value.Length == 0) colors = default(Seq<ManaColor>);
+            else if (key == "colors" && Named(value, out ManaColor color) && color is not (ManaColor.Colorless or ManaColor.Generic))
+                colors = Seq.Of(color);
             else if (key == "type" && Named(value, out CardType type)) types.Add(type);
             else if (key == "sub" && Named(value, out CardSubtype subtype)) subtypes.Add(subtype);
-            else if (key == "kw" && GrantedAbility.WorksFromItsMarker(value)) keywords.Add(value);
+            else if (key == "kw" && CopyExceptionPhrase.KeywordWords(value) is not null) keywords.Add(value);
             else if (key == "super" && Named(value, out CardSupertype supertype)) added.Add(supertype);
             else if (key == "not" && Named(value, out CardSupertype super)) removed.Add(super);
+            else if (key == "ability" && QuotedAbility.ReadCopy(Uri.UnescapeDataString(value)) is { } ability
+                && Uri.EscapeDataString(QuotedAbility.PrintCopy(ability)!) == value) abilities.Add(ability);
             else if (key == "count" && countedSize is null && CountNoun.Read(value, plural: true) is { } count)
                 countedSize = count;
             else if (key == "size" && value.Split('/') is [var p, var t]
@@ -301,13 +326,24 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         }
 
         if (size is not null && countedSize is not null) return null;
-        var except = name is null && size is null && countedSize is null && types.Count + subtypes.Count + keywords.Count + removed.Count + added.Count == 0
+        var except = name is null && size is null && countedSize is null && colors is null
+            && types.Count + setTypes.Count + subtypes.Count + keywords.Count + removed.Count + added.Count + abilities.Count == 0
             ? null
             : new CopyExceptionsDef(name, size, new(types), new(subtypes), AddSupertypes: new(added), RemoveSupertypes: new(removed),
-                AddKeywords: new(keywords), CountedSize: countedSize);
+                AddKeywords: new(keywords), CountedSize: countedSize, AddAbilities: new(abilities), SetTypes: new(setTypes), SetColors: colors);
         return new Shape(label, subject, tapped.Length > 0, article == "any", zone, from, new(anyOf),
             flags[0], flags.Contains("subject"), flags.Contains("creature"), except,
-            origins.Length == 0 ? null : new ObjectFilter.GraveyardArrival(ZoneType.Battlefield));
+            filter)
+        {
+            Raid = flags.Contains("raid"),
+            ManaBound = flags.Contains("mana"),
+            NotLegendaryFirst = flags.Contains("ordinary-first"),
+            PlusOneIfCreature = flags.Contains("creature-counter"),
+            LoyaltyIfWalker = flags.Contains("walker-counter"),
+            PlusOneFromX = flags.Contains("x-counter"),
+            ShieldIfOwn = flags.Contains("donor-shield"),
+            CopyDonorCounters = flags.Contains("donor-counters"),
+        };
 
         static bool Named<T>(string word, out T value) where T : struct, Enum =>
             Enum.TryParse(word, out value) && value.ToString() == word;
@@ -318,11 +354,18 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) =>
         Decode(reading) is { } shape
             ? Seq.Of<AbilityDef>(new EntersAsCopyDef(card.Name, shape.Zone, shape.From, shape.AnyOf,
-                shape.Except is { Name: not null } named
-                    ? new CopyExceptionsDef(card.Name, named.PowerToughness, named.AddTypes, named.AddSubtypes,
-                        named.AddSupertypes, named.RemoveSupertypes, named.AddKeywords, named.CountedSize)
-                    : shape.Except,
-                shape.Tapped) { Filter = shape.Filter })
+                shape.Except is { } except ? NamedFor(except, card.Name) : null,
+                shape.Tapped)
+            {
+                Filter = shape.Filter,
+                RequiresAttack = shape.Raid,
+                AtMostManaSpent = shape.ManaBound,
+                PlusOneCounterIfCreature = shape.PlusOneIfCreature,
+                LoyaltyCounterIfPlaneswalker = shape.LoyaltyIfWalker,
+                CounterIfOwnDonor = shape.ShieldIfOwn ? CounterType.Shield : null,
+                CopyDonorCounters = shape.CopyDonorCounters,
+                EntryCounters = shape.PlusOneFromX ? Seq.Of(new EntryCounterDef(CounterType.PlusOnePlusOne, new QuantityDef.X())) : default,
+            })
             : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
@@ -345,11 +388,25 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         if (frame.Except is { } except) call += $", {except.SourceIn(writer)}";
         if (frame.EntersTapped) call += ", EntersTapped: true";
         call += ")";
+        var fields = new List<string>();
         if (frame.Filter is { } filter)
         {
             if (writer.Filter(filter) is not { } source) return null;
-            call += $" {{ Filter = {source} }}";
+            fields.Add($"Filter = {source}");
         }
+        if (frame.RequiresAttack) fields.Add("RequiresAttack = true");
+        if (frame.MinimumPower is { } minimumPower)
+            fields.Add($"MinimumPower = {DefinitionLiterals.Number(minimumPower)}");
+        if (frame.UntilEndOfTurn) fields.Add("UntilEndOfTurn = true");
+        if (frame.AtMostManaSpent) fields.Add("AtMostManaSpent = true");
+        if (frame.PlusOneCounterIfCreature) fields.Add("PlusOneCounterIfCreature = true");
+        if (frame.LoyaltyCounterIfPlaneswalker) fields.Add("LoyaltyCounterIfPlaneswalker = true");
+        if (frame.CounterIfOwnDonor is { } counter)
+            fields.Add(writer.Using("Majik.Core.Counters", $"CounterIfOwnDonor = {PutCountersEffectFamily.SourceOf(counter)}"));
+        if (frame.CopyDonorCounters) fields.Add("CopyDonorCounters = true");
+        if (frame.EntryCounters.Count > 0)
+            fields.Add($"EntryCounters = Seq.Of({string.Join(", ", frame.EntryCounters.Select(rider => rider.SourceIn(writer)))})");
+        if (fields.Count > 0) call += $" {{ {string.Join(", ", fields)} }}";
         return AbilitySourceCall.Needing(call + ")", [.. writer.Namespaces]);
     }
 }

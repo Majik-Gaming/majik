@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AutonSoldier", "name": "Auton Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Alien", "Soldier"],
+      "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Auton Soldier", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {"addTypes": ["Artifact"], "removeSupertypes": ["Legendary"], "addKeywords": ["Myriad"]}
+    }]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ManaCrypt", "name": "Mana Crypt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+          "clauses": [{
+            "outcome": "Loss",
+            "effect": {"$type": "DealDamage", "amount": 3, "players": "You", "printedSource": "this artifact"}
+          }]
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"]}
+    ]
+  }]}
+}

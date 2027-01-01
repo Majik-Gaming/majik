@@ -171,6 +171,9 @@ public sealed record TargetSpec(
         new(new DefendingPlayerPermanentSelector(CardType.Creature), 1, 1, TargetRules.None)
             { Description = "target creature defending player controls" };
 
+    internal static TargetSpec UpToOneCreatureDefendingPlayerControls { get; } =
+        CreatureDefendingPlayerControls with { Min = 0, Description = "up to one target creature defending player controls" };
+
     internal static TargetSpec ArtifactThatPlayerControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
             { Description = "target artifact that player controls" };

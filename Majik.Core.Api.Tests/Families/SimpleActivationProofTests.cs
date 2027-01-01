@@ -140,6 +140,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CoinActivationGame.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "become-form")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
@@ -564,6 +565,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "named-exile-search")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CoinActivationGame.Partition)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -750,8 +752,52 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             await PlayCardLine(name, variant, line);
     }
 
+    private static async Task PlayCoinActivation(string name, Variant variant, string line, string? change = null)
+    {
+        async Task<bool?> Call(CoinFace face)
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            return await CoinActivationGame.Play(game, table.You, source, line, face, change);
+        }
+
+        Assert.NotEqual(await Call(CoinFace.Heads), await Call(CoinFace.Tails));
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = CoinActivationGame.Partition)]
+    public Task CoinFlipsUnderAnotherController() => Sweep(CoinActivationGame.Partition, Variant.ControlChange);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = CoinActivationGame.Partition)]
+    public Task CoinFlipsAtThreeSeats() => Sweep(CoinActivationGame.Partition, Variant.ThreeSeats);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = CoinActivationGame.Partition)]
+    public Task CoinFlipsAsACopy() => Sweep(CoinActivationGame.Partition, Variant.Copy);
+
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = CoinActivationGame.Partition)]
+    public async Task SwindlerLifeGainCanBeDoubled()
+    {
+        var results = new List<bool?>();
+        foreach (var call in new[] { CoinFace.Heads, CoinFace.Tails })
+        {
+            var (game, table, source) = Open("Tavern Swindler", Variant.Plain);
+            using var opened = game;
+            await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
+            results.Add(await CoinActivationGame.Play(game, table.You, source,
+                "{T}, Pay 3 life: Flip a coin. If you win the flip, you gain 6 life.", call, lifeMultiplier: 2));
+        }
+        Assert.Equal(1, results.Count(result => result == true));
+    }
+
     private static async Task PlayCardLine(string name, Variant variant, string line, bool checkOffer = false)
     {
+        if (CoinActivationGame.Reads(line))
+        {
+            await PlayCoinActivation(name, variant, line);
+            return;
+        }
         if (PermanentBanGame.IsDetain(line))
         {
             await PermanentBanGame.PlayDetain(name, line, variant);
@@ -889,6 +935,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     {
         foreach (var line in LinesOf(name))
         {
+            if (CoinActivationGame.Reads(line))
+            {
+                await PlayCoinActivation(name, Variant.Plain, line, change);
+                continue;
+            }
             var (game, table, source) = Open(name, Variant.Plain);
             using var opened = game;
             // As in PlayCard; after a return it is the new permanent that asks and is chosen.
@@ -935,6 +986,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     {
         foreach (var line in LinesOf(name))
         {
+            if (CoinActivationGame.Reads(line))
+            {
+                foreach (var missing in new[] { "tap", "mana", "life" })
+                {
+                    var (coinGame, coinTable, coinSource) = Open(name, variant);
+                    using var openedCoinGame = coinGame;
+                    await CoinActivationGame.Play(coinGame, coinTable.You, coinSource, line, CoinFace.Heads, missing: missing);
+                }
+                continue;
+            }
             var printed = PrintedActivation.Of(line);
             var shorts = new List<string>();
             // An activation that can pay zero is never short of mana (CR 107.3a).

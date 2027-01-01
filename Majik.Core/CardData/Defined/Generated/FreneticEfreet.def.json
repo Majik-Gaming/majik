@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "FreneticEfreet", "name": "Frenetic Efreet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Efreet"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+          "clauses": [
+            {
+              "outcome": "Win",
+              "effect": {"$type": "PhaseOut", "who": {"$type": "ThisObject",
+                "printedReference": "this creature"
+              }}
+            },
+            {
+              "outcome": "Loss",
+              "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

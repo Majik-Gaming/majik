@@ -356,7 +356,6 @@ MagebaneLizardFactory
 MagesAttendantFactory
 MagmaticHellkiteFactory
 MahaItsFeathersNightFactory
-ManaCryptFactory
 ManaVaultFactory
 ManabarbsFactory
 ManifoldMouseFactory

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	declaration-requirement	Baseline	passed	InstructionRowProofTests.DeclarationRequirement_Baseline	-
+spell-instruction	declaration-requirement	ControlChange	passed	InstructionRowProofTests.DeclarationRequirement_ControlChange	-
+spell-instruction	declaration-requirement	LastKnownInformation	passed	InstructionRowProofTests.DeclarationRequirement_Countered	-
+spell-instruction	declaration-requirement	ThreeSeats	passed	InstructionRowProofTests.DeclarationRequirement_ThreeSeats	-
+spell-instruction	declaration-requirement	Replacement	passed	InstructionRowProofTests.DeclarationRequirement_RestInPeace	-
+spell-instruction	declaration-requirement	Copy	passed	InstructionRowProofTests.DeclarationRequirement_Copy	-

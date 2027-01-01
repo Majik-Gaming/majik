@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dack's Duplicate	hash	84d69febfc54e526	
+Dack's Duplicate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Shapeshifter 0/0
+Dack's Duplicate	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Creature:;it+subject;kw=Haste|kw=Dethrone)	You may have this creature enter as a copy of any creature on the battlefield, except it has haste and dethrone.

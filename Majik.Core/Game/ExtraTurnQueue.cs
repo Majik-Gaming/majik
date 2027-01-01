@@ -37,9 +37,14 @@ public sealed class ExtraTurnQueue
         return true;
     }
 
-    internal void CarrySkipsInto(ExtraTurnQueue copy)
+    internal void CarryInto(ExtraTurnQueue copy, IReadOnlyDictionary<Player, Player> players)
     {
         if (_skippedTurns is { Count: > 0 } skipped) copy._skippedTurns = new(skipped);
+        if (_pending.Count == 0) return;
+        var latestFirst = _pending.ToArray();
+        for (var i = latestFirst.Length - 1; i >= 0; i--)
+            if (players.TryGetValue(latestFirst[i], out var player))
+                copy._pending.Push(player);
     }
 
     public void EnqueueExtraTurn(Player player)

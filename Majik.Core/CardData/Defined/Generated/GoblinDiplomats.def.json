@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinDiplomats", "name": "Goblin Diplomats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "restrictions": [],
+        "requirement": {"action": "Attack", "lasts": "UntilEndOfTurnDuration"}
+      }
+    }]
+  }]}
+}

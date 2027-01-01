@@ -347,6 +347,59 @@ public sealed class OverlappingCopiesGuardTests
         game.Services.Replacements.Count.Should().Be(replacements + 1);
     }
 
+    // CR 613.2a. The copies of a permanent are found without reading the whole list, in the live game and in
+    // a simulated one, where what each copies is bound after the effect has been registered.
+    [Fact]
+    public void TheCopiesOfEachPermanentAreTheOnesInTheListAfterEveryChange()
+    {
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var king = (Permanent)game.Place(game.Bob, "Goblin King");
+        Check(effects);
+        CopyEffects.RegisterCopy(effects, target, king);
+        game.Place(game.Alice, "Glorious Anthem");
+        var tokens = TokenFactory.CreateCopies(king, game.Alice, 3);
+        var brief = CopyEffects.RegisterCopy(effects, tokens[0], target, expiresAtEndOfTurn: true);
+        effects.CopyEffectsOn(tokens[0]).Should().HaveCount(2);
+        Check(effects);
+
+        var copy = GameStateCloner.Clone(game.Players);
+        var forkedToken = (Permanent)copy.CardMap[tokens[0].InstanceId];
+        var fork = forkedToken.Controller!.Game!;
+        using (fork.EnterScope())
+        {
+            var simulated = fork.Services.Effects;
+            simulated.CopyEffectsOn(forkedToken).Should().HaveCount(2);
+            Check(simulated);
+            TokenFactory.CreateCopies(forkedToken, forkedToken.Controller!);
+            Check(simulated);
+            simulated.ExpireEndOfTurn();
+            simulated.CopyEffectsOn(forkedToken).Should().ContainSingle();
+            Check(simulated);
+        }
+
+        effects.CopyEffectsOn(tokens[0]).Should().HaveCount(2, "the live game has its own list");
+        effects.Unregister(brief);
+        Check(effects);
+        effects.Resume(brief);
+        effects.CopyEffectsOn(tokens[0]).Should().HaveCount(2);
+        Check(effects);
+        effects.ExpireEndOfTurn();
+        game.Leave(tokens[1], ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        Check(effects);
+    }
+
+    private static void Check(ContinuousEffectsService effects)
+    {
+        var all = effects.RegisteredEffects;
+        var copies = all.OfType<DefinedEffect>().Where(e => e.Layer == Layer.Copy && e.Anchor is not null).ToList();
+        foreach (var anchor in copies.Select(e => e.Anchor!).Distinct())
+            effects.CopyEffectsOn(anchor).Should().Equal(copies.Where(e => ReferenceEquals(e.Anchor, anchor)));
+        effects.EffectsWithoutSnapshots.Should().Equal(copies.Count == 0 ? all : all.Except(copies));
+    }
+
     [Fact]
     public void CleanupInASimulatedGameRestoresItsOwnRegistrations()
     {

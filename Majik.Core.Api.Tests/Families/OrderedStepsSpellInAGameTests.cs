@@ -434,6 +434,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (JoinedDeclarationGame.Reads(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await JoinedDeclarationGame.Play(name, printed, seats);
+            return;
+        }
+
         if (ReadPermanentRiderSpell(Family.LinesOf(name)[0].Text) is { } permanent)
         {
             foreach (var seats in new[] { 2, 4 })
