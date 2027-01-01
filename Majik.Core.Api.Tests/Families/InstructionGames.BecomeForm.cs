@@ -1,0 +1,38 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed partial record InstructionGame
+{
+    internal bool BecomesEnchantment => IsBecomingEnchantment(Words);
+
+    private static bool IsBecomingEnchantment(string words) =>
+        string.Equals(words.TrimEnd('.'), "this permanent becomes an enchantment", StringComparison.OrdinalIgnoreCase);
+
+    // The ability is about a permanent that is a creature, so a source that is still asleep is woken first.
+    internal static void Wake(TestGame game, Permanent source)
+    {
+        if (CurrentCharacteristics.HasType(source, CardType.Creature)) return;
+        game.Services.Effects.Register(TypeEffects.Becomes(source, CardType.Creature, [CardSubtype.Soldier], false));
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(source, 2, 4, false));
+    }
+
+    // CR 205.1a: the enchantment card type replaces the others, and the creature types go with them.
+    private static Action<int> WatchBecomeEnchantment(Permanent source)
+    {
+        var identity = source.Ref;
+        var kept = CurrentCharacteristics.Types(source).Order().ToArray();
+        Assert.Contains(CardType.Creature, kept);
+        return times =>
+        {
+            if (!source.IsPresentOnBattlefield || source.Ref != identity) return;
+            Assert.Equal(times > 0 ? [CardType.Enchantment] : kept, CurrentCharacteristics.Types(source).Order().ToArray());
+            if (times > 0)
+                Assert.DoesNotContain(CurrentCharacteristics.Subtypes(source), CreatureTypes.IsCreatureType);
+        };
+    }
+}

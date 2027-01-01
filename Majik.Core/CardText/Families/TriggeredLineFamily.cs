@@ -549,8 +549,20 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         return new() { Name = "Source", TypeLine = char.ToUpperInvariant(noun[0]) + noun[1..] };
     }
 
-    // The line with the source's words as the mark, and those words; null when the line has two ways of naming it.
+    // CR 201.5: "if this permanent is an enchantment, this enchantment becomes ...". The "if" keeps its own words, which
+    // are part of the condition and not a second way of naming the source.
     private static (string Line, string? Self)? Canonical(string printed, CardEntity card)
+    {
+        const string asks = ", if this permanent is ";
+        const string held = ", if \uE001 is ";
+        if (OneWay(printed, card) is { } plain) return plain;
+        return printed.Contains(asks, StringComparison.Ordinal)
+            && OneWay(printed.Replace(asks, held, StringComparison.Ordinal), card) is var (line, self)
+                ? (line.Replace(held, asks, StringComparison.Ordinal), self) : null;
+    }
+
+    // The line with the source's words as the mark, and those words; null when the line has two ways of naming it.
+    private static (string Line, string? Self)? OneWay(string printed, CardEntity card)
     {
         // CR 707.9: the name a copy exception states is a value, not a second way of naming the source.
         var stated = printed.IndexOf("its name is ", StringComparison.Ordinal);

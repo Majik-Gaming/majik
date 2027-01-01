@@ -18,6 +18,34 @@ public static class TypeEffects
 {
     // ---- effects a spell or ability creates, on one object (CR 611.2) ----
 
+    /// <summary>CR 205.1a. The permanent becomes <paramref name="type"/> and loses its other card types; a creature gets
+    /// these creature types in place of its own. With no type it keeps its card types and only the creature types are
+    /// replaced. <paramref name="keywords"/> are gained by the same effect.</summary>
+    internal static DefinedEffect Becomes(
+        Permanent target, CardType? type, IReadOnlyList<CardSubtype> subtypes, bool untilEndOfTurn,
+        IReadOnlyList<string>? keywords = null)
+    {
+        LayerPart[] parts = type switch
+        {
+            null => [RemoveCreatureSubtypes(), new LayerPart.Type(TypeChange.Add(subtypes: subtypes))],
+            CardType.Creature => [new LayerPart.Type(TypeChange.SetCreatureForm(subtypes[0])),
+                .. subtypes.Skip(1).Select(more => new LayerPart.Type(TypeChange.Add(subtypes: [more])))],
+            CardType.Enchantment => [EnchantmentForm.RemoveOtherTypes, new LayerPart.Type(TypeChange.Add(types: [CardType.Enchantment]))],
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
+        if (keywords is { Count: > 0 }) parts = [.. parts, new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))];
+        return new(OnOne(untilEndOfTurn, parts), Layer.Type, Required(target), fromItself: true, whileOnBattlefield: true);
+    }
+
+    // CR 205.1a, 205.3h. Apply to the types present at this timestamp, including types added since it woke.
+    // Only enchantment subtypes can stay. Share the removal across changes of form.
+    private static class EnchantmentForm
+    {
+        internal static readonly LayerPart.Type RemoveOtherTypes = new(TypeChange.Remove(
+            types: Enum.GetValues<CardType>().Where(t => t is not (CardType.Enchantment or CardType.Instant or CardType.Sorcery)),
+            subtypes: Enum.GetValues<CardSubtype>().Where(s => SubtypeClasses.PermanentType(s) is { } t && t != CardType.Enchantment)));
+    }
+
     /// <summary>"It's a(n) [card type] in addition to its other types".</summary>
     public static DefinedEffect AddType(
         Permanent target, CardType type, bool untilEndOfTurn = false,
@@ -39,14 +67,6 @@ public static class TypeEffects
     public static DefinedEffect RemoveSupertype(
         Permanent target, CardSupertype supertype, ObjectTracking tracking = ObjectTracking.ThisObject) =>
         OnItself(target, TypeChange.Remove(supertypes: [supertype]), untilEndOfTurn: false, tracking);
-
-    /// <summary>"Becomes a [creature subtype] and gains [keyword] until end of turn" (CR 205.1a, 611.2c).</summary>
-    internal static DefinedEffect CreatureForm(Permanent target, CardSubtype subtype, string keyword) =>
-        new(OnOne(untilEndOfTurn: true,
-                RemoveCreatureSubtypes(),
-                new LayerPart.Type(TypeChange.Add(subtypes: [subtype])),
-                new LayerPart.Abilities(AbilityChange.AddKeywords([keyword]))),
-            Layer.Type, Required(target), fromItself: true, whileOnBattlefield: true);
 
     /// <summary>"Loses all creature types until end of turn" (CR 205.1a).</summary>
     public static DefinedEffect LoseAllCreatureTypesUntilEndOfTurn(Permanent target) =>

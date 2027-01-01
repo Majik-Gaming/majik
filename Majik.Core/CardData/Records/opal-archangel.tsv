@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Archangel	hash	e0929b020167c949	
+Opal Archangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Opal Archangel	1	family:triggered(lasting-form;When an opponent casts a creature spell^ if ~ is an enchantment^ it becomes a 5/5 Angel creature with flying and vigilance.)	When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 5/5 Angel creature with flying and vigilance.

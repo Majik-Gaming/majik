@@ -753,7 +753,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
-                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true })
+                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true }
+                or TriggerDef.LandPlayed)
             // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
             && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo
                 or EffectDef.RestrictCombat { Requirement: not null })

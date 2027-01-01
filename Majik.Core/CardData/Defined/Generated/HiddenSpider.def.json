@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HiddenSpider", "name": "Hidden Spider",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Type", "value": "Creature"},
+          "right": {"$type": "Keyword", "required": {"keyword": "Flying"}}
+        },
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["Reach"], "power": 3,
+        "subtypes": ["Spider"], "toughness": 5, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}
