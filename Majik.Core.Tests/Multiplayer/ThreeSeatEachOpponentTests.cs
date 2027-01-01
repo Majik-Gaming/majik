@@ -756,6 +756,7 @@ public class ThreeSeatEachOpponentTests
     [ThreeSeatCase("Legion Guildmage", 1, Each, "5R", 3)]
     [ThreeSeatCase("Nettle Drone", 2, Each, "", 1)]
     [ThreeSeatCase("Panicked Altisaur", 2, Each, "", 2)]
+    [ThreeSeatCase("Sauron, the Lidless Eye", 2, Each, "1BR", 2)]
     [ThreeSeatCase("Shivan Gorge", 2, Each, "2R", 1)]
     [ThreeSeatCase("Thermo-Alchemist", 2, Each, "", 1)]
     [ThreeSeatCase("Welder Automaton", 1, Each, "3R", 1)]
