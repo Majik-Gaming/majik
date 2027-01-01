@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rith's Charm	hash	f1f5e8c7827201a9	
+Rith's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Instant
+Rith's Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target nonbasic land|fixed-creature-token-spell~Create three 1/1 green Saproling creature tokens|spell-instruction~Prevent all damage a source of your choice would deal this turn)	Choose one — • Destroy target nonbasic land. • Create three 1/1 green Saproling creature tokens. • Prevent all damage a source of your choice would deal this turn.

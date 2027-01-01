@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "RithsCharm", "name": "Rith's Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{G}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target nonbasic land.",
+          "targets": [{
+            "description": "target nonbasic land",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}},
+              {"$type": "HasCardType", "type": "Land"}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Create three 1/1 green Saproling creature tokens.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+            "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+          }
+        },
+        {
+          "text": "Prevent all damage a source of your choice would deal this turn.", "targets": [],
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
+            "wording": {"order": "Active"}
+          }
+        }
+      ]
+    }}
+  }]}
+}

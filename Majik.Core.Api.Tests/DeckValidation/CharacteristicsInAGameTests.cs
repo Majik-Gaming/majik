@@ -1051,7 +1051,9 @@ public sealed partial class CharacteristicsInAGameTests
             || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal)
             || text.Contains("target creature gets -", StringComparison.Ordinal) || text.Contains("have target creature get -", StringComparison.Ordinal)
             || opposingCreatures.Contains("Hill Giant")
-                && (putsCreatureIntoLibraryOnEntry || text.Contains(" damage to target creature", StringComparison.Ordinal)))
+                // "... damage equal to its power to target creature" is the same harm.
+                && (putsCreatureIntoLibraryOnEntry || System.Text.RegularExpressions.Regex.IsMatch(text,
+                    @" damage(?: equal to [^.,]+?)? to target creature")))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.

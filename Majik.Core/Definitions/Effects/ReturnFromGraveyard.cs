@@ -42,6 +42,8 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
+        internal override double ModeWorth(ModeJudge.View view) => view.EachNamed(Who, base.ModeWorth(view));
+
         internal override Cards.BotIntent Intent =>
             To is ReturnTo.Hand ? Cards.BotIntent.Draw : Cards.BotIntent.Buff;
 

@@ -514,6 +514,12 @@ public static class ModeJudge
             return specs[target.Slot].Min == 0 ? Math.Max(0, best) : best;
         }
 
+        /// <summary>The worth of one named thing, once for each the slot can name: two cards returned are worth more
+        /// than one (CR 601.2c).</summary>
+        public double EachNamed(Affected who, double one) =>
+            who is Affected.Target target && (uint)target.Slot < (uint)pools.Count && specs[target.Slot].Max > 1
+                ? one * Math.Min(specs[target.Slot].Max, pools[target.Slot].Count) : one;
+
         /// <summary>Damage to players beside or instead of permanents (CR 120.1).</summary>
         public double Players(DamagedPlayers players) => players switch
         {
@@ -546,9 +552,15 @@ public static class ModeJudge
             _ => false,
         };
         var worth = candidate is Permanent permanent ? BoardWorth(permanent) * Extent(permanent, change) : 1;
+        if (change.Destroys && candidate is Permanent land) worth += ExtraMana(land);
 
         return own == change.Helps ? worth : -worth;
     }
+
+    // A land has no mana value to weigh it by: one that now taps for much more than one mana is worth that much more.
+    private static int ExtraMana(Permanent permanent) => !CurrentCharacteristics.HasType(permanent, CardType.Land) ? 0
+        : Math.Max(0, permanent.EffectiveAbilities.OfType<IManaAbility>()
+            .Select(static ability => ability.ManaGenerated.CheapestTotal).DefaultIfEmpty(0).Max() - 1);
 
     internal static double BoardWorth(Permanent permanent) => 1 + CurrentCharacteristics.ManaValue(permanent) * 0.2
         + (CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() * 0.2 : 0);

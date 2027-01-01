@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "GhoulcallersChant", "name": "Ghoulcaller's Chant",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Return target creature card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target creature card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        },
+        {
+          "text": "Return two target Zombie cards from your graveyard to your hand.",
+          "targets": [{
+            "description": "two target Zombie cards from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Zombie"}
+              ]},
+              "zone": "Graveyard"
+            },
+            "min": 2, "max": 2
+          }],
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 0, "distributive": true},
+            "to": "Hand"
+          }
+        }
+      ]
+    }}
+  }]}
+}

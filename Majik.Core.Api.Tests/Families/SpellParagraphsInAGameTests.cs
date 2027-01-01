@@ -723,9 +723,14 @@ public sealed partial class SpellParagraphsInAGameTests
             // CR 608.2b: these words name the caster's own, which the controller of a copy does not control.
             var onlyTheCasters = targetsOwnBlocker || instruction.Contains(" you control", StringComparison.Ordinal)
                 && (ReturnsWhatItExiles(instruction) || instruction.Contains(" gains protection from ", StringComparison.Ordinal));
-            return new([.. board.Chosen], board.Named,
+            // A board of one slot lists its targets there (a prevention's creature).
+            var slot = board.Slots is [var only] ? only : null;
+            Func<bool>? atDraw = board.AtDraw;
+            return new([.. slot?.Chosen ?? board.Chosen], slot?.Named ?? board.Named,
                 () => board.CheckAtResolution?.Invoke()
-                    ?? (!played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected),
+                    // Until the board is played, a shield with no number is judged by what would be dealt now.
+                    ?? (!played && atDraw is not null ? atDraw()
+                        : !played && shielded is { HasRegenerationShield: true } || board.Observe() == board.ExpectedResult()),
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
                 TargetsAreTheCasters: onlyTheCasters,
@@ -741,7 +746,9 @@ public sealed partial class SpellParagraphsInAGameTests
                     played = true;
                     await board.Then();
                 },
-                SeenOnlyAfterwards = casters is { Count: > 1 },
+                AtDraw = atDraw is null ? null : _ => atDraw(),
+                // CR 615.1: a prevention is seen as it resolves, before the draw, also beside a copy.
+                SeenOnlyAfterwards = casters is { Count: > 1 } && atDraw is null,
             };
         }
 
