@@ -54,6 +54,10 @@ public sealed class SleepingEnchantmentsInAGameTests
         Assert.Equal([CardType.Creature], CurrentCharacteristics.Types(card));
         Assert.Equal(types.Order(), CurrentCharacteristics.Subtypes(card).Order());
         Assert.Equal((power, toughness), (card.GetEffectivePower(), card.GetEffectiveToughness()));
+        // What the client is sent.
+        var shown = StateSnapshotter.SnapshotCard(card);
+        Assert.Equal(["Creature"], shown.Types);
+        Assert.Equal((power, toughness), (shown.Power, shown.Toughness));
     }
 
     private static void IsAsleep(Permanent card)
