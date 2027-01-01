@@ -20,6 +20,9 @@ internal static partial class DrawRule
     // Upkeep forecasting is for short libraries. Healthy libraries avoid the battlefield walk entirely.
     private const int UpkeepForecastLimit = 20;
 
+    // So many own turns are enough to win before an untap mill of its own empties the library.
+    private const int UntapMillHorizon = 5;
+
     private readonly record struct UpkeepDraw(LibraryTakeProbe Probe, TriggeredAbility Trigger, EffectDef Effect, bool EachUpkeep)
     {
         public int Draws(Player player) => Effect.CardsTakenFromLibrary(Probe, player);
@@ -48,13 +51,18 @@ internal static partial class DrawRule
         && ((taken > 0 && taken > cards - NextDrawStep) || ReachesNextDraw(ctx, self, source, [], cards));
 
     // "Whenever a permanent becomes untapped, that permanent's controller mills a card" (CR 502.3, 701.17a): the bot's own
-    // permanents untap each of its turns, once for each such ability on the table. With no more cards than those mills,
-    // the next untap step and draw can end its game.
+    // permanents untap each of its turns, once for each such ability on the table. It holds the card when the next untap
+    // step and draw can end its game, or when its library would be the first at the table to run out within a few turns.
     private static bool MillsItsOwnBoard(GameContext ctx, Player self, ICard card)
     {
         if (!MillsOnUntap(card)) return false;
         var watchers = 1 + ctx.AllPlayers.Sum(player => player.Zones.Battlefield.CardsView.Count(MillsOnUntap));
-        return Library(self) <= self.Zones.Battlefield.CardsView.Count * watchers + NextDrawStep;
+        var own = Turns(self);
+        return Library(self) <= Each(self) || own < UntapMillHorizon
+            && ContextOpponents.Of(ctx.AllPlayers, self).All(opponent => opponent.HasLost || Turns(opponent) > own);
+
+        int Each(Player player) => player.Zones.Battlefield.CardsView.Count * watchers + NextDrawStep;
+        int Turns(Player player) => Library(player) / Each(player);
     }
 
     private static bool MillsOnUntap(ICard card)

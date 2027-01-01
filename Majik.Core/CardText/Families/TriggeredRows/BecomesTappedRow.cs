@@ -85,7 +85,7 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
             "enchanted permanent" => (CardType?)null,
             _ => null,
         };
-        // No line of the pool watches its host become untapped.
+        // A host that becomes untapped has no game yet: Fishing Pole, the only such line, also needs its bait counters.
         if (host is not null || subject == "enchanted permanent")
             return untapped ? null : new(What: host is { } type ? ObjectFilter.Is(type) : ObjectFilter.Any,
                 Attached: subject, SaysWhen: saysWhen);

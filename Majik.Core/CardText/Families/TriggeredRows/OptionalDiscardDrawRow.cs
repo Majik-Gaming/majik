@@ -19,8 +19,9 @@ internal sealed class OptionalDiscardDrawRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.OptionalDiscardDraw;
     internal override bool Matches(EffectDef effect) => Records(effect);
 
-    // The events whose games play the offer: the source's own. A card on another, with a condition, or on a land's attack
-    // stays refused.
+    // The events whose games play the offer: the source's own, and a tap or untap. One with a condition stays refused, and
+    // so does a land's attack: the one card that prints it, Restless Vents, still gets its animation and this trigger from
+    // ManlandBinder, and is released together with them.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null
         && trigger is TriggerDef.EntersSelf or TriggerDef.DiesSelf
             or TriggerDef.AttacksSelf { While: null, PrintedReference: not "this land" }

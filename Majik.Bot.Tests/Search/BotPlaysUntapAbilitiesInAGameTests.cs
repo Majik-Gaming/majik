@@ -29,28 +29,64 @@ public sealed class BotPlaysUntapAbilitiesInAGameTests
     }
 
     // Mesmeric Orb mills a permanent's controller once for each untap (CR 701.17a) and an empty library loses at the next
-    // draw (CR 704.5b): the bot holds one while its own permanents, once for each Orb, are no fewer than its cards.
+    // draw (CR 704.5b): the bot holds one that could empty its library by then, and one that would empty its library before
+    // anyone else's within a few turns. It counts every Orb and every permanent, whose untaps are public. The search bot
+    // passes here with a full library too, so its rows only say that it never makes the bad play.
     [Theory]
-    [InlineData("heuristic", 2, 3, 0, false)]
-    [InlineData("mcts", 2, 3, 0, false)]
-    [InlineData("heuristic", 2, 30, 0, true)]
-    [InlineData("heuristic", 4, 3, 0, false)]
-    [InlineData("heuristic", 4, 30, 0, true)]
-    [InlineData("heuristic", 2, 8, 0, true)]
-    [InlineData("heuristic", 2, 8, 1, false)]
-    [InlineData("heuristic", 2, 30, 1, true)]
-    public async Task TheBotCastsTheOrbOnlyWithCardsToSpare(string strategy, int seats, int library, int orbs, bool casts)
+    [InlineData("heuristic", 2, 3, 0, 8, false)]
+    [InlineData("mcts", 2, 3, 0, 8, false)]
+    [InlineData("heuristic", 4, 3, 0, 8, false)]
+    [InlineData("heuristic", 2, 30, 0, 0, true)]
+    [InlineData("heuristic", 4, 30, 0, 0, true)]
+    [InlineData("heuristic", 2, 12, 0, 0, false)]
+    [InlineData("heuristic", 2, 12, 0, 8, true)]
+    [InlineData("heuristic", 4, 12, 0, 0, false)]
+    [InlineData("heuristic", 2, 8, 1, 8, false)]
+    [InlineData("heuristic", 2, 30, 1, 0, false)]
+    [InlineData("heuristic", 2, 30, 1, 8, true)]
+    public async Task TheBotCastsTheOrbOnlyWithCardsToSpare(string strategy, int seats, int library, int orbs, int theirs,
+        bool casts)
     {
         using var game = Seats(seats, library);
         game.SetTurn(game.Alice);
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Island");
         for (var i = 0; i < orbs; i++) game.Place(game.Bob, "Mesmeric Orb");
+        for (var i = 0; i < theirs; i++) game.Place(game.Bob, "Island");
         var bot = Bot(game, game.Alice, strategy);
         var orb = game.Place(game.Alice, "Mesmeric Orb", ZoneType.Hand);
 
         var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
 
         (action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, orb)).Should().Be(casts);
+    }
+
+    // CR 118.12, 104.3c: one card for one is worth it when the hand has a card to spare, two for one always, and neither
+    // when no card is left for the next draw.
+    [Theory]
+    [InlineData("heuristic", "Rescue Leopard", "Serra Angel", 10, true)]
+    [InlineData("mcts", "Rescue Leopard", "Serra Angel", 10, true)]
+    [InlineData("heuristic", "Rescue Leopard", "Grizzly Bears", 10, false)]
+    [InlineData("heuristic", "Rescue Leopard", "Serra Angel", 1, false)]
+    [InlineData("mcts", "Rescue Leopard", "Serra Angel", 0, false)]
+    [InlineData("heuristic", "Kickoff Celebrations", "Grizzly Bears", 10, true)]
+    [InlineData("heuristic", "Kickoff Celebrations", "Grizzly Bears", 2, false)]
+    public async Task TheBotDiscardsToDrawOnlyWhenItGains(string strategy, string name, string inHand, int library, bool draws)
+    {
+        using var game = Seats(2, library);
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Forest");
+        game.SetTurn(game.Bob);
+        game.Place(game.Alice, inHand, ZoneType.Hand);
+        Bot(game, game.Alice, strategy);
+
+        if (name == "Rescue Leopard") await TapThenUntap(game, (Permanent)game.Place(game.Alice, name));
+        else
+        {
+            game.Enter(game.Alice, name);
+            await game.ResolveAsync();
+        }
+
+        game.Alice.Zones.Graveyard.CardsView.Any(card => card.Name == inHand).Should().Be(draws);
+        game.Alice.HasLost.Should().BeFalse();
     }
 
     private static async Task TapThenUntap(TestGame game, Permanent permanent)
