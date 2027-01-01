@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HiddenHerbalists", "name": "Hidden Herbalists",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{G}{G}"},
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+      "word": "Revolt"
+    }]
+  }]}
+}

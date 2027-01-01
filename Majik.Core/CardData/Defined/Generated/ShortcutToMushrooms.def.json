@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ShortcutToMushrooms", "name": "Shortcut to Mushrooms",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "Departures"},
+          "minimum": 1, "otherWording": true
+        }
+      }
+    ]
+  }]}
+}

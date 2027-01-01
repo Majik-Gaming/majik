@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KnightOfTheWhiteOrchid", "name": "Knight of the White Orchid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Plains"},
+          "to": "OntoTheBattlefield"
+        },
+        "if": "AnOpponentControlsMoreLands", "optional": true
+      }
+    ]
+  }]}
+}

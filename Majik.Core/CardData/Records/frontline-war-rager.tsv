@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontline War-Rager	hash	f2aa9e31c3164502	
+Frontline War-Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu Soldier 2/3
+Frontline War-Rager	1	family:triggered(watched-event;At the beginning of your end step^ if you control two or more tapped creatures^ put a +1/+1 counter on ~.)	At the beginning of your end step, if you control two or more tapped creatures, put a +1/+1 counter on this creature.

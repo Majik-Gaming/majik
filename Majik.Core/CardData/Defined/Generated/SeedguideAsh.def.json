@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SeedguideAsh", "name": "Seedguide Ash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Druid"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "to": "OntoTheBattlefieldTapped", "count": 3, "upTo": true
+      },
+      "optional": true
+    }]
+  }]}
+}

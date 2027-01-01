@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SilkweaverElite", "name": "Silkweaver Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+        "word": "Revolt"
+      }
+    ]
+  }]}
+}

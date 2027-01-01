@@ -716,6 +716,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 damageCondition = condition;
             if (condition == NoRingBearerConditionGame.Text && on is WatchedEntryRow)
                 damageCondition = condition;
+            if (frame.When is TriggerDef.EachPlayerStep && TriggeredIfWitness.IsFact(condition))
+                damageCondition = condition;
             if (frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer)
                 words = words[(comma + 2)..];
             else if (controlCondition is not null || damageCondition is not null)

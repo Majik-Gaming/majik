@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnhart Wardens	hash	ac001759fe34f0b2	
+Dawnhart Wardens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Warlock 3/3
+Dawnhart Wardens	1	family:combat-keyword(vigilance)	Vigilance
+Dawnhart Wardens	2	family:triggered(watched-event;Coven — At the beginning of combat on your turn^ if you control three or more creatures with different powers^ creatures you control get +1/+0 until end of turn.)	Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control get +1/+0 until end of turn.

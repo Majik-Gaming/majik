@@ -51,23 +51,13 @@ public sealed record StandingZonePlayDef(
         Func<Permanent, Player, bool>? condition = While switch
         {
             null => null,
-            StandingZoneCondition.Coven => static (_, player) => Coven.Holds(player),
+            StandingZoneCondition.Coven => new ConditionDef.YouControlDifferentPowers().Holds,
             StandingZoneCondition.AttachedToCreature => static (source, _) => source.AttachedTo?.IsEffectivelyCreature() == true,
-            StandingZoneCondition.OpponentControlsMoreLands => static (_, player) => OpponentControlsMoreLands(player),
+            StandingZoneCondition.OpponentControlsMoreLands => new ConditionDef.AnOpponentControlsMoreLands().Holds,
             _ => throw new ArgumentOutOfRangeException(nameof(While)),
         };
         context.WhileOnBattlefield(this, new Permission(this), permission, condition);
     }
-
-    private static bool OpponentControlsMoreLands(Player player)
-    {
-        if (player.Game is not { } game) return false;
-        var own = LandCount(player);
-        return game.Players.Any(other => other.IsInGame && game.AreOpponents(player.Id, other.Id) && LandCount(other) > own);
-    }
-
-    private static int LandCount(Player player) => player.Zones.Battlefield.CardsView.Count(card =>
-        ReferenceEquals(card.Controller, player) && CurrentCharacteristics.HasType(card, CardType.Land));
 }
 
 /// <summary>CR 601.3e, 601.2i. A creature cast under this power-qualified library permission gains haste.</summary>

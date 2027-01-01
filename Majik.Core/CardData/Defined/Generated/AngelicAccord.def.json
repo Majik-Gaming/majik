@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AngelicAccord", "name": "Angelic Accord",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["White"],
+        "subtypes": ["Angel"], "keywords": ["Flying"]
+      },
+      "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 4, "otherWording": true}
+    }]
+  }]}
+}

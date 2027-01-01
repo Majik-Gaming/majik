@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nightsquad Commando	hash	e4fe67d281c74b5e	
+Nightsquad Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Soldier 2/3
+Nightsquad Commando	1	family:triggered(watched-event;When ~ enters^ if you attacked this turn^ create a 1/1 white Human Soldier creature token.)	When this creature enters, if you attacked this turn, create a 1/1 white Human Soldier creature token.

@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The four-clause ETB lives in the
 /// factory — the JSON <c>AbilityDefinition</c> schema expresses neither token
 /// creation nor per-clause "if an opponent has more X than you" intervening-ifs
-/// (same posture as <see cref="KnightOfTheWhiteOrchidFactory"/>, whose opponent-
+/// (same posture as <c>Knight of the White Orchid</c>, whose opponent-
 /// board-conditional ETB also lives in the factory).
 ///
 /// ## Implemented (v1)

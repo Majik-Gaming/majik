@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunstar Expansionist	hash	f0ccb743fc847549	
+Sunstar Expansionist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 2/3
+Sunstar Expansionist	1	family:triggered(watched-event;When ~ enters^ if an opponent controls more lands than you^ create a Lander token.)	When this creature enters, if an opponent controls more lands than you, create a Lander token.
+Sunstar Expansionist	2	family:landfall-pump(1;0)	Landfall — Whenever a land you control enters, this creature gets +1/+0 until end of turn.

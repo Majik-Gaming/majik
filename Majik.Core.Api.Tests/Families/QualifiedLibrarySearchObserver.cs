@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class QualifiedLibrarySearchObserver
 {
     [GeneratedRegex(@"^(?:(?:you may )?search your library|(?<each>each (?:player|opponent)) may search their library) for "
-        + @"(?:an? |(?<several>up to two ))(?:(?<quality>[A-Za-z -]+?) )?cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
+        + @"(?:an? |(?<several>up to (?<most>two|three) ))(?:(?<quality>[A-Za-z -]+?) )?cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
         + @"(?: with mana value (?<bound>X|[0-9]+) or less)?, (?<move>reveal |put ).+?, then shuffle\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex Printed();
 
@@ -43,12 +43,19 @@ internal sealed partial class QualifiedLibrarySearchObserver
         _each = printed.Groups["each"].Value;
         _witness = Witness(_quality, printed.Groups["bound"].Value)
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
-        _count = printed.Groups["several"].Success ? 2 : 1;
+        _count = Found(printed);
         _destination = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
             ? ZoneType.Hand : words.Contains("into your graveyard", StringComparison.OrdinalIgnoreCase)
                 ? ZoneType.Graveyard : ZoneType.Battlefield;
         _tapped = words.Contains("battlefield tapped", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static int Found(Match printed) => printed.Groups["most"].Value.ToUpperInvariant() switch
+    {
+        "TWO" => 2,
+        "THREE" => 3,
+        _ => 1,
+    };
 
     internal static bool Reads(string words) => (words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
             || words.StartsWith("each ", StringComparison.OrdinalIgnoreCase)
@@ -65,7 +72,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
             if (!printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
                 || Witness(printed.Groups["quality"].Value, printed.Groups["bound"].Value) is not { } witness) continue;
             yield return witness;
-            if (printed.Groups["several"].Success) yield return witness;
+            for (var i = 1; i < Found(printed); i++) yield return witness;
         }
     }
 

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TicketTortoise", "name": "Ticket Tortoise",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Turtle"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "explicitYou": true},
+        "if": "AnOpponentControlsMoreLands"
+      }
+    ]
+  }]}
+}

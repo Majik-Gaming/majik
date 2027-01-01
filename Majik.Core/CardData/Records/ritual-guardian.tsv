@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ritual Guardian	hash	5a8b41cc3f154942	
+Ritual Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Ritual Guardian	1	family:triggered(watched-event;Coven — At the beginning of combat on your turn^ if you control three or more creatures with different powers^ ~ gains lifelink until end of turn.)	Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains lifelink until end of turn.

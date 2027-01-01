@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ValkyrieHarbinger", "name": "Valkyrie Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Angel", "Cleric"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+          "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying", "Vigilance"]
+        },
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 4, "otherWording": true}
+      }
+    ]
+  }]}
+}

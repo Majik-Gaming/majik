@@ -1,0 +1,4 @@
+card	line	proved by	text
+Candlegrove Witch	hash	70485929e1487660	
+Candlegrove Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warlock 2/2
+Candlegrove Witch	1	family:triggered(watched-event;Coven — At the beginning of combat on your turn^ if you control three or more creatures with different powers^ ~ gains flying until end of turn.)	Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains flying until end of turn.

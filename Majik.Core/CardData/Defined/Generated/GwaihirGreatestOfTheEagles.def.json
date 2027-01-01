@@ -1,0 +1,52 @@
+{
+  "version": 1, "classKey": "GwaihirGreatestOfTheEagles", "name": "Gwaihir, Greatest of the Eagles",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Bird", "Noble"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Gwaihir"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "AttacksSelf", "printedReference": "this token"},
+              "effect": {"$type": "GrantKeywords",
+                "who": {"$type": "Target", "slot": 0},
+                "keywords": [{"name": "Flying"}],
+                "duration": "UntilEndOfTurnDuration"
+              },
+              "targets": [{
+                "description": "target attacking creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  "IsAttackingNow",
+                  {"$type": "HasCardType", "type": "Creature"}
+                ]}}
+              }]
+            }],
+            "join": "And"
+          }]
+        },
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 3, "otherWording": true}
+      }
+    ]
+  }]}
+}

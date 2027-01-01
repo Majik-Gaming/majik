@@ -12,6 +12,10 @@ public abstract partial record ConditionDef
     {
         public bool Negated { get; init; }
 
+        /// <summary>The printed words are the other ones of the same condition: "a permanent you controlled left the
+        /// battlefield this turn" for "… under your control …", "you gained N or more life" for "you've gained …".</summary>
+        public bool OtherWording { get; init; }
+
         internal override bool AsksTheSource => Count.NeedsCastValues;
         internal override bool AsksOnlyPlayers => Count.CanReadForPlayer;
         internal override bool HoldsFor(Player you, Card spell, IEnumerable<Player>? roster = null) =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Supply Caravan	hash	0ba3773fbc4072d2	
+Supply Caravan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Camel 3/5
+Supply Caravan	1	family:triggered(watched-event;When ~ enters^ if you control a tapped creature^ create a 1/1 white Warrior creature token with vigilance.)	When this creature enters, if you control a tapped creature, create a 1/1 white Warrior creature token with vigilance.

@@ -66,7 +66,59 @@ internal static partial class TriggeredIfWitness
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
-        || GraveyardCondition(condition) is not null;
+        || GraveyardCondition(condition) is not null || IsFact(condition);
+
+    private const string MoreLands = "an opponent controls more lands than you";
+    private const string Coven = "you control three or more creatures with different powers";
+
+    [GeneratedRegex(@"^you(?:'ve)? gained (?<n>\d+) or more life this turn$")]
+    private static partial Regex GainedAtLeast();
+
+    [GeneratedRegex(@"^you control (?<n>a|two or more) tapped creatures?$")]
+    private static partial Regex TappedCreatures();
+
+    private static bool IsTurnFact(string condition) => GainedAtLeast().IsMatch(condition)
+        || condition is DepartureConditionGame.UnderYourControl or DepartureConditionGame.YouControlled;
+
+    /// <summary>A turn's fact, or a board's that no count of one kind of permanent says.</summary>
+    internal static bool IsFact(string condition) =>
+        IsTurnFact(condition) || condition is MoreLands or Coven || TappedCreatures().IsMatch(condition);
+
+    private static int Lands(Player player) =>
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.HasType(CardType.Land));
+
+    private static void Make(TestGame game, Player you, string condition, bool met)
+    {
+        if (GainedAtLeast().Match(condition) is { Success: true } gained)
+            you.GainLife(int.Parse(gained.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) - (met ? 0 : 1));
+        else if (TappedCreatures().Match(condition) is { Success: true } tapped)
+        {
+            var needed = tapped.Groups["n"].Value == "a" ? 1 : 2;
+            for (var i = 0; i < needed; i++)
+            {
+                var creature = Fixture(you, new(CardType.Creature, []), 300 + i);
+                Place(game, you, creature);
+                // One too few tapped misses the words.
+                if (met || i > 0) creature.Tap();
+            }
+        }
+        else if (condition == MoreLands && met)
+        {
+            // The line games' board can have lands of yours: one opponent gets one more than that.
+            var foe = game.Players.Last(player => player != you);
+            for (var i = Lands(foe); i <= Lands(you); i++) Place(game, foe, Fixture(foe, new(CardType.Land, []), 400 + i));
+        }
+        else
+        {
+            TriggerConditionGame shared = condition switch
+            {
+                MoreLands => new MoreLandsConditionGame(),
+                Coven => new DifferentPowersConditionGame(),
+                _ => new DepartureConditionGame(),
+            };
+            shared.Set(game, you, condition, met);
+        }
+    }
 
     private static ConditionDef.GraveyardCount? GraveyardCondition(string text) =>
         text.Contains("graveyard", StringComparison.Ordinal)
@@ -142,6 +194,21 @@ internal static partial class TriggeredIfWitness
     public static void Arrange(TestGame game, Player you, TriggeredWords words, Permanent? source = null)
     {
         var condition = words.If!;
+        if (IsTurnFact(condition) && words.Trigger.Contains("attacks", StringComparison.Ordinal))
+        {
+            game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+            {
+                Make(game, you, condition, met: true);
+                return PriorityAction.Pass;
+            });
+            return;
+        }
+        if (IsFact(condition))
+        {
+            Make(game, you, condition, met: true);
+            return;
+        }
+
         // The attack's game runs a whole turn, which begins with no entries: they happen on the way to the attack.
         if (condition == Entries && words.Trigger.Contains("attacks", StringComparison.Ordinal))
         {
@@ -293,6 +360,19 @@ internal static partial class TriggeredIfWitness
         if (condition == CompletedDungeonConditionGame.Words)
         {
             Assert.IsType<ConditionDef.CompletedDungeon>(frame.If);
+            return;
+        }
+
+        if (IsFact(condition))
+        {
+            foreach (var met in new[] { false, true })
+            {
+                using var game = new TestGame();
+                var source = Fixture(game.Alice, new(CardType.Creature, [], 2), 100);
+                Place(game, game.Alice, source);
+                Make(game, game.Alice, condition, met);
+                Assert.True(frame.If!.Holds(source, game.Alice) == met, $"'{condition}' is {(met ? "true" : "false")} here");
+            }
             return;
         }
 

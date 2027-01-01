@@ -86,6 +86,7 @@ Banishing Light	1	an opponent	ThreeSeatOpponentTests.BanishingLight_MayExileTheT
 Bargain	1	target opponent	ThreeSeatDrawSpellTests.Bargain_TheThirdSeatMayBeTheOpponent	Target opponent draws a card.
 Barret Wallace	2	defending player	ThreeSeatCountedDamageTests.BarretCountsFriendlyEquippedCreaturesAndDamagesTheThirdSeat	Whenever Barret Wallace attacks, it deals damage equal to the number of equipped creatures you control to defending player.
 Bastion of Remembrance	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
+Bat Whisperer	1	an opponent	TurnFactConditionThreeSeatTests.BatWhisperer_TheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, create a 1/1 black Bat creature token with flying.
 Bat'leth	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this Equipment enters, target creature an opponent controls gets -2/-2 until end of turn.
 Beastie Beatdown	1	an opponent	ThreeSeatAnOpponentControlsTests.BeastieBeatdown_FightsACreatureOfEitherOpponent	Choose target creature you control and target creature an opponent controls.
 Beastie Beatdown	3	an opponent	ThreeSeatAnOpponentControlsTests.BeastieBeatdown_FightsACreatureOfEitherOpponent	The creature you control deals damage equal to its power to the creature an opponent controls.
@@ -271,6 +272,7 @@ Dauthi Voidwalker	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOppo
 Dauthi Voidwalker	3	an opponent	ThreeSeatAnOpponentTests.DauthiVoidwalker_OffersTheExiledCardsOfBothOpponents	{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
 Deadbridge Shaman	1	target opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, target opponent discards a card.
 Deadeye Duelist	2	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{1}, {T}: This creature deals 1 damage to target opponent.
+Deadeye Harpooner	1	an opponent	TurnFactConditionThreeSeatTests.Revolt_TheThirdSeatsCreatureCanBeTheTarget	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, destroy target tapped creature an opponent controls.
 Deadeye Tormentor	1	target opponent	RaidAndScaleguardThreeSeatTests.RaidCanMakeTheOtherOpponentDiscard	Raid — When this creature enters, if you attacked this turn, target opponent discards a card.
 Deathcurse Ogre	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayersLife	When this creature dies, each player loses 3 life.
 Debris Beetle	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this Vehicle enters, each opponent loses 3 life and you gain 3 life.
@@ -574,6 +576,7 @@ Ill-Gotten Inheritance	2	target opponent	ThreeSeatJoinedInstructionGames.Activat
 Imaginary Threats	1	target opponent	-	Creatures target opponent controls attack this turn if able. During that player's next untap step, creatures they control don't untap.
 Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Inaction Injunction	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	Detain target creature an opponent controls.
+Indulging Patrician	3	each opponent	TurnFactConditionThreeSeatTests.IndulgingPatrician_EachOpponentLosesThree	At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3 life.
 Infected Vermin	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{2}{B}: This creature deals 1 damage to each creature and each player.
 Infected Vermin	2	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	Threshold — {3}{B}: This creature deals 3 damage to each creature and each player. Activate only if there are seven or more cards in your graveyard.
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
@@ -651,6 +654,7 @@ Kroxa, Titan of Death's Hunger	2	each opponent	ThreeSeatEachOpponentTests.Kroxa_
 Kulrath Knight	3	an opponent	WitherThreeSeatTests.KulrathKnightRestrictsBothOpponentsAndExemptsItsController	Creatures your opponents control with counters on them can't attack or block.
 Kurn, Son of Mogh	2	an opponent	WhereXThreeSeatTests.KurnCountsEachOpponentAttacked	Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
 Lampad of Death's Vigil	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{1}, Sacrifice a creature: Each opponent loses 1 life and you gain 1 life.
+Land Tax	1	an opponent	TurnFactConditionThreeSeatTests.LandTax_TheThirdSeatAloneHasMoreLands	At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.
 Landscaper Colos	1	an opponent	-	When this creature enters, put target card from an opponent's graveyard on the bottom of their library.
 Lassoed by the Law	1	an opponent	QuotedTokenThreeSeatTests.LassoCanExileTheThirdSeatsPermanentUntilItLeaves	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Lathril, Blade of the Elves	3	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.
@@ -689,6 +693,7 @@ Lorehold Charm	1	each opponent	OpponentNontokenSacrificeThreeSeatTests.LoreholdC
 Lossarnach Captain	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature or another Human you control enters, tap target creature an opponent controls.
 Lotleth Giant	1	target opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeat	Undergrowth — When this creature enters, it deals 1 damage to target opponent for each creature card in your graveyard.
 Loyal Subordinate	2	each opponent	ReleasedBatch3ThreeSeatTests.TheSubordinateDrainsBothOpponentsWithItsCommanderOut	Lieutenant — At the beginning of combat on your turn, if you control your commander, each opponent loses 3 life.
+Loyal Warhound	2	an opponent	TurnFactConditionThreeSeatTests.WhenItEnters_TheThirdSeatAloneHasMoreLands	When this creature enters, if an opponent controls more lands than you, search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
 Lunar Convocation	1	each opponent	ThreeSeatEachOpponentTests.LunarConvocation_AtYourEndStep_IfYouGainedLife_EachOpponentLosesOne	At the beginning of your end step, if you gained life this turn, each opponent loses 1 life.
 Lurking Chupacabra	1	an opponent	ThreeSeatTriggerConditionTests.LurkingChupacabraShrinksOnlyTheChosenOpponentsCreatureAfterExplore	Whenever a creature you control explores, target creature an opponent controls gets -2/-2 until end of turn.
 Lurking Green Dragon	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a creature with flying.
@@ -958,6 +963,7 @@ Scavenging Harpy	2	an opponent	GraveyardExileThreeSeatTests.EitherOpponentCanSup
 Scourge of Geier Reach	1	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each creature your opponents control.
 Scourge of the Skyclaves	2	each player	ThreeSeatEachPlayerTests.ScourgeOfTheSkyclaves_Kicked_EachPlayerLosesHalfTheirLifeRoundedUp	When you cast this spell, if it was kicked, each player loses half their life, rounded up.
 Scouring Sands	1	an opponent	GroupDamageSentencesThreeSeatTests.TheSweepReachesTheSeatsItsWordsName	Scouring Sands deals 1 damage to each creature your opponents control. Scry 1.
+Scouting Hawk	2	an opponent	TurnFactConditionThreeSeatTests.WhenItEnters_TheThirdSeatAloneHasMoreLands	Keen Sight — When this creature enters, if an opponent controls more lands than you, search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
 Scrapdiver Serpent	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't be blocked as long as defending player controls an artifact.
 Scrapshooter	3	an opponent	PermanentGiftThreeSeatTests.TheThirdSeatsArtifactIsAValidTargetWhileTheSecondSeatGetsTheGift	When this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls.
 Scrawling Crawler	1	each player	EachPlayerDrawsThreeSeatTests.CrawlersUpkeepDrawsForAllThree	At the beginning of your upkeep, each player draws a card.
@@ -1063,6 +1069,7 @@ Soulcage Fiend	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayers
 Soulsworn Spirit	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
 Soured Springs	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this land enters, it deals 1 damage to target opponent.
 South Wind Avatar	3	each opponent	WatchedDepartureThreeSeatTests.SouthWindAvatarDrainsBothOpponents	Whenever you gain life, each opponent loses 1 life.
+Space Marine Scout	2	an opponent	TurnFactConditionThreeSeatTests.WhenItEnters_TheThirdSeatAloneHasMoreLands	Concealed Position — When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
 Specimen Freighter	4	defending player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever this Spacecraft attacks, defending player mills four cards.
 Spectator Seating	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Specter of the Fens	2	target opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{5}{B}: Target opponent loses 2 life and you gain 2 life.
@@ -1114,6 +1121,7 @@ Suncleanser	1	target opponent	ThreeSeatTargetOpponentTests.Suncleanser_TheTarget
 Sunscorch Regent	2	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, put a +1/+1 counter on this creature and you gain 1 life.
 Sunshot Militia	1	each opponent	ThreeSeatEachOpponentTests.TappingPermanentsPaysForTheInstructionAgainstBothOpponents	Tap two untapped artifacts and/or creatures you control: This creature deals 1 damage to each opponent. Activate only as a sorcery.
 Sunspine Lynx	3	each player	ThreeSeatEachPlayerTests.SunspineLynx_DamagesEachPlayerForTheirNonbasicLands	When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.
+Sunstar Expansionist	1	an opponent	TurnFactConditionThreeSeatTests.WhenItEnters_TheThirdSeatAloneHasMoreLands	When this creature enters, if an opponent controls more lands than you, create a Lander token.
 Super Villain Lockup	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
 Surrak, Elusive Hunter	3	an opponent	ThreeSeatAnOpponentTests.Surrak_DrawsWhenEitherOpponentTargetsYourCreature	Whenever a creature you control or a creature spell you control becomes the target of a spell or ability an opponent controls, draw a card.
 Swathcutter Giant	2	defending player	GroupDamageSentencesThreeSeatTests.TheSweepReachesTheSeatsItsWordsName	Whenever this creature attacks, it deals 1 damage to each creature defending player controls.
@@ -1180,6 +1188,7 @@ Thunderbreak Regent	2	an opponent	ThunderbreakRegentThreeSeatTests.CarolsSpellDe
 Thundering Broodwagon	2	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this Vehicle enters, destroy target nonland permanent an opponent controls with mana value 4 or less.
 Thundermaw Hellkite	3	an opponent	ThreeSeatAnOpponentControlsTests.ThundermawHellkite_TapsTheFliersOfBothOpponents	When this creature enters, it deals 1 damage to each creature with flying your opponents control. Tap those creatures.
 Thwart the Enemy	1	an opponent	ThreeSeatAnOpponentControlsTests.ThwartTheEnemy_PreventsDamageFromBothOpponents	Prevent all damage that would be dealt this turn by creatures your opponents control.
+Ticket Tortoise	2	an opponent	TurnFactConditionThreeSeatTests.WhenItEnters_TheThirdSeatAloneHasMoreLands	When this creature enters, if an opponent controls more lands than you, you create a Treasure token.
 Tidebinder Mage	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target red or green creature an opponent controls. That creature doesn't untap during its controller's untap step for as long as you control this creature.
 Tidehollow Sculler	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.
 Tidus, Blitzball Star	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever Tidus attacks, tap target creature an opponent controls.
@@ -1239,6 +1248,7 @@ Vela the Night-Clad	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_Rea
 Vengeant Vampire	2	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature dies, destroy target creature an opponent controls and you gain 4 life.
 Vengeful Bloodwitch	1	target opponent	ThreeSeatTargetOpponentTests.VengefulBloodwitch_WhenACreatureOfYoursDies_TheTargetedOpponentLosesOne	Whenever this creature or another creature you control dies, target opponent loses 1 life and you gain 1 life.
 Vengeful Dead	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever this creature or another Zombie dies, each opponent loses 1 life.
+Vengeful Rebel	1	an opponent	TurnFactConditionThreeSeatTests.Revolt_TheThirdSeatsCreatureCanBeTheTarget	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, target creature an opponent controls gets -3/-3 until end of turn.
 Vengeful Tracker	1	an opponent	ThreeSeatAnOpponentTests.VengefulTracker_DamagesWhicheverOpponentSacrificedAnArtifact	Whenever an opponent sacrifices an artifact, this creature deals 2 damage to them.
 Verge Rangers	3	an opponent	StandingZonePlayThreeSeatTests.EitherOpponentCanHaveMoreLandsThanVergeRangersController	As long as an opponent controls more lands than you, you may play lands from the top of your library.
 Vermin Gorger	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice another creature: Each opponent loses 2 life and you gain 2 life.
@@ -1273,6 +1283,7 @@ Volley Veteran	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThi
 Vorinclex, Monstrous Raider	3	an opponent	ThreeSeatAnOpponentTests.Vorinclex_HalvesCountersPutByEitherOpponent	If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.
 Vraan, Executioner Thane	1	each opponent	PreventionReleaseThreeSeatTests.AnotherCreatureDyingDrainsBothOpponentsOnceInTheTurn	Whenever one or more other creatures you control die, each opponent loses 2 life and you gain 2 life. This ability triggers only once each turn.
 Vraska's Conquistador	1	target opponent	LastTurnLifeThreeSeatTests.TheChosenOpponentCanBeDifferentFromTheDefendingPlayer	Whenever this creature attacks or blocks, if you control a Vraska planeswalker, target opponent loses 2 life and you gain 2 life.
+Vrock	2	each opponent	TurnFactConditionThreeSeatTests.Vrock_EachOpponentLosesThree	Toxic Spores — At the beginning of your end step, if a permanent you controlled left the battlefield this turn, each opponent loses 3 life.
 Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargetedOpponentsCreaturesShrink	Choose one — • Creatures target opponent controls get -1/-1 until end of turn. • Return up to two target creature cards from your graveyard to your hand.
 Wail of the Nim	1	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Choose one — • Regenerate each creature you control. • Wail of the Nim deals 1 damage to each creature and each player.
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
