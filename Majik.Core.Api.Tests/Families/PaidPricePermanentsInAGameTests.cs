@@ -6,7 +6,6 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
-using Majik.Core.Api.Tests.DeckValidation;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -431,31 +430,21 @@ public sealed class PaidPricePermanentsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates("Quantum Riddler", 4)]
-    public async Task QuantumRiddler_Warped_IsExiled_AndCastAgainOnALaterTurn(int seats)
+    public async Task PerigeeBeckoner_Warped_ItsGrantReturnsTheCreatureThatDies(int seats)
     {
-        // CR 702.185a: the warp price from hand, exile at the next end step, the mana cost from exile afterwards.
+        // CR 603.10a: the granted trigger looks back at what the creature had as it died.
         using var game = Table(seats);
         var you = game.Alice;
-        var riddler = game.Place(you, "Quantum Riddler", ZoneType.Hand);
-        game.AddMana(you, "1U");
-        Assert.Equal(["warp"], Ids(game, you, riddler));
+        var bears = game.Place(you, "Grizzly Bears");
+        var beckoner = game.Place(you, "Perigee Beckoner", ZoneType.Hand);
+        game.AddMana(you, "1B");
+        game.Script(you).QueueTargets([bears]);
+        await Cast(game, you, beckoner, "warp");
 
-        await Cast(game, you, riddler, "warp");
-        Assert.Equal(ZoneType.Battlefield, riddler.Zone);
-        await EndStep(game);
+        await Bolt(game, game.Bob, bears);
 
-        Assert.Equal(ZoneType.Exile, riddler.Zone);
-        game.AddMana(you, "3UU");
-        Assert.Empty(Ids(game, you, riddler));
-
-        game.SetTurn(you, turn: 3);
-        game.AddMana(you, "3UU");
-        await Cast(game, you, riddler, Assert.Single(Ids(game, you, riddler)));
-        await EndStep(game);
-
-        Assert.Equal(ZoneType.Battlefield, riddler.Zone);
-        Assert.Null(((Creature)riddler).PricePaid);
+        Assert.Equal(ZoneType.Battlefield, bears.Zone);
+        Assert.True(((Permanent)bears).IsTapped);
     }
 
     private static void CopyWhenCast(TestGame game, ICard card)

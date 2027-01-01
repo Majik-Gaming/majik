@@ -38,14 +38,10 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="DrawCountIntent"/>) before any card is drawn. It does not
 ///   apply while the permanent has lost its abilities.
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>Warp alt-cost (CR 702.??? — new Edge of Eternities keyword)</b>:
-///   deferred infra. See <see cref="PinnacleEmissaryFactory"/>'s xmldoc
-///   for the full description of the missing primitive (Warp {cost} +
-///   exile-at-next-end-step + cast-from-exile-later, parallels
-///   Suspend → Plot → Warp evolution). v1 ships Quantum Riddler at its
-///   printed {3}{U}{U} cast cost with a "Warp" keyword marker for
-///   card-text inspection.
+/// ## Warp (CR 702.185)
+/// The warp price is offered from the printed line
+/// (<see cref="Majik.Core.Costs.TurnCastPrice"/>); this factory only names
+/// the keyword.
 /// </summary>
 [CardName("Quantum Riddler")]
 public static class QuantumRiddlerFactory
@@ -93,10 +89,7 @@ public static class QuantumRiddlerFactory
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
         // ----------------------------------------------------------------
-        // Warp keyword marker (CR 702.??? — Edge of Eternities). The
-        // mechanic (alt-cost + exile-at-end-step + cast-from-exile-later)
-        // is deferred; the marker surfaces the keyword for card-text
-        // inspection — same posture as PinnacleEmissaryFactory.
+        // Warp (CR 702.185): the price comes from the printed line.
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Warp", card, owner));
 

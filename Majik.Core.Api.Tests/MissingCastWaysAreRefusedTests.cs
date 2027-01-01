@@ -35,22 +35,17 @@ public class MissingCastWaysAreRefusedTests
     /// card of each mechanism is refused: nothing goes on the stack, no spell
     /// is cast and the card stays in the hand. Lightning Bolt, cast next from
     /// the same pool, is not refused. One card of each keyword that no list
-    /// names (#4847), and three that #4825 listed by name. Not here: awaken,
+    /// names (#4847), and those #4825 listed by name. Not here: awaken,
     /// cleave and conspire (no card that prints them is otherwise castable),
     /// aftermath (a split card, below), miracle and entwine (their only
     /// castable cards need X or modes); the pool guards cover those.
     /// </summary>
     [Theory]
-    [InlineData("Starfield Vocalist", "Warp", 4162)]
-    [InlineData("Zurgo Bellstriker", "Dash", 4163)]
     [InlineData("Overlord of the Hauntwoods", "Impending", 4167)]
     [InlineData("Train of Thought", "Replicate", 4168)]
     [InlineData("Slickshot Lockpicker", "Plot", 3606)]
-    [InlineData("Pinnacle Emissary", "Warp", 4162)]
-    [InlineData("Ragavan, Nimble Pilferer", "Dash", 4163)]
     // #4859 — the other keywords a player is never offered.
     [InlineData("Boon Satyr", "Bestow", 4859)]
-    [InlineData("Girder Goons", "Blitz", 4859)]
     [InlineData("Basilica Stalker", "Disguise", 4859)]
     [InlineData("Baithook Angler", "Disturb", 4859)]
     [InlineData("Abundant Maw", "Emerge", 4859)]

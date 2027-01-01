@@ -22,8 +22,7 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
             || text.Contains(Reduced, StringComparison.Ordinal)
             || text.Contains(PrintedAlternativeCostParser.Phrase, StringComparison.Ordinal))) return null;
         var words = LineText.Bare(text);
-        // A reminder before the period leaves a space before it.
-        if (words.EndsWith(" .", StringComparison.Ordinal)) words = words[..^2] + ".";
+        // The reading keeps the printed words, so it prints the line it was read from.
         if (GraveyardKeyword(words) is not null || ReductionOf(words) is not null) return new LineReading(Name, words);
         return ReadPrice(words) is { } price && price.Print() == words
             ? new LineReading(Name, words.Replace(',', '^')) : null;
@@ -33,9 +32,13 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
     private const string Reduced = " costs you pay cost ";
 
     // The frame prints every part of the line, so a reading is the words themselves.
-    private static CostModifierDef? ReductionOf(string words) => CostModifierFamily.ReadKeywordPrice(words);
+    private static CostModifierDef? ReductionOf(string words) => CostModifierFamily.ReadKeywordPrice(Closed(words));
 
-    private static AlternativePriceKeyword? GraveyardKeyword(string words) => words switch
+    // A reminder taken out before the period leaves a space before it.
+    private static string Closed(string words) =>
+        words.EndsWith(" .", StringComparison.Ordinal) ? words[..^2] + "." : words;
+
+    private static AlternativePriceKeyword? GraveyardKeyword(string words) => Closed(words) switch
     {
         Graveyard + "blitz ability." => AlternativePriceKeyword.Blitz,
         Graveyard + "warp ability." => AlternativePriceKeyword.Warp,

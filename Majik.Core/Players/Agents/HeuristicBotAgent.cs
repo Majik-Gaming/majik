@@ -491,7 +491,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
         var cheapestAlt = altBids
-            // A keyword price that brings something is weighed whatever it costs (HoldPaidPrice).
+            // A keyword price that brings something is weighed whatever it costs.
             .Where(b => b.Cost.TotalValue < printedCost.TotalValue
                 || b.Alt is PrintedAlternativeCost
                 {
@@ -501,7 +501,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .OrderBy(b => b.Cost.TotalValue)
             .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
             .FirstOrDefault();
-        // A price that brings something beside the saving leaves the mana cost in the bidding (HoldPaidPrice).
+        // A price that brings something beside the saving leaves the mana cost in the bidding.
         var cheaperMana = cheapestAlt is { } price && TurnCastPrice.ManaOnly(price.Alt)
             && price.Alt is not PrintedAlternativeCost
             {

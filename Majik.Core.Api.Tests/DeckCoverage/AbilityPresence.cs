@@ -73,11 +73,11 @@ public static class AbilityPresence
     /// kinds <see cref="CastOptions"/> lists; these are never among them.</summary>
     private static readonly HashSet<string> CastTimeWays = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Dash", "Blitz", "Overload", "Surge",
+        "Overload", "Surge",
         "Emerge", "Bestow", "Foretell", "Plot", "Disturb", "Mutate", "Entwine", "Escalate", "Replicate", "Splice",
         "Buyback", "Retrace", "Jump-start", "Megamorph", "Morph", "Disguise", "Cleave", "Squad",
         "Bargain", "Casualty", "Prototype", "Miracle", "Awaken", "Freerunning", "Prowl", "Aftermath", "Fuse",
-        "Warp", "Sneak", "Impending", "Demonstrate",
+        "Sneak", "Impending", "Demonstrate",
     };
 
     /// <summary>Abilities activated from the hand or a graveyard (CR 602.1, 702.29, 702.84 …).</summary>

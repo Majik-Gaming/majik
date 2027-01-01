@@ -78,7 +78,7 @@ public class QuantumRiddlerTests
 
         var keywords = card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Flying", "Flying is printed (CR 702.9)");
-        keywords.Should().Contain("Warp", "Warp keyword marker attached (mechanic deferred)");
+        keywords.Should().Contain("Warp", "Warp keyword marker attached");
     }
 
     // -----------------------------------------------------------------------
