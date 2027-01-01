@@ -96,8 +96,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     {
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
         // The costs are not in the phrase: the finished frame says whether they make "it" the source (Exposed).
+        var x = phrase.Text.Contains(" X damage to each ", StringComparison.Ordinal) ? TriggerOffer.AnnouncedX : TriggerOffer.None;
         if (InstructionRows.Read(phrase with { Referent = Referent.Source }, grammar, InstructionHost.Activation,
-                TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host) is { } exposed) return exposed;
+                TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host | x) is { } exposed)
+            return exposed;
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
@@ -152,7 +154,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false }))
             return null;
         var paysX = frame.Costs.Any(PaysTokenBatchX);
-        if (frame.Effect is EffectDef.LookAssignments ? paysX != frame.Effect.ReadsAnnouncedX : paysX) return null;
+        var sweepsByX = frame.Effect is EffectDef.DealDamage { Recipient: Affected.Each, Amount: var dealt }
+            && dealt == QuantityDef.AnnouncedX;
+        // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
+        if (frame.Effect is EffectDef.LookAssignments || sweepsByX ? paysX != frame.Effect.ReadsAnnouncedX : paysX) return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
@@ -160,6 +165,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var offers = TriggerOffer.Source | TriggerOffer.Host;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
+        if (sweepsByX) offers |= TriggerOffer.AnnouncedX;
         var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
         return row is TurnChangeActivationRow && PumpActivationFamily.OwnsTurnChange(frame) ? null : row;
     }

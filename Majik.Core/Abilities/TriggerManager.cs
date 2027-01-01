@@ -65,9 +65,9 @@ public partial class TriggerManager
         || ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
         && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn || CombatHitValue.IncludesOptional(frame))
         && (!frame.Optional && ability.OptionalPrompt is null
-            || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true
+            || frame.CombatForecast?.IncludesOptional(frame.Effect) == true
             || CombatHitValue.IncludesOptional(frame))
-        && (frame.When.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
+        && (frame.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
 
     // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
     private static bool WatchesCombat(Type watched) =>
@@ -468,7 +468,7 @@ public partial class TriggerManager
             (_combatForecastTriggers ??= []).Add(trigger);
             if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
             if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners++;
-            if (trigger.Definition?.When.CombatForecast is { } rule)
+            if (trigger.Definition?.CombatForecast is { } rule)
             {
                 _watchedCombatCount++;
                 if (rule.ValuesDeclaration) _declarationForecastCount++;
@@ -510,7 +510,7 @@ public partial class TriggerManager
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
             {
-                if (trigger.Definition?.When.CombatForecast is { } rule)
+                if (trigger.Definition?.CombatForecast is { } rule)
                 {
                     _watchedCombatCount--;
                     if (rule.ValuesDeclaration) _declarationForecastCount--;

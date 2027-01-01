@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silklash Spider	hash	9ab763cfbf966ba5	
+Silklash Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Spider 2/7
+Silklash Spider	1	family:combat-keyword(reach)	Reach
+Silklash Spider	2	family:simple-activation(damage;{X}{G}{G}: This creature deals X damage to each creature with flying.)	{X}{G}{G}: This creature deals X damage to each creature with flying.

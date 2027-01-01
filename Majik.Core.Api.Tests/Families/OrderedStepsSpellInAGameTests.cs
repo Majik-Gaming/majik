@@ -115,7 +115,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
-        + @"|^target player draws (?<td>a|two|three|four) cards?$|^loses (?<ls>\d+) life$"
+        + @"|^target player draws (?<td>a|two|three|four) cards?$|^loses (?<ls>\d+) life$|^[a-z][a-z \x27]*? deals (?<drain>\d+) damage to each opponent$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^put (?<back>a|two) cards? from your hand on top of your library(?: in any order)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
         + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
@@ -236,6 +236,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
             // A second verb keeps the subject of the first: the target player.
             else if (clause.Groups["ls"].Success)
                 events.Add($"life {target.Name} -{Group("ls")}");
+            // CR 120.4, 120.3a: every opponent is dealt the damage at once, then each loses that life.
+            else if (clause.Groups["drain"].Success)
+                events.AddRange(game.Players.Skip(1).Select(player => $"damage {player.Name} {Group("drain")}")
+                    .Concat(game.Players.Skip(1).Select(player => $"life {player.Name} -{Group("drain")}")));
             else if (clause.Groups["em"].Success)
                 events.AddRange(game.Players.SelectMany(player => Enumerable.Repeat($"mill {player.Name}", 2)));
             else if (Group("k") is "discard" or "mill")
@@ -320,6 +324,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (ConditionalDrawAfterChange().Match(printed) is { Success: true } conditionalDraw)
         {
             foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
+            return;
+        }
+        if (GroupDamageAmongSteps().Match(printed) is { Success: true } groupDamage)
+        {
+            foreach (var seats in new[] { 2, 4 }) await DealsGroupDamageAmongItsSteps(name, seats, groupDamage);
             return;
         }
         if (SweepThenScry().Match(printed) is { Success: true } sweep)
@@ -546,6 +555,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                // A sweep among other sentences needs a board; a bare drain is played from the printed words below.
+                if (GroupDamageAmongSteps().Match(printed.Text) is { Success: true } sweep && !sweep.Groups["opponents"].Success)
+                {
+                    await DealsGroupDamageAmongItsSteps(row.Name, seats, sweep);
+                    continue;
+                }
                 if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
                 {
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);

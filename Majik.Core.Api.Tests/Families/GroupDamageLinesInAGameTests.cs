@@ -75,7 +75,8 @@ public sealed class GroupDamageLinesInAGameTests
     /// <param name="Takes">Whether the printed words name the permanent; <c>opposing</c> is another seat at this free-for-all table.</param>
     /// <param name="Players">"and each player".</param>
     /// <param name="AmountPerSeat">The number of counted permanents each seat contributes to a battlefield-wide amount.</param>
-    private sealed record Printed(int Amount, Func<Entry, bool, bool> Takes, bool Players = false, int AmountPerSeat = 0);
+    private sealed record Printed(int Amount, Func<Entry, bool, bool> Takes, bool Players = false, int AmountPerSeat = 0,
+        bool Opponents = false);
 
     private static bool Creature(Entry e) => e.Member.Creature;
     private static bool Flier(Entry e) => Creature(e) && e.Member.With("flying");
@@ -85,6 +86,9 @@ public sealed class GroupDamageLinesInAGameTests
     private static readonly Dictionary<string, Printed> Table = new(StringComparer.Ordinal)
     {
         ["1 damage to each attacking creature."] = new(1, (e, _) => e.Attacking),
+        ["1 damage to each opponent and each creature and planeswalker they control."]
+            = new(1, (e, opposing) => (Creature(e) || e.Member.Planeswalker) && opposing, Opponents: true),
+        ["1 damage to each opponent and each creature they control."] = new(1, (e, opposing) => Creature(e) && opposing, Opponents: true),
         ["1 damage to each creature and each player."] = new(1, (e, _) => Creature(e), Players: true),
         ["1 damage to each creature with flying and each player."] = new(1, (e, _) => Flier(e), Players: true),
         ["1 damage to each creature without flying and each player."] = new(1, (e, _) => Walker(e), Players: true),
@@ -199,6 +203,7 @@ public sealed class GroupDamageLinesInAGameTests
             _ => printed.Amount,
         };
         if (printed.Players) named.AddRange(game.Players);
+        if (printed.Opponents) named.AddRange(game.Players.Where(seat => seat != game.Alice));
         named.Should().NotBeEmpty($"the board has something {name} names");
         var dealt = hits.Select(h => (object?)h.TargetPlayer ?? h.TargetCard!).ToList();
         dealt.Should().HaveSameCount(named, $"{name} names {named.Count}");

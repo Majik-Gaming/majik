@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -17,6 +18,10 @@ internal static class GroupDamagePhrase
     private const string Join = " and each ";
     private const string ColorUnion = " and/or ";
     private const string FlyingException = "each creature except for creatures you control with flying";
+    private const string OpponentsFirst = "each opponent and ";
+    private const string TheyControl = " they control";
+    private const string Yours = " " + ControllerPhrase.OpposingPlural;
+    private const string DamageTo = " damage to ";
 
     /// <summary>The players and permanents <paramref name="words"/> name, or null when a part is not read.</summary>
     internal static (Affected.Each Recipients, DamagedPlayers Players)? Read(string words)
@@ -40,13 +45,70 @@ internal static class GroupDamagePhrase
         return (new Affected.Each(Selector.Permanents(filter!), distributive: true), players);
     }
 
-    /// <summary>The words <see cref="Read"/> reads as these, or null.</summary>
-    internal static string? Print(Affected.Each recipients, DamagedPlayers players, bool splitTypes = false)
+    /// <summary>What <see cref="Read"/> reads, and the two other printed orders of a damaged group: the opponents before
+    /// their permanents, and "your opponents control" after a keyword. A number said twice must be
+    /// <paramref name="amount"/>, the number before "damage to".</summary>
+    internal static (Affected.Each Recipients, DamagedPlayers Players, GroupWording Wording)? ReadWorded(string words,
+        int? amount = null)
     {
-        if (recipients.Filter is not ZoneSelector selector || Parts(selector.Filter, splitTypes) is not { } parts) return null;
-        var words = parts + (players == DamagedPlayers.Each ? EachPlayer
-            : players == DamagedPlayers.Opponents ? EachOpponent : "");
-        return Read(words) is var (read, to) && read == recipients && to == players ? words : null;
+        if (words.StartsWith(OpponentsFirst, StringComparison.Ordinal))
+            return ReadOpponentsFirst(words[OpponentsFirst.Length..], amount);
+        if (words.EndsWith(Yours, StringComparison.Ordinal) && words[..^Yours.Length] is var group
+            && group.Contains(" with", StringComparison.Ordinal) && !group.Contains(Join, StringComparison.Ordinal)
+            && ReadPart(group) is { Filter: ZoneSelector keyword })
+            return (GroupOf(keyword.Filter & ObjectFilter.AnOpponentControls), DamagedPlayers.None, GroupWording.ControllerLast);
+        return Read(words) is var (recipients, players) ? (recipients, players, GroupWording.Usual) : null;
+    }
+
+    // "each opponent and ... they control": the group, held to the opponents' permanents (CR 109.5).
+    private static (Affected.Each, DamagedPlayers, GroupWording)? ReadOpponentsFirst(string words, int? amount)
+    {
+        var wording = GroupWording.OpponentsFirstTheyControl;
+        if (words.EndsWith(TheyControl, StringComparison.Ordinal)) words = words[..^TheyControl.Length];
+        else if (words.EndsWith(Yours, StringComparison.Ordinal))
+        {
+            (wording, words) = (GroupWording.OpponentsFirst, words[..^Yours.Length]);
+            if (amount is { } said && words.StartsWith(Repeated(said), StringComparison.Ordinal))
+                (wording, words) = (GroupWording.OpponentsFirstRepeated, words[Repeated(said).Length..]);
+        }
+        else return null;
+
+        return Read(words) is var (group, players) && players == DamagedPlayers.None
+            && group.Filter is ZoneSelector { Filter: var filter }
+            ? (GroupOf(filter & ObjectFilter.AnOpponentControls), DamagedPlayers.Opponents, wording)
+            : null;
+    }
+
+    private static string Repeated(int amount) => DefinitionLiterals.Number(amount) + DamageTo;
+
+    /// <summary>The words <see cref="ReadWorded"/> reads as these, or null.</summary>
+    internal static string? Print(Affected.Each recipients, DamagedPlayers players, bool splitTypes = false,
+        GroupWording wording = GroupWording.Usual, int? amount = null)
+    {
+        if (recipients.Filter is not ZoneSelector selector || Words(selector.Filter, players, splitTypes, wording, amount)
+                is not { } words) return null;
+        return ReadWorded(words, amount) is var (read, to, said) && read == recipients && to == players && said == wording
+            ? words : null;
+    }
+
+    private static string? Words(ObjectFilter filter, DamagedPlayers players, bool splitTypes, GroupWording wording,
+        int? amount)
+    {
+        if (wording == GroupWording.Usual)
+            return Parts(filter, splitTypes) is { } parts
+                ? parts + (players == DamagedPlayers.Each ? EachPlayer
+                    : players == DamagedPlayers.Opponents ? EachOpponent : "") : null;
+        if (filter is not ObjectFilter.And(var inner, var controller) || controller != ObjectFilter.AnOpponentControls
+            || Parts(inner, splitTypes: false) is not { } group) return null;
+        return wording switch
+        {
+            GroupWording.ControllerLast => players == DamagedPlayers.None ? group + Yours : null,
+            _ when players != DamagedPlayers.Opponents => null,
+            GroupWording.OpponentsFirstTheyControl => OpponentsFirst + group + TheyControl,
+            GroupWording.OpponentsFirst => OpponentsFirst + group + Yours,
+            GroupWording.OpponentsFirstRepeated when amount is { } said => OpponentsFirst + Repeated(said) + group + Yours,
+            _ => null,
+        };
     }
 
     private static string? Parts(ObjectFilter filter, bool splitTypes)

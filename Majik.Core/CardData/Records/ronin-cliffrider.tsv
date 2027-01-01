@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ronin Cliffrider	hash	c7c5f3fd0ee6dd57	
+Ronin Cliffrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Human Samurai 2/2
+Ronin Cliffrider	1	family:bushido(1)	Bushido 1
+Ronin Cliffrider	2	family:triggered(watched-event;Whenever ~ attacks^ you may have it deal 1 damage to each creature defending player controls.)	Whenever this creature attacks, you may have it deal 1 damage to each creature defending player controls.
