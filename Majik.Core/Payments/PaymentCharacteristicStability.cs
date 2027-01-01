@@ -186,7 +186,7 @@ internal static class PaymentCharacteristicStability
             foreach (var part in definition.Parts)
             {
                 hasCopy |= part is LayerPart.Copy;
-                var writes = part.Changes;
+                var writes = SeenChanges(part);
                 var (exact, writesHaste, triggers, staticAbilities) = AbilityWrites(part);
                 if (localManaGrantsMayChange && definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } grant
                     && IsLocalManaGrant(grant.Filter, part))
@@ -411,7 +411,13 @@ internal static class PaymentCharacteristicStability
     // is one of them because an ability such as changeling gives subtypes; an
     // activated or mana ability gives none.
     private static CharacteristicSet WritesToBearer(LayerPart part) =>
-        OnlyGivesActivated(part) ? part.Changes & ~CharacteristicSet.Abilities : part.Changes;
+        OnlyGivesActivated(part) ? part.Changes & ~CharacteristicSet.Abilities : SeenChanges(part);
+
+    // CR 611.3a, 613.1f. A grant that no payment can see anything of changes none, under whatever condition
+    // (AbilityDef.PaymentSight).
+    private static CharacteristicSet SeenChanges(LayerPart part) =>
+        part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
+        && PaymentSights.Of(add.Added) == PaymentSight.Nothing ? CharacteristicSet.None : part.Changes;
 
     private static CharacteristicSet GrantedWrites(LayerPart part) => StaticAbilitiesOf(part)
         .SelectMany(ability => ability.Effect.Parts)
@@ -419,14 +425,15 @@ internal static class PaymentCharacteristicStability
 
     private static (bool Exact, bool Haste, bool ManaTriggers, bool StaticAbilities) AbilityWrites(LayerPart part) => part switch
     {
-        LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
-            (add.Added.Any(ability => ability is not AbilityDef.Keyword),
-                add.Added.OfType<AbilityDef.Keyword>().Any(keyword => IsHaste(keyword.Name)),
-                add.Added.Any(ability => ability is not (AbilityDef.Keyword or AbilityDef.Activated or AbilityDef.BasicLandMana)),
-                add.Added.Any(ability => ability is AbilityDef.Static or AbilityDef.Other)),
+        LayerPart.Abilities { Change: AbilityChange.AddAbilities add } => AbilityWrites(PaymentSights.Of(add.Added)),
         LayerPart.Abilities { Change: AbilityChange.RemoveKeywordAbility remove } => (false, IsHaste(remove.Keyword), false, false),
         _ => (part.Changes & CharacteristicSet.Abilities) != 0 ? (true, true, true, true) : default,
     };
+
+    // Which abilities an object has: what a keyword and haste give is asked separately.
+    private static (bool Exact, bool Haste, bool ManaTriggers, bool StaticAbilities) AbilityWrites(PaymentSight sight) =>
+        ((sight & ~(PaymentSight.Keyword | PaymentSight.Haste)) != PaymentSight.Nothing,
+            (sight & PaymentSight.Haste) != 0, (sight & PaymentSight.ManaTrigger) != 0, (sight & PaymentSight.Static) != 0);
 
     private static bool IsHaste(string keyword) => string.Equals(keyword, "Haste", StringComparison.OrdinalIgnoreCase);
 
