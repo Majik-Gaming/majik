@@ -291,7 +291,7 @@ public sealed partial class ManaPaymentResolver
             // Exclude only hits outside an effect's scope for the entire payment.
             foreach (var scope in replacements.DamageScopes())
             {
-                if (scope.RequiresCreatureRecipient) continue;
+                if (scope.RequiresCreatureRecipient || scope.RequiresPermanentRecipient) continue;
                 if (scope.RequiresControllerOf?.Controller is { } controller
                     && !ReferenceEquals(controller, payer) && !MayChangeThrough(Layer.Control)) continue;
                 if (scope.RequiresCreatureSource && !MayChangeThrough(Layer.Abilities)

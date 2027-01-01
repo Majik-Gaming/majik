@@ -192,7 +192,9 @@ internal static class GroupDamageWorth
         var dealer = source is Permanent { IsPresentOnBattlefield: true, Controller: { } holder } ? holder : you;
         var info = DamageSourceInfo.Of(source) with { Controller = dealer };
         var replacements = you.Game?.Services.Replacements;
-        var preview = replacements?.Has<DamageIntent>() == true ? replacements.PreviewDamageSequence(greatest: false) : null;
+        var preview = replacements is not null
+            && (replacements.Has<DamageIntent>() || StandingDamageForecast.HasShieldCounters(you))
+            ? replacements.PreviewProposedDamageSequence(greatest: false) : null;
         var hits = new Dictionary<object, int>();
         foreach (var permanent in board)
             if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent)) Add(permanent);
@@ -227,7 +229,7 @@ internal static class GroupDamageWorth
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
             if (preview is null && Protection.IsProtectedFrom(target, source)
                 && replacements?.CantBePrevented(hit) != true) return;
-            var result = preview is null ? hit : preview(hit);
+            var result = preview is null ? hit : preview(hit, null, 0);
             if (result is { Amount: > 0, Target: { } reached })
                 hits[reached] = hits.GetValueOrDefault(reached) + result.Amount;
         }

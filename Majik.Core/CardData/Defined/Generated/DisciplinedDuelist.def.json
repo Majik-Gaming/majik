@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DisciplinedDuelist", "name": "Disciplined Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Shield"}, "amount": 1}
+    ]
+  }]}
+}

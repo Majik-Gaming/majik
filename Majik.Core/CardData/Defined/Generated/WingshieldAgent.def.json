@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "WingshieldAgent", "name": "Wingshield Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Shield"}, "amount": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}
