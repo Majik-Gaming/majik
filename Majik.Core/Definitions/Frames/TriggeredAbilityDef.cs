@@ -655,6 +655,11 @@ public abstract partial record TriggerDef : IDefinitionData
 /// </summary>
 public sealed record TriggeredAbilityDef : FrameDef
 {
+    // No event a trigger definition watches is mana being made, so none is a mana ability (CR 605.1b): those are
+    // TappedForManaDef and ManaAddedDef. Only one on becoming tapped is read while paying, for its damage.
+    internal override PaymentSight PaymentSight =>
+        When is TriggerDef.BecomesTapped ? PaymentSight.TapTrigger : PaymentSight.Nothing;
+
     public TriggeredAbilityDef(TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default)
     {
         ArgumentNullException.ThrowIfNull(when);

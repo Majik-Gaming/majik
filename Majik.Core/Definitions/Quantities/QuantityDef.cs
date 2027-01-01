@@ -88,6 +88,10 @@ public abstract partial record QuantityDef : IDefinitionData
 
     internal virtual TriggerOffer EventAmountOffer => TriggerOffer.None;
 
+    /// <summary>Whether this number is the amount the firing carries, "that much" (CR 603.2, 608.2h), so that with no
+    /// amount there is no number to read.</summary>
+    internal bool ReadsFiringAmount => (EventAmountOffer & TriggerOffer.Amount) != 0;
+
     /// <summary>Whether the number of the cast <paramref name="probe"/> describes would be above zero now; true for a
     /// number that cannot be known before the spell resolves.</summary>
     internal virtual bool AboveZero(SpellEmptinessProbe probe) => Printed is not { } printed || printed > 0;

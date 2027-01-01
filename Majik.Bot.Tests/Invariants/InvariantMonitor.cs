@@ -215,8 +215,7 @@ public sealed class InvariantMonitor : IGameObserver
             Card = card,
             FaceDownId = (action as PriorityAction.TurnFaceUp)?.Permanent.FaceDownId,
             ZoneBefore = card?.Zone,
-            ActivatorBefore = card is not null && action is (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.ActivateManaAbility)
-                ? ActivationPermission.DefaultActivator(card) : null,
+            ActivationRefusal = Refusal(action, ctx.Self),
             StateBefore = action is PriorityAction.CastSpell or PriorityAction.ActivateAbility
                 or PriorityAction.ActivateLoyaltyAbility ? _game.Fingerprint(ctx.Stack) : null,
             Turn = ctx.TurnNumber,
@@ -227,6 +226,16 @@ public sealed class InvariantMonitor : IGameObserver
             LandPlaysCounted = lands.DropsUsedThisTurn(seat),
         };
     }
+
+    /// <summary>The engine's question for the ability <paramref name="action"/> activates and the player who chose it: any
+    /// player may activate some, whoever controls their source (CR 602.2).</summary>
+    internal static string? Refusal(PriorityAction action, Player actor) => action switch
+    {
+        PriorityAction.ActivateAbility a => ActivationPermission.WhyNot(a.Ability, actor)?.ErrorMessage,
+        PriorityAction.ActivateLoyaltyAbility l => ActivationPermission.WhyNot(l.Ability, actor),
+        PriorityAction.ActivateManaAbility m => ActivationPermission.WhyNot(m.Ability, actor),
+        _ => null,
+    };
 
     private void NoteReversalState(TakenAction action)
     {
