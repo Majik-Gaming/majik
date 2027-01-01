@@ -431,8 +431,8 @@ Quantum Riddler	1	Keyword:Flying	present	on the creature in play	Flying
 Quantum Riddler	2	Triggered	present	triggered ability	When this creature enters, draw a card.
 Quantum Riddler	3	Static	present	static ability or continuous effect	As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.
 Quantum Riddler	4	Keyword:Warp	present	warp cast option	Warp {1}{U}
-Ragavan, Nimble Pilferer	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.
-Ragavan, Nimble Pilferer	2	Keyword:Dash	absent	Dash: a player seat is never offered this way to cast	Dash {1}{R}
+Ragavan, Nimble Pilferer	1	Triggered	present	triggered ability	Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.
+Ragavan, Nimble Pilferer	2	Keyword:Dash	present	dash cast option	Dash {1}{R}
 Ral, Monsoon Mage	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
 Ranger-Captain of Eos	1	Triggered	present	triggered ability	When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.
 Ranger-Captain of Eos	2	Activated	present	activated: resolved and changed the game	Sacrifice this creature: Your opponents can't cast noncreature spells this turn.
