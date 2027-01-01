@@ -168,26 +168,28 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
         }
 
         if (colors is null) return null;
-        return sequence.Steps.All(step => step switch
-        {
-            EffectDef.ChangeColors => true,
-            EffectDef.GrantKeywords grant => grant.Who == colors.Who && grant.Duration == colors.Duration,
-            EffectDef.ModifyPt pump => pump.Who == colors.Who && pump.Duration == colors.Duration,
-            _ => false,
-        }) ? colors : null;
+        return sequence.Steps.All(step =>
+            ReferenceEquals(step, colors)
+            || step is EffectDef.GrantKeywords grant && grant.Who == colors.Who && grant.Duration == colors.Duration
+            || step is EffectDef.ModifyPt pump && pump.Who == colors.Who && pump.Duration == colors.Duration)
+            ? colors : null;
     }
 
     internal static string RenderColorSequence(EffectDef.Sequence sequence, IRenderer renderer)
     {
         var colors = ColorStep(sequence)!;
-        var predicates = sequence.Steps.Select(step => step switch
-        {
-            EffectDef.ModifyPt pump => $"{EffectPhrases.Verb(pump.Who, "get")} {EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)}",
-            EffectDef.GrantKeywords grant => $"{EffectPhrases.Verb(grant.Who, "gain")} {EffectPhrases.KeywordList(renderer, grant.Keywords)}",
-            _ => ChangeColorsRow.Predicate(colors),
-        }).ToArray();
+        var predicates = sequence.Steps.Select(step => RenderColorSequenceStep(step, colors, renderer)).ToArray();
         var sentence = colors.Who.InstructionWords(renderer) + " " + JoinPredicates(predicates);
         return colors.DurationFirst ? "Until end of turn, " + SliceInfo.Lower(sentence) : sentence + " until end of turn";
+    }
+
+    private static string RenderColorSequenceStep(EffectDef step, EffectDef.ChangeColors colors, IRenderer renderer)
+    {
+        if (step is EffectDef.ModifyPt pump)
+            return $"{EffectPhrases.Verb(pump.Who, "get")} {EffectPhrases.Pair(renderer, pump.Power, pump.Toughness)}";
+        if (step is EffectDef.GrantKeywords grant)
+            return $"{EffectPhrases.Verb(grant.Who, "gain")} {EffectPhrases.KeywordList(renderer, grant.Keywords)}";
+        return ChangeColorsRow.Predicate(colors);
     }
 
     private static string JoinPredicates(string[] parts) => parts is [var first, var last]

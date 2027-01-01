@@ -36,13 +36,17 @@ internal sealed class ChangeColorsRow : TriggerInstructionRow
     internal override int? TargetSlot(EffectDef effect) =>
         ColorStep(effect)?.Who is Affected.Target target ? target.Slot : null;
 
-    internal override TriggerOffer Needs(EffectDef effect) => ColorStep(effect)?.Who switch
+    internal override TriggerOffer Needs(EffectDef effect)
     {
-        Affected.ThisObject own => Changes(own),
-        Affected.TriggeringPermanent => TriggerOffer.BattlefieldCreature,
-        Affected.AttachedHost => TriggerOffer.Host,
-        _ => TriggerOffer.None,
-    };
+        var who = ColorStep(effect)?.Who;
+        if (who is Affected.AttachedHost) return TriggerOffer.Host;
+        return who?.AsAntecedent switch
+        {
+            Referent.Source => Named(who?.SelfWords, TriggerOffer.SourcePermanent),
+            Referent.TriggeringPermanent => TriggerOffer.BattlefieldCreature,
+            _ => TriggerOffer.None,
+        };
+    }
 
     internal override bool MayBeOptional(EffectDef effect) => Records(effect);
 
@@ -117,10 +121,6 @@ internal sealed class ChangeColorsRow : TriggerInstructionRow
             : sentence + " " + EndOfTurn;
     }
 
-    private static EffectDef.ChangeColors? ColorStep(EffectDef effect) => effect switch
-    {
-        EffectDef.ChangeColors colors => colors,
-        EffectDef.Sequence sequence => PumpAndGrantEffectFamily.ColorStep(sequence),
-        _ => null,
-    };
+    private static EffectDef.ChangeColors? ColorStep(EffectDef effect) => effect as EffectDef.ChangeColors
+        ?? (effect is EffectDef.Sequence sequence ? PumpAndGrantEffectFamily.ColorStep(sequence) : null);
 }
