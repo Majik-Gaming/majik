@@ -63,18 +63,18 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
             TokenFactory.CreateCopies(model, seat, copies, game.Services.Zones);
         }
         // Prefer an excluded permanent if a competing reading offers it (CR 701.21a).
-        Permanent? decoy = null;
+        IReadOnlyList<Permanent> decoys = [];
         if (kind.Contains("nontoken creature", StringComparison.Ordinal))
         {
             var model = (Permanent)game.Place(seat, "Memnite", ZoneType.Exile);
             using var scope = game.Game.EnterScope();
-            decoy = TokenFactory.CreateCopies(model, seat, 1, game.Services.Zones).Single();
+            decoys = TokenFactory.CreateCopies(model, seat, 1, game.Services.Zones);
         }
         else if (kind.Contains("nonbasic land", StringComparison.Ordinal))
-            decoy = (Permanent)game.Place(seat, "Snow-Covered Forest");
+            decoys = [(Permanent)game.Place(seat, "Snow-Covered Forest")];
         for (var i = 0; i < copies; i++)
             game.Script(seat).QueueChoice(options =>
-                [.. options.OrderByDescending(option => ReferenceEquals(option, decoy))
+                [.. options.OrderByDescending(option => option is Permanent permanent && decoys.Contains(permanent))
                     .ThenByDescending(option => option is ICard card && card.Name == fodder).Take(each)]);
     }
 

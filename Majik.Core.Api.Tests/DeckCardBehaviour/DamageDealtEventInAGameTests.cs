@@ -5,6 +5,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// dealt damage by five kinds of source in real games with deck-built cards:
 /// a spell, an activated ability, a triggered ability, a fight and combat.
 /// Each time there is exactly one damage event for that damage, with its
-/// source and amount, and the Obliterator's trigger fires on it.
+/// source and amount, and the source's controller sacrifices that many permanents.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class DamageDealtEventInAGameTests
@@ -39,7 +40,9 @@ public sealed class DamageDealtEventInAGameTests
             "fight" => (new[] { "Prey Upon" }, new[] { "Forest", "Memnite" }),
             _ => (Array.Empty<string>(), new[] { "Memnite" }),
         };
-        var t = LiveTable.Create(new Seat(Hand: aliceHand, Battlefield: aliceField), new Seat(Battlefield: new[] { "Phyrexian Obliterator" }));
+        var t = LiveTable.Create(
+            new Seat(Hand: aliceHand, Battlefield: [.. aliceField, "Plains", "Plains", "Plains"]),
+            new Seat(Battlefield: ["Phyrexian Obliterator", "Island", "Island", "Island"]));
         var obliterator = (Creature)t.In(t.Bob, ZoneType.Battlefield, "Phyrexian Obliterator");
         var triggered = new List<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>();
         t.Facade.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>(e => { lock (triggered) triggered.Add(e); });
@@ -47,6 +50,12 @@ public sealed class DamageDealtEventInAGameTests
         var events = new List<DamageDealtEvent>();
         t.Facade.EventBus.Subscribe<DamageDealtEvent>(e => { lock (events) events.Add(e); });
         t.Facade.EventBus.Subscribe<CombatDamageDealtEvent>(e => { lock (events) events.Add(e); });
+        var sacrifices = new List<PermanentSacrificedEvent>();
+        t.Facade.EventBus.Subscribe<PermanentSacrificedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Cause.Source, obliterator))
+                lock (sacrifices) sacrifices.Add(e);
+        });
         ICard? expectedSource = null;
         var sent = false;
 
@@ -114,8 +123,12 @@ public sealed class DamageDealtEventInAGameTests
         seen.Where(e => ReferenceEquals(e.TargetCard, obliterator)).Should().HaveCount(1, "nothing else damaged the Obliterator, and no code published a second event");
         lock (triggered)
             triggered.Where(e => ReferenceEquals(e.Ability.Source, obliterator)).Should().ContainSingle(
-                $"Phyrexian Obliterator's trigger fires on damage from a {kind}")
-                .Which.TriggeringEvent.Should().BeSameAs(hit);
+                $"Phyrexian Obliterator's trigger fires on damage from a {kind}");
+        lock (sacrifices)
+        {
+            sacrifices.Should().HaveCount(amount);
+            sacrifices.Should().OnlyContain(e => e.SacrificingPlayer == t.Alice);
+        }
     }
 
     private static GameCommand? Once(ref bool sent, Func<GameCommand> command)
