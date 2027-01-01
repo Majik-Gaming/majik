@@ -117,7 +117,7 @@ internal static class CombatExchangeForecast
 
         void Receive(Permanent source, object recipient, int amount, Permanent attacker, Permanent? blocker, bool first, bool? wasBlocked = null)
         {
-            var hit = arrival?.Invoke(source, recipient, amount, attacker, blocker, wasBlocked)
+            var hit = arrival?.Invoke(source, recipient, amount, attacker, blocker, wasBlocked, first ? 1 : 2)
                 ?? (recipient, StandingDamageForecast.Combat(attacker, blocker, recipient, amount));
             if (hit is { Target: { } target, Amount: > 0 }) hits.Add(new(source, target, hit.Amount, first));
         }

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SwoopingProtector", "name": "Swooping Protector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Bird", "Citizen"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Shield"}, "amount": 1}
+    ]
+  }]}
+}

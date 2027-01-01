@@ -40,8 +40,9 @@ public sealed class AttackedOpponentDiscountInAGameTests
         table.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
             if (step.StepType != StepStateType.EndOfCombat) return;
-            first.Untap();
-            second.Untap();
+            // CR 701.26b. Untap each creature that actually tapped in this combat.
+            if (first.IsTapped) first.Untap();
+            if (second.IsTapped) second.Untap();
         });
         if (seats == 4)
         {

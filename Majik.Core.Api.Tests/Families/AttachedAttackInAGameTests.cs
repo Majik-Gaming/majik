@@ -186,7 +186,8 @@ public sealed class AttachedAttackInAGameTests
         game.Services.Registries.AdditionalCombats.EnqueueAdditional();
         game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
-            if (step.StepType == StepStateType.EndOfCombat) host.Untap();
+            // CR 701.26b. A combat where the host did not tap leaves it ready.
+            if (step.StepType == StepStateType.EndOfCombat && host.IsTapped) host.Untap();
         });
         var attacks = game.Record<CreatureAttacksEvent>();
         game.Services.EventBus.Subscribe<AttackersDeclaredEvent>(_ =>

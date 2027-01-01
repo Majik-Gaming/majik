@@ -34,7 +34,7 @@ public sealed partial class PutCountersOnTargetProofTests
     public void PrintedAndGeneratedCards_HaveTheSameSingleTriggerForEachNewLine()
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
-        foreach (var name in ExpectedTriggers)
+        foreach (var name in TriggerReleases())
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
             var source = game.Game.CreateCard(game.Alice, name);
@@ -85,6 +85,35 @@ public sealed partial class PutCountersOnTargetProofTests
         if (partition == Dies) DiesDrawProof.Kill(game, source);
         await game.ResolveAsync();
         return source;
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PerrieCanShieldAnOpponentsCreature(int seats)
+    {
+        const string name = "Perrie, the Pulverizer";
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = Assert.Single(PrintedLines.Of(row).Select(line => Reader.Read(row, line)).OfType<LineReading>());
+        var frame = PutCountersOnTargetFamily.Frame(reading)!;
+        var definition = CardDefinition.Creature(name, "", 3, 3).WithAbility(frame).Build();
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var ally = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var enemy = (Permanent)game.Place(game.Players[^1], "Grizzly Bears");
+        var source = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+        game.Script(game.Alice).QueueTargets([enemy]);
+
+        await game.EnterAsync(game.Alice, source);
+        await game.ResolveAsync();
+
+        var request = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+        Assert.Contains(ally, request.LegalCandidates);
+        Assert.Contains(source, request.LegalCandidates);
+        Assert.Contains(enemy, request.LegalCandidates);
+        Assert.Equal(0, ally.Counters.Count(CounterType.Shield));
+        Assert.Equal(1, enemy.Counters.Count(CounterType.Shield));
+        Assert.Equal(0, DamageFunnel.Deal(enemy, 2, ally));
+        Assert.Equal(2, DamageFunnel.Deal(enemy, 2, ally));
     }
 
     // CR 608.2b, 400.7: the target chosen as the ability goes on the stack is the only one, and it must still be legal; the

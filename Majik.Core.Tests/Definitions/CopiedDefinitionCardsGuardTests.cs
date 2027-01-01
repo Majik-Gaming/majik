@@ -95,7 +95,8 @@ public class CopiedDefinitionCardsGuardTests
                     : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
                     .Should().ContainSingle($"{name}: one token copy enters").Which;
                 if (needsEquippedHost) EquipCopy(game, token, face);
-                problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
+                problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token,
+                    game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)
                     token.Supertypes.Should().ContainSingle(type => type == CardSupertype.Legendary,

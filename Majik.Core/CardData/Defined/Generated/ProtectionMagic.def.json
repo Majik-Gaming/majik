@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ProtectionMagic", "name": "Protection Magic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "Shield"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

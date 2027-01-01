@@ -193,6 +193,11 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         // A card's trigger on the red spells these games cast is its other line's proof.
         game.Services.Triggers.AddAbilitySuppression(card, ability => ability is TriggeredAbility
             { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.SpellCast } });
+        // This board isolates protection from any other printed prevention on the same creature.
+        var bus = game.Services.Replacements;
+        foreach (var effect in bus.Registered<DamageIntent>().OfType<FaceReplacement<DamageIntent>>())
+            if (ReferenceEquals(effect.Source, card) && effect.Inner is CounterDamagePrevention)
+                bus.UnregisterAny(effect);
         var before = Snapshot.Of(game);
         foreach (var (_, quality) in qualities.DistinctBy(item => item.Quality))
         {

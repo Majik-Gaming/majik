@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UndergrowthChampion", "name": "Undergrowth Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CounterDamagePreventionDef", "requiresCounter": true, "perPoint": false,
+        "separateSentence": false, "creatureFirst": false, "usesPronoun": false
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

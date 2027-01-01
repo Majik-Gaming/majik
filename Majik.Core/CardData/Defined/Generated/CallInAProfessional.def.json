@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CallInAProfessional", "name": "Call In a Professional",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "TurnProhibition", "action": "GainLife", "scope": "All",
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "TurnProhibition", "action": "PreventDamage", "scope": "All",
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        },
+        {
+          "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

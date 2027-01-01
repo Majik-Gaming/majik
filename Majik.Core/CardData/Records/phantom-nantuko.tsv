@@ -1,0 +1,7 @@
+card	line	proved by	text
+Phantom Nantuko	hash	c882d16c3bf6ddb8	
+Phantom Nantuko	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Spirit 0/0
+Phantom Nantuko	1	family:combat-keyword(trample)	Trample
+Phantom Nantuko	2	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Phantom Nantuko	3	family:counter-damage-prevention(If damage would be dealt to this creature%2C prevent that damage. Remove a +1/+1 counter from this creature.)	If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.
+Phantom Nantuko	4	family:put-counters-activation({T};1;this)	{T}: Put a +1/+1 counter on this creature.

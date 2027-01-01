@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UrzasRage", "name": "Urza's Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{8}{R}"},
+      {"$type": "Keyword", "name": "Uncounterable"}
+    ],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}],
+      "kicked": {
+        "effect": {"$type": "DealDamage", "amount": 10,
+          "recipient": {"$type": "Target", "slot": 0},
+          "cantBePrevented": true, "printedSource": "Urza's Rage"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      "wording": "InsteadBefore"
+    }
+  }]}
+}

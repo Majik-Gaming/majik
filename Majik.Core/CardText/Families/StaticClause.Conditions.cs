@@ -48,7 +48,8 @@ internal static partial class StaticClause
         const string counterEnding = " counter on it";
         if (after.Length > 2 + counterEnding.Length && after.StartsWith("a ", StringComparison.Ordinal)
             && after.EndsWith(counterEnding, StringComparison.Ordinal)
-            && CounterWords.Of(after[2..^counterEnding.Length]) is { Kind: CounterWordKind.Size } counter)
+            && CounterWords.Of(after[2..^counterEnding.Length]) is { } counter
+            && (counter.Kind == CounterWordKind.Size || counter.Counter == Majik.Core.Counters.CounterType.Shield))
             return new ConditionDef.SelfHasCounters(counter.Counter, 1);
         return ConditionPhrases.Condition("it" + words[verb..], card) as ConditionDef.SelfHasCounters;
     }

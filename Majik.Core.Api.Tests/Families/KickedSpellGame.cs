@@ -116,8 +116,15 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     {
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
-        if (variant == Variant.Plain && !restInPeace && WordsOf(name, null) == DestroyTappedAndScry)
-            await Cast(name, null, variant, seats, kicked: true, targetUntaps: true);
+        if (variant == Variant.Plain && !restInPeace)
+        {
+            var words = WordsOf(name, null);
+            if (words == DestroyTappedAndScry)
+                await Cast(name, null, variant, seats, kicked: true, targetUntaps: true);
+            if (words == UnpreventableInstead)
+                foreach (var kicked in new[] { false, true })
+                    await Cast(name, null, variant, seats, kicked, withoutPrevention: true);
+        }
     }
 
     internal static async Task RejectsKickingWithOneLand(int seats)
@@ -238,7 +245,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     /// <summary>One cast of a pool card, or of the fixture instant with <paramref name="fixture"/>'s spell.</summary>
     private async Task Cast(string name, SpellDef? fixture, Variant variant, int seats, bool kicked, bool restInPeace = false,
-        bool countered = false, Scene? scene = null, bool targetUntaps = false)
+        bool countered = false, Scene? scene = null, bool targetUntaps = false, bool withoutPrevention = false)
     {
         using var game = scene is null ? Table.New(variant, ScenarioKit.Library, atLeast: seats) : null;
         var at = scene?.Game ?? game!;
@@ -261,7 +268,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (HasAdditionalBoard(words))
         {
             await CastAdditional(at, table, PlaceSpell(), words, kicked, restInPeace, countered, scene,
-                omitLine: scene is not null && fixture is null);
+                omitLine: scene is not null && fixture is null, withoutPrevention);
             return;
         }
 
