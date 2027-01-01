@@ -39,7 +39,7 @@ public sealed class SoulshiftKeywordWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.RunData("--card", "Deathknell Kami");
+        var run = folder.RunData("--card", "He Who Hungers");
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 refused").And.Contain("line 2 is not read whole by any family")

@@ -174,7 +174,10 @@ internal static class GeneratedDataReview
             IsPrintedVoteWord(row, text),
         (SpendOnlyDef, nameof(SpendOnlyDef.Words)) => PrintedLines.Of(row).Any(line =>
             SpendLimitPhrase.Split(line.Text, out _, out var words) && SpendLimitPhrase.Read(words)?.Only.Words == text),
-        (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
+        (Affected.TriggeringPermanent, "PrintedReference") => EventNoun(text, "that ")
+            || text == "the other creature" && PrintedLines.Of(row).Any(line =>
+                line.Text.Contains("destroy the other creature at end of combat", StringComparison.Ordinal)),
+        (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource))

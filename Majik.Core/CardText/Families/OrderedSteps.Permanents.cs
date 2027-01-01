@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -63,7 +64,9 @@ internal static partial class OrderedSteps
     }
 
     internal static Affected? ChangedPermanent(EffectDef step) => step.PermanentForFollowingStep()
-        ?? (step is not (EffectDef.WhereX or EffectDef.Instructions) ? TurnChangeRows.Of(step)?.Who : null);
+        ?? (step is EffectDef.DelayedObjectAction { Subjects: [var first, ..] } ? first
+            : step is EffectDef.RestrictCombat { Restrictions: [CombatRestriction.CannotBeBlocked] } restrict ? restrict.Who
+            : step is not (EffectDef.WhereX or EffectDef.Instructions) ? TurnChangeRows.Of(step)?.Who : null);
 
     /// <summary>What a bound instruction does to its one permanent when nothing of it outlasts the turn: pumps and grants,
     /// with a tap or an untap beside them (CR 514.2). Null when a step is anything else.</summary>
@@ -126,6 +129,11 @@ internal static partial class OrderedSteps
     internal static bool PermanentLayoutFits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets,
         Func<EffectDef, bool> joins)
     {
+        if (joined.Steps is [EffectDef.RestrictCombat { Who: Affected.AttachedHost host },
+            EffectDef.DelayedObjectAction { Action: TokenFateAction.Sacrifice, Timing: TokenFateTiming.NextEndStep,
+                Subjects: [Affected.AttachedHost same] }] && host == same)
+            return targets.Count == 0 && joined.Subjects is [EffectDef.StepSubject.Usual, EffectDef.StepSubject.It];
+
         var aimed = false;
         for (var i = 0; i < joined.Steps.Count; i++)
         {
@@ -192,6 +200,11 @@ internal static partial class OrderedSteps
         }
         if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
         if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
+        if (TokenFateWords.TryReadInstruction(piece, out _, out _, out _, out var fateSubject, out _))
+        {
+            if (fateSubject is "it" || fateSubject.StartsWith("it and ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (fateSubject is "that creature") return EffectDef.StepSubject.ThatCreature;
+        }
         const string leading = "until end of turn, ";
         var hasLeading = piece.StartsWith(leading, StringComparison.Ordinal);
         var subject = hasLeading ? piece.AsSpan(leading.Length) : piece.AsSpan();
@@ -230,6 +243,8 @@ internal static partial class OrderedSteps
             return reader.ReadsEarlierControlTarget
                 ? GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name)
                 : null;
+        if (DelayedObjectActionRow.ReadInstruction(phrase, Grammar.Engine.Start(phrase.Card), who, name) is { } delayed)
+            return delayed;
         if (CreateRoleRow.OnEarlierHost(words, name, who) is { } role) return role;
         if (DeclarationRequirementRow.AboutEarlier(phrase, who, name) is { } duty) return duty;
         if (words == GoadKeywordCase.Word + name) return GoadKeywordCase.For(who);
@@ -262,6 +277,8 @@ internal static partial class OrderedSteps
 
     private static string? RenderPermanentStep(EffectDef step, IRenderer renderer, EffectDef.StepSubject subject)
     {
+        if (IsPermanentRider(subject) && step is EffectDef.DelayedObjectAction delay)
+            return DelayedObjectActionRow.Print(delay, renderer, PronounWords(subject));
         if (IsPermanentRider(subject) && step is EffectDef.PreventAllDamageThisTurn shield)
             return DamageMatchPhrase.Print(shield.Damage, shield.Wording, renderer);
         if (ChangedPermanent(step) is not { } who) return null;

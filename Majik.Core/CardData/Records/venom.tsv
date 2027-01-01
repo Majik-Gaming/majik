@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venom	hash	f1d46439b6847442	
+Venom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment — Aura
+Venom	1	family:enchant-creature(creature)	Enchant creature
+Venom	2	family:triggered(delayed-combat-action;Whenever enchanted creature blocks or becomes blocked by a non-Wall creature^ destroy the other creature at end of combat.)	Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.

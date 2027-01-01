@@ -20,6 +20,7 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
     private sealed record CombatCase(LineReading Reading, CardDefinition Definition)
     {
         public List<Action> Checks { get; } = [];
+        public string? PlayedSeparator { get; set; }
     }
 
     // A list is filed under the keyword the family reads with no list of its own to prove it, when it has one.
@@ -34,6 +35,7 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var games = (CombatCase)scene.Facts[CaseKey]!;
+        games.PlayedSeparator = node.Rest;
         var expected = KeywordsOf(games.Reading);
         var definition = omitLine ? CardDefinition.Creature(HostName, "{0}", 2, 2).Build()
             : node == games.Reading ? games.Definition : DefinitionOf(node);
@@ -48,6 +50,7 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var games = (CombatCase)scene.Facts[CaseKey]!;
+        games.PlayedSeparator.Should().Be(node.Rest, "the reading keeps its printed separator");
         games.Checks.Should().NotBeEmpty();
         foreach (var check in games.Checks) check();
     }

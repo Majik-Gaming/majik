@@ -10,6 +10,7 @@ internal static class DepartureAttacks
 {
     internal static CombatPlan KeepHome(Player you, CombatPlan plan)
     {
+        plan = DelayedCombatValue.KeepHome(you, plan);
         if (plan.Attackers.Count == 0 || you.Game?.Services.Triggers is not { HasWatchedDepartures: true } triggers) return plan;
         var ready = new Dictionary<Player, List<Permanent>>();
         var risked = new List<Permanent>();

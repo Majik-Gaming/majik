@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ceremonial Guard	hash	5d0063b63320c48e	
+Ceremonial Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 3/4
+Ceremonial Guard	1	family:triggered(delayed-combat-action;When ~ attacks or blocks^ destroy it at end of combat.)	When this creature attacks or blocks, destroy it at end of combat.

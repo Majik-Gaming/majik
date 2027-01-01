@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silent Assassin	hash	a910208382595a52	
+Silent Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Human Mercenary Assassin 2/1
+Silent Assassin	1	family:simple-activation(delayed-object-action;{3}{B}: Destroy target blocking creature at end of combat.)	{3}{B}: Destroy target blocking creature at end of combat.

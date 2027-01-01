@@ -737,6 +737,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     internal static async Task PlayStolenRestriction(string name, string line)
     {
         await PlayCardLine(name, Variant.ControlChange, line, checkOffer: true);
+        if (DelayedCombatActivationGame.Reads(line)) return;
         var printed = PrintedActivation.Of(line);
         if (!printed.TapsSource) return;
 
@@ -806,6 +807,12 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         }
         var (game, table, source) = Open(name, variant);
         using var opened = game;
+        if (DelayedCombatActivationGame.Reads(line))
+        {
+            var delayed = DelayedCombatActivationGame.AbilityFor(source, line);
+            await DelayedCombatActivationGame.Play(game, table.You, source, line, delayed);
+            return;
+        }
         // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is
         // not about (Niv-Mizzet, the Firemind): it is answered with the source.
         game.Script(table.You).OtherTargets = _ => [source];
@@ -943,6 +950,25 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             }
             var (game, table, source) = Open(name, Variant.Plain);
             using var opened = game;
+            if (DelayedCombatActivationGame.Reads(line))
+            {
+                await DelayedCombatActivationGame.Play(game, table.You, source, line,
+                    DelayedCombatActivationGame.AbilityFor(source, line), onStack: () =>
+                    {
+                        if (!source.IsPresentOnBattlefield)
+                        {
+                            if (change == "return") game.Enter(table.You, source);
+                            return;
+                        }
+                        if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+                        else
+                        {
+                            game.Leave(source, ZoneType.Graveyard);
+                            if (change == "return") game.Enter(table.You, source);
+                        }
+                    });
+                continue;
+            }
             // As in PlayCard; after a return it is the new permanent that asks and is chosen.
             game.Script(table.You).OtherTargets = _ =>
                 [table.You.Zones.Battlefield.CardsView.OfType<Permanent>().LastOrDefault(p => p.Name == name) is { } held ? held : table.Foe];
@@ -983,9 +1009,22 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         return noun.Split(' ').Any(word => word is "permanent" or "token" || types.Contains(word, StringComparer.OrdinalIgnoreCase));
     }
 
+    private static async Task ShortOfManaForADelay(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => DelayedCombatActivationGame.Reads(line)
+            && !DelayedCombatActivationGame.ReadsEquipment(line)))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            await DelayedCombatActivationGame.Play(game, table.You, source, line,
+                DelayedCombatActivationGame.AbilityFor(source, line), shortOfMana: true);
+        }
+    }
+
     private static async Task Short(string name, Variant variant)
     {
-        foreach (var line in LinesOf(name))
+        await ShortOfManaForADelay(name, variant);
+        foreach (var line in LinesOf(name).Where(line => !DelayedCombatActivationGame.Reads(line)))
         {
             if (CoinActivationGame.Reads(line))
             {

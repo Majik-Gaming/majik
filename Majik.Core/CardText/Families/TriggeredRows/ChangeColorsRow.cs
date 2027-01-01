@@ -20,7 +20,7 @@ internal sealed class ChangeColorsRow : TriggerInstructionRow
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger, [],
         OtherRecords: [typeof(EffectDef.Sequence)])
     {
-        CountedCandidate = static words => words.Contains(" become", StringComparison.Ordinal),
+        Candidate = static words => words.Contains(" become", StringComparison.Ordinal),
     };
 
     internal override bool Records(EffectDef effect) => ColorStep(effect) is not null;

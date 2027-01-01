@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WallOfTears", "name": "Wall of Tears",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+        "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "EndOfCombat",
+          "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+        }
+      }
+    ]
+  }]}
+}

@@ -29,7 +29,10 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         || words.Contains(", ", StringComparison.Ordinal) || words.Contains(". ", StringComparison.Ordinal);
 
     private static readonly System.Collections.Immutable.ImmutableArray<string> ActivationWords =
-        [.. ActivationRows.SelectMany(row => row.JoinedWords).Distinct(StringComparer.Ordinal)];
+        [.. ActivationRows.Where(row => row is not (DelayedObjectActionRow or TurnChangeActivationRow or LookAssignmentsRow))
+            .SelectMany(row => row.JoinedWords).Distinct(StringComparer.Ordinal)];
+    private static readonly IReadOnlyList<string> LookWords =
+        ActivationRows.Single(row => row is LookAssignmentsRow).JoinedWords;
 
     /// <summary>Whether the words can be two or more steps of an activation: they open with a step's words
     /// (<see cref="TriggerInstructionRow.JoinedWords"/>), each further sentence does too, and so does what follows a
@@ -68,8 +71,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         || words.StartsWith("its activated abilities can't be activated", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("that creature ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase)
-        || words.StartsWith("untap ", StringComparison.OrdinalIgnoreCase)
-        || words.Contains(" gets ", StringComparison.Ordinal) || words.Contains(" gains ", StringComparison.Ordinal);
+        || words.StartsWith("untap ", StringComparison.OrdinalIgnoreCase);
 
     private static bool Opens(ReadOnlySpan<char> words)
     {
@@ -77,7 +79,17 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         foreach (var known in ActivationWords)
             if (known[0] == ' ' ? step.Contains(known, StringComparison.Ordinal)
                 : step.StartsWith(known, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
+        // These rows need more than an opening verb. Include text past the first joiner, which may be inside the step.
+        if (words.Contains("until end of turn", StringComparison.OrdinalIgnoreCase)
+            && (step.Contains(" gets ", StringComparison.Ordinal) || step.Contains(" gains ", StringComparison.Ordinal)
+                || step.Contains(" get ", StringComparison.Ordinal) || step.Contains(" gain ", StringComparison.Ordinal)
+                || words.StartsWith("until end of turn, ", StringComparison.OrdinalIgnoreCase))) return true;
+        if (words.Contains(" into your hand", StringComparison.Ordinal)
+            || words.Contains(" onto the battlefield", StringComparison.Ordinal))
+            foreach (var known in LookWords)
+                if (step.StartsWith(known, StringComparison.OrdinalIgnoreCase)) return true;
+        return DelayedObjectActionRow.HasInstructionWords(step) || step.Length != words.Length
+            && DelayedObjectActionRow.HasInstructionWords(words);
     }
 
     internal TriggerInstructionRow? Row(EffectDef step)

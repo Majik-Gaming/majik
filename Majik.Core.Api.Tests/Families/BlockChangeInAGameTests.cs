@@ -103,8 +103,12 @@ public sealed class BlockChangeInAGameTests
         {
             using var game = Seats(seats);
             TriggeredLineProofTests.IsolatePrintedTrigger(game, line, lines);
-            await BlockChangePrintedGame.Play(game, (Permanent)game.Place(game.Alice, card),
-                TriggeredLineProof.Line(line.Reading), asAttacker: asAttacker);
+            var source = (Permanent)game.Place(game.Alice, card);
+            var printed = TriggeredLineProof.Line(line.Reading);
+            if (TriggeredLineFamily.Frame(line.Reading)?.Effect is EffectDef.DelayedObjectAction)
+                await DelayedCombatPrintedGame.PlayLine(game, game.Alice, source, printed, asAttacker);
+            else
+                await BlockChangePrintedGame.Play(game, source, printed, asAttacker: asAttacker);
         }
     }
 
