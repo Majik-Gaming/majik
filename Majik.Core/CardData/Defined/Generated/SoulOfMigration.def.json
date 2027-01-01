@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SoulOfMigration", "name": "Soul of Migration",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{W}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

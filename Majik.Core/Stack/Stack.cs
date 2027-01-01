@@ -603,6 +603,7 @@ public class Stack
             CastReveal = original.CastReveal,
             // CR 601.2i: the announcement is immutable. Bind only its game-local operands anew.
             Program = original.Program?.InFork(players),
+            PaidAlternative = original.PaidAlternative?.InFork(players),
             ExileWhenLeavesStack = original.ExileWhenLeavesStack,
             ReturnToHandOnResolution = original.ReturnToHandOnResolution,
             ChosenX = original.ChosenX,

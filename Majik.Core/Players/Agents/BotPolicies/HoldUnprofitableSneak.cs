@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 
 namespace Majik.Core.Players.Agents.BotPolicies;

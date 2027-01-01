@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KnightLuminary", "name": "Knight Luminary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{W}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

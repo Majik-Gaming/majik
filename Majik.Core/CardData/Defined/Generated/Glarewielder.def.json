@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Glarewielder", "name": "Glarewielder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+          "restrictions": ["CannotBlock"]
+        },
+        "targets": [{
+          "description": "up to two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{R}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Timeline Culler	hash	6d1b17a132c3d433	
+Timeline Culler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Drix Warlock 2/2
+Timeline Culler	1	family:combat-keyword(haste)	Haste
+Timeline Culler	2	family:alternative-cast-price(You may cast this card from your graveyard using its warp ability.)	You may cast this card from your graveyard using its warp ability.
+Timeline Culler	3	family:alternative-cast-price(Warp—{B}^ Pay 2 life.)	Warp—{B}, Pay 2 life.

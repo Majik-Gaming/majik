@@ -26,26 +26,12 @@ internal static class CastCostRemap
     {
         var alternative = action.AlternativeCost;
         // CR 601.2b. A turn price belongs to this game and to this cast's object choices.
-        if (alternative is PrintedAlternativeCost { Spec.Keyword: { } keyword }
+        if (alternative is PrintedAlternativeCost { Spec.Keyword: { } keyword, NamedCard: null }
             && TurnCastPrice.Of(keyword) is not null)
         {
             alternative = TurnCastPrice.For(card, players, self.Game?.Services.TurnState);
             if (alternative is null) return null;
         }
-        else if (alternative is EvokeAlternativeCost evoke)
-        {
-            if (evoke.PitchColor is { } color && evoke.ExiledCard is { } exiled)
-            {
-                var liveExiled = self.Zones.Hand.GetCards().FirstOrDefault(c => c.InstanceId == exiled.InstanceId);
-                if (liveExiled is null) return null;
-                alternative = new EvokeAlternativeCost(evoke.AlternativeManaCost, color, liveExiled);
-            }
-            else
-            {
-                alternative = new EvokeAlternativeCost(evoke.AlternativeManaCost);
-            }
-        }
-
         // CR 601.2h — a printed alternative cost holds the objects chosen for
         // one cast in one game: each copy of the game gets its own, unchosen
         // but for the card its offer named.

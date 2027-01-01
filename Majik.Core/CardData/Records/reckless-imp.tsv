@@ -1,0 +1,6 @@
+card	line	proved by	text
+Reckless Imp	hash	29a8e6d8740415d8	
+Reckless Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Imp 2/2
+Reckless Imp	1	family:combat-keyword(flying)	Flying
+Reckless Imp	2	family:blocking-restriction(cant-block)	This creature can't block.
+Reckless Imp	3	family:alternative-cast-price(Dash {1}{B})	Dash {1}{B}

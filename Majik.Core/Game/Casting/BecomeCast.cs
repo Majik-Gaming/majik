@@ -49,6 +49,7 @@ internal sealed class BecomeCast : ICastStage
 
         var spell = new Spells.Spell(card, caster)
         {
+            PaidAlternative = Spells.SpellProgram.AlternativeChoice.Capture(proposal.Alternative),
             ChosenX = proposal.X,
             TargetSeats = proposal.TargetSeats,
             DamageDivisionSlot = definition.DamageDivision is { } division

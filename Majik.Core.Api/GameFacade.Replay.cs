@@ -345,7 +345,7 @@ public sealed partial class GameFacade
     private static (string Prefix, Guid Id, string Suffix)? CardOption(string? option)
     {
         if (option is null) return null;
-        foreach (var kind in new[] { CastOptions.PitchIdPrefix, CastOptions.EvokeIdPrefix })
+        foreach (var kind in new[] { CastOptions.PitchIdPrefix, "evoke:" })
         {
             var at = option.IndexOf(kind, StringComparison.Ordinal);
             if (at < 0 || at > 0 && option[at - 1] != '-') continue;

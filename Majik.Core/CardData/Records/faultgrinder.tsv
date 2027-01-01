@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faultgrinder	hash	237bf63e4224421d	
+Faultgrinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Creature — Elemental 4/4
+Faultgrinder	1	family:combat-keyword(trample)	Trample
+Faultgrinder	2	family:triggered(watched-event;When ~ enters^ destroy target land.)	When this creature enters, destroy target land.
+Faultgrinder	3	family:alternative-cast-price(Evoke {4}{R})	Evoke {4}{R}

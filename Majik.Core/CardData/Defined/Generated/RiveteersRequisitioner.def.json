@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RiveteersRequisitioner", "name": "Riveteers Requisitioner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Rogue"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{R}", "life": 0, "parts": [], "keyword": "Blitz"
+      }}
+    ]
+  }]}
+}

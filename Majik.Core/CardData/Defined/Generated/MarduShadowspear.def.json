@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MarduShadowspear", "name": "Mardu Shadowspear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{B}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

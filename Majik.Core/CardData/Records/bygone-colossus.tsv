@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bygone Colossus	hash	f50ef329d86bbdd9	
+Bygone Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9} Artifact Creature — Robot Giant 9/9
+Bygone Colossus	1	family:alternative-cast-price(Warp {3})	Warp {3}

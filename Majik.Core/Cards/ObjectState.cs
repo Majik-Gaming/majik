@@ -136,7 +136,7 @@ internal sealed class ObjectState
     // What is set on a permanent card before it lands: face down (CR 708.3-4),
     // tapped (CR 110.5b, 614.1c), the loyalty of the planeswalker it enters as a
     // copy of (CR 707.2) and, from the stack, the Aura's target (CR 303.4a,
-    // 608.3c) and the evoke and blitz costs of that cast (CR 702.74a, 702.152a).
+    // 608.3c). The price paid for that spell is stamped as the permanent enters (PaidCostsOnEntry).
     private static PermanentState? PermanentCarryOver(PermanentState was, ZoneType from, ZoneType to, Permanent owner)
     {
         if (to == ZoneType.Stack)
@@ -160,8 +160,6 @@ internal sealed class ObjectState
             LoyaltyBody = was.LoyaltyBody,
             Host = resolved ? was.Host : null,
             PlayerHost = resolved ? was.PlayerHost : null,
-            EvokeWasPaid = resolved && was.EvokeWasPaid,
-            BlitzWasPaid = resolved && was.BlitzWasPaid,
         };
     }
 
@@ -259,6 +257,7 @@ internal sealed class CastPermissions
     public ManaCost? RuntimeMiracleCost;
     public ManaCost? RuntimeGraveyardCastCost;
     public Player? RuntimeExileCastAllowedCaster;
+    public int? RuntimeExileCastAfterTurn;
     public ManaCost? RuntimeExileCastCost;
     public bool RuntimeExileCastSpendAsAnyColor;
     public bool RuntimeExileCastChargesItsManaCost;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kolaghan Skirmisher	hash	f9b060273c0fba40	
+Kolaghan Skirmisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior 2/2
+Kolaghan Skirmisher	1	family:alternative-cast-price(Dash {2}{B})	Dash {2}{B}

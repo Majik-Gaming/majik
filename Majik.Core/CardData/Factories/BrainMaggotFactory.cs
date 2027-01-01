@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///       agents; the public reveal is a UI concern surfaced via the
 ///       outer event bus). v1 picks the first nonland card in that
 ///       hand deterministically (mirrors
-///       <see cref="GriefFactory"/>'s discard pick — caster-choice
+///       Grief's discard pick — caster-choice
 ///       prompt deferred).</item>
 ///     <item>The chosen card is exiled (CR 701.21) — moved Hand →
 ///       Exile via raw zone manipulation routed through the card's
@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Caster's choice prompt</b>: CR 701.16 / CR 701.21 — "you
 ///   choose a nonland card". v1 picks the first nonland card
 ///   deterministically (same posture as
-///   <see cref="GriefFactory"/>). An agent-driven prompt for the
+///   Grief). An agent-driven prompt for the
 ///   caster to pick any nonland card from the revealed hand is
 ///   deferred.
 /// - <b>Public reveal event</b>: a dedicated <c>CardRevealedEvent</c>

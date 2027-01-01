@@ -227,7 +227,7 @@ public sealed class PaymentTests
         // mana cost, so untapped lands pay it (601.2g); it need not float.
         var lands = new[] { Land("Mountain"), Land("Mountain"), Land("Mountain") };
         var spell = _game.Place(Alice, new Sorcery("Test Kicked", "{R}"), ZoneType.Hand);
-        ((Card)spell).SetPrintedCastCosts(ManaCost.Parse("{2}"), evoke: null);
+        ((Card)spell).SetPrintedCastCosts(ManaCost.Parse("{2}"));
         var flow = new SpellCastFlow(_game.Services.Stack, _game.Services.Zones, _game.Services.EventBus);
         var ctx = new GameContext(Alice, new[] { Alice, Bob }, Alice, 1, StepStateType.PreCombatMain, _game.Services.Stack);
 
@@ -249,7 +249,7 @@ public sealed class PaymentTests
         var lands = Enumerable.Range(0, 5).Select(_ => Land("Mountain")).ToList();
         var spell = (Card)_game.Place(Alice,
             new Creature("Test Kicked", manaCost: "{R}", power: 1, toughness: 1), ZoneType.Hand);
-        spell.SetPrintedCastCosts(ManaCost.Parse("{4}"), evoke: null);
+        spell.SetPrintedCastCosts(ManaCost.Parse("{4}"));
 
         var cast = await _game.ActAsync(Alice, new PriorityAction.CastSpell(
             spell, [], AdditionalCosts: [new KickerAdditionalCost(spell, ManaCost.Parse("{4}"))]));

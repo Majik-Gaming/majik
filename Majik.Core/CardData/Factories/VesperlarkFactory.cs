@@ -44,8 +44,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/1 Creature — Elemental at {2}{W}, owner / controller wired.
 /// - <b>Flying</b> (CR 702.9) — <see cref="KeywordAbility"/> marker.
 /// - <b>Evoke {1}{W}</b> keyword marker via <see cref="KeywordAbility"/>
-///   ("Evoke"). The pure-mana evoke alt-cost is announced at cast time via
-///   <see cref="Majik.Core.Costs.EvokeAlternativeCost"/>(ManaCost.Parse("{1}{W}"));
+///   ("Evoke"). The pure-mana evoke alt-cost is offered from
+///   the printed evoke price (<see cref="Majik.Core.Costs.TurnCastPrice"/>);
 ///   the printed "when this enters, if its evoke cost was paid, sacrifice it"
 ///   trigger (CR 702.74a) is attached via <see cref="EvokeFactory.Build"/>
 ///   (same shape as Reveillark). The evoke sacrifice IS the trigger for the
@@ -136,9 +136,9 @@ public static class VesperlarkFactory
         // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
-        // Pure-mana evoke ({1}{W}) — alt-cost announced at cast time via
-        // EvokeAlternativeCost(ManaCost.Parse("{1}{W}")). OnResolved flips
-        // Creature.EvokeWasPaid; the intervening-if reads it at queue-time
+        // Pure-mana evoke ({1}{W}) — the price is offered from the printed line
+        // (TurnCastPrice); the resolving spell records it as paid and the
+        // intervening-if reads it at queue-time
         // (CR 603.4). The sacrifice it produces is itself a
         // leaves-the-battlefield event, feeding the LTB reanimation below.
         // ----------------------------------------------------------------

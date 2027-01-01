@@ -138,6 +138,8 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
 
     // ---- the inventory of the pool ------------------------------------------------------
 
+    private static readonly Regex Reminder = new(@"\([^()]*\)", RegexOptions.CultureInvariant);
+
     private static readonly Regex QuotedTrigger = new(
         "[\"“]((?:When|Whenever)\\b[^\"”]*)[\"”]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -164,6 +166,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
         ["Malakir Rebirth"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Oculus Whelp"] = "QuotedGrantLifecycleTests",
         ["Pain 101"] = "QuotedForATurnInAGameTests",
+        ["Perigee Beckoner"] = "PaidPricePermanentsInAGameTests",
         ["Relic Vial"] = "QuotedGrantLifecycleTests",
         ["Return to Action"] = "QuotedForATurnInAGameTests",
         ["Showstopper"] = "QuotedForATurnInAGameTests",
@@ -173,9 +176,6 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
         ["Undying Malice"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Verdant Rebirth"] = "QuotedForATurnInAGameTests",
     };
-
-    // Blitz (CR 702.152a): the card's own ability, which its cast turns on; not a layer 6 grant.
-    private static readonly string[] OfAnotherMechanism = ["Tenacious Underdog"];
 
     [Fact]
     public void EveryImplementedCardThatGrantsALeavesTheBattlefieldAbility_IsListed()
@@ -192,7 +192,6 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
             }
         }
 
-        found.ExceptWith(OfAnotherMechanism);
         found.Should().BeEquivalentTo(Granting.Keys,
             "a card that grants a leaves-the-battlefield ability needs a real game that kills the bearer (CR 603.10a)");
     }
@@ -200,6 +199,8 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     private static bool GrantsALeavesAbility(string? text)
     {
         if (string.IsNullOrEmpty(text)) return false;
+        // Reminder text grants nothing (CR 207.2), as blitz's "When this creature dies, draw a card" does not.
+        text = Reminder.Replace(text, "");
         foreach (Match quoted in QuotedTrigger.Matches(text))
         {
             var trigger = quoted.Groups[1].Value.Split(',')[0];

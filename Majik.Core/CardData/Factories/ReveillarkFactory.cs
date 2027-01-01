@@ -45,13 +45,13 @@ namespace Majik.Core.CardData.Factories;
 /// - 4/3 Creature — Elemental at {4}{W}, owner / controller wired.
 /// - <b>Flying</b> (CR 702.9) — <see cref="KeywordAbility"/> marker,
 ///   consumed by the combat-validator block restrictions (same shape as
-///   <see cref="MulldrifterFactory"/> / <see cref="SoulherderFactory"/>).
+///   <see cref="SoulherderFactory"/>).
 /// - <b>Evoke {5}{W}</b> keyword marker via <see cref="KeywordAbility"/>
-///   ("Evoke"). The pure-mana evoke alt-cost is announced at cast time via
-///   <see cref="EvokeAlternativeCost"/>(ManaCost.Parse("{5}{W}")); the
+///   ("Evoke"). The pure-mana evoke alt-cost is offered from
+///   the printed evoke price (<see cref="Majik.Core.Costs.TurnCastPrice"/>); the
 ///   printed "when this enters, if its evoke cost was paid, sacrifice it"
 ///   trigger (CR 702.74a) is attached via <see cref="EvokeFactory.Build"/>
-///   (same shape as Mulldrifter). The evoke sacrifice IS the trigger for
+///   (the shared evoke trigger). The evoke sacrifice IS the trigger for
 ///   the LTB reanimation below.
 /// - <b>LTB triggered ability (CR 603.6c / CR 603.10c)</b>: fires whenever
 ///   Reveillark moves OUT of the battlefield to any destination (dies,
@@ -141,9 +141,9 @@ public static class ReveillarkFactory
         // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
-        // Pure-mana evoke ({5}{W}) — alt-cost announced at cast time via
-        // EvokeAlternativeCost(ManaCost.Parse("{5}{W}")). OnResolved flips
-        // Creature.EvokeWasPaid; the intervening-if reads it at queue-time
+        // Pure-mana evoke ({5}{W}) — the price is offered from the printed line
+        // (TurnCastPrice); the resolving spell records it as paid and the
+        // intervening-if reads it at queue-time
         // (CR 603.4). The sacrifice it produces is itself a
         // leaves-the-battlefield event, feeding the LTB reanimation below.
         // ----------------------------------------------------------------
