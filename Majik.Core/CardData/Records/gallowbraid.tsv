@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallowbraid	hash	6a27b0ef372de377	
+Gallowbraid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Phyrexian Horror 5/5
+Gallowbraid	1	family:combat-keyword(trample)	Trample
+Gallowbraid	2	family:cumulative-upkeep(—Pay 1 life.)	Cumulative upkeep—Pay 1 life.

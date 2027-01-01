@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firestorm Hellkite	hash	e227e738cd1e2df6	
+Firestorm Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{R} Creature — Dragon 6/6
+Firestorm Hellkite	1	family:combat-keyword(flying;trample)	Flying, trample
+Firestorm Hellkite	2	family:cumulative-upkeep( {U}{R})	Cumulative upkeep {U}{R}

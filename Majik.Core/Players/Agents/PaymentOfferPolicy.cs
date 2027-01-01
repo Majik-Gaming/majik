@@ -65,6 +65,8 @@ public static class PaymentOfferPolicy
                     : KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
 
             case UnpaidConsequence.SacrificePermanent:
+                if (offer.Spend.IsCumulativeUpkeep)
+                    return CumulativeUpkeepPolicy.ShouldPay(offer, mana, life, hasOther);
                 return KeepPermanentPolicy.ShouldPay(offer, mana, discards, hand, hasOther);
 
             case UnpaidConsequence.OpponentBenefits:

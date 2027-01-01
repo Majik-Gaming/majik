@@ -187,6 +187,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var explainsTriggered = lines.Sum(l => TriggerWords().Count(l))
             + 2 * lines.Count(l => l.StartsWith("Suspend ", StringComparison.Ordinal))
             + lines.Count(l => l.StartsWith("Echo ", StringComparison.Ordinal) || l.StartsWith("Echo—", StringComparison.Ordinal))
+            + lines.Count(l => l.StartsWith("Cumulative upkeep ", StringComparison.Ordinal)
+                || l.StartsWith("Cumulative upkeep—", StringComparison.Ordinal))
             + lines.Sum(l => SagaChapter().Match(l) is { Success: true } chapter ? chapter.Groups[1].Value.Split(", ").Length : 0);
         if (haveActivated > explainsActivated) missing.Add($"{haveActivated} activated abilities, prints only {explainsActivated}");
         if (haveTriggered > explainsTriggered) missing.Add($"{haveTriggered} triggered abilities, prints only {explainsTriggered}");

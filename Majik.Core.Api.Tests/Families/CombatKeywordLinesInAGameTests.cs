@@ -1101,6 +1101,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
         Permanent? attacked, int castDamageToEachOpponent, (Permanent Blocker, Permanent Attacker)[] blocks)
     {
         var defender = attacker == You(g) ? Foe(g) : You(g);
+        // The upkeep family plays this separate price. Keep the combat fixture's attackers available.
+        foreach (var card in attackers)
+            g.Services.Triggers.AddAbilitySuppression(card, static ability =>
+                ability is TriggeredAbility { DefinedEffect: EffectDef.CumulativeUpkeep });
+
         var attacks = g.Record<CreatureAttacksEvent>();
         var blocked = g.Record<CreatureBlocksEvent>();
         var damage = g.Record<CombatDamageDealtEvent>();

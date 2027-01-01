@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusionary Wall	hash	affd2a39a5253b11	
+Illusionary Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Illusion Wall 7/4
+Illusionary Wall	1	family:combat-keyword(defender;flying;first strike)	Defender, flying, first strike
+Illusionary Wall	2	family:cumulative-upkeep( {U})	Cumulative upkeep {U}
