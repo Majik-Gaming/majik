@@ -51,7 +51,6 @@ public sealed class LifePaymentGateGuardTests
         "Costs/ManaPaymentCostedSources.cs",                       // #4023: auto-pay declines the last life; payable is CanActivate's
         "Players/Agents/AttackReselectionPolicy.cs",               // lethal combat damage, not a payment
         "Players/Agents/BotPolicies/AimForecast.cs",               // bot evaluation: expected damage against a life total
-        "Players/Agents/BotPolicies/DelayedCombatActivation.cs",   // expected attack damage against the defender's life
         "Players/Agents/BotPolicies/DungeonChoices.cs",           // rank a room's life gain or damage
         "Players/Agents/BotPolicies/EngineXChoice.cs",                 // exact lethal X against an opponent
         "Players/Agents/BotPolicies/HoldPaidPrice.cs",             // bot evaluation: whether an attack wins

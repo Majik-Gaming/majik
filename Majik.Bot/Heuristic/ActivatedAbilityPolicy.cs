@@ -196,6 +196,9 @@ public static class ActivatedAbilityPolicy
                 _ => weights.HandSize + weights.Tempo,
             };
 
+        if (DelayedCombatActivation.HostAttackGain(ctx, ability) is { } hostAttack)
+            return weights.HandSize * hostAttack / CreatureSacrificeActivationPolicy.PointsPerCard;
+
         if (InstructionWorth.ActivationGain(ability, ctx) is { } instruction)
             return weights.HandSize * instruction / CreatureSacrificeActivationPolicy.PointsPerCard;
 

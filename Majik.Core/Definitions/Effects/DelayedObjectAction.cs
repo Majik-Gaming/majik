@@ -19,6 +19,8 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Subjects.SelectMany(subject => subject.Links);
         internal override int? JoinedTargetSlot => Subjects.OfType<Affected.Target>().FirstOrDefault()?.Slot;
 
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Depart(Action);
+
         public override RecipientChange? DescribeRecipientChange() =>
             Action == TokenFateAction.Destroy && Subjects is [Affected.Target target]
                 ? new(target, Helps: false, Temporary: false, Destroys: true) : null;

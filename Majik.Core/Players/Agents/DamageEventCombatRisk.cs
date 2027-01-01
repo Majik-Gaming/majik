@@ -20,6 +20,18 @@ internal static class DamageEventCombatRisk
 
     /// <summary>The attack beats the last opponent although each untapped blocker stops the largest attacker it could.</summary>
     internal static bool WinsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
+        IReadOnlyList<Permanent> blockers) => KillsLastOpponent(you, defender, ThroughBlocks(you, defender, attackers, blockers));
+
+    /// <summary>The attack beats this player, whoever else is left, although each untapped blocker stops the largest attacker
+    /// it could (CR 704.5a).</summary>
+    internal static bool DefeatsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
+        IReadOnlyList<Permanent> blockers) => Defeats(you, defender, ThroughBlocks(you, defender, attackers, blockers));
+
+    /// <summary>This much combat damage is the last of an opponent's life (CR 704.5a).</summary>
+    internal static bool Defeats(Player you, Player defender, int damage) =>
+        defender.IsInGame && damage >= defender.LifeTotal && ContextOpponents.AreOpposed(you, defender);
+
+    private static int ThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
         IReadOnlyList<Permanent> blockers)
     {
         var ordered = attackers.OrderByDescending(attacker => attacker.CombatDamagePower()).ToList();
@@ -39,7 +51,7 @@ internal static class DamageEventCombatRisk
             var hit = preview?.Invoke(attacker, defender, damage, attacker, null) ?? (defender, damage);
             if (hit.Item1 == defender) open += hit.Item2;
         }
-        return KillsLastOpponent(you, defender, open);
+        return open;
     }
 
     internal static bool KillsLastOpponent(Player you, Player defender, int damage) =>

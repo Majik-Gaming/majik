@@ -83,6 +83,11 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
             && Who is Affected.ThisObject or Affected.Target { Distributive: false, JoinedSource: null };
 
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth)
+        {
+            if (Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]) worth.Evade();
+        }
+
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue && candidate is Permanent permanent ? TurnChangeWorth.Unblockable(game, permanent) : null;
 

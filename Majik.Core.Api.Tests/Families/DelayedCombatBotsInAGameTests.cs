@@ -1,10 +1,13 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Combat.Declarations;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -100,6 +103,86 @@ public sealed class DelayedCombatBotsInAGameTests
         Assert.Contains(casts, cast => cast.Spell.Card.Name == "Venom");
         Assert.Contains(casts, cast => cast.Spell.Card.Name == "Tangle Asp");
         Assert.Single(game.Players, player => !player.HasLost);
+    }
+
+    // A card for a few points of damage is no trade; the last points of a player's life are (CR 704.5a).
+    [Theory]
+    [InlineData(false, 2, "Goblin Sappers", 30)]
+    [InlineData(true, 2, "Goblin Sappers", 30)]
+    [InlineData(false, 2, "Goblin Sappers", 2)]
+    [InlineData(true, 4, "Goblin Sappers", 2)]
+    [InlineData(false, 2, "Wings of Hubris", 30)]
+    [InlineData(true, 2, "Wings of Hubris", 30)]
+    [InlineData(false, 4, "Wings of Hubris", 2)]
+    [InlineData(true, 2, "Wings of Hubris", 2)]
+    public async Task BothBotsGiveUpTheirCreaturesToGetThroughOnlyForTheWin(bool client, int seats, string name, int life)
+    {
+        using var game = Table.New(deck: ["Forest"], atLeast: seats);
+        var source = Ready(game, game.Alice, name);
+        var attacker = Ready(game, game.Alice, "Hill Giant");
+        if (name == "Wings of Hubris")
+            using (game.Game.EnterScope()) source.AttachTo(attacker);
+        foreach (var other in game.Players.Where(player => player != game.Alice))
+        {
+            Ready(game, other, "Birds of Paradise");
+            using (game.Game.EnterScope()) other.SetLifeTotal(life);
+        }
+        var bot = Bot(game.Alice, client, 595);
+        game.SetAgent(game.Alice, bot);
+        game.SetTurn(game.Alice, turn: 3);
+        if (name == "Goblin Sappers") game.AddMana(game.Alice, "RR");
+
+        PriorityAction action;
+        using (game.Game.EnterScope()) action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        if (life > 3) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(source, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+    }
+
+    [Theory]
+    [InlineData(false, "Ceremonial Guard", 20, false)]
+    [InlineData(true, "Ceremonial Guard", 20, false)]
+    [InlineData(false, "Ceremonial Guard", 3, true)]
+    [InlineData(true, "Ceremonial Guard", 3, true)]
+    [InlineData(false, "Windscouter", 20, true)]
+    [InlineData(true, "Windscouter", 20, true)]
+    public async Task BothBotsAttackWithACreatureItsOwnAttackDestroysOnlyForTheWin(bool client, string name, int life, bool attacks)
+    {
+        using var game = Table.New(deck: ["Forest"], atLeast: 2);
+        var own = Ready(game, game.Alice, name);
+        using (game.Game.EnterScope()) game.Bob.SetLifeTotal(life);
+        var bot = Bot(game.Alice, client, 596);
+        game.SetAgent(game.Alice, bot);
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers, turn: 3);
+        CombatPlan plan;
+        using (game.Game.EnterScope()) plan = await bot.DeclareAttackersAsync(game.Context(game.Alice), [own]);
+        Assert.Equal(attacks, plan.Attackers.Any(pair => pair.Attacker == own));
+    }
+
+    // One of these creatures on a wide board costs a bounded number of comparisons and changes only its own block.
+    [Theory]
+    [InlineData("Hill Giant", 0)]
+    [InlineData("Thicket Basilisk", 60)]
+    public async Task AWideBlockComparesOnlyTheCreaturesTheseAbilitiesAreAbout(string first, int most)
+    {
+        using var game = Table.New(deck: ["Forest"], atLeast: 2);
+        var attackers = Enumerable.Range(0, 30).Select(_ => Ready(game, game.Bob, "Hill Giant")).ToArray();
+        var own = Enumerable.Range(0, 30).Select(i => Ready(game, game.Alice, i == 0 ? first : "Hill Giant")).ToArray();
+        await WatchedAttackCohortInAGameTests.Declare(game, game.Bob, [.. attackers.Select(a => (a, (object)game.Alice))]);
+        using var scope = game.Game.EnterScope();
+        var request = new BlockRequest(game.Alice, attackers, own);
+        var plan = new BlockPlan([.. Enumerable.Range(1, 20).Select(i => new BlockerDeclaration(own[i], attackers[i]))]);
+
+        var chosen = DelayedCombatValue.Choose(request, plan, out var forecasts);
+
+        Assert.InRange(forecasts, most == 0 ? 0 : 1, most);
+        Assert.Equal(plan.Blockers, chosen.Blockers.Where(pair => pair.Blocker != own[0]));
+    }
+
+    private static Permanent Ready(TestGame game, Player player, string name)
+    {
+        var card = (Permanent)game.Place(player, name);
+        card.ClearSummoningSickness();
+        return card;
     }
 
     private static IPlayerAgent Bot(Player player, bool client, int seed) => client

@@ -171,13 +171,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? line.Replace(end, combat, StringComparison.Ordinal)
                 : line.Replace(combat, end, StringComparison.Ordinal));
             if (effect.Contains("target blocking creature", StringComparison.Ordinal))
-            {
                 yield return With(line.Replace("target blocking creature", "target attacking creature", StringComparison.Ordinal));
-                if (effect.Contains(" and this creature", StringComparison.Ordinal))
-                    yield return With(line.Replace(" and this creature", "", StringComparison.Ordinal));
-            }
             else
                 yield return With(line.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
+            if (effect.Contains(" and this creature", StringComparison.Ordinal))
+                yield return With(line.Replace(" and this creature", "", StringComparison.Ordinal));
             yield break;
         }
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);

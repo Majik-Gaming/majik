@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Simulation;
 using Kind = Majik.Core.Definitions.TriggerDef.BlockEventKind;
@@ -12,34 +13,59 @@ internal static class DelayedCombatValue
 {
     internal static bool MayMatter(Player defender) => defender.Game?.Services.Triggers.HasDelayedCombatForecast == true;
 
-    internal static BlockPlan Choose(BlockRequest request, BlockPlan plan)
+    // The comparison plays the whole combat for each pair, so a wide board is compared only up to this many plans.
+    internal const int MostForecasts = 400;
+
+    /// <summary>Improves the blocks that one of these abilities is about. Every other pair keeps the answer of the
+    /// ordinary block policy, and costs nothing here.</summary>
+    internal static BlockPlan Choose(BlockRequest request, BlockPlan plan) => Choose(request, plan, out _);
+
+    internal static BlockPlan Choose(BlockRequest request, BlockPlan plan, out int forecasts)
     {
+        forecasts = 0;
         if (request.Eligible.Count == 0 || request.Attackers.Count == 0 || !MayMatter(request.Defender)) return plan;
+        var (named, any) = Concerned(request.Defender);
+        if (!any && !request.Attackers.Any(named.Contains) && !request.Eligible.Any(named.Contains)) return plan;
+
         var best = plan;
-        var score = Score(plan);
+        (bool Survives, int Worth)? score = null;
+        var played = 0;
         foreach (var attacker in request.Attackers)
         {
+            if (played >= MostForecasts) break;
+            var all = any || named.Contains(attacker);
             var groups = best.Blockers.Where(pair => pair.Attacker != attacker).ToArray();
-            if (groups.Length != best.Blockers.Count) Consider(new(groups));
+            if (groups.Length != best.Blockers.Count
+                && (all || best.Blockers.Any(pair => pair.Attacker == attacker && named.Contains(pair.Blocker))))
+                Consider(new(groups));
+            var busy = groups.Select(pair => pair.Blocker).ToHashSet();
             foreach (var blocker in request.Eligible)
             {
-                if (!BlockLegality.CanBlock(blocker, attacker, request.Effects)) continue;
+                if (played >= MostForecasts) break;
+                if (!all && !named.Contains(blocker) || busy.Contains(blocker) && !BlocksMore(blocker)
+                    || !BlockLegality.CanBlock(blocker, attacker, request.Effects)) continue;
                 Consider(new([.. groups, new(blocker, attacker)]));
             }
         }
+        forecasts = played;
         return best;
+
+        bool BlocksMore(Permanent blocker) =>
+            (request.Effects ?? blocker.ActiveEffects)?.BlockingCapacity(blocker) is not 1;
 
         void Consider(BlockPlan candidate)
         {
             if (request.Check(candidate) is not null) return;
+            score ??= Score(plan);
             var next = Score(candidate);
-            if (next.CompareTo(score) <= 0) return;
+            if (next.CompareTo(score.Value) <= 0) return;
             best = candidate;
             score = next;
         }
 
         (bool Survives, int Worth) Score(BlockPlan candidate)
         {
+            played++;
             var actor = request.Defender;
             var forecast = CombatExchangeForecast.Play(actor, request.Attackers, candidate, priceBlocks: true);
             var harm = new OpponentThreat.Harm(forecast.BlockLifeCost, 0);
@@ -61,7 +87,53 @@ internal static class DelayedCombatValue
         }
     }
 
-    internal static HashSet<Permanent>? Departures(Player? player, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    /// <summary>The creatures whose own block or attack one of these abilities watches: its source, or the creature its
+    /// source is attached to. Any is true when one watches every creature.</summary>
+    private static (HashSet<Permanent> Named, bool Any) Concerned(Player player)
+    {
+        var named = new HashSet<Permanent>();
+        foreach (var trigger in player.Game!.Services.Triggers.CombatForecastTriggers)
+        {
+            if (trigger.Source is not Permanent source || trigger.Definition is not { Effect: EffectDef.DelayedObjectAction
+                { Timing: TokenFateTiming.EndOfCombat } } frame) continue;
+            if (frame.When is TriggerDef.BlockChange { Host: null, PrintedReference: null }) return (named, true);
+            named.Add(source);
+            if (source.AttachedTo is Permanent host) named.Add(host);
+        }
+        return (named, false);
+    }
+
+    /// <summary>Keeps home a creature that its own attack would destroy or sacrifice, unless the attack wins or the creature
+    /// is leaving anyway: a few points of damage are not worth a card (CR 511.2, 603.7).</summary>
+    internal static CombatPlan KeepHome(Player you, CombatPlan plan)
+    {
+        if (plan.Attackers.Count == 0 || !MayMatter(you)) return plan;
+        List<AttackerDeclaration>? kept = null;
+        for (var i = 0; i < plan.Attackers.Count; i++)
+        {
+            var attack = plan.Attackers[i];
+            if (!SpendsItself(attack)) kept?.Add(attack);
+            else if (Wins(attack)) return plan;
+            else kept ??= [.. plan.Attackers.Take(i)];
+        }
+        return kept is null ? plan : plan with { Attackers = kept };
+
+        bool SpendsItself(AttackerDeclaration attack) =>
+            CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker) is { } defender
+            && Departures(defender, [attack.Attacker], BlockPlan.None, lossesOnly: true)?.Contains(attack.Attacker) == true
+            && !SacrificeSituation.IsDoomed(attack.Attacker);
+
+        bool Wins(AttackerDeclaration attack)
+        {
+            if (attack.DefendingPlayerOrPlaneswalker is not Player defender) return false;
+            return DamageEventCombatRisk.DefeatsThroughBlocks(you, defender, plan.Attackers
+                .Where(other => other.DefendingPlayerOrPlaneswalker == (object)defender).Select(other => other.Attacker),
+                [.. defender.Zones.Battlefield.CardsView.Creatures().Where(creature => !creature.IsTapped)]);
+        }
+    }
+
+    internal static HashSet<Permanent>? Departures(Player? player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
+        bool lossesOnly = false)
     {
         if (player?.Game?.Services.Triggers is not { HasDelayedCombatForecast: true } manager) return null;
         HashSet<Permanent>? result = null;
@@ -73,6 +145,7 @@ internal static class DelayedCombatValue
             if (trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || trigger.Definition is not { If: null, Effect: EffectDef.DelayedObjectAction
                     { Timing: TokenFateTiming.EndOfCombat } delay } frame
+                || lossesOnly && delay.Action is not (TokenFateAction.Destroy or TokenFateAction.Sacrifice)
                 || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;
             var owner = trigger.Controller;
             switch (frame.When)
