@@ -52,14 +52,16 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         var text = SliceInfo.Lower(phrase.Text);
         var investigations = text switch { Investigate => 1, "investigate twice" => 2, "investigate three times" => 3, _ => 0 };
         if (investigations > 0) return new(QuantityDef.Of(investigations), PredefinedToken.Clue, Investigate: true);
-        var batchCount = TokenBatchCount.Read(ref text, phrase, grammar);
+        var slot = TokenBatchCount.Read(ref text, phrase, grammar);
+        var batchCount = slot?.Count;
         if (Create.Match(text) is not { Success: true } m) return null;
 
         var token = PredefinedToken.Named(m.Groups["token"].Value);
         var tapped = m.Groups["tapped"].Success;
         var number = m.Groups["n"].Value;
         if (number == "X")
-            return batchCount is not null && m.Groups["noun"].Value == "tokens" ? new(batchCount, token, tapped) : null;
+            return batchCount is not null && m.Groups["noun"].Value == "tokens"
+                ? new(batchCount, token, tapped) { CountWording = slot?.Wording, ExplicitYou = slot?.ExplicitYou == true } : null;
         if (number == "that many")
             return m.Groups["noun"].Value == "tokens" && SupportsCombatDamage(token)
                 && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } eventAmount
@@ -67,7 +69,9 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         var count = number is "a" or "an" ? 1 : Array.IndexOf(Numbers, number) + 1;
         // The words agree with the number, so a node renders back to the words it was read from.
         if (m.Groups["noun"].Value != (count == 1 ? "token" : "tokens") || count == 1 && number != Article(token, tapped)) return null;
-        return new(QuantityDef.Of(count), token, tapped);
+        if (slot is not { } batch) return new(QuantityDef.Of(count), token, tapped);
+        return TokenBatchCount.PrintedMultiplier(batch.Count, batch.Wording) == count
+            ? new(batch.Count, token, tapped) { CountWording = batch.Wording, ExplicitYou = batch.ExplicitYou } : null;
     }
 
     public string Render(EffectDef.CreatePredefinedTokens node, IRenderer renderer)
@@ -85,19 +89,27 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
 
         if (node.Investigate) throw new InvalidOperationException($"{Id} does not write {node}.");
 
-        var singular = node.Count is QuantityDef.Fixed { Value: 1 };
+        if (node.CountWording is { } wording && (node.Creator is not null || !TokenBatchCount.CanWrite(node.Count, wording)))
+            throw new InvalidOperationException($"{Id} does not write {node}.");
+        var printedCount = TokenBatchCount.PrintedMultiplier(node.Count, node.CountWording) ?? node.Count.Printed;
+        var singular = printedCount == 1;
         string number;
-        if (TokenBatchCount.IsVariableCreation(node))
-            number = "X";
+        if (node.CountWording == CountedTokenWording.EqualTo)
+            number = "";
+        else if (node.CountWording is not null && printedCount is >= 1 and <= 10)
+            number = (singular ? Article(node.Token, node.Tapped) : Numbers[printedCount.Value - 1]) + " ";
+        else if (TokenBatchCount.IsVariableCreation(node))
+            number = "X ";
         else if (QuantityDef.TriggeringEventAmount.IsDamage(node.Count) && SupportsCombatDamage(node.Token))
-            number = "that many";
+            number = "that many ";
         else if (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } fixedCount)
-            number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
+            number = (singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1]) + " ";
         else
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var verb = node.Creator is not null ? "target player creates" : node.ExplicitYou ? "you create" : "create";
-        var suffix = number == "X" && TokenBatchCount.CountedWords(node.Count) is { } words ? TokenBatchCount.WhereX + words : "";
-        return $"{verb} {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}{suffix}";
+        var batch = $"{verb} {number}{(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
+        return node.CountWording is { } placement ? TokenBatchCount.Write(batch, node.Count, placement, renderer)
+            : number == "X " && TokenBatchCount.CountedWords(node.Count) is { } words ? batch + TokenBatchCount.WhereX + words : batch;
     }
 
     internal static bool SupportsCombatDamage(PredefinedToken token) =>

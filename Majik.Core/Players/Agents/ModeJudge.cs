@@ -534,6 +534,14 @@ public static class ModeJudge
 
         internal int TokenCount(QuantityDef count) => count is QuantityDef.X ? forecastX : count.For(self);
 
+        internal double CountedCreatureTokens(EffectDef.CreateCreatureTokens batch) =>
+            AmountForecast.For(batch.Count, self, source as Card, source as Permanent) is { } count
+                ? TokenTriggerValue.CountedPoints(batch, self, count) : Unread;
+
+        internal double CountedPredefinedTokens(EffectDef.CreatePredefinedTokens batch) =>
+            AmountForecast.For(batch.Count, self, source as Card, source as Permanent) is { } count
+                ? PredefinedTokensWorth.AfterReplacements(batch, self, count, givesUp: null) : Unread;
+
         internal double TokenCopies(EffectDef effect) =>
             TokenCopyPolicy.Worth(effect, ctx, slot => (uint)slot < pools.Count ? pools[slot] : []) ?? Unread;
 

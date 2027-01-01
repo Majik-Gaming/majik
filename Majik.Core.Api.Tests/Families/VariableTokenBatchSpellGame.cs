@@ -30,13 +30,11 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var where = words.IndexOf(", where X is ", StringComparison.Ordinal);
-        var counted = where < 0 ? null
-            : CountedWords.Of("draw cards equal to " + words[(where + ", where X is ".Length)..]);
-        if (where >= 0 && counted is null) throw new ArgumentException("The game needs a board for " + words);
+        var batch = TokenBatchWords.Read(words) ?? throw new ArgumentException("The game needs a board for " + words);
+        var counted = batch.Count;
         counted?.Arrange(game);
 
-        var body = words["create X ".Length..(where < 0 ? words.Length : where)];
+        var body = batch.Body;
         var tapped = body.StartsWith("tapped ", StringComparison.Ordinal);
         if (tapped) body = body["tapped ".Length..];
         var after = body.IndexOf(". Exile ", StringComparison.Ordinal);
@@ -47,17 +45,19 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         var quoted = creature ? QuotedTokenEvidence.Read("create three " + replacement) : null;
         var printed = creature && quoted is null ? PrintedCohort.Read("Create three " + replacement + ".") : null;
         var before = Tokens(game).ToHashSet();
-        var countsNewCreatures = words.EndsWith("the number of creatures on the battlefield", StringComparison.Ordinal);
         var expected = new List<(Player Caster, int Count)>();
-        var total = 0;
         foreach (var caster in casters.Reverse())
         {
-            var count = (counted?.Count(game, caster) ?? X) + (countsNewCreatures && creature ? total : 0);
+            // The copier hasn't paid any mana (CR 707.10). The cast fixture supplies colorless for generic.
+            var count = batch.ColorsPaid ? caster == casters[0] && expected.All(first => first.Caster != caster) ? 1 : 0
+                : (counted?.Count(game, caster) ?? X) * batch.Each;
+            if (counted?.CountsMatchingNewCreatures == true && creature
+                && words.EndsWith("on the battlefield", StringComparison.Ordinal))
+                count += expected.Sum(earlier => earlier.Count) * batch.Each;
             expected.Add((caster, count));
-            total += count;
         }
         var seen = 0;
-        return new(() => seen.ToString(CultureInfo.InvariantCulture), total.ToString(CultureInfo.InvariantCulture))
+        return new(() => seen.ToString(CultureInfo.InvariantCulture), expected.Sum(batch => batch.Count).ToString(CultureInfo.InvariantCulture))
         {
             Then = async () =>
             {

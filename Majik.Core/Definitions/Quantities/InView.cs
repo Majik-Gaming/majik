@@ -13,6 +13,7 @@ public abstract partial record QuantityDef
     internal sealed record InView(Quantity Expression) : QuantityDef
     {
         internal bool SpellsOutOffset { get; init; }
+        internal bool PrintsAndOr { get; init; }
 
         internal bool CountsNamedGraveyardCards => NamesInGraveyard(Expression);
 
@@ -49,10 +50,11 @@ public abstract partial record QuantityDef
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
-        internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);
+        internal override string? CountedNoun(bool plural) => CountNoun.Print(Expression, plural, asItResolves: true, andOr: PrintsAndOr);
 
         internal override string? CountValueWords =>
-            Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector selector }
+            Expression == Quantity.YourLife ? "your life total"
+            : Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector selector }
             && CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } words
                 ? SharedQuantityWords.Greatest + words : CountQuantityFamily.PrintOffset(Expression, SpellsOutOffset);
 
@@ -68,7 +70,13 @@ public abstract partial record QuantityDef
             Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => SourceOf("GreatestManaValue", zone, writer),
             _ => CardText.Families.QuantitySource.Write(Expression, writer) is { } counted
                 ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView({counted})"
-                    + (SpellsOutOffset ? " { SpellsOutOffset = true }" : "")) : null,
+                    + ((SpellsOutOffset, PrintsAndOr) switch
+                    {
+                        (true, true) => " { SpellsOutOffset = true, PrintsAndOr = true }",
+                        (true, false) => " { SpellsOutOffset = true }",
+                        (false, true) => " { PrintsAndOr = true }",
+                        _ => "",
+                    })) : null,
         };
 
         private static string? SourceOf(string method, ZoneSelector zone, DefinitionSourceWriter writer) =>

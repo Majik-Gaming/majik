@@ -34,6 +34,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 
     private static readonly QuantityDef.PartySize Party = new();
     private static readonly QuantityDef.Opponents Opponents = new();
+    private static readonly QuantityDef.CastManaSpent.Colors CastColors = new();
 
     private static readonly QuantityDef.TurnCount[] CountedTurnFacts =
     [
@@ -73,8 +74,16 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
                     ? new QuantityDef.TriggeringEventAmount(phrase.EventAmount) : null);
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
         if (QuantityDef.CreaturesBlockingIt.Read(text, phrase.Referent) is { } blocking) return blocking;
+        if (phrase.ReadsTokenBatchAmount && text == "your life total") return new QuantityDef.InView(Quantity.YourLife);
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
-        if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true, card: phrase.Card);
+        if (text.StartsWith(Number, StringComparison.Ordinal))
+        {
+            var noun = text[Number.Length..];
+            if (phrase.ReadsTokenBatchAmount && noun.Contains(" and/or ", StringComparison.Ordinal)
+                && CountNoun.Read(noun, plural: true, asItResolves: true, andOr: true, card: phrase.Card) is { } either)
+                return new QuantityDef.InView(either) { PrintsAndOr = true };
+            return Counted(noun, plural: true, card: phrase.Card);
+        }
         var plus = text.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal);
         if (plus > 0 && text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
         {
@@ -85,10 +94,17 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
                 return new QuantityDef.InView(Quantity.Of(offset) + count) { SpellsOutOffset = digits is null };
         }
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);
-        return at > 0 && Printing(text.AsSpan(0, at)) is { } each && Counted(text[(at + ForEach.Length)..], plural: false, card: phrase.Card) is { } counted
+        return at > 0 && Printing(text.AsSpan(0, at)) is { } each
+            && CountedEach(text[(at + ForEach.Length)..], phrase) is { } counted
             ? new QuantityDef.Scaled(counted, each.Value)
             : null;
     }
+
+    private static QuantityDef? CountedEach(string noun, Phrase phrase) =>
+        phrase.ReadsTokenSpellPayment && noun == CastColors.CountedNoun(plural: false)
+            ? CastColors
+            : phrase.ReadsTokenBatchAmount && QuantityDef.DevotionCount.ReadSymbols(noun) is { } chroma ? chroma
+            : Counted(noun, plural: false, card: phrase.Card);
 
     internal static QuantityDef.Fixed? Printing(ReadOnlySpan<char> text) =>
         Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;

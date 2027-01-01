@@ -39,6 +39,11 @@ internal static partial class CountNoun
     private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
     internal static Quantity CurrentAttackers { get; } = Quantity.Count(Selector.Permanents(AttackingCreature));
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
+    private static readonly Quantity ControlledTokens = Quantity.Count(Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl));
+    private static readonly Quantity TappedArtifactsOrCreatures = Quantity.Count(Selector.Permanents(
+        (ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)) & ObjectFilter.Tapped & ObjectFilter.YouControl));
+    private static readonly Quantity ControlledWolvesOrWerewolves = Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature)
+        & (Subtype("Wolf") | Subtype("Werewolf")) & ObjectFilter.YouControl));
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
         Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
@@ -110,6 +115,13 @@ internal static partial class CountNoun
     private static Quantity? Parse(string words, bool plural, bool asItResolves, Majik.Core.CardData.CardEntity? card)
     {
         if (words == PartyWords(plural)) return Quantity.YourParty;
+        if (asItResolves)
+        {
+            if (words == (plural ? "attacking creatures" : "attacking creature")) return CurrentAttackers;
+            if (words == (plural ? "tokens you control" : "token you control")) return ControlledTokens;
+            if (plural && words == "tapped artifacts and creatures you control") return TappedArtifactsOrCreatures;
+            if (!plural && words == "creature you control that's a Wolf or a Werewolf") return ControlledWolvesOrWerewolves;
+        }
         var colors = ColorWords(plural);
         if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
             return Battlefield(words[colors.Length..], plural: true, asItResolves, card)?.Filter is ZoneSelector group
@@ -212,6 +224,12 @@ internal static partial class CountNoun
     /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
+        if (asItResolves)
+        {
+            if (quantity == ControlledTokens) return plural ? "tokens you control" : "token you control";
+            if (quantity == TappedArtifactsOrCreatures && plural) return $"tapped artifacts {(andOr ? "and/or" : "and")} creatures you control";
+            if (quantity == ControlledWolvesOrWerewolves && !plural) return "creature you control that's a Wolf or a Werewolf";
+        }
         if (quantity == Domain) return DomainWords(plural);
         if (quantity == Quantity.YourParty) return PartyWords(plural);
         if (quantity is Quantity.Sum(

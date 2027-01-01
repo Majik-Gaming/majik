@@ -53,6 +53,7 @@ internal static class AmountForecast
                     .Where(card => !ReferenceEquals(card, spell) && CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature)))
                 is [var first, ..] ? Math.Max(0, Costs.PaidObjectView.PowerOf((Card)first)) : 0;
         if (amount is QuantityDef.InView { Expression: Quantity.Constant number }) return number.Value;
+        if (amount is QuantityDef.InView life && life.Expression == Quantity.YourLife) return you.LifeTotal;
         if (amount is QuantityDef.InView { Expression: Quantity.Sum sum } both)
             return For(both with { Expression = sum.A }, you, spell, source, sacrificesSource)
                 + For(both with { Expression = sum.B }, you, spell, source, sacrificesSource);
@@ -94,4 +95,7 @@ internal static class AmountForecast
         }
         return LiveDefinition.Evaluate(expression, scope) - remove;
     }
+
+    internal static bool TokenBatchMightMakeTokens(QuantityDef count, Game.SpellEmptinessProbe probe) =>
+        For(count, probe.Caster, probe.Spell) is null or > 0;
 }

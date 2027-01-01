@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|tokens?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -26,6 +26,30 @@ internal sealed partial class CountedWords
 
     // "... plus the number of artifacts on the battlefield": the second count, added to this one (CR 608.2h).
     private CountedWords? _plus;
+    private string? _named;
+    private int _offset;
+
+    internal static CountedWords? ForTokens(string words)
+    {
+        var offset = 0;
+        if (words.StartsWith("two plus ", StringComparison.Ordinal))
+        {
+            offset = 2;
+            words = words[9..];
+        }
+        if (words.StartsWith("the number of ", StringComparison.Ordinal)) words = words[14..];
+        if (words is "basic land type among lands you control" or "your life total" or "attacking creatures"
+            or "card types among cards in your graveyard" or "opponents you attacked this turn"
+            or "creature you control that's a Wolf or a Werewolf" or "tapped artifacts and/or creatures you control"
+            or "your devotion to white" or "your devotion to black"
+            or "white mana symbol in the mana costs of permanents you control")
+            return new("", Match.Empty, words);
+        const string named = "cards named ";
+        const string graveyard = " in your graveyard";
+        if (words.StartsWith(named, StringComparison.Ordinal) && words.EndsWith(graveyard, StringComparison.Ordinal))
+            return new("", Match.Empty) { _named = words[named.Length..^graveyard.Length], _offset = offset };
+        return offset == 0 ? Of("draw cards equal to the number of " + words, readsTokenCounts: true) : null;
+    }
 
     private CountedWords(string verb, Match noun, string special = "") => (_verb, _noun, _special) = (verb, noun, special);
 
@@ -52,6 +76,7 @@ internal sealed partial class CountedWords
         var noun = Noun().Match(nounWords);
         return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success)
             && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery" or Either
+                || readsTokenCounts && head == "token"
                 || Enum.TryParse<CardSubtype>(head, out _))
             ? new(sentence.Groups["verb"].Value, noun) : null;
     }
@@ -61,6 +86,7 @@ internal sealed partial class CountedWords
     private static string Head(Match noun) => noun.Groups["head"].Value is var head && head.StartsWith("creature", StringComparison.Ordinal)
         ? "creature" : head == Either ? Either : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact"
             : head.StartsWith("land", StringComparison.Ordinal) ? "land"
+            : head is "tokens" ? "token"
             : head is "Elves" ? "Elf" : head.EndsWith('s') && Enum.TryParse<CardSubtype>(head[..^1], out _) ? head[..^1] : head;
 
     private string Where => _noun.Groups["where"].Value;
@@ -73,6 +99,9 @@ internal sealed partial class CountedWords
 
     /// <summary>Whether a spell resolving into "your" graveyard adds to the count: any card there is counted.</summary>
     internal bool CountsAnyCardInAGraveyard => Zone == ZoneType.Graveyard && Head(_noun) is "" or "instant and sorcery";
+    internal bool CountsHand => Zone == ZoneType.Hand;
+    internal bool CountsMatchingNewCreatures => Zone == ZoneType.Battlefield && (EverySeat || Where == "you control")
+        && Head(_noun) == "creature" && !_noun.Groups["state"].Success;
 
     /// <summary>Puts out each seat's own number of the things counted, and one card of another kind beside them where the
     /// words name a kind.</summary>
@@ -80,6 +109,61 @@ internal sealed partial class CountedWords
     {
         _plus?.Arrange(game);
         if (_special == "opponents you have") return;
+        if (_special == "your life total") return;
+        if (_special is "attacking creatures" or "opponents you attacked this turn")
+        {
+            LiveAttack.Declare(game.Bob, game.Alice, (Permanent)game.Place(game.Bob, "Grizzly Bears"));
+            game.Place(game.Bob, "Rumbling Baloth");
+            return;
+        }
+        if (_named is not null || _special is "basic land type among lands you control"
+            or "card types among cards in your graveyard" or "creature you control that's a Wolf or a Werewolf"
+            or "tapped artifacts and/or creatures you control" or "your devotion to white" or "your devotion to black"
+            or "white mana symbol in the mana costs of permanents you control")
+        {
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                var seat = game.Players[i];
+                if (_named is not null)
+                {
+                    for (var j = 0; j <= i; j++)
+                        game.Place(seat, (Card)DefinitionBuild.Build(CardDefinition.Sorcery(_named, "").Build(), seat), ZoneType.Graveyard);
+                    game.Place(seat, "Shock", ZoneType.Graveyard);
+                }
+                else if (_special == "basic land type among lands you control")
+                {
+                    game.Place(seat, "Plains");
+                    game.Place(seat, "Plains");
+                    if (i > 0) game.Place(seat, "Island");
+                }
+                else if (_special == "card types among cards in your graveyard")
+                {
+                    game.Place(seat, "Shock", ZoneType.Graveyard);
+                    game.Place(seat, "Ornithopter", ZoneType.Graveyard);
+                    if (i > 0) game.Place(seat, "Plains", ZoneType.Graveyard);
+                }
+                else if (_special == "creature you control that's a Wolf or a Werewolf")
+                {
+                    PutFixture(game, seat, CardDefinition.Creature("Fixture Wolf", "", 2, 2)
+                        .WithSubtype(CardSubtype.Wolf).WithSubtype(CardSubtype.Werewolf));
+                    if (i > 0) PutFixture(game, seat, CardDefinition.Creature("Fixture Werewolf", "", 2, 2)
+                        .WithSubtype(CardSubtype.Werewolf));
+                    game.Place(seat, "Grizzly Bears");
+                }
+                else if (_special == "tapped artifacts and/or creatures you control")
+                {
+                    ((Permanent)game.Place(seat, "Ornithopter")).Tap();
+                    game.Place(seat, "Grizzly Bears");
+                    if (i > 0) ((Permanent)game.Place(seat, "Sol Ring")).Tap();
+                }
+                else
+                {
+                    PutFixture(game, seat, CardDefinition.Creature("Fixture Devotee", "{W}{B}", 2, 2));
+                    if (i > 0) PutFixture(game, seat, CardDefinition.Creature("Fixture Devotee", "{W}{W}{B}{B}", 2, 2));
+                }
+            }
+            return;
+        }
         if (_special == "creature that died this turn")
         {
             foreach (var seat in game.Players)
@@ -117,6 +201,9 @@ internal sealed partial class CountedWords
         }
     }
 
+    private static void PutFixture(TestGame game, Player seat, CardDefinitionBuilder definition) =>
+        game.Place(seat, (Card)DefinitionBuild.Build(definition.Build(), seat));
+
     private void Put(TestGame game, Player seat)
     {
         var head = Head(_noun);
@@ -129,6 +216,8 @@ internal sealed partial class CountedWords
             if (_noun.Groups["state"].Value == "tapped") ((Permanent)card).Tap();
         }
         else if (head is "Forest") game.Place(seat, "Forest", Zone);
+        else if (head is "Plains") game.Place(seat, "Plains", Zone);
+        else if (head == "token") ((Permanent)game.Place(seat, "Grizzly Bears")).MarkAsToken();
         else if (head == "land") game.Place(seat, "Mountain", Zone);
         else if (head == "Aura")
         {
@@ -172,6 +261,7 @@ internal sealed partial class CountedWords
             "" => true,
             "creature" => card.HasType(CardType.Creature),
             "artifact" => card.HasType(CardType.Artifact),
+            "token" => card is Permanent { IsToken: true },
             Either => card.HasType(CardType.Artifact) || card.HasType(CardType.Enchantment),
             "land" => card.HasType(CardType.Land),
             "instant and sorcery" => card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery),
@@ -191,6 +281,28 @@ internal sealed partial class CountedWords
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
+        if (_named is not null) return _offset + you.Zones.Graveyard.GetCards().Count(card => card.Name == _named);
+        var ours = permanents.Where(card => card.Controller == you && excluded?.Contains(card) != true);
+        if (_special == "your life total") return you.LifeTotal;
+        if (_special == "attacking creatures")
+            return permanents.Count(card => game.Game.Combat?.IsAttacking(card) == true && excluded?.Contains(card) != true);
+        if (_special == "opponents you attacked this turn")
+            return game.Players.Count(seat => seat == game.Alice && you == game.Bob);
+        if (_special == "basic land type among lands you control")
+            return new[] { CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest }
+                .Count(subtype => ours.Any(land => land.HasType(CardType.Land) && land.HasSubtype(subtype)));
+        if (_special == "card types among cards in your graveyard")
+            return CountedBoostWords.DistinctCardTypes(you.Zones.Graveyard.GetCards());
+        if (_special == "creature you control that's a Wolf or a Werewolf")
+            return ours.Count(card => card.IsEffectivelyCreature() && (card.HasSubtype(CardSubtype.Wolf) || card.HasSubtype(CardSubtype.Werewolf)));
+        if (_special == "tapped artifacts and/or creatures you control")
+            return ours.Count(card => card.IsTapped && (card.HasType(CardType.Artifact) || card.IsEffectivelyCreature()));
+        if (_special is "your devotion to white" or "your devotion to black"
+            or "white mana symbol in the mana costs of permanents you control")
+        {
+            var symbol = _special == "your devotion to black" ? 'B' : 'W';
+            return ours.Sum(card => (card.ManaCost ?? "").Split('}').Count(cost => cost.Contains(symbol)));
+        }
         if (_special == "opponents you have") return game.Players.Count(seat => seat.IsInGame && game.Game.AreOpponents(you.Id, seat.Id));
         if (_special == "creature that died this turn") return game.Services.TurnState.CreaturesDiedThisTurn;
         if (_special == "greatest power among creatures you control")
