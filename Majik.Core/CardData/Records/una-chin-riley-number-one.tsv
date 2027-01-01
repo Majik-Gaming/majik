@@ -1,0 +1,4 @@
+card	line	proved by	text
+Una Chin-Riley, Number One	hash	5008b9557ab1ebe1	
+Una Chin-Riley, Number One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Illyrian Officer 4/5
+Una Chin-Riley, Number One	1	WatchedEventConditionsInAGameTests.APrintedAttackRewardUsesTheBoardAtDeclaration, family:triggered(watched-event;Whenever you attack while creatures you control have total power 8 or greater^ target attacking creature gets +2/+0 and gains first strike until end of turn.)	Whenever you attack while creatures you control have total power 8 or greater, target attacking creature gets +2/+0 and gains first strike until end of turn.

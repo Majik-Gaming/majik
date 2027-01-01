@@ -1,4 +1,5 @@
 using Majik.Bot.Heuristic;
+using Majik.Core.Costs;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -117,6 +118,8 @@ internal static partial class DrawRule
         var self = offer.Payer;
         if (Library(self) >= UpkeepForecastLimit || Saved(self)
             || paid.Effect.CardsTakenFromLibrary(paid.Probe, self) == 0) return null;
+        // CR 704.5a: a price that takes the last life loses before the drawn card can matter.
+        if (LifePayment.IsLethal(self, offer.OtherCosts.OfType<PayLifeCost>().Sum(cost => cost.Amount))) return false;
 
         var cards = Library(self) - Pending(ctx, self, null);
         var after = Forecast(ctx, self, null, [], cards, [new ForecastStep(new(paid.Probe, paid.Effect))]);

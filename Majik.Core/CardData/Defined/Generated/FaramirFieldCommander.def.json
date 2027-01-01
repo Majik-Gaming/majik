@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FaramirFieldCommander", "name": "Faramir, Field Commander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourCreatureDeaths"},
+          "minimum": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef", "when": "RingTempts",
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        },
+        "if": {"$type": "ChoseOtherRingBearer", "self": "Faramir"}
+      }
+    ]
+  }]}
+}

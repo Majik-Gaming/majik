@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TacticalOfficer", "name": "Tactical Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Officer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerAttacks", "while": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]}
+    }]
+  }]}
+}

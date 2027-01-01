@@ -50,6 +50,14 @@ internal static class StateChangeTargets
         foreach (var ability in face.Abilities)
         {
             if (ability is TriggeredAbilityDef
+                { When: TriggerDef.EachUpkeep, Effect: EffectDef.Tap { Who: Affected.AttachedHost } })
+                return TargetPolarity.Harmful;
+            if (ability is TriggeredAbilityDef
+                { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep },
+                    Effect: EffectDef.PutCounters { Who: Affected.AttachedHost } grow }
+                && grow.Counter == Counters.CounterType.PlusOnePlusOne)
+                return TargetPolarity.Beneficial;
+            if (ability is TriggeredAbilityDef
                 {
                     When: TriggerDef.BecomesTapped { Attached: not null and not "equipped creature", Untapped: false },
                     Effect: EffectDef.Destroy { Who: Affected.TriggeringPermanent }

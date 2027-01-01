@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FieryInscription", "name": "Fiery Inscription",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+          "printedSource": "this enchantment"
+        }
+      }
+    ]
+  }]}
+}

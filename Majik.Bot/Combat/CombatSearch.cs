@@ -1,3 +1,4 @@
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Bot.Diagnostics;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
@@ -123,9 +124,10 @@ internal static class CombatSearch
                 StaticCombatPolicy.Projection? combat = null;
                 var stats = pump?.Project(subset, out combat);
                 memo.Project(combat);
-                return sharedBlocks
+                var score = sharedBlocks
                     ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, stats, combat)
                     : ScoreSubsetGreedy(subset, blockers, weights, opp, memo, stats);
+                return score + LootWorth(subset);
             },
                 openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits,
                 watched, opp, lifeRemaining ?? self.LifeTotal),
@@ -148,7 +150,7 @@ internal static class CombatSearch
                     StaticCombatPolicy.Projection? combat = null;
                     var stats = pump?.Project(subset, out combat);
                     memo.Project(combat);
-                    return ScoreSubsetMinimax(subset, blockers, weights, opp, memo, stats);
+                    return ScoreSubsetMinimax(subset, blockers, weights, opp, memo, stats) + LootWorth(subset);
                 },
                     openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits,
                     watched, opp, lifeRemaining ?? self.LifeTotal),
@@ -167,6 +169,9 @@ internal static class CombatSearch
         }
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
+
+        int LootWorth(IReadOnlyList<Permanent> subset) => self.Ring is { TemptCount: >= 2, RingBearer: { } bearer }
+            && subset.Contains(bearer) ? RingChoices.DrawReward(bearer) : 0;
     }
 
     internal static (int Through, double AttackersLost, double BlockersLost) WatchedBlockCost(
@@ -179,7 +184,7 @@ internal static class CombatSearch
         var hitPoison = 0;
         var damagePoison = 0;
         var projected = BlockCombatEval.ProjectDamage(blocks, attackers, lifeAttackers, abilities: abilities,
-            boosted: boosted, combat: combat, defendingPlayer: defender, recordDamage: Arrived, includeSpendable: true);
+            boosted: boosted, combat: combat, defendingPlayer: defender, recordDamage: Arrived, includeSpendable: true, includeRingLoss: true);
         points = hitPoints;
         poison = hitPoison;
         ownPoison = damagePoison;
@@ -532,7 +537,8 @@ internal static class CombatSearch
         var watched = defender.Game?.Services.Triggers.HasWatchedDamage == true;
         var standing = StandingDamageForecast.Active(defender, includeSpendable: watched);
         var printedChanges = attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
-        List<BlockerDeclaration>? projectedBlocks = standing || watched || printedChanges || memo.Combat is not null ? [] : null;
+        var ring = attackers.Count > 0 && attackers[0].Controller?.Ring is { TemptCount: >= 3 };
+        List<BlockerDeclaration>? projectedBlocks = standing || watched || printedChanges || ring || memo.Combat is not null ? [] : null;
 
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -626,7 +632,7 @@ internal static class CombatSearch
             } : null;
         var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
             abilities: abilities, boosted: boosted, combat: projection, defendingPlayer: defender,
-            recordDamage: arrived, recordWatchedCost: record);
+            recordDamage: arrived, recordWatchedCost: record, includeRingLoss: true);
         // CR 704.5c: poison that is lethal costs what lethal damage costs.
         if (active is not null && poison > 0 && active.PoisonCounters + poison >= Player.LethalPoisonCounters)
             life = Math.Max(life, active.LifeTotal);
@@ -650,6 +656,7 @@ internal static class CombatSearch
     {
         if (combat is not null || defender.Game?.Services.Triggers.HasWatchedDamage == true
             || StandingDamageForecast.Active(defender)
+            || attackers.Count > 0 && attackers[0].Controller?.Ring is { TemptCount: >= 3 }
             || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]))
         {
             var blocks = new List<BlockerDeclaration>();

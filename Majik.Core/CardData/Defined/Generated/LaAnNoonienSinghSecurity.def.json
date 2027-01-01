@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LaAnNoonienSinghSecurity", "name": "La'An Noonien-Singh, Security",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerAttacks", "while": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}},
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

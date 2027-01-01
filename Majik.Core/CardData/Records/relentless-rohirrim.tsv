@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relentless Rohirrim	hash	aeda6d99cabea83c	
+Relentless Rohirrim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Knight 4/3
+Relentless Rohirrim	1	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this creature enters, the Ring tempts you.

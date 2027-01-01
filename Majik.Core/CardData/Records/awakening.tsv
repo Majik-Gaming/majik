@@ -1,0 +1,4 @@
+card	line	proved by	text
+Awakening	hash	f4194b812dbaef8d	
+Awakening	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Awakening	1	WatchedEventConditionsInAGameTests.AllCreaturesAndLandsUntapDuringSomeoneElsesUpkeep, family:triggered(watched-event;At the beginning of each upkeep^ untap all creatures and lands.)	At the beginning of each upkeep, untap all creatures and lands.

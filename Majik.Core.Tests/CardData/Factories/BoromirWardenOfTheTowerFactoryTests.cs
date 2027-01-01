@@ -1,11 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -28,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    of turn. The Ring tempts you."
 ///
 /// Coverage:
-/// - Identity: {2}{W} 2/3 white legendary Human Soldier, mana value 3.
+/// - Identity: {2}{W} 3/3 white legendary Human Soldier, mana value 3.
 /// - Vigilance keyword marker; NamedCardFactory dispatch.
 /// - Free-spell counter: counters an opponent's 0-mana cast; ignores a
 ///   mana-paid cast; ignores the controller's own free cast ("an opponent").
@@ -75,11 +73,17 @@ public class BoromirWardenOfTheTowerFactoryTests
         boromir.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }
     [Fact]
-    public void SacAbility_CostIsSacrificeSelf()
+    public async Task SacAbility_SacrificesBoromirBeforeResolving()
     {
-        var boromir = (Creature)_game.Game.CreateCard(_alice, "Boromir, Warden of the Tower");
+        var boromir = _game.Place(_alice, "Boromir, Warden of the Tower");
+        var other = _game.Place(_alice, "Grizzly Bears");
         var sac = boromir.Abilities.OfType<ActivatedAbility>().Single();
-        sac.Costs.Should().ContainSingle().Which.Should().BeOfType<SacrificeSelfCost>();
+
+        (await _game.ActivateAsync(_alice, sac)).Should().BeTrue();
+
+        boromir.Zone.Should().Be(ZoneType.Graveyard);
+        other.Zone.Should().Be(ZoneType.Battlefield);
+        _alice.Ring.Should().BeNull();
     }
 
     // -----------------------------------------------------------------------

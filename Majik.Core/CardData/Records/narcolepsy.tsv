@@ -1,0 +1,5 @@
+card	line	proved by	text
+Narcolepsy	hash	49341874afebb0db	
+Narcolepsy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Narcolepsy	1	WatchedEventConditionsInAGameTests.AurasTapTheirHostAcrossAnUpkeep, family:enchant-creature(creature)	Enchant creature
+Narcolepsy	2	WatchedEventConditionsInAGameTests.AurasTapTheirHostAcrossAnUpkeep, family:triggered(watched-event;At the beginning of each upkeep^ if enchanted creature is untapped^ tap it.)	At the beginning of each upkeep, if enchanted creature is untapped, tap it.

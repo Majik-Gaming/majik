@@ -34,6 +34,9 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
     {
         var text = phrase.Text;
         if (text == YouAttack) return new();
+        if (text.StartsWith(YouAttack + ConditionPhrases.While, StringComparison.Ordinal))
+            return ConditionPhrases.AtDeclaration(phrase, YouAttack.Length) is { } qualification
+                ? new() { While = qualification } : null;
         if (text == SuspectedAttack) return new(SuspectedCreatures, ByCreatures: true);
         if (text == GoadedAttack) return GoadedDeclaration;
         if (text == OpponentAttacks) return new() { ByOpponent = true };
@@ -72,7 +75,8 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
             return EnchantedPlayerAttacked;
         if (node.AgainstEnchantedPlayer) throw new InvalidOperationException($"{Id} does not write {node}.");
         if (node.ByOpponent) return OpponentAttacks;
-        if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
+        if (node is { With: null, AtLeast: 1, ByCreatures: false })
+            return YouAttack + ConditionPhrases.PrintWhile(node.While, renderer);
         if (node is
             {
                 ByCreatures: true, ByAnyPlayer: false, AtLeast: 1,

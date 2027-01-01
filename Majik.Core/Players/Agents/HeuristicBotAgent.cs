@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
@@ -1142,13 +1143,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 .Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         if (watched is not null)
             unblockedDamage += aimedAtDefender.Sum(attacker => watched.ForAttack(attacker, defender).DefenderPressure);
+        if (ctx.Self.Ring is { TemptCount: >= 4, RingBearer: { } bearer } && aimedAtDefender.Contains(bearer))
+            unblockedDamage += RingChoices.OpenHitLifeLoss(bearer, defender, OpenDamageAgainst(bearer, defender));
         var reach = unblockedDamage >= defender.LifeTotal;
+
+        static int OpenDamageAgainst(Permanent source, Player target) =>
+            Arrives(source, target) * (CombatAbilities.HasDoubleStrike(source) ? 2 : 1);
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
         //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
         var theirs = defender.Zones.Battlefield.GetCards().Creatures().Where(attacker => OpponentThreat.CanAttackSeat(attacker, ctx.Self));
         var oppThreat = AttackerPumpForecast.For(defender)?.UnblockedDamage([.. theirs])
             ?? theirs.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        if (defender.Ring is { TemptCount: >= 4, RingBearer: { } opposingBearer } && theirs.Contains(opposingBearer))
+            oppThreat += RingChoices.OpenHitLifeLoss(opposingBearer, ctx.Self, OpenDamageAgainst(opposingBearer, ctx.Self));
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
 
         // 2a) Two-ply race lookahead. We can deal `unblockedDamage` this
@@ -1211,7 +1219,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (risk.InstructionValue < 0 && worth <= 0 || worth < risk.LifeCost) continue;
             }
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
-            if (standing && atk.CombatDamagePower() > 0
+            if (standing && atk.CombatDamagePower() > 0 && RingChoices.DrawReward(atk) == 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
                 && (!Reaches(atk, AimOf(atk)) || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures, AimOf(atk) as Player)) continue;
@@ -1223,7 +1231,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // valuable than the trade we'd avoid.
             if (pump is null && !reach && !raceWonLookahead
                 && !GraveyardReturnPolicy.AllowAttack(atk,
-                    IsSuicidalAttack(atk, defenderCreatures) && !BriefTokenPolicy.LeavesThisTurn(atk), ref reservedReturns)) continue;
+                    IsSuicidalAttack(atk, defenderCreatures, request.Effects) && !BriefTokenPolicy.LeavesThisTurn(atk), ref reservedReturns)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
             sent.Add(atk);
@@ -1309,9 +1317,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// <summary>True when EVERY untapped opposing creature can profitably
     /// block this attacker (kill it without dying). Reach honored (defender
     /// flier counts as a potential blocker for our flier).</summary>
-    private static bool IsSuicidalAttack(Permanent atk, IReadOnlyList<Permanent> defenders)
+    private static bool IsSuicidalAttack(Permanent atk, IReadOnlyList<Permanent> defenders, ContinuousEffectsService? effects)
     {
         if (defenders.Count == 0 || Majik.Core.Combat.CombatAbilities.CantBeBlocked(atk)) return false;
+        if (RingChoices.HasStage(atk, 1))
+        {
+            var canBeBlocked = false;
+            foreach (var blocker in defenders)
+            {
+                if (!BlockLegality.CanBlock(blocker, atk, effects)) continue;
+                if (RingChoices.SpendsBlocker(atk, blocker) || !DefenderWinsTrade(atk, blocker)) return false;
+                canBeBlocked = true;
+            }
+            return canBeBlocked;
+        }
         // Unblockable shortcut: flying with no flying/reach defenders.
         var hasFlying = Majik.Core.Combat.CombatAbilities.HasFlying(atk);
         if (hasFlying)
@@ -1383,6 +1402,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // What comes in and what a block stops are counted alike: each hit of double strike, or neither.
         var countsHits = standing || BlockKeywordForecast.CanChangeCombat(attackers);
         var incomingDamage = countsHits ? attackers.Sum(OpenDamage) : attackers.Sum(a => a.CombatDamagePower());
+        if (attackers.FirstOrDefault()?.Controller?.Ring is { TemptCount: >= 4, RingBearer: { } attackingBearer }
+            && attackers.Contains(attackingBearer))
+            incomingDamage += RingChoices.OpenHitLifeLoss(attackingBearer, ctx.Self, OpenDamage(attackingBearer));
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
         var departures = ctx.Self.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
@@ -1410,7 +1432,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
 
-            bool Survives(Permanent blocker) => (projected is null
+            bool Survives(Permanent blocker) => !RingChoices.SpendsBlocker(atk, blocker) && (projected is null
                 ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue)
                 && !WatchedDamageValue.DestroysAfterDamage(atk, blocker, BlockKeywordForecast.ForPair(atk, blocker).AttackDamage(atk));
 

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ScourgeOfNumai", "name": "Scourge of Numai",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Demon", "Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Conditional",
+        "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardSubtype", "subtype": "Ogre"}},
+        "then": {"$type": "LoseLife", "who": "You", "amount": 2}
+      }
+    }]
+  }]}
+}

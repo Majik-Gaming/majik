@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KirkCommandingOfficer", "name": "Kirk, Commanding Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "while": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}},
+        "effect": {"$type": "ExileTopForPlay", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "SacrificeSelf", "printedReference": "Kirk"}],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gandalf, Friend of the Shire	hash	55d5b5f24b8b9272	
+Gandalf, Friend of the Shire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Avatar Wizard 2/4
+Gandalf, Friend of the Shire	1	family:flash(this)	Flash
+Gandalf, Friend of the Shire	2	family:flash-permission(sorcery)	You may cast sorcery spells as though they had flash.
+Gandalf, Friend of the Shire	3	family:triggered(watched-event;Whenever the Ring tempts you^ if you chose a creature other than ~ as your Ring-bearer^ draw a card.)	Whenever the Ring tempts you, if you chose a creature other than Gandalf as your Ring-bearer, draw a card.

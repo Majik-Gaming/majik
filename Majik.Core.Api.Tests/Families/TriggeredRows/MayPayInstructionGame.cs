@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -11,7 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"You may [cost]. If you do, ..." (CR 118.12, 608.2c): the payment is made once for each time the ability
 /// resolves, by "you", and the instruction of another row happens as that row's game says; declined, neither happens.</summary>
-internal sealed class MayPayInstructionGame : TriggerInstructionGame
+internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers, times the dearest cost.
     private const int Payers = 24;
@@ -26,6 +28,8 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         var instruction = Paid(words);
+        if (LifePrice(words) > 0 && at is not RingTemptsEventGame)
+            return "CR 118.12: the fixed life payment is proved on the completed Ring choice.";
         if (IsSacrifice(words) && at is WatchedDepartureEventGame or OwnerGraveyardDepartureEventGame or SacrificeEventGame)
             return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
         return Inner(instruction).Excludes(at, head, instruction);
@@ -34,6 +38,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words =>
     [
         "you may pay {1}. If you do, draw a card",
+        "you may pay 2 life. If you do, draw a card",
         "you may pay {1}{G}. If you do, you gain 3 life",
         "you may pay {2}. If you do, destroy target artifact",
         TapPrice + ". If you do, you gain 3 life",
@@ -56,7 +61,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     {
         // Keep the inner fixture with this game. The product rows live for the whole test run.
         var instruction = Inner(Paid(words));
-        var payers = words.StartsWith(TapPrice, StringComparison.Ordinal)
+        var payers = LifePrice(words) > 0 ? Array.Empty<Permanent>() : words.StartsWith(TapPrice, StringComparison.Ordinal)
             ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
             : IsSelf(words) ? new[] { source }
             : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
@@ -84,19 +89,28 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         var tapped = payers.Count(p => p.IsTapped);
         var self = IsSelf(words);
         var sacrifices = self || IsSacrifice(words);
-        var price = taps || sacrifices ? 1
+        var life = LifePrice(words);
+        var lifeBefore = you.LifeTotal;
+        var price = life > 0 ? life : taps || sacrifices ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
             if (self) times = Math.Min(1, times);
             if (sacrifices) Assert.Equal(times, payers.Count(p => !p.IsPresentOnBattlefield));
+            else if (life > 0) Assert.Equal(lifeBefore - times * price, you.LifeTotal);
             else Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
             inner(times);
         };
     }
 
     internal override Task Finish(TestGame game, Player you) => ExileCreatedTokensEffectGame.FinishWaiting(game, you);
+
+    [GeneratedRegex(@"^you may pay (?<life>\d+) life\.")]
+    private static partial Regex PaidLife();
+
+    private static int LifePrice(string words) =>
+        PaidLife().Match(words) is { Success: true } price ? int.Parse(price.Groups["life"].Value, CultureInfo.InvariantCulture) : 0;
 
     private static bool IsSacrifice(string words) => words.StartsWith(SacrificePrice, StringComparison.Ordinal);
 

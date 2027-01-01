@@ -27,6 +27,8 @@ internal sealed class TapHostRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => SliceInfo.Lower(phrase.Text) switch
     {
+        "tap it" when phrase.Referent == Referent.EnchantedCreature =>
+            new EffectDef.Tap(new Affected.AttachedHost(Attachment.Enchanted)) { NamesHostAsIt = true },
         Creature => new EffectDef.Tap(new Affected.AttachedHost(Attachment.Enchanted)),
         AnyPermanent => new EffectDef.Tap(new Affected.AttachedHost(Attachment.Enchanted) { AnyPermanent = true }),
         _ => null,
@@ -37,5 +39,6 @@ internal sealed class TapHostRow : TriggerInstructionRow
             ? new EffectDef.Tap(host) : null;
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.Tap { Who: Affected.AttachedHost host } ? "tap " + renderer.Render(NodeKind.Filter, host) : null;
+        effect is EffectDef.Tap { Who: Affected.AttachedHost host } tap
+            ? tap.NamesHostAsIt ? "tap it" : "tap " + renderer.Render(NodeKind.Filter, host) : null;
 }

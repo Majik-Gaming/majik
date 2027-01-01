@@ -1,0 +1,2 @@
+# At your end step, draw a card if a creature of yours died this turn.
+Essenceknit Scholar

@@ -29,7 +29,7 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
         Optional: false, If: null, Targets.Count: 0,
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } },
     } && frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksSelf { While: null }
-        or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer } or TriggerDef.YourStep or TriggerDef.Expend
+        or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer } or TriggerDef.YourStep or TriggerDef.EachUpkeep or TriggerDef.Expend
         or TriggerDef.ObjectEnters { OneOrMore: false }
         or TriggerDef.SpellCast
             { Who: TriggerPlayer.You, IsNoncreature: false, IsInstantOrSorcery: false, Nth: null, ManaValue: null };

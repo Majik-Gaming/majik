@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uruk-hai Berserker	hash	1b248c7e5595ea74	
+Uruk-hai Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Berserker 3/2
+Uruk-hai Berserker	1	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this creature enters, the Ring tempts you.

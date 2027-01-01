@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirrormere Guardian	hash	ff7266a4d24f8add	
+Mirrormere Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dwarf Soldier 4/2
+Mirrormere Guardian	1	family:triggered(watched-event;When ~ dies^ the Ring tempts you.)	When this creature dies, the Ring tempts you.

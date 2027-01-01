@@ -1,0 +1,4 @@
+card	line	proved by	text
+Took Reaper	hash	8c487ed89da77128	
+Took Reaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Halfling Peasant 2/1
+Took Reaper	1	family:triggered(watched-event;When ~ dies^ the Ring tempts you.)	When this creature dies, the Ring tempts you.

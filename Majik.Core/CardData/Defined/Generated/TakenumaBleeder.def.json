@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TakenumaBleeder", "name": "Takenuma Bleeder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Shaman"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Conditional",
+        "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardSubtype", "subtype": "Demon"}},
+        "then": {"$type": "LoseLife", "who": "You", "amount": 1}
+      }
+    }]
+  }]}
+}

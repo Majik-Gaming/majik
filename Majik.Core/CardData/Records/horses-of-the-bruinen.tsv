@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horses of the Bruinen	hash	30d57f698f91ebd6	
+Horses of the Bruinen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Horses of the Bruinen	1	family:ordered-steps-spell(return up to two target creatures to their owners' hands. Scry 1. The Ring tempts you)	Return up to two target creatures to their owners' hands. Scry 1. The Ring tempts you.

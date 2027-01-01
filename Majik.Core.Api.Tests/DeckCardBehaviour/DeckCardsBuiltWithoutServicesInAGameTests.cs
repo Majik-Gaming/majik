@@ -300,7 +300,8 @@ public sealed class DeckCardsBuiltWithoutServicesInAGameTests
         var bears = t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
         t.PreferTargets.Add(bears.InstanceId);
-        var sacrifice = boromir.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.SacrificeSelfCost>().Any());
+        var sacrifice = boromir.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.AdditionalCost>()
+            .Any(c => c.CostType == Majik.Core.Costs.AdditionalCostType.Sacrifice && c.Permanent == boromir));
         await t.RunAsync(t.InMain(
             () => new ActivateAbilityCommand(boromir.InstanceId, sacrifice.Id),
             () => LiveTable.Cast(bolt)), maxTurns: 1);

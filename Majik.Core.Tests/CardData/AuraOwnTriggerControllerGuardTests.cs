@@ -60,6 +60,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Favor of the Woods"] = "the Aura's controller gains life",
         ["Luminous Wake"] = "the Aura's controller gains life",
         ["Sinister Possession"] = "the enchanted creature's controller loses life",
+        ["Primal Cocoon"] = "the Aura's controller sacrifices it",
         // Watched damage, tap and death triggers take "you" from the Aura (CR 109.5, 603.3a).
         ["Bequeathal"] = "the Aura's controller",
         ["Betrayal"] = "the Aura's controller",

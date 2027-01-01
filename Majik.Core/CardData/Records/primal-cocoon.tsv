@@ -1,0 +1,6 @@
+card	line	proved by	text
+Primal Cocoon	hash	c1bcabd5594ce206	
+Primal Cocoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Primal Cocoon	1	WatchedEventConditionsInAGameTests.CocoonGrowsItsOwnHostAndLeavesWhenThatHostAttacks, family:enchant-creature(creature)	Enchant creature
+Primal Cocoon	2	WatchedEventConditionsInAGameTests.CocoonGrowsItsOwnHostAndLeavesWhenThatHostAttacks, family:triggered(your-step;At the beginning of your upkeep^ put a +1/+1 counter on enchanted creature.)	At the beginning of your upkeep, put a +1/+1 counter on enchanted creature.
+Primal Cocoon	3	WatchedEventConditionsInAGameTests.CocoonGrowsItsOwnHostAndLeavesWhenThatHostAttacks, family:triggered(watched-event;When enchanted creature attacks or blocks^ sacrifice ~.)	When enchanted creature attacks or blocks, sacrifice this Aura.

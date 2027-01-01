@@ -16,7 +16,7 @@ internal sealed class UntapGroupRow : TriggerInstructionRow
     private static readonly IReadOnlyList<string> Groups =
     [
         "all creatures you control", "all other creatures you control", "each creature you control",
-        "all nonland permanents you control", "all lands you control", "all attacking creatures",
+        "all nonland permanents you control", "all lands you control", "all attacking creatures", "all creatures and lands",
     ];
 
     internal override string Id => "untap-group";

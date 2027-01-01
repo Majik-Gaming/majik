@@ -9,7 +9,7 @@ internal sealed class AttacksOrBlocksSelfRow : TriggerEventRow
     internal override string Id => "self-attacks-or-blocks";
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.AttacksOrBlocksSelf { SaysWhen: false };
     internal override bool RoutesThroughWatchedProduct => true;
-    internal override bool AcceptsCondition(ConditionDef? condition) => condition is null;
+    internal override bool AcceptsCondition(ConditionDef? condition) => condition is null or ConditionDef.YouControl;
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.NewToken | TriggerOffer.Once;
