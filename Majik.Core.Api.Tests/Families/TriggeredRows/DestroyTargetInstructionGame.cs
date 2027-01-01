@@ -37,7 +37,7 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
     {
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
-        var namedPlayer = words.EndsWith("that player controls", StringComparison.Ordinal);
+        var namedPlayer = words.Contains(" that player controls", StringComparison.Ordinal);
         var owner = namedPlayer ? InstructionGame.Opponent(game, you)
             : words.Contains("you own", StringComparison.Ordinal) || words.EndsWith("you control", StringComparison.Ordinal)
             || words.Contains("you control.", StringComparison.Ordinal) ? you

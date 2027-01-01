@@ -64,6 +64,22 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Fact]
+    public async Task CombatDamageToAPlayerKeepsItsAmountAndTarget()
+    {
+        var readings = PoolReadings().Where(reading =>
+            reading.Parameters.Contains(" deals combat damage to a player^ ", StringComparison.Ordinal)
+            && (reading.Parameters.Contains("^ create that many ", StringComparison.Ordinal)
+                || reading.Parameters.Contains(" that player controls.", StringComparison.Ordinal))).ToArray();
+        Assert.NotEmpty(readings);
+        foreach (var reading in readings)
+        {
+            await EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await PlayEntryOrAttackWithReplacements(game, reading);
+        }
+    }
+
     // The catalog names the theory above as the proof of every reading of the partition, and the second part's theory plays
     // most of them: neither may go missing, be skipped or lose a reading.
     [Fact]

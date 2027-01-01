@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hypnotic Specter	hash	6704e4e175055fdb	
+Hypnotic Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Specter 2/2
+Hypnotic Specter	1	family:combat-keyword(flying)	Flying
+Hypnotic Specter	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that player discards a card at random.)	Whenever this creature deals damage to an opponent, that player discards a card at random.

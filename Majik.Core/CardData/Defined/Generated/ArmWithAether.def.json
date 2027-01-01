@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ArmWithAether", "name": "Arm with Aether",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GrantQuotedThisTurn",
+      "ability": {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Creature"}
+        }],
+        "optional": true
+      },
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "durationFirst": true
+    }}
+  }]}
+}

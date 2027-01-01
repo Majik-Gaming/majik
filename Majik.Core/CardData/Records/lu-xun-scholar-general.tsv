@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lu Xun, Scholar General	hash	9b6b5a3d384bb16d	
+Lu Xun, Scholar General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Human Soldier 1/3
+Lu Xun, Scholar General	1	family:combat-keyword(horsemanship)	Horsemanship
+Lu Xun, Scholar General	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you may draw a card.)	Whenever Lu Xun deals damage to an opponent, you may draw a card.

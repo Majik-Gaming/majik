@@ -181,8 +181,6 @@ Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
-Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
-Goblin Lackey	ZoneService	Factory:owner/name/args	-	-
 Goblin Matron	TriggerManager	Factory:owner/name/args	-	-
 Goblin Matron	ZoneService	Factory:owner/name/args	-	-
 Goblin Piledriver	TriggerManager	Factory:owner/name/args	-	-

@@ -4216,12 +4216,6 @@ Card.Zone.set	CardData/GoblinKingTests.cs	11
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GoblinKingTests.cs	1
 new ContinuousEffectsService	CardData/GoblinKingTests.cs	6
 new Player	CardData/GoblinKingTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GoblinLackeyTests.cs	8
-new EventBus	CardData/GoblinLackeyTests.cs	4
-new Player	CardData/GoblinLackeyTests.cs	2
-new Stack	CardData/GoblinLackeyTests.cs	4
-new TriggerManager	CardData/GoblinLackeyTests.cs	4
-new ZoneService	CardData/GoblinLackeyTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GoblinLoreTests.cs	3
 new Player	CardData/GoblinLoreTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GoblinMatronTests.cs	4

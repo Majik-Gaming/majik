@@ -19,7 +19,8 @@ internal sealed class HoldUntapRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         ((EffectDef.DoesNotUntapNextStep)effect).Who is Affected.Target target
-            ? Several(targets, ZoneType.Battlefield) && target.Distributive == targets[0].Max > 1 && TapWords.Proved(targets[0])
+            ? targets is [var slot] && (slot == TargetSpec.LandThatPlayerControls
+                || Several(targets, ZoneType.Battlefield) && target.Distributive == slot.Max > 1 && TapWords.Proved(slot))
             : targets.Count == 0;
 
     internal override TriggerOffer Needs(EffectDef effect)
@@ -28,6 +29,10 @@ internal sealed class HoldUntapRow : TriggerInstructionRow
         if (who is Affected.ThisObject) return Changes(who);
         return who is Affected.TriggeringPermanent ? TriggerOffer.Object : TriggerOffer.None;
     }
+
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.HasNamedPlayer && phrase.Text.StartsWith("tap target land that player controls. ", StringComparison.Ordinal)
+            ? session.Read<EffectDef.DoesNotUntapNextStep>(NodeKind.Effect, phrase) : null;
 
     internal override bool Joins(EffectDef effect) => false;
 }

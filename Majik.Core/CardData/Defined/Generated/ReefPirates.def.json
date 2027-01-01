@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ReefPirates", "name": "Reef Pirates",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Pirate"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

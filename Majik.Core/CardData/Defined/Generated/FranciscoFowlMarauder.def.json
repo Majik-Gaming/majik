@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FranciscoFowlMarauder", "name": "Francisco, Fowl Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Bird", "Pirate"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent", "whose": "You",
+            "what": {"$type": "HasCardSubtype", "subtype": "Pirate"}
+          },
+          "to": {"kind": "Player"},
+          "frequency": "Recipient"
+        },
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+          "printedReference": "Francisco"
+        }}
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

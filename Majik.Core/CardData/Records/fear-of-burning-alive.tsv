@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fear of Burning Alive	hash	62238922f588321f	
+Fear of Burning Alive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Enchantment Creature — Nightmare 4/4
+Fear of Burning Alive	1	WatchedDamagePrintedGames.FearDealsEntryDamageAndChecksDeliriumAgainOnResolution, family:triggered(watched-event;When ~ enters^ it deals 4 damage to each opponent.)	When this creature enters, it deals 4 damage to each opponent.
+Fear of Burning Alive	2	family:triggered(watched-event;Delirium — Whenever a source you control deals noncombat damage to an opponent^ if there are four or more card types among cards in your graveyard^ ~ deals that amount of damage to target creature that player controls.)	Delirium — Whenever a source you control deals noncombat damage to an opponent, if there are four or more card types among cards in your graveyard, this creature deals that amount of damage to target creature that player controls.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SaltwaterStalwart", "name": "Saltwater Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

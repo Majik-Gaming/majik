@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 
 /// <summary>Which player the printed instruction names from the event: from a damage event (CR 120.7, 608.2h), or the
 /// controller of the spell or ability whose choice of targets fired the trigger (CR 603.2, 608.2h).</summary>
-public enum EventPlayerWording { ThatPlayer, DamageSourceController, DamageSpellController, TargetingController }
+public enum EventPlayerWording { ThatPlayer, DamageSourceController, DamageSpellController, TargetingController, ThatOpponent }
 
 /// <summary>The recipients of a draw: a target, an event's player, or a group (CR 115.1, 121.2c, 603.2).
 /// Resolution reads the named players in turn order and skips players who have left the game (CR 800.4a).</summary>

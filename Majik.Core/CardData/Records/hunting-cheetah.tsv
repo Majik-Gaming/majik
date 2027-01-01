@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunting Cheetah	hash	2e8ceeb2ba76e7c0	
+Hunting Cheetah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat 2/3
+Hunting Cheetah	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you may search your library for a Forest card^ reveal that card^ put it into your hand^ then shuffle.)	Whenever this creature deals damage to an opponent, you may search your library for a Forest card, reveal that card, put it into your hand, then shuffle.

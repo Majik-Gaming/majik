@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charnelhoard Wurm	hash	c1f5cd0ad1d29ac9	
+Charnelhoard Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R}{G} Creature — Wurm 6/6
+Charnelhoard Wurm	1	family:combat-keyword(trample)	Trample
+Charnelhoard Wurm	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you may return target card from your graveyard to your hand.)	Whenever this creature deals damage to an opponent, you may return target card from your graveyard to your hand.

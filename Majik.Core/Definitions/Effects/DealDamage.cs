@@ -34,6 +34,15 @@ public abstract partial record EffectDef
         /// <summary>CR 615.12. This instruction's damage cannot be prevented.</summary>
         public bool CantBePrevented { get; init; }
 
+        internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth)
+        {
+            if (target is not Permanent permanent || Amount is not (QuantityDef.TriggeringEventAmount or QuantityDef.Fixed)) return 0;
+            var arrives = StandingDamageForecast.Arriving(worth.Game.Self.Replacements, permanent,
+                Amount is QuantityDef.Fixed count ? count.Value : worth.Damage, worth.Source);
+            return arrives > 0 && TargetedDamageActivationPolicy.Fells(permanent, arrives, CombatAbilities.HasDeathtouch(worth.Source))
+                ? worth.ForHarming(permanent, SacrificeTradePolicy.Value(permanent)) : 0;
+        }
+
         internal override bool WantsTopReveal(Game.GameContext game, ICard? source) =>
             GroupDamageWorth.ShapeOf(this) is not { } group
                 || source is not null && GroupDamageWorth.ForResolution(group, game, source) > 0;
@@ -43,7 +52,8 @@ public abstract partial record EffectDef
         internal override EffectDef? AtJoinedTarget(int slot) => !Amount.ReadsTargetSlot && Dealer is null && Recipient is Affected.Target target
             ? new DealDamage(target with { Slot = slot }, Amount)
             {
-                Players = Players, PrintedSource = PrintedSource, TrampleExcessToController = TrampleExcessToController,
+                Players = Players, PrintedSource = PrintedSource, SaysThatAmount = SaysThatAmount,
+                TrampleExcessToController = TrampleExcessToController,
                 CantBePrevented = CantBePrevented,
             } : null;
 
@@ -136,6 +146,8 @@ public abstract partial record EffectDef
 
         /// <summary>The printed words for the ability's source, for rendering (CR 201.5).</summary>
         public string? PrintedSource { get; init; }
+
+        public bool SaysThatAmount { get; init; }
 
         /// <summary>The unjoined target slot, group of permanents or recipient named by the firing.</summary>
         public Affected? Recipient { get; }
@@ -265,6 +277,7 @@ public abstract partial record EffectDef
             if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
             if (Wording != GroupWording.Usual) members.Add($"Wording = GroupWording.{Wording}");
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
+            if (SaysThatAmount) members.Add("SaysThatAmount = true");
             if (PerAttached is { } kind)
                 members.Add(writer.Using("Majik.Core.Cards.Types", $"PerAttached = CardSubtype.{kind}"));
             if (CantBePrevented) members.Add("CantBePrevented = true");

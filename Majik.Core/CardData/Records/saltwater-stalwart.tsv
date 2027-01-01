@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saltwater Stalwart	hash	bf6781090e19ffdc	
+Saltwater Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Warrior 2/4
+Saltwater Stalwart	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ target player draws a card.)	Whenever this creature deals damage to an opponent, target player draws a card.
