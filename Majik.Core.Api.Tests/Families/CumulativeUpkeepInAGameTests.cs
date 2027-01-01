@@ -388,6 +388,62 @@ public sealed partial class CumulativeUpkeepInAGameTests
         Assert.Equal(ZoneType.Graveyard, source.Zone);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BotsPayAnAffordableUpkeepToAvoidLethalLifeLoss(bool clientBot, bool fourSeats)
+    {
+        await PlayIllusionsUpkeep(clientBot, fourSeats, life: 15, lands: 6, pays: true);
+        await PlayIllusionsUpkeep(clientBot, fourSeats, life: 25, lands: 6, pays: false);
+        await PlayIllusionsUpkeep(clientBot, fourSeats, life: 15, lands: 5, pays: false);
+    }
+
+    private static async Task PlayIllusionsUpkeep(bool clientBot, bool fourSeats, int life, int lands, bool pays)
+    {
+        const int seed = 53;
+        var deck = new TestSeat(Deck: Enumerable.Repeat("Wastes", 8).ToArray());
+        using var game = new TestGame(deck with { Life = life }, deck, fourSeats ? deck : null, seed,
+            dave: fourSeats ? deck : null, playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, clientBot ? BotSeat.Create(you, "Midrange", seed) : new HeuristicBotAgent());
+        var source = (Permanent)game.Place(you, "Illusions of Grandeur");
+        for (var i = 0; i < 2; ++i) CountersService.Add(source, CounterType.Age);
+        var sources = Enumerable.Range(0, lands).Select(_ => (Permanent)game.Place(you, "Island")).ToArray();
+        Assert.All(sources, land => Assert.False(land.IsTapped));
+        game.SetTurn(you, turn: 3);
+        var moves = game.Record<CardMovedEvent>();
+        var taps = game.Record<PermanentTappedEvent>();
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(pays, source.IsPresentOnBattlefield);
+        Assert.Equal(!pays, moves.Any(move => ReferenceEquals(move.Card, source)
+            && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard));
+        Assert.Equal(life - (pays ? 0 : 20), you.LifeTotal);
+        Assert.Equal(!pays && life <= 20, you.HasLost);
+        Assert.Equal(pays ? lands : 0, taps.Count(tap => sources.Contains(tap.Permanent)));
+        Assert.All(sources, land => Assert.Equal(pays, land.IsTapped));
+    }
+
+    [Theory]
+    [InlineData(8, true)]
+    [InlineData(1, false)]
+    public async Task TheBotKeepsAnOpenLethalAttackerIfTheLifePriceIsSurvivable(int life, bool pays)
+    {
+        using var game = new TestGame(alice: new(Life: life), bob: new(Life: 5), playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, new HeuristicBotAgent());
+        var source = (Permanent)game.Place(you, "Gallowbraid");
+        game.SetTurn(you, turn: 2);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(pays ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
+        Assert.Equal(life - (pays ? 1 : 0), you.LifeTotal);
+    }
+
     private static TestGame WithPrintedUpkeep(string name, int copies = 1) =>
         new(definitions: PrintedUpkeepDefinition(name, copies));
 
