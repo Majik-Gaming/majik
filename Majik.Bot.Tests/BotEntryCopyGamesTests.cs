@@ -5,6 +5,7 @@ using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Effects;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -98,6 +99,46 @@ public sealed class BotEntryCopyGamesTests
         }
     }
 
+    /// <summary>CR 704.5f: on the bot's own turn too, a body that stays is better than a 0/0, and the tougher of two that can't
+    /// attack is better still.</summary>
+    [Theory]
+    [InlineData(false, "Kobolds of Kher Keep")]
+    [InlineData(true, "Kobolds of Kher Keep")]
+    [InlineData(false, "Kobolds of Kher Keep", "Kraken Hatchling")]
+    [InlineData(true, "Kobolds of Kher Keep", "Kraken Hatchling")]
+    [InlineData(false, "Walking Ballista", "Kobolds of Kher Keep")]
+    [InlineData(true, "Walking Ballista", "Kobolds of Kher Keep")]
+    public async Task AnEnteringCloneCopiesAWeakBodyRatherThanDie(bool client, params string[] donors)
+    {
+        using var game = new TestGame();
+        foreach (var donor in donors) PlaceDonor(game, donor);
+        var clone = (Permanent)game.Place(game.Alice, "Clone", ZoneType.Hand);
+        game.AddMana(game.Alice, "3U");
+        (await game.CastAsync(game.Alice, clone)).Should().BeTrue();
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+
+        await game.ResolveAsync();
+
+        clone.Zone.Should().Be(ZoneType.Battlefield);
+        clone.GetEffectiveName().Should().Be(donors[^1]);
+    }
+
+    /// <summary>CR 707.2, 704.5f: counters aren't copied, so a donor that lives only by them is no reason to cast a Clone.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACloneWaitsWhenItsOnlyDonorLivesByItsCounters(bool client)
+    {
+        using var game = Alone(client, "Island");
+        var donor = PlaceDonor(game, "Walking Ballista");
+        var clone = game.Place(game.Alice, "Clone", ZoneType.Hand);
+
+        await game.RunTurnAsync(game.Alice);
+
+        donor.Zone.Should().Be(ZoneType.Battlefield);
+        clone.Zone.Should().Be(ZoneType.Hand);
+    }
+
     /// <summary>CR 508.1, 614.12: a raid copy is offered only after the attack.</summary>
     [Theory]
     [InlineData(false)]
@@ -115,11 +156,23 @@ public sealed class BotEntryCopyGamesTests
         game.Bob.LifeTotal.Should().Be(16);
     }
 
+    private static IPlayerAgent Bot(Player player, bool client) =>
+        client ? new BotPlayerAgent(player, new BotConfig("Default")) : new HeuristicBotAgent();
+
+    // A Ballista has no toughness of its own: two counters keep it alive.
+    private static Permanent PlaceDonor(TestGame game, string name)
+    {
+        var donor = (Permanent)game.Game.CreateCard(game.Bob, name);
+        if (name == "Walking Ballista") donor.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        game.Place(game.Bob, donor);
+        return donor;
+    }
+
     private static TestGame Alone(bool client, params string[] lands)
     {
         var seat = new TestSeat(Deck: ["Island"]);
         var game = new TestGame(seat, seat);
-        game.SetAgent(game.Alice, client ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent());
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
         for (var i = 0; i < 4; i++)
             foreach (var land in lands) game.Place(game.Alice, land);
         return game;

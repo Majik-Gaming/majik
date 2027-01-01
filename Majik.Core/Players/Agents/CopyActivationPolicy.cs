@@ -83,14 +83,22 @@ public static class CopyActivationPolicy
                 ? CostReduction.TotalCost(card, you, game?.Players, alternative, xValue: castX).CheapestTotal : (int?)null;
             var choices = line.Sources.CandidatesFor(you, card, spent);
             var options = LegendRulePolicy.WorthChoosing(choices, you, optional: true, intent: EntryIntent(line.Except));
-            return BestCopy(entrant, line, you, options, castX, ReferenceEquals(you, game?.Services.Effects.ActivePlayer))?.Value;
+            // A copy that dies as it enters is no reason to cast the card.
+            return BestCopy(entrant, line, you, options, castX, ReferenceEquals(you, game?.Services.Effects.ActivePlayer))
+                is { Value: { Lives: true } value } ? value : null;
         }
         return null;
     }
 
-    internal readonly record struct EntryCopyValue(int Power, int Toughness, int Loyalty, int Abilities, bool Defender)
+    internal readonly record struct EntryCopyValue(int Power, int Toughness, int Loyalty, int Abilities, bool Defender, bool Creature)
     {
-        internal int Score(bool attacking) => Fighting(Power, Toughness, Defender, attacking) + Loyalty + Abilities;
+        // CR 704.5f. A bonus from another permanent isn't counted, for the copy or for the entrant's own body.
+        internal bool Lives => !Creature || Toughness > 0;
+
+        /// <summary>Staying on the battlefield counts before anything else: a 0/1 that can't attack is better than a 0/0. Between
+        /// equals the tougher one blocks better in the turns to come.</summary>
+        internal (bool Lives, int Score, int Toughness) Rank(bool attacking) =>
+            (Lives, Fighting(Power, Toughness, Defender, attacking) + Loyalty + Abilities, Toughness);
     }
 
     private static (Permanent Donor, EntryCopyValue Value)? BestCopy(Permanent entrant, EntersAsCopy line, Player you,
@@ -103,21 +111,21 @@ public static class CopyActivationPolicy
         var quoted = except.AddAbilities.Sum(frame => frame is TriggeredAbilityDef
             { When: TriggerDef.BecomesTarget, Effect: EffectDef.SacrificeSource } ? -1 : 1);
         var xCounters = line.EntryCounters.Any(rider => rider.Amount is QuantityDef.X) ? castX : 0;
-        var bestScore = counted is null
-            ? Value(entrant, CopyEffects.CopiableValuesOf(entrant).Spec, you).Score(attacking) : int.MinValue;
-        (Permanent, EntryCopyValue)? best = null;
+        var best = counted is null
+            ? Value(entrant, CopyEffects.CopiableValuesOf(entrant).Spec, you).Rank(attacking) : (false, int.MinValue, 0);
+        (Permanent, EntryCopyValue)? chosen = null;
         foreach (var option in options)
         {
             if (option is not Permanent donor) continue;
             var value = Value(donor, except.ApplyTo(CopyEffects.CopiableValuesOf(donor).Spec), you, line, counted, xCounters, quoted);
-            var score = value.Score(attacking);
-            if (score > bestScore)
+            var rank = value.Rank(attacking);
+            if (rank.CompareTo(best) > 0)
             {
-                best = (donor, value);
-                bestScore = score;
+                chosen = (donor, value);
+                best = rank;
             }
         }
-        return best;
+        return chosen;
     }
 
     private static EntryCopyValue Value(Permanent of, CopySpec spec, Player you, EntersAsCopy? line = null,
@@ -131,14 +139,14 @@ public static class CopyActivationPolicy
         var loyalty = values.Types.Contains(CardType.Planeswalker)
             ? (spec.BackFaceLoyalty ?? of.PrintedLoyalty ?? 0) + (line?.LoyaltyCounterIfPlaneswalker == true ? 1 : 0)
             : 0;
-        if (!values.Types.Contains(CardType.Creature)) return new(0, 0, loyalty, abilities, defender);
+        if (!values.Types.Contains(CardType.Creature)) return new(0, 0, loyalty, abilities, defender, Creature: false);
         var growth = xCounters + (line?.PlusOneCounterIfCreature == true ? 1 : 0);
         if (line?.CopyDonorCounters == true)
             growth += of.Counters.Count(CounterType.PlusOnePlusOne) - of.Counters.Count(CounterType.MinusOneMinusOne);
         var defined = spec.DefinedPowerToughness;
         var context = defined is null || counted is not null ? null : CharacteristicContext.ForCopy(of, you);
         return new((counted ?? defined?.Power?.Invoke(context!) ?? values.Power ?? 0) + growth,
-            (counted ?? defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0) + growth, loyalty, abilities, defender);
+            (counted ?? defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0) + growth, loyalty, abilities, defender, Creature: true);
     }
 
     /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:
