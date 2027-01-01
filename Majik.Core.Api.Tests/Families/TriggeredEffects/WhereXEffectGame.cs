@@ -16,7 +16,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     private const string Speed = "your speed";
     private const string SpeedSuffix = ", where X is " + Speed;
 
-    private static readonly PerGame<HashSet<Player>> Attacks = new();
+    private readonly PerGame<HashSet<Player>> _attacked = new();
     private static readonly PerGame<int> Colors = new();
 
     /// <summary>Whether the words count the colors spent to cast the source, so that the game has to cast it.</summary>
@@ -95,7 +95,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         }
         if (noun == Attacked)
         {
-            var players = Attacks[game] = [];
+            var players = _attacked[game] = [];
             game.Services.EventBus.Subscribe<CreatureAttacksEvent>(attack =>
             {
                 if (attack.DefendingPlayerOrPlaneswalker is Player player && attack.Attacker.Controller == you) players.Add(player);
@@ -113,7 +113,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         var x = noun switch
         {
             Speed => 2,
-            Attacked => Attacks[game].Count,
+            Attacked => _attacked[game].Count,
             CountedBoostWords.ColorsSpent => Colors.TryGetValue(game, out var spent) ? spent
                 : throw new InvalidOperationException("The source was not cast, though the line counts the colors spent on it."),
             _ => Counted(noun)!.Count(game, you, named.FirstOrDefault()),
