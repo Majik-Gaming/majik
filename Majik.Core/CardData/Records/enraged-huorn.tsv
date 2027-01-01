@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enraged Huorn	hash	bdc451e784ac93e4	
+Enraged Huorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Treefolk 4/5
+Enraged Huorn	1	family:combat-keyword(trample)	Trample
+Enraged Huorn	2	family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this creature enters, the Ring tempts you.

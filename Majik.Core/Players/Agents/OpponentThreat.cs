@@ -105,7 +105,7 @@ public static class OpponentThreat
         {
             var dealt = AttackerPumpForecast.UnblockedDamage(creature, boosted);
             if (dealt <= 0) continue;
-            harm += HarmOf(creature, dealt);
+            harm += HarmOf(creature, dealt) + new Harm(BotPolicies.RingChoices.OpenHitLifeLoss(creature, self, dealt), 0);
             if (CommanderKills(self, creature, dealt)) return true;
         }
 

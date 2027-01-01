@@ -7,6 +7,7 @@ namespace Majik.Core.CardText.Families;
 internal static class ResolutionCostWords
 {
     internal static bool Matches(CostDef cost) => ActivationCostRows.IsFixedMana(cost)
+        || cost is CostDef.Life { Amount: > 0 }
         || cost is CostDef.TapPermanents { PowerCounts: false }
         || cost is CostDef.PutCounters { Blights: true }
         || IsSacrifice(cost);
@@ -15,6 +16,7 @@ internal static class ResolutionCostWords
     {
         if (cost.StartsWith("pay ", StringComparison.OrdinalIgnoreCase) || cost.StartsWith("pays ", StringComparison.OrdinalIgnoreCase))
         {
+            if (LifeCostFamily.ReadPrice(SliceInfo.Sentence(cost), "Pay ") is { } life) return life;
             var mana = grammar.Read<CostDef.Mana>(NodeKind.Cost, phrase with { Text = cost[(cost.IndexOf(' ') + 1)..] });
             return mana is not null && ActivationCostRows.IsFixedMana(mana) ? mana : null;
         }

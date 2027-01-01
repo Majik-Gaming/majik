@@ -4,8 +4,8 @@ Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_Mani
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Abraded Bluffs	2	target opponent	ThreeSeatOpponentTests.AbradedBluffs_DamagesTheTargetedOpponent	When this land enters, it deals 1 damage to target opponent.
-Abyssal Nightstalker	1	defending player	BlockChangeThreeSeatTests.TheBlockInstructionChangesOnlyTheDefendingSeat	Whenever this creature attacks and isn't blocked, defending player discards a card.
 Absolving Lammasu	3	an opponent	DesignationThreeSeatTests.DesignatesOnlyTheCreatureChosenByTheTrigger	When this creature dies, you gain 3 life and suspect up to one target creature an opponent controls.
+Abyssal Nightstalker	1	defending player	BlockChangeThreeSeatTests.TheBlockInstructionChangesOnlyTheDefendingSeat	Whenever this creature attacks and isn't blocked, defending player discards a card.
 Academy Journeymage	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this creature enters, return target creature an opponent controls to its owner's hand.
 Acolyte of Aclazotz	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life.
 Act of Aggression	1	an opponent	BorrowCreatureThreeSeatTests.EitherOpponentCanBeTargetedAndOnlyTheChosenCreatureIsBorrowed	Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
@@ -400,6 +400,7 @@ Fevered Visions	1	an opponent	ConditionalStepThreeSeatTests.EverySeatDrawsOnItsE
 Field of Ruin	2	each player	ThreeSeatEachPlayerTests.FieldOfRuin_DestroysTheThirdSeatsLand_AndEachPlayerFetchesABasic	{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.
 Field of Ruin	2	an opponent	ThreeSeatEachPlayerTests.FieldOfRuin_DestroysTheThirdSeatsLand_AndEachPlayerFetchesABasic	{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.
 Fiendish Duo	2	an opponent	StandingRulesThreeSeatTests.BothOpponentsTakeDoubleDamage	If a source would deal damage to an opponent, it deals double that damage to that player instead.
+Fiery Inscription	2	each opponent	RingTemptationThreeSeatTests.FieryInscriptionHitsBothOpponentsWhenItsControllerCasts	Whenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.
 Final Strike	2	target opponent	ObjectAmountThreeSeatTests.FinalStrikeHitsTheThirdSeatForThePaidPower	Final Strike deals damage to target opponent or planeswalker equal to the sacrificed creature's power.
 Fire Nation Archers	2	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.
 Fire Nation Sentinels	1	an opponent	CounterPlacementThreeSeatTests.EveryOpponentsNontokenDeathGrowsTheControllersCreatures	Whenever a nontoken creature an opponent controls dies, put a +1/+1 counter on each creature you control.
@@ -1041,6 +1042,7 @@ Sly Instigator	1	an opponent	DesignationThreeSeatTests.ActivationDesignatesItsCh
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
 Smelt-Ward Minotaur	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerCanDenyEitherOpponentsBlocker	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.
 Smog Elemental	2	an opponent	ThreeSeatAnOpponentControlsTests.AStaticPenaltyReachesBothOpponentsFliers	Creatures with flying your opponents control get -1/-1.
+Sméagol, Helpful Guide	2	target opponent	-	Whenever the Ring tempts you, target opponent reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield tapped under your control and the rest into their graveyard.
 Snare Tactician	1	an opponent	DrawAndCycleTriggerThreeSeatTests.CyclingTapsTheThirdSeatsCreature	Whenever you cycle a card, tap target creature an opponent controls.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Soaring Show-Off	2	each player	EachPlayerDrawsThreeSeatTests.SoaringShowOffsEntryDrawsForAllThree	When this creature enters, each player draws a card.
@@ -1149,6 +1151,7 @@ Terror Ballista	2	an opponent	-	Whenever this creature attacks, you may sacrific
 Thalia, Heretic Cathar	2	an opponent	ThreeSeatAnOpponentControlsTests.NonbasicLandsOfBothOpponents_EnterTapped, ThreeSeatAnOpponentControlsTests.Thalia_CreaturesOfBothOpponents_EnterTapped	Creatures and nonbasic lands your opponents control enter tapped.
 Thalia, the Survivor	2	an opponent	ThreeSeatBattlefieldSpellPriceTests.BothOpponentsPayTheTaxAndTheControllerDoesNot	Noncreature spells your opponents cast cost {1} more to cast.
 The Beacon of Kahless	2	an opponent	BeaconManaThreeSeatTests.TheBeaconCanPayForACastAfterAttackingBothOpponents	Battlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.
+The Black Breath	1	an opponent	RingTemptationThreeSeatTests.TheBlackBreathShrinksBothOpponentsCreaturesBeforeTempting	Creatures your opponents control get -1/-1 until end of turn. The Ring tempts you.
 The Elder Dragon War	2	each opponent	ElderDragonWarThreeSeatTests.ChapterOneDamagesEachOpponentAndNotItsController	I — This Saga deals 2 damage to each creature and each opponent.
 The Meathook Massacre	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life.
 The Meathook Massacre	3	an opponent	ThreeSeatAnOpponentTests.TheMeathookMassacre_GainsLifeWhenACreatureOfEitherOpponentDies	Whenever a creature an opponent controls dies, you gain 1 life.

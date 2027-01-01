@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sam's Desperate Rescue	hash	2a92a1a2e72f246a	
+Sam's Desperate Rescue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Sam's Desperate Rescue	1	family:ordered-steps-spell(return target creature card from your graveyard to your hand. The Ring tempts you)	Return target creature card from your graveyard to your hand. The Ring tempts you.

@@ -21,6 +21,7 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
     private static readonly (string Words, QuantityDef.TurnFact Fact)[] Events =
     [
         ("A creature died this turn", QuantityDef.TurnFact.CreatureDeaths),
+        ("A creature died under your control this turn", QuantityDef.TurnFact.YourCreatureDeaths),
         ("An opponent lost life this turn", QuantityDef.TurnFact.OpponentLifeLost),
         ("You lost life this turn", QuantityDef.TurnFact.YourLifeLost),
         ("You attacked this turn", QuantityDef.TurnFact.YourAttackers),

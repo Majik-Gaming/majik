@@ -40,10 +40,12 @@ internal static class ConditionPhrases
     private static bool NeedsIntervening(ConditionDef condition, bool asActivationRestriction) => condition switch
     {
         ConditionDef.SourceWasCastByYou or ConditionDef.SourceInZone or ConditionDef.LandEnteredUnderYourControl => true,
-        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn => true,
+        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn
+            or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer => true,
         // CR 603.4, 602.5b. This wording has a game as an intervening condition on a trigger and as an activation restriction.
         ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.OpponentLifeLost } } =>
             !asActivationRestriction,
+        ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourCreatureDeaths } } => true,
         ConditionDef.Joined joined => NeedsIntervening(joined.Left, asActivationRestriction)
             || NeedsIntervening(joined.Right, asActivationRestriction),
         _ => false,

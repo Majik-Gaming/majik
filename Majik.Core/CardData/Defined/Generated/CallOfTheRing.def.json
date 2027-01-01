@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CallOfTheRing", "name": "Call of the Ring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "RingTempts", "requiresChoice": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Life", "amount": 2},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

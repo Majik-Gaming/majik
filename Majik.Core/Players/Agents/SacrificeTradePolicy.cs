@@ -65,6 +65,7 @@ public static class SacrificeTradePolicy
             .OrderBy(x => DepartureWatchValue.DeathLoses(x.Permanent))
             .ThenBy(x => ReferenceEquals(x.Permanent, source) && !x.Doomed)
             .ThenBy(x => !x.Doomed)
+            .ThenBy(x => !x.Doomed && BotPolicies.RingChoices.HasStage(x.Permanent, 1))
             // #4145 — a creature that comes back (undying, persist) costs
             // nothing to give up, so it goes first.
             .ThenBy(x => !CreatureSacrificeActivationPolicy.ReturnsWhenItDies(x.Permanent))
@@ -113,7 +114,8 @@ public static class SacrificeTradePolicy
         return CreatureSacrificeActivationPolicy.ReturnsWhenItDies(permanent)
             ? -CreatureSacrificeActivationPolicy.CounterBonus
             : GiveUpValue(permanent) - (spareLand ? ManaSourceValue : 0) + SacrificeSituation.CombatWorth(permanent)
-                - (int)Math.Min(int.MaxValue, TokenTriggerValue.DeathBatchPoints(permanent));
+                - (int)Math.Min(int.MaxValue, TokenTriggerValue.DeathBatchPoints(permanent))
+                + (BotPolicies.RingChoices.HasStage(permanent, 1) ? 4 : 0);
     }
 
     /// <summary>A land, a permanent with a mana ability (CR 605.1a) or a Saga

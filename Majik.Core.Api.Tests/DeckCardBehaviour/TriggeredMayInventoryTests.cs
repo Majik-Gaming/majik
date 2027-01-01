@@ -195,6 +195,8 @@ public sealed class TriggeredMayInventoryTests
             "Whenever you surveil" or "Whenever you scry or surveil" => "Notion Rain",
             "Whenever a creature you control explores" => "Merfolk Branchwalker",
             "Whenever a creature you control connives" => "Raffine's Informant",
+            // CR 701.54d: a spell that tempts you has you choose a Ring-bearer.
+            "Whenever the Ring tempts you" or "Whenever you choose a creature as your Ring-bearer" => "Birthday Escape",
             _ => null,
         };
     }

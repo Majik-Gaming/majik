@@ -101,6 +101,8 @@ public class EventPayloadCoverageTests
         nameof(MonarchChangedEvent),
         // CR 727. As above, for the initiative.
         nameof(InitiativeTakenEvent),
+        // CR 701.54d. This announces the completed action to internal card triggers.
+        nameof(RingTemptedEvent),
         // CR 309, 701.49. The client has no view of dungeons yet.
         nameof(VentureMarkerMovedEvent),
         nameof(DungeonCompletedEvent),

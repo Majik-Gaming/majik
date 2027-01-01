@@ -385,6 +385,34 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         Carol.Ring!.TemptCount.Should().Be(2);
     }
 
+    /// <summary>The copy moves its own designation: the emblem's effects on the old bearer end there, and the live bearer
+    /// keeps its own (CR 701.54a, c).</summary>
+    [Fact]
+    public void Rule701_54a_ACopyMovesTheDesignationOnItsOwn()
+    {
+        var bears = (Permanent)_game.Place(Carol, "Grizzly Bears");
+        var other = (Permanent)_game.Place(Carol, "Runeclaw Bear");
+        using (_game.Game.EnterScope()) Carol.TheRingTemptsYou(bears, _game.Services.EventBus, _game.Services.Triggers);
+        using var copy = new GameCopy(_game, active: Carol);
+        var (first, second) = ((Permanent)copy.Of((Card)bears), (Permanent)copy.Of((Card)other));
+
+        using (copy.Game.EnterScope())
+        {
+            copy.Of(Carol).TheRingTemptsYou(first, copy.Services.EventBus, copy.Services.Triggers);
+            Legendary(first).Should().BeTrue("the same creature stays the bearer");
+            copy.Of(Carol).TheRingTemptsYou(second, copy.Services.EventBus, copy.Services.Triggers);
+        }
+
+        copy.Of(Carol).Ring!.RingBearer.Should().BeSameAs(second);
+        Legendary(first).Should().BeFalse();
+        Legendary(second).Should().BeTrue();
+        Carol.Ring!.RingBearer.Should().BeSameAs(bears);
+        Legendary(bears).Should().BeTrue();
+
+        static bool Legendary(Permanent creature) =>
+            creature.GetEffectiveSupertypes().Contains(Majik.Core.Cards.Types.CardSupertype.Legendary);
+    }
+
     // Regression guard: passes without #5823, which must not give the copy a second speed trigger.
     [Fact]
     public async Task Rule702_179d_SpeedIncreasesOnceInTheCopy()
