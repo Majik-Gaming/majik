@@ -82,14 +82,15 @@ internal static class NamedLibrarySearchWords
                 To: FoundLandsGo.IntoYourHand or FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped,
             } || Sought(search) is not { } quality) return null;
 
-        var amount = search switch
-        {
-            { Count: 1, UpTo: false } => "a ",
-            { Count: EffectDef.SearchForLands.Unbounded, UpTo: true } => Any,
-            { Count: > 1, UpTo: true } when LineText.NumberWord(search.Count) is { } number => UpTo + number + " ",
-            _ => null,
-        };
+        var amount = Amount(search.Count, search.UpTo);
         return amount is null ? null : "s" + Head + amount + quality
             + Destination(search.To, search.Count > 1, search.SaysCard) + Tail;
+    }
+
+    private static string? Amount(int count, bool upTo)
+    {
+        if (!upTo) return count == 1 ? "a " : null;
+        if (count == EffectDef.SearchForLands.Unbounded) return Any;
+        return count > 1 && LineText.NumberWord(count) is { } number ? UpTo + number + " " : null;
     }
 }

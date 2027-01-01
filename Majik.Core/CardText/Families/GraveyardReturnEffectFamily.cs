@@ -133,18 +133,17 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         return null;
     }
 
-    internal static string? PrintNamedReturn(EffectDef.ReturnFromGraveyard node) => node switch
+    internal static string? PrintNamedReturn(EffectDef.ReturnFromGraveyard node)
     {
-        { Who: Affected.YourGraveyardCards { Filter: ObjectFilter.HasName name, ExceptSacrificed: false, NamesDestinationInArrival: false },
-            To: ReturnTo.Battlefield { UnderOwnersControl: false, Tapped: false, WithCounter: null },
-            MayReturn: false, OpponentChoosesOne: false, SuspectReturned: false } =>
-            YourNamedPrefix + NamedQualityWords.PrintCard(name, plural: true) + YourNamedSuffix,
-        { Who: Affected.AllGraveyardCards { Filter: ObjectFilter.HasName name },
-            To: ReturnTo.Battlefield { UnderOwnersControl: true, Tapped: false, WithCounter: null },
-            MayReturn: false, OpponentChoosesOne: false, SuspectReturned: false } =>
-            EachNamedPrefix + NamedQualityWords.PrintCard(name, plural: true) + EachNamedSuffix,
-        _ => null,
-    };
+        if (node is not { To: ReturnTo.Battlefield { Tapped: false, WithCounter: null } destination,
+            MayReturn: false, OpponentChoosesOne: false, SuspectReturned: false }) return null;
+        if (destination.UnderOwnersControl && node.Who is Affected.AllGraveyardCards { Filter: ObjectFilter.HasName each })
+            return EachNamedPrefix + NamedQualityWords.PrintCard(each, plural: true) + EachNamedSuffix;
+        if (!destination.UnderOwnersControl && node.Who is Affected.YourGraveyardCards
+            { Filter: ObjectFilter.HasName yours, ExceptSacrificed: false, NamesDestinationInArrival: false })
+            return YourNamedPrefix + NamedQualityWords.PrintCard(yours, plural: true) + YourNamedSuffix;
+        return null;
+    }
 
     public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
     {
