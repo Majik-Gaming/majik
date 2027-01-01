@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -8,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -26,7 +28,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(ModalSpellFamily.FamilyName)]
-public sealed class ModalSpellInAGameTests
+public sealed partial class ModalSpellInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -99,6 +101,17 @@ public sealed class ModalSpellInAGameTests
             }
         if (text.Contains("artifacts with mana value", StringComparison.Ordinal))
             game.Place(game.Bob, "Dreamstone Hedron");
+        // "two target Zombie cards": two of the board's own creature cards of that type are in every graveyard, so the
+        // words name two of the caster's and none of another player's (CR 601.2c, 115.3).
+        if (TwoCardsOfAKind().Match(text) is { Success: true } two)
+        {
+            var kind = Enum.Parse<CardSubtype>(two.Groups["kind"].Value);
+            var witness = Battlefield.First(name => NamedCardFactory.DeclaredDefinitionOf(name) is { } declared
+                ? declared.Faces[0].Printed.Subtypes.Contains(kind)
+                : EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Split(' ').Contains(two.Groups["kind"].Value));
+            foreach (var player in game.Players)
+                for (var i = 0; i < 2; i++) game.Place(player, witness, ZoneType.Graveyard);
+        }
 
         if (several)
         {
@@ -227,8 +240,21 @@ public sealed class ModalSpellInAGameTests
         if (game.Services.Replacements.HasFiniteDamageShield())
             lines.Add("Damage shields: " + string.Join(", ", DamageShieldWords.Stock(game).Select(pick =>
                 $"{DamageShieldWords.Prevented(game, pick, combat: false)}/{DamageShieldWords.Prevented(game, pick, combat: true)}")));
+        // A shield with no number shows only in what a source would now deal (CR 615.1).
+        if (game.Services.Replacements.Registered<DamageIntent>().OfType<TurnDamageShield>().Any())
+        {
+            using var scope = game.Game.EnterScope();
+            lines.Add("Prevented sources: " + string.Join(", ", game.Players
+                .SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(body => body.IsEffectivelyCreature()
+                    && PrintedModeOutcome.Dealt(game, body, game.Alice, combat: false) == 0)
+                .Select(body => $"{body.Controller!.Name} {body.Name}").Order(StringComparer.Ordinal)));
+        }
         return string.Join("\n", lines);
     }
+
+    [GeneratedRegex(@"two target (?<kind>[A-Z]\w+) cards from your graveyard")]
+    private static partial Regex TwoCardsOfAKind();
 
     private static async Task<(string Before, string After)> Play(string card, int seats, int[] modes, CardDefinition? alone,
         IReadOnlyList<ModeDef> chosen, IReadOnlyList<string> words, bool several, OptionalCastPriceDef? paid = null)
@@ -284,6 +310,8 @@ public sealed class ModalSpellInAGameTests
         if (several && modes.Length > 0 && !plainEscalate) game.Script(game.Alice).QueueModes(modes);
         else if (modes.Length == 1) game.Script(game.Alice).QueueMode(modes[0]);
         if (spell.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Alice).QueueX(PrintedModeOutcome.AnnouncedX);
+        if (words.Any(text => text.TrimEnd('.') == PrintedModeOutcome.PreventChosenSource))
+            game.Script(game.Alice).QueueFromPile(PrintedModeOutcome.ChosenSourceOf(game));
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
         var used = new List<object>();
@@ -404,6 +432,71 @@ public sealed class ModalSpellInAGameTests
             await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(
                 () => Play(card, 4, [], altered, [mode], [words], several: true));
         }
+    }
+
+    public static TheoryData<string> CardsWithATwoCardReturn()
+    {
+        var data = new TheoryData<string>();
+        foreach (var card in Family.PlayedCards()
+            .Where(card => TwoCardsOfAKind().IsMatch(EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!)))
+            data.Add(card);
+        return data;
+    }
+
+    /// <summary>CR 601.2c, 115.3, 702.73a, 608.2b: two different cards of the type in your own graveyard, a changeling
+    /// card that is no creature among them; without two the mode is not chosen; what has left doesn't come back.</summary>
+    [Theory]
+    [MemberData(nameof(CardsWithATwoCardReturn))]
+    public async Task ATwoCardReturnNamesTwoCardsAndReturnsWhatIsStillThere(string card)
+    {
+        var modes = ((EffectDef.Modal)NamedCardFactory.DeclaredDefinitionOf(card)!.Faces[0].Spell!.Effect).Modes;
+        var index = Enumerable.Range(0, modes.Count).Single(i => TwoCardsOfAKind().IsMatch(modes[i].Text));
+        var kind = Enum.Parse<CardSubtype>(TwoCardsOfAKind().Match(modes[index].Text).Groups["kind"].Value);
+        var cost = EmbeddedCardRepository.Shared.GetByName(card)!.ManaCost!;
+
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var gone in new[] { 0, 1, 2 })
+        {
+            using var game = Game(seats, card, null, several: false);
+            var you = game.Alice;
+            var spell = (Card)game.Place(you, card, ZoneType.Hand);
+            var changeling = (Card)game.Place(you, "Nameless Inversion", ZoneType.Graveyard);
+            game.AddMana(you, cost);
+            var offered = TargetEvaluator.Candidates(modes[index].Targets[0], game.Context(you),
+                new TargetChooser(you, spell, SourceIsSpell: true)).Cast<Card>().ToList();
+            offered.Should().Contain(changeling).And.OnlyContain(candidate => ReferenceEquals(candidate.Owner, you)
+                && candidate.Zone == ZoneType.Graveyard && (candidate == changeling || candidate.HasSubtype(kind)));
+            var named = new[] { changeling, offered.First(candidate => candidate != changeling) };
+            var others = you.Zones.Graveyard.CardsView.Where(held => !named.Contains(held)).ToList();
+            game.Script(you).QueueMode(index);
+            game.Script(you).QueueTargets(named);
+
+            (await game.CastAsync(you, spell)).Should().BeTrue();
+            using (game.Game.EnterScope())
+                foreach (var left in named.Take(gone))
+                    game.Services.Zones.MoveCard(left, ZoneType.Graveyard, ZoneType.Exile);
+            await game.ResolveAsync();
+
+            named.Select(held => held.Zone).Should().Equal(
+                Enumerable.Range(0, 2).Select(i => i < gone ? ZoneType.Exile : ZoneType.Hand), $"{gone} gone, {seats} seats");
+            spell.Zone.Should().Be(ZoneType.Graveyard);
+            others.Should().OnlyContain(held => held.Zone == ZoneType.Graveyard);
+        }
+
+        // One card of the type, and no creature card: one mode has no second target and the other none at all, so the
+        // spell can't be cast (CR 601.2b, 601.2c, 700.2a).
+        using var alone = Game(2, card, null, several: false);
+        using (alone.Game.EnterScope())
+            foreach (var other in alone.Alice.Zones.Graveyard.CardsView.ToList())
+                alone.Services.Zones.MoveCard(other, ZoneType.Graveyard, ZoneType.Exile);
+        alone.Place(alone.Alice, "Nameless Inversion", ZoneType.Graveyard);
+        var refused = alone.Place(alone.Alice, card, ZoneType.Hand);
+        alone.AddMana(alone.Alice, cost);
+
+        (await alone.CastAsync(alone.Alice, refused)).Should().BeFalse();
+
+        refused.Zone.Should().Be(ZoneType.Hand);
+        alone.Alice.ManaPool.IsEmpty.Should().BeFalse("nothing was paid");
     }
 
     [Fact]

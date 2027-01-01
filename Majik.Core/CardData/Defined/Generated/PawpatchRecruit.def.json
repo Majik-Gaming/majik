@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "PawpatchRecruit", "name": "Pawpatch Recruit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Rabbit", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{2}"}},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control other than that creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -223,6 +223,10 @@ public static class TargetEvaluator
                   || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin || BecameInAGraveyard(card, origin) : ReferenceEquals(o, chooser.Source))) return false;
+        // "Other than that creature": the object the firing ability's event names (CR 400.7).
+        if (spec.Rules.NotTheEventObject && (chooser.Self as TriggeredAbility)?.TriggeringObject?.Object is { } named
+            && o is Card { } subject && subject.Ref == named)
+            return false;
         if (spec.EachOpponent && (o is not Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
             || (permanent.Controller ?? permanent.Owner) is not { IsInGame: true } seat
             || !ReferenceEquals(seat.Game, chooser.Controller.Game)

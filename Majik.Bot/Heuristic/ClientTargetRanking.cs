@@ -62,10 +62,14 @@ internal static class ClientTargetRanking
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
+        var aim = new AimForecast(ctx, request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
-                if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect))
+                var price = aim.Of(c);
+                if (AimForecast.Ruins(ctx, c, price, request.PreviewedDamage?.GetValueOrDefault(c, effect.Damage)
+                        ?? effect.Damage)) return (candidate: c, score: -100_000.0);
+                if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect, aim))
                 {
                     var removed = Score(c, self, new TargetEffect(TargetPolarity.Harmful), threat);
                     return (candidate: c, score: attachment is null ? removed
@@ -80,7 +84,8 @@ internal static class ClientTargetRanking
                     if (damage == 0) return (candidate: c, score: double.MinValue);
                     aimed = effect with { Polarity = TargetPolarity.Harmful, Damage = damage };
                 }
-                var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c)
+                    + AimForecast.Points(price);
                 if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
@@ -106,6 +111,9 @@ internal static class ClientTargetRanking
             // A count that must be filled takes the least of the bot's own (CR 601.2c), a tapped one first.
             .ThenBy(s => request.MinTargets > 1 && s.score == -100 && s.candidate is Permanent own
                 ? SacrificeTradePolicy.GiveUpValue(own) * 2 - (own.IsTapped ? 1 : 0) : 0)
+            // Lands score alike: a harm takes the one that gives more mana, as the choice of the mode counted on.
+            .ThenByDescending(s => effect.Polarity == TargetPolarity.Harmful && s.score != -100 && s.candidate is Permanent land
+                ? ModeJudge.ExtraMana(land) : 0)
             .ToList();
 
         // When the effect is known, an optional target is taken only if it

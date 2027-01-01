@@ -36,6 +36,10 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["create a 2/2 green Wolf creature token"] =
+            new(1, "Wolf Token", 2, 2, [ManaColor.Green], [CardSubtype.Wolf], false, []),
+        ["create a 1/1 green Insect creature token"] =
+            new(1, "Insect Token", 1, 1, [ManaColor.Green], [CardSubtype.Insect], false, []),
         ["create a 2/2 black Zombie creature token"] =
             new(1, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, []),
         [TappedBatch] = new(0, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, [], Tapped: true),
@@ -226,6 +230,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
+        // CR 614.1c: the replacement scenario's Thalia has an opponent's creatures enter tapped.
+        var tappedByThalia = game.Players.Any(seat => seat != you
+            && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
         var expected = token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
         return times =>
         {
@@ -248,7 +255,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     Assert.True(Majik.Core.Combat.CombatAbilities.HasHaste(card));
                     Assert.DoesNotContain("Haste", card.TokenDefinition?.Keywords ?? []);
                 }
-                Assert.Equal(token.Tapped, card.IsTapped);
+                Assert.Equal(token.Tapped || tappedByThalia, card.IsTapped);
             });
         };
     }

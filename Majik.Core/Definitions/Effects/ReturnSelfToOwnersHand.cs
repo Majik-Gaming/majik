@@ -15,6 +15,9 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Bounce;
 
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(Loses: itself && !optional, 0, 0, 0);
+
         internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             $"return {PrintedReference} to its owner's hand";
 

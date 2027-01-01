@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Defiance	hash	c3123772bb264447	
+Wild Defiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Wild Defiance	1	family:triggered(watched-event;Whenever a creature you control becomes the target of an instant or sorcery spell^ that creature gets +3/+3 until end of turn.)	Whenever a creature you control becomes the target of an instant or sorcery spell, that creature gets +3/+3 until end of turn.

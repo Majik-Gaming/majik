@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GravpackMonoist", "name": "Gravpack Monoist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+          "subtypes": ["Robot"], "keywords": [], "entersTapped": true, "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

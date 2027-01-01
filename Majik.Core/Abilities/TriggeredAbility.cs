@@ -1680,6 +1680,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 or Definitions.EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (frame.Effect is Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.TriggeringPermanent named })
+            return Players.Agents.ReturnToHandActivationPolicy.Offer(named, new(context, Source as ICard), controller, offered);
         if (frame.Effect is Definitions.EffectDef.ExileThenReturn returns
             && ReturnGainsNothing(context, controller, frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };

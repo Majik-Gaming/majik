@@ -156,6 +156,9 @@ public record TargetRequest(
     // the rule explicitly, including false; changing the label cannot reinstate it.
     private readonly bool? _notItsSource;
 
+    // "Other than that creature": only a compiled spec says it (CR 115.1).
+    internal bool NotTheEventObject { get; init; }
+
     /// <summary>
     /// #4601 — this requirement as data (CR 115.1, 601.2c): the filter, the
     /// count and the rules. Every question about its targets is answered from
@@ -173,6 +176,7 @@ public record TargetRequest(
             {
                 DistinctFromRequest = DistinctFromRequest,
                 ControlledByRequest = ControlledByRequest,
+                NotTheEventObject = NotTheEventObject,
             })
         {
             Description = Description,
@@ -247,6 +251,7 @@ public record TargetRequest(
             CountIsX = spec.CountIsX,
             BoundedPool = spec.CountIsX,
             NotItsSource = spec.Rules.NotItsSource,
+            NotTheEventObject = spec.Rules.NotTheEventObject,
             BringsItsPool = bringsItsPool,
             SeatBinding = spec.SeatBinding,
             SameGraveyard = spec is { Max: > 1, Filter: Majik.Core.Targeting.ZoneSelector { UsesOneGraveyard: true } },

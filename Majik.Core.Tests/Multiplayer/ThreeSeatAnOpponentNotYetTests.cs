@@ -210,19 +210,6 @@ public class ThreeSeatAnOpponentNotYetTests
     }
 
     [Fact]
-    public async Task PawpatchRecruit_RewardsWhenTheThirdSeatTargetsYourCreature()
-    {
-        _game.Place(Alice, "Pawpatch Recruit");
-        var bears = (Creature)_game.Place(Alice, "Grizzly Bears");
-        var dreadmaw = _game.Place(Alice, "Colossal Dreadmaw");
-        _game.Script(Alice).QueueTargets([bears]);
-
-        await BoltAsync(Carol, dreadmaw);
-
-        ExpectedFailure.Because(NotBuilt, () => bears.Power.Should().Be(3, "Carol controls the spell"));
-    }
-
-    [Fact]
     public async Task ArtistsTalent_AtLevelThree_AddsTwoToDamageToEitherOpponent()
     {
         var talent = _game.Place(Alice, "Artist's Talent");

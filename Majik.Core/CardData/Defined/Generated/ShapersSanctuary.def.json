@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ShapersSanctuary", "name": "Shapers' Sanctuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

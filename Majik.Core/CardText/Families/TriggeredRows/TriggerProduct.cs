@@ -566,6 +566,7 @@ internal static class TriggerProduct
             if (target.Rules.NotItsSource || selector is GraveyardManaValueSelector { Maximum: QuantityDef.SourcePower }
                 || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
                 needs |= TriggerOffer.Source;
+            if (target.Rules.NotTheEventObject) needs |= TriggerOffer.Object;
         }
         return needs;
     }

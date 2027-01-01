@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghoulcaller's Chant	hash	0befdc73a7eef257	
+Ghoulcaller's Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Ghoulcaller's Chant	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;graveyard-return-spell~Return target creature card from your graveyard to your hand|graveyard-return-spell~Return two target Zombie cards from your graveyard to your hand)	Choose one — • Return target creature card from your graveyard to your hand. • Return two target Zombie cards from your graveyard to your hand.

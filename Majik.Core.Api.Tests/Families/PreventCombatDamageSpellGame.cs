@@ -90,6 +90,22 @@ internal sealed class PreventCombatDamageSpellGame : BoardSpellGame
         {
             Slots = slots,
             ExpectedAfterPayment = () => string.Join(',', expected),
+            // CR 608.2c: the shield stands before a later instruction. Nothing is dealt here.
+            AtDraw = () =>
+            {
+                using var scope = game.Game.EnterScope();
+                var stopped = 0;
+                foreach (var source in creatures.Where(c => c.IsPresentOnBattlefield))
+                foreach (var combat in new[] { true, false })
+                {
+                    if (DamageFunnel.IntentFor(me, 1, source, combat) is not { } intent) continue;
+                    var held = Stops(intent);
+                    if ((game.Services.Replacements.PreviewDamageSequence(greatest: false)(intent)?.Amount ?? 0)
+                        != (held ? 0 : 1)) return false;
+                    if (held) stopped++;
+                }
+                return stopped > 0;
+            },
             Then = () =>
             {
                 using var scope = game.Game.EnterScope();
@@ -129,12 +145,17 @@ internal sealed class PreventCombatDamageSpellGame : BoardSpellGame
         void Hit(Permanent source, object recipient, bool combat)
         {
             if (DamageFunnel.IntentFor(recipient, 1, source, combat) is not { } intent) return;
-            var anchor = self ?? liveSource?.Invoke();
-            var stopped = resolved?.Invoke() != false && casters.Any(caster => match.Matches(intent, new(caster, anchor?.Ref, anchor,
-                Binding(match.From), Binding(match.To), chosen.GetValueOrDefault(caster))));
+            var stopped = resolved?.Invoke() != false && Stops(intent);
             expected.Add(stopped ? 0 : 1);
             passed.Add(preview ? game.Services.Replacements.PreviewDamageSequence(greatest: false)(intent)?.Amount ?? 0
                 : DamageFunnel.Deal(recipient, 1, source, combat));
+        }
+
+        bool Stops(DamageIntent intent)
+        {
+            var anchor = self ?? liveSource?.Invoke();
+            return casters.Any(caster => match.Matches(intent, new(caster, anchor?.Ref, anchor,
+                Binding(match.From), Binding(match.To), chosen.GetValueOrDefault(caster))));
         }
 
         ImmutableHashSet<DamageObject>? Binding(DamageEndpoint endpoint) =>

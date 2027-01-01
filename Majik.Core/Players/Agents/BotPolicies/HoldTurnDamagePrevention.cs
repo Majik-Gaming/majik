@@ -24,12 +24,18 @@ internal sealed class HoldTurnDamagePrevention() : CastHold(86, 86)
                     .OfType<Permanent>().Any(static permanent => permanent.IsPresentOnBattlefield
                         && (Protection.HasProtection(permanent) || ShieldCounter.Protects(permanent)));
         }
-        if (cast.Definition is not { Effect: EffectDef.PreventAllDamageThisTurn shield } spell) return false;
+        var spell = cast.Definition;
+        // One that also draws replaces itself (CR 608.2c), so any harm it stops is worth the cast.
+        var shield = spell?.Effect as EffectDef.PreventAllDamageThisTurn;
+        var least = LeastWorth;
+        if (spell?.Effect is EffectDef.Instructions { Steps: [EffectDef.PreventAllDamageThisTurn first, EffectDef.Draw] })
+            (shield, least) = (first, 1);
+        if (shield is null) return false;
         var game = cast.Game;
         var card = cast.Card;
-        if (spell.TargetRequests is [var target])
+        if (spell!.TargetRequests is [var target])
             return !TargetEvaluator.Candidates(target.Spec, game, new TargetChooser(cast.Self, card))
-                .Any(candidate => TurnDamageWorth.For(game, shield, card, candidate) >= LeastWorth);
-        return TurnDamageWorth.For(game, shield, card, null) < LeastWorth;
+                .Any(candidate => TurnDamageWorth.For(game, shield, card, candidate) >= least);
+        return TurnDamageWorth.For(game, shield, card, null) < least;
     }
 }

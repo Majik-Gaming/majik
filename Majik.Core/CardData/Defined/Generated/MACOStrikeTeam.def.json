@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MACOStrikeTeam", "name": "MACO Strike Team",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Officer"], "keywords": [], "entersTapped": true
+      }
+    }]
+  }]}
+}
