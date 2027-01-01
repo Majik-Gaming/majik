@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diffusion Sliver	hash	8f6da510f1cd1877	
+Diffusion Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Sliver 1/1
+Diffusion Sliver	1	family:triggered(watched-event;Whenever a Sliver creature you control becomes the target of a spell or ability an opponent controls^ counter that spell or ability unless its controller pays {2}.)	Whenever a Sliver creature you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.

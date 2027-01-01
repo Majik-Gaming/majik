@@ -140,7 +140,9 @@ internal sealed class PreventCombatDamageSpellGame : BoardSpellGame
         IEnumerable<object> Picks(TargetSpec spec) =>
             TargetEvaluator.Candidates(spec, game.Context(me), new TargetChooser(me, self, X: X))
                 .Where(c => c is not Permanent permanent || creatures.Contains(permanent))
-                .OrderBy(c => ReferenceEquals(c, foe) || c is Permanent permanent && permanent.Controller == foe ? 0 : 1);
+                .OrderBy(c => ReferenceEquals(c, foe) || c is Permanent permanent && permanent.Controller == foe ? 0 : 1)
+                // The source last: aimed at it, its own lines would join the line under proof (CR 603.2, 608.2b).
+                .ThenBy(c => ReferenceEquals(c, self) ? 1 : 0);
 
         void Hit(Permanent source, object recipient, bool combat)
         {

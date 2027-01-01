@@ -12,13 +12,19 @@ internal sealed class CounterCastInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "counter-cast";
 
+    private const string UnlessTwo = CounterCastRow.UnlessPays + "{2}";
+
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words == CounterCastRow.UnlessDiscard
+        words is CounterCastRow.Either or UnlessTwo
+            ? at is SelfBecomesTargetEventGame ? null
+                : "CR 603.2: only a targeting event names the spell or ability that aimed."
+        : words == CounterCastRow.UnlessDiscard
             ? head is SelfBecomesTargetEventGame.OpposingSpell or SelfBecomesTargetEventGame.AnySpell ? null
                 : "CR 115.7, 118.12a: these words refer to the spell that chose the source."
             : at is YourCastEventGame ? null : "CR 601.2i, 701.6a: these words refer to the spell cast in their own event.";
 
-    internal override IReadOnlyList<string> Words => [CounterCastRow.Words, CounterCastRow.UnlessDiscard];
+    internal override IReadOnlyList<string> Words =>
+        [CounterCastRow.Words, CounterCastRow.UnlessDiscard, CounterCastRow.Either, UnlessTwo];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

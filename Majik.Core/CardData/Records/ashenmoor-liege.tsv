@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ashenmoor Liege	hash	daa3e506f72b6c94	
+Ashenmoor Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R}{B/R}{B/R} Creature — Elemental Knight 4/1
+Ashenmoor Liege	1	family:static-bonus(of other_black_creatures_you_control +1/+1)	Other black creatures you control get +1/+1.
+Ashenmoor Liege	2	family:static-bonus(of other_red_creatures_you_control +1/+1)	Other red creatures you control get +1/+1.
+Ashenmoor Liege	3	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ that player loses 4 life.)	Whenever this creature becomes the target of a spell or ability an opponent controls, that player loses 4 life.

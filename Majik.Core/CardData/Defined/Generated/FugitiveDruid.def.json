@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "FugitiveDruid", "name": "Fugitive Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer", "spellOnly": true, "auraSpell": true
+      },
+      "effect": {"$type": "Draw", "count": 1, "namesYou": true}
+    }]
+  }]}
+}

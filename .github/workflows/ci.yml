@@ -497,6 +497,7 @@ jobs:
     outputs:
       deck-behaviour: ${{ steps.passed.outputs.deck-behaviour }}
       whole-card-games: ${{ steps.passed.outputs.whole-card-games }}
+      whole-card-four-seats: ${{ steps.passed.outputs.whole-card-four-seats }}
       families: ${{ steps.passed.outputs.families }}
       catalog: ${{ steps.passed.outputs.catalog }}
       rest: ${{ steps.passed.outputs.rest }}
@@ -507,6 +508,9 @@ jobs:
     # A limit is there for a hung job, not a slow machine: the same leg takes up to
     # twice as long from one runner to another, so it is at least twice the leg's
     # median (2026-12-28: deck-behaviour 5.8 to 14.0 min, median 7.7).
+    # The two whole-card shards hold one class each: the playable cards played whole at
+    # two seats, and the released cards at four. As one shard they took 14m49s on
+    # 2027-01-01, and both grow with the pool.
     timeout-minutes: 20
     env:
       JOB_LIMIT_MIN: 20
@@ -514,7 +518,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [deck-behaviour, whole-card-games, families, catalog, rest]
+        shard: [deck-behaviour, whole-card-games, whole-card-four-seats, families, catalog, rest]
     permissions:
       contents: read
     steps:
@@ -887,7 +891,7 @@ jobs:
           - leg: guards-api-deck-whole-cards
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
-            guards: --project Majik.Core.Api.Tests --shard deck-whole-cards,whole-card-games
+            guards: --project Majik.Core.Api.Tests --shard deck-whole-cards,whole-card-games,whole-card-four-seats
           # Without mutation lane 1 and the kicked spell proofs this leg took
           # 7m05s in run 53046149955; with them it took 8m03s–12m43s in five
           # green queue runs (2026-12-31 ET).
@@ -1221,7 +1225,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 17
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 6 && all_passed "$BOT_SERVER_RESULTS" 17
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

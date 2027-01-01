@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -22,6 +23,13 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     internal const string AnySpell = "When this creature becomes the target of a spell";
     internal const string Enchanted = "When enchanted creature becomes the target of a spell or ability";
     internal const string EnchantedSpell = "When enchanted creature becomes the target of a spell";
+
+    // The source's own event with the other endings cards print. Only printed lines are played on them, as for the watched.
+    private const string ByOpponents = "Whenever this creature becomes the target of a spell or ability an opponent controls";
+    private const string ByYourSpell = "Whenever this creature becomes the target of a spell you control";
+    private const string ByAnAura = "Whenever this creature becomes the target of an Aura spell";
+    private const string Whenever = "Whenever this creature becomes the target of a spell or ability";
+    private static readonly string[] Own = [ByOpponents, ByYourSpell, ByAnAura, Whenever];
 
     // The watched heads as cards print them. Only printed lines are played on them: they stay out of the product.
     private const string AnyCreature = "Whenever a creature becomes the target of a spell or ability";
@@ -43,11 +51,13 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     private const string YourCreatureBySpell = "Whenever a creature you control becomes the target of a spell";
     private const string YourCreatureByInstant = "Whenever a creature you control becomes the target of an instant or sorcery spell";
     private const string Dragon = "Whenever a Dragon you control becomes the target of a spell or ability an opponent controls";
+    private const string Sliver = "Whenever a Sliver creature you control becomes the target of a spell or ability an opponent controls";
 
     private static readonly string[] Watched =
     [
         AnyCreature, Another, Cleric, CreatureOrWalker, YouAndYours, YourAbility, YourCreature, Wolf, Countered,
         CounteredByAnything, YourPermanent, YourCreatureBySpell, YourCreatureByInstant, Dragon,
+        Sliver,
     ];
 
     internal static bool IsWatched(string head) => Watched.Contains(head, StringComparer.Ordinal);
@@ -59,6 +69,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         Cleric => [CardSubtype.Cleric],
         Wolf => [CardSubtype.Wolf],
         Dragon => [CardSubtype.Dragon],
+        Sliver => [CardSubtype.Sliver],
         _ => [],
     };
 
@@ -75,9 +86,12 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
             .Where(firing => firing.Source == source).Distinct()).TriggeringObject?.Card);
 
     internal override bool PlaysPrintedHead(string head) =>
-        base.PlaysPrintedHead(head) || Watched.Contains(head, StringComparer.Ordinal);
+        base.PlaysPrintedHead(head) || Own.Contains(head, StringComparer.Ordinal)
+            || Watched.Contains(head, StringComparer.Ordinal);
 
-    internal override bool NamesPlayer(string head) => head == YouAndYours;
+    // CR 603.2: "that player" is whoever aimed; after "you control" that is you, whom a card names "you".
+    internal override bool NamesPlayer(string head) =>
+        head is YouAndYours or Either or OpposingSpell or Unrestricted or AnySpell or ByOpponents or ByAnAura or Whenever;
 
     internal override string Id => "self-becomes-target";
     internal override IReadOnlyList<string> Heads => [Friendly, Either, OpposingSpell, Unrestricted, AnySpell];
@@ -96,6 +110,12 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
             await CauseWatched(game, you, head, watch);
             return;
         }
+        if (Own.Contains(head, StringComparer.Ordinal))
+        {
+            await CauseOwn(game, you, source, head, watch);
+            return;
+        }
+
         var actor = head == Friendly ? you : game.Players.Last(seat => seat != you);
         var target = source;
         if (head is Enchanted or EnchantedSpell)
@@ -104,11 +124,56 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
             if (source.AttachedTo is null) source.AttachTo(target);
         }
         var spell = Hold(game, actor, targetSpec: TargetSpec.Permanent());
-        game.Script(actor).QueueNextTargets([target]);
-        Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])));
+        await AimAt(game, actor, spell, target);
         var happened = watch();
         await game.ResolveAsync();
         happened(1);
+        // "For the first time each turn": the next aim of the same turn fires nothing (CR 603.2).
+        if (head is not (Friendly or Either) || !source.IsPresentOnBattlefield) return;
+        var again = game.Record<TriggeredAbilityTriggeredEvent>();
+        game.Script(you).OtherTargets = request => [.. request.LegalCandidates.Take(Math.Max(request.MinTargets, 1))];
+        await AimAt(game, actor, Hold(game, actor, targetSpec: TargetSpec.Permanent()), target);
+        // Before it resolves, so that a wrong reading fails here and not at a question nobody answers.
+        Assert.DoesNotContain(again, e => ReferenceEquals(e.Ability.Source, source) && e.TriggeringEvent is TargetsChosenEvent);
+        await game.ResolveAsync();
+    }
+
+    private static async Task CauseOwn(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        var foe = game.Players.Last(seat => seat != you);
+        var actor = head == ByYourSpell ? you : foe;
+        // First one aim the head's words leave out: it must not fire (CR 603.2).
+        if (head != Whenever)
+        {
+            var other = head == ByOpponents ? you : head == ByYourSpell ? foe : actor;
+            var fired = game.Record<TriggeredAbilityTriggeredEvent>();
+            await AimAt(game, other, Hold(game, other, targetSpec: TargetSpec.Permanent()), source);
+            await game.ResolveAsync();
+            // A card's own cast trigger is another matter: only a firing for the targeting counts.
+            Assert.DoesNotContain(fired, e => ReferenceEquals(e.Ability.Source, source) && e.TriggeringEvent is TargetsChosenEvent);
+        }
+
+        Card spell;
+        if (head == ByAnAura)
+        {
+            // An Aura spell is cast at sorcery speed (CR 303.1), so in its caster's turn.
+            game.SetTurn(actor);
+            spell = game.Place(actor, "Pacifism", ZoneType.Hand);
+            game.AddMana(actor, "1W");
+        }
+        else
+            spell = Hold(game, actor, targetSpec: TargetSpec.Permanent());
+
+        await AimAt(game, actor, spell, source);
+        var happened = watch();
+        await game.ResolveAsync();
+        happened(1);
+    }
+
+    private static async Task AimAt(TestGame game, Player actor, Card spell, Permanent target)
+    {
+        game.Script(actor).QueueNextTargets([target]);
+        Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])));
     }
 
     private static async Task CauseWatched(TestGame game, Player you, string head, Func<Action<int>> watch)
@@ -177,7 +242,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         bool Fires(Player actor, With with) => (actor == you ? byYou : byOpponents)
             && (with == With.Ability ? abilities : spells && (with == With.Instant || !instantsOnly));
 
-        var fired = game.Record<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>();
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
         var turn = 1;
         async Task Aim(Player actor, With with, object target, bool expected, string what, bool sameTurn = false)
         {

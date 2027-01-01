@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jetting Glasskite	hash	a8ea9e1d3b6d06c7	
+Jetting Glasskite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Spirit 4/4
+Jetting Glasskite	1	family:combat-keyword(flying)	Flying
+Jetting Glasskite	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability for the first time each turn^ counter that spell or ability.)	Whenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability.

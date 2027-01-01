@@ -14,8 +14,9 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for a ward that asks for mana (CR 702.21a). A spell or ability aimed at a permanent whose ward its
-/// controller can't or won't pay is countered, so another target is named while there is one, and
+/// The bots' one rule for a ward that asks for mana (CR 702.21a), and for "becomes the target ..., counter that spell or
+/// ability" with or without a payment (CR 603.2, 118.12a). A spell or ability aimed at a permanent that gets it countered,
+/// by a ward or a counter its controller can't or won't pay, is not aimed there while there is another target, and
 /// <see cref="CastJudge.HasPayableAim(GameContext, ICard, SpellDefinition, IAlternativeCost?, IReadOnlyList{IAdditionalCost}?, int?)"/>
 /// holds a harmful spell that reaches nothing else. The mana for the spell itself, and for wards already waiting to resolve
 /// against the bot, is set aside first (CR 601.2h).
@@ -29,20 +30,21 @@ public static class WardPricePolicy
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(request);
         var self = game.Self;
-        if (!AnyWarded(request.LegalCandidates, self)) return request;
+        if (!AnyWarded(request.LegalCandidates, self) && !AnyCounters(game, opponentsOnly: false)) return request;
 
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self));
         var toll = cast is null ? Toll.ForAbility(game)
             : Toll.ForCast(game, cast.Card, cast.Alternative, cast.Additional, withoutPayingManaCost: false);
         var reachable = request.LegalCandidates.Where(candidate => !toll.IsOutOfReach(candidate)).ToList();
-        // With only its own left the bot would harm itself instead.
-        return reachable.Count < request.LegalCandidates.Count
-            && reachable.Count(candidate => !IsOwn(candidate, self)) >= Math.Max(1, request.MinTargets)
+        // With only its own left the bot would harm itself instead, unless nothing but its own was dropped.
+        return reachable.Count < request.LegalCandidates.Count && reachable.Count >= Math.Max(1, request.MinTargets)
+            && (reachable.Count(candidate => !IsOwn(candidate, self)) >= Math.Max(1, request.MinTargets)
+                || request.LegalCandidates.All(candidate => IsOwn(candidate, self) || reachable.Contains(candidate)))
                 ? request.WithCandidates(reachable) with { CandidatesSynthesized = request.CandidatesSynthesized }
                 : request;
     }
 
-    /// <summary>Whether an opponent has a permanent with a ward that asks for mana.</summary>
+    /// <summary>Whether an opponent has a permanent with a ward that asks for mana, or one that counters what aims.</summary>
     internal static bool IsOnTheTable(GameContext game)
     {
         foreach (var player in game.AllPlayers)
@@ -50,8 +52,38 @@ public static class WardPricePolicy
             if (ReferenceEquals(player, game.Self)) continue;
             if (AnyWarded(player.Zones.Battlefield.CardsView, game.Self)) return true;
         }
+        return AnyCounters(game, opponentsOnly: true);
+    }
+
+    // Asked of every cast a bot weighs, so it allocates nothing.
+    private static bool AnyCounters(GameContext game, bool opponentsOnly)
+    {
+        var players = game.AllPlayers;
+        for (var p = 0; p < players.Count; p++)
+        {
+            if (opponentsOnly && ReferenceEquals(players[p], game.Self)) continue;
+            var battlefield = players[p].Zones.Battlefield.CardsView;
+            for (var c = 0; c < battlefield.Count; c++)
+            {
+                if (battlefield[c] is not Permanent permanent) continue;
+                var abilities = permanent.Abilities;
+                for (var a = 0; a < abilities.Count; a++)
+                    if (Counter(abilities[a]) is not null) return true;
+            }
+        }
         return false;
     }
+
+    // "Becomes the target ..., counter that spell or ability [unless its controller pays {N}]", 0 for no payment. Unlike a
+    // ward it may watch permanents other than its own, and counters its controller's aim unless it says whose (CR 603.2).
+    private static (TriggerDef.BecomesTarget When, int Pays)? Counter(IAbility ability) => ability is TriggeredAbility
+    {
+        Definition:
+        {
+            If: null, When: TriggerDef.BecomesTarget when,
+            Effect: EffectDef.CounterTriggeringCast { TargetingSpell: true, OrAbility: true } counter,
+        },
+    } ? (when, counter.UnlessControllerPays) : null;
 
     // Asked of every cast a bot weighs, so it allocates nothing.
     private static bool AnyWarded(IReadOnlyList<object> candidates, Player self)
@@ -100,13 +132,17 @@ public static class WardPricePolicy
     private static bool CanPay(ManaAvailability mana, ManaCost cost) =>
         mana.CanPayWithAnySource(cost, Mana.ManaSpendContext.None) == ManaAffordability.Payable;
 
+    // What a ward or a counter's payment asks once its trigger waits on the stack.
+    private static ManaCost? Asked(IAbility ability) =>
+        Price(ability) ?? (Counter(ability) is { Pays: > 0 } counter ? ManaCost.Zero.AddGenericCost(counter.Pays) : null);
+
     // The mana of the ward triggers on the stack that name something of the bot's worth keeping.
     private static ManaCost Owed(GameContext game)
     {
         var owed = ManaCost.Zero;
         if (game.Stack.IsEmpty) return owed;
         foreach (var entry in game.Stack.GetAll())
-            if (StackEntry.Unwrap(entry) is TriggeredAbility { Firing.TargetingEntry: { } named } ward && Price(ward) is { } price
+            if (StackEntry.Unwrap(entry) is TriggeredAbility { Firing.TargetingEntry: { } named } ward && Asked(ward) is { } price
                 && ReferenceEquals(named.Controller, game.Self) && game.Stack.Contains(named) && TargetPoolDefaults.IsCounterable(named)
                 && PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, (named as Spells.ISpell)?.Card))
                 owed = owed.Combine(price);
@@ -135,6 +171,7 @@ public static class WardPricePolicy
     /// <summary>What a bot can and will pay a ward with, beside the cost of what it announces.</summary>
     internal sealed class Toll
     {
+        private readonly GameContext _game;
         private readonly Player _self;
         private readonly ICard? _spell;
         private readonly ManaCost _reserved;
@@ -142,17 +179,18 @@ public static class WardPricePolicy
         private readonly int _spareCards;
         private ManaAvailability? _mana;
 
-        private Toll(Player self, ICard? spell, ManaCost reserved, bool uncounterable, int spareCards = 0) =>
-            (_self, _spell, _reserved, _uncounterable, _spareCards) = (self, spell, reserved, uncounterable, spareCards);
+        private Toll(GameContext game, ICard? spell, ManaCost reserved, bool uncounterable, int spareCards = 0) =>
+            (_game, _self, _spell, _reserved, _uncounterable, _spareCards) =
+                (game, game.Self, spell, reserved, uncounterable, spareCards);
 
-        internal static Toll ForAbility(GameContext game) => new(game.Self, null, Owed(game), uncounterable: false);
+        internal static Toll ForAbility(GameContext game) => new(game, null, Owed(game), uncounterable: false);
 
         internal static Toll ForCast(GameContext game, ICard card, IAlternativeCost? alternative,
             IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
         {
             alternative = FreeAlternative(alternative, withoutPayingManaCost);
             var costs = ForecastCosts(game, card, alternative, additional);
-            return new(game.Self, card, Owed(game).Combine(PriceOf(game, card, alternative, costs)),
+            return new(game, card, Owed(game).Combine(PriceOf(game, card, alternative, costs)),
                 card is Card { PendingCastUncounterable: true }
                     || card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable),
                 SpareCards(game, card, costs));
@@ -178,19 +216,49 @@ public static class WardPricePolicy
 
         internal bool IsOutOfReach(object candidate)
         {
-            if (_uncounterable || OpposingPermanent(candidate, _self) is not { } permanent) return false;
+            if (_uncounterable || candidate is not Permanent { IsPresentOnBattlefield: true } aimed) return false;
             var needed = _reserved;
             var warded = false;
-            var spare = _spareCards;
-            foreach (var ability in permanent.Abilities)
+            if (OpposingPermanent(aimed, _self) is { } permanent)
             {
-                if (_spell is not null && AsksForDiscard(ability) && --spare < 0) return true;
-                if (Price(ability) is not { } price) continue;
-                if (!PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, _spell)) return true;
-                needed = needed.Combine(price);
-                warded = true;
+                var spare = _spareCards;
+                foreach (var ability in permanent.Abilities)
+                {
+                    if (_spell is not null && AsksForDiscard(ability) && --spare < 0) return true;
+                    if (Price(ability) is not { } price) continue;
+                    if (!PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, _spell)) return true;
+                    needed = needed.Combine(price);
+                    warded = true;
+                }
             }
-            return warded && !CanPay(_mana ??= ManaOf(_self), needed);
+            return Countered(aimed, ref needed, ref warded) || warded && !CanPay(_mana ??= ManaOf(_self), needed);
+        }
+
+        // CR 603.2: each watcher that would counter this aim, its payments added to what the aim needs.
+        private bool Countered(Permanent aimed, ref ManaCost needed, ref bool warded)
+        {
+            var players = _game.AllPlayers;
+            for (var p = 0; p < players.Count; p++)
+            {
+                var battlefield = players[p].Zones.Battlefield.CardsView;
+                for (var c = 0; c < battlefield.Count; c++)
+                {
+                    if (battlefield[c] is not Permanent { IsPresentOnBattlefield: true, Controller: { } controller } watcher)
+                        continue;
+                    var abilities = watcher.Abilities;
+                    for (var a = 0; a < abilities.Count; a++)
+                    {
+                        if (Counter(abilities[a]) is not { } found
+                            || !PermanentsBecomeTargetsCondition.WouldTake(found.When, _self, _spell, watcher, aimed, controller,
+                                _game.TurnNumber))
+                            continue;
+                        if (found.Pays == 0 || !PaymentOfferPolicy.KeepsFromCounter(found.Pays, _spell)) return true;
+                        needed = needed.Combine(ManaCost.Zero.AddGenericCost(found.Pays));
+                        warded = true;
+                    }
+                }
+            }
+            return false;
         }
     }
 }

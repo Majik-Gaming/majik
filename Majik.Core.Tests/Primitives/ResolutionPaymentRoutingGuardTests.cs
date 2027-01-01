@@ -104,7 +104,8 @@ public sealed class ResolutionPaymentRoutingGuardTests
         StoredDefinitionRecords.OfType<EffectDef>(definition).Any(effect => effect is
             EffectDef.MayPay or EffectDef.OptionalDiscardDraw or EffectDef.PayToReturnSelfFromGraveyard
             or EffectDef.PayForAdditionalCombat or EffectDef.PayAnyColoredManaForReflexiveDamage
-            or EffectDef.CounterTriggeringCast { UnlessControllerDiscards: true })
+            or EffectDef.CounterTriggeringCast { UnlessControllerDiscards: true }
+            or EffectDef.CounterTriggeringCast { UnlessControllerPays: > 0 })
         || StoredDefinitionRecords.OfType<AbilityDef>(definition).Any(ability => ability is
             AbilityDef.Keyword { Name: "Ward", Value: > 0 } or StaticWardGrantDef { Price: > 0 });
 
