@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
@@ -149,9 +150,47 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         {
             refusal.Reason.Should().NotBeNullOrWhiteSpace();
             var generation = DefinitionGenerator.Generate(repo.GetByName(refusal.Name)!);
-            generation.Card.Should().BeNull(refusal.Name);
+            if (refusal.Name == "Deathknell Kami")
+                generation.Card.Should().NotBeNull("its activation now reads, and it still needs a release record");
+            else
+                generation.Card.Should().BeNull(refusal.Name);
             output.WriteLine($"{refusal.Name} — {refusal.Reason} Generator: {string.Join("; ", generation.Refusals)}.");
         }
+    }
+
+    [Fact]
+    public async Task DeathknellKamisGeneratedActivationPumpsThenSacrificesItAndTriggersSoulshift()
+    {
+        const string name = "Deathknell Kami";
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var generated = DefinitionGenerator.Generate(card).Card;
+        Assert.NotNull(generated);
+        using var game = Table.New(atLeast: 3);
+        var you = game.Alice;
+        game.SetTurn(you, turn: 2);
+        var source = (Permanent)game.Place(you, DefinitionBuild.Build(generated.Definition, you));
+        var spirit = Spirit(game, you, "Returning Spirit", 1);
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var line = PrintedLines.Of(card).Single(printed => printed.Number == 2).Text;
+        var cost = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)];
+        var payment = new SimpleActivationGame(game, you, source, cost + "You gain 1 life.");
+        payment.Arrange();
+        Assert.True(await payment.ActivateAsync(activation));
+        payment.CheckPaid();
+        var power = source.GetEffectivePower();
+        var toughness = source.GetEffectiveToughness();
+        await game.ResolveAsync();
+        Assert.Equal(power + 1, source.GetEffectivePower());
+        Assert.Equal(toughness + 1, source.GetEffectiveToughness());
+        await game.BeginStepAsync(StepStateType.EndOfCombat);
+        Assert.True(source.IsPresentOnBattlefield);
+
+        var script = game.Script(you);
+        script.QueueTargets([spirit]);
+        script.QueueYesNo(true);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(ZoneType.Hand, spirit.Zone);
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -193,7 +232,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
             return;
         }
 
-        // Deathknell Kami, the only printed Soulshift 1, also has an unread activation.
+        // Deathknell Kami is the only printed Soulshift 1 and has no release record yet.
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var bearer = game.Place(table.Owner, proof.Build(table.Owner, new("soulshift", "1")));

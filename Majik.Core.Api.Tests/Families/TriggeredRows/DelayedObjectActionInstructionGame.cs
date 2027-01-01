@@ -15,11 +15,12 @@ internal sealed class DelayedObjectActionInstructionGame : TriggerInstructionGam
     private const string DestroyIt = "destroy it at end of combat";
     private const string BouncePartner = "return that creature to its owner's hand at end of combat";
     private const string Top = "put it on top of its owner's library at end of combat";
+    private const string SacrificeEquipment = "sacrifice this Equipment at end of combat";
     private const string BounceBoth = "return it and this Aura to their owners' hands at end of combat";
     private readonly PerGame<Observation> _watching = new();
 
     internal override string Id => DelayedObjectActionRow.Partition;
-    internal override IReadOnlyList<string> Words => [DestroyIt, BouncePartner, Top, BounceBoth];
+    internal override IReadOnlyList<string> Words => [DestroyIt, BouncePartner, Top, BounceBoth, SacrificeEquipment];
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) => (at, words) switch
     {
@@ -27,6 +28,7 @@ internal sealed class DelayedObjectActionInstructionGame : TriggerInstructionGam
         (SelfBlocksCreatureEventGame, BouncePartner) => at.Heads,
         (BlockChangeEventGame, BouncePartner) => at.Heads.Where(head => head.EndsWith(" by a creature", StringComparison.Ordinal)),
         (AttachedAttackEventGame, BounceBoth) => [AttachedAttackEventGame.Enchanted],
+        (AttachedAttackEventGame, SacrificeEquipment) => [AttachedAttackEventGame.Equipped],
         _ => [],
     };
 
@@ -38,7 +40,7 @@ internal sealed class DelayedObjectActionInstructionGame : TriggerInstructionGam
         {
             SelfBlocksCreatureEventGame => [SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)],
             BlockChangeEventGame => BlockChangeEventGame.NamedCreatures(game, source, head),
-            AttachedAttackEventGame => [AttachedAttackEventGame.NamedCreature(source), source],
+            AttachedAttackEventGame when words == BounceBoth => [AttachedAttackEventGame.NamedCreature(source), source],
             _ => [source],
         });
 

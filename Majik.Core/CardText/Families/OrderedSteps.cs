@@ -58,8 +58,16 @@ internal static partial class OrderedSteps
         _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
     };
 
-    private static EffectDef.StepJoin JoinOf(string words) => words == " " ? EffectDef.StepJoin.Sentence
-        : Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
+    private static EffectDef.StepJoin JoinOf(ReadOnlySpan<char> words) => words switch
+    {
+        " and " => EffectDef.StepJoin.And,
+        ", then " => EffectDef.StepJoin.CommaThen,
+        ". " or " " => EffectDef.StepJoin.Sentence,
+        ". Then " => EffectDef.StepJoin.SentenceThen,
+        ", " => EffectDef.StepJoin.Comma,
+        ", and " => EffectDef.StepJoin.CommaAnd,
+        _ => throw new ArgumentOutOfRangeException(nameof(words)),
+    };
 
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
@@ -77,17 +85,25 @@ internal static partial class OrderedSteps
     {
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('(', StringComparison.Ordinal)) return null;
-        IList<Match> cuts = Joiners().Matches(text);
-        if (text.Contains('"', StringComparison.Ordinal))
-            cuts = cuts.Where(cut => OutsideQuote(text, cut.Index)).ToArray();
-        if (cuts.Count is 0 or > MostJoins) return null;
+        var quoted = text.Contains('"', StringComparison.Ordinal);
+        var cuts = new List<(int Index, int Length)>(MostJoins);
+        foreach (var cut in Joiners().EnumerateMatches(text))
+        {
+            if (quoted && !OutsideQuote(text, cut.Index)) continue;
+            if (cuts.Count == MostJoins) return null;
+            cuts.Add((cut.Index, cut.Length));
+        }
+        if (cuts.Count == 0) return null;
+
+        EffectDef.StepJoin JoinAt(int index) =>
+            JoinOf(text.AsSpan(cuts[index].Index, cuts[index].Length));
 
         // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
         string Piece(int i, int j)
         {
             var from = i == 0 ? 0 : cuts[i - 1].Index + cuts[i - 1].Length;
             var piece = text[from..(j == cuts.Count ? text.Length : cuts[j].Index)];
-            if (i == 0 || JoinOf(cuts[i - 1].Value) != EffectDef.StepJoin.Sentence) return piece;
+            if (i == 0 || JoinAt(i - 1) != EffectDef.StepJoin.Sentence) return piece;
             // A new sentence starts with a capital; a piece that does not is no sentence.
             if (piece.Length == 0 || !char.IsUpper(piece[0])) return "";
             var noun = piece.AsSpan(0, piece.IndexOf(' ') is var space and >= 0 ? space : piece.Length);
@@ -101,7 +117,7 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = new Dictionary<(int, int, Subject, Referent), EffectDef?>();
+        var probes = cuts.Count == 1 ? null : new Dictionary<(int, int, Subject, Referent), EffectDef?>();
         // CR 608.2c. A later step's "it" is what the steps before it say (Antecedent), not what the event says.
         Phrase WordsOf(int start, int end, Referent it)
         {
@@ -123,9 +139,12 @@ internal static partial class OrderedSteps
                     || DamageMatchPhrase.NamesThoseCreatures(words.Text))
                     ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
-                if (!probes.TryGetValue(key, out var probe))
-                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
+                if (probes is null || !probes.TryGetValue(key, out var probe))
+                {
+                    probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
                         AllowsConditional(start, end), readsPermanents)?.Step;
+                    if (probes is not null) probes[key] = probe;
+                }
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
@@ -158,7 +177,7 @@ internal static partial class OrderedSteps
             var subject = read.Subject;
             if (from > 0)
             {
-                var join = JoinOf(cuts[from - 1].Value);
+                var join = JoinAt(from - 1);
                 between.Add(join);
                 // The same group printed again is gathered afresh, even when joined with "and" (CR 611.2c).
                 if (join is EffectDef.StepJoin.And or EffectDef.StepJoin.Comma or EffectDef.StepJoin.CommaAnd or EffectDef.StepJoin.CommaThen

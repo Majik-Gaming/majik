@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class DelayedCombatActionsInAGameTests
 {
     private const string Family = "line." + Majik.Core.CardText.Families.TriggeredLineFamily.FamilyName;
-    private const string Partition = Majik.Core.CardText.Families.DelayedCombatActionPartition.Name;
+    private const string Partition = DelayedObjectActionRow.CombatTriggerProof;
     private const string ActivationFamily = "line." + Majik.Core.CardText.Families.SimpleActivationFamily.FamilyName;
     private const string ActivationPartition = Majik.Core.CardText.Families.DelayedObjectActionRow.Partition;
 

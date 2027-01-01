@@ -49,7 +49,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [],
-            OtherRecords: [typeof(EffectDef.DealDamage), typeof(EffectDef.DealDamageTogether)]) { CountedCandidate = IsExposedDamageText };
+            OtherRecords: [typeof(EffectDef.DealDamage), typeof(EffectDef.DealDamageTogether)]) { Candidate = IsExposedDamageText };
 
     internal override bool MatchesExposed(EffectDef effect) =>
         effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect) || IsSentence(effect)

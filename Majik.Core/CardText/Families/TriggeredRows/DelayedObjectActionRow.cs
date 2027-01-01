@@ -10,21 +10,32 @@ namespace Majik.Core.CardText.Families;
 internal sealed class DelayedObjectActionRow : TriggerInstructionRow
 {
     internal const string Partition = "delayed-object-action";
+    internal const string CombatTriggerProof = "delayed-combat-action";
     internal override string Id => Partition;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.DelayedObjectAction),
-        InstructionHost.Trigger | InstructionHost.Activation, ["destroy ", "return ", "put ", "sacrifice "], "end of combat")
+        InstructionHost.Trigger | InstructionHost.Activation, [])
     {
-        AdditionalSuffixes = ["next end step"],
+        Candidate = HasInstructionWords,
     };
 
     internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Trigger;
-    internal override IReadOnlyList<string> JoinedWords { get; } = ["destroy ", "sacrifice ", "return "];
+    internal override IReadOnlyList<string> JoinedWords { get; } =
+        [TokenFate.EndOfCombat, TokenFate.NextEndStep, TokenFate.YourNextEndStep];
+
+    internal static bool HasInstructionWords(ReadOnlySpan<char> words) =>
+        TokenFateWords.TryReadInstruction(words.TrimEnd('.'), out _, out _, out _, out _, out _);
     internal override bool Joins(EffectDef effect) => Matches(effect);
     internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => ReadInstruction(phrase, grammar);
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (trigger is TriggerDef.AttacksSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.BlocksCreatureSelf
             or TriggerDef.BlockChange or TriggerDef.ObjectAttacks { Host: not null })
+        && ((EffectDef.DelayedObjectAction)effect).Subjects.All(subject => AttachmentNamed(subject) switch
+        {
+            Attachment attachment => trigger is TriggerDef.ObjectAttacks { Host: { Attachment: var host } }
+                && host == attachment,
+            _ => true,
+        })
         && ((EffectDef.DelayedObjectAction)effect).Subjects.OfType<Affected.TriggeringPermanent>()
             .All(subject => subject.PrintedReference switch
             {
@@ -41,11 +52,29 @@ internal sealed class DelayedObjectActionRow : TriggerInstructionRow
         ((EffectDef.DelayedObjectAction)effect).Subjects.Aggregate(TriggerOffer.None, (offers, subject) =>
             offers | (subject.AsAntecedent switch
             {
-                Referent.Source => Changes(subject),
+                Referent.Source => AttachmentNamed(subject) is not null ? TriggerOffer.Source : Changes(subject),
                 Referent.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
                 _ when subject is Affected.AttachedHost => TriggerOffer.Host,
                 _ => TriggerOffer.None,
             }));
+
+    // CR 301.5f, 303.4m: the attack names the host as "it". Only explicit attachment words name the source here.
+    private static Attachment? AttachmentNamed(Affected subject) =>
+        (subject as Affected.ThisObject)?.PrintedReference switch
+        {
+            "this Aura" => Attachment.Enchanted,
+            "this Equipment" => Attachment.Equipped,
+            _ => null,
+        };
+
+    internal static bool HasCombatTriggerProof(TriggeredAbilityDef frame) =>
+        IsProvedDelay(frame.Effect)
+        || frame is { When: TriggerDef.AttacksSelf, Effect: EffectDef.Instructions { Steps: [_, var last] } }
+            && IsProvedDelay(last);
+
+    private static bool IsProvedDelay(EffectDef effect) => effect is EffectDef.DelayedObjectAction
+        { Timing: TokenFateTiming.EndOfCombat } or EffectDef.DelayedObjectAction
+        { Timing: TokenFateTiming.NextEndStep, Action: TokenFateAction.Sacrifice, Subjects: [Affected.ThisObject] };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         ((EffectDef.DelayedObjectAction)effect).JoinedTargetSlot is null ? targets.Count == 0 : Several(targets, ZoneType.Battlefield);
@@ -57,9 +86,9 @@ internal sealed class DelayedObjectActionRow : TriggerInstructionRow
     {
         if (!TokenFateWords.TryReadInstruction(phrase.Text, out var action, out var timing,
                 out var timingFirst, out var words, out var plural)) return null;
-        // The installed source-sacrifice triggers retain their definition spelling.
+        // The established end-of-combat sacrifice row handles the bare pronoun on the source's own event.
         if (action == TokenFateAction.Sacrifice && timing == TokenFateTiming.EndOfCombat
-            && !timingFirst && words.SequenceEqual("it") && phrase.Referent == Referent.Source && earlier is null)
+            && !timingFirst && words.SequenceEqual("it") && earlier is null)
             return null;
 
         var nouns = words.ToString().Split(" and ", StringSplitOptions.None);

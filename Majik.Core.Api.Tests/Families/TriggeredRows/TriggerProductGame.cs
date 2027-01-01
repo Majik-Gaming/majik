@@ -232,7 +232,9 @@ internal static class TriggerProductGame
     private static string Self(string head, string words) => head.Contains("this Aura", StringComparison.Ordinal)
         || head == AttachedAttackEventGame.Enchanted && words.Contains("this Aura", StringComparison.Ordinal)
         || head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell ? "this Aura"
-        : head.Contains("this Equipment", StringComparison.Ordinal) ? "this Equipment" : "this creature";
+        : head.Contains("this Equipment", StringComparison.Ordinal)
+            || head == AttachedAttackEventGame.Equipped && words.Contains("this Equipment", StringComparison.Ordinal)
+            ? "this Equipment" : "this creature";
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
     /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>

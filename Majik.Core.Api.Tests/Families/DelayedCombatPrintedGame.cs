@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class DelayedCombatPrintedGame : TriggeredPartitionGame
 {
-    internal override string Id => DelayedCombatActionPartition.Name;
+    internal override string Id => DelayedObjectActionRow.CombatTriggerProof;
 
     internal override async Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
     {
@@ -51,7 +51,10 @@ internal sealed class DelayedCombatPrintedGame : TriggeredPartitionGame
 
     internal override IEnumerable<string> Mutations(string line)
     {
-        yield return line.Replace("at end of combat", "at the beginning of the next end step", StringComparison.Ordinal);
+        if (line.Contains("at end of combat", StringComparison.Ordinal))
+            yield return line.Replace("at end of combat", "at the beginning of the next end step", StringComparison.Ordinal);
+        else if (line.Contains("at the beginning of the next end step", StringComparison.Ordinal))
+            yield return line.Replace("at the beginning of the next end step", "at end of combat", StringComparison.Ordinal);
         if (line.Contains(", destroy ", StringComparison.Ordinal))
             yield return line.Replace(", destroy ", ", return ", StringComparison.Ordinal)
                 .Replace(" at end of combat", " to its owner's hand at end of combat", StringComparison.Ordinal);
