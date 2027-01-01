@@ -37,8 +37,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 6/5 Elemental Incarnation at {3}{G/U}{G/U}.
 /// - <b>Evoke {G/U}{G/U} (CR 702.74)</b> — keyword marker + printed
 ///   sacrifice trigger via <see cref="EvokeFactory.Build"/>. Pure hybrid-
-///   mana alt-cost (no pitch), wired at cast time with
-///   <see cref="Majik.Core.Costs.EvokeAlternativeCost(ValueObjects.ManaCost)"/>.
+///   mana alt-cost (no pitch), offered from
+///   the printed evoke price (<see cref="Majik.Core.Costs.TurnCastPrice"/>).
 /// - <b>GG-conditional ETB exile (CR 603.4 intervening-if)</b>: gates on
 ///   <see cref="Card.SpentAtLeast"/>(<see cref="ManaColor.Green"/>, 2).
 ///   Declares a 1..1 "target artifact or enchantment an opponent controls"

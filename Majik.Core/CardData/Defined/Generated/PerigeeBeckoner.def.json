@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "PerigeeBeckoner", "name": "Perigee Beckoner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          },
+          {"$type": "GrantQuotedThisTurn",
+            "ability": {"$type": "TriggeredAbilityDef",
+              "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+              "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource",
+                "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true}
+              }
+            },
+            "who": {"$type": "Target", "slot": 0},
+            "durationFirst": true
+          }
+        ]},
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{B}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

@@ -46,6 +46,21 @@ public class ThreeSeatEachPlayerTests
         foreach (var player in Everyone) player.LifeTotal.Should().Be(life, $"{player.Name} is a player too");
     }
 
+    [Fact]
+    [ThreeSeatProof("Cloudthresher", 3, Each)]
+    public async Task Cloudthresher_WhenItEnters_DamagesEveryFlyerAndEveryPlayer()
+    {
+        var flyers = GiveEach("Serra Angel");
+        var walkers = GiveEach("Grizzly Bears");
+
+        _game.Enter(Alice, "Cloudthresher");
+        await _game.ResolveAsync();
+
+        EveryoneIsAt(18);
+        foreach (var angel in flyers.Values.Cast<Permanent>()) angel.MarkedDamage.Should().Be(2, angel.Controller!.Name);
+        foreach (var bears in walkers.Values.Cast<Permanent>()) bears.MarkedDamage.Should().Be(0, bears.Controller!.Name);
+    }
+
     // CR 101.4: where the players choose, it is Carol's turn, so APNAP order
     // (Carol, Alice, Bob) differs from seat order.
     private static readonly string[] FromCarol = ["Carol", "Alice", "Bob"];

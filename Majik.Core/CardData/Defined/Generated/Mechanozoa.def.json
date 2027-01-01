@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "Mechanozoa", "name": "Mechanozoa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Jellyfish"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "Stun"},
+              "count": 1
+            },
+            "join": "And", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target artifact or creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{U}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

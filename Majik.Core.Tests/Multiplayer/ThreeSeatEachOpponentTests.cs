@@ -404,6 +404,7 @@ public class ThreeSeatEachOpponentTests
     [ThreeSeatCase("Vela the Night-Clad", 3, Each, "Grizzly Bears", false, 1)]
     [ThreeSeatCase("Vengeful Dead", 1, Each, "Walking Corpse", false, 1)]
     [ThreeSeatCase("Wicked Visitor", 1, Each, "Glorious Anthem", false, 1)]
+    [ThreeSeatCase("Weftstalker Ardent", 1, Each, "Memnite", true, 1)]
     [ThreeSeatCase("Witty Roastmaster", 1, Each, "Grizzly Bears", true, 1)]
     public async Task AWatchedEvent_ReachesBothOpponents(string card, string other, bool enters, int lost)
     {
@@ -1138,6 +1139,22 @@ public class ThreeSeatEachOpponentTests
     }
 
     // ── Whenever this attacks ───────────────────────────────────────────
+
+    [Fact]
+    [ThreeSeatProof("Mardu Shadowspear", 1, Each)]
+    public async Task MarduShadowspear_WhenItAttacks_EachOpponentLosesOne()
+    {
+        var spear = (Creature)_game.Place(Alice, "Mardu Shadowspear");
+        spear.ClearSummoningSickness();
+        foreach (var player in _game.Players) GiveLibrary(player, 2);
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(spear, Bob)]));
+
+        await _game.RunTurnAsync(Alice);
+
+        Carol.LifeTotal.Should().Be(19, "only Bob is attacked; the trigger still reaches Carol");
+        Bob.LifeTotal.Should().Be(18, "the trigger and one combat damage");
+        Alice.LifeTotal.Should().Be(20);
+    }
 
     [Fact]
     [ThreeSeatProof("Sanguine Syphoner", 1, Each)]

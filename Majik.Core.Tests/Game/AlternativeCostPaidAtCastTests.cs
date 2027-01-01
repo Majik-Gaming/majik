@@ -147,7 +147,10 @@ public class AlternativeCostPaidAtCastTests
         var spell = ASpellInHand();
         var pitched = InHand(_alice, new Instant("Swords to Plowshares", "{W}"));
 
-        await CastWith(spell, new EvokeAlternativeCost(ManaCost.Zero, ManaColor.White, pitched));
+        var price = PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a white card from your hand.")!;
+        ((Card)spell).SetPrintedTurnPrice(price);
+
+        await CastWith(spell, new PrintedAlternativeCost(price, pitched));
 
         pitched.Zone.Should().Be(ZoneType.Exile);
     }

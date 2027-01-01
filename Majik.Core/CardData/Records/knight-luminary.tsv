@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight Luminary	hash	2f0f4823e9580bcb	
+Knight Luminary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/2
+Knight Luminary	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When this creature enters, create a 1/1 white Human Soldier creature token.
+Knight Luminary	2	family:alternative-cast-price(Warp {1}{W})	Warp {1}{W}

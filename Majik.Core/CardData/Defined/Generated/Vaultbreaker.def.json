@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Vaultbreaker", "name": "Vaultbreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Orc", "Rogue"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{R}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// (First strike + the ETB destroy trigger) are layered on top here — the
 /// JSON <c>AbilityDefinition</c> schema doesn't express keyword markers or
 /// targeted destroy triggers, so they live in the factory (same posture as
-/// <see cref="ShriekmawFactory"/>).
+/// Shriekmaw).
 ///
 /// ## Implemented (v1)
 /// - <b>First strike (CR 702.7)</b> — attached as a <see cref="KeywordAbility"/>
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "can't be regenerated" rider (CR 701.15) is honoured by that move
 ///   reason: indestructible (CR 702.12) still cancels the destroy, but any
 ///   active regeneration shield is BYPASSED rather than consumed — this is
-///   the one behavioural difference from <see cref="ShriekmawFactory"/>,
+///   the one behavioural difference from Shriekmaw,
 ///   which prints no such rider and uses <see cref="ZoneMoveReason.Destroy"/>.
 ///   Note: like Shriekmaw and unlike Ravenous Chupacabra this is NOT
 ///   restricted to opponents' creatures — the printed text allows targeting
@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Target legality in ActionValidator</b>: the validator does not yet
 ///   enforce "nonartifact, nonblack creature" at trigger-target
 ///   declaration; the resolution-time guard handles illegal targets
-///   (CR 608.2b). Same posture as <see cref="ShriekmawFactory"/>.
+///   (CR 608.2b). Same posture as Shriekmaw.
 /// - <b>Mandatory pick when no legal target</b>: if no nonartifact,
 ///   nonblack creature exists, the ETB still triggers (the printed ability
 ///   has no "if able" clause) and falls through to a clean no-op at

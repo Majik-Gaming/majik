@@ -57,6 +57,11 @@ public sealed class CostModifierInventoryTests
         @"\bcosts? (?:up to )?((?:\{[^}]+\})+) (more|less) to cast\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // A change to one keyword's price (CR 601.2f, 702.109a): "Dash costs you pay cost {2} less".
+    private static readonly Regex KeywordPrice = new(
+        @"\b[A-Z][a-z]+ costs you pay cost (?:\{[^}]+\})+ (more|less)\b",
+        RegexOptions.CultureInvariant);
+
     // A minimum: Trinisphere's "each spell that would cost less than three
     // mana to cast costs three mana to cast".
     private static readonly Regex Minimum = new(
@@ -161,6 +166,8 @@ public sealed class CostModifierInventoryTests
             {
                 foreach (Match m in Change.Matches(line))
                     kinds.Add(m.Groups[2].Value.Equals("more", StringComparison.OrdinalIgnoreCase) ? "increase" : "reduction");
+                foreach (Match m in KeywordPrice.Matches(line))
+                    kinds.Add(m.Groups[1].Value == "more" ? "increase" : "reduction");
                 if (line.StartsWith("Affinity for ", StringComparison.Ordinal) || line == "Undaunted")
                     kinds.Add("reduction");
                 if (Minimum.IsMatch(line)) kinds.Add("minimum");

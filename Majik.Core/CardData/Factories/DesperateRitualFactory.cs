@@ -108,8 +108,7 @@ public static class DesperateRitualFactory
         // primitive (alt-cost + effect-merge surface in SpellCastFlow) is
         // not wired in v1. Future implementation can scan keyword markers
         // for "Splice onto Arcane" + read the printed cost off the factory
-        // const. Same observational-only posture as Warp on
-        // PinnacleEmissaryFactory.
+        // const. Observational only.
         card.AddAbility(new KeywordAbility(
             keyword: "Splice onto Arcane",
             source: card,

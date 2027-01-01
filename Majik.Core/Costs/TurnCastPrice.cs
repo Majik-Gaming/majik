@@ -25,6 +25,18 @@ internal sealed record TurnCastPrice(
     Func<Permanent, Player, bool>? CanReturn = null,
     AlternativeCostPart? NonManaReturn = null)
 {
+    /// <summary>What the price brings to the permanent the spell becomes, beside its end step.</summary>
+    internal PriceBrings Brings { get; init; }
+
+    /// <summary>What happens to that permanent at the next end step (CR 702.109a, 702.152a, 702.185a).</summary>
+    internal PaidAtNextEndStep AtNextEndStep { get; init; }
+
+    /// <summary>CR 702.185a. Warp is paid from the hand alone; every other price wherever the card may be cast from.</summary>
+    internal bool HandOnly { get; init; }
+
+    /// <summary>CR 702.74a. The price may be a card of one color exiled from the hand.</summary>
+    internal bool PitchesACard { get; init; }
+
     private static readonly ImmutableArray<TurnCastPrice> Rows =
     [
         // CR 702.137a, 800.4i. Historical loss still counts even if the opponent left.
@@ -48,7 +60,18 @@ internal sealed record TurnCastPrice(
         new(AlternativePriceKeyword.Prowl, "Prowl", "prowl",
             static (card, you, _, turn) => card is not null
                 && turn?.PaidByCombatDamage(you, card, AlternativePriceKeyword.Prowl) == true),
+        // CR 702.74a, 702.109a, 702.152a, 702.185a. Open at every time the card could be cast.
+        new(AlternativePriceKeyword.Evoke, "Evoke", "evoke", Always)
+        { Brings = PriceBrings.SacrificedAsItEnters, PitchesACard = true },
+        new(AlternativePriceKeyword.Dash, "Dash", "dash", Always)
+        { Brings = PriceBrings.Haste, AtNextEndStep = PaidAtNextEndStep.ReturnsToHand },
+        new(AlternativePriceKeyword.Blitz, "Blitz", "blitz", Always)
+        { Brings = PriceBrings.Haste | PriceBrings.DrawsWhenItDies, AtNextEndStep = PaidAtNextEndStep.IsSacrificed },
+        new(AlternativePriceKeyword.Warp, "Warp", "warp", Always)
+        { AtNextEndStep = PaidAtNextEndStep.IsExiledForLater, HandOnly = true },
     ];
+
+    private static bool Always(ICard? card, Player you, IReadOnlyList<Player> seats, TurnState? turn) => true;
 
     internal static TurnCastPrice? Of(AlternativePriceKeyword? keyword)
     {
@@ -70,17 +93,79 @@ internal sealed record TurnCastPrice(
         if (ReadKind(line) is not { } row) return null;
         if (row.NonManaReturn is { } part && line == row.PrintReturn(part))
             return row.Price(ManaCost.Zero) with { Parts = Seq.Of(part) };
+        if (row.PitchesACard && row.ReadPitch(line) is { } pitch) return pitch;
         var text = line[(row.Kind.Length + 1)..];
+        var life = 0;
+        var discards = false;
+        // "Blitz—{2}{B}{B}, Pay 2 life." A price with a part that is not mana is printed behind a dash.
+        if (line[row.Kind.Length] == '—' && text.EndsWith(DiscardEnd, StringComparison.Ordinal))
+        {
+            discards = true;
+            text = text[..^DiscardEnd.Length];
+        }
+        else if (line[row.Kind.Length] == '—')
+        {
+            var at = text.IndexOf(PayLife, StringComparison.Ordinal);
+            if (at < 0 || !text.EndsWith(LifeEnd, StringComparison.Ordinal)
+                || !int.TryParse(text[(at + PayLife.Length)..^LifeEnd.Length], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out life) || life == 0) return null;
+            text = text[..at];
+        }
         if (!text.StartsWith('{') || !text.EndsWith('}')) return null;
         try
         {
-            var mana = ManaCost.Parse(text);
-            return line == $"{row.Kind} {mana.ToBraceString()}" ? row.Price(mana) : null;
+            var price = row.Price(ManaCost.Parse(text)) with { Life = life };
+            if (discards) price = price with { Parts = Seq.Of(DiscardACard) };
+            return line == row.Print(price) ? price : null;
         }
         catch (Exception error) when (error is FormatException or OverflowException)
         {
             return null;
         }
+    }
+
+    private const string PayLife = ", Pay ";
+    private const string LifeEnd = " life.";
+    private const string DiscardEnd = ", Discard a card.";
+    private static readonly AlternativeCostPart DiscardACard = new(AlternativeCostAction.Discard, 1, new(), "discard a card");
+
+    // CR 702.74a. "Evoke—Exile a black card from your hand."
+    private PrintedAlternativeCostSpec? ReadPitch(string line)
+    {
+        foreach (var (word, color) in PitchColors)
+        {
+            var words = $"Exile a {word} card from your hand";
+            if (line == $"{Kind}—{words}.")
+                return new(words, ManaCost.Zero, 0, Seq.Of(new AlternativeCostPart(AlternativeCostAction.ExileFromHand, 1,
+                    new AlternativeCostFilter(Color: color), "exile" + words["Exile".Length..])), Keyword: Keyword);
+        }
+        return null;
+    }
+
+    private static readonly ImmutableArray<(string Word, ManaColor Color)> PitchColors =
+        [("white", ManaColor.White), ("blue", ManaColor.Blue), ("black", ManaColor.Black), ("red", ManaColor.Red),
+            ("green", ManaColor.Green)];
+
+    // The words that open a printed line of a price that changes the permanent or its end step.
+    private static readonly ImmutableArray<string> PermanentPriceWords =
+        [.. Rows.Where(row => row.Brings != PriceBrings.Nothing || row.AtNextEndStep != PaidAtNextEndStep.Stays)
+            .Select(row => row.Kind)];
+
+    /// <summary>The evoke, dash, blitz or warp price <paramref name="oracle"/> prints on a line of its own (reminder text
+    /// left out), or null. For a card built by its own factory: a definition carries the price as data.</summary>
+    internal static PrintedAlternativeCostSpec? PermanentPriceOf(string? oracle)
+    {
+        if (string.IsNullOrEmpty(oracle)) return null;
+        var printed = false;
+        foreach (var word in PermanentPriceWords) printed |= oracle.Contains(word, StringComparison.Ordinal);
+        if (!printed) return null;
+        foreach (var raw in oracle.Split('\n'))
+        {
+            var line = raw.IndexOf(" (", StringComparison.Ordinal) is var reminder and >= 0 ? raw[..reminder] : raw;
+            if (Read(line.TrimEnd()) is { Keyword: { } keyword } price
+                && Of(keyword) is { } row && PermanentPriceWords.Contains(row.Kind)) return price;
+        }
+        return null;
     }
 
     internal PrintedAlternativeCostSpec Price(ManaCost mana) => new("", mana, 0,
@@ -98,7 +183,11 @@ internal sealed record TurnCastPrice(
         $"{Kind}—{char.ToUpperInvariant(part.Words[0])}{part.Words[1..]}.";
 
     internal string Print(PrintedAlternativeCostSpec price) =>
-        NonManaReturn is not null && price.Parts is [var part] ? PrintReturn(part) : $"{Kind} {price.Mana.ToBraceString()}";
+        NonManaReturn is not null && price.Parts is [var part] ? PrintReturn(part)
+        : price.Parts is [{ Action: AlternativeCostAction.Discard }] ? $"{Kind}—{price.Mana.ToBraceString()}{DiscardEnd}"
+        : PitchesACard && price.Parts.Count > 0 ? $"{Kind}—{price.Words}."
+        : price.Life > 0 ? $"{Kind}—{price.Mana.ToBraceString()}, Pay {price.Life} life."
+        : $"{Kind} {price.Mana.ToBraceString()}";
 
     internal string OfferPrice(PrintedAlternativeCostSpec price) => ReturnWords is { } words
         ? $"{price.Print()} and {words}" : price.Print();
@@ -115,4 +204,23 @@ internal sealed record TurnCastPrice(
             AlternativePriceKeyword.Surge when turn is not null => new SurgeAlternativeCost(spec.Mana, turn),
             _ => PrintedAlternativeCost.For(spec),
         } : null;
+}
+
+/// <summary>What paying a keyword's price brings to the permanent (CR 702.74a, 702.109a, 702.152a).</summary>
+[Flags]
+internal enum PriceBrings : byte
+{
+    Nothing = 0,
+    Haste = 1,
+    DrawsWhenItDies = 2,
+    SacrificedAsItEnters = 4,
+}
+
+/// <summary>What the spell has done to its permanent at the next end step (CR 702.109a, 702.152a, 702.185a).</summary>
+internal enum PaidAtNextEndStep : byte
+{
+    Stays,
+    ReturnsToHand,
+    IsSacrificed,
+    IsExiledForLater,
 }

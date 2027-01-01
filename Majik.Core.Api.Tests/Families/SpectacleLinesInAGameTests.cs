@@ -16,15 +16,16 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("another player casts the card for its keyword price")]
 public sealed class SpectacleLinesInAGameTests
 {
     /// <summary>Whoever may cast another player's card may pay its other price
     /// (601.3, 118.9a): the keyword speaks to the caster, not to the owner.</summary>
     [Theory]
-    [InlineData("Skewer the Critics", "R", typeof(SpectacleAlternativeCost))]
-    [InlineData("Mulldrifter", "2U", typeof(EvokeAlternativeCost))]
-    [InlineData("Endurance", "", typeof(EvokeAlternativeCost))]
-    public async Task AnotherPlayersCardMayBeCastForItsKeywordPrice(string name, string mana, Type price)
+    [InlineData("Skewer the Critics", "R", AlternativePriceKeyword.Spectacle)]
+    [InlineData("Mulldrifter", "2U", AlternativePriceKeyword.Evoke)]
+    [InlineData("Endurance", "", AlternativePriceKeyword.Evoke)]
+    public async Task AnotherPlayersCardMayBeCastForItsKeywordPrice(string name, string mana, AlternativePriceKeyword price)
     {
         using var game = new TestGame(new TestSeat(Deck: ["Forest", "Forest", "Forest"]), carol: new(), dave: new());
         game.SetTurn(game.Alice);
@@ -34,7 +35,7 @@ public sealed class SpectacleLinesInAGameTests
         if (mana.Length > 0) game.AddMana(game.Alice, mana);
         // The owner is an opponent of the caster, and the caster is not one.
         game.Alice.LoseLife(1);
-        if (price == typeof(SpectacleAlternativeCost)) Assert.Empty(Offers());
+        if (price == AlternativePriceKeyword.Spectacle) Assert.Empty(Offers());
         game.Bob.LoseLife(1);
         game.Script(game.Alice).OtherTargets = _ => [game.Players[2]];
 
@@ -47,7 +48,8 @@ public sealed class SpectacleLinesInAGameTests
 
         PriorityAction.CastSpell[] Offers() =>
             [.. OfferedPriorityActions.For(game.Context()).OfType<PriorityAction.CastSpell>()
-                .Where(cast => ReferenceEquals(cast.Card, card) && cast.AlternativeCost?.GetType() == price)];
+                .Where(cast => ReferenceEquals(cast.Card, card)
+                    && cast.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: var keyword } && keyword == price)];
     }
 
     [Theory]

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MarduStrikeLeader", "name": "Mardu Strike Leader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Warrior"], "keywords": []
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{B}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

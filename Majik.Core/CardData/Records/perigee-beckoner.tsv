@@ -1,0 +1,5 @@
+card	line	proved by	text
+Perigee Beckoner	hash	29dedca56235d4cc	
+Perigee Beckoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Horror 4/5
+Perigee Beckoner	1	family:triggered(watched-event;When ~ enters^ until end of turn^ another target creature you control gets +2/+0 and gains "When this creature dies^ return it to the battlefield tapped under its owner's control.")	When this creature enters, until end of turn, another target creature you control gets +2/+0 and gains "When this creature dies, return it to the battlefield tapped under its owner's control."
+Perigee Beckoner	2	family:alternative-cast-price(Warp {1}{B})	Warp {1}{B}

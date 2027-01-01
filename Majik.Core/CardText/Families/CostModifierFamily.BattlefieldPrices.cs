@@ -221,7 +221,7 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not CostModifierDef { Lifetime: ModifierLifetime.Battlefield,
-                SourceParagraph: null } cost || cost.EachSpell) return null;
+                SourceParagraph: null, PaidPrice: null } cost || cost.EachSpell) return null;
 
         var writer = new DefinitionSourceWriter(cardName);
         var filter = cost.Filter is { } noun ? SpellCostReductionFamily.SourceOf(noun, writer.Namespaces) : "null";

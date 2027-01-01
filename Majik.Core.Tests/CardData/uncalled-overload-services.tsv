@@ -225,7 +225,6 @@ Ice-Fang Coatl	ContinuousEffectsService	Factory:owner/name/args	SultaiMidrange	-
 Ice-Fang Coatl	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Imperial Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Inferno Titan	TriggerManager	Factory:owner/name/args	-	-
-Ingot Chewer	TriggerManager	Factory:owner/name/args	-	-
 Innocuous Rat	TriggerManager	Factory:owner/name/args	-	-
 Innocuous Rat	ZoneService	Factory:owner/name/args	-	-
 Inti, Seneschal of the Sun	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -369,8 +368,6 @@ Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-
 Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
 Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
-Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
-Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
 Power Conduit	ReplacementBus	Factory:owner/name/args	-	-
 Preacher of the Schism	TriggerManager	Factory:owner/name/args	-	-
@@ -442,7 +439,6 @@ Severance Priest	ZoneService	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
-Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-
 Sigarda's Aid	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Simulacrum Synthesizer	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -530,8 +526,6 @@ Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	-
-Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
-Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
 Tender Wildguide	TriggerManager	Factory:owner/name/args	-	-
 Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
