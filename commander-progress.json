@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "4f98ae12e27b27bd3895cf60c8e9316853bf1767",
-    "measured": "2027-01-01T06:08Z",
+    "revision": "10652f21ab32093e2482b0affafa55989074f789",
+    "measured": "2027-01-01T06:13Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -42,9 +42,9 @@
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
+      {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
-      {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
@@ -61,6 +61,6 @@
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"},
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
-  "missingCards": 1038,
-  "beingChecked": {"revision":"4f98ae12e27b27bd3895cf60c8e9316853bf1767","measured":"2027-01-01T06:08Z","count":58,"names":["Airdrop Aeronauts","Angelic Accord","Bat Whisperer","Candlegrove Witch","Candlelit Cavalry","Contortionist Troupe","Countless Gears Renegade","Dawnhart Wardens","Deadeye Harpooner","Duelcraft Trainer","Dwynen's Elite","Emissary of the Sleepless","Flametongue Yearling","Flight-Deck Coordinator","Foot Mystic","Frontline War-Rager","Ghoulcaller's Chant","Griffin Aerie","Gwaihir, Greatest of the Eagles","Hidden Herbalists","Hidden Stockpile","Indulging Patrician","Insectoid Exterminator","Knight of the White Orchid","Land Tax","Lord Dregg, Insect Invader","Loyal Warhound","March of the Drowned","Mardu Hordechief","Michelangelo, Game Master","Narnam Renegade","Nightsquad Commando","Phoenix of Ash","Redemption Choir","Renegade Rallier","Restrain","Rith's Charm","Ritual Guardian","Scouting Hawk","Seedguide Ash","Sentinel's Eyes","Shortcut to Mushrooms","Sigarda, Champion of Light","Silkweaver Elite","Solemn Recruit","Space Marine Scout","Stalwart Pathlighter","Sunspire Gatekeepers","Sunstar Expansionist","Supply Caravan","The Gaffer","Ticket Tortoise","Valkyrie Harbinger","Vaultguard Trooper","Vengeful Rebel","Vrock","Wakedancer","Wingmate Roc"],"currentDeckCount":0}
+  "missingCards": 1037,
+  "beingChecked": {"revision":"10652f21ab32093e2482b0affafa55989074f789","measured":"2027-01-01T06:13Z","count":51,"names":["Airdrop Aeronauts","Angelic Accord","Bat Whisperer","Candlegrove Witch","Candlelit Cavalry","Contortionist Troupe","Countless Gears Renegade","Dawnhart Wardens","Deadeye Harpooner","Duelcraft Trainer","Dwynen's Elite","Emissary of the Sleepless","Flight-Deck Coordinator","Foot Mystic","Frontline War-Rager","Griffin Aerie","Gwaihir, Greatest of the Eagles","Hidden Herbalists","Hidden Stockpile","Indulging Patrician","Insectoid Exterminator","Knight of the White Orchid","Land Tax","Lord Dregg, Insect Invader","Loyal Warhound","Mardu Hordechief","Michelangelo, Game Master","Narnam Renegade","Nightsquad Commando","Redemption Choir","Renegade Rallier","Ritual Guardian","Scouting Hawk","Seedguide Ash","Shortcut to Mushrooms","Sigarda, Champion of Light","Silkweaver Elite","Solemn Recruit","Space Marine Scout","Stalwart Pathlighter","Sunspire Gatekeepers","Sunstar Expansionist","Supply Caravan","The Gaffer","Ticket Tortoise","Valkyrie Harbinger","Vaultguard Trooper","Vengeful Rebel","Vrock","Wakedancer","Wingmate Roc"],"currentDeckCount":0}
 }
