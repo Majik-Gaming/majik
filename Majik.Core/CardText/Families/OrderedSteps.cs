@@ -58,8 +58,17 @@ internal static partial class OrderedSteps
         _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
     };
 
-    private static EffectDef.StepJoin JoinOf(string words) => words == " " ? EffectDef.StepJoin.Sentence
-        : Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
+    // The quote owns its final stop, so a join after it is just the following space.
+    private static EffectDef.StepJoin JoinOf(ReadOnlySpan<char> words) => words switch
+    {
+        " and " => EffectDef.StepJoin.And,
+        ", then " => EffectDef.StepJoin.CommaThen,
+        ". " or " " => EffectDef.StepJoin.Sentence,
+        ". Then " => EffectDef.StepJoin.SentenceThen,
+        ", " => EffectDef.StepJoin.Comma,
+        ", and " => EffectDef.StepJoin.CommaAnd,
+        _ => throw new ArgumentOutOfRangeException(nameof(words)),
+    };
 
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
@@ -77,17 +86,22 @@ internal static partial class OrderedSteps
     {
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('(', StringComparison.Ordinal)) return null;
-        IList<Match> cuts = Joiners().Matches(text);
-        if (text.Contains('"', StringComparison.Ordinal))
-            cuts = cuts.Where(cut => OutsideQuote(text, cut.Index)).ToArray();
-        if (cuts.Count is 0 or > MostJoins) return null;
+        var hasQuote = text.Contains('"', StringComparison.Ordinal);
+        List<(int Index, int Length, EffectDef.StepJoin Join)>? cuts = null;
+        foreach (var cut in Joiners().EnumerateMatches(text))
+        {
+            if (hasQuote && !OutsideQuote(text, cut.Index)) continue;
+            if (cuts?.Count == MostJoins) return null;
+            (cuts ??= new(MostJoins)).Add((cut.Index, cut.Length, JoinOf(text.AsSpan(cut.Index, cut.Length))));
+        }
+        if (cuts is null) return null;
 
         // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
         string Piece(int i, int j)
         {
             var from = i == 0 ? 0 : cuts[i - 1].Index + cuts[i - 1].Length;
             var piece = text[from..(j == cuts.Count ? text.Length : cuts[j].Index)];
-            if (i == 0 || JoinOf(cuts[i - 1].Value) != EffectDef.StepJoin.Sentence) return piece;
+            if (i == 0 || cuts[i - 1].Join != EffectDef.StepJoin.Sentence) return piece;
             // A new sentence starts with a capital; a piece that does not is no sentence.
             if (piece.Length == 0 || !char.IsUpper(piece[0])) return "";
             var noun = piece.AsSpan(0, piece.IndexOf(' ') is var space and >= 0 ? space : piece.Length);
@@ -159,7 +173,7 @@ internal static partial class OrderedSteps
             var subject = read.Subject;
             if (from > 0)
             {
-                var join = JoinOf(cuts[from - 1].Value);
+                var join = cuts[from - 1].Join;
                 between.Add(join);
                 // The same group printed again is gathered afresh, even when joined with "and" (CR 611.2c).
                 if (join is EffectDef.StepJoin.And or EffectDef.StepJoin.Comma or EffectDef.StepJoin.CommaAnd or EffectDef.StepJoin.CommaThen
