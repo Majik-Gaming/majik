@@ -92,7 +92,7 @@ public abstract partial record EffectDef
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
                 or Affected.TriggeringPlayer or Affected.ChosenPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
-                or Affected.TriggeringPermanent
+                or Affected.TriggeringPermanent or Affected.ControlledByTarget
                 ? Recipient
                 : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the effect or firing.",
                     nameof(Recipient));
@@ -228,7 +228,8 @@ public abstract partial record EffectDef
                 || !allowSeveralTargets && Recipient is Affected.Target { Distributive: true }
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.ChosenPlayer
                     or Affected.TriggeringPermanentController
-                    or Affected.AttackedByIt or Affected.Target or Affected.TriggeringPermanent)) return null;
+                    or Affected.AttackedByIt or Affected.Target or Affected.TriggeringPermanent
+                    or Affected.ControlledByTarget)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);

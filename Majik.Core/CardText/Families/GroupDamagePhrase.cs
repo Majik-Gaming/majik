@@ -22,6 +22,7 @@ internal static class GroupDamagePhrase
     private const string TheyControl = " they control";
     private const string Yours = " " + ControllerPhrase.OpposingPlural;
     private const string DamageTo = " damage to ";
+    private const string InCombat = "each attacking or blocking creature";
 
     /// <summary>The players and permanents <paramref name="words"/> name, or null when a part is not read.</summary>
     internal static (Affected.Each Recipients, DamagedPlayers Players)? Read(string words)
@@ -116,6 +117,7 @@ internal static class GroupDamagePhrase
         if (filter is ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
                 ObjectFilter.Or(ObjectFilter.HasColor firstColor, ObjectFilter.HasColor secondColor)))
             return $"each {Color(firstColor)}{ColorUnion}{Color(secondColor)} creature";
+        if (filter == CombatCreatures()) return InCombat;
         if (filter is ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
                 ObjectFilter.Not { A: ObjectFilter.And(ObjectFilter.ControlledByYou, ObjectFilter.WithKeyword { Keyword: "flying" }) }))
             return FlyingException;
@@ -133,6 +135,18 @@ internal static class GroupDamagePhrase
 
     private static Affected.Each GroupOf(ObjectFilter filter) => new(Selector.Permanents(filter), distributive: true);
 
+    /// <summary><paramref name="words"/> as the group of a player the sentence names elsewhere: what that player
+    /// controls, read relative to them (<see cref="Affected.ControlledByTarget"/>).</summary>
+    internal static Affected.Each? ReadHeld(string words) =>
+        Read(words) is ({ Filter: ZoneSelector { Filter: var filter } }, DamagedPlayers.None)
+            ? GroupOf(filter & ObjectFilter.YouControl) : null;
+
+    /// <summary>The words <see cref="ReadHeld"/> reads as this group, or null.</summary>
+    internal static string? PrintHeld(Affected.Each group) =>
+        group.Filter is ZoneSelector { Filter: ObjectFilter.And(var inner, var controller) }
+        && controller == ObjectFilter.YouControl && Print(GroupOf(inner), DamagedPlayers.None) is { } words
+        && ReadHeld(words) == group ? words : null;
+
     // A group of one part, or parts joined by "and each", each one a group this reads.
     internal static bool IsReadGroup(ObjectFilter filter) => Print(GroupOf(filter), DamagedPlayers.None) is not null;
 
@@ -140,6 +154,7 @@ internal static class GroupDamagePhrase
     private static Affected.Each? ReadPart(string words)
     {
         if (words == FlyingException) return GroupOf(ExceptOwnFlyers());
+        if (words == InCombat) return GroupOf(CombatCreatures());
         if (words.Contains(ColorUnion, StringComparison.Ordinal)
             && words.Split(ColorUnion, StringSplitOptions.None) is [var first, var second]
             && ReadColor(first + " creature") is { } left && ReadColor("each " + second) is { } right
@@ -161,6 +176,10 @@ internal static class GroupDamagePhrase
 
     private static ObjectFilter ExceptOwnFlyers() => ObjectFilter.Is(CardType.Creature)
         & !(ObjectFilter.YouControl & ObjectFilter.HasKeyword("flying"));
+
+    // CR 508.1k, 509.1g.
+    private static ObjectFilter CombatCreatures() =>
+        ObjectFilter.Is(CardType.Creature) & (ObjectFilter.Attacking | new ObjectFilter.Blocking());
 
     // CR 120.1 — only creatures, planeswalkers and battles are dealt damage: every permanent the filter picks is one.
     private static bool CanBeDealtDamage(ObjectFilter filter) => filter switch

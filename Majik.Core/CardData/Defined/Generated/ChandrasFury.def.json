@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "ChandrasFury", "name": "Chandra's Fury",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamageTogether",
+        "first": {
+          "amount": 4,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Chandra's Fury"
+        },
+        "second": {
+          "amount": 1,
+          "recipient": {"$type": "ControlledByTarget",
+            "group": {
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}},
+              "distributive": true
+            },
+            "slot": 0
+          }
+        }
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

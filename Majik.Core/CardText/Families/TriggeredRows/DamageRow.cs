@@ -48,30 +48,38 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [],
-            OtherRecords: [typeof(EffectDef.DealDamage)]) { CountedCandidate = IsExposedDamageText };
+            OtherRecords: [typeof(EffectDef.DealDamage), typeof(EffectDef.DealDamageTogether)]) { CountedCandidate = IsExposedDamageText };
 
     internal override bool MatchesExposed(EffectDef effect) =>
-        effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect);
+        effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect) || IsSentence(effect);
+
+    private static bool IsSentence(EffectDef effect) => IsTargetedGroup(effect) || IsTwoAmounts(effect);
 
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         IsFixedGroup(effect) || IsAnnouncedGroup(effect) ? host == InstructionHost.Activation
+            : IsSentence(effect) ? host is InstructionHost.Spell or InstructionHost.Activation
             : host == InstructionHost.Spell
             ? effect.CountedDamage()?.PrintedSource is not ("it" or "he" or "she")
             : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage, Amount: not QuantityDef.SacrificedPower };
 
-    internal override int? TargetSlot(EffectDef effect) => (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
+    internal override int? TargetSlot(EffectDef effect) =>
+        SentenceSlot(effect) ?? (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {
         if (phrase.Text.StartsWith("This ", StringComparison.Ordinal) || phrase.Text.StartsWith("It ", StringComparison.Ordinal))
             phrase = phrase with { Text = SliceInfo.Lower(phrase.Text) };
         if (IsCountedDamageText(phrase.Text)) return ReadCounted(phrase, session, readsObjectAmount: true);
-        return IsGroupDamageText(phrase.Text) && ReadDamage(phrase, session) is { } damage
+        if (!IsGroupDamageText(phrase.Text)) return null;
+        if (ReadTargetedGroup(phrase, session) is { } targeted) return targeted;
+        if (ReadTwoAmounts(phrase, session) is { } both) return both;
+        return ReadDamage(phrase, session) is { } damage
             && (IsFixedGroup(damage) || IsAnnouncedGroup(damage)) ? damage : null;
     }
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
+        if (effect is EffectDef.DealDamageTogether both) return Named(both.First.PrintedSource, TriggerOffer.Source);
         var damage = effect.CountedDamage() ?? (EffectDef.DealDamage)effect;
         var needs = effect.EventAmountNeeds
             | (damage.Dealer is Affected.TriggeringPermanent
@@ -97,9 +105,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         return needs;
     }
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage || effect.CountedDamage() is not null;
+    internal override bool Records(EffectDef effect) =>
+        effect is EffectDef.DealDamage || effect.CountedDamage() is not null || IsTwoAmounts(effect);
 
-    internal override bool Matches(EffectDef effect) => IsFixedGroup(effect) || effect.CountedDamage() is not null
+    internal override bool Matches(EffectDef effect) => IsFixedGroup(effect) || IsSentence(effect)
+        || effect.CountedDamage() is not null
         || effect is EffectDef.DealDamage
     {
         Dealer: Affected.TriggeringPermanent,
@@ -152,7 +162,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
                 && QuantityDef.TriggeringEventAmount.IsCombatDamage(other.Amount));
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
+        IsSentence(effect) ? TakesSentence(effect, targets) : (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
             ? targets is [var target] && (SourceDamagePhrase.IsDamageable(target, upToOne: true)
                     || target == TargetSpec.CreatureDefendingPlayerControls
                     || effect is EffectDef.DealDamage { Amount: var amount }
@@ -320,6 +330,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         if (effect is EffectDef.WhereX bound && bound.CountedDamage() is { } hit) return RenderCounted(bound, hit, renderer);
+        if (effect is EffectDef.DealDamageTogether both) return IsTwoAmounts(both) ? RenderTwoAmounts(both, renderer) : null;
         if (effect is not EffectDef.DealDamage damage) return null;
         return RecipientWords(damage, renderer) is { } recipient
             ? SourceDamagePhrase.Print(damage.PrintedSource ?? "it", damage.Amount, recipient, sourcePower: true,
@@ -329,7 +340,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     }
 
     private static string? RecipientWords(EffectDef.DealDamage damage, IRenderer renderer) =>
-        damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector } ? ThatPlayersCreatures
+        damage.Recipient is Affected.ControlledByTarget controlled ? ControlledWords(controlled, renderer, named: null)
+            : damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector } ? ThatPlayersCreatures
             : damage.Recipient is Affected.Each group ? GroupWords(group, damage, splitTypes: IsFixedGroup(damage))
             : damage.Players == DamagedPlayers.Each ? "each player"
             : damage.Players == DamagedPlayers.Opponents ? "each opponent"
