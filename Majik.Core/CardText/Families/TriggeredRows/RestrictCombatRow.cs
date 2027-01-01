@@ -17,13 +17,13 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     internal override IReadOnlyList<string> JoinedWords { get; } = [" can't be blocked this turn"];
     internal override bool MatchesJoined(EffectDef effect) =>
         effect is EffectDef.RestrictCombat { Who: Affected.Target, Duration: null };
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        phrase.Text.EndsWith(" this turn", StringComparison.Ordinal)
+        && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule, host) ? rule : null;
     internal override bool MatchesJoined(EffectDef effect, InstructionHost host) =>
         MatchesJoined(effect) || host == InstructionHost.Activation
             && effect is EffectDef.RestrictCombat { Who: Affected.AttachedHost, Duration: null,
                 Restrictions: [CombatRestriction.CannotBeBlocked] };
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
-        phrase.Text.EndsWith(" this turn", StringComparison.Ordinal)
-        && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule, host) ? rule : null;
 
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.RestrictCombat
         { Duration: null, Restrictions: [CombatRestriction.CannotBeBlocked],

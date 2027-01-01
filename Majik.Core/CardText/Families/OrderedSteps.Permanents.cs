@@ -182,13 +182,13 @@ internal static partial class OrderedSteps
     private static EffectDef.StepSubject? Pronoun(string piece)
     {
         if (IsPermanentBan(piece)) return EffectDef.StepSubject.It;
+        if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
+        if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
         if (TokenFateWords.TryReadInstruction(piece, out _, out _, out _, out var subject, out _))
         {
             if (subject is "it" || subject.StartsWith("it and ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
             if (subject is "that creature") return EffectDef.StepSubject.ThatCreature;
         }
-        if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
-        if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
         if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
             if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;

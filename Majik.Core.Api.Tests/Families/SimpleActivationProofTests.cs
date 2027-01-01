@@ -957,19 +957,23 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         return noun.Split(' ').Any(word => word is "permanent" or "token" || types.Contains(word, StringComparer.OrdinalIgnoreCase));
     }
 
+    private static async Task ShortOfManaForADelay(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => DelayedCombatActivationGame.Reads(line)
+            && !DelayedCombatActivationGame.ReadsEquipment(line)))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            await DelayedCombatActivationGame.Play(game, table.You, source, line,
+                DelayedCombatActivationGame.AbilityFor(source, line), shortOfMana: true);
+        }
+    }
+
     private static async Task Short(string name, Variant variant)
     {
-        foreach (var line in LinesOf(name))
+        await ShortOfManaForADelay(name, variant);
+        foreach (var line in LinesOf(name).Where(line => !DelayedCombatActivationGame.Reads(line)))
         {
-            if (DelayedCombatActivationGame.Reads(line))
-            {
-                if (DelayedCombatActivationGame.ReadsEquipment(line)) continue;
-                var (game, table, source) = Open(name, variant);
-                using var opened = game;
-                await DelayedCombatActivationGame.Play(game, table.You, source, line,
-                    DelayedCombatActivationGame.AbilityFor(source, line), shortOfMana: true);
-                continue;
-            }
             var printed = PrintedActivation.Of(line);
             var shorts = new List<string>();
             // An activation that can pay zero is never short of mana (CR 107.3a).
