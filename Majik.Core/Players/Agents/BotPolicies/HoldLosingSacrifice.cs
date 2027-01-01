@@ -17,21 +17,14 @@ internal sealed class HoldLosingSacrifice() : CastHold(101, 101)
 
     internal override bool Holds(ref CastHoldQuestion cast)
     {
-        var game = cast.Game;
-        var self = cast.Self;
-        // The printed card first, so that a card without such words costs the question nothing.
+        // The printed card first, and no lambda here: a card without such words costs the question nothing.
         if ((cast.Card as Card)?.Definition is not { } printed) return false;
-        if (printed.Faces[0].Spell?.Effect is EffectDef.PlayerSacrifices
+        var face = printed.Faces[0];
+        if (face.Spell?.Effect is EffectDef.PlayerSacrifices
             { Who: Drawers.Each or Drawers.EachOtherPlayer or Drawers.Target } edict)
-        {
-            var taken = edict.Who is Drawers.Target
-                ? game.Opponents.Select(opponent => SacrificeWorth.Of(edict, self, [opponent])).DefaultIfEmpty(0).Max()
-                : SacrificeWorth.Of(edict, self, SacrificeWorth.Named(edict, game, self));
-            return taken < Math.Max(SacrificeTradePolicy.CardValue(cast.Card), LeastWorthTaking);
-        }
+            return TakesTooLittle(edict, cast.Game, cast.Self, cast.Card);
 
-        // By index: a game without such a card allocates nothing here.
-        var abilities = printed.Faces[0].Abilities;
+        var abilities = face.Abilities;
         for (var i = 0; i < abilities.Count; i++)
         {
             if (abilities[i] is not TriggeredAbilityDef
@@ -39,17 +32,30 @@ internal sealed class HoldLosingSacrifice() : CastHold(101, 101)
                     Optional: false, If: null, When: TriggerDef.EntersSelf,
                     Effect: EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Each } } entering,
                 }) continue;
-            var theirs = game.Opponents.Sum(opponent => SacrificeWorth.Loss(entering, opponent));
-            var own = SacrificeWorth.Loss(entering, self);
-            if (CurrentCharacteristics.HasType(cast.Card, CardType.Creature))
-            {
-                // With nothing else to give, the entrant is what goes.
-                var body = SacrificeTradePolicy.CardValue(cast.Card) + 2;
-                own = own == 0 ? body : Math.Min(own, body);
-            }
-            return theirs < own;
+            return GivesMoreThanItTakes(entering, cast.Game, cast.Self, cast.Card);
         }
 
         return false;
+    }
+
+    private static bool TakesTooLittle(EffectDef.PlayerSacrifices edict, GameContext game, Player self, ICard card)
+    {
+        var taken = edict.Who is Drawers.Target
+            ? game.Opponents.Select(opponent => SacrificeWorth.Of(edict, self, [opponent])).DefaultIfEmpty(0).Max()
+            : SacrificeWorth.Of(edict, self, SacrificeWorth.Named(edict, game, self));
+        return taken < Math.Max(SacrificeTradePolicy.CardValue(card), LeastWorthTaking);
+    }
+
+    private static bool GivesMoreThanItTakes(EffectDef.PlayerSacrifices entering, GameContext game, Player self, ICard card)
+    {
+        var theirs = game.Opponents.Sum(opponent => SacrificeWorth.Loss(entering, opponent));
+        var own = SacrificeWorth.Loss(entering, self);
+        if (CurrentCharacteristics.HasType(card, CardType.Creature))
+        {
+            // With nothing else to give, the entrant is what goes.
+            var body = SacrificeTradePolicy.CardValue(card) + 2;
+            own = own == 0 ? body : Math.Min(own, body);
+        }
+        return theirs < own;
     }
 }
