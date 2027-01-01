@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "KrovodHaunch", "name": "Krovod Haunch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Artifact"], "subtypes": ["Food", "Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this Equipment"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Equipment", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{W}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Dog"], "keywords": []
+          }
+        }
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

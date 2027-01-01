@@ -110,6 +110,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (parts is { Subject: "Creatures you control", Quote: FirstTargetCounter })
+            {
+                await PlayFirstTargetCounter(name, variant, parts.Subject);
+                continue;
+            }
             if (QuotedLiveGrantGames.Plays(parts))
             {
                 await QuotedLiveGrantGames.PlayCard(name, variant, parts);
@@ -174,6 +179,53 @@ public sealed partial class StaticGrantLinesInAGameTests
             if (card.IsPresentOnBattlefield) game.Leave(card, ZoneType.Graveyard);
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
+        }
+    }
+
+    private const string FirstTargetCounter =
+        SelfBecomesTargetEventGame.Either + ", counter that spell or ability.";
+
+    // CR 109.5, 400.7, 603.2. Each creature remembers its own first targeting event for the turn.
+    private static async Task PlayFirstTargetCounter(string name, Variant variant, string subject)
+    {
+        using var game = Table.New(variant, ScenarioKit.Library);
+        var table = Table.Of(game);
+        var you = table.You;
+        var opponent = game.Players.Last(player => player != you);
+        var first = GroupBearer(game, you, subject);
+        var second = GroupBearer(game, you, subject);
+        var theirs = GroupBearer(game, opponent, subject);
+        var source = table.Arrive(name);
+        var countered = game.Record<SpellCounteredEvent>();
+
+        await Aim(you, first, expected: true);
+        await Aim(opponent, first, expected: false);
+        await Aim(opponent, second, expected: true);
+        await Aim(you, theirs, expected: false);
+        if (source.IsEffectivelyCreature()) await Aim(opponent, source, expected: true);
+
+        game.Leave(first, ZoneType.Exile);
+        game.MoveOntoBattlefield(you, first);
+        await Aim(opponent, first, expected: true);
+
+        game.SetTurn(opponent, turn: 2);
+        var manipulator = (Permanent)game.Place(opponent, "Icy Manipulator");
+        game.AddMana(opponent, "2");
+        var tap = Assert.Single(manipulator.Abilities.OfType<IActivatedAbility>());
+        Assert.True(await game.ActivateAsync(opponent, tap, second));
+        await game.ResolveAsync();
+        Assert.False(second.IsTapped);
+        manipulator.Untap();
+        Assert.True(await game.ActivateAsync(opponent, tap, second));
+        await game.ResolveAsync();
+        Assert.True(second.IsTapped);
+
+        async Task Aim(Player actor, Permanent target, bool expected)
+        {
+            var spell = SelfBecomesTargetEventGame.Hold(game, actor, targetSpec: TargetSpec.Permanent());
+            Assert.True(await game.CastAsync(actor, spell, target));
+            await game.ResolveAsync();
+            Assert.Equal(expected, countered.Any(eventData => eventData.CounteredSpell.Card == spell));
         }
     }
 

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fiendlash	hash	3153486121483df3	
+Fiendlash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Fiendlash	1	family:static-bonus(equipped +2/+0 reach)	Equipped creature gets +2/+0 and has reach.
+Fiendlash	2	family:triggered(watched-event;Whenever equipped creature is dealt damage^ it deals damage equal to its power to target player or planeswalker.)	Whenever equipped creature is dealt damage, it deals damage equal to its power to target player or planeswalker.
+Fiendlash	3	family:equip({2}{R})	Equip {2}{R}

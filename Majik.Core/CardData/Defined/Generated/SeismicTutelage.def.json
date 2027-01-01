@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SeismicTutelage", "name": "Seismic Tutelage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "DoubleCounters", "who": "TriggeringPermanent", "counter": {"name": "+1/+1"}}
+      }
+    ]
+  }]}
+}

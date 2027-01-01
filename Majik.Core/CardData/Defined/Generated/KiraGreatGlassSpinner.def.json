@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KiraGreatGlassSpinner", "name": "Kira, Great Glass-Spinner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+            "who": "APlayer", "firstEachTurn": true
+          },
+          "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

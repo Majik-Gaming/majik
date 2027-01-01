@@ -827,7 +827,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 
     private static async Task Replaced(string name, Variant variant)
     {
-        foreach (var line in LinesOf(name))
+        // Coin instructions have their own replacement game.
+        foreach (var line in LinesOf(name).Where(line => !CoinActivationGame.Reads(line)))
         {
             var (game, table, source) = Open(name, variant);
             using var opened = game;
