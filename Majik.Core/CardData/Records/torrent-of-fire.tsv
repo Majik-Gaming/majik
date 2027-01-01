@@ -1,0 +1,4 @@
+card	line	proved by	text
+Torrent of Fire	hash	5060afd1ea5a1f43	
+Torrent of Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Torrent of Fire	1	family:spell-instruction(damage;Torrent of Fire deals damage to any target equal to the greatest mana value among permanents you control)	Torrent of Fire deals damage to any target equal to the greatest mana value among permanents you control.

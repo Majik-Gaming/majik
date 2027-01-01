@@ -65,10 +65,9 @@ public sealed partial class FabricateLinesInAGameTests
     public void CompletedCardsPassTheDeckGate(int seats)
     {
         var cards = Family.PlayedCards();
-        cards.Should().HaveCount(14).And.Contain("Cultivator of Blades");
+        cards.Should().HaveCount(15).And.Contain(["Cultivator of Blades", "Marionette Master"]);
         CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
-        CardPlayability.RefusedIn(["Cayth, Famed Mechanist", "Marionette Master"],
-            EmbeddedCardRepository.Shared, seats).Should().HaveCount(2);
+        CardPlayability.RefusedIn(["Cayth, Famed Mechanist"], EmbeddedCardRepository.Shared, seats).Should().ContainSingle();
     }
 
     [Fact]

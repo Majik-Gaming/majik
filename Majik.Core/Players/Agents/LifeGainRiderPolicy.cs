@@ -86,9 +86,17 @@ internal static class LifeGainRiderPolicy
 
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
-        if (request.MinTargets != 1 || request.MaxTargets != 1 || request.LegalCandidates is not [Permanent, ..]
-            || game.Self.Replacements?.Has<LifeGainIntent>() != true) return null;
+        if (request.MinTargets != 1 || request.MaxTargets != 1 || request.LegalCandidates is not [Permanent, ..]) return null;
         var (instruction, slot) = TargetEffect.PlayerInstruction(game, request);
+        // CR 608.2h: the target supplies the amount, while the caster gains the life.
+        if (instruction is EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.TargetPower body }
+            && body.Slot == slot)
+        {
+            var best = request.LegalCandidates.OfType<Permanent>()
+                .MaxBy(target => game.Self.PreviewLifeGain(Math.Max(0, body.ForecastOnTarget(target) ?? 0)));
+            return best is null ? null : [best];
+        }
+        if (game.Self.Replacements?.Has<LifeGainIntent>() != true) return null;
         return TargetGain(instruction, slot) is { } gain
             && WinningTarget(game.Self, request.LegalCandidates, gain) is { } winner ? [winner] : null;
     }

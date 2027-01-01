@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KarnGildedGuardian", "name": "Karn, Gilded Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2/W}{2/U}{2/B}{2/R}{2/G}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Karn"},
+        "effect": {"$type": "Draw", "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "DistinctOf",
+            "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou", "NotTheSource"
+            ]}},
+            "measure": "Color"
+          }},
+          "multiplier": 1
+        }}
+      }
+    ]
+  }]}
+}

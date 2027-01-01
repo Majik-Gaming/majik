@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jaws of Defeat	hash	cec5742318ae4f03	
+Jaws of Defeat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Jaws of Defeat	1	family:triggered(watched-event;Whenever a creature you control enters^ target opponent loses life equal to the difference between that creature's power and its toughness.)	Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.

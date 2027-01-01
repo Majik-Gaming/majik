@@ -1,0 +1,4 @@
+card	line	proved by	text
+Union of the Third Path	hash	a3bef14939fc69d5	
+Union of the Third Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Union of the Third Path	1	CountedAmountReleaseSpellTests.LifeSpellsCountAtResolutionAndAfterAnEarlierInstruction, family:ordered-steps-spell(draw a card; then you gain life equal to the number of cards in your hand)	Draw a card, then you gain life equal to the number of cards in your hand.

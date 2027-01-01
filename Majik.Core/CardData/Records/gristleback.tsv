@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gristleback	hash	254cc354d0205fc7	
+Gristleback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Boar Beast 2/2
+Gristleback	1	family:bloodthirst(1)	Bloodthirst 1
+Gristleback	2	family:simple-activation(counted;Sacrifice this creature: You gain life equal to this creature's power.)	Sacrifice this creature: You gain life equal to this creature's power.

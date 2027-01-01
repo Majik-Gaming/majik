@@ -140,8 +140,7 @@ public readonly record struct TargetEffect(
 
     internal static (EffectDef? Effect, int Slot) PlayerInstruction(GameContext game, TargetRequest request)
     {
-        var casting = request.Effect is null
-            ? game.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, game.Self)) : null;
+        var casting = request.Effect is null ? game.Stack.LatestCastBy(game.Self) : null;
         return InstructionOf(
             request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect ?? PrintedEffect(casting.Card)),
             request, request.PrintedSlot ?? request.RequirementIndex);
