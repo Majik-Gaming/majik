@@ -100,7 +100,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             canActivateCheckCtx: Timing.Gate,
             sorcerySpeed: Timing.SorcerySpeed,
             rebindSafe: true,
-            damageDivision: (effect as EffectDef.DivideDamage)?.Division)
+            damageDivision: (effect as EffectDef.DividedAmongTargets)?.Division)
         {
             Definition = this,
             AttachesSourceToTarget = effect is EffectDef.AttachSource { Bearer: Affected.Target },

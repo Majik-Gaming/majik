@@ -11,6 +11,8 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26b. Untap the object named by the instruction.</summary>
     public sealed record Untap(Affected Who) : EffectDef
     {
+        internal override bool WaitsForTurnDamage => true;
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>

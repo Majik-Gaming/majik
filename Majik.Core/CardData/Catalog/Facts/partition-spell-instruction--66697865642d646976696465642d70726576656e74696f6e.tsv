@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	fixed-divided-prevention	Baseline	passed	FixedDividedPreventionProofTests.Baseline	-
+spell-instruction	fixed-divided-prevention	ControlChange	passed	FixedDividedPreventionProofTests.FromAnotherPlayersExile	-
+spell-instruction	fixed-divided-prevention	LastKnownInformation	passed	FixedDividedPreventionProofTests.CounteredThenCastAgain	-
+spell-instruction	fixed-divided-prevention	ThreeSeats	passed	FixedDividedPreventionProofTests.AtThreeSeats	-
+spell-instruction	fixed-divided-prevention	Replacement	passed	FixedDividedPreventionProofTests.ExiledAsItResolves	-
+spell-instruction	fixed-divided-prevention	Copy	passed	FixedDividedPreventionProofTests.CopyKeepsItsDivision	-

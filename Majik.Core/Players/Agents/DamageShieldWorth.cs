@@ -28,6 +28,23 @@ internal static class DamageShieldWorth
     internal static int ForActivation(GameContext game, EffectDef.PreventDamage shield, object recipient,
         ActivatedAbility activation) => For(game, shield, recipient, activation);
 
+    /// <summary>What a chosen target is worth: with radiance, every creature the shield spreads to.</summary>
+    internal static int ForTarget(GameContext game, EffectDef.PreventDamage shield, object candidate) =>
+        shield.Recipient is Affected.SharingAColor && candidate is Permanent permanent
+            ? Total(Affected.SharingAColor.Group(permanent, game.AllPlayers).Select(each => For(game, shield, each)))
+            : For(game, shield, candidate);
+
+    /// <summary>What a shield for each permanent of a group is worth (CR 615.11), without those the price gives up.</summary>
+    internal static int ForGroup(GameContext game, EffectDef.PreventDamage shield, Affected.Each group,
+        Permanent? source, Func<Permanent, bool>? givesUp, ActivatedAbility? activation) =>
+        Total(game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(permanent => group.Includes(permanent, game.Self, source) && givesUp?.Invoke(permanent) != true)
+            .Select(permanent => For(game, shield, permanent, activation)));
+
+    // A lethal hit to the bot is worth a win, which does not add up.
+    private static int Total(IEnumerable<int> values) =>
+        (int)Math.Min(SacrificeGain.Win, values.Sum(value => (long)value));
+
     // Each resolution adds another pool (CR 615.7). Count the whole cost of enough activations to save the creature.
     private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses, Permanent? saving)
     {
@@ -84,7 +101,7 @@ internal static class DamageShieldWorth
                 || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
             if (!shield.CombatOnly)
                 Add(source, ComingFrom(effect, entry, source, recipient), combat: false);
-            foreach (var waiting in ShieldsIn(effect).Where(waiting => WaitsForRecipient(entry, recipient, waiting)))
+            foreach (var waiting in ShieldsIn(effect).Where(waiting => WaitsForRecipient(game, entry, recipient, waiting)))
             {
                 var points = Points(waiting.Amount, entry, source);
                 if (waiting.CombatOnly)
@@ -185,8 +202,11 @@ internal static class DamageShieldWorth
     private static IEnumerable<EffectDef.PreventDamage> ShieldsIn(EffectDef effect) =>
         (effect is EffectDef.Sequence sequence ? sequence.Steps : (IEnumerable<EffectDef>)[effect]).OfType<EffectDef.PreventDamage>();
 
-    private static bool WaitsForRecipient(IStackObject entry, object recipient, EffectDef.PreventDamage shield) =>
+    private static bool WaitsForRecipient(GameContext game, IStackObject entry, object recipient,
+        EffectDef.PreventDamage shield) =>
         shield.Recipient is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(recipient)
+        || shield.Recipient is Affected.SharingAColor && OntoTheStack.TargetsOf(entry).OfType<Permanent>()
+            .Any(target => Affected.SharingAColor.Group(target, game.AllPlayers).Contains(recipient))
         || shield.Recipient is Affected.Each each && recipient is Permanent permanent && each.IncludesFor(entry, permanent)
         || shield.Players == DamagedPlayers.You && entry.Controller == recipient
         || shield.Players == DamagedPlayers.Each && recipient is Player

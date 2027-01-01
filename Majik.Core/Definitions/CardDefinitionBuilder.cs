@@ -90,7 +90,7 @@ public sealed partial record CardDefinition
         && Faces[0].Abilities is [AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword, Value: null }]
         && Faces[1].Abilities.Count == 0
         && Faces.All(face => face.Spell is { Targets.Count: <= 1, Kicked: null, Effect: not EffectDef.Modal } spell
-            && EffectDef.DivideDamage.In(spell.Effect) is null
+            && EffectDef.DividedAmongTargets.In(spell.Effect) is null
             && spell.Targets.All(target => target is { EachOpponent: false, Rules: { DistinctFromRequest: null, ControlledByRequest: null } }));
 
     private static bool IsSpellHalf(FaceDef face) =>

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PollenRemedy", "name": "Pollen Remedy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "Sacrifice a land"}],
+    "spell": {
+      "effect": {"$type": "PreventDividedDamage", "targetSlot": 0, "amount": 3},
+      "targets": [{"description": "any target", "min": 0, "max": 3}],
+      "kicked": {
+        "effect": {"$type": "PreventDividedDamage", "targetSlot": 0, "amount": 6},
+        "targets": [{"description": "any target", "min": 0, "max": 6}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

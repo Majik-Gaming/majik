@@ -10,6 +10,8 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
+        if (effect is EffectDef.PreventDividedDamage divided && divided.TargetSlot == slot)
+            return PreventionDivision.Targets(game, request.LegalCandidates, divided.Division.TotalFor(self));
         // The shield may be one step of several ("Prevent ... Draw a card").
         var together = effect is EffectDef.Instructions pair && SequenceWorth.UntapShield(pair) is not null ? pair : null;
         if (effect is EffectDef.Instructions joined)
@@ -24,7 +26,7 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
         var score = 0;
         foreach (var candidate in request.LegalCandidates)
         {
-            var value = DamageShieldWorth.For(game, shield, candidate);
+            var value = DamageShieldWorth.ForTarget(game, shield, candidate);
             if (value <= score) continue;
             best = candidate;
             score = value;

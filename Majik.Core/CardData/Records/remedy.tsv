@@ -1,0 +1,4 @@
+card	line	proved by	text
+Remedy	hash	fc947a04ba683e2e	
+Remedy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Remedy	1	family:spell-instruction(fixed-divided-prevention;prevent the next 5 damage that would be dealt this turn to any number of targets%2C divided as you choose)	Prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose.

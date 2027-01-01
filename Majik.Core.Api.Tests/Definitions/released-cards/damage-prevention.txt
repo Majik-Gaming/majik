@@ -1,0 +1,23 @@
+# Spells and abilities can now shield your creatures and players from damage, including a shield divided among several targets and a whole turn of combat with no damage.
+Alabaster Potion
+Blunt the Assault
+Dockside Extortionist
+Embolden
+Energy Arc
+Fog of War
+Orim's Touch
+Panacea
+Pollen Remedy
+Power Armor
+Pygmy Kavu
+Remedy
+Respite
+Riot Control
+Samite Censer-Bearer
+Samite Pilgrim
+Sardian Avenger
+Stream of Life
+Sunbathing Rootwalla
+Viridian Lorebearers
+Wandering Goblins
+Wojek Apothecary

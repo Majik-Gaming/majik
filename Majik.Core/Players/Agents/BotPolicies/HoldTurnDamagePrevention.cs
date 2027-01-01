@@ -25,11 +25,12 @@ internal sealed class HoldTurnDamagePrevention() : CastHold(86, 86)
                         && (Protection.HasProtection(permanent) || ShieldCounter.Protects(permanent)));
         }
         var spell = cast.Definition;
-        // One that also draws replaces itself (CR 608.2c), so any harm it stops is worth the cast.
+        // One that also draws replaces itself (CR 608.2c), so any harm it stops is worth the cast. Life or an untap beside
+        // the shield is not worth spending it early: its damage is what it is held for.
         var shield = spell?.Effect as EffectDef.PreventAllDamageThisTurn;
         var least = LeastWorth;
-        if (spell?.Effect is EffectDef.Instructions { Steps: [EffectDef.PreventAllDamageThisTurn first, EffectDef.Draw] })
-            (shield, least) = (first, 1);
+        if (spell?.Effect is EffectDef.Instructions joined && Joined(joined.Steps) is { } found)
+            (shield, least) = found;
         if (shield is null) return false;
         var game = cast.Game;
         var card = cast.Card;
@@ -37,5 +38,20 @@ internal sealed class HoldTurnDamagePrevention() : CastHold(86, 86)
             return !TargetEvaluator.Candidates(target.Spec, game, new TargetChooser(cast.Self, card))
                 .Any(candidate => TurnDamageWorth.For(game, shield, card, candidate) >= least);
         return TurnDamageWorth.For(game, shield, card, null) < least;
+    }
+
+    // A shield joined only with life, a draw or an untap, and the least it is cast for; null for any other instructions.
+    private static (EffectDef.PreventAllDamageThisTurn Shield, int Least)? Joined(Seq<EffectDef> steps)
+    {
+        EffectDef.PreventAllDamageThisTurn? shield = null;
+        var least = LeastWorth;
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var step = steps[i];
+            if (!step.WaitsForTurnDamage) return null;
+            if (step is EffectDef.Draw) least = 1;
+            else if (step is EffectDef.PreventAllDamageThisTurn found) shield ??= found;
+        }
+        return shield is null ? null : (shield, least);
     }
 }

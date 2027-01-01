@@ -1404,6 +1404,10 @@ public sealed record DamageDivisionViewDto(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }
+
+    /// <summary>CR 615.7: what is divided is the amount of damage to prevent, not damage to deal.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Prevents { get; init; }
 }
 
 /// <summary>
