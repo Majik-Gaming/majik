@@ -22,6 +22,10 @@ internal sealed class WaitForRaid() : CastHold(21, 11)
             return false;
 
         if (HasRaid(card)) return CanAttackAnOpponent(game, self);
+        // CR 603.4, 700.4: combat can still bring the death or departure the entry asks. Without haste, waiting
+        // costs no attack.
+        if (AwaitsADeath(card, self) && !CombatAbilities.HasHaste(card) && CastJudge.AttackMayQualify(game, needsDeath: true))
+            return true;
 
         // The mana goes to a waiting creature after the attack, not to one that crowds it out before the attack.
         var hand = self.Zones.Hand.CardsView;
@@ -47,6 +51,19 @@ internal sealed class WaitForRaid() : CastHold(21, 11)
                     Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourAttackers }, Minimum: 1,
                 },
             })
+                return true;
+        }
+        return false;
+    }
+
+    private static bool AwaitsADeath(Permanent permanent, Player self)
+    {
+        if (permanent.Definition is not { } definition) return false;
+        var face = definition.AnnouncedFace(permanent) ?? definition.Faces[0];
+        for (var index = 0; index < face.Abilities.Count; index++)
+        {
+            if (face.Abilities[index] is TriggeredAbilityDef { When: TriggerDef.EntersSelf, If: { } condition }
+                && ConditionDef.AsksADeath(condition) && !condition.Holds(permanent, self))
                 return true;
         }
         return false;

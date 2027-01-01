@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -147,6 +148,47 @@ public sealed class TurnFactConditionsInAGameTests
         });
 
         Assert.Equal(life + 1, game.Alice.LifeTotal);
+    }
+
+    // CR 603.5, 701.23b, 701.24: declined, nothing is searched; accepted, the library is shuffled also when no card
+    // is taken.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LandTaxShufflesAfterASearchThatTakesNothing(bool searches)
+    {
+        using var game = Four();
+        game.Place(game.Alice, "Land Tax");
+        Land(game, game.Players[^1]);
+        var plains = game.Place(game.Alice, "Plains", ZoneType.Library);
+        game.Script(game.Alice).QueueYesNo(searches);
+        game.Script(game.Alice).QueueLibraryPick(_ => null);
+        var shuffles = 0;
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(_ => shuffles++);
+        game.SetTurn(game.Alice, StepStateType.Untap, 2);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(searches ? 1 : 0, shuffles);
+        Assert.Equal(ZoneType.Library, plains.Zone);
+    }
+
+    // The words ask for a Plains card, not a basic one (CR 205.3i).
+    [Fact]
+    public async Task TheKnightFindsANonbasicPlains()
+    {
+        using var game = Four();
+        Land(game, game.Carol);
+        var garden = game.Place(game.Alice, "Temple Garden", ZoneType.Library);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueLibraryPick(cards => cards.FirstOrDefault(card => card == garden));
+        // CR 614.1c: pay no life, so the land enters tapped.
+        game.Script(game.Alice).QueueYesNo(false);
+
+        game.Enter(game.Alice, "Knight of the White Orchid");
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, garden.Zone);
     }
 
     private static TestGame Four() => new(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),

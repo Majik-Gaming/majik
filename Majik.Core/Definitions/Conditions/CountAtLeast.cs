@@ -7,6 +7,12 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record ConditionDef
 {
+    /// <summary>A death or a departure of this turn (CR 700.4, 603.10a), which combat can still bring.</summary>
+    internal static bool AsksADeath(ConditionDef condition) => condition is CountAtLeast
+    {
+        Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.CreatureDeaths or QuantityDef.TurnFact.Departures },
+    };
+
     /// <summary>A threshold on a turn or cast record, read when the frame asks for it (CR 608.2c, 614.12).</summary>
     public sealed record CountAtLeast(QuantityDef Count, int Minimum) : ConditionDef
     {

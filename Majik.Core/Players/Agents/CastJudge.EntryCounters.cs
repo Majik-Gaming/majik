@@ -22,8 +22,7 @@ public static partial class CastJudge
         {
             if (face.Abilities[i] is not OwnEntryCountersDef frame) continue;
             hasOwnEntryCounters = true;
-            var needsDeath = frame.Condition is ConditionDef.CountAtLeast
-                { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.CreatureDeaths } };
+            var needsDeath = frame.Condition is { } asked && ConditionDef.AsksADeath(asked);
             if (!free && game.CanPrepareForCombat && game.ActivePlayer == game.Self
                 && frame is { Unless: false, Condition: { } check } && frame.Kind == CounterType.PlusOnePlusOne
                 && (needsDeath || check is ConditionDef.YouAttackedWithAtLeast)
@@ -72,7 +71,7 @@ public static partial class CastJudge
             - placed.CountersOnEnter.GetValueOrDefault(CounterType.MinusOneMinusOne);
     }
 
-    private static bool AttackMayQualify(GameContext game, bool needsDeath)
+    internal static bool AttackMayQualify(GameContext game, bool needsDeath)
     {
         var opponents = game.Opponents;
         if (needsDeath && !opponents.Any(opponent => opponent.Zones.Battlefield.CardsView.OfType<Permanent>()
