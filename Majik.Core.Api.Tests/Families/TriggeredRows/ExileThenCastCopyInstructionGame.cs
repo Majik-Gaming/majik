@@ -17,7 +17,7 @@ internal sealed class ExileThenCastCopyInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         ArrangeGraveyard(game, you);
-        if (head == LandPlayedEventGame.PrintedHead) game.Script(you).QueueYesNo(false);
+        if (head is LandPlayedEventGame.PrintedHead or LandPlayedEventGame.YourHead) game.Script(you).QueueYesNo(false);
     }
 
     internal void ArrangeGraveyard(TestGame game, Player you)

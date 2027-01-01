@@ -16,6 +16,8 @@ internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
     internal override string Id => "become-form";
     internal override IReadOnlyList<string> Words => [Enchantment, Beast];
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var identity = source.Ref;

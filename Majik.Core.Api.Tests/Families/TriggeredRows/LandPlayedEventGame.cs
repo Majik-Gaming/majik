@@ -12,14 +12,20 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class LandPlayedEventGame : TriggerEventGame
 {
     internal const string PrintedHead = "When you play another land";
+    internal const string YourHead = "Whenever you play a land";
 
     internal override string Id => "land-played";
     internal override IReadOnlyList<string> Heads =>
         [.. LandPlayedTriggerFamily.Printed.Select(LandPlayedTriggerFamily.HeadOf)];
 
+    internal override bool NamesPlayer(string head) => Shape(head).Who != TriggerPlayer.You;
+
+    private static TriggerDef.LandPlayed Shape(string head) =>
+        LandPlayedTriggerFamily.Printed.Single(printed => LandPlayedTriggerFamily.HeadOf(printed) == head);
+
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        var shape = LandPlayedTriggerFamily.Printed.Single(printed => LandPlayedTriggerFamily.HeadOf(printed) == head);
+        var shape = Shape(head);
         var rival = game.Players.Last(player => player != you);
         bool Queued() => game.Services.Triggers.QueuedSince(0).Any(firing => firing.Source == source);
 
@@ -27,7 +33,7 @@ internal sealed class LandPlayedEventGame : TriggerEventGame
         await game.EnterAsync(you, "Island");
         await game.EnterAsync(rival, "Island");
         Assert.False(Queued());
-        var player = shape.Who == TriggerPlayer.AnOpponent ? rival : you;
+        var player = shape.Who == TriggerPlayer.You ? you : rival;
         var other = player == you ? rival : you;
         if (shape.Who != TriggerPlayer.APlayer) await Play(other, "Forest", fires: false);
         if (shape.Nonbasic) await Play(player, "Forest", fires: false);
