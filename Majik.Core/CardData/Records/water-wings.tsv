@@ -1,0 +1,4 @@
+card	line	proved by	text
+Water Wings	hash	0531256863754598	
+Water Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Water Wings	1	family:spell-instruction(become-form;until end of turn%2C target creature you control has base power and toughness 4/4 and gains flying and hexproof)	Until end of turn, target creature you control has base power and toughness 4/4 and gains flying and hexproof.

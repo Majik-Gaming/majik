@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relic's Roar	hash	e492d37470792164	
+Relic's Roar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Relic's Roar	1	family:spell-instruction(become-form;until end of turn%2C target artifact or creature becomes a Dinosaur artifact creature with base power and toughness 4/3 in addition to its other types)	Until end of turn, target artifact or creature becomes a Dinosaur artifact creature with base power and toughness 4/3 in addition to its other types.

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -8,6 +9,69 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial record InstructionGame
 {
+    [GeneratedRegex(@"base power and toughness (?<p>-?[0-9]+)/(?<t>-?[0-9]+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedForm();
+
+    [GeneratedRegex(@"\btarget (?<noun>.+?) (?:has|loses|becomes) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedFormTarget();
+
+    internal string? FormTarget => SetsBaseSize(Words)
+        && PrintedFormTarget().Match(Words).Groups["noun"] is { Success: true } noun
+            ? noun.Value.Replace(" other than this creature", "", StringComparison.Ordinal) : null;
+
+    private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words);
+
+    [GeneratedRegex(@"\bbecomes an? (?<form>.*?) with base power and toughness ", RegexOptions.CultureInvariant)]
+    private static partial Regex PrintedFormShape();
+
+    internal static (string[] Colors, string[] Subtypes) ReadFormShape(string words)
+    {
+        var name = PrintedFormShape().Match(words).Groups["form"].Value;
+        var colors = new List<string>();
+        var types = new List<string>();
+        foreach (var word in CreatureTypes.Subtypes(name))
+        {
+            if (word is "white" or "blue" or "black" or "red" or "green") colors.Add(word);
+            else if (CreatureTypes.ToSubtype(word) is { } type && CreatureTypes.IsCreatureType(type))
+                types.Add(type.ToString());
+        }
+
+        return ([.. colors.Order()], [.. types.Order()]);
+    }
+
+    [GeneratedRegex(@" and gains (?<keywords>[a-z, ]+?)(?: until end of turn)?\.?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex GainedKeywords();
+
+    internal static Action<int> WatchBaseSize(Permanent creature, string words)
+    {
+        var match = PrintedForm().Match(words);
+        var expected = (Number(match, "p"), Number(match, "t"));
+        var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+        var (_, types) = ReadFormShape(words);
+        // CR 613.1f: what the words give, apart from what the creature had before.
+        var gained = GainedKeywords().Match(words) is { Success: true } gains
+            ? gains.Groups["keywords"].Value.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries) : [];
+        var had = gained.Where(creature.HasEffectiveKeyword).ToArray();
+        var keptTypes = CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order().ToArray();
+        var identity = creature.Ref;
+        return times =>
+        {
+            if (!creature.IsPresentOnBattlefield || creature.Ref != identity) return;
+            Assert.Equal(times > 0 ? expected : kept,
+                (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+            Assert.Equal(times > 0 ? gained : had, gained.Where(creature.HasEffectiveKeyword));
+            if (types.Length != 0)
+            {
+                Assert.Equal(times > 0 ? types : keptTypes,
+                    CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order());
+            }
+        };
+    }
+
+    private static int Number(Match match, string group) =>
+        int.Parse(match.Groups[group].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+
     internal bool BecomesEnchantment => IsBecomingEnchantment(Words);
 
     private static bool IsBecomingEnchantment(string words) =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpentine Ambush	hash	b0b8ce3c87442ec7	
+Serpentine Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Serpentine Ambush	1	family:spell-instruction(become-form;until end of turn%2C target creature becomes a blue Serpent with base power and toughness 5/5)	Until end of turn, target creature becomes a blue Serpent with base power and toughness 5/5.

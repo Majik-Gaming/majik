@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MordenkainensPolymorph", "name": "Mordenkainen's Polymorph",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+        "keywords": ["Flying"], "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Dragon"], "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

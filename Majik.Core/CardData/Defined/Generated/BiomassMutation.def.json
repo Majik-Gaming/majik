@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BiomassMutation", "name": "Biomass Mutation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G/U}{G/U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": "X",
+      "saysBaseSize": true,
+      "subject": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+      }}},
+      "toughness": "X"
+    }}
+  }]}
+}
