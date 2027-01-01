@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SingerOfSwiftRivers", "name": "Singer of Swift Rivers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Shaman"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "Shield"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Subtype", "value": "Merfolk"}}
+    ]
+  }]}
+}

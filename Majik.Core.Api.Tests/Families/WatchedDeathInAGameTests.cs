@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -27,6 +28,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// an entry by permanents that have, and lack, each word of the noun entering under either player (CR 603.6a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[Collection(nameof(WatchedDeathInAGameTests))]
 public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
@@ -47,8 +49,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         + @"|(?:is|are) exiled from the battlefield|leaves? the battlefield(?: without dying)?), ")]
     private static partial Regex Departure();
 
+    // The other readings are played by WatchedDeathInAGameTestsSecondPart, in another CI job.
     [SlicedTheory]
-    [MemberData(nameof(Readings))]
+    [MemberData(nameof(WatchedDeathInAGameTestsSecondPart.ReadingsOfTheFirstPart),
+        MemberType = typeof(WatchedDeathInAGameTestsSecondPart))]
     [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
     public async Task EveryReadingTriggersOnTheDeathsItsWordsName(LineReading reading)
     {
@@ -57,6 +61,29 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Assert.True(await runner.KillsLineRemoval(reading));
         foreach (var mutation in runner.Mutations(reading).Cast<LineReading>())
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
+    }
+
+    // The catalog names the theory above as the proof of every reading of the partition, and the second part's theory plays
+    // most of them: neither may go missing, be skipped or lose a reading.
+    [Fact]
+    public void TheTwoPartsPlayEveryReadingOnce()
+    {
+        var played = new List<LineReading>();
+        foreach (var part in new[] { typeof(WatchedDeathInAGameTests), typeof(WatchedDeathInAGameTestsSecondPart) })
+        {
+            var test = part.GetMethod(nameof(EveryReadingTriggersOnTheDeathsItsWordsName));
+            Assert.NotNull(test);
+            var theory = test.GetCustomAttribute<SlicedTheoryAttribute>();
+            Assert.NotNull(theory);
+            Assert.Null(theory.Skip);
+            var rows = test.GetCustomAttributes<MemberDataAttribute>().SelectMany(data => data.GetData(test))
+                .Select(row => (LineReading)row[0]).ToList();
+            Assert.NotEmpty(rows);
+            played.AddRange(rows);
+        }
+        var all = ((IEnumerable<object[]>)Readings()).Select(row => (LineReading)row[0]).ToList();
+        all.Except(played).Should().BeEmpty("one of the two parts plays each reading");
+        played.Should().HaveCount(all.Count, "and one of them alone");
     }
 
     [Theory]

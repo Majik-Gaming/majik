@@ -70,8 +70,19 @@ do not add a local helper that builds services.
 
 Create a `TestGame` in a synchronous method (a field initializer, the test class
 constructor, or the test itself). Its scope is put on that async flow; an `async`
-helper would not hand it back to its caller. One game per test; dispose it only
-when a test makes many in a loop.
+helper would not hand it back to its caller. Dispose nested tables in reverse
+order.
+
+Subscriber exceptions on a `TestGame` table or its forks surface when the test
+awaits a game action, checks state-based actions, or disposes the table. The
+test assembly's `CheckSubscriberFailures` hook also checks tables the test
+didn't dispose and reports pending failures during exception unwinding. Use
+`TestBus.Create()` in a test that needs a standalone bus with the same final
+check. A `GameFacade` table reports at the end of its test through
+`TestBus.Report`, which the API and bot test projects set as its error sink. To
+test the bus's error isolation, use a bare bus and state the intended
+failure in the test.
+For assertions after an async subscriber yields, use an awaited publication.
 
 ## Rewriting an old arrange step
 

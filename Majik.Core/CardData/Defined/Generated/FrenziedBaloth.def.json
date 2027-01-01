@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FrenziedBaloth", "name": "Frenzied Baloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "SpellsCannotBeCounteredDef",
+        "filter": {"$type": "Type", "value": "Creature"},
+        "yoursOnly": true
+      },
+      {"$type": "DamageSuppressionDef", "damage": "Combat"}
+    ]
+  }]}
+}

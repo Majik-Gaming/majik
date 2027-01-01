@@ -455,7 +455,7 @@ public static class SacrificeGain
         // Only an opponent's permanent is worth removing: with none, nothing is bought.
         if (Remove.Match(text) is { Success: true } remove)
             Add(Best(board.Where(c => IsOfKind(c, remove.Groups["what"].Value)
-                && !(CombatAbilities.HasIndestructible(c)
+                && !(ShieldCounter.SurvivesDestroy(c)
                     && remove.Groups["how"].Value.Equals("destroy", StringComparison.OrdinalIgnoreCase)))));
         if (Reanimate.Match(text) is { Success: true } back)
             Add(back.Groups["what"].Value.Contains(source.Name ?? "~", StringComparison.OrdinalIgnoreCase)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flaring Pain	hash	545b8d1f921d2cc9	
+Flaring Pain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Flaring Pain	1	family:spell-instruction(turn-prohibition;damage can't be prevented this turn)	Damage can't be prevented this turn.
+Flaring Pain	2	family:flashback-keyword({R})	Flashback {R}

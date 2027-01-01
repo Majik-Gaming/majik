@@ -167,8 +167,9 @@ public sealed class BeaconManaInAGameTests
         game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
             if (step.StepType != StepStateType.EndOfCombat) return;
-            first.Untap();
-            second.Untap();
+            // CR 701.26b. Attackers are different in each combat.
+            if (first.IsTapped) first.Untap();
+            if (second.IsTapped) second.Untap();
         });
         var script = game.Script(you);
         script.QueueAttackers(new CombatPlan([new(first, walker), new(second, battle)]));

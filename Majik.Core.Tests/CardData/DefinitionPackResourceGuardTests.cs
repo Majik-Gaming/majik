@@ -24,7 +24,11 @@ public sealed class DefinitionPackResourceGuardTests
             prefix + "definitions.pack",
         ]);
 
-        CardDataResources.Assembly.GetManifestResourceNames().Should().BeEquivalentTo(resources);
+        var embedded = CardDataResources.Assembly.GetManifestResourceNames();
+        // Never BeEquivalentTo: it pairs every name with every other, minutes for this many.
+        embedded.Except(resources).Should().BeEmpty("each embedded resource is a source file");
+        resources.Except(embedded).Should().BeEmpty("each source file is embedded");
+        embedded.Order(StringComparer.Ordinal).Should().Equal(resources.Order(StringComparer.Ordinal));
         typeof(CardRecords).Assembly.GetManifestResourceNames().Should().NotIntersectWith(resources);
     }
 }

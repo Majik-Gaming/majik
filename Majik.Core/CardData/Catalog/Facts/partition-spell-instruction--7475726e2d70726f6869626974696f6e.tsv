@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	turn-prohibition	Baseline	passed	DamageHSpellRowProofTests.Baseline	-
+spell-instruction	turn-prohibition	ControlChange	passed	DamageHSpellRowProofTests.OtherController	-
+spell-instruction	turn-prohibition	LastKnownInformation	passed	DamageHSpellRowProofTests.CounteredAndRecast	-
+spell-instruction	turn-prohibition	ThreeSeats	passed	DamageHSpellRowProofTests.FourSeats	-
+spell-instruction	turn-prohibition	Replacement	passed	DamageHSpellRowProofTests.ExiledAfterResolution	-
+spell-instruction	turn-prohibition	Copy	passed	DamageHSpellRowProofTests.Copied	-

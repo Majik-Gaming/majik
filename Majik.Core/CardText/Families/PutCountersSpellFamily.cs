@@ -26,15 +26,16 @@ public sealed class PutCountersSpellFamily : SpellLineFamily
 
     private protected override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Support ", StringComparison.Ordinal)
-        || paragraph.StartsWith(Verb, StringComparison.Ordinal) && paragraph.Contains("+1/+1 counter", StringComparison.Ordinal);
+        || paragraph.StartsWith(Verb, StringComparison.Ordinal) && (paragraph.Contains("+1/+1 counter", StringComparison.Ordinal)
+            || paragraph.Contains("shield counter", StringComparison.Ordinal));
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
         grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words);
 
-    // +1/+1 counters on a battlefield target in the first slot, or on a group. A player takes no counter here.
+    // Counters on a battlefield target in the first slot or on a group.
     private protected override bool Accepts(SpellDef spell)
     {
-        if (spell.Effect is not EffectDef.PutCounters put || put.Counter != CounterType.PlusOnePlusOne
+        if (spell.Effect is not EffectDef.PutCounters put || (put.Counter != CounterType.PlusOnePlusOne && put.Counter != CounterType.Shield)
             || PutCountersEffectFamily.PrintCounter(put.Counter, put.Count, onSource: false) is null) return false;
         if (put.Who is Affected.Each) return spell.Targets.Count == 0;
         return put.Who is Affected.Target { Slot: 0, JoinedSource: null }
@@ -45,14 +46,20 @@ public sealed class PutCountersSpellFamily : SpellLineFamily
 
     private protected override string Parameters(string partition, SpellDef spell, string words) =>
         spell.Effect is EffectDef.PutCounters { IsSupport: true } ? words
-        : $"{DefinitionLiterals.Number(((EffectDef.PutCounters)spell.Effect).Count)};"
+        : (((EffectDef.PutCounters)spell.Effect).Counter == CounterType.Shield ? "shield;" : "")
+            + $"{DefinitionLiterals.Number(((EffectDef.PutCounters)spell.Effect).Count)};"
             + words[(words.IndexOf(On, StringComparison.Ordinal) + On.Length)..];
 
-    private protected override string? Instruction(LineReading reading) =>
-        reading.Parameters.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal) ? reading.Parameters
-        : reading.Parameters.Split(';') is [var number, var recipient]
+    private protected override string? Instruction(LineReading reading)
+    {
+        var parameters = reading.Parameters;
+        if (parameters.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal)) return parameters;
+        var shield = parameters.StartsWith("shield;", StringComparison.Ordinal);
+        var counter = shield ? CounterType.Shield : CounterType.PlusOnePlusOne;
+        return (shield ? parameters[7..] : parameters).Split(';') is [var number, var recipient]
         && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
         && number == DefinitionLiterals.Number(count)
-        && PutCountersEffectFamily.PrintCounter(CounterType.PlusOnePlusOne, count, onSource: false) is { } counters
+        && PutCountersEffectFamily.PrintCounter(counter, count, onSource: false) is { } counters
             ? SliceInfo.Lower($"{Verb}{counters}{On}{recipient}") : null;
+    }
 }
