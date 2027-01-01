@@ -5,6 +5,12 @@
 # open at a time: CI time and the merge queue (5 entries) are shared with all
 # other work. Security updates are not held back by this schedule or limit.
 # The required `dco` check passes for these PRs: see .github/workflows/dco.yml.
+#
+# Reviewing one: an update that brings files for AI agents, or that runs
+# something new in the build, has that switched off or is refused. Neither the
+# diff nor CI need show it: list the new package (unzip -l <id>.<version>.nupkg)
+# and read its build/ and buildTransitive/. Switched off so far:
+# FluentAssertionsSkill in Directory.Build.props.
 version: 2
 updates:
   # .NET / NuGet packages across the solution (Majik.sln at repo root).

@@ -13,6 +13,9 @@
          framework but not for AspNetCore.App on every channel; opting out
          keeps Microsoft.NET.Sdk.Web restore happy until SDK fills the gap. -->
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+    <!-- No package writes instructions for AI agents into the repository: ours
+         come from our own documents (.github/dependabot.yml). -->
+    <FluentAssertionsSkill>false</FluentAssertionsSkill>
   </PropertyGroup>
 
   <!-- A commit alone should not invalidate a local build. CI and callers that
