@@ -23,6 +23,7 @@ internal static partial class CountNoun
     private const string DifferentNames = " with different names";
     private const string AttachedToIt = " attached to it";
     private const string OpposingGraveyards = "your opponents' graveyards";
+    private const string EachGraveyard = "each graveyard";
     private const string GreatestMana = "the greatest mana value among ";
     private const string TotalMana = "the total mana value of ";
     private const string Number = "the number of ";
@@ -44,9 +45,6 @@ internal static partial class CountNoun
 
     [GeneratedRegex(@"^(?:(?<noun>(?:other )?[A-Za-z]+(?:(?: and(?:/or)? |, )[a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards|your opponents' graveyards)$")]
     private static partial Regex InGraveyards();
-
-    [GeneratedRegex(@"^cards? named (?<name>[\p{Lu}][\p{L}\p{M}\d'’ -]*) in each graveyard$")]
-    private static partial Regex NamedInEachGraveyard();
 
     [GeneratedRegex(@"^(?<noun>[A-Za-z]+) (?<card>cards?) you own in exile and in your graveyard$")]
     private static partial Regex ExiledAndBuried();
@@ -124,9 +122,8 @@ internal static partial class CountNoun
             return Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null));
         if (ManaValues().Match(words) is { Success: true } values)
             return plural ? Quantity.ManaValuesAmong(Graveyards(values.Groups["where"].Value, null)) : null;
-        if (asItResolves && words.StartsWith(plural ? "cards named " : "card named ", StringComparison.Ordinal)
-            && NamedInEachGraveyard().Match(words) is { Success: true } named)
-            return Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Named(named.Groups["name"].Value)));
+        if (words.Contains(NamedQualityWords.Named, StringComparison.Ordinal) && ReadNamedGraveyard(words, plural) is { } named)
+            return named;
         if (ExiledAndBuried().Match(words) is { Success: true } both
             && CardNoun(both.Groups["noun"].Value) is { } kind)
         {
@@ -146,6 +143,26 @@ internal static partial class CountNoun
             return Quantity.Count(Selector.Permanents(filter & ObjectFilter.AttachedToSource));
         }
         return Battlefield(words, plural, asItResolves) is { } battlefield ? Quantity.Count(battlefield.Filter) : null;
+    }
+
+    private static Quantity? ReadNamedGraveyard(string words, bool plural)
+    {
+        var separator = words.LastIndexOf(" in ", StringComparison.Ordinal);
+        if (separator < 0) return null;
+        var where = words[(separator + " in ".Length)..];
+        if (where is not ("your graveyard" or "all graveyards" or EachGraveyard)) return null;
+        if (NamedQualityWords.Split(words[..separator]) is not { } named) return null;
+        var card = plural ? "cards" : "card";
+        ObjectFilter quality = named.Name;
+        if (named.Noun != card)
+        {
+            var ending = " " + card;
+            if (!named.Noun.EndsWith(ending, StringComparison.Ordinal)
+                || CardNoun(named.Noun[..^ending.Length]) is not { } kind) return null;
+            quality = kind & quality;
+        }
+        var selector = Graveyards(where, quality);
+        return where == EachGraveyard ? Quantity.CountInEachGraveyard(selector) : Quantity.Count(selector);
     }
 
     // The group readers a sweep uses (CR 608.2c): "all creatures you control", "each other Rat you control".
@@ -218,15 +235,18 @@ internal static partial class CountNoun
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
             return plural && PrintBattlefield(group, plural, asItResolves) is { } namedGroup
                 ? DifferentlyNamed + namedGroup : null;
-        if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone }) return null;
+        if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone } count) return null;
         switch (zone.Zone)
         {
             case ZoneType.Hand:
                 return zone.Filter == ObjectFilter.OwnedByYou ? HandWords(plural) : null;
             case ZoneType.Graveyard:
-                if (asItResolves && zone.Filter is ObjectFilter.HasName byName)
-                    return $"{(plural ? "cards" : "card")} named {byName.Name} in each graveyard";
                 if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
+                var suffix = count.EachGraveyard ? EachGraveyard : where;
+                if (noun is ObjectFilter.HasName name)
+                    return $"{NamedQualityWords.PrintCard(name, plural)} in {suffix}";
+                if (noun is ObjectFilter.And(var cardKind, ObjectFilter.HasName qualified) && CardNounWords(cardKind, andOr) is { } type)
+                    return $"{type} {NamedQualityWords.PrintCard(qualified, plural)} in {suffix}";
                 if (asItResolves && (where == OpposingGraveyards || noun is ObjectFilter.And)) return null;
                 var card = plural ? "cards" : "card";
                 if (noun is null) return $"{card} in {where}";

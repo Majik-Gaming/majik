@@ -295,6 +295,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
             return;
         }
+        if (CardsByNameInAGameTests.ReadsNamedDraw(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await CardsByNameInAGameTests.PlayNamedDraw(name, printed, seats);
+            return;
+        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);

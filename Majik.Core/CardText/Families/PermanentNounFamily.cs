@@ -40,6 +40,13 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
 
     internal static ObjectFilter? ReadWords(string text)
     {
+        if (NamedQualityWords.Split(text) is { } named)
+            return ReadBare(named.Noun) is { } noun ? noun & named.Name : null;
+        return ReadBare(text);
+    }
+
+    private static ObjectFilter? ReadBare(string text)
+    {
         if (Printed().Match(text) is not { Success: true } m) return null;
         var article = m.Groups["article"].Value;
         var words = m.Groups["words"].Value;
@@ -81,6 +88,8 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
     /// <summary>The words of <paramref name="node"/>, or null for a filter these words do not print.</summary>
     internal static string? Print(ObjectFilter node)
     {
+        if (node is ObjectFilter.And(var noun, ObjectFilter.HasName named))
+            return Print(noun) is { } printed ? printed + " " + NamedQualityWords.Qualifier(named) : null;
         var other = node is ObjectFilter.And { B: ObjectFilter.NotTheSource };
         var rest = other ? ((ObjectFilter.And)node).A : node;
         string? keyword = null, status = null;

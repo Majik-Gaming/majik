@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WretchedThrong", "name": "Wretched Throng",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Wretched Throng"},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

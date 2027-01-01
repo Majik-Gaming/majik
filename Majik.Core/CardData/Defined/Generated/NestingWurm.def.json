@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "NestingWurm", "name": "Nesting Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Nesting Wurm"},
+          "to": "IntoYourHand", "count": 3, "upTo": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

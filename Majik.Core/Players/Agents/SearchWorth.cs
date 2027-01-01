@@ -20,7 +20,9 @@ internal static class SearchWorth
             FoundLandsGo.OntoTheBattlefieldTapped => 5,
             _ => CreatureSacrificeActivationPolicy.PointsPerCard,
         };
-        return Math.Min(reachable, search.Count) * perCard;
+        // The number of matching cards in a named search is private. An unbounded search promises an opportunity,
+        // not the entire library, until its controller sees the legal cards in their search prompt.
+        return (search.Count == EffectDef.SearchForLands.Unbounded ? 1 : Math.Min(reachable, search.Count)) * perCard;
     }
 
     internal static GameContext? PickView(GameContext? game, bool toBattlefield, bool qualified)

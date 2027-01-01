@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "FeastOfFlesh", "name": "Feast of Flesh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "Sum", "a": 1,
+          "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasName", "name": "Feast of Flesh"},
+            "zone": "Graveyard"
+          }}
+        }},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Feast of Flesh"
+          }},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]},
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -22,6 +22,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 
     private const string Number = "the number of ";
     private const string ForEach = " for each ";
+    private const string Plus = " plus ";
 
     internal const string GreatestControlledCommanderWords = "the greatest mana value among commanders you control";
 
@@ -74,6 +75,15 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (QuantityDef.CreaturesBlockingIt.Read(text, phrase.Referent) is { } blocking) return blocking;
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
+        var plus = text.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal);
+        if (plus > 0 && text.Contains(NamedQualityWords.Named, StringComparison.Ordinal))
+        {
+            var digits = Printing(text.AsSpan(0, plus));
+            var offset = digits?.Value ?? LineText.NumberOf(text[..plus]);
+            if (offset > 0 && Counted(text[(plus + CountNoun.PlusTheNumberOf.Length)..], plural: true)
+                is QuantityDef.InView { Expression: Quantity.CountOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Graveyard } } count })
+                return new QuantityDef.InView(Quantity.Of(offset) + count) { SpellsOutOffset = digits is null };
+        }
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);
         return at > 0 && Printing(text.AsSpan(0, at)) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
             ? new QuantityDef.Scaled(counted, each.Value)
@@ -90,6 +100,8 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         foreach (var turn in CountedTurnFacts)
             if (turn.CountedNoun(plural) == noun) return turn;
         // "[Caves you control] plus the number of [Cave cards in your graveyard]": two counts, added (CR 608.2h).
+        if (noun.Contains(NamedQualityWords.Named, StringComparison.Ordinal)
+            && CountNoun.Read(noun, plural, asItResolves: true) is { } named) return new QuantityDef.InView(named);
         var plus = plural ? noun.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal) : -1;
         if (plus > 0)
             return CountNoun.Read(noun[..plus], plural, asItResolves: true) is Quantity.CountOf first
@@ -112,6 +124,14 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (counted.CountedNoun(plural: each is null) is not { } noun) return null;
         return each is { } times ? times.ToString(CultureInfo.InvariantCulture) + ForEach + noun : Number + noun;
     }
+
+    internal static string? PrintOffset(Quantity expression, bool spellsOutOffset) =>
+        expression is Quantity.Sum(Quantity.Constant { Value: > 0 } offset,
+            Quantity.CountOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Graveyard } } count)
+        && CountNoun.Print(count, plural: true, asItResolves: true) is { } noun
+        && noun.Contains(NamedQualityWords.Named, StringComparison.Ordinal)
+        && (spellsOutOffset ? LineText.NumberWord(offset.Value) : DefinitionLiterals.Number(offset.Value)) is { } number
+            ? number + Plus + Number + noun : null;
 
     public string Render(QuantityDef node, IRenderer renderer) =>
         node is QuantityDef.Fixed { Value: >= 1 and <= Largest } count

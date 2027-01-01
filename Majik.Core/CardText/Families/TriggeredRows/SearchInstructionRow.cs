@@ -36,7 +36,7 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
     internal override bool ReservesLegacyRecords => false;
     internal override bool Joins(EffectDef effect) => false;
 
-    internal static bool Admits(EffectDef.SearchForLands search) => search is
+    internal static bool Admits(EffectDef.SearchForLands search) => NamedLibrarySearchWords.Print(search) is not null || search is
         {
             Zones: SearchZones.Library, ShareALandType: false, UntapFoundIf: null,
             ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false, Reveal: null,

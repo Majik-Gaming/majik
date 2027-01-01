@@ -33,6 +33,7 @@ internal static partial class OrderedSteps
     /// A new one is not joinable until it is on this list with a game.</summary>
     internal static bool Independent(EffectDef effect) => effect is
         EffectDef.Draw { Count: QuantityDef.Fixed }
+        or EffectDef.Draw { Count: QuantityDef.InView { CountsNamedGraveyardCards: true } }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.Discard

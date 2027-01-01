@@ -55,9 +55,17 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     internal const string ExiledPower = "the exiled card's power";
     internal const string ColorsSpent = "colors of mana spent to cast this spell";
 
+    [GeneratedRegex(@"^cards? named (?<name>.+) in (?<zone>your graveyard|all graveyards|each graveyard)$")]
+    private static partial Regex NamedGraveyard();
+
+    private static int? FixedAmount(string words) => words switch
+    {
+        "one" or "1" => 1, "two" or "2" => 2, "three" or "3" => 3, _ => null,
+    };
+
     internal void Arrange(TestGame game)
     {
-        if (IsObjectAmount || Noun == ColorsSpent) return;
+        if (IsObjectAmount || Noun == ColorsSpent || FixedAmount(Noun) is not null) return;
         if (Noun.Split(Plus) is [var first, var second])
         {
             new CountedBoostWords("", first).Arrange(game);
@@ -65,8 +73,18 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             return;
         }
 
+        var named = NamedGraveyard().Match(Noun);
         foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
         {
+            if (named.Success)
+            {
+                var name = named.Groups["name"].Value;
+                for (var copy = 0; copy <= index; copy++)
+                    game.Place(seat, name, ZoneType.Graveyard);
+                game.Place(seat, DefinitionBuild.Build(CardDefinition.Creature(name + " Witness", "", 2, 2).Build(), seat),
+                    ZoneType.Graveyard);
+                continue;
+            }
             for (var copy = 0; copy <= index; copy++)
             {
                 switch (Noun)
@@ -209,8 +227,14 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             Xunit.Assert.Contains(game.Players.SelectMany(p => p.Zones.Exile.GetCards()), c => c.Name == "Grizzly Bears");
             return 2;
         }
+        if (FixedAmount(Noun) is { } fixedAmount) return fixedAmount;
         if (Noun.Split(Plus) is [var first, var second])
             return new CountedBoostWords("", first).Count(game, you, source) + new CountedBoostWords("", second).Count(game, you, source);
+        if (NamedGraveyard().Match(Noun) is { Success: true } named)
+        {
+            var seats = named.Groups["zone"].Value == "your graveyard" ? [you] : game.Players;
+            return seats.Sum(seat => seat.Zones.Graveyard.GetCards().Count(card => card.Name == named.Groups["name"].Value));
+        }
         if (Noun.EndsWith("'s power", StringComparison.Ordinal) && Noun != "that creature's power" && source is not null)
             return Math.Max(0, source.GetEffectivePower());
         var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()

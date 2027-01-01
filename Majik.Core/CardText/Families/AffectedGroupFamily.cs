@@ -128,8 +128,11 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         var tail = string.Join(" ", words, i, words.Length - i);
         var controller = ControllerPhrase.ReadGroupRider(ref tail, anyController: declaration);
         ObjectFilter? qualifier = null;
+        ObjectFilter? trailingController = null;
         if (tail.Length > 0)
         {
+            if (NamedQualifier(tail) is not null && controller is null)
+                trailingController = ReadNamedController(ref tail);
             qualifier = withoutKeyword && tail.StartsWith("without ", StringComparison.Ordinal)
                 ? SweepQualifier(tail, each, phrase)
                 : Qualifier(tail, member, each, phrase, grammar, declaration);
@@ -144,13 +147,15 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
             if (member.TypesByName && controller is null && (member.Modifier is null ? !all : all)) return null;
             if (!member.TypesByName && all && !(bare && member.Noun.Equals(Creature))) return null;
             if (bare && !all && qualifier is null && member.Noun is ObjectFilter.HasCardType) return null;
-            if (member.Noun.Equals(ObjectFilter.Any) && controller is null && member.Modifier is null && !other) return null;
+            if (member.Noun.Equals(ObjectFilter.Any) && controller is null && trailingController is null
+                && member.Modifier is null && !other && qualifier is not ObjectFilter.HasName) return null;
         }
 
         var filter = member.Filter;
         if (controller is not null) filter &= controller;
         if (other) filter &= ObjectFilter.Other;
         if (qualifier is not null) filter &= qualifier;
+        if (trailingController is not null) filter &= trailingController;
         return filter;
     }
 
@@ -375,13 +380,13 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         if (ControllerPhrase.ReadGroupRider(ref tail) is { } controller) filter &= controller;
         if (tail.Length == 0) return filter;
-        // CR 201.2a: in a count, "named" refers to a printed name, including on tokens and copies.
-        if (counted && NamedQualifier(tail) is { } name)
+        // CR 201.2a. The qualifier matches the current name. Remove a trailing controller before reading the name.
+        if (NamedQualifier(tail) is not null)
         {
-            if (CountedName().IsMatch(name)) return filter & ObjectFilter.Named(name);
-            var yours = " " + ControllerPhrase.Yours;
-            if (name.EndsWith(yours, StringComparison.Ordinal) && CountedName().IsMatch(name[..^yours.Length]))
-                return filter & ObjectFilter.Named(name[..^yours.Length]) & ObjectFilter.YouControl;
+            var namedController = ReadNamedController(ref tail);
+            if (NamedQualityWords.ReadName(tail.AsSpan(NamedWords.Length)) is not { } named) return null;
+            var qualified = filter & named;
+            return namedController is null ? qualified : qualified & namedController;
         }
         return SweepQualifier(tail, each, phrase) is { } qualifier ? filter & qualifier : null;
     }
@@ -399,10 +404,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 || grammar.Read<Layers.AbilityDef.Keyword>(NodeKind.Keyword, phrase with { Text = keyword }) is null
                 ? null : !ObjectFilter.HasKeyword(keyword);
         }
-        // The other qualifiers are the ones a group of any effect takes; a card's own name is not a sweep's.
-        return text.StartsWith("named ", StringComparison.Ordinal)
-            ? null
-            : Qualifier(text, new Words(ObjectFilter.Any, null, false, false), each, phrase, grammar, declaration: false);
+        return Qualifier(text, new Words(ObjectFilter.Any, null, false, false), each, phrase, grammar, declaration: false);
     }
 
     /// <summary>The word before a noun that only a sweep's group takes: "tapped", or "non" and what the permanents
@@ -416,9 +418,6 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (!word.StartsWith("non", StringComparison.Ordinal)) return null;
         return Denied(word["non".Length..]) is { } denied ? !denied : null;
     }
-
-    [System.Text.RegularExpressions.GeneratedRegex(@"^\p{Lu}[\p{L}\p{M}\d'’,-]*(?: (?:(?:the|of|and|in) )?\p{Lu}[\p{L}\p{M}\d'’,-]*)*$")]
-    private static partial System.Text.RegularExpressions.Regex CountedName();
 
     private static ObjectFilter? Denied(string word) => word switch
     {
@@ -664,15 +663,19 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     internal static string? NamedQualifier(string text) =>
         text.StartsWith(NamedWords, StringComparison.Ordinal) ? text[NamedWords.Length..] : null;
 
+    private static ObjectFilter? ReadNamedController(ref string tail)
+    {
+        const string yours = " " + ControllerPhrase.Yours;
+        if (!tail.EndsWith(yours, StringComparison.Ordinal)) return null;
+        tail = tail[..^yours.Length];
+        return ObjectFilter.YouControl;
+    }
+
     /// <summary>What follows the noun and the controller: what the group's permanents are held to.</summary>
     private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar, bool declaration)
     {
         if (EntryHistoryPhrase.Read(text) is { } entry) return entry;
-        if (NamedQualifier(text) is { } name)
-        {
-            // Only the card's own name: the words of another card's name say nothing of where it ends.
-            return OwnNames(phrase.Card).Contains(name, StringComparer.Ordinal) ? ObjectFilter.Named(name) : null;
-        }
+        if (NamedQualifier(text) is { } name) return NamedQualityWords.ReadName(name);
 
         if (each && member.Noun.Equals(Creature) && ThatIs.Match(text) is { Success: true } either
             && SubtypeOf(either.Groups[2].Value) is { } one && SubtypeOf(either.Groups[4].Value) is { } two
@@ -861,8 +864,8 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                     Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
                 case ObjectFilter.HasName n when whole:
-                    nameBeforeController = counted && controller is null;
-                    Fill(ref qualifier, $"named {n.Name}"); break;
+                    nameBeforeController = controller is null;
+                    Fill(ref qualifier, NamedQualityWords.Qualifier(n)); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
                     Fill(ref qualifier, "with " + KeywordList([.. Alternatives(term).Select(a => ((ObjectFilter.WithKeyword)a).Keyword)]));
                     break;
