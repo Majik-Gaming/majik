@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   that returns this card from the graveyard to the battlefield, grants Haste
 ///   (CR 702.10), and (when a <see cref="TriggerManager"/> is supplied)
 ///   registers a one-shot delayed end-step EXILE (CR 702.84a). Same shape as
-///   <see cref="ScrapworkMuttFactory"/> / Hellspark Elemental. NOT marked
+///   Hellspark Elemental. NOT marked
 ///   RebindSafe — Unearth is intrinsically a graveyard ability of THIS card and
 ///   is not a grant target (an imprinted card's Unearth is meaningless on a
 ///   battlefield bearer).
