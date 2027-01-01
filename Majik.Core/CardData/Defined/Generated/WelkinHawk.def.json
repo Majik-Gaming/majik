@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WelkinHawk", "name": "Welkin Hawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Welkin Hawk"},
+          "to": "IntoYourHand", "saysCard": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

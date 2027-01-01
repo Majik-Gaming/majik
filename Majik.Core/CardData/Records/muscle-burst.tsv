@@ -1,0 +1,4 @@
+card	line	proved by	text
+Muscle Burst	hash	30d130960506e2ed	
+Muscle Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Muscle Burst	1	CardsByNameInAGameTests.FarmhandAddsOneOnlyToTheNamedSpellsCountWhileInTheGraveyard, family:spell-instruction(turn-change;target creature gets +X/+X until end of turn%2C where X is 3 plus the number of cards named Muscle Burst in all graveyards)	Target creature gets +X/+X until end of turn, where X is 3 plus the number of cards named Muscle Burst in all graveyards.

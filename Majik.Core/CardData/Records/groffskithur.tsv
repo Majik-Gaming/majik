@@ -1,0 +1,4 @@
+card	line	proved by	text
+Groffskithur	hash	13266012d01eb206	
+Groffskithur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Beast 3/3
+Groffskithur	1	family:triggered(watched-event;Whenever ~ becomes blocked^ you may return target card named Groffskithur from your graveyard to your hand.)	Whenever this creature becomes blocked, you may return target card named Groffskithur from your graveyard to your hand.

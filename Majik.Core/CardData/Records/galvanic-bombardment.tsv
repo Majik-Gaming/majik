@@ -1,0 +1,4 @@
+card	line	proved by	text
+Galvanic Bombardment	hash	550f162a9ee54dc5	
+Galvanic Bombardment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Galvanic Bombardment	1	family:spell-instruction(damage;Galvanic Bombardment deals X damage to target creature%2C where X is 2 plus the number of cards named Galvanic Bombardment in your graveyard)	Galvanic Bombardment deals X damage to target creature, where X is 2 plus the number of cards named Galvanic Bombardment in your graveyard.

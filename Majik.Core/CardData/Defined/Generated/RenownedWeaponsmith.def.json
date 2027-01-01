@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RenownedWeaponsmith", "name": "Renowned Weaponsmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Type", "value": "Artifact"},
+          "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+          "words": "cast artifact spells or activate abilities of artifacts"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "HasName", "name": "Heart-Piercer Bow"},
+            {"$type": "HasName", "name": "Vial of Dragonfire"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      }
+    ]
+  }]}
+}

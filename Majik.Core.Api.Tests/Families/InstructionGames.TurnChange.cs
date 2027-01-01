@@ -61,6 +61,7 @@ internal sealed class ActivationTurnChangeBoard
     private readonly Permanent? _attachedHost;
     private readonly ObjectRef? _attachedHostRef;
     private readonly bool _sharesAttachedType;
+    private readonly string? _namedSubject;
     private readonly ObjectRef _sourceRef;
     private readonly bool _countsSourcePower;
     private int? _sourcePowerBeforeDeparture;
@@ -82,6 +83,11 @@ internal sealed class ActivationTurnChangeBoard
         var foe = InstructionGame.Opponent(game, you);
         // More than one correct choice is present, as are creatures whose subtype, controller or combat role differs.
         PumpBoard.Set(game, you, foe);
+        if (NamedPermanentWitnesses.Name(subject) is { } exact)
+        {
+            NamedPermanentWitnesses.Put(game, you, exact);
+            _namedSubject = char.ToLowerInvariant(subject[0]) + subject[1..];
+        }
         var card = new CardEntity { Name = source.Name, TypeLine = "Artifact Enchantment Land Creature — Aura Vehicle" };
         var grammar = Grammar.Engine.Start(card);
         var word = subject.EndsWith(" each", StringComparison.Ordinal) ? subject[..^" each".Length] : subject;
@@ -158,7 +164,9 @@ internal sealed class ActivationTurnChangeBoard
             : _attachedHost is { IsPresentOnBattlefield: true } && _attachedHost.Ref == _attachedHostRef ? _attachedHost : null;
         var legal = _target is null ? [] : TargetEvaluator.Candidates(_target, _game.Context(_you),
             new TargetChooser(_you, _source) { SourceObject = _sourceRef });
-        bool Named(Permanent card) => _subjectWithoutTargets switch
+        bool Named(Permanent card) => _namedSubject is { } printed
+            ? TriggeredLineGames.Picks(printed, card, _source, _you, [])
+            : _subjectWithoutTargets switch
         {
             Affected.ThisObject => sourcePresent && card == _source,
             Affected.AttachedHost => card == host,

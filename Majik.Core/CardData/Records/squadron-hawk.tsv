@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squadron Hawk	hash	311405f7fdfcd960	
+Squadron Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Squadron Hawk	1	family:combat-keyword(flying)	Flying
+Squadron Hawk	2	family:triggered(watched-event;When ~ enters^ you may search your library for up to three cards named Squadron Hawk^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.

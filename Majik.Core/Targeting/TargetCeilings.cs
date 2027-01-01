@@ -24,7 +24,9 @@ internal sealed record TargetCeilings(ImmutableArray<int?> Maxima)
             if (requests[slot] is { CountIsX: true, HasBoundCeiling: false })
                 bound[slot] = Math.Max(0, who.X ?? 0);
             else if (requests[slot]?.MaximumQuantity is { } maximum)
-                bound[slot] = Math.Max(0, maximum.Evaluate(context ??= Context()));
+                bound[slot] = Math.Max(0, maximum is QuantityDef.InView { CountsNamedGraveyardCards: true, CanReadForPlayer: true }
+                    && who.SourceIsSpell && who.Source is Card spell ? maximum.ForCast(who.Controller, spell)
+                    : maximum.Evaluate(context ??= Context()));
         }
         return new TargetCeilings([.. bound]);
 

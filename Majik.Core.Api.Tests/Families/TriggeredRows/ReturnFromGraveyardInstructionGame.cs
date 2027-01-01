@@ -22,6 +22,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal const string ReturnIt = "return it to its owner's hand";
 
     private readonly PerGame<Scene> _scenes = new();
+    private readonly PerGame<NamedGraveyardReturnObserver> _named = new();
 
     private sealed record Scene(Card[] Named, Card[] Others, List<Card> Chosen);
 
@@ -30,6 +31,9 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override IReadOnlyList<string> Words =>
     [
         "return target artifact card from your graveyard to your hand",
+        "return target card named Darksteel Relic from your graveyard to your hand",
+        "return all cards named Darksteel Relic from your graveyard to the battlefield",
+        "each player returns all cards named Darksteel Relic from their graveyard to the battlefield",
         "return another target artifact card from your graveyard to your hand",
         "return up to one target artifact card from your graveyard to your hand",
         "return up to two target artifact cards from your graveyard to your hand",
@@ -65,6 +69,11 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == ReturnIt) return;
+        if (NamedGraveyardReturnObserver.Reads(words))
+        {
+            _named[game] = new(game, you, words);
+            return;
+        }
         var ceiling = Regex.Match(words, @" with mana value (?:(?<number>[0-9]+) or less|less than or equal to (?:~|this creature)'s power) ");
         var bounded = ceiling.Success;
         var maximum = ceiling.Groups["number"].Success
@@ -109,6 +118,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (words == ReturnIt) return _ => Assert.Contains(source, source.Owner!.Zones.Hand.GetCards());
+        if (NamedGraveyardReturnObserver.Reads(words)) return _named[game].Check;
         var scene = _scenes[game];
         var stays = source.Zone;
         // CR 614.1c: the replacement board also makes opposing creatures enter tapped.
