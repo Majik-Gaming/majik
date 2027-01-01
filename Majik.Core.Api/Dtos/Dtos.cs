@@ -1336,6 +1336,8 @@ public sealed record UnavailableAbilityDto(
 /// <c>"Evoke"</c> (the evoke cost, CR 702.74: mana, or a card exiled from hand
 /// that the label names), <c>"Spectacle"</c> (the spectacle cost, CR 702.137:
 /// offered only while an opponent of the caster has lost life this turn),
+/// <c>"Surge"</c>, <c>"Sneak"</c>, <c>"Freerunning"</c> and <c>"Prowl"</c> (CR 702.117, 702.190, 702.173, 702.76: offered only while
+/// this turn makes the price payable; the label says what it takes beside mana),
 /// <c>"Suspend"</c> (CR 702.62: pay the suspend cost and
 /// exile the card with time counters; not a cast, and nothing goes on the
 /// stack. The card is cast when its last time counter is removed at its

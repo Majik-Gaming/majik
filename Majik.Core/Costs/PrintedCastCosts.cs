@@ -50,7 +50,7 @@ public static class PrintedCastCosts
     /// </summary>
     public static SpectacleAlternativeCost? Spectacle(ICard card, Player caster, IReadOnlyList<Player> allPlayers) =>
         SpectacleCost(card) is { } cost
-            ? new SpectacleAlternativeCost(cost, allPlayers.Where(p => ContextOpponents.AreOpposed(caster, p)).ToList())
+            ? new SpectacleAlternativeCost(cost, allPlayers)
             : null;
 
     /// <summary>CR 702.137a — the printed spectacle cost the cast options

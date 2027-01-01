@@ -1,0 +1,5 @@
+card	line	proved by	text
+Distract the Guards	hash	98be57b14a1cdc11	
+Distract the Guards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Distract the Guards	1	family:alternative-cast-price(Freerunning {1}{W})	Freerunning {1}{W}
+Distract the Guards	2	family:fixed-creature-token-spell(Create three 1/1 white Human Rogue creature tokens.)	Create three 1/1 white Human Rogue creature tokens.

@@ -47,7 +47,7 @@ public sealed class ReturnUnblockedAttackerCost : ICost, IChooseCardsCost, IRemo
         if (player == null) return Array.Empty<ICard>();
         if (CombatStatus.Of(player) is not { } combat) return Array.Empty<ICard>();
         return combat.AttackingCreatures()
-            .Where(p => ReferenceEquals(p.Controller, player) && combat.IsUnblocked(p))
+            .Where(p => CanReturn(p, player))
             .OrderBy(p => p.IsToken)
             .ThenBy(p => p.GetEffectivePower())
             .ThenBy(p => p.InstanceId)
@@ -65,6 +65,12 @@ public sealed class ReturnUnblockedAttackerCost : ICost, IChooseCardsCost, IRemo
 
     public ICost RebindTo(object oldSource, object newSource) =>
         ReferenceEquals(oldSource, _revealed) && newSource is ICard card ? new ReturnUnblockedAttackerCost(card) : this;
+
+    internal static bool CanReturn(Permanent attacker, Player player) =>
+        ReferenceEquals(attacker.Controller, player) && CombatStatus.Of(player)?.IsUnblocked(attacker) == true;
+
+    internal static AttackTarget? AttackedBy(Permanent attacker, Player player) =>
+        CombatStatus.Of(player)?.AttackOf(attacker)?.Target;
 
     public void Pay(Player player)
     {

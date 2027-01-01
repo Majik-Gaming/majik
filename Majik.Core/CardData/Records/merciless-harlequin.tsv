@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merciless Harlequin	hash	1ce353e2f8ad8ea0	
+Merciless Harlequin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Assassin 2/1
+Merciless Harlequin	1	family:alternative-cast-price(Freerunning {1}{B})	Freerunning {1}{B}
+Merciless Harlequin	2	family:triggered(watched-event;When ~ enters^ you draw a card and you lose 1 life.)	When this creature enters, you draw a card and you lose 1 life.

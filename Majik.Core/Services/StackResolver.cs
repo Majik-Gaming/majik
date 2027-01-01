@@ -275,8 +275,11 @@ public class StackResolver
                 && CurrentCharacteristics.HasSubtype(aura, Cards.Types.CardSubtype.Aura)
                 ? AuraEntry.AttachedTo((spell as Spells.Spell)?.ChosenTargets.FirstOrDefault())
                 : null;
-            await _zoneService.MoveResolvedSpellAsync(spell, destinationZone, ctx, attachment)
-                .ConfigureAwait(false);
+            if (destinationZone == ZoneType.Battlefield && spell is Spells.Spell sneaked
+                && sneaked.Program?.Alternative.TurnKeyword == Costs.AlternativePriceKeyword.Sneak)
+                await Combat.EntersAttacking.PutAsync(ctx, _zoneService, sneaked, attachment).ConfigureAwait(false);
+            else
+                await _zoneService.MoveResolvedSpellAsync(spell, destinationZone, ctx, attachment).ConfigureAwait(false);
         }
         else
         {

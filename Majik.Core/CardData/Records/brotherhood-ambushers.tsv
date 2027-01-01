@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brotherhood Ambushers	hash	669731ae84edc83e	
+Brotherhood Ambushers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Assassin 6/3
+Brotherhood Ambushers	1	family:alternative-cast-price(Freerunning {3}{B})	Freerunning {3}{B}
