@@ -41,7 +41,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         var you = scene.You;
         game.SetTurn(you);
         var words = Words(node);
-        await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardCreature(words));
+        await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardExtra(words));
         // Named apart from any card: a name in the records is refused or played by them.
         var definition = CardDefinition.Instant(Fixture, "{0}");
         var spell = Family.DefineSpell(node)!;

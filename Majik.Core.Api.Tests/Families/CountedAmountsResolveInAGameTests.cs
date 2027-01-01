@@ -148,10 +148,10 @@ public sealed class CountedAmountsResolveInAGameTests
     [InlineData("You gain life equal to the number of cards discarded this way.")]
     [InlineData("Draw X cards, where X is the number of creatures you control.")]
     [InlineData("You gain X life, where X is the number of creatures you control.")]
-    [InlineData("You gain life equal to the greatest toughness among creatures you control.")]
+    [InlineData("You gain life equal to the greatest toughness among creatures that blocked this turn.")]
     [InlineData("Draw a card for each opponent you have.")]
-    [InlineData("Target player loses 1 life for each creature you control.")]
-    [InlineData("Target opponent loses life equal to the number of creatures you control.")]
+    [InlineData("Target creature loses 1 life for each creature you control.")]
+    [InlineData("Target opponent loses life equal to that spell's mana value.")]
     public void AnAmountWithNoReadingYet_IsRefused(string line)
     {
         var card = new CardEntity { Name = "Counted Fixture", TypeLine = "Sorcery", ManaCost = "{1}", OracleText = line };

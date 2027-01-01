@@ -86,7 +86,7 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you gain 01 life.")]
     [InlineData("Whenever this creature attacks, you gain 100 life.")]
     [InlineData("Whenever this creature attacks, you gain X life.")]
-    [InlineData("Whenever this creature attacks, you gain life equal to its power.")]
+    [InlineData("Whenever this creature attacks, you gain life equal to that spell's mana value.")]
     [InlineData("Whenever this creature attacks, you gain 1 life for each creature you control this turn.")]
     [InlineData("Whenever this creature attacks, you gain that much life.")]
     [InlineData("Whenever this creature attacks, gain 1 life.")]

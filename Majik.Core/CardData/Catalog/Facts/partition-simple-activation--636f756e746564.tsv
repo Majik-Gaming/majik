@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	counted	Baseline	missing	-	-
+simple-activation	counted	ControlChange	missing	-	-
+simple-activation	counted	LastKnownInformation	missing	-	-
+simple-activation	counted	ThreeSeats	missing	-	-
+simple-activation	counted	Replacement	missing	-	-
+simple-activation	counted	Copy	missing	-	-

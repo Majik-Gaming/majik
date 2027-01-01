@@ -760,7 +760,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
                     (intent, _) => intent.Player == table.You || printed.EachPlayerDraws,
                     (_, _) => { replaced++; return null; }));
-            else if (printed.Life > 0 || printed.Counted is not null)
+            else if (printed.Life > 0 || printed.Counted is not null || printed.GainsPaidToughness)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null
                 || printed.PredefinedBatch is not null) { }

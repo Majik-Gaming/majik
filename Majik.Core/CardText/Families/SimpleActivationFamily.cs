@@ -150,9 +150,14 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Effect is EffectDef.WhereX
             { Amount: QuantityDef.SourcePower { PrintedReference: "its" }, Then: EffectDef.ModifyPt { Who: Affected.ThisObject } })
             return null;
+        var amount = CountedAmountRow.AmountOf(frame.Effect);
         if ((frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
-                || CountedAmountRow.AmountOf(frame.Effect) is QuantityDef.SacrificedPower or QuantityDef.SacrificedToughness)
+                || amount is QuantityDef.SacrificedPower or QuantityDef.SacrificedToughness)
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
+        // A chosen sacrifice introduces another object. An unqualified possessive cannot name the source (CR 608.2h).
+        if (frame.Effect is EffectDef.GainLife or EffectDef.LoseLife
+            && amount is QuantityDef.SourcePower { PrintedReference: "its" } or QuantityDef.SourceToughness { PrintedReference: "its" }
+            && frame.Costs.Any(cost => cost is CostDef.Sacrifice)) return null;
         if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false }))
             return null;
         var paysX = frame.Costs.Any(PaysTokenBatchX);

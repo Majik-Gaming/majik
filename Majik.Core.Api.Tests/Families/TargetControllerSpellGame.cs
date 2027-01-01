@@ -179,8 +179,12 @@ internal static class TargetControllerSpellGame
             && (line.Contains("controller", StringComparison.Ordinal) || line.Contains(". You gain life equal to ", StringComparison.Ordinal)
                 || line.Contains(". You lose life equal to ", StringComparison.Ordinal)));
 
-    internal static string? BoardCreature(string paragraph) =>
-        paragraph.Contains("target colorless creature", StringComparison.Ordinal) ? "Ornithopter" : null;
+    internal static string? BoardExtra(string paragraph)
+    {
+        if (paragraph.Contains("target colorless creature", StringComparison.Ordinal)) return "Ornithopter";
+        // The caster keeps their Anthem in the control-change game, so it needs another enchantment.
+        return paragraph.Contains("target enchantment", StringComparison.Ordinal) ? "Propaganda" : null;
+    }
 
     private static void Pay(TestGame game, Player caster, CardEntity row) =>
         game.AddMana(caster, SpellLines.Mana(row.ManaCost));
@@ -194,7 +198,7 @@ internal static class TargetControllerSpellGame
         var (you, owner) = (table.You, table.Owner);
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
-        await Board(game, BoardCreature(ParagraphOf(row)));
+        await Board(game, BoardExtra(ParagraphOf(row)));
         // CR 108.3, 608.2h: the rider is the controller's, so the caster's cards are given to a foe who then gets it.
         if (variant == Variant.ControlChange)
         {
@@ -344,7 +348,7 @@ internal static class TargetControllerSpellGame
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
-        await Board(game, BoardCreature(ParagraphOf(row)));
+        await Board(game, BoardExtra(ParagraphOf(row)));
         var chosen = Choosing(game, you, offered => Pick(offered, you));
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);
