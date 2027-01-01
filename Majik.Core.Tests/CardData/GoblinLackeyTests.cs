@@ -36,6 +36,7 @@ public sealed class GoblinLackeyTests
         var shenanigans = game.Place(game.Alice, "Boggart Shenanigans", ZoneType.Hand);
         var spell = game.Place(game.Alice, "Tarfire", ZoneType.Hand);
         var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var saga = game.Place(game.Alice, "The Elder Dragon War", ZoneType.Hand);
         game.Script(game.Alice).QueueFromHand(options => Assert.Single(options));
         DamageFunnel.Deal(game.Bob, 1, lackey, combat);
         await game.ResolveAsync();
@@ -43,6 +44,7 @@ public sealed class GoblinLackeyTests
         Assert.Equal(ZoneType.Battlefield, shenanigans.Zone);
         Assert.Equal(ZoneType.Hand, spell.Zone);
         Assert.Equal(ZoneType.Hand, bears.Zone);
+        Assert.Equal(ZoneType.Hand, saga.Zone);
     }
 
     [Fact]

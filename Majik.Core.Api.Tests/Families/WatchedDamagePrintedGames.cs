@@ -22,6 +22,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("The same printed damage line is played at two and four seats, with a near miss for each qualification.")]
+[Trait("Category", "Guard")]
 public sealed partial class WatchedDamagePrintedGames
 {
     private static readonly string[] Library = Enumerable.Repeat("Forest", 12).ToArray();
