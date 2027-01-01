@@ -210,7 +210,9 @@ public sealed class CharacteristicModesAndEscapeBotsInAGameTests
         Lands(game, "Forest", 1);
         Lands(game, "Plains", 1);
         for (var i = 0; i < 6; i++) game.Place(you, "Grizzly Bears");
+        var before = game.Place(game.Bob, "Tropical Island");
         var cradle = game.Place(game.Bob, "Gaea's Cradle");
+        var after = game.Place(game.Bob, "Tropical Island");
         for (var i = 0; i < 4; i++) game.Place(game.Bob, "Grizzly Bears");
         var charm = game.Place(you, "Rith's Charm", ZoneType.Hand);
 
@@ -218,6 +220,27 @@ public sealed class CharacteristicModesAndEscapeBotsInAGameTests
 
         Assert.Equal(ZoneType.Graveyard, charm.Zone);
         Assert.Equal(ZoneType.Graveyard, cradle.Zone);
+        Assert.Equal((ZoneType.Battlefield, ZoneType.Battlefield), (before.Zone, after.Zone));
+    }
+
+    /// <summary>A land that pays one mana for two, or gives two once, is worth no more than another land: of Rain of Rust's
+    /// modes the artifact's is the better one.</summary>
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ALandThatGivesNoMoreThanOneManaIsNotWorthMore(bool desktop, int seats)
+    {
+        foreach (var name in new[] { "Fetid Heath", "Crystal Vein" })
+        {
+            using var game = Table(seats);
+            Lands(game, "Mountain", 5);
+            var land = game.Place(game.Bob, name);
+            var ring = game.Place(game.Bob, "Sol Ring");
+            game.Place(game.Alice, "Rain of Rust", ZoneType.Hand);
+
+            await PlayMain(game, desktop);
+
+            Assert.Equal((ZoneType.Battlefield, ZoneType.Graveyard), (land.Zone, ring.Zone));
+        }
     }
 
     [Theory]

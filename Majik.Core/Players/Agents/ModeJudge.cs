@@ -557,10 +557,13 @@ public static class ModeJudge
         return own == change.Helps ? worth : -worth;
     }
 
-    // A land has no mana value to weigh it by: one that now taps for much more than one mana is worth that much more.
-    private static int ExtraMana(Permanent permanent) => !CurrentCharacteristics.HasType(permanent, CardType.Land) ? 0
+    /// <summary>What a land gives beyond one mana each time it is used: it has no mana value to weigh it by (CR 202.3a).
+    /// Mana paid for the mana is taken off, and mana that the land is sacrificed for comes once.</summary>
+    internal static int ExtraMana(Permanent permanent) => !CurrentCharacteristics.HasType(permanent, CardType.Land) ? 0
         : Math.Max(0, permanent.EffectiveAbilities.OfType<IManaAbility>()
-            .Select(static ability => ability.ManaGenerated.CheapestTotal).DefaultIfEmpty(0).Max() - 1);
+            .Where(static ability => !ability.CostSacrificesOrDiscards)
+            .Select(static ability => ability.ManaGenerated.CheapestTotal - (ability.ExtraCost?.Mana?.CheapestTotal ?? 0))
+            .DefaultIfEmpty(0).Max() - 1);
 
     internal static double BoardWorth(Permanent permanent) => 1 + CurrentCharacteristics.ManaValue(permanent) * 0.2
         + (CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() * 0.2 : 0);

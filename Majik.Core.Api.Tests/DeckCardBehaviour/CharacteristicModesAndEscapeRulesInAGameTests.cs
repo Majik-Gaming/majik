@@ -295,6 +295,28 @@ public sealed class CharacteristicModesAndEscapeRulesInAGameTests
         }
     }
 
+    /// <summary>CR 609.7a: the source is chosen as the mode resolves and isn't a target, so it may have arrived after the
+    /// cast, and one that can't be targeted is offered too.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task RithsCharmAsksForItsSourceOnlyAsItResolves(int seats)
+    {
+        using var game = Table(seats);
+        var bogle = Body(game, game.Bob, "Slippery Bogle");
+        Permanent? late = null;
+        IReadOnlyList<ICard>? offered = null;
+        await CharmAgainst(game, cards => (offered = cards).Single(card => ReferenceEquals(card, late)));
+        offered.Should().BeNull("nothing is chosen while it is cast");
+        late = Body(game, game.Bob, "Hill Giant");
+
+        await game.ResolveAsync();
+
+        offered.Should().Contain(bogle);
+        Dealt(game, late, game.Alice, combat: false).Should().Be(0);
+        Dealt(game, bogle, game.Alice, combat: false).Should().Be(3);
+    }
+
     /// <summary>CR 609.7a: an object an ability on the stack refers to may be named although it has left.</summary>
     [Theory]
     [InlineData(2)]
@@ -366,6 +388,30 @@ public sealed class CharacteristicModesAndEscapeRulesInAGameTests
         Offered(game, card).Should().BeTrue();
     }
 
+    /// <summary>CR 702.138a, 601.2b: "other" cards: the card itself doesn't count, so with one too few it isn't offered
+    /// and can't be cast.</summary>
+    [Theory]
+    [InlineData("Phoenix of Ash", "{2}{R}{R}", 3, 2)]
+    [InlineData("Phoenix of Ash", "{2}{R}{R}", 3, 4)]
+    [InlineData("Sentinel's Eyes", "{W}", 2, 2)]
+    [InlineData("Sentinel's Eyes", "{W}", 2, 4)]
+    public async Task ACardDoesNotPayForItsOwnEscape(string name, string cost, int others, int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var bears = Body(game, you, "Grizzly Bears");
+        var card = (Card)game.Place(you, name, ZoneType.Graveyard);
+        var rest = Others(game, you, others - 1);
+        game.AddMana(you, cost);
+        game.SetTurn(you);
+
+        Offered(game, card).Should().BeFalse();
+        game.Script(you).QueueTargets([bears]);
+        (await game.ActAsync(you, Escape(card, cost, others))).Should().BeFalse();
+
+        rest.Append(card).Should().OnlyContain(held => held.Zone == ZoneType.Graveyard);
+    }
+
     /// <summary>CR 702.138c: the counter is for the permanent that escaped, and neither for one put onto the
     /// battlefield nor for a copy of the escaped one. Its pump adds up and ends with the turn (CR 514.2).</summary>
     [Theory]
@@ -435,7 +481,6 @@ public sealed class CharacteristicModesAndEscapeRulesInAGameTests
         (mine.GetEffectivePower(), mine.HasEffectiveKeyword("Vigilance")).Should().Be((4, true));
     }
 
-    /// <summary>CR 303.4c: the Aura stays on another player's creature, and on one whose controller changes.</summary>
     /// <summary>CR 303.4a, 702.5a: it enchants a creature only.</summary>
     [Theory]
     [InlineData(2)]
@@ -453,6 +498,7 @@ public sealed class CharacteristicModesAndEscapeRulesInAGameTests
         eyes.Zone.Should().Be(ZoneType.Hand);
     }
 
+    /// <summary>CR 303.4c: the Aura stays on another player's creature, and on one whose controller changes.</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
