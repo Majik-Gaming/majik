@@ -649,7 +649,7 @@ public partial class Card : ICard
     internal void NoteCommittedKeywordGrant() => SpellWrite.HasCommittedKeywordGrant = true;
 
     // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
-    internal readonly record struct StackPowerSnapshot(int? Power, ImmutableHashSet<ManaColor> Colors);
+    internal sealed record StackPowerSnapshot(int? Power, ImmutableHashSet<ManaColor> Colors);
 
     internal StackPowerSnapshot? CaptureStackPower() => _object?.Spell?.CastPowerCaster is { } caster
         ? new((this as Permanent)?.PowerAsSpell(caster), CurrentCharacteristics.Colors(this).ToImmutableHashSet()) : null;
