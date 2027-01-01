@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mossdog	hash	78347ecc556094e5	
+Mossdog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Plant Dog 1/1
+Mossdog	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ put a +1/+1 counter on ~.)	Whenever this creature becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on this creature.

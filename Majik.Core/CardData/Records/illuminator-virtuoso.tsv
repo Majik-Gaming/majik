@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illuminator Virtuoso	hash	1dc42b518c046d13	
+Illuminator Virtuoso	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Rogue 1/1
+Illuminator Virtuoso	1	family:combat-keyword(double strike)	Double strike
+Illuminator Virtuoso	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell you control^ it connives.)	Whenever this creature becomes the target of a spell you control, it connives.

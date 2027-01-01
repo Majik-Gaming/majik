@@ -209,7 +209,8 @@ public sealed class BecomesTheTargetBotTests
             foreach (var seats in new[] { 2, 4 })
                 foreach (var client in new[] { false, true })
                     foreach (var help in new[] { "Rancor", "Bonesplitter" })
-                        foreach (var watcher in new[] { null, "Horobi, Death's Wail", "Cowardice" }) data.Add(seats, client, help, watcher);
+                        foreach (var watcher in new[] { null, "Horobi, Death's Wail", "Cowardice", "Glyph Keeper" })
+                            data.Add(seats, client, help, watcher);
             return data;
         }
     }
@@ -220,7 +221,8 @@ public sealed class BecomesTheTargetBotTests
     public async Task HelpForItsOwnCreatureIsHeldWhereTheAimWouldCostIt(int seats, bool client, string help, string? watcher)
     {
         using var game = Table(seats, client, out var bot);
-        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        // Glyph Keeper counters what aims at itself; the others watch the creature beside them.
+        if (watcher != "Glyph Keeper") BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
         if (watcher is not null) BecomesTheTargetInAGameTests.Put(game, game.Alice, watcher);
         game.Place(game.Alice, help, help == "Rancor" ? ZoneType.Hand : ZoneType.Battlefield);
         game.AddMana(game.Alice, "GG");
@@ -230,5 +232,218 @@ public sealed class BecomesTheTargetBotTests
         if (watcher is not null) Assert.IsType<PriorityAction.PassAction>(action);
         else if (help == "Rancor") Assert.IsType<PriorityAction.CastSpell>(action);
         else Assert.IsType<PriorityAction.ActivateAbility>(action);
+    }
+
+    // CR 603.2: removal goes to the creature that does not counter it, and is held when only the counter stands there.
+    [Theory]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    public async Task RemovalIsNotSpentOnACreatureThatCountersIt(int seats, bool client, bool another)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var glasskite = BecomesTheTargetInAGameTests.Put(game, them, "Jetting Glasskite");
+        var bears = another ? BecomesTheTargetInAGameTests.Put(game, them, "Grizzly Bears") : null;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        var action = await Priority(game, bot);
+
+        if (bears is null)
+        {
+            Assert.IsType<PriorityAction.PassAction>(action);
+            return;
+        }
+        Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.True(await game.ActAsync(game.Alice, action));
+        await game.ResolveAsync();
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield), (bears.Zone, glasskite.Zone));
+    }
+
+    // Livewire Lash: its creature's controller aims 2 damage back, which takes a player's last 2 life.
+    [Theory]
+    [MemberData(nameof(Boards))]
+    public async Task RemovalIsHeldWhenTheShotBackWouldBeLethal(int seats, bool client, bool watched)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var bears = BecomesTheTargetInAGameTests.Put(game, them, "Grizzly Bears");
+        if (watched) BecomesTheTargetInAGameTests.Put(game, them, "Livewire Lash").AttachTo(bears);
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.Alice.LifeTotal = 2;
+
+        var action = await Priority(game, bot);
+
+        if (watched) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
+    // Diffusion Sliver: the spell is cast only with the two more it will be asked for.
+    [Theory]
+    [InlineData(2, false, "B", false)]
+    [InlineData(2, true, "B", false)]
+    [InlineData(4, false, "B", false)]
+    [InlineData(4, true, "B", false)]
+    [InlineData(2, false, "BBBBB", true)]
+    [InlineData(2, true, "BBBBB", true)]
+    [InlineData(4, false, "BBBBB", true)]
+    [InlineData(4, true, "BBBBB", true)]
+    public async Task RemovalOnASliverWaitsForThePayment(int seats, bool client, string mana, bool cast)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var sliver = BecomesTheTargetInAGameTests.Put(game, them, "Diffusion Sliver");
+        var bolt = game.Place(game.Alice, "Fatal Push", ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        var context = game.Context(game.Alice);
+        using var scope = game.Game.EnterScope();
+        var action = await bot.ChoosePriorityActionAsync(context);
+
+        if (!cast) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(bolt, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.Equal(ZoneType.Battlefield, sliver.Zone);
+    }
+
+    // CR 603.2: once something has aimed at it this turn, nothing more is countered, so the bot's help is no longer held.
+    [Theory]
+    [InlineData(2, false, "Rancor")]
+    [InlineData(2, true, "Rancor")]
+    [InlineData(4, false, "Rancor")]
+    [InlineData(4, true, "Rancor")]
+    [InlineData(2, false, "Bonesplitter")]
+    [InlineData(2, true, "Bonesplitter")]
+    [InlineData(4, false, "Bonesplitter")]
+    [InlineData(4, true, "Bonesplitter")]
+    public async Task HelpForItsGlyphKeeperIsGivenAfterTheFirstAimOfTheTurn(int seats, bool client, string help)
+    {
+        using var game = Table(seats, client, out var bot);
+        var keeper = BecomesTheTargetInAGameTests.Put(game, game.Alice, "Glyph Keeper");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        await BecomesTheTargetInAGameTests.Cast(game, game.Players[^1], "Shock", keeper);
+        await game.ResolveAsync();
+        Assert.Equal(0, keeper.MarkedDamage);
+        var card = game.Place(game.Alice, help, help == "Rancor" ? ZoneType.Hand : ZoneType.Battlefield);
+        game.AddMana(game.Alice, "GG");
+
+        var action = await Priority(game, bot);
+
+        if (help == "Rancor") Assert.Same(card, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        else Assert.Same(card, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+    }
+
+    // The bot pays what it kept for its own spell, and the removal resolves (CR 118.12a).
+    [Theory]
+    [InlineData(2, false, "Frost Titan")]
+    [InlineData(2, true, "Frost Titan")]
+    [InlineData(4, false, "Frost Titan")]
+    [InlineData(4, true, "Frost Titan")]
+    [InlineData(2, false, "Diffusion Sliver")]
+    [InlineData(2, true, "Diffusion Sliver")]
+    [InlineData(4, false, "Diffusion Sliver")]
+    [InlineData(4, true, "Diffusion Sliver")]
+    public async Task TheBotPaysForItsRemovalWithTheManaItKept(int seats, bool client, string watcher)
+    {
+        using var game = Table(seats, client, out var bot);
+        var target = BecomesTheTargetInAGameTests.Put(game, game.Players[^1], watcher);
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Swamp");
+        game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        PriorityAction action;
+        using (game.Game.EnterScope()) action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        Assert.True(await game.ActAsync(game.Alice, Assert.IsType<PriorityAction.CastSpell>(action)));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+    }
+
+    // Ashenmoor Liege takes four life from an opposing aimer, and Retromancer three from anyone: the last ones are kept.
+    [Theory]
+    [InlineData(2, false, 4)]
+    [InlineData(2, true, 4)]
+    [InlineData(4, false, 4)]
+    [InlineData(4, true, 4)]
+    [InlineData(2, false, 5)]
+    [InlineData(2, true, 5)]
+    [InlineData(4, false, 5)]
+    [InlineData(4, true, 5)]
+    public async Task TheLiegeIsLeftAloneOnlyAtFourLife(int seats, bool client, int life)
+    {
+        using var game = Table(seats, client, out var bot);
+        BecomesTheTargetInAGameTests.Put(game, game.Players[^1], "Ashenmoor Liege");
+        game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.Alice.LifeTotal = life;
+
+        var action = await Priority(game, bot);
+
+        if (life == 4) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.IsType<PriorityAction.CastSpell>(action);
+    }
+
+    // Lava Runner asks for a land, which is no life: removal is worth it at three life too (CR 701.21a).
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task LavaRunnerIsStillRemovedAtThreeLife(int seats, bool client)
+    {
+        using var game = Table(seats, client, out var bot);
+        BecomesTheTargetInAGameTests.Put(game, game.Players[^1], "Lava Runner");
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.Alice.LifeTotal = 3;
+
+        Assert.IsType<PriorityAction.CastSpell>(await Priority(game, bot));
+    }
+
+    [Theory]
+    [InlineData(2, false, 3)]
+    [InlineData(2, true, 3)]
+    [InlineData(4, false, 3)]
+    [InlineData(4, true, 3)]
+    [InlineData(2, false, 20)]
+    [InlineData(2, true, 20)]
+    [InlineData(4, false, 20)]
+    [InlineData(4, true, 20)]
+    public async Task ItsOwnRetromancerIsNotEnchantedForItsLastLife(int seats, bool client, int life)
+    {
+        using var game = Table(seats, client, out var bot);
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Retromancer");
+        game.Place(game.Alice, "Rancor", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        game.Alice.LifeTotal = life;
+
+        var action = await Priority(game, bot);
+
+        if (life == 3) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.IsType<PriorityAction.CastSpell>(action);
+    }
+
+    // CR 603.3d: with nothing but bad targets the choice is still made, and the game goes on.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AForcedChoiceAmongCountersIsStillMade(int seats, bool client)
+    {
+        using var game = Table(seats, client, out _);
+        var keeper = BecomesTheTargetInAGameTests.Put(game, game.Alice, "Glyph Keeper");
+        var titan = BecomesTheTargetInAGameTests.Put(game, game.Players[^1], "Frost Titan");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        var war = (Permanent)game.Enter(game.Alice, "Man-o'-War");
+        await game.ResolveAsync();
+
+        Assert.True(game.Services.Stack.IsEmpty);
+        Assert.Single(new[] { keeper, titan, war }, creature => creature.TargetsOnTurn(1) is not null);
     }
 }

@@ -30,6 +30,9 @@ public abstract partial record TriggerDef
         /// <summary>Only an instant or sorcery spell, by its characteristics on the stack (CR 205.2a, 601.2a).</summary>
         public bool InstantOrSorcery { get; init; }
 
+        /// <summary>Only an Aura spell, by its subtypes on the stack (CR 205.3h, 303.4).</summary>
+        public bool AuraSpell { get; init; }
+
         /// <summary>Only an ability; a spell is none (CR 113.1).</summary>
         public bool AbilityOnly { get; init; }
 

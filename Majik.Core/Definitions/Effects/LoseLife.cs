@@ -32,6 +32,15 @@ public abstract partial record EffectDef
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
     public sealed record LoseLife : EffectDef, IUnpaidArm
     {
+        // CR 603.2: after "becomes the target" the named player is whoever aimed, and "you" is the watcher's controller.
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            Amount is not QuantityDef.Fixed { Value: var taken } ? default : Who switch
+            {
+                LifeLosers.ThatPlayer => new(false, 0, 0, taken),
+                LifeLosers.You => side > 0 ? new(false, 0, 0, taken) : new(false, 0, 1, 0),
+                _ => default,
+            };
+
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
         internal override int LifeTakenFromTappedHostsController =>

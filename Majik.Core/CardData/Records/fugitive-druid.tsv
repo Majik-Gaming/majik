@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fugitive Druid	hash	90cc11becf7bd4de	
+Fugitive Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Druid 3/2
+Fugitive Druid	1	family:triggered(watched-event;Whenever ~ becomes the target of an Aura spell^ you draw a card.)	Whenever this creature becomes the target of an Aura spell, you draw a card.

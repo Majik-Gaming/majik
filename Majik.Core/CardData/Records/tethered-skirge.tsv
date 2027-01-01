@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tethered Skirge	hash	eb7640132b4d3a42	
+Tethered Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Imp 2/2
+Tethered Skirge	1	family:combat-keyword(flying)	Flying
+Tethered Skirge	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ you lose 1 life.)	Whenever this creature becomes the target of a spell or ability, you lose 1 life.

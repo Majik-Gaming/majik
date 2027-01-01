@@ -479,7 +479,8 @@ internal abstract partial record TriggerProgram
 
         internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
 
-        internal override bool NamesTargetingEntry => Frame.When is Definitions.TriggerDef.BecomesTarget { SpellOnly: true };
+        internal override bool NamesTargetingEntry => Frame.When is Definitions.TriggerDef.BecomesTarget { SpellOnly: true }
+            || Frame.Effect.NamesTargetingEntry;
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

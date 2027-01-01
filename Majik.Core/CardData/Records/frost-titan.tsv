@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frost Titan	hash	2f71776a2e6c41c8	
+Frost Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Giant 6/6
+Frost Titan	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability an opponent controls^ counter that spell or ability unless its controller pays {2}.)	Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.
+Frost Titan	2	family:triggered(watched-event;Whenever ~ enters or attacks^ tap target permanent. It doesn't untap during its controller's next untap step.)	Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step.

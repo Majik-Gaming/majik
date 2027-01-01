@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FrostTitan", "name": "Frost Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Giant"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature"},
+        "effect": {"$type": "CounterTriggeringCast", "targetingSpell": true, "orAbility": true,
+          "unlessControllerPays": 2
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "Target", "slot": 0},
+          "subject": "it", "tapFirst": true
+        },
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LavaRunner", "name": "Lava Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer"
+        },
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "TriggeringPlayer", "wording": "TargetingController"},
+          "what": {"$type": "HasCardType", "type": "Land"}
+        }
+      }
+    ]
+  }]}
+}

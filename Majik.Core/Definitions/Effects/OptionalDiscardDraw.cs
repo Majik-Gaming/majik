@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     /// 608.2c, 701.9). The discard is a cost chosen during resolution.</summary>
     public sealed record OptionalDiscardDraw : EffectDef
     {
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(false, 0, side, 0);
+
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
 
         public OptionalDiscardDraw(Draw then)

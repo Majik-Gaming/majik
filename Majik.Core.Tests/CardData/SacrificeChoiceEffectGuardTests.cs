@@ -235,7 +235,8 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static string? MissingChoice(IDefinitionData definition)
     {
         var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
-            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice or EffectDef.SacrificeOne)
+            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice or EffectDef.SacrificeOne
+                or EffectDef.PlayerSacrifices)
             .Select(effect => effect.GetType().Name).Distinct(StringComparer.Ordinal).ToArray();
         if (routes.Length == 0) return "no sacrifice instruction in the definition";
         foreach (var route in routes)
@@ -327,7 +328,9 @@ public sealed class SacrificeChoiceEffectGuardTests
         // APNAP order before any of them sacrifices (CR 101.4, #4780).
         if (code.Contains("SacrificeChoice.Decision(", StringComparison.Ordinal)) return true;
         const string delegates = @"\b(?<type>[A-Z][A-Za-z0-9]*(?:Factory|Templates?|Edict))\.[A-Z]"
-            + @"|\bnew EffectDef\.(?<type>[A-Z][A-Za-z0-9]*)\(";
+            + @"|\bnew EffectDef\.(?<type>[A-Z][A-Za-z0-9]*)\("
+            // "Sacrifices ... of their choice" for named players is the edict's judge.
+            + @"|\b(?<type>OpponentsSacrifice)\.SacrificeOfTheirChoice\(";
         foreach (Match m in Regex.Matches(code, delegates))
         {
             var target = FileDeclaring(m.Groups["type"].Value);

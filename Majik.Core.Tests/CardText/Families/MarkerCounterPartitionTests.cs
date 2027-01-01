@@ -25,6 +25,7 @@ public sealed class MarkerCounterPartitionShapeTests
     [InlineData("At the beginning of your upkeep, put a charge counter on this artifact.", "Artifact")]
     [InlineData("When this creature enters, put two oil counters on it.", "Creature")]
     [InlineData("At the beginning of your upkeep, put a -1/-1 counter on this creature.", "Creature")]
+    [InlineData("Whenever this creature becomes the target of a spell or ability, put a -1/-1 counter on it.", "Creature")]
     public void AMandatoryCounterOnTheSource_IsThePartitions(string line, string type) =>
         Partition(line, type).Should().Be(MarkerCounterRow.Name);
 
@@ -34,6 +35,9 @@ public sealed class MarkerCounterPartitionShapeTests
     [InlineData("Whenever this creature attacks or blocks, put a -1/-1 counter on it.", "Creature")]
     [InlineData("Whenever this creature attacks, put a flying counter on it.", "Creature")]
     [InlineData("Whenever a creature dies, put a charge counter on this artifact.", "Artifact")]
+    [InlineData("Whenever this creature becomes the target of a spell, put a -1/-1 counter on it.", "Creature")]
+    [InlineData("Whenever this creature becomes the target of a spell or ability an opponent controls, put a -1/-1 counter on it.", "Creature")]
+    [InlineData("Whenever this creature becomes the target of a spell or ability for the first time each turn, put a -1/-1 counter on it.", "Creature")]
     public void AnyOtherShape_IsNotClaimed(string line, string type) => Partition(line, type).Should().BeNull();
 
     // The same frame made optional or given an intervening "if" has no game here (CR 603.4, 603.5).

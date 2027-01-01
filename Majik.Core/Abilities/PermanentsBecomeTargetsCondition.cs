@@ -15,7 +15,10 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
 {
     public Type EventType => typeof(TargetsChosenEvent);
 
-    internal bool KeepsTargetingEntry => words.SpellOnly;
+    /// <summary>Whether a firing holds the spell or ability that aimed: "a spell" events do, and any whose instruction
+    /// names that spell or ability.</summary>
+    internal bool KeepsTargetingEntry(ITriggeredAbility ability) =>
+        words.SpellOnly || (ability as TriggeredAbility)?.Definition?.Effect.NamesTargetingEntry == true;
 
     public bool Matches(GameEvent e, ITriggeredAbility ability) =>
         e is TargetsChosenEvent chosen && ability is TriggeredAbility trigger && Count(chosen, trigger) != 0;
@@ -25,15 +28,19 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
         !(words.SpellOnly && spell is null || words.AbilityOnly && spell is not null)
         && (!words.InstantOrSorcery || spell is not null && (CurrentCharacteristics.HasType(spell, CardType.Instant)
             || CurrentCharacteristics.HasType(spell, CardType.Sorcery)))
+        && (!words.AuraSpell || spell is not null && CurrentCharacteristics.HasSubtype(spell, CardSubtype.Aura))
         && (words.Who != TriggerPlayer.You || actor.Id == you.Id)
         && (words.Who != TriggerPlayer.AnOpponent || ContextOpponents.AreOpposed(you, actor));
 
-    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> would set the trigger off; nothing of the
-    /// turn is asked.</summary>
+    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> on turn <paramref name="turn"/> would set the
+    /// trigger off. "For the first time each turn" is spent by an earlier aim (CR 603.2), after "you control" by one of
+    /// <paramref name="actor"/>'s.</summary>
     internal static bool WouldTake(TriggerDef.BecomesTarget words, Player actor, ICard? spell, Permanent bearer, object chosen,
-        Player you)
+        Player you, int turn)
     {
         if (!Takes(words, you, actor, spell)) return false;
+        if (words.FirstEachTurn && bearer.TargetsOnTurn(turn) is { } earlier
+            && (words.Who != TriggerPlayer.You || earlier.Actors.Contains(actor.Id))) return false;
         if (words.PrintedReference is not null) return ReferenceEquals(chosen, bearer);
         if (words.EnchantedCreature) return ReferenceEquals(chosen, bearer.AttachedTo);
         if (chosen is Player player)
@@ -51,7 +58,11 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
 
         var bearer = (Permanent)ability.Source!;
         if (words.FirstEachTurn)
-            return chosen.FirstOfTurn(bearer, byTargetingController: words.Who == TriggerPlayer.You) ? 1 : 0;
+        {
+            if (!chosen.FirstOfTurn(bearer, byTargetingController: words.Who == TriggerPlayer.You)) return 0;
+            ability.SetTriggeringPlayer(actor);
+            return 1;
+        }
         var targets = chosen.Targets;
         if (words.PrintedReference is not null || words.EnchantedCreature)
         {
@@ -62,6 +73,7 @@ internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget 
                 {
                     // CR 608.2h: "that creature" is the one that became the target, wherever the Aura is by then.
                     if (words.EnchantedCreature) ability.SetTriggeringObject(permanent);
+                    ability.SetTriggeringPlayer(actor);
                     return 1;
                 }
             return 0;

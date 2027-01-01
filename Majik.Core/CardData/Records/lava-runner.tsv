@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lava Runner	hash	71a631123bdf4d8f	
+Lava Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Lizard 2/2
+Lava Runner	1	family:combat-keyword(haste)	Haste
+Lava Runner	2	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability^ that spell or ability's controller sacrifices a land of their choice.)	Whenever this creature becomes the target of a spell or ability, that spell or ability's controller sacrifices a land of their choice.

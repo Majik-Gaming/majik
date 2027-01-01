@@ -23,7 +23,7 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
             || CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker });
 
     // Only the events the games of this row make happen.
-    internal override bool Accepts(TriggeredAbilityDef frame) => AcceptsInstantOrSorcery(frame)
+    internal override bool Accepts(TriggeredAbilityDef frame) => AcceptsBesideItsEvents(frame)
         || IsMarkerPlacement(frame) && frame is
     {
         Optional: false, If: null, Targets.Count: 0,
@@ -34,8 +34,21 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
         or TriggerDef.SpellCast
             { Who: TriggerPlayer.You, IsNoncreature: false, IsInstantOrSorcery: false, Nth: null, ManaValue: null };
 
+    /// <summary>The frames whose trigger another partition reads, and which ask this row whether to build them.</summary>
+    internal static bool AcceptsBesideItsEvents(TriggeredAbilityDef frame) =>
+        AcceptsInstantOrSorcery(frame) || AcceptsTargetedSource(frame);
+
+    // CR 603.2, 122.1a: the source being targeted by any spell or ability puts its counter on it before that resolves.
+    private static bool AcceptsTargetedSource(TriggeredAbilityDef frame) => IsMarkerPlacement(frame) && frame is
+    {
+        Optional: false, If: null, Targets.Count: 0,
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } },
+        When: TriggerDef.BecomesTarget
+            { PrintedReference: not null, Who: TriggerPlayer.APlayer, SpellOnly: false, FirstEachTurn: false },
+    };
+
     // CR 603.4, 201.5: a named source in the condition supplies "it" for the placement, independently of the cast spell.
-    internal static bool AcceptsInstantOrSorcery(TriggeredAbilityDef frame) =>
+    private static bool AcceptsInstantOrSorcery(TriggeredAbilityDef frame) =>
         IsMarkerPlacement(frame) && frame is
         {
             When: TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true, Nth: null, ManaValue: null },

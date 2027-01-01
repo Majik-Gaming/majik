@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -37,18 +38,23 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(ModeJudge.View view) => view.OpponentSacrifices(this);
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => SacrificeOfTheirChoice(context,
+            EachPlayer.OpponentsOf(context.Resolution, context.Controller), What, Matches);
+
+        /// <summary>Each of <paramref name="players"/> chooses one permanent they control, and the chosen ones are
+        /// sacrificed together (CR 101.4, 701.21a). The one judge of "sacrifices ... of their choice".</summary>
+        internal static async ValueTask SacrificeOfTheirChoice(EffectContext context, IReadOnlyList<Player> players,
+            ObjectFilter what, Func<Permanent, bool> matches)
         {
             var resolution = context.Resolution;
-            var opponents = EachPlayer.OpponentsOf(resolution, context.Controller);
-            var question = $"Choose {OpponentsSacrificeNontokenEffectFamily.Noun(What) ?? "a permanent"} to sacrifice";
-            var chosen = await EachPlayer.ChooseAsync<ICard?>(resolution, opponents, (player, earlier) =>
+            var question = $"Choose {OpponentsSacrificeNontokenEffectFamily.Noun(what) ?? "a permanent"} to sacrifice";
+            var chosen = await EachPlayer.ChooseAsync<ICard?>(resolution, players, (player, earlier) =>
             {
                 // CR 101.4b. These choices are all of public objects on the battlefield.
                 var publicChoices = string.Join(", ", earlier.Where(answer => answer.Answer is not null && !answer.Player.HasLost)
                     .Select(answer => $"{answer.Player.Name} chose {answer.Answer!.Name}"));
                 var prompt = publicChoices.Length == 0 ? question : $"{question} ({publicChoices})";
-                return SacrificeChoice.Decision(resolution, player, Matches, prompt);
+                return SacrificeChoice.Decision(resolution, player, matches, prompt);
             }).ConfigureAwait(false);
             await EachPlayer.SacrificeAsync(resolution, chosen).ConfigureAwait(false);
         }
