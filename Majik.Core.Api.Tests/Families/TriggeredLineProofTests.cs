@@ -752,9 +752,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var triggered = row is null ? null : TriggeredLineFamily.FrameOn(row, line.Reading);
             if (triggered is { When: TriggerDef.HitsCreatureSelf, Effect: EffectDef.FlipCoins })
             {
-                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Heads, name);
-                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Tails, name);
-                await CoinFlipsInAGameTests.PlayDoll("Llanowar Elves", CoinFace.Heads, name);
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Heads, name, variant);
+                await CoinFlipsInAGameTests.PlayDoll("Grizzly Bears", CoinFace.Tails, name, variant);
+                await CoinFlipsInAGameTests.PlayDoll("Llanowar Elves", CoinFace.Heads, name, variant);
                 continue;
             }
             if (triggered is

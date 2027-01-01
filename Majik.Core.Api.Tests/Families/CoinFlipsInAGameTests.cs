@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Rules;
 using Majik.Core.Cards;
@@ -11,6 +12,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -170,6 +172,88 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
         Assert.Equal(ZoneType.Exile, efreet.Zone);
     }
 
+    [Theory]
+    [InlineData("Scoria Wurm", ZoneType.Hand)]
+    [InlineData("Planar Chaos", ZoneType.Graveyard)]
+    public async Task AFailedUpkeepFlipMovesThePermanentToItsOwnersZone(string name, ZoneType destination)
+    {
+        foreach (var call in new[] { CoinFace.Heads, CoinFace.Tails })
+        {
+            using var game = new TestGame(carol: new(), seed: 705);
+            var source = (Permanent)game.Place(game.Alice, name);
+            source.ChangeController(game.Carol);
+            game.SetTurn(game.Carol);
+            game.Script(game.Carol).QueueMode((int)call);
+            var flips = game.Record<CoinFlippedEvent>();
+
+            await game.BeginStepAsync(StepStateType.Upkeep);
+
+            var flip = Assert.Single(flips);
+            Assert.Same(game.Carol, flip.Flipper);
+            Assert.Equal(call, flip.Call);
+            var lost = flip.Face != call;
+            Assert.Equal(lost ? destination : ZoneType.Battlefield, source.Zone);
+            if (lost)
+                Assert.Contains(source, destination == ZoneType.Hand
+                    ? game.Alice.Zones.Hand.CardsView : game.Alice.Zones.Graveyard.CardsView);
+        }
+    }
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task WildWurmOnlyReturnsAfterALostEntryFlip(int seats)
+    {
+        using var minimum = TestGame.AtLeastSeats(seats);
+        foreach (var call in new[] { CoinFace.Heads, CoinFace.Tails })
+        {
+            using var game = new TestGame(seed: 705);
+            var wurm = game.Place(game.Alice, "Wild Wurm", ZoneType.Hand);
+            game.AddMana(game.Alice, "CCCR");
+            game.Script(game.Alice).QueueMode((int)call);
+            var flips = game.Record<CoinFlippedEvent>();
+            var moves = game.Record<CardMovedEvent>();
+
+            Assert.True(await game.CastAsync(game.Alice, wurm));
+            await game.ResolveAsync();
+
+            var flip = Assert.Single(flips);
+            Assert.Contains(moves, move => move.Card == wurm && move.ToZone == ZoneType.Battlefield);
+            Assert.Equal(flip.Face == call ? ZoneType.Battlefield : ZoneType.Hand, wurm.Zone);
+        }
+    }
+
+    [Fact]
+    public async Task AStackCopyCallsForItsOwnControllerAfterTheSourceLeaves()
+    {
+        using var game = new TestGame(carol: new(), seed: 705);
+        var source = (Permanent)game.Place(game.Alice, "Tavern Swindler");
+        source.ClearSummoningSickness();
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var flips = game.Record<CoinFlippedEvent>();
+        var originalLife = game.Alice.LifeTotal;
+        var copyLife = game.Carol.LifeTotal;
+        game.Script(game.Alice).QueueMode((int)CoinFace.Tails);
+        game.Script(game.Carol).QueueMode((int)CoinFace.Heads);
+
+        Assert.True(await game.ActivateAsync(game.Alice, activation));
+        var original = Assert.IsType<StackActivation>(game.Services.Stack.Top);
+        OntoTheStack.CopyActivation(game.Services.Stack, original, game.Carol, game.Services.EventBus);
+        game.Leave(source, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.Collection(flips,
+            copy => Check(copy, game.Carol, CoinFace.Heads, copyLife),
+            first => Check(first, game.Alice, CoinFace.Tails, originalLife - 3));
+        Assert.NotEqual(flips[0].Batch, flips[1].Batch);
+        Assert.Equal(ZoneType.Exile, source.Zone);
+
+        static void Check(CoinFlippedEvent flip, Majik.Core.Players.Player seat, CoinFace call, int paidLife)
+        {
+            Assert.Same(seat, flip.Flipper);
+            Assert.Equal(call, flip.Call);
+            Assert.Equal(paidLife + (flip.Face == call ? 6 : 0), seat.LifeTotal);
+        }
+    }
+
     [Fact]
     public async Task TavernSwindlerCanPayThreeLifeAndLosesBeforeItCanFlip()
     {
@@ -192,10 +276,11 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
     public Task CreepyDoll_FlipsEvenWhenCombatDamageKilledItsVictim(string name, CoinFace call) =>
         PlayDoll(name, call);
 
-    internal static async Task PlayDoll(string blockerName, CoinFace call, string name = "Creepy Doll")
+    internal static async Task PlayDoll(string blockerName, CoinFace call, string name = "Creepy Doll",
+        Variant variant = Variant.Plain)
     {
-        using var game = new TestGame(new(Deck: ["Forest"]), seed: 705);
-        var doll = (Permanent)game.Place(game.Alice, name);
+        using var game = Table.New(variant, deck: ["Forest"]);
+        var doll = Table.Of(game).Put(name);
         await AttackIntoBlockerAndFlip(game, doll, blockerName, call, sourceLeaves: false);
     }
 
