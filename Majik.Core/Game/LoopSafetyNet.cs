@@ -15,10 +15,11 @@ namespace Majik.Core.Game;
 /// <list type="bullet">
 ///   <item><see cref="MaxActionsPerStep"/>: committed priority actions plus
 ///   stack resolutions within the step;</item>
-///   <item><see cref="MaxStackDepth"/>: objects on the stack at once.</item>
+///   <item><see cref="MaxStackDepth"/>: times the stack reached a new
+///   greatest depth within the step. A step also never holds more objects than it may resolve.</item>
 /// </list>
-/// <para>Both are far above anything a real game reaches. The gate's measured
-/// maxima are recorded next to each constant; each cap is at least 20 times
+/// <para>The gate's measured maxima are recorded next to each constant.
+/// Each cap is at least 20 times
 /// its maximum (LoopSafetyNetTests pins that). Triggered mana resolves before
 /// either step counter advances, so it has a separate firing cap per resolution.</para>
 ///
@@ -35,8 +36,9 @@ public static class LoopSafetyNet
     /// leaving room for long human combo turns (mana abilities count).</summary>
     public const int MaxActionsPerStep = 10_000;
 
-    /// <summary>Most objects on the stack at once. The full-game gate peaked at
-    /// 12; this is about 83 times that.</summary>
+    /// <summary>Most times the stack may reach a new greatest depth in one step. A batch of
+    /// triggers put on it together counts once, whatever its size (CR 603.3b). The full-game
+    /// gate peaked at 12 objects, so at 12 times or fewer; this is about 83 times that.</summary>
     public const int MaxStackDepth = 1_000;
 
     internal static void EndAsDraw(IReadOnlyList<Player> players, IEventBus? bus, string position,

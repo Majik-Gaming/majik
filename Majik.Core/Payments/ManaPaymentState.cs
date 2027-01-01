@@ -95,11 +95,12 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
-        bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)
+        bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null, Permanent? intrinsicSource = null)
     {
         if (Payer.Game is not { } game || Tapped.IsEmpty && Unavailable.IsEmpty && CounterChanges.IsEmpty
             && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return null;
-        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly, intrinsicSubtype: intrinsicSubtype)) return null;
+        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly, intrinsicSubtype: intrinsicSubtype,
+            intrinsicSource: intrinsicSource)) return null;
 
         return LegacyBoard.DuringManaPayment(game, this, through);
     }
@@ -125,7 +126,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     }
 
     internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false,
-        IReadOnlySet<ICard>? knownDepartures = null, CardSubtype? intrinsicSubtype = null)
+        IReadOnlySet<ICard>? knownDepartures = null, CardSubtype? intrinsicSubtype = null, Permanent? intrinsicSource = null)
     {
         if (payer.Game is not { } game) return false;
         var effects = game.Services.Effects.RegisteredEffects;
@@ -135,6 +136,11 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect, intrinsicSubtype)) continue;
+            // CR 605.3a, 613.2a. A fixed copy of another object cannot change
+            // this land's intrinsic mana. Any other writer that can do so
+            // still requires a projection, with all its selector dependencies.
+            if (intrinsicSource is not null && effect is DefinedEffect { Anchor: { } anchor, Copy.IsLocalTokenSnapshot: true }
+                && !ReferenceEquals(anchor, intrinsicSource)) continue;
             if (knownDepartures is not null && UnchangedDuringPayment(effect, knownDepartures)) continue;
             if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive()) return true;
         }
@@ -477,7 +483,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     private bool KeepsIntrinsicMana(Permanent land, CardSubtype basic, Action? undecided)
     {
-        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic);
+        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true,
+            intrinsicSubtype: basic, intrinsicSource: land);
         if (types is null) return true;
         const CharacteristicSet facts = CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes;
         if (!types.View.TryGet(land.Ref, out var row)) return false;
