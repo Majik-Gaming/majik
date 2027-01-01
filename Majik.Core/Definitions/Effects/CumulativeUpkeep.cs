@@ -26,12 +26,7 @@ public abstract partial record EffectDef
 
         public CumulativeUpkeep(Seq<CostDef> price, CostDef.Mana? alternative = null)
         {
-            if (price.Count == 0 || price.Any(part => part switch
-                {
-                    CostDef.Mana mana => !ManaCostFamily.IsFixedCost(mana.Cost),
-                    CostDef.Life { Amount: > 0 } or CostDef.Discard { Group: null } or CostDef.Sacrifice { Group: null } => false,
-                    _ => true,
-                })
+            if (price.Count == 0 || price.Any(part => !part.CanRepeatForUpkeep)
                 || price.Count(part => part is CostDef.Sacrifice or CostDef.Discard) > 1)
                 throw new ArgumentException("Unsupported cumulative upkeep price (CR 702.24a).", nameof(price));
             if (alternative is not null && (price is not [CostDef.Mana first] || first == alternative
@@ -82,12 +77,9 @@ public abstract partial record EffectDef
                 var binding = new CostContext(source, payer) { Resolving = true };
                 foreach (var part in Price)
                 {
-                    if (part is CostDef.Mana printed)
-                    {
-                        mana = mana.Combine(RepeatMana(ManaCost.Parse(printed.Cost), ages));
-                        continue;
-                    }
-                    (other ??= []).Add(RepeatPrice(part, ages).Bind(binding));
+                    var (requiredMana, cost) = part.BindRepeatedUpkeep(binding, ages);
+                    if (requiredMana is not null) mana = mana.Combine(requiredMana);
+                    if (cost is not null) (other ??= []).Add(cost);
                 }
             }
 
@@ -102,43 +94,12 @@ public abstract partial record EffectDef
             if (!payer.HasLost) await Unpaid.Resolve(context).ConfigureAwait(false);
         }
 
-        private static CostDef RepeatPrice(CostDef part, int ages) => part switch
-        {
-            CostDef.Life life => new CostDef.Life(checked(life.Amount * ages)),
-            CostDef.Discard discard => new CostDef.Discard(checked(discard.Count * ages), discard.Filter),
-            CostDef.Sacrifice sacrifice => new CostDef.Sacrifice(sacrifice.Filter, checked(sacrifice.Count * ages),
-                ages == 1 ? sacrifice.Noun : RepeatedSacrificeNoun(sacrifice, ages)),
-            _ => throw new InvalidOperationException("Unsupported cumulative upkeep cost."),
-        };
-
-        private static string RepeatedSacrificeNoun(CostDef.Sacrifice price, int ages) => price.Noun switch
-        {
-            "a land" => $"{ages} lands",
-            "a creature" => $"{ages} creatures",
-            _ => $"{price.Count * ages} permanents matching “{price.Noun}”",
-        };
-
-        private static ManaCost RepeatMana(ManaCost cost, int count)
-        {
-            if (cost.HybridPips.Count == 0 && cost.PhyrexianPips.Count == 0) return cost.TimesFixed(count);
-
-            var total = ManaCost.Zero;
-            // Build the independent mana requirements without concatenating printed generic symbols.
-            while (count > 0)
-            {
-                if ((count & 1) != 0) total = total.Combine(cost);
-                count >>= 1;
-                if (count > 0) cost = cost.Combine(cost);
-            }
-            return total;
-        }
-
         private static async ValueTask<ManaCost?> ChooseMana(ResolutionContext resolution, Permanent source, Player payer,
             int ages, CostDef.Mana first, CostDef.Mana second)
         {
             var spend = ManaSpendContext.ForCumulativeUpkeep;
             var colors = new[] { ManaCost.Parse(first.Cost), ManaCost.Parse(second.Cost) };
-            ManaCost Total(int firstCount) => RepeatMana(colors[0], firstCount).Combine(RepeatMana(colors[1], ages - firstCount));
+            ManaCost Total(int firstCount) => colors[0].TimesFixed(firstCount).Combine(colors[1].TimesFixed(ages - firstCount));
 
             // There are ages + 1 distinct totals for two single-color alternatives. Keep their
             // counts so the choices never search the 2^ages sequences or strand a later age.
