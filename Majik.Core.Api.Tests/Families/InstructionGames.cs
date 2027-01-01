@@ -72,7 +72,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool CreatesRole => RoleWords().IsMatch(Words);
 
-    internal string? PermanentTarget => ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
+    internal string? PermanentTarget => FormTarget ?? (ColorChangeWitness.Read(Words) is { TargetsOnlySpell: false, Target: { } target }
         ? target == "spell or permanent" ? "permanent" : target
         : AttachmentTarget ?? Keyword?.Target ?? (
         RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
@@ -81,7 +81,7 @@ internal sealed partial record InstructionGame(string Words)
         : TypeGainWords().Match(Words) is { Success: true } gained
             ? gained.Groups["noun"].Value is "permanent" or "nonland permanent" ? "creature" : gained.Groups["noun"].Value
         : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
-        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
+        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null));
 
     // The color every game picks, and the one that must then protect (CR 702.16a).
     internal static void QueueColor(TestGame game, Player you) =>
@@ -159,6 +159,7 @@ internal sealed partial record InstructionGame(string Words)
             return times => Assert.Equal(watch.Expected(times), watch.Seen());
         }
         if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
+        if (SetsBaseSize(Words)) return WatchBaseSize(chosen as Permanent ?? source!, Words);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
         if (RoleWords().Match(Words) is { Success: true } role)
         {

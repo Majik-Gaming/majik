@@ -178,7 +178,8 @@ internal static class DamageEventCombatRisk
         var block = OfBlock(you, blocker, attacker);
         if (block.Life >= you.LifeTotal || block.Poison > 0 && block.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
             || DrawsOut(you, blocker, attacker)) return true;
-        if (block.Sacrifice <= block.BlockerGain) return false;
+        // Only a sacrifice of this player's own is weighed here. Without one the ordinary judgment of a trade holds.
+        if (block.Sacrifice <= Math.Max(0, block.BlockerGain)) return false;
         var open = ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), you);
         return open.Life < you.LifeTotal && open.Poison + you.PoisonCounters < Player.LethalPoisonCounters;
     }

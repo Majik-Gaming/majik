@@ -1,0 +1,4 @@
+card	line	proved by	text
+Omnibian	hash	b2c4654dd43178e7	
+Omnibian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G}{U} Creature — Frog 3/3
+Omnibian	1	family:simple-activation(become-form;{T}: Target creature becomes a Frog with base power and toughness 3/3 until end of turn.)	{T}: Target creature becomes a Frog with base power and toughness 3/3 until end of turn.

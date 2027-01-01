@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BrokersInitiate", "name": "Brokers Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat", "Citizen"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{G/U}"}],
+      "effect": {"$type": "BecomeForm", "printedReference": "This creature",
+        "duration": "UntilEndOfTurnDuration", "power": 5, "saysBaseSize": true, "toughness": 5
+      }
+    }]
+  }]}
+}

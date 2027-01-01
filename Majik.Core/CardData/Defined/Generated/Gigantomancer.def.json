@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Gigantomancer", "name": "Gigantomancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 7,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 7
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

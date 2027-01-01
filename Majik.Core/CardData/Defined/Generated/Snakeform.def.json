@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Snakeform", "name": "Snakeform",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G/U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "BecomeForm", "colors": ["Green"], "duration": "UntilEndOfTurnDuration",
+          "durationFirst": true, "losesAbilities": true, "power": 1, "saysBaseSize": true,
+          "subject": {"$type": "Target", "slot": 0},
+          "subtypes": ["Snake"], "toughness": 1
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

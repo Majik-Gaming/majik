@@ -1,0 +1,4 @@
+card	line	proved by	text
+Multiply by Zero	hash	59f08560a3dc93aa	
+Multiply by Zero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Multiply by Zero	1	family:spell-instruction(become-form;target creature has base power and toughness 0/0 until end of turn)	Target creature has base power and toughness 0/0 until end of turn.
