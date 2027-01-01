@@ -44,4 +44,31 @@ public sealed class BotCastsBeforeItsLandDropTests
         // The two there, the one it found and the one played after.
         Assert.Equal(4, game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(p => p.HasType(CardType.Land)));
     }
+
+    /// <summary>A dearer creature the bot can pay for as well does not send the land out first.</summary>
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    [InlineData(false, 2)]
+    [InlineData(false, 4)]
+    public async Task ADearerCreatureDoesNotLetTheLandGoFirst(bool clientBot, int seats)
+    {
+        TestSeat Seat() => new(Deck: [.. Enumerable.Repeat("Plains", 10)]);
+        using var game = new TestGame(alice: Seat(), bob: Seat(), carol: seats > 2 ? Seat() : null,
+            dave: seats > 3 ? Seat() : null);
+        foreach (var player in game.Players)
+            game.SetAgent(player, clientBot ? new BotPlayerAgent(player, new BotConfig("Default")) : new HeuristicBotAgent());
+        foreach (var opponent in game.Players.Skip(1))
+            for (var i = 0; i < 6; i++) game.Place(opponent, "Plains");
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Plains");
+        game.Place(game.Alice, "Plains", ZoneType.Hand);
+        var knight = game.Place(game.Alice, "Knight of the White Orchid", ZoneType.Hand);
+        var dearest = game.Place(game.Alice, "Ballynock Cohort", ZoneType.Hand);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Battlefield, knight.Zone);
+        Assert.Equal(ZoneType.Battlefield, dearest.Zone);
+        Assert.Equal(7, game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(p => p.HasType(CardType.Land)));
+    }
 }

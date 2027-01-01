@@ -147,8 +147,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 && ctx.Self.Zones.Hand.CardsView.Any(card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)))
             {
                 var proposed = (_lastProposed, _lastProposedAlternative);
-                if (PickHighestPriorityCast(ctx, sorceryWindow) is { } first
-                    && EntrySizePolicy.NeedsTheLandInHand(first.Card, leaving, ctx.Self)
+                if (PickHighestPriorityCast(ctx, sorceryWindow, whileInHand: leaving) is { } first
                     && !BotLifePolicy.Refuses(first, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
                 {
                     _aim = TargetChoice.CommittedAim(ctx, first, activation: false);
@@ -257,7 +256,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// the highest-priority bid, and return the corresponding CastSpell
     /// action. Returns null when no spell is affordable.</summary>
     private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false,
-        bool groupTapOnly = false)
+        bool groupTapOnly = false, ICard? whileInHand = null)
     {
         var hand = ctx.Self.Zones.Hand.GetCards();
         var graveyard = ctx.Self.Zones.Graveyard.GetCards();
@@ -298,6 +297,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             pool.Add(topCast);
         }
+
+        // Before the land drop, only what the land would spoil is cast; everything else can wait for the land.
+        if (whileInHand is not null) pool.RemoveAll(c => !EntrySizePolicy.NeedsTheLandInHand(c, whileInHand, ctx.Self));
 
         var bids = new List<(ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority)>();
         foreach (var card in pool)

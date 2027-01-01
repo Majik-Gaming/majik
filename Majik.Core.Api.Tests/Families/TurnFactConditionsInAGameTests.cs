@@ -191,6 +191,20 @@ public sealed class TurnFactConditionsInAGameTests
         Assert.Equal(ZoneType.Battlefield, garden.Zone);
     }
 
+    // CR 614.1c, 603.4: the words don't say "another", so a Caravan that enters tapped is the tapped creature itself.
+    [Fact]
+    public async Task TheCaravanThatEntersTappedCountsItself()
+    {
+        using var game = Four();
+        game.Place(game.Bob, "Authority of the Consuls");
+
+        var caravan = (Permanent)await game.EnterAsync(game.Alice, "Supply Caravan");
+        Assert.True(caravan.IsTapped);
+        await game.ResolveAsync();
+
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+    }
+
     private static TestGame Four() => new(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
         carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
 
