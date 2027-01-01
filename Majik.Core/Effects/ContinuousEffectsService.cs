@@ -609,6 +609,7 @@ public sealed partial class ContinuousEffectsService
             Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
             _declarations;
         private readonly PlayerGuardMemo? _playerGuards;
+        private readonly (long Generation, bool Any) _shieldCounters;
         private readonly (long Generation, Dictionary<Player, bool>? Answers) _flashback;
 
         internal ReadCaches(ContinuousEffectsService service)
@@ -624,6 +625,7 @@ public sealed partial class ContinuousEffectsService
             // A projection can change types, player predicates or attached ability receipts without changing the generation.
             (_declarations, service._declarationCounts) = (service._declarationCounts, default);
             (_playerGuards, service._playerGuards) = (service._playerGuards, null);
+            (_shieldCounters, service._shieldCounters) = (service._shieldCounters, (-1, false));
             (_flashback, service._effectiveFlashbackGrants) = (service._effectiveFlashbackGrants, (-1, null));
             service._cache = new(ReferenceEqualityComparer.Instance);
             service._ptCache = new(ReferenceEqualityComparer.Instance);
@@ -636,8 +638,8 @@ public sealed partial class ContinuousEffectsService
             (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache, _service._sharedCounts) =
                 (_layered, _powerToughness, _types, _typeLayer, _lost, _counts);
             (_service._passColors, _service._passKeywords) = (_colors, _keywords);
-            (_service._declarationCounts, _service._playerGuards, _service._effectiveFlashbackGrants) =
-                (_declarations, _playerGuards, _flashback);
+            (_service._declarationCounts, _service._playerGuards, _service._shieldCounters, _service._effectiveFlashbackGrants) =
+                (_declarations, _playerGuards, _shieldCounters, _flashback);
             _service._typeCollision = _collision;
         }
     }
