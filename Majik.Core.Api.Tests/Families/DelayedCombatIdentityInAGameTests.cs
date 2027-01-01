@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Combat.Declarations;
@@ -18,6 +19,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>A delayed ability keeps the object it was made for (CR 400.7, 603.7), whoever controls or owns it.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("a creature that left and returned before or after the delayed ability was made is another object (CR 400.7)")]
 public sealed class DelayedCombatIdentityInAGameTests
 {
     private static Permanent Put(TestGame game, Player who, string name)
