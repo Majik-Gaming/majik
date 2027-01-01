@@ -17,6 +17,8 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
+        public bool PlainSingular { get; init; }
+
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             Counter == CounterType.MinusOneMinusOne && Names(Who, itself)
                 ? new(Loses: aimed is Permanent shrunk && Players.Agents.SacrificeGain.ShrinksToDeath(shrunk, Count), 0, 0, 0)
@@ -29,6 +31,10 @@ public abstract partial record EffectDef
 
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
+        // The damage forecast counts poison separately to account for lethal totals and prevention.
+        internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage) =>
+            Who is Affected.TriggeringPlayer && Counter == CounterType.Poison ? 0 : AttackInstructionValue(worth);
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth)
         {
@@ -69,7 +75,8 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
             ? writer.Using("Majik.Core.Counters", $"new EffectDef.PutCounters({who}, "
                 + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)}"
-                + (IsSupport ? ", IsSupport: true)" : ")"))
+                + (IsSupport ? ", IsSupport: true)" : ")")
+                + (PlainSingular ? " { PlainSingular = true }" : ""))
             : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

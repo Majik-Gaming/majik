@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Morinfen", "name": "Morinfen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Life", "amount": 1}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      }
+    ]
+  }]}
+}

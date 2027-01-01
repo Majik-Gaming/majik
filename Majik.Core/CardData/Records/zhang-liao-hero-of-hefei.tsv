@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhang Liao, Hero of Hefei	hash	bd7de6f2646c979c	
+Zhang Liao, Hero of Hefei	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Legendary Creature — Human Soldier 3/3
+Zhang Liao, Hero of Hefei	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ that opponent discards a card.)	Whenever Zhang Liao deals damage to an opponent, that opponent discards a card.

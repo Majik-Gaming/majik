@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IllusionaryForces", "name": "Illusionary Forces",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{U}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      }
+    ]
+  }]}
+}

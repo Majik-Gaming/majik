@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "BlazingBladeAskari", "name": "Blazing Blade Askari",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flanking"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "colors": [], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -21,6 +21,12 @@ public abstract partial record CostDef : IDefinitionData
     /// amount is bound to the payer when the ability resolves.</summary>
     internal virtual (bool Supported, ManaCost? Mana) ResolutionPrice() => default;
 
+    /// <summary>CR 702.24a. Whether one age counter's price can be multiplied and bound as one payment.</summary>
+    internal virtual bool CanRepeatForUpkeep => false;
+
+    internal virtual (ManaCost? Mana, ICost? Other) BindRepeatedUpkeep(CostContext context, int count) =>
+        throw new NotSupportedException("This cost cannot be repeated for cumulative upkeep.");
+
     internal virtual string? ResolutionManaWords(int targetSlot) => null;
 
     internal virtual ManaCost? ForecastResolutionMana(Players.Player caster, Cards.ICard casting, Spells.ISpell target, int? announcedX) =>

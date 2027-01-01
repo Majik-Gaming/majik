@@ -161,7 +161,7 @@ public sealed class ResolutionPaymentClassGuardTests
             "a seat that shows yes/no prompts must show the payment question too, not leave it to the intent default");
     }
 
-    private static List<string> KindsOf(string oracle)
+    internal static List<string> KindsOf(string oracle)
     {
         var t = oracle.ToLowerInvariant();
         var kinds = new List<string>();

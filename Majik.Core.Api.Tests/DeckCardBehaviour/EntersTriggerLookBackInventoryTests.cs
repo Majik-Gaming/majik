@@ -170,7 +170,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks)
+        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks, Permanent? colorTarget)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -194,7 +194,9 @@ public sealed class EntersTriggerLookBackInventoryTests
             var hexproof = trackHexproof ? $":hexproof={permanent.HasEffectiveKeyword("Hexproof")}" : "";
             var detain = trackDetain ? $":activation-ban={t.Facade.Game.Services.Effects.HasActivationRestriction(permanent)}" : "";
             var suspect = trackSuspect ? $":suspected={permanent.IsSuspected}" : "";
-            return $"{permanent.Name}{counters}{changes}{goad}{tap}{hexproof}{detain}{suspect}";
+            var colors = ReferenceEquals(permanent, colorTarget)
+                ? $":colors={string.Join(",", CurrentCharacteristics.Colors(permanent).Order())}" : "";
+            return $"{permanent.Name}{counters}{changes}{goad}{tap}{hexproof}{detain}{suspect}{colors}";
         }
 
         string Side(Player p)
@@ -437,6 +439,13 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (goadEntry.Success)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (auraHost is not null) t.TargetOrder.Enqueue(auraHost.InstanceId);
+        var colorTarget = entryEffects.Any(effect => effect is EffectDef.ChangeColors { Who: Affected.Target })
+            ? (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears") : null;
+        if (colorTarget is not null)
+        {
+            t.PreferTargets.Add(colorTarget.InstanceId);
+            t.PreferNames.Add("Blue");
+        }
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         trackCreatureState |= pumpsSubtypeGroup;
         if (simpleDiscard)
@@ -471,7 +480,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -519,7 +528,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kickedWay };
             },

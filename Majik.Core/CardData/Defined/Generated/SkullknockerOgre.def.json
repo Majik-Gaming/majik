@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkullknockerOgre", "name": "Skullknocker Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Ogre"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "DiscardThenDraw",
+        "then": {"count": 1},
+        "damagedPlayer": "Drawers.TriggeringPlayer"
+      }
+    }]
+  }]}
+}

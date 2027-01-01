@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arctic Wolves	hash	19e8b2e49b47b463	
+Arctic Wolves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Wolf 4/5
+Arctic Wolves	1	family:cumulative-upkeep( {2})	Cumulative upkeep {2}
+Arctic Wolves	2	family:enters-draw(1)	When this creature enters, draw a card.

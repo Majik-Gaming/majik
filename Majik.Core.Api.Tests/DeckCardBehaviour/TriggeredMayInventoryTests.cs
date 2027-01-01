@@ -769,6 +769,9 @@ public sealed class TriggeredMayInventoryTests
                 ?? await WatchedDeathInAGameTests.AskedAfterDamage(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)
                 ?? await EquipmentTokenInstructionGame.Asked(card, line);
+            if (optionalObservation is null && line.Contains(" deals damage to ", StringComparison.Ordinal)
+                && PrintedLines.Of(card).FirstOrDefault(printed => WithoutReminder(SelfAsThis(name, printed.Text)) == line) is { } damage)
+                optionalObservation = await WatchedDamagePrintedGames.AskedAfterPlayerHit(card, damage.Text);
             if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);

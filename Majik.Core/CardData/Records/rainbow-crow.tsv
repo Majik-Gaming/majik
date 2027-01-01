@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rainbow Crow	hash	a11df2286e6d351d	
+Rainbow Crow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 2/2
+Rainbow Crow	1	family:combat-keyword(flying)	Flying
+Rainbow Crow	2	family:simple-activation(change-colors;{1}: This creature becomes the color of your choice until end of turn.)	{1}: This creature becomes the color of your choice until end of turn.

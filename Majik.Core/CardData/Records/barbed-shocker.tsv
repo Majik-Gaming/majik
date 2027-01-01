@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barbed Shocker	hash	ee92b6bbe50b5c32	
+Barbed Shocker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Insect 2/2
+Barbed Shocker	1	family:combat-keyword(trample;haste)	Trample, haste
+Barbed Shocker	2	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player discards all the cards in their hand^ then draws that many cards.)	Whenever this creature deals damage to a player, that player discards all the cards in their hand, then draws that many cards.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blind Seer	hash	0242f059e95ab666	
+Blind Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Human Wizard 3/3
+Blind Seer	1	family:simple-activation(change-colors;{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.)	{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.

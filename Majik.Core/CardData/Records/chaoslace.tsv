@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaoslace	hash	7a05b6d82e40cb65	
+Chaoslace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Chaoslace	1	family:spell-instruction(change-colors;target spell or permanent becomes red)	Target spell or permanent becomes red.

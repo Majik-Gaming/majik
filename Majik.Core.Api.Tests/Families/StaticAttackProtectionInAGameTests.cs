@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -59,9 +60,13 @@ public sealed class StaticAttackProtectionInAGameTests
         seats = game.Players.Count;
         var effects = game.Services.Effects;
         var attached = frame.Definition.Affects is AttachedToSelector;
-        var flyers = frame.Definition.Affects is ZoneSelector
-            { Filter: ObjectFilter.And { B: ObjectFilter.WithKeyword { Keyword: "flying" or "Flying" } } };
-        var attacker = Put(game, game.Bob, flyers ? "Wind Drake" : "Grizzly Bears");
+        var attackerName = frame.Definition.Affects switch
+        {
+            ZoneSelector { Filter: ObjectFilter.And { B: ObjectFilter.WithKeyword { Keyword: "flying" or "Flying" } } } => "Wind Drake",
+            ZoneSelector { Filter: ObjectFilter.And { B: ObjectFilter.HasColor { Color: ManaColor.Black } } } => "Typhoid Rats",
+            _ => "Grizzly Bears",
+        };
+        var attacker = Put(game, game.Bob, attackerName);
         var other = Put(game, game.Bob, "Hill Giant");
         var friendly = Put(game, game.Alice, "Grizzly Bears");
         var walker = (Permanent)game.Place(game.Alice, "Jace Beleren");

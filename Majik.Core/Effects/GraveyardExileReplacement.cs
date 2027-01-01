@@ -67,7 +67,7 @@ public sealed record GraveyardExileClause(string Object, GraveyardScope Scope, F
         if (c.Success && c.Groups["rest"].Value == "permanent, spell, or card not on the battlefield")
         {
             var colors = c.Groups["colors"].Value.Split(" or ").Select(ColorOf).ToHashSet();
-            return i => CardColors.GetColors(i.Card).Any(colors.Contains);
+            return i => CurrentCharacteristics.Colors(i.Card).Any(colors.Contains);
         }
         return null;
     }

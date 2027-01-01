@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "NiveousWisps", "name": "Niveous Wisps",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ChangeColors",
+            "who": {"$type": "Target", "slot": 0},
+            "colors": ["White"], "choice": "Fixed", "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "ThatCreature"
+          }
+        ]}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

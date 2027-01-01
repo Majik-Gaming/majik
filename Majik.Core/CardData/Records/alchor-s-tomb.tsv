@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alchor's Tomb	hash	68f55337546ab23e	
+Alchor's Tomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Alchor's Tomb	1	family:simple-activation(change-colors;{2}%2C {T}: Target permanent you control becomes the color of your choice.)	{2}, {T}: Target permanent you control becomes the color of your choice.

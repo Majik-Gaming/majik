@@ -150,7 +150,8 @@ public sealed class PrintedTargetPhrase
             var before = text[..m.Index].TrimEnd();
             // "becomes the target of", "that targets", "new targets for", "can't be the target".
             if (Regex.IsMatch(before, @"\b(?:the|a|new|single|only|more|those|its|their|same|that|different|chosen|change the)$", RegexOptions.IgnoreCase)
-                && !m.Groups[1].Success) continue;
+                && !m.Groups[1].Success
+                && !Regex.IsMatch(before, @"\bone or more$", RegexOptions.IgnoreCase)) continue;
             if (Regex.IsMatch(text[(m.Index + m.Length)..], @"^\s+(?:of|for)\b", RegexOptions.IgnoreCase)) continue;
             var phrase = Read(text, m);
             if (phrase is not null) found.Add(phrase);

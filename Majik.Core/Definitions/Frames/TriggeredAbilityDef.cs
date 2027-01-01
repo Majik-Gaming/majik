@@ -828,8 +828,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         if (When is TriggerDef.Reflexive)
             throw new InvalidOperationException("A resolving instruction creates a reflexive firing (CR 603.12).");
-        if (Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo })
-            context.AddMarker(new KeywordAbility("Echo", context.Card, context.Owner));
+        if (Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo } or EffectDef.CumulativeUpkeep)
+            context.AddMarker(new KeywordAbility(Effect.TriggerKeyword!, context.Card, context.Owner));
         context.Add(Build(context.Card, context.Owner));
     }
 

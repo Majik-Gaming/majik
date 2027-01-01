@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathlace	hash	e05807b444f1e895	
+Deathlace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Deathlace	1	family:spell-instruction(change-colors;target spell or permanent becomes black)	Target spell or permanent becomes black.

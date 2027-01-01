@@ -71,6 +71,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Sleeper's Robe"] = "the Aura's controller",
         ["Elder Mastery"] = "the player dealt damage by the enchanted creature",
         ["Latulla's Orders"] = "the Aura's controller chooses a defending player's artifact",
+        ["Sigil of Sleep"] = "the Aura's controller chooses a creature controlled by the player dealt damage",
         // The departure games change the Aura's controller and leave the host's controller in place.
         ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",
