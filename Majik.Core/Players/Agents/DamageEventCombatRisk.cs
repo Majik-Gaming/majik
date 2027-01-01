@@ -58,6 +58,7 @@ internal static class DamageEventCombatRisk
             var attack = ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), defending);
             if (attack.DestroysDealer || attack.Poison > 0 && attack.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
                 || attack.Board > 0 && attack.Board >= attacker.CombatDamagePower()
+                    && attacker.CombatDamagePower() < defending.LifeTotal // a hit that beats a player is worth its price
                 || Able(attacker, defenders).Any(blocker => OfBlock(you, blocker, attacker).Poison is > 0 and var poison
                     && poison + you.PoisonCounters >= Player.LethalPoisonCounters)) return true;
         }

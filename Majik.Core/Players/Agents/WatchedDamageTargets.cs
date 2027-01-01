@@ -9,18 +9,6 @@ namespace Majik.Core.Players.Agents;
 
 internal static class WatchedDamageTargets
 {
-    internal static Permanent? PreferredHost(ICard aura, Player you, TargetRequest request) =>
-        RewardsItsHostsHits(aura)
-            ? request.LegalCandidates.OfType<Permanent>().Where(host => host.Controller == you && IsAttacker(host))
-                .MaxBy(host => host.CombatDamagePower())
-            : DefensiveLifeHost(aura, you, request);
-
-    internal static bool RewardsItsHostsHits(ICard aura) => aura is Card { Definition.Faces: [var face, ..] }
-        && face.Abilities.OfType<TriggeredAbilityDef>().Any(frame => frame.When is TriggerDef.WatchedDamage
-            { By.Host.Attachment: Attachment.Enchanted, To.Kind: DamageSubjectKind.Player }
-            && frame.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }
-            && frame.Targets.Count == 1 && frame.Targets[0].Filter is TriggeringPlayerPermanentSelector);
-
     internal static bool GivesOpponentAnotherEntry(GameContext view, Permanent target) =>
         target is { Owner: { } owner, Controller: { } controller, IsToken: false }
         && ContextOpponents.AreOpposed(view.Self, owner) && ContextOpponents.AreOpposed(view.Self, controller)

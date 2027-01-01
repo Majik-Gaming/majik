@@ -186,6 +186,81 @@ public sealed partial class WatchedDamagePrintedGames
         Assert.Contains(firings, firing => firing.Ability.Source == dealer);
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task BothBotsSendStalwartsDrawAwayFromTheirOwnEmptyLibrary(int seats, bool engineBot)
+    {
+        using var game = Table.New(deck: Library, atLeast: seats);
+        var source = Ready(game, game.Alice, "Saltwater Stalwart");
+        DamageBot(game, engineBot);
+        var drawn = game.Record<CardDrawnEvent>();
+
+        DamageFunnel.Deal(game.Bob, 2, source);
+        await game.ResolveAsync();
+        Assert.Same(game.Alice, Assert.Single(drawn).Player);
+
+        foreach (var card in game.Alice.Zones.Library.GetCards().ToArray())
+            game.Services.Zones.MoveCard(card, ZoneType.Library, ZoneType.Exile, game.Alice);
+        DamageFunnel.Deal(game.Bob, 2, source);
+        await game.ResolveAsync();
+
+        Assert.False(game.Alice.HasLost);
+        Assert.Equal(2, drawn.Count);
+        Assert.NotSame(game.Alice, drawn[^1].Player);
+    }
+
+    [Theory]
+    [InlineData("Goblin Lackey", true)]
+    [InlineData("Goblin Lackey", false)]
+    [InlineData("Warren Instigator", true)]
+    [InlineData("Warren Instigator", false)]
+    public async Task BothBotsPutInTheirBestGoblinFirst(string name, bool engineBot)
+    {
+        using var game = Table.New(deck: Library, atLeast: 4);
+        var source = Ready(game, game.Alice, name);
+        var small = game.Place(game.Alice, "Goblin Piker", ZoneType.Hand);
+        var large = game.Place(game.Alice, "Siege-Gang Commander", ZoneType.Hand);
+        DamageBot(game, engineBot);
+
+        DamageFunnel.Deal(game.Bob, 1, source);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, large.Zone);
+        Assert.Equal(ZoneType.Hand, small.Zone);
+
+        DamageFunnel.Deal(game.Bob, 1, source);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, small.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task BothBotsSpendALandToKnockAPlayerOut(int seats, bool engineBot)
+    {
+        using var game = Table.New(deck: Library, atLeast: seats);
+        game.Bob.LifeTotal = 5;
+        for (var i = 0; i < 4; i++)
+        {
+            game.Place(game.Alice, "Mountain");
+            new WatchedCreatureFixtures.Creature(Power: 4, Toughness: 4).Place(game, game.Bob).Tap();
+        }
+        var minotaur = Ready(game, game.Alice, "Ruinous Minotaur");
+        minotaur.ClearSummoningSickness();
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        var bot = DamageBot(game, engineBot);
+
+        var plan = await bot.DeclareAttackersAsync(game.Context(game.Alice), [minotaur]);
+
+        var attack = Assert.Single(plan.Attackers);
+        Assert.Same(minotaur, attack.Attacker);
+        Assert.Same(game.Bob, attack.DefendingPlayerOrPlaneswalker);
+    }
+
     private static IPlayerAgent DamageBot(TestGame game, bool engineBot)
     {
         IPlayerAgent bot = engineBot ? new HeuristicBotAgent()
