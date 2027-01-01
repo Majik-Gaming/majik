@@ -15,7 +15,7 @@
   },
   "other": {
     "revision": "b7b8ce698b975b4269a9b0494ba1479c2a5a5f30",
-    "measured": "2027-01-01T04:31Z",
+    "measured": "2027-01-01T05:14Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1038,
-  "beingChecked": {"revision":"b7b8ce698b975b4269a9b0494ba1479c2a5a5f30","measured":"2027-01-01T04:31Z","count":17,"names":["Cloud Cover","Cowardice","Crystallization","Daru Spiritualist","Fey Steed","Gravpack Monoist","Horobi, Death's Wail","Leyline of Combustion","Loki, God of Mischief","MACO Strike Team","Pawpatch Recruit","Shapers' Sanctuary","Silverfur Partisan","Spinal Graft","Swarm Shambler","Venerated Rotpriest","Wild Defiance"],"currentDeckCount":0}
+  "beingChecked": {"revision":"b7b8ce698b975b4269a9b0494ba1479c2a5a5f30","measured":"2027-01-01T05:14Z","count":24,"names":["Cloud Cover","Cowardice","Crystallization","Daru Spiritualist","Fey Steed","Flametongue Yearling","Ghoulcaller's Chant","Gravpack Monoist","Horobi, Death's Wail","Leyline of Combustion","Loki, God of Mischief","MACO Strike Team","March of the Drowned","Pawpatch Recruit","Phoenix of Ash","Restrain","Rith's Charm","Sentinel's Eyes","Shapers' Sanctuary","Silverfur Partisan","Spinal Graft","Swarm Shambler","Venerated Rotpriest","Wild Defiance"],"currentDeckCount":0}
 }
