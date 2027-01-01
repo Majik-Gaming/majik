@@ -122,7 +122,7 @@ public static class PaymentOfferPolicy
         Keywords.CounterActions.BlightCandidates(payer, count, cost)
             .Select(creature => BotPolicies.CounterActionPolicy.BlightLoss(creature, count)).DefaultIfEmpty(fallback).Min();
 
-    private static bool LowAfterLoss(Player payer, int lost) => payer.LifeTotal - lost < 10;
+    internal static bool LowAfterLoss(Player payer, int lost) => payer.LifeTotal - lost < 10;
 
     private static int BlightReward(PaymentOffer offer) =>
         offer.ConditionalEffect is { Effect.Then: { } benefit, Probe: { Game: { } game, Source: var source } }
