@@ -150,7 +150,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Effect is EffectDef.WhereX
             { Amount: QuantityDef.SourcePower { PrintedReference: "its" }, Then: EffectDef.ModifyPt { Who: Affected.ThisObject } })
             return null;
-        if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+        if ((frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+                || CountedAmountRow.AmountOf(frame.Effect) is QuantityDef.SacrificedPower or QuantityDef.SacrificedToughness)
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
         if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false }))
             return null;

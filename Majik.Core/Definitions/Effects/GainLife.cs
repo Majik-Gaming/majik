@@ -56,18 +56,18 @@ public abstract partial record EffectDef
         internal override double SurvivingSourceDamageReward(Player controller) => Who is null or Drawers.You
             && Amount is QuantityDef.Fixed gain ? Math.Max(0, controller.PreviewLifeGain(gain.Value)) / 2d : 0;
 
-        internal override bool HasInstructionValue => (Who is Drawers.Target or Drawers.Each) && Amount is QuantityDef.Fixed;
+        internal override bool HasInstructionValue => (Who is Drawers.Target or Drawers.Each) && Amount.CanReadForPlayer;
 
         internal override int? InstructionTargetValue(GameContext game, object candidate) =>
-            Who is Drawers.Target && Amount is QuantityDef.Fixed fixedAmount && candidate is Player player
-                ? LifeGainRiderPolicy.Worth(game.Self, player, fixedAmount.Value) : null;
+            Who is Drawers.Target && candidate is Player player && AmountForecast.For(Amount, game.Self) is { } value
+                ? LifeGainRiderPolicy.Worth(game.Self, player, Math.Max(0, value)) : null;
 
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Who is Drawers.Each group && Amount is QuantityDef.Fixed fixedAmount
-                ? LifeGainRiderPolicy.GroupWorth(game, game.Self, group, fixedAmount.Value) : 0;
+            Who is Drawers.Each group && AmountForecast.For(Amount, game.Self, source as Card, source as Permanent) is { } value
+                ? LifeGainRiderPolicy.GroupWorth(game, game.Self, group, Math.Max(0, value)) : 0;
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
-            Forecast(context, context.Controller, Amount.Evaluate(context));
+            Forecast(context, context.Controller, Math.Max(0, Amount.ForecastOnPayment(fodder) ?? Amount.Evaluate(context)));
 
         internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is null && Amount is QuantityDef.Fixed ? OptionalQuestion(targets) : null;

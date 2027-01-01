@@ -14,9 +14,6 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     private const string Prefix = "you gain ";
     private const string Suffix = " life";
     internal static NamedPlayerWords Players { get; } = new("gain", "gains");
-    internal const string CreatureToughness = "you gain life equal to that creature's toughness";
-    internal const string ItsToughness = "you gain life equal to its toughness";
-    internal const string ItsPower = "you gain life equal to its power";
 
     public string Id => "effect.gain-life";
 
@@ -35,20 +32,31 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     public EffectDef.GainLife? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (phrase.Referent == Referent.TriggeringPermanent)
-        {
-            if (text == CreatureToughness) return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness());
-            if (text == ItsToughness) return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness(true));
-            if (text == ItsPower) return new EffectDef.GainLife(new QuantityDef.TriggeringCreaturePower(true));
-        }
-        if (CountedSentence.Life(phrase, grammar) is var (head, counted))
-            return head + " " == Prefix ? new EffectDef.GainLife(counted) : null;
+        if (ReadCounted(phrase, grammar) is { } counted) return counted;
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
             || text.Length <= Prefix.Length + Suffix.Length) return null;
         var amount = text[Prefix.Length..^Suffix.Length];
         return grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = amount }) is { } read
             ? new EffectDef.GainLife(read)
             : null;
+    }
+
+    internal static EffectDef.GainLife? ReadCounted(Phrase phrase, IGrammar grammar)
+    {
+        const string aimed = "you gain life equal to ";
+        if (phrase.Text.StartsWith(aimed, StringComparison.Ordinal)
+            && phrase.Text[aimed.Length..] is ObjectAmountWords.TargetCreaturePower or ObjectAmountWords.TargetCreatureToughness)
+            return new(new QuantityDef.TargetPower(grammar.DeclareTarget(Targeting.TargetSpec.Creature()))
+                { SaysTarget = true, Toughness = phrase.Text[aimed.Length..] == ObjectAmountWords.TargetCreatureToughness });
+        if (CountedSentence.Life(phrase, grammar) is not { } sentence) return null;
+        var (head, counted) = sentence;
+        if (head == "you gain") return new(counted);
+        if (Players.Read(head + " ", grammar.Targets.Count) is not { } named
+            || named.Offset != head.Length + 1
+            || named.Who is Drawers.ObjectController && phrase.Referent != Referent.TriggeringPermanent
+            || named.Who is Drawers.TriggeringPlayer && phrase.Referent != Referent.TriggeringPlayer) return null;
+        if (named.Target is { } target) grammar.DeclareTarget(target);
+        return new(counted, named.Who is Drawers.You ? null : named.Who);
     }
 
     // A bare imperative is the controller's only after the trigger frame has taken off "you may".
@@ -76,11 +84,9 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
         node.Who is null or Drawers.You ? Prefix : Players.Render(node.Who, renderer);
 
     public string Render(EffectDef.GainLife node, IRenderer renderer) =>
-        node.Amount is QuantityDef.TriggeringCreaturePower { SaysIts: true } ? ItsPower
-            : node.Amount is QuantityDef.TriggeringCreatureToughness toughness
-            ? toughness.SaysIts ? ItsToughness : CreatureToughness
-            : CountQuantityFamily.IsCounted(node.Amount)
-                ? CountedSentence.PrintLife(Prefix.TrimEnd(), node.Amount, renderer)
+        CountedSentence.IsAmount(node.Amount)
+                ? CountedSentence.PrintLife((PrefixOf(node, renderer)
+                    ?? throw new InvalidOperationException($"{Id} does not write {node}.")).TrimEnd(), node.Amount, renderer)
             : (PrefixOf(node, renderer) ?? throw new InvalidOperationException($"{Id} does not write {node}."))
                 + renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
 }

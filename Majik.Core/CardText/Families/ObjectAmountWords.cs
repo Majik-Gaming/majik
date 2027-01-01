@@ -17,12 +17,17 @@ internal static class ObjectAmountWords
     internal const string ToughnessSuffix = "'s toughness";
     internal const string ItsManaValue = "its mana value";
     internal const string CreaturePower = "that creature's power";
+    internal const string TargetCreaturePower = "target creature's power";
+    internal const string TargetCreatureToughness = "target creature's toughness";
+    internal const string BodySum = "its power plus its toughness";
+    internal const string BodyDifference = "the difference between that creature's power and its toughness";
     private const string CreatureToughness = "that creature's toughness";
-    private const string PermanentManaValue = "that permanent's mana value";
+    internal const string PermanentManaValue = "that permanent's mana value";
     private const string SpellManaValue = "that spell's mana value";
     private const string CastManaSpentWords = "the amount of mana spent to cast that spell";
     private const string SacrificedArtifactValue = "the sacrificed artifact's mana value";
     internal const string SacrificedCreaturePower = "the sacrificed creature's power";
+    internal const string SacrificedCreatureToughness = "the sacrificed creature's toughness";
 
     private static readonly QuantityDef.TriggeringCreaturePower TriggeringPower = new();
 
@@ -53,6 +58,44 @@ internal static class ObjectAmountWords
         _ => ReadNamed(words, card),
     };
 
+    // CR 113.7a, 608.2h: the enclosing instruction must supply the object a pronoun names.
+    internal static QuantityDef? ReadBound(Phrase phrase)
+    {
+        var words = phrase.Text;
+        if (phrase.ReferencedTarget is int slot)
+            return words switch
+            {
+                BodySum => new QuantityDef.BodyArithmetic(new QuantityDef.TargetPower(slot),
+                    new QuantityDef.TargetPower(slot) { Toughness = true }, Difference: false),
+                ItsPower => new QuantityDef.TargetPower(slot),
+                ItsToughness => new QuantityDef.TargetPower(slot) { Toughness = true },
+                ItsManaValue => new QuantityDef.TargetPermanentManaValue(slot),
+                PermanentManaValue => new QuantityDef.TargetPermanentManaValue(slot) { SaysThatPermanent = true },
+                _ => null,
+            };
+        if (phrase.ReadsPaidCreature)
+        {
+            if (words == SacrificedCreaturePower) return new QuantityDef.SacrificedPower();
+            if (words == SacrificedCreatureToughness) return new QuantityDef.SacrificedToughness();
+            if (words == ItsToughness && phrase.Referent == Referent.None)
+                return new QuantityDef.SacrificedToughness(SaysIts: true);
+        }
+        if (phrase.Referent == Referent.TriggeringPermanent)
+        {
+            if (words == BodyDifference) return new QuantityDef.BodyArithmetic(new QuantityDef.TriggeringCreaturePower(),
+                new QuantityDef.TriggeringCreatureToughness(SaysIts: true), Difference: true);
+            if (words == ItsPower) return new QuantityDef.TriggeringCreaturePower(SaysIts: true);
+            if (words == ItsToughness) return new QuantityDef.TriggeringCreatureToughness(SaysIts: true);
+            if (words is CreaturePower or CreatureToughness or PermanentManaValue) return ReadNamed(words, phrase.Card);
+        }
+        if (words == SpellManaValue && phrase.HasAnnouncedCastCharacteristics)
+            return new QuantityDef.TriggeringSpellManaValue();
+        if (words is ItsPower or ItsToughness)
+            return phrase.Referent is Referent.Source or Referent.DepartedSource ? Read(words, phrase.Card) : null;
+        return ReadNamed(words, phrase.Card) is (QuantityDef.SourcePower or QuantityDef.SourceToughness) and var source
+            ? source : null;
+    }
+
     private static QuantityDef? ReadNamed(string words, CardEntity? card)
     {
         foreach (var (printed, amount) in Named)
@@ -66,8 +109,13 @@ internal static class ObjectAmountWords
     }
 
     internal static string? Print(QuantityDef amount, bool triggeringPossessive = false) =>
-        triggeringPossessive && amount is QuantityDef.TriggeringCreaturePower ? ItsPower
-            : amount.PrintedObjectAmount ?? PrintNamed(amount);
+        amount switch
+        {
+            QuantityDef.TriggeringCreaturePower when triggeringPossessive => ItsPower,
+            QuantityDef.TriggeringCreaturePower { SaysIts: true } => ItsPower,
+            QuantityDef.TriggeringCreatureToughness { SaysIts: true } => ItsToughness,
+            _ => amount.PrintedObjectAmount ?? PrintNamed(amount),
+        };
 
     private static string? PrintNamed(QuantityDef amount)
     {

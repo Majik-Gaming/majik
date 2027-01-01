@@ -14,13 +14,25 @@ public abstract partial record QuantityDef
     {
         CreatureDeaths, YourCreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
         Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost, CreatureSpellsCast, HistoricSpellsCast,
-        ArtifactsPutIntoGraveyards,
+        ArtifactsPutIntoGraveyards, AllLifeLost, RecipientsLifeLost,
     }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
     /// attackers are <see cref="ConditionDef.YouAttackedWithAtLeast"/>.</summary>
     internal sealed record TurnCount(TurnFact Fact, SpellColors OtherColor = SpellColors.None) : QuantityDef
     {
+        internal const string YourLifeLostWords = "the life you've lost this turn";
+        internal const string RecipientsLifeLostWords = "the life they lost this turn";
+        internal const string AllLifeLostWords = "the total life lost by all players this turn";
+
+        internal override string? CountValueWords => Fact switch
+        {
+            TurnFact.YourLifeLost => YourLifeLostWords,
+            TurnFact.RecipientsLifeLost => RecipientsLifeLostWords,
+            TurnFact.AllLifeLost => AllLifeLostWords,
+            _ => null,
+        };
+
         internal override int Evaluate(EffectContext context) =>
             Count(context.Controller, context.SourceCard?.Ref, context.Resolution.Game?.TurnState);
         internal override bool CanReadForPlayer => true;
@@ -47,7 +59,8 @@ public abstract partial record QuantityDef
                 TurnFact.HistoricSpellsCast => turn.HistoricSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
-                TurnFact.YourLifeLost => you.LifeLostThisTurn,
+                TurnFact.YourLifeLost or TurnFact.RecipientsLifeLost => you.LifeLostThisTurn,
+                TurnFact.AllLifeLost => game.Players.Sum(p => p.LifeLostThisTurn),
                 TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
                     cast => cast.Caster == you.Id && cast.Spell != source && (cast.Colors & OtherColor) != 0),

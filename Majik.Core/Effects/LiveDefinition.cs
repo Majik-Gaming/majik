@@ -398,7 +398,8 @@ internal static partial class LiveDefinition
     {
         Quantity.Constant q => q.Value,
         Quantity.CountOf { Selector: ZoneSelector zone } => Count(zone, scope),
-        Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope) ?? 0,
+        Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } greatest =>
+            GreatestPower(zone, scope, toughness: greatest.Toughness) ?? 0,
         Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestManaValue(zone, scope),
         Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } =>
             ManaValueInGraveyards(zone, scope),
@@ -802,7 +803,8 @@ internal static partial class LiveDefinition
     }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
-    internal static int? GreatestPower(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
+    internal static int? GreatestPower(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null,
+        bool toughness = false)
     {
         int? greatest = null;
         foreach (var player in scope.Players)
@@ -813,7 +815,7 @@ internal static partial class LiveDefinition
                 if (cards[i] is not Permanent card || unavailable?.Contains(card) == true
                     || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
                     continue;
-                var power = card.GetEffectivePower();
+                var power = toughness ? card.GetEffectiveToughness() : card.GetEffectivePower();
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;
             }
         }

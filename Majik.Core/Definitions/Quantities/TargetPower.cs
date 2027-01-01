@@ -13,17 +13,27 @@ public abstract partial record QuantityDef
         internal override bool ReadsTargetSlot => true;
 
         internal bool SaysThatCreature { get; init; }
+        public bool Toughness { get; init; }
+        public bool SaysTarget { get; init; }
 
-        internal override string PrintedObjectAmount => SaysThatCreature ? ObjectAmountWords.CreaturePower : ObjectAmountWords.ItsPower;
+        internal override string PrintedObjectAmount => SaysTarget
+            ? Toughness ? ObjectAmountWords.TargetCreatureToughness : ObjectAmountWords.TargetCreaturePower
+            : Toughness ? ObjectAmountWords.ItsToughness
+            : SaysThatCreature ? ObjectAmountWords.CreaturePower : ObjectAmountWords.ItsPower;
 
-        internal override int? ForecastOnTarget(Permanent target) => target.GetEffectivePower();
+        internal override int? ForecastOnTarget(Permanent target) => Toughness ? target.GetEffectiveToughness() : target.GetEffectivePower();
 
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
-                ? permanent.CurrentCreatureBody().Power ?? 0 : 0;
+                ? Read(permanent.CurrentCreatureBody()) : 0;
+
+        private int Read((int? Power, int? Toughness) body) => (Toughness ? body.Toughness : body.Power) ?? 0;
+
+        internal int FromLastView(ObjectSnapshot last) => Toughness ? last.Toughness : last.Power;
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.TargetPower({DefinitionLiterals.Number(Slot)})"
-            + (SaysThatCreature ? " { SaysThatCreature = true }" : "");
+            + (SaysTarget ? Toughness ? " { SaysTarget = true, Toughness = true }" : " { SaysTarget = true }"
+                : Toughness ? " { Toughness = true }" : SaysThatCreature ? " { SaysThatCreature = true }" : "");
     }
 }
