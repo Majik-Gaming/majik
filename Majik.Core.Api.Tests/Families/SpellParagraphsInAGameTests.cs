@@ -760,7 +760,10 @@ public sealed partial class SpellParagraphsInAGameTests
                     Assert.Equal(times, game.Players.SelectMany(Incubators).Count(token => !before.Contains(token)));
                 }) { AtDraw = Incubated };
         }
-        if (BoardSpellGame.Of(row, instruction) is { } arrange)
+        var gameForLine = BoardSpellGame.Of(row, instruction);
+        if (gameForLine is null && ColorChangeWitness.Read(instruction) is not null)
+            gameForLine = BoardSpellGame.OfRow("change-colors", SliceInfo.Lower(instruction.TrimEnd('.')));
+        if (gameForLine is { } arrange)
         {
             var players = casters ?? [you];
             var foe = instruction.StartsWith("Target opponent", StringComparison.Ordinal)

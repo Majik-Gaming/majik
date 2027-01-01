@@ -22,12 +22,16 @@ public static class ColorEffects
     public static DefinedEffect BecomesColors(
         Permanent target, IEnumerable<ManaColor> colors, bool untilEndOfTurn = true)
     {
-        ArgumentNullException.ThrowIfNull(target);
-        return new(
-            new ContinuousEffectDef(
-                Selector.Source, [Set(colors)], untilEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite),
-            Layer.Color, target, fromItself: true, whileOnBattlefield: true);
+        return BecomesColors(target, Change(colors, inAddition: false),
+            untilEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite);
     }
+
+    internal static LayerPart.Color Change(IEnumerable<ManaColor> colors, bool inAddition) =>
+        new(inAddition ? ColorChange.Add(Colours(colors)) : ColorChange.Set(Colours(colors)));
+
+    internal static DefinedEffect BecomesColors(Permanent target, LayerPart.Color part, DurationDef duration) =>
+        new(new ContinuousEffectDef(Selector.Source, [part], duration),
+            Layer.Color, target, fromItself: true, whileOnBattlefield: true);
 
     /// <summary>"[Objects] are [colours]"; no colours makes them colourless.</summary>
     public static DefinedStaticEffect SetColors(Permanent source, Selector affects, IEnumerable<ManaColor> colors) =>

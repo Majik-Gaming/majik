@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DreamCoat", "name": "Dream Coat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "ChangeColors",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "colors": [], "choice": "OneOrMore", "duration": "IndefiniteDuration"
+        },
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

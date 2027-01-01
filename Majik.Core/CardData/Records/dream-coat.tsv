@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dream Coat	hash	3eee0bd0578e89b2	
+Dream Coat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Dream Coat	1	family:enchant-creature(creature)	Enchant creature
+Dream Coat	2	family:simple-activation(change-colors;{0}: Enchanted creature becomes the color or colors of your choice. Activate only once each turn.)	{0}: Enchanted creature becomes the color or colors of your choice. Activate only once each turn.

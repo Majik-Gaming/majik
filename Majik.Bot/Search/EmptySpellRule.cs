@@ -229,7 +229,7 @@ internal static class EmptySpellRule
                         && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
-                if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
+                if (sequence.Steps.Any(InstructionWorth.HasIndependentPayoff)) return Impact.CouldHelp;
                 var impact = Impact.Empty;
                 foreach (var step in sequence.Steps)
                 {
@@ -385,9 +385,6 @@ internal static class EmptySpellRule
                 if (!IsMine(candidate)) return true;
             return false;
         }
-
-        private static bool Independent(EffectDef effect) => effect is
-            EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;
 
         private Impact Group(TargetEffect effect, Affected.Each each)
         {
