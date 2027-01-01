@@ -214,9 +214,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
 
             foreach (var seat in game.Players)
             {
-                game.Script(seat).OtherOptionalAnswer = () => false;
-                // CR 118.12: a cost another line offers is declined too.
-                game.Script(seat).OtherDeclarativeYesNoAnswer ??= _ => false;
+                var script = game.Script(seat);
+                script.OtherOptionalAnswer = () => false;
+                // CR 118.12: a cost another line offers is declined too, after any answer the game already gives.
+                var other = script.OtherDeclarativeYesNoAnswer;
+                script.OtherDeclarativeYesNoAnswer = prompt => other?.Invoke(prompt) ?? false;
             }
 
             foreach (var player in game.Players)
