@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treetop Ambusher	hash	d9a49072f6c4cb59	
+Treetop Ambusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Berserker 2/1
+Treetop Ambusher	1	family:alternative-cast-price(Dash {1}{G})	Dash {1}{G}
+Treetop Ambusher	2	family:triggered(attacks;Whenever ~ attacks^ target creature you control gets +1/+1 until end of turn.)	Whenever this creature attacks, target creature you control gets +1/+1 until end of turn.

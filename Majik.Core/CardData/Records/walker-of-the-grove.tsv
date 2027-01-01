@@ -1,0 +1,5 @@
+card	line	proved by	text
+Walker of the Grove	hash	3ce8c02ee9a7389e	
+Walker of the Grove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Creature — Elemental 7/7
+Walker of the Grove	1	family:triggered(watched-event;When ~ leaves the battlefield^ create a 4/4 green Elemental creature token.)	When this creature leaves the battlefield, create a 4/4 green Elemental creature token.
+Walker of the Grove	2	family:alternative-cast-price(Evoke {4}{G})	Evoke {4}{G}

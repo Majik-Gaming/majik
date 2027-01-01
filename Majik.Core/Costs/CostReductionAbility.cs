@@ -527,7 +527,7 @@ public static class CostReduction
             foreach (var reduces in additional.OfType<IReducesTotalCost>())
                 paidReduction += Math.Max(0, reduces.ReductionAmount);
         return GetEffectiveCost(card, caster, allPlayers, start, paidReduction, activePlayer, xValue ?? 0,
-            out needsSymbolChoice, arriving);
+            out needsSymbolChoice, arriving, (alternative as PrintedAlternativeCost)?.Spec.Keyword);
     }
 
     public static ManaCost GetEffectiveCost(ICard card, Player caster) =>
@@ -566,7 +566,8 @@ public static class CostReduction
         GetEffectiveCost(card, caster, allPlayers, baseCost, paidReduction, activePlayer, 0, out _);
 
     private static ManaCost GetEffectiveCost(ICard card, Player caster, IEnumerable<Player>? allPlayers,
-        ManaCost? baseCost, int paidReduction, Player? activePlayer, int x, out bool needsSymbolChoice, ICard? arriving = null)
+        ManaCost? baseCost, int paidReduction, Player? activePlayer, int x, out bool needsSymbolChoice, ICard? arriving = null,
+        AlternativePriceKeyword? price = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (caster == null) throw new ArgumentNullException(nameof(caster));
@@ -580,7 +581,7 @@ public static class CostReduction
         {
             using (splitCard.ReadAsFace(split.Left.Face))
                 return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""),
-                    paidReduction, activePlayer, x, out needsSymbolChoice, arriving);
+                    paidReduction, activePlayer, x, out needsSymbolChoice, arriving, price);
         }
 
         allPlayers ??= caster.Game?.Players;
@@ -704,7 +705,7 @@ public static class CostReduction
             var abilities = arriving.Abilities;
             for (var i = 0; i < abilities.Count; i++)
                 if (abilities[i] is CostModifierAbility { Definition: { ForecastsOnEntry: true } definition }
-                    && definition.Applies(new(card, caster, arriving, activePlayer, X: x), ref spellColors))
+                    && definition.Applies(new(card, caster, arriving, activePlayer, X: x, Price: price), ref spellColors))
                     Adjust(definition);
         }
 
@@ -726,7 +727,7 @@ public static class CostReduction
                     switch (abilities[i])
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
-                            new(card, caster, permanent, activePlayer, modifier.CopyEffect, x), ref spellColors):
+                            new(card, caster, permanent, activePlayer, modifier.CopyEffect, x, price), ref spellColors):
                             Adjust(modifier.Definition, permanent);
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):

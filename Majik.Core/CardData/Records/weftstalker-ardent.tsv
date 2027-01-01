@@ -1,0 +1,5 @@
+card	line	proved by	text
+Weftstalker Ardent	hash	f7ecb4aae2ddcc32	
+Weftstalker Ardent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Drix Artificer 2/3
+Weftstalker Ardent	1	family:triggered(watched-event;Whenever another creature or artifact you control enters^ ~ deals 1 damage to each opponent.)	Whenever another creature or artifact you control enters, this creature deals 1 damage to each opponent.
+Weftstalker Ardent	2	family:alternative-cast-price(Warp {R})	Warp {R}

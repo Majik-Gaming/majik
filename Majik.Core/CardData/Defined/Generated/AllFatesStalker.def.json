@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AllFatesStalker", "name": "All-Fates Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Drix", "Assassin"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this creature"
+        },
+        "targets": [{
+          "description": "up to one target non-Assassin creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Assassin"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{W}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

@@ -81,23 +81,6 @@ public enum AlternativeCostTurn
     Yours,
 }
 
-/// <summary>The keyword form of a printed alternative cost.</summary>
-public enum AlternativePriceKeyword
-{
-    /// <summary>CR 702.137a — the mana price allowed after an opponent loses life.</summary>
-    Spectacle,
-    /// <summary>CR 702.74a — the price linked to the sacrifice-on-entry trigger.</summary>
-    Evoke,
-    /// <summary>CR 702.117a — the price allowed after a friendly player casts another spell.</summary>
-    Surge,
-    /// <summary>CR 702.190a–b — a price that returns an unblocked attacker during declare blockers.</summary>
-    Sneak,
-    /// <summary>CR 702.173a — a price opened by combat damage dealt by the caster's Assassin or commander.</summary>
-    Freerunning,
-    /// <summary>CR 702.76a — a price opened by the caster's combat damage source sharing a creature type.</summary>
-    Prowl,
-}
-
 /// <summary>
 /// CR 118.9 — a card's printed "You may [cost] rather than pay this spell's
 /// mana cost", read from its text (<see cref="PrintedAlternativeCostParser"/>):
@@ -130,7 +113,6 @@ public sealed record PrintedAlternativeCostSpec(
     public string Print()
     {
         if (TurnCastPrice.Of(Keyword) is { } row) return row.Print(this);
-        if (Keyword is AlternativePriceKeyword.Evoke) return $"Evoke—{Words}.";
 
         var condition = Turn switch
         {
@@ -273,26 +255,7 @@ public static class PrintedAlternativeCostParser
             char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls);
     }
 
-    internal static PrintedAlternativeCostSpec? TryParseKeyword(string line)
-    {
-        if (TurnCastPrice.Read(line) is { } turnPrice) return turnPrice;
-
-        const string prefix = "Evoke—Exile a ";
-        const string suffix = " card from your hand.";
-        if (!line.StartsWith(prefix, StringComparison.Ordinal) || !line.EndsWith(suffix, StringComparison.Ordinal)
-            || line.Length <= prefix.Length + suffix.Length)
-            return null;
-
-        if (CardData.PrintedCastCostParser.Evoke(line)?.PitchColor is not { } color
-            || line != prefix + color.ToString().ToLowerInvariant() + suffix)
-            return null;
-
-        var words = line["Evoke—".Length..^1];
-        return new PrintedAlternativeCostSpec(words, ManaCost.Zero, 0,
-            Seq.Of(new AlternativeCostPart(AlternativeCostAction.ExileFromHand, 1, new AlternativeCostFilter(Color: color),
-                "exile" + words["Exile".Length..])), Keyword: AlternativePriceKeyword.Evoke);
-    }
-
+    internal static PrintedAlternativeCostSpec? TryParseKeyword(string line) => TurnCastPrice.Read(line);
     private static int? Number(string word) => word.ToLowerInvariant() switch
     {
         "a" or "an" or "one" => 1,

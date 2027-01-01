@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nova Hellkite	hash	b8473eefd74facc9	
+Nova Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dragon 4/5
+Nova Hellkite	1	family:combat-keyword(flying;haste)	Flying, haste
+Nova Hellkite	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to target creature an opponent controls.)	When this creature enters, it deals 1 damage to target creature an opponent controls.
+Nova Hellkite	3	family:alternative-cast-price(Warp {2}{R})	Warp {2}{R}

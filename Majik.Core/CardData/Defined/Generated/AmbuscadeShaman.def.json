@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AmbuscadeShaman", "name": "Ambuscade Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Orc", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{B}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

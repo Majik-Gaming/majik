@@ -445,6 +445,10 @@ public class Spell : ISpell, IHoldsObjects
 
     internal KickerChoices Kicks { get; set; }
 
+    /// <summary>CR 118.9, 707.10. The alternative cost the spell was cast for. Kept apart from <see cref="Program"/>,
+    /// which a spell paid in a way that can't be announced again (a granted convoke) doesn't have.</summary>
+    internal SpellProgram.AlternativeChoice? PaidAlternative { get; init; }
+
     /// <summary>CR 702.157b, 707.10. Paid charges for each squad ability of this spell.</summary>
     internal ImmutableArray<SquadPayment> SquadPaid { get; init; } = [];
 

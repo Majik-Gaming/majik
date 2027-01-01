@@ -61,6 +61,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastChargesItsManaCost"] = "whether that cost is the card's mana cost (CR 118.6)",
         ["RuntimeExileCastSpendAsAnyColor"] = "how that cost may be paid",
         ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 716.3d)",
+        ["RuntimeExileCastAfterTurn"] = "when that exile cast begins: a warped card, on a later turn (CR 702.185a)",
         [nameof(CastPermissions.RuntimeExilePlayWindows)] = "deadlines on the existing exile cast and land play grants (CR 611.2a)",
         [nameof(CastPermissions.NextExilePlayWindow)] = "identifies separate deadlines on the same exiled object",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
@@ -150,8 +151,8 @@ public class PlayPermissionsAreOfferedTests
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
     {
-        typeof(AdventureAlternativeCost), typeof(BlitzAlternativeCost),
-        typeof(DiscardedThisTurnAlternativeCost), typeof(EnergyAlternativeCost), typeof(EvokeAlternativeCost),
+        typeof(AdventureAlternativeCost),
+        typeof(DiscardedThisTurnAlternativeCost), typeof(EnergyAlternativeCost),
         typeof(ExileColoredCardAlternativeCost), typeof(ExileTwoColoredCardsAlternativeCost),
         typeof(FlashAlternativeCost), typeof(MiracleAlternativeCost),
         typeof(OverloadAlternativeCost),

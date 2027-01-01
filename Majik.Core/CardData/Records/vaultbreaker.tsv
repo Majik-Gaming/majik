@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vaultbreaker	hash	37d50327d920d13b	
+Vaultbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Orc Rogue 4/2
+Vaultbreaker	1	family:triggered(watched-event;Whenever ~ attacks^ you may discard a card. If you do^ draw a card.)	Whenever this creature attacks, you may discard a card. If you do, draw a card.
+Vaultbreaker	2	family:alternative-cast-price(Dash {2}{R})	Dash {2}{R}

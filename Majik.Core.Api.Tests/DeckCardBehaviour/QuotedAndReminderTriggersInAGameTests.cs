@@ -123,7 +123,6 @@ public sealed class QuotedAndReminderTriggersInAGameTests
 
     [Theory]
     [InlineData("Oculus Whelp", "2U")]
-    [InlineData("Girder Goons", "4B")]
     [InlineData("Rabid Attack", "1B")]
     [InlineData("Fall of Gil-galad", "1GG")]
     public async Task ACardWhoseGrantIsNotRun_IsStillRefusedInAPlayersGame(string name, string mana)
@@ -185,7 +184,7 @@ public sealed class QuotedAndReminderTriggersInAGameTests
     {
         using var game = Stocked(new TestGame());
         var underdog = (Permanent)game.Place(game.Alice, "Tenacious Underdog");
-        underdog.BlitzWasPaid = blitzed;
+        underdog.PricePaid = blitzed ? AlternativePriceKeyword.Blitz : null;
 
         await Die(game, underdog);
 

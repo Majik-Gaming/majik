@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ambuscade Shaman	hash	15b8a066c52e88bd	
+Ambuscade Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Shaman 2/2
+Ambuscade Shaman	1	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ that creature gets +2/+2 until end of turn.)	Whenever this creature or another creature you control enters, that creature gets +2/+2 until end of turn.
+Ambuscade Shaman	2	family:alternative-cast-price(Dash {3}{B})	Dash {3}{B}

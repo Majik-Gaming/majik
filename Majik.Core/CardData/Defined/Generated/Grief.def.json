@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Grief", "name": "Grief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Elemental", "Incarnation"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "to": "Discard"
+        },
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Exile a black card from your hand", "mana": "{0}", "life": 0,
+        "parts": [{
+          "action": "ExileFromHand", "count": 1,
+          "filter": {"color": "Black"},
+          "words": "exile a black card from your hand"
+        }],
+        "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -27,6 +28,49 @@ internal static class NextEndStep
             ?? throw new InvalidOperationException("Creating a delayed hand entry rider requires a resolving game.");
         Register(ctx, source, controller, About.Objects(entrant),
             instruction.Program(LogicalClockScope.Current.NextTimestamp()), triggers);
+    }
+
+    // CR 603.7d, 702.109a, 702.152a, 702.185a: what the spell does to the permanent it became, at the next end step.
+    // The delayed ability is controlled by the player who controlled the spell as it resolved.
+    internal static void ForPaidPermanent(ResolutionContext ctx, Permanent entrant, Player controller, PaidAtNextEndStep what)
+    {
+        if (!controller.IsInGame) return;
+        var triggers = ResolvingGame.Triggers(ctx, null)
+            ?? throw new InvalidOperationException("Creating a delayed ability for a paid price requires a resolving game.");
+        var created = LogicalClockScope.Current.NextTimestamp();
+        var name = entrant.Name;
+        TriggerProgram.NextEndStepProgram program = what switch
+        {
+            PaidAtNextEndStep.ReturnsToHand => new TriggerProgram.NextEndStepToHandProgram(created,
+                $"Return {name} to its owner's hand at the beginning of the next end step"),
+            PaidAtNextEndStep.IsSacrificed => new TriggerProgram.NextEndStepSacrificeProgram(created,
+                $"Sacrifice {name} at the beginning of the next end step"),
+            PaidAtNextEndStep.IsExiledForLater => new TriggerProgram.NextEndStepWarpProgram(created,
+                $"Exile {name} at the beginning of the next end step"),
+            _ => throw new ArgumentOutOfRangeException(nameof(what), what, null),
+        };
+        var operands = DelayedObjectOperands.Capture(ctx, entrant, About.Objects(entrant));
+        triggers.RegisterDelayed(program.Build(operands, controller, identity: null));
+    }
+
+    // CR 400.7, 603.7c, 702.109a: the same permanent, whoever controls it, goes to its owner's hand.
+    internal static async ValueTask ReturnTrackedToHand(About about, ResolutionContext ctx)
+    {
+        if (about.StillThere.SingleOrDefault() is not { IsPresentOnBattlefield: true } card) return;
+        var zones = ResolvingGame.Zones(ctx, null)
+            ?? throw new InvalidOperationException("Resolving a delayed return requires a resolving game.");
+        await zones.MoveCardAsync(card, ZoneType.Battlefield, ZoneType.Hand, ctx).ConfigureAwait(false);
+    }
+
+    // CR 702.185a: exile it. Its owner may cast the card once this turn has ended, for as long as it stays there.
+    internal static async ValueTask ExileWarped(About about, ResolutionContext ctx)
+    {
+        if (about.StillThere.SingleOrDefault() is not Card { IsPresentOnBattlefield: true, Owner: { } owner } card) return;
+        var zones = ResolvingGame.Zones(ctx, null)
+            ?? throw new InvalidOperationException("Resolving a delayed exile requires a resolving game.");
+        await zones.MoveCardAsync(card, ZoneType.Battlefield, ZoneType.Exile, ctx).ConfigureAwait(false);
+        if (card is Permanent { IsToken: true } || card.Zone != ZoneType.Exile || owner.Game is not { } game) return;
+        card.GrantRuntimeExileCastAfter(owner, game.TurnNumber);
     }
 
     // CR 603.7c–e, 800.4d: one delayed ability holds this batch and the resolving ability's controller.

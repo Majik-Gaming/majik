@@ -99,12 +99,12 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
 
         var offers = PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!;
         var option = offers.Single(o => o.CardInstanceId == spell.InstanceId && o.Label.StartsWith("Evoke"));
-        option.Kind.Should().Be(PermissionKind(zone, "Evoke"));
+        option.Kind.Should().Be("Evoke");
         option.Zone.Should().Be(zone.ToString());
         option.ManaCost.Should().Be("{2}{U}");
         option.Label.Should().StartWith("Evoke Mulldrifter for {2}{U} from ");
         offers.Should().ContainSingle(o => o.CardInstanceId == inHand.InstanceId && o.Kind == "Evoke" && o.Zone == "Hand");
-        await TakeOffer(game, spell, c => c.AlternativeCost is EvokeAlternativeCost);
+        await TakeOffer(game, spell, c => c.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Evoke });
         await game.ResolveAsync();
         await game.ResolveAsync();
         await game.ResolveAsync();

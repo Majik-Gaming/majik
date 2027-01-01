@@ -141,6 +141,9 @@ public partial class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Stitched Mangler", 2, An, "Grizzly Bears", false, Hit.Held)]
     [ThreeSeatCase("Watertrap Weaver", 1, An, "Grizzly Bears", false, Hit.Held)]
     [ThreeSeatCase("White Dragon", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Mechanozoa", 1, An, "Grizzly Bears", false, Hit.Tapped)]
+    [ThreeSeatCase("Nova Hellkite", 2, An, "Memnite", false, Hit.Destroyed)]
+    [ThreeSeatCase("Sinister Cryologist", 1, An, "Grizzly Bears", false, Hit.Weakened)]
     public async Task WhenItEnters_ItTargetsAPermanentOfEitherOpponent(string card, string permanent, bool tapped, Hit how)
     {
         var each = GiveEach(permanent, tapped);
@@ -246,6 +249,7 @@ public partial class ThreeSeatAnOpponentControlsTests
     [Theory]
     [ThreeSeatCase("Clamor Shaman", 2, An, false)]
     [ThreeSeatCase("Vedalken Mesmerist", 1, An, true)]
+    [ThreeSeatCase("Plasma Jockey", 1, An, false)]
     public async Task WhenItAttacks_ItTargetsACreatureOfEitherOpponent(string card, bool weakens)
     {
         var attacker = (Creature)_game.Place(Alice, card);

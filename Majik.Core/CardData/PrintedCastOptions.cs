@@ -92,9 +92,8 @@ internal static class PrintedCastOptions
             }
         }
 
-        // CR 702.33a / 702.74a — record printed kicker and evoke so the
-        // priority prompt can offer a kicked cast and an evoked cast. Evoke is
-        // a creature keyword.
+        // CR 702.33a — record printed kicker so the priority prompt can offer a
+        // kicked cast.
         if (built is Card withCosts && entity?.OracleText is { } costText)
         {
             if (withCosts.PrintedKickers.IsEmpty)
@@ -102,13 +101,15 @@ internal static class PrintedCastOptions
                     withCosts.AddPrintedKicker(kicker);
             withCosts.SetPrintedCastCosts(
                 kicker: null,
-                CurrentCharacteristics.HasType(built, CardType.Creature)
-                    ? PrintedCastCostParser.Evoke(costText)
-                    : null,
                 // CR 702.137a — spectacle, on any card type that prints it.
                 PrintedCastCostParser.Spectacle(costText),
                 // CR 702.138a — escape, on any card type that prints it.
                 PrintedCastCostParser.Escape(costText));
+            // CR 702.74a, 702.109a, 702.152a, 702.185a — the price of a permanent spell, for a card built by its own
+            // factory; a definition carries it as data.
+            if (withCosts is Permanent && withCosts.PrintedTurnPrice is null
+                && Costs.TurnCastPrice.PermanentPriceOf(costText) is { } permanentPrice)
+                withCosts.SetPrintedTurnPrice(permanentPrice);
             var maxSpeedCast = Keywords.SpeedRules.MaxSpeedPrefix + Majik.Core.Definitions.GraveyardCastPermissionDef.Wording;
             if (costText.Contains(maxSpeedCast, StringComparison.Ordinal)
                 && costText.Split('\n').Any(line => line.Trim() == maxSpeedCast)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alesha's Vanguard	hash	f79a386cb686f306	
+Alesha's Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Orc Warrior 3/3
+Alesha's Vanguard	1	family:alternative-cast-price(Dash {2}{B})	Dash {2}{B}

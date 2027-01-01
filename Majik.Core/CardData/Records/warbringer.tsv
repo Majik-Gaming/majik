@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warbringer	hash	fa634bd274f3073b	
+Warbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Orc Berserker 3/3
+Warbringer	1	family:alternative-cast-price(Dash costs you pay cost {2} less .)	Dash costs you pay cost {2} less .
+Warbringer	2	family:alternative-cast-price(Dash {2}{R})	Dash {2}{R}

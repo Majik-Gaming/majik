@@ -1,0 +1,5 @@
+card	line	proved by	text
+Memorial Team Leader	hash	0c530e4301466f12	
+Memorial Team Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Kavu Soldier 4/3
+Memorial Team Leader	1	family:static-bonus(group-clause During your turn%2C other creatures you control get +1/+0.)	During your turn, other creatures you control get +1/+0.
+Memorial Team Leader	2	family:alternative-cast-price(Warp {1}{R})	Warp {1}{R}

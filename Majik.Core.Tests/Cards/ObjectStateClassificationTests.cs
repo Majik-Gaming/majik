@@ -50,7 +50,7 @@ public class ObjectStateClassificationTests
         "Card._printedManaCostValue", "Card._splitCombinedCost", "Card.ColorIndicator", "Card.IsDevoid",
         "Card.TokenColorsOverride", "Card.AdventureSpec", "Card.SplitSpec", "Card._mdfcState", "Card.BackFaceOf",
         "Card._castTimingRestriction", "Card._restrictedCastZones", "Card.IsVanillaShell",
-        "Card.SelfManagesEntersWithCounters", "Card.PaymentWish", "Card.PrintedEvoke", "Card.PrintedFlashback", "Card.PrintedHarmonize",
+        "Card.SelfManagesEntersWithCounters", "Card.PaymentWish", "Card.PrintedGraveyardKeyword", "Card.PrintedFlashback", "Card.PrintedHarmonize",
         "Card.PrintedDiscardCast", "Card.PrintedKickers", "Card.PrintedSquad", "Card.UnreadSquadCost", "Card.PrintedOffspring", "Card.PrintedTurnPrice", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",
@@ -173,6 +173,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(DateTime) ? DateTime.UnixEpoch
                 : type == typeof(Guid) ? Guid.NewGuid()
                 : type == typeof(IReadOnlyList<string>) ? new[] { "A name" }
+                : type == typeof(Majik.Core.Cards.AlternativePriceKeyword) ? Majik.Core.Cards.AlternativePriceKeyword.Dash
                 : throw new InvalidOperationException($"teach this test to set {property.Name} ({type.Name})");
             property.SetValue(state, value);
         }
@@ -265,9 +266,7 @@ public class ObjectStateClassificationTests
         var carried = Values(StateOf(bear))
             .Where(kv => !Equals(kv.Value, fresh[kv.Key]))
             .Select(kv => kv.Key);
-        string[] expected = from == ZoneType.Stack
-            ? ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"]
-            : ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"];
+        string[] expected = ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"];
         carried.Should().BeEquivalentTo(expected);
         // (A card put straight onto a board with a loyalty body gets that loyalty.)
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
@@ -279,13 +278,11 @@ public class ObjectStateClassificationTests
         var bear = Bear();
         bear.SetZone(ZoneType.Hand);
         bear.SetZone(ZoneType.Stack);
-        bear.EvokeWasPaid = true;
-        bear.BlitzWasPaid = true;
+        bear.PricePaid = Majik.Core.Cards.AlternativePriceKeyword.Evoke;
 
         bear.SetZone(ZoneType.Graveyard); // countered
 
-        bear.EvokeWasPaid.Should().BeFalse();
-        bear.BlitzWasPaid.Should().BeFalse();
+        bear.PricePaid.Should().BeNull();
     }
 
     [Fact]
@@ -454,7 +451,6 @@ public class ObjectStateClassificationTests
         string[] kept = to switch
         {
             ZoneType.Stack => ["IsFaceDown", "FaceDownId", "IsManifested"],
-            ZoneType.Battlefield when from == ZoneType.Stack => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"],
             ZoneType.Battlefield => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"],
             _ => [],
         };
