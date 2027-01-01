@@ -12,6 +12,12 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>CR 118.9, 601.2b. A keyword's alternative price and the turn fact that opens it.</summary>
+/// <remarks>
+/// A zone permission without a price of its own shows these prices beside the mana cost (CR 118.9a).
+/// Sneak's spell keeps the defender of the attacker that paid, and its permanent enters tapped and attacking it (CR 702.190b).
+/// Freerunning and prowl read each hit as it was dealt: a game that builds such a card keeps the source's controller, creature
+/// types and commander status with the turn's damage, in forks too, until the turn ends (CR 702.76a, 702.173a).
+/// </remarks>
 internal sealed record TurnCastPrice(
     AlternativePriceKeyword Keyword, string Kind, string Id,
     Func<ICard?, Player, IReadOnlyList<Player>, TurnState?, bool> Opens,
