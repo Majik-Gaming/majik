@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uktabi Efreet	hash	3e561c7c0231e39d	
+Uktabi Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Efreet 5/4
+Uktabi Efreet	1	family:cumulative-upkeep( {G})	Cumulative upkeep {G}
