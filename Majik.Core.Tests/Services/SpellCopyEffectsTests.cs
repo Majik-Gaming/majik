@@ -135,6 +135,26 @@ public class SpellCopyEffectsTests
         _alice.LifeTotal.Should().Be(20);
     }
 
+    // CR 707.10: a copy takes over decisions and prices, but it isn't cast. Every fact of a cast is named WasCast….
+    [Fact]
+    public void NoFactOfTheCast_ReachesTheCopy()
+    {
+        var facts = typeof(Majik.Core.Spells.Spell).GetProperties()
+            .Where(fact => fact.CanWrite && fact.Name.StartsWith("WasCast", StringComparison.Ordinal)).ToArray();
+        facts.Should().NotBeEmpty();
+        var original = _game.PushSpell(_alice, new Instant("Bolt", "R"), new Effect("nothing", _ => ValueTask.CompletedTask));
+        foreach (var fact in facts) fact.SetValue(original, true);
+        original.ManaSpent = Majik.Core.Mana.ManaSpent.Of(
+            [new(ManaColor.Red, default, null, null, Majik.Core.Mana.ManaDuration.Step)]);
+
+        SpellCopier.PushCopyOfTopSpell(_stack, original);
+
+        var copy = _stack.Top.Should().BeOfType<Majik.Core.Spells.Spell>().Subject;
+        copy.IsCopy.Should().BeTrue();
+        facts.Where(fact => (bool)fact.GetValue(copy)!).Select(fact => fact.Name).Should().BeEmpty();
+        copy.ManaSpent.IsEmpty.Should().BeTrue();
+    }
+
     /// <summary>
     /// Guard over every copy source: an effect that copies a spell goes
     /// through <see cref="SpellCopier.PushCopyAsync"/>, which applies the effect's
