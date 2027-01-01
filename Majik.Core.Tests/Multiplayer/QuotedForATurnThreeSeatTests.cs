@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -72,6 +73,29 @@ public sealed class QuotedForATurnThreeSeatTests
         await game.ResolveAsync();
 
         Assert.Equal((2, 0), (aimed.MarkedDamage, other.MarkedDamage));
+    }
+
+    // CR 603.3d: "that player" is the one this hit damaged, whoever else has an artifact.
+    [Fact]
+    public async Task DreadmawsIreDestroysAnArtifactOfThePlayerItHit()
+    {
+        using var game = Table();
+        var bears = Ready(game, "Grizzly Bears");
+        var bobs = game.Place(game.Bob, "Sol Ring");
+        var carols = game.Place(game.Carol, "Sol Ring");
+        var ire = game.Place(game.Alice, "Dreadmaw's Ire", ZoneType.Hand);
+        game.Place(game.Alice, "Mountain");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(bears, game.Carol)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ => new PriorityAction.CastSpell(ire, []));
+        game.Script(game.Alice).QueueTargets([bears]);
+        game.Script(game.Alice).QueueTargets([carols]);
+
+        await game.PlayOnAsync(game.Alice, 1, 1);
+
+        Assert.Equal((20, 16), (game.Bob.LifeTotal, game.Carol.LifeTotal));
+        Assert.Equal((ZoneType.Battlefield, ZoneType.Graveyard), (bobs.Zone, carols.Zone));
+        Assert.Empty(bears.Abilities.OfType<TriggeredAbility>());
+        Assert.False(bears.HasEffectiveKeyword("Trample"));
     }
 
     private static Permanent Ready(TestGame game, string name)

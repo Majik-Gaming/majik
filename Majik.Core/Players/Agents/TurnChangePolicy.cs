@@ -195,6 +195,7 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
+        if (QuotedGrantWorth.Lending(effect) is { } lent) return HoldsSpell(definition with { Effect = lent }, card, self, game, out _);
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
@@ -249,7 +250,7 @@ public static class TurnChangePolicy
     internal static bool? HelpsOnEntry(TriggeredAbilityDef frame, Permanent entrant, GameContext game)
     {
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: entrant) is not { } change
-            || Empty(change) || Shrinks(change) || Weakens(change)) return null;
+            || Empty(change) || Shrinks(change) || Weakens(change) || change.Quoted is not null) return null;
         var spec = change.Who is Affected.Target target && target.Slot < frame.Targets.Count ? frame.Targets[target.Slot] : null;
         var filter = (change.Who is Affected.Each group ? group.Filter : spec?.Filter) as ZoneSelector;
         if (filter is null && change.Who is not Affected.ThisObject) return null;
@@ -280,7 +281,8 @@ public static class TurnChangePolicy
             : ChangesCombat(effect));
 
         static bool ChangesCombat(EffectDef instruction) =>
-            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true) || AnnouncedTokenPolicy.Protection(instruction) is not null;
+            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true)
+            || QuotedGrantWorth.Lending(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
@@ -349,7 +351,7 @@ public static class TurnChangePolicy
             return null;
         return spell.Effect is EffectDef.Modal modal
             ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
-            : spell.Effect;
+            : QuotedGrantWorth.Lending(spell.Effect) ?? spell.Effect;
     }
 
     private static bool IsSorcery(CastInProgress? cast) =>
@@ -368,8 +370,7 @@ public static class TurnChangePolicy
         permanent.Controller == self && !Shrinks(change) && !Weakens(change)
         && (change.Quoted is { } given && QuotedGrantWorth.Serves(permanent, given, game)
             || change.Keywords.Any(IsProtective)
-                && (ThreatenedOnTheStack(permanent, change.Keywords.Any(StopsTargeting),
-                        change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent), self, game)
+                && (ThreatenedOnTheStack(permanent, change, self, game)
                     || Saves(permanent, change, self, game))
             || permanent.IsEffectivelyCreature() && !Dies(permanent, change.Toughness) && !OnlyProtects(change)
                 && (game.CurrentPhase != StepStateType.DeclareBlockers || change.Power > 0
@@ -415,9 +416,10 @@ public static class TurnChangePolicy
     // CR 608.2b, 702.11b, 702.12b: an opponent's spell or ability aims at it, which hexproof and shroud answer whatever it does
     // and indestructible only when it may destroy; or a spell that aims at nothing may destroy it. What an ability that aims at
     // nothing does is not read, so it is no threat.
-    internal static bool ThreatenedOnTheStack(Permanent permanent, bool untargetable, bool indestructible, Player self,
-        GameContext game)
+    private static bool ThreatenedOnTheStack(Permanent permanent, TurnChange change, Player self, GameContext game)
     {
+        var untargetable = change.Keywords.Any(StopsTargeting);
+        var indestructible = change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent);
         // The bot's own spell on top may be the answer already: a second one is not spent beside it.
         if (ReferenceEquals(game.Stack.Top?.Controller, self)) return false;
         foreach (var waiting in game.Stack.GetAll())
@@ -497,7 +499,7 @@ public static class TurnChangePolicy
 
     private static bool ActsBeforeBlocks(string keyword) => KeywordGrants.Has(keyword, KeywordGrants.Use.BeforeBlocks);
 
-    private static bool Dies(Permanent creature, int toughness) =>
+    internal static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0
             || !CombatAbilities.HasIndestructible(creature) && creature.GetEffectiveToughness() + toughness <= creature.MarkedDamage);
 

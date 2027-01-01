@@ -92,8 +92,12 @@ internal static class ChosenSourceShieldWorth
                 DamagedPlayers.You => ReferenceEquals(entry.Controller, you),
                 _ => false,
             };
-        if (!hit) return 0;
-        return damage.Amount is QuantityDef.X && item is Spell spell ? spell.ChosenX ?? 0
-            : AmountForecast.For(damage.Amount, entry.Controller, item is Spell ? source : null, source as Permanent) ?? 0;
+        return hit ? AmountOf(entry, damage, source) ?? 0 : 0;
     }
+
+    /// <summary>How much <paramref name="damage"/> of the spell or ability <paramref name="entry"/> is now; null when it can't
+    /// be told.</summary>
+    internal static int? AmountOf(IStackObject entry, EffectDef.DealDamage damage, Card? source) =>
+        damage.Amount is QuantityDef.X && entry is Spell spell ? spell.ChosenX ?? 0
+            : AmountForecast.For(damage.Amount, entry.Controller, entry is Spell ? source : null, source as Permanent);
 }

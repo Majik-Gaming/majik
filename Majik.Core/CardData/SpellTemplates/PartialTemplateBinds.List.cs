@@ -409,7 +409,6 @@ public static partial class PartialTemplateBinds
         @"Dragonlord's Prerogative",
         @"Drastic Revelation",
         @"Dread Summons",
-        @"Dreadmaw's Ire",
         @"Dream Fracture",
         @"Drill Too Deep",
         @"Dromoka's Command",

@@ -74,11 +74,12 @@ public abstract partial record EffectDef
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Who is Affected.Each group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
 
-        // Each ability given this way is one its bearer's controller is glad of, so it is help like a keyword is.
-        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true);
+        // Help like a keyword is, when what is given is read as good for its bearer's controller; else nothing is claimed.
+        public override RecipientChange? DescribeRecipientChange() =>
+            Players.Agents.QuotedGrantWorth.IsAGift(Ability) ? new(Who, Helps: true, Temporary: true) : null;
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
-            | (Who is Affected.Target ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
+            | (Who is Affected.Target && Players.Agents.QuotedGrantWorth.IsAGift(Ability) ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             TurnChangeRows.Question(this, targets);
