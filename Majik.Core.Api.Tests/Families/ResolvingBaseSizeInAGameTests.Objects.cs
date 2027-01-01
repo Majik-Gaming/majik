@@ -110,6 +110,12 @@ public sealed partial class ResolvingBaseSizeInAGameTests
         Assert.Equal([CardSubtype.Dinosaur, CardSubtype.Equipment], CurrentCharacteristics.Subtypes(axe).OrderBy(type => type.ToString()));
         Assert.Empty(CurrentCharacteristics.Colors(axe));
 
+        // "In addition to its other types" keeps the creature type that "becomes a Dinosaur" alone would replace.
+        var giant = (Permanent)game.Place(game.Alice, "Hill Giant");
+        await Cast(game, "Relic's Roar", "U", giant);
+        Assert.Equal([CardSubtype.Dinosaur, CardSubtype.Giant], CurrentCharacteristics.Subtypes(giant).OrderBy(type => type.ToString()));
+        Assert.True(CurrentCharacteristics.HasType(giant, CardType.Artifact));
+
         var copter = (Permanent)game.Place(game.Alice, "Smuggler's Copter");
         await Cast(game, "Suit Up", "2U", copter);
         Assert.Equal((4, 5), SizeOf(copter));
