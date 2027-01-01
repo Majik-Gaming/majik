@@ -90,20 +90,21 @@ internal static class AttackDeclaring
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
 
         // Capture the declaration before publishing any of its individual attack events (CR 508.1m).
-        var hasGoadedAttacker = attacking.Count > 0 && combat.Game.HasGoadedAttacker(combat, attacking);
+        var declaration = attacking.Count == 0 ? null
+            : new AttackersDeclaredEvent(combat, combat.Game.HasGoadedAttacker(combat, attacking), attacking);
 
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
             {
                 DeclaredCount = attacking.Count,
+                Declaration = declaration,
                 DeclaredPowerTotal = power,
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
-        if (attacking.Count > 0)
+        if (declaration is not null)
         {
-            var declaration = new AttackersDeclaredEvent(combat, hasGoadedAttacker, attacking);
             context.Events.Publish(declaration);
             combat.Game.Services.Triggers.MatchAttackedTargets(declaration, attacking);
         }

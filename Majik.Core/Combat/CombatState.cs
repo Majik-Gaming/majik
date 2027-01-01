@@ -654,6 +654,7 @@ public sealed partial class CombatState
     /// <summary>Build the declaration event payload without changing combat or turn history (CR 508.1m).</summary>
     public static IReadOnlyList<Events.GameEvent> PreviewDeclaration(Player attacker, CombatPlan plan)
     {
+        if (plan.Attackers.Count == 0) return [];
         var game = attacker.Game ?? throw new ArgumentException("A declaration needs a game.", nameof(attacker));
         var combat = new CombatState(game, attacker);
         foreach (var declaration in plan.Attackers)
@@ -666,6 +667,7 @@ public sealed partial class CombatState
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredCount = plan.Attackers.Count,
+                    Declaration = declared,
                     DeclaredPowerTotal = power,
                 });
         if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];

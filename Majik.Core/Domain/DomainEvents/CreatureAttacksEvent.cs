@@ -38,6 +38,10 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
 
     internal int DeclaredCount { get; init; }
 
+    internal AttackersDeclaredEvent? Declaration { get; init; }
+
+    internal int DirectDeclaredCount => Declaration?.CountAgainst(DefendingPlayerOrPlaneswalker) ?? DeclaredCount;
+
     internal bool FirstDeclarationOfTurn { get; init; }
 
     /// <summary>The total power of the creatures declared as attackers with this one, as the declaration stood (CR 508.1k-m,

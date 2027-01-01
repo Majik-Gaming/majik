@@ -59,7 +59,7 @@ public abstract partial record Affected
 
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "that creature";
 
-        internal override object CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => subject;
+        internal override object? CombatForecastObject(Permanent? subject, object? side, Player? namedPlayer) => subject;
 
         internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Resolution.TriggeringObject is { } triggering

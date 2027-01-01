@@ -43,9 +43,18 @@ internal sealed class WatchedCombatForecast(
         changes = null;
         var tally = new CombatForecastTally();
         if (attacks.Count == 0) return tally;
-        var targets = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-        foreach (var attack in attacks)
-            targets[attack.DefendingPlayerOrPlaneswalker] = targets.GetValueOrDefault(attack.DefendingPlayerOrPlaneswalker) + 1;
+        Dictionary<object, List<AttackerDeclaration>>? targets = null;
+        if (entries.Any(entry => entry.Trigger.Definition?.When is TriggerDef.AttacksAlone { DirectPlayer: true }
+            or TriggerDef.DeclaredGroup { IsWhole: false }))
+        {
+            targets = new(ReferenceEqualityComparer.Instance);
+            foreach (var attack in attacks)
+            {
+                var target = attack.DefendingPlayerOrPlaneswalker;
+                if (!targets.TryGetValue(target, out var group)) targets.Add(target, group = []);
+                group.Add(attack);
+            }
+        }
         foreach (var (trigger, rule) in entries)
             rule.AddDeclaration(trigger, actor, attacks, targets, ref tally, ref changes);
         return tally;

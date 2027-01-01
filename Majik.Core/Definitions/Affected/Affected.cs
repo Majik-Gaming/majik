@@ -58,7 +58,7 @@ public abstract partial record Affected : IDefinitionData
     internal virtual Permanent? FromSource(ICard source) => null;
 
     /// <summary>The public object this operand names during a watched attack forecast.</summary>
-    internal virtual object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) => null;
+    internal virtual object? CombatForecastObject(Permanent? subject, object? side, Player? namedPlayer) => null;
 
     /// <summary>Whether what entered this turn decides which permanents this names (CR 400.7).</summary>
     internal virtual bool ReadsEntryHistory(IReadOnlyList<Targeting.TargetSpec> targets) => false;

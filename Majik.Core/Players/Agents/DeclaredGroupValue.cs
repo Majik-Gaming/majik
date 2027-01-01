@@ -23,65 +23,90 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         ref WatchedSubjectMatches matches, ref CombatForecastTally tally) { }
 
     internal override void AddDeclaration(TriggeredAbility trigger, Player actor, IReadOnlyList<AttackerDeclaration> attacks,
-        Dictionary<object, int> targets, ref CombatForecastTally tally, ref Dictionary<Permanent, AttackChange>? changes)
+        IReadOnlyDictionary<object, List<AttackerDeclaration>>? targets, ref CombatForecastTally tally,
+        ref Dictionary<Permanent, AttackChange>? changes)
     {
         if (trigger.Source is not Permanent { Controller: { } controller } source
             || trigger.Definition is not { } ability) return;
         if (ability.When is TriggerDef.AttacksAlone alone)
         {
-            if (attacks.Count != 1) return;
-            var (attacker, target) = attacks[0];
-            var matches = new WatchedSubjectMatches();
-            if (alone.DirectPlayer && target is not Player
-                || !alone.Subject.Matches(attacker, target, source, controller, ref matches)) return;
-            if (TurnChangeRows.Of(ability.Effect) is { Who: Affected.TriggeringPermanent } change)
-                AddChange(attacker, ChangeOf(change, ability.Effect, source, controller, attacker), ref changes);
-            else if (ability.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } put
-                && put.Counter == CounterType.PlusOnePlusOne)
+            if (alone.DirectPlayer && targets is not null)
             {
-                AddChange(attacker, new(put.Count, put.Count), ref changes);
-                tally.InstructionValue += CreatureSacrificeActivationPolicy.CounterBonus * put.Count;
+                foreach (var (target, partition) in targets)
+                    if (alone.Counts(target, attacks.Count, partition.Count))
+                        AddLone(alone, partition[0], source, controller, actor, ability.Effect, ref tally, ref changes);
             }
-            WatchedAttackValue.Weigh(ability.Effect, new(actor, controller, attacker.Controller,
-                CreatureAttacksEvent.DefendingPlayerOf(target), null, attacker), source, attacker, target, ref tally);
+            else if (DeclaredAttackCount.Alone.Accepts(attacks.Count))
+                AddLone(alone, attacks[0], source, controller, actor, ability.Effect, ref tally, ref changes);
             return;
         }
 
         if (ability.When is not TriggerDef.DeclaredGroup group) return;
-        var cohort = TurnChangeRows.Of(ability.Effect) is { Who: Affected.DeclaredAttackers, Amount: null } together
-            ? together : null;
-        if (group.Form == TriggerDef.DeclaredGroupForm.EquippedCreatureAndOthers)
-        {
-            if (attacks.Count <= group.AtLeast || !attacks.Any(attack => attack.Attacker == source.AttachedTo)) return;
-            if (cohort is not null)
-                foreach (var attack in attacks)
-                    AddChange(attack.Attacker, ChangeOf(cohort, ability.Effect, source, controller, null), ref changes);
-            WatchedAttackValue.Weigh(ability.Effect, new(actor, controller, actor, null, null), source,
-                attacks[0].Attacker, attacks[0].DefendingPlayerOrPlaneswalker, ref tally);
+        if (group.IsWhole)
+            AddGroup(attacks, null, group, source, controller, actor, ability.Effect, attacks.Count, ref tally, ref changes);
+        else if (targets is not null)
+            foreach (var (target, partition) in targets)
+                AddGroup(partition, target, group, source, controller, actor, ability.Effect, attacks.Count, ref tally, ref changes);
+    }
+
+    private static void AddLone(TriggerDef.AttacksAlone alone, AttackerDeclaration attack, Permanent source, Player controller,
+        Player actor, EffectDef effect, ref CombatForecastTally tally, ref Dictionary<Permanent, AttackChange>? changes)
+    {
+        var (attacker, target) = attack;
+        var matches = new WatchedSubjectMatches();
+        if (!alone.Matches(attacker, target, source, controller, ref matches)) return;
+        AddBodyChange(effect, source, controller, attacker, ref tally, ref changes);
+        WatchedAttackValue.Weigh(effect, new(actor, controller, attacker.Controller,
+            CreatureAttacksEvent.DefendingPlayerOf(target), null, attacker), source, attacker, target, ref tally);
+    }
+
+    private static void AddGroup(IReadOnlyList<AttackerDeclaration> partition, object? target, TriggerDef.DeclaredGroup group,
+        Permanent source, Player controller, Player actor, EffectDef effect, int total,
+        ref CombatForecastTally tally, ref Dictionary<Permanent, AttackChange>? changes)
+    {
+        if (!group.MatchesSide(actor, target, controller)) return;
+        var required = group.Required(source);
+        if (required is null && group.IsCompanionGroup) return;
+        var count = group.Count;
+        if (!count.Accepts(count.Measure(partition, static attack => attack.Attacker, source, controller, required?.Ref)))
             return;
+
+        AddBodyChange(effect, source, controller, null, ref tally, ref changes);
+        if (TurnChangeRows.Of(effect) is { Who: Affected.DeclaredAttackers, Amount: null } change)
+        {
+            foreach (var attack in partition)
+                if (attack.Attacker == required || count.Includes(attack.Attacker, source, controller))
+                    AddChange(attack.Attacker, ChangeOf(change, effect, source, controller, null), ref changes);
         }
 
-        foreach (var (target, count) in targets)
+        var defender = CreatureAttacksEvent.DefendingPlayerOf(target);
+        var worth = new AttackInstructionWorth(actor, controller, null, defender, group.NamedPlayer(actor, target));
+        if (effect is EffectDef.GainLife gain
+            && gain.Amount.AsCounted is { Expression: var amount, Each: var each }
+            && amount == CountNoun.CurrentAttackers && worth.Recipient(gain.Who) is { } recipient)
+            tally.InstructionValue += LifeGainRiderPolicy.Worth(actor, recipient, total * (each ?? 1));
+        else
+            WatchedAttackValue.Weigh(effect, worth, source, null, target, ref tally);
+    }
+
+    private static void AddBodyChange(EffectDef effect, Permanent source, Player controller, Permanent? attacker,
+        ref CombatForecastTally tally, ref Dictionary<Permanent, AttackChange>? changes)
+    {
+        if (TurnChangeRows.Of(effect) is { } change && Subject(change.Who) is { } changed)
+            AddChange(changed, ChangeOf(change, effect, source, controller, attacker), ref changes);
+        else if (effect is EffectDef.PutCounters put && put.Counter == CounterType.PlusOnePlusOne
+            && Subject(put.Who) is { } counted)
         {
-            if (count < group.AtLeast || !group.MatchesSide(actor, target, controller)) continue;
-            WatchedSubject? subject = group.With is { } filter ? new(filter, TriggerPlayer.You, false, null) : null;
-            var qualifying = attacks.Where(attack => ReferenceEquals(attack.DefendingPlayerOrPlaneswalker, target)
-                && (subject is not { } watched || watched.Matches(attack.Attacker, source, controller, atDeclaration: true)))
-                .ToArray();
-            if (qualifying.Length < group.AtLeast) continue;
-            if (cohort is not null)
-                foreach (var attack in qualifying)
-                    AddChange(attack.Attacker, ChangeOf(cohort, ability.Effect, source, controller, null), ref changes);
-            var defender = CreatureAttacksEvent.DefendingPlayerOf(target);
-            var named = group.Form == TriggerDef.DeclaredGroupForm.OpponentAttacksYourPlaneswalker ? actor : defender;
-            var worth = new AttackInstructionWorth(actor, controller, actor, defender, named);
-            if (ability.Effect is EffectDef.GainLife gain
-                && gain.Amount.AsCounted is { Expression: var amount, Each: var each }
-                && amount == CountNoun.CurrentAttackers && worth.Recipient(gain.Who) is { } recipient)
-                tally.InstructionValue += LifeGainRiderPolicy.Worth(actor, recipient, attacks.Count * (each ?? 1));
-            else
-                WatchedAttackValue.Weigh(ability.Effect, worth, source, qualifying[0].Attacker, target, ref tally);
+            AddChange(counted, new(put.Count, put.Count), ref changes);
+            tally.InstructionValue += CreatureSacrificeActivationPolicy.CounterBonus * put.Count;
         }
+
+        Permanent? Subject(Affected who) => who switch
+        {
+            Affected.ThisObject => source,
+            Affected.TriggeringPermanent => attacker,
+            _ => null,
+        };
     }
 
     private static AttackChange ChangeOf(TurnChange change, EffectDef effect, Permanent source, Player controller, Permanent? attacker)

@@ -34,9 +34,9 @@ internal sealed class WatchedAttackValue : CombatForecastRule
     }
 
     /// <summary>Adds what one instruction, with all its steps, does before combat damage. <paramref name="attacker"/> is the
-    /// named creature, or for a group any one of it.</summary>
+    /// named creature, when the trigger names one.</summary>
     internal static void Weigh(EffectDef frame, in AttackInstructionWorth instructionWorth, Permanent source,
-        Permanent attacker, object attacked, ref CombatForecastTally tally)
+        Permanent? attacker, object? attacked, ref CombatForecastTally tally)
     {
         var (actor, controller, _, defends, namedPlayer, _, _) = instructionWorth;
         var worth = instructionWorth;
@@ -84,7 +84,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 var bus = actor.Game?.Services.Replacements;
                 var dealt = bus?.MayReplaceDamageTo(hit.Target) == true ? bus.PreviewDamageSequence(greatest: recipient == actor)(hit) : hit;
                 if (dealt is not { Amount: > 0 }) return;
-                if (dealt.TargetCreature == attacker)
+                if (attacker is not null && dealt.TargetCreature == attacker)
                 {
                     value.SubjectDamage += dealt.Amount;
                     value.Deathtouch |= CombatAbilities.HasDeathtouch(dealer);
@@ -101,7 +101,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
         bool Names(Player player, LifeLosers who) => who switch
         {
             LifeLosers.You => player == controller,
-            LifeLosers.ItsController or LifeLosers.ThatCreaturesController => player == attacker.Controller,
+            LifeLosers.ItsController or LifeLosers.ThatCreaturesController => player == attacker?.Controller,
             LifeLosers.DefendingPlayer => player == defends,
             LifeLosers.ThatPlayer => player == namedPlayer,
             LifeLosers.EachOpponent => ContextOpponents.AreOpposed(controller, player),
