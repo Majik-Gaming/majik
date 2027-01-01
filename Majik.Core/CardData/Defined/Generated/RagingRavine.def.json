@@ -12,10 +12,15 @@
             "colors": ["Red", "Green"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
             "retainedType": "Land"
           },
-          {"$type": "GrantTriggeredThisTurn", "ability": {
-            "when": "AttacksSelf",
-            "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "+1/+1"}, "count": 1}
-          }}
+          {"$type": "GrantQuotedThisTurn",
+            "ability": {"$type": "TriggeredAbilityDef", "when": "AttacksSelf",
+              "effect": {"$type": "PutCounters", "who": "ThisObject",
+                "counter": {"name": "+1/+1"},
+                "count": 1
+              }
+            },
+            "who": "ThisObject"
+          }
         ]}
       }
     ]

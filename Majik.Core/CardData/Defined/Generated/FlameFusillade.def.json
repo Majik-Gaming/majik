@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FlameFusillade", "name": "Flame Fusillade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GrantQuotedThisTurn",
+      "ability": {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this permanent"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject", "ControlledByYou"
+      ]}}},
+      "durationFirst": true
+    }}
+  }]}
+}

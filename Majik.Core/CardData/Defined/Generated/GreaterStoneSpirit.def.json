@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "GreaterStoneSpirit", "name": "Greater Stone Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          },
+          {"$type": "GrantQuotedThisTurn",
+            "ability": {"$type": "ActivatedAbilityDef",
+              "costs": [{"$type": "Mana", "cost": "{R}"}],
+              "effect": {"$type": "ModifyPt",
+                "who": {"$type": "ThisObject", "printedReference": "This creature"},
+                "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+              }
+            },
+            "who": {"$type": "Target", "slot": 0},
+            "durationFirst": true
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

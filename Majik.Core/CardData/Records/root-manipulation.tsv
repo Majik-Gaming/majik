@@ -1,0 +1,4 @@
+card	line	proved by	text
+Root Manipulation	hash	948b8dc215fc11dd	
+Root Manipulation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Sorcery
+Root Manipulation	1	family:spell-instruction(turn-change;until end of turn%2C creatures you control get +2/+2 and gain menace and "Whenever this creature attacks%2C you gain 1 life.")	Until end of turn, creatures you control get +2/+2 and gain menace and "Whenever this creature attacks, you gain 1 life."

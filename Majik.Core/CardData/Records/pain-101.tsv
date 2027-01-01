@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pain 101	hash	d305bc7a580d2877	
+Pain 101	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Pain 101	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains deathtouch and "When this creature dies%2C return it to the battlefield tapped under its owner's control.")	Until end of turn, target creature gains deathtouch and "When this creature dies, return it to the battlefield tapped under its owner's control."

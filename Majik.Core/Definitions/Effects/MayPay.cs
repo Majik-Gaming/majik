@@ -242,6 +242,11 @@ public abstract partial record EffectDef
             if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
                 || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)
                 return BotIntent.None;
+            // CR 400.7e: the card that died has left the graveyard since, or comes back for another player.
+            if (then is ReturnFromGraveyard { Who: Affected.DepartedSource } back
+                && (context.DepartedSourceInGraveyard() is not { } died
+                    || back.To is ReturnTo.Hand or ReturnTo.Battlefield { UnderOwnersControl: true } && died.Owner != payer))
+                return BotIntent.None;
             // Damage to a group also hits the payer's own side, so the board decides what it buys.
             if (Players.Agents.GroupDamageWorth.ShapeOf(then) is { } sweep && context.SourceCard is { } dealer
                 && context.Resolution.Game?.AsSeenBy(payer) is { } view)

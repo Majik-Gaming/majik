@@ -1,0 +1,4 @@
+card	line	proved by	text
+Demonic Gifts	hash	30ab5c5cc489fcc5	
+Demonic Gifts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Demonic Gifts	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +2/+0 and gains "When this creature dies%2C return it to the battlefield under its owner's control.")	Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to the battlefield under its owner's control."

@@ -37,9 +37,11 @@ internal sealed partial record InstructionGame
         var printed = counted?.FixedWords ?? Words;
         var words = printed.StartsWith(DurationFirst, StringComparison.Ordinal) ? printed[DurationFirst.Length..] + DurationLast : printed;
         var forbidBlocks = words.EndsWith(Unblockable, StringComparison.Ordinal);
-        var split = words.IndexOf(forbidBlocks ? Unblockable : words.Contains(" get", StringComparison.Ordinal) ? " get" : " gain",
+        // What a quoted ability says is not the subject's.
+        var outer = TurnChangeWords.Unquote(words);
+        var split = outer.IndexOf(forbidBlocks ? Unblockable : outer.Contains(" get", StringComparison.Ordinal) ? " get" : " gain",
             StringComparison.Ordinal);
-        var subject = words[..split];
+        var subject = outer[..split];
         return new ActivationTurnChangeBoard(game, you, source, subject, TurnChangeWords.Of(words), forbidBlocks, counted);
     }
 }

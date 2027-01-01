@@ -48,13 +48,13 @@ public sealed class InstructionSpellInAGameTests
         return !BorrowCreature.Candidate(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
     }
 
-    [ReleaseCardTheory]
+    [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_DoesWhatItsRowSays(string name) => Plays(name);
 
     // Each card again with four players at the table.
-    [ReleaseCardTheory]
+    [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
