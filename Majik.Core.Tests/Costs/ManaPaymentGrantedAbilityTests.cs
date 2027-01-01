@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -160,15 +161,124 @@ public sealed class ManaPaymentGrantedAbilityTests(ITestOutputHelper output)
         Assert.InRange(angelTapped, 5, 300);
     }
 
+    // CR 603.2e, 603.3b. Auto-pay reads this trigger's damage, even though it resolves after payment.
+    [Fact]
+    public void TappingTheGranterCanRemoveTheDamageOfALaterTap()
+    {
+        using var game = new TestGame();
+        var damage = new TriggeredAbilityDef(new TriggerDef.BecomesTapped("this creature"),
+            new EffectDef.DealDamage(DamagedPlayers.You, new QuantityDef.Fixed(1)));
+        var grant = Granter("Damage Warden", damage);
+        var warden = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(grant, game.Alice));
+        Ready(game, game.Alice, "Llanowar Elves");
+        var cost = ManaCost.Parse("{G}");
+        Assert.Equal(1, ManaAbilityCosts.TapDamage(Options(game, cost).Single().Single()));
+        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, CharacteristicSet.None,
+            PaymentReadInputs.Tapped, exactAbilities: true));
+        warden.Tap();
+        Assert.Equal(0, ManaAbilityCosts.TapDamage(Options(game, cost).Single().Single()));
+    }
+
+    [Fact]
+    public void OnlyTheKeywordCanChangeAKeywordFilter()
+    {
+        using var game = new TestGame();
+        Ready(game, game.Alice, "Protection Warden");
+        var reads = ObjectFilter.HasKeyword("Hexproof").Reads;
+        Assert.True(PaymentCharacteristicStability.IsFixed(game.Alice, reads, PaymentReadInputs.Tapped));
+        Ready(game, game.Alice, "Hexproof Warden");
+        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, PaymentReadInputs.Tapped));
+    }
+
+    // CR 702.10c. An uncertain grant can hide permission to tap even alongside an invisible grant.
+    [Fact]
+    public void ProtectionAloneLeavesHasteKnown()
+    {
+        var protection = new ProtectionGrantDef("red");
+        Assert.Equal(ManaCharacteristics.AbilityUncertainty.None, Uncertainty(protection));
+        Assert.Equal(ManaCharacteristics.AbilityUncertainty.Haste, Uncertainty(protection, new AbilityDef.Keyword("Haste")));
+        Assert.Equal(ManaCharacteristics.AbilityUncertainty.Haste | ManaCharacteristics.AbilityUncertainty.NonKeyword,
+            Uncertainty(new TapManaDef(Seq.Of("{U}"))));
+
+        static ManaCharacteristics.AbilityUncertainty Uncertainty(params AbilityDef[] grants) =>
+            new ManaCharacteristics.Effect(null, default, null, null, Sublayer.Abilities, CharacteristicSet.Abilities,
+                CharacteristicSet.None, Opaque: true, AbilityEdit: AbilityChange.Add(grants)).UncertainAbilities;
+    }
+
+    // CR 605.3b, 611.3a. Paying red first removes the grant, either by sacrificing its source
+    // or by leaving too few creatures for its condition. The other creature must tap for blue first.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGrantMustBeUsedBeforeASacrificeEndsIt(bool sacrificeGranter)
+    {
+        using var game = new TestGame();
+        var creatures = ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl;
+        if (!sacrificeGranter) creatures &= ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardType.Creature));
+        var granter = CardDefinition.Creature("Mana Giver", "{1}", 1, 1)
+            .WithAbility(new StaticTapManaGrant(creatures, new TapManaDef(Seq.Of("{U}"))));
+        var other = CardDefinition.Creature("Other", "{1}", 1, 1);
+        var sacrifice = sacrificeGranter ? granter : other;
+        sacrifice.WithAbility(new TapManaDef(Seq.Of("{R}"), SacrificeSelf: true));
+        var red = Place(sacrifice);
+        var blue = Place(sacrificeGranter ? other : granter);
+
+        var cost = ManaCost.Parse("{U}{R}");
+        var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, Options(game, cost), cost, null,
+            everySource: false, out var stop);
+        Assert.Null(stop.Reason);
+        Assert.NotNull(plan);
+        Assert.Same(blue, plan[0].Source);
+        Assert.Same(red, plan[1].Source);
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        foreach (var step in plan)
+            Assert.NotNull(await resolver.TryProduceAsync(step, game.Alice, null, default, () => { }));
+        Assert.True(game.Alice.ManaPool.CanPay(cost));
+
+        Permanent Place(CardDefinition definition)
+        {
+            var creature = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+            creature.ClearSummoningSickness();
+            return creature;
+        }
+    }
+
+    // CR 611.3a. Both creatures have both taps at first. Tapping the blue granter first leaves only red.
+    // The remaining ability is at index zero in either order, but it makes a different color.
+    [Fact]
+    public async Task TheOtherCreatureMustUseTheGrantBeforeItsSourceTaps()
+    {
+        var red = CardDefinition.Creature("Red Warden", "{1}", 1, 1)
+            .WithAbility(new StaticTapManaGrant(CreaturesWhileUntapped, new TapManaDef(Seq.Of("{R}"))));
+        TestGame Board()
+        {
+            var game = new TestGame();
+            Ready(game, game.Alice, "Mana Warden");
+            ((Permanent)game.Place(game.Alice, DefinitionBuild.Build(red, game.Alice))).ClearSummoningSickness();
+            return game;
+        }
+
+        var cost = ManaCost.Parse("{U}{U}");
+        Assert.True(await SomeOrderPays(Board, cost));
+        using var game = Board();
+        var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, Options(game, cost), cost, null,
+            everySource: false, out var stop);
+        Assert.Null(stop.Reason);
+        Assert.NotNull(plan);
+        Assert.Equal(new[] { "Red Warden", "Mana Warden" }, plan.Select(step => ((ICard)step.Source).Name));
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        foreach (var step in plan)
+            Assert.NotNull(await resolver.TryProduceAsync(step, game.Alice, null, default, () => { }));
+        Assert.True(game.Alice.ManaPool.CanPay(cost));
+    }
+
     private static async Task<bool> SomeOrderPays(Func<TestGame> board, ManaCost cost)
     {
-        var seen = new HashSet<string>();
+        var seen = new HashSet<(string Tapped, string Mana)>();
         return await Pays([]);
 
         async Task<bool> Pays(List<(string Source, int Ability)> done)
         {
-            // Every mana ability here only taps, so the same taps in any order leave the same position.
-            if (!seen.Add(string.Join(';', done.Select(step => $"{step.Source}#{step.Ability}").Order()))) return false;
             using var game = board();
             var resolver = new ManaPaymentResolver(game.Services.Effects);
             foreach (var step in done)
@@ -177,6 +287,12 @@ public sealed class ManaPaymentGrantedAbilityTests(ITestOutputHelper output)
                 if (await resolver.TryProduceAsync(ability, game.Alice, null, default, () => { }) is null) return false;
             }
             if (game.Alice.ManaPool.CanPay(cost)) return true;
+
+            // These boards only tap for unrestricted mana. When a grant ends the indices can shift,
+            // so compare the actual mana left after replaying the taps.
+            var tapped = string.Join(';', done.Select(step => step.Source).Order());
+            var mana = string.Join(';', game.Alice.ManaPool.Units.Select(unit => unit.Color).Order());
+            if (!seen.Add((tapped, mana))) return false;
 
             var next = Options(game, cost)
                 .SelectMany(group => group.Select((_, index) => (((ICard)group[0].Source).Name, index))).ToList();
