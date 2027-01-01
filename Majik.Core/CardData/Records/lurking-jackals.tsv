@@ -1,4 +1,4 @@
 card	line	proved by	text
 Lurking Jackals	hash	8f7903c7adc6da9c	
 Lurking Jackals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment
-Lurking Jackals	1	family:triggered(watched-event;When an opponent has 10 or less life^ if ~ is an enchantment^ it becomes a 3/2 Jackal creature.)	When an opponent has 10 or less life, if this permanent is an enchantment, it becomes a 3/2 Jackal creature.
+Lurking Jackals	1	family:triggered(lasting-form;When an opponent has 10 or less life^ if ~ is an enchantment^ it becomes a 3/2 Jackal creature.)	When an opponent has 10 or less life, if this permanent is an enchantment, it becomes a 3/2 Jackal creature.

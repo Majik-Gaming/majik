@@ -1,4 +1,4 @@
 card	line	proved by	text
 Hidden Ancients	hash	8fc94f8d267748bd	
 Hidden Ancients	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
-Hidden Ancients	1	family:triggered(watched-event;When an opponent casts an enchantment spell^ if ~ is an enchantment^ it becomes a 5/5 Treefolk creature.)	When an opponent casts an enchantment spell, if this permanent is an enchantment, it becomes a 5/5 Treefolk creature.
+Hidden Ancients	1	family:triggered(lasting-form;When an opponent casts an enchantment spell^ if ~ is an enchantment^ it becomes a 5/5 Treefolk creature.)	When an opponent casts an enchantment spell, if this permanent is an enchantment, it becomes a 5/5 Treefolk creature.

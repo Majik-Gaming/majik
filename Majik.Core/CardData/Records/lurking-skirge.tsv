@@ -1,4 +1,4 @@
 card	line	proved by	text
 Lurking Skirge	hash	6b3a7fc2912502de	
 Lurking Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
-Lurking Skirge	1	family:triggered(watched-event;When a creature is put into an opponent's graveyard from the battlefield^ if ~ is an enchantment^ it becomes a 3/2 Phyrexian Imp creature with flying.)	When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flying.
+Lurking Skirge	1	family:triggered(lasting-form;When a creature is put into an opponent's graveyard from the battlefield^ if ~ is an enchantment^ it becomes a 3/2 Phyrexian Imp creature with flying.)	When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flying.
