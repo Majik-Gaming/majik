@@ -119,6 +119,27 @@ public sealed partial class NogiInAGameTests
         await Attack(game, you, game.Alice, source, fires: true, transforms: true);
     }
 
+    [Fact]
+    public async Task AnAdvisorFormChecksAdvisorsAndChangesTheAttacker()
+    {
+        const string line = "Whenever Herald attacks, if you control three or more Advisors, until end of turn, "
+            + "Herald becomes an Advisor with base power and toughness 5/5 and gains flying.";
+        var family = new TriggeredLineFamily();
+        var row = new CardEntity { Name = "Herald", TypeLine = "Creature — Human", OracleText = line };
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        Assert.Equal(line, family.TryRender(reading));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        using var game = new TestGame();
+        var definition = CardDefinition.Creature("Herald", "", 3, 3).WithSubtype(CardSubtype.Human).WithAbility(frame);
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        Dragons(game, game.Alice, 3);
+        await Attack(game, game.Alice, game.Bob, source, fires: false, transforms: false);
+
+        foreach (var _ in Enumerable.Range(0, 3))
+            QualifiedAttackStunGame.Witness(game, game.Alice, CardSubtype.Advisor);
+        await Attack(game, game.Alice, game.Bob, source, fires: true, transforms: true, formSubtype: CardSubtype.Advisor);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -334,7 +355,7 @@ public sealed partial class NogiInAGameTests
         [.. Enumerable.Range(0, count).Select(_ => QualifiedAttackStunGame.Witness(game, controller, CardSubtype.Dragon))];
 
     private static async Task Attack(TestGame game, Player you, Player defender, Permanent source, bool fires, bool transforms,
-        Action? respond = null, (int Power, int Toughness)? formPt = null)
+        Action? respond = null, (int Power, int Toughness)? formPt = null, CardSubtype formSubtype = CardSubtype.Dragon)
     {
         var originalPt = (source.GetEffectivePower(), source.GetEffectiveToughness());
         var originalSubtypes = source.GetEffectiveSubtypes().ToArray();
@@ -368,7 +389,7 @@ public sealed partial class NogiInAGameTests
             afterCombat = true;
             source.HasEffectiveKeyword("Flying").Should().Be(transforms);
             var expectedSubtypes = transforms
-                ? originalSubtypes.Where(subtype => !CreatureTypes.IsCreatureType(subtype)).Append(CardSubtype.Dragon)
+                ? originalSubtypes.Where(subtype => !CreatureTypes.IsCreatureType(subtype)).Append(formSubtype)
                 : originalSubtypes;
             source.GetEffectiveSubtypes().Should().BeEquivalentTo(expectedSubtypes);
             (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be(transforms ? formPt ?? (5, 5) : originalPt);

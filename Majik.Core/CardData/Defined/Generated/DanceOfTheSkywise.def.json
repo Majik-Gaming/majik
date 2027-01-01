@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DanceOfTheSkywise", "name": "Dance of the Skywise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Blue"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "keywords": ["Flying"], "losesAbilities": true, "lossAfterSize": true,
+        "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Dragon", "Illusion"], "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

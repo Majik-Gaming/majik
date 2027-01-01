@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Diminish", "name": "Diminish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 1,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

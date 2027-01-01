@@ -28,6 +28,39 @@ public sealed partial class SimpleActivationProofTests
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = BecomeForm)]
     public Task ACopyTakesItsOwnNewForm() => Sweep(BecomeForm, Variant.Copy);
 
+    [Fact]
+    public async Task FigureOfDestinyKeepsEachNewFormThroughCleanup()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var figure = (Permanent)game.Place(you, "Figure of Destiny");
+        var abilities = figure.Abilities.OfType<ActivatedAbility>().ToArray();
+
+        await TakesForm(0, "R", 2, [CardSubtype.Kithkin, CardSubtype.Spirit]);
+        await TakesForm(1, "RRR", 4, [CardSubtype.Kithkin, CardSubtype.Spirit, CardSubtype.Warrior]);
+        await TakesForm(2, "RRRRRR", 8, [CardSubtype.Kithkin, CardSubtype.Spirit, CardSubtype.Warrior, CardSubtype.Avatar]);
+        Assert.True(figure.HasEffectiveKeyword("Flying"));
+        Assert.True(figure.HasEffectiveKeyword("First strike"));
+
+        async Task TakesForm(int index, string mana, int size, CardSubtype[] types)
+        {
+            game.AddMana(you, mana);
+            Assert.True(await game.ActivateAsync(you, abilities[index]));
+            await game.ResolveAsync();
+            CheckForm();
+            game.Place(you, "Mountain", ZoneType.Library);
+            await game.RunTurnAsync(you);
+            CheckForm();
+
+            void CheckForm()
+            {
+                Assert.Equal((size, size), (figure.GetEffectivePower(), figure.GetEffectiveToughness()));
+                Assert.Equal(types.Order(), figure.GetEffectiveSubtypes().Order());
+            }
+        }
+    }
+
     // CR 113.7a, 400.7: the ability resolves after its source left, and the card that returns is another object.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeForm)]

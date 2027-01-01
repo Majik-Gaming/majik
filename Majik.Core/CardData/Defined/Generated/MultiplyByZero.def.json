@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MultiplyByZero", "name": "Multiply by Zero",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 0,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 0
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
