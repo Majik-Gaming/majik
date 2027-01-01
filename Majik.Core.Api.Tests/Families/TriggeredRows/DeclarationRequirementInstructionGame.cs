@@ -22,12 +22,20 @@ internal sealed class DeclarationRequirementInstructionGame : TriggerInstruction
         for (var i = 0; i < 4; i++)
         {
             game.Script(you).QueueTargets([target]);
-            if (words.StartsWith("you may have ", StringComparison.OrdinalIgnoreCase))
+            if (words.StartsWith("you may have ", StringComparison.Ordinal))
                 game.Script(you).QueueYesNo(true);
         }
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) =>
+        Watch(game, you, source, words, at is AttachedAttackEventGame
+            ? AttachedAttackEventGame.NamedCreature(source) : source);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, source, words, source);
+
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Permanent attacking)
     {
         var foe = Opponents(game, you)[^1];
         var candidates = foe.Zones.Battlefield.CardsView.OfType<Permanent>()
@@ -36,11 +44,13 @@ internal sealed class DeclarationRequirementInstructionGame : TriggerInstruction
             || words.StartsWith("you may have ", StringComparison.Ordinal))
             return times =>
             {
-                Assert.Equal(source.IsPresentOnBattlefield ? times : 0,
-                    candidates.Sum(blocker => DeclarationWitness.Blocks(game, blocker, source)));
-                if (words.Contains("defending player controls", StringComparison.Ordinal) && times > 0)
+                Assert.Equal(attacking.IsPresentOnBattlefield ? times : 0,
+                    candidates.Sum(blocker => DeclarationWitness.Blocks(game, blocker, attacking)));
+                if (CombatStatus.Of(you)?.DefendingPlayerOf(attacking) == foe && times > 0)
                 {
-                    var offer = new BlockRequest(foe, [source], candidates, game.Services.Effects,
+                    var actualAttackers = CombatStatus.AttackingCreatures(you)
+                        .Where(creature => CombatStatus.Of(you)?.DefendingPlayerOf(creature) == foe).ToArray();
+                    var offer = new BlockRequest(foe, actualAttackers, candidates, game.Services.Effects,
                         game.Services.AttackRestrictions);
                     game.Script(foe).QueueBlockers(offer.Default);
                 }
@@ -57,7 +67,9 @@ internal sealed class DeclarationRequirementInstructionGame : TriggerInstruction
                 Assert.All(candidates, blocker => Assert.Equal(times, DeclarationWitness.Blocks(game, blocker, attacker)));
             };
         }
-        return times => Assert.Equal(times, candidates.Sum(attacker => DeclarationWitness.Attacks(game, attacker, you)));
+        int AttackRequirements() => candidates.Sum(attacker => DeclarationWitness.Attacks(game, attacker, you));
+        var before = AttackRequirements();
+        return times => Assert.Equal(times, AttackRequirements() - before);
     }
 
     internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words)

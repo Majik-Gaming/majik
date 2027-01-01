@@ -219,8 +219,15 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
             using (t.Facade.Game.EnterScope()) t.Alice.GainLife(3);
         var modal = def is { Modes.Count: > 0 };
         var mode = modal ? requests[c.Request].ModeIndex ?? c.Request : (int?)null;
+        var defending = turnUnderWay && card is Permanent attacker
+            && requests.Any(request => request.Spec.Filter is DefendingPlayerPermanentSelector)
+            ? LiveAttack.Declare(t.Alice, t.Bob, attacker).DefendingPlayerOf(attacker) : null;
         // A cap read from the spell that fired the ability (CR 202.3) has no spell here: give it one that covers the board.
-        var chooser = new TargetChooser(t.Alice, card, SourceIsSpell: c.Kind == Kind.Spell) { TriggeringSpellManaValue = 10 };
+        var chooser = new TargetChooser(t.Alice, card, SourceIsSpell: c.Kind == Kind.Spell)
+        {
+            TriggeringSpellManaValue = 10,
+            DefendingPlayer = defending,
+        };
 
         // The declined requirement gets no target; so does every other "up to"
         // one. A required one beside it gets its first legal candidates.

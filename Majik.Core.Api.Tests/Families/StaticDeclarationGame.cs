@@ -80,7 +80,9 @@ internal static class StaticDeclarationGame
         if (threshold)
         {
             Assert.Equal(0, DeclarationWitness.Blocks(game, flyer, bearer));
-            for (var i = 0; i < 7; i++) game.Place(source.Controller!, "Forest", ZoneType.Graveyard);
+            for (var i = 0; i < 6; i++) game.Place(source.Controller!, "Forest", ZoneType.Graveyard);
+            Assert.Equal(0, DeclarationWitness.Blocks(game, flyer, bearer));
+            game.Place(source.Controller!, "Forest", ZoneType.Graveyard);
         }
         Assert.Equal(omitLine ? 0 : 1, DeclarationWitness.Blocks(game, flyer, bearer));
         Assert.Equal(omitLine || text.Contains("with flying", StringComparison.Ordinal) ? 0 : 1,

@@ -165,7 +165,9 @@ public sealed partial class StaticCombatRestrictionFamily
         var writer = new DefinitionSourceWriter(cardName);
         var selector = rule.Affects switch
         {
-            SourceSelector => "Selector.Source",
+            SourceSelector { Filter: ObjectFilter.AnyObject } when rule is
+                { Changes: [RuleChange.RequireBlock { Affected: BlockSide.Attacker, Filter: not null }], Characteristics.Count: 0 }
+                => "Selector.Source",
             AttachedToSelector host when writer.Filter(host.Filter) is { } filter => $"Selector.AttachedToMatching({filter})",
             ZoneSelector zone when writer.Filter(zone.Filter) is { } filter => $"Selector.Permanents({filter})",
             _ => null,
