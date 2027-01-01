@@ -1,0 +1,5 @@
+card	line	proved by	text
+Funeral March	hash	998fd18f6c4494b1	
+Funeral March	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Funeral March	1	family:enchant-creature(creature)	Enchant creature
+Funeral March	2	family:triggered(watched-event;When enchanted creature leaves the battlefield^ its controller sacrifices a creature of their choice.)	When enchanted creature leaves the battlefield, its controller sacrifices a creature of their choice.

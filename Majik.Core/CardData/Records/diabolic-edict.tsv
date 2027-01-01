@@ -1,4 +1,4 @@
 card	line	proved by	text
 Diabolic Edict	hash	53f1c03e89ef893e	
-Diabolic Edict	0	-	{1}{B} Instant
-Diabolic Edict	1	-	Target player sacrifices a creature of their choice.
+Diabolic Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Diabolic Edict	1	family:spell-instruction(player-sacrifices;target player sacrifices a creature of their choice)	Target player sacrifices a creature of their choice.

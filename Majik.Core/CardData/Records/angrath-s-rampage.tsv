@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angrath's Rampage	hash	2ece664ddfd98a6f	
+Angrath's Rampage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Sorcery
+Angrath's Rampage	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target player sacrifices an artifact of their choice|spell-instruction~Target player sacrifices a creature of their choice|spell-instruction~Target player sacrifices a planeswalker of their choice)	Choose one — • Target player sacrifices an artifact of their choice. • Target player sacrifices a creature of their choice. • Target player sacrifices a planeswalker of their choice.

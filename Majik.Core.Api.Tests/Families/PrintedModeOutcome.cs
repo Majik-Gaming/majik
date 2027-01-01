@@ -213,7 +213,7 @@ internal sealed partial class PrintedModeOutcome
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowLibraryInstruction(words, picks, offered, ref slot)) return;
         if (FollowReleaseInstruction(words, picks, offered, ref slot)) return;
-        if (FollowOpponentSacrifice(words)) return;
+        if (FollowSacrifice(words, picks, offered, ref slot)) return;
         if (FollowColoredInstruction(words, picks, offered, ref slot)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
         if (FollowLibraryBottom(words, picks, offered, ref slot)) return;

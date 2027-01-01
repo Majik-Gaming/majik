@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -32,10 +34,19 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
         : kind.Contains("creature", StringComparison.Ordinal) ? "Runeclaw Bear"
         : kind.Contains("enchantment", StringComparison.Ordinal) ? "Rhystic Study" : "Mind Stone";
 
-    /// <summary>Puts <paramref name="copies"/> of the card before <paramref name="seat"/>, which gives those up first.</summary>
-    internal static void Feed(TestGame game, Player seat, string fodder, int copies, int each)
+    /// <summary>Puts <paramref name="copies"/> permanents of the kind before <paramref name="seat"/>, which gives those
+    /// up first: tokens of the card where the words name a token (CR 111.1).</summary>
+    internal static void Feed(TestGame game, Player seat, string kind, int copies, int each)
     {
-        for (var i = 0; i < copies; i++) game.Place(seat, fodder);
+        var fodder = Fodder(kind);
+        if (!kind.Contains(" token", StringComparison.Ordinal))
+            for (var i = 0; i < copies; i++) game.Place(seat, fodder);
+        else
+        {
+            var model = (Permanent)game.Place(seat, fodder, ZoneType.Exile);
+            using var scope = game.Game.EnterScope();
+            TokenFactory.CreateCopies(model, seat, copies, game.Services.Zones);
+        }
         for (var i = 0; i < copies; i++)
             game.Script(seat).QueueChoice(options =>
                 [.. options.OrderByDescending(option => option is ICard card && card.Name == fodder).Take(each)]);
@@ -51,7 +62,7 @@ internal sealed partial record SacrificeInstructionGame(string Who, int Count, s
     internal Action<int> Watch(TestGame game, Player you, Player? named)
     {
         var fodder = Fodder(Kind);
-        foreach (var seat in game.Players) Feed(game, seat, fodder, Given, Count);
+        foreach (var seat in game.Players) Feed(game, seat, Kind, Given, Count);
         var before = game.Players.Select(seat => (Seat: seat, Held: Held(seat, fodder))).ToArray();
         return times => Assert.All(before, entry => Assert.Equal(
             Math.Max(0, entry.Held - (Names(entry.Seat, you, named) ? times * Count : 0)), Held(entry.Seat, fodder)));

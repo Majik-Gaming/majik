@@ -27,7 +27,7 @@ internal sealed class PlayerSacrificesEffectGame : TriggeredEffectGame
         var read = SacrificeInstructionGame.Read(words.OwnWords!)!;
         // A line about deaths fires once for each of many departures.
         foreach (var seat in game.Players)
-            SacrificeInstructionGame.Feed(game, seat, SacrificeInstructionGame.Fodder(read.Kind), 24, read.Count);
+            SacrificeInstructionGame.Feed(game, seat, read.Kind, 24, read.Count);
         if (!read.Who.StartsWith("target ", StringComparison.Ordinal)) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
     }

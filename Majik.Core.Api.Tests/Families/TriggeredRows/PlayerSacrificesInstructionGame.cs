@@ -50,7 +50,7 @@ internal sealed class PlayerSacrificesInstructionGame : TriggerInstructionGame
             if (words == Aimed)
                 for (var i = 0; i < 3; i++) game.Place(seat, "Plains");
             else
-                SacrificeInstructionGame.Feed(game, seat, SacrificeInstructionGame.Fodder(words), Held, many);
+                SacrificeInstructionGame.Feed(game, seat, words, Held, many);
         if (!words.StartsWith("target ", StringComparison.Ordinal)) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
     }
