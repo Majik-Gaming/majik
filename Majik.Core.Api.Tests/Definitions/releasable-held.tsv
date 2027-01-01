@@ -4,10 +4,13 @@
 Abomination of Llanowar	Needs a game proving its size updates for Elves both on the battlefield and in your graveyard, alongside vigilance and menace.
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
+Bramblefort Fink	The card needs a complete record with a game that proves the Oko restriction and the resolved 10/10 form together (CR 602.5b, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Lu Bu, Master-at-Arms	Needs a game proving a same-turn haste attack and the horsemanship blocker restriction.
+Marsh Flitter	The card needs a complete record with games that prove the Goblin Rogue entry tokens and pay for the 3/3 form by sacrificing a Goblin (CR 602.2b, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
+Reptil, Dinomorpher	The card needs both Dinosaur Hero forms played, including their printed reach, vigilance and trample grants (CR 613.1d, 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Sandbenders' Storm	The modal game needs to verify an implicit earthbend target alongside the printed removal target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362022740.
 Shu General	Needs a game proving vigilance preserves an available blocker and horsemanship filters which creatures can block it.

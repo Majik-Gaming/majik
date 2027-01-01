@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mordenkainen's Polymorph	hash	8491278f6275e9c5	
+Mordenkainen's Polymorph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Mordenkainen's Polymorph	1	family:spell-instruction(become-form;until end of turn%2C target creature becomes a Dragon with base power and toughness 4/4 and gains flying)	Until end of turn, target creature becomes a Dragon with base power and toughness 4/4 and gains flying.

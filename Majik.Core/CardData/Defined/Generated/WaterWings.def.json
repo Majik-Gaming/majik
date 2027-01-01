@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WaterWings", "name": "Water Wings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+        "keywords": ["Flying", "Hexproof"], "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

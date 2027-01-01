@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turn to Frog	hash	fd1a364dc5ec9cb0	
+Turn to Frog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Turn to Frog	1	family:spell-instruction(become-form;until end of turn%2C target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1)	Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1.

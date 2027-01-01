@@ -40,7 +40,6 @@ triggered/entry-gold-counter	creature type	Dragon	partition
 triggered/goaded-attacker-controller-damage	number	1	partition
 triggered/grouped-opponent-modal	creature type	Dragon	partition
 triggered/grouped-opponent-modal	number	4	partition
-triggered/intervening-attack-creature-form	creature type	Dragon	partition
 triggered/intervening-attack-creature-form	number	5/5, three	partition
 triggered/monarch-upkeep-dragon	color	red	partition
 triggered/monarch-upkeep-dragon	creature type	Dragon	partition

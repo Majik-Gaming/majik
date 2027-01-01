@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StartlingDevelopment", "name": "Startling Development",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}"}}],
+    "spell": {
+      "effect": {"$type": "BecomeForm", "colors": ["Blue"], "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "power": 4, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Serpent"], "toughness": 4
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

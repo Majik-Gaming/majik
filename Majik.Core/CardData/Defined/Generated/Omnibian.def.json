@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Omnibian", "name": "Omnibian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}{U}", "types": ["Creature"], "subtypes": ["Frog"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "power": 3,
+        "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "subtypes": ["Frog"], "toughness": 3
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}
