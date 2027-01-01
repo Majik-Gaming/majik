@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Copycrook", "name": "Copycrook",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter", "Rogue"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Copycrook", "zone": "Battlefield", "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {"addAbilities": [{"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "it"}
+        }
+      }]}
+    }]
+  }]}
+}

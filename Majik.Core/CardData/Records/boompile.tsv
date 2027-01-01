@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boompile	hash	6e5d02a3e0b326fa	
+Boompile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Boompile	1	family:simple-activation(flip-coins;{T}: Flip a coin. If you win the flip%2C destroy all nonland permanents.)	{T}: Flip a coin. If you win the flip, destroy all nonland permanents.

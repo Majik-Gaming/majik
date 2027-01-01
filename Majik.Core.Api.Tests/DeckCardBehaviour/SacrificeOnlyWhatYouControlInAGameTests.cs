@@ -308,10 +308,11 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
     {
         using var t = Seats(seats);
         t.SetTurn(t.Alice);
-        // A 0/0 lives with either of them.
-        t.Place(t.Alice, "Anthem of Champions");
-        t.Place(t.Bob, "Anthem of Champions");
-        var image = t.Place(t.Alice, "Phantasmal Image");
+        // CR 707.9a: the targeting trigger is added by the copy exception.
+        var donor = t.Place(t.Bob, "Hill Giant");
+        t.Script(t.Alice).QueueFromPile(donor);
+        var image = (Permanent)await t.EnterAsync(t.Alice, "Phantasmal Image");
+        image.GetEffectiveName().Should().Be("Hill Giant");
         TakeInResponse(t, () => image, () => image, takenBack);
         var growth = t.Place(t.Alice, "Giant Growth", ZoneType.Hand);
         t.AddMana(t.Alice, "G");

@@ -142,7 +142,7 @@ public static class CombatDeclarationRules
         RequirementsObeyed(creature, defender, restrictions, effects, UndirectedRequirements(creature, effects));
 
     private static int UndirectedRequirements(Permanent creature, ContinuousEffectsService? effects) =>
-        (CombatAbilities.MustAttackEachCombat(creature) ? 1 : 0)
+        CombatAbilities.AttackRequirementInstances(creature)
         + ((effects ?? creature.ActiveEffects)?.UndirectedAttacksObeyed(creature) ?? 0);
 
     private static int RequirementsObeyed(Permanent creature, object defender, AttackRestrictionRegistry? restrictions,

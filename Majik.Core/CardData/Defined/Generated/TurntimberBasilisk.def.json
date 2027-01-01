@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "TurntimberBasilisk", "name": "Turntimber Basilisk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Basilisk"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": [],
+          "requirement": {
+            "action": "Block", "lasts": "UntilEndOfTurnDuration",
+            "opposite": {"$type": "ThisObject", "printedReference": "this creature"}
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true, "word": "Landfall"
+      }
+    ]
+  }]}
+}

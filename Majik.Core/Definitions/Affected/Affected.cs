@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -50,6 +51,10 @@ public abstract partial record Affected : IDefinitionData
 
     /// <summary>The subject as printed in a complete instruction.</summary>
     internal virtual string InstructionWords(IRenderer renderer) => renderer.Render(NodeKind.Filter, this);
+
+    internal virtual TriggerOffer DeclarationOffers => TriggerOffer.None;
+
+    internal virtual string? DeclarationWords(IRenderer renderer) => InstructionWords(renderer);
 
     /// <summary>The permanents this could act on if a bot activated <paramref name="activation"/> now: a group whole, a
     /// target as each legal candidate. Empty for a kind no bot judges before activating.</summary>

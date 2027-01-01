@@ -13,6 +13,7 @@ namespace Majik.Core.Combat;
 public static class CombatAbilities
 {
     internal const string AttacksEachCombat = "AttacksEachCombat";
+    internal const string AttacksThisCombat = "AttacksThisCombat";
     internal const string Unblockable = "Unblockable";
     internal const string CantBlock = "CantBlock";
     internal const string CanBlockOnlyFlying = "CanBlockOnlyFlying";
@@ -178,8 +179,17 @@ public static class CombatAbilities
     /// forced into combat even when its controller's agent omits it; mirrors
     /// the must-block enforcement of <see cref="MustBeBlockedByAllAble"/>.
     /// </summary>
-    public static bool MustAttackEachCombat(Permanent? c) =>
-        c != null && (Has(c, AttacksEachCombat) || Has(c, "AttacksThisCombat"));
+    public static bool MustAttackEachCombat(Permanent? c) => c is not null && AttackRequirementInstances(c) > 0;
+
+    internal static int AttackRequirementInstances(Permanent creature)
+    {
+        if (creature.ActiveEffects is { } effects) return effects.PrintedAttackRequirements(creature);
+        var count = 0;
+        foreach (var ability in creature.Abilities)
+            if (ability is KeywordAbility keyword && (string.Equals(keyword.Keyword, AttacksEachCombat, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(keyword.Keyword, AttacksThisCombat, StringComparison.OrdinalIgnoreCase))) count++;
+        return count;
+    }
 
     /// <summary>The numbers of a numbered keyword, read through the layers as
     /// <see cref="Has"/> reads the keyword (CR 613.1f: lost abilities have

@@ -43,13 +43,18 @@ public sealed class EntersAsCopyTerminationGuardTests
     [MemberData(nameof(BoundLines))]
     public async Task ASecondOneCopyingAPrintedOne_Returns_AndCopiesOnce(string name)
     {
-        var sources = EntersAsCopyPoolGuardTests.Pool[name].Line!.Sources;
+        var line = EntersAsCopyPoolGuardTests.Pool[name].Line!;
+        var sources = line.Sources;
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
+        game.SetTurn(game.Bob);
         var holder = sources.From == CopyFrom.Opponent ? game.Alice : game.Bob;
-        var printed = sources.Filter is ObjectFilter.GraveyardArrival(ZoneType.Battlefield)
-            ? game.Place(holder, name, ZoneType.Battlefield)
-            : game.Place(holder, name, sources.Zone);
+        var printed = sources.Filter switch
+        {
+            ObjectFilter.EnteredThisTurn => await game.EnterAsync(holder, name),
+            ObjectFilter.GraveyardArrival(ZoneType.Battlefield) => game.Place(holder, name, ZoneType.Battlefield),
+            _ => game.Place(holder, name, sources.Zone),
+        };
         if (printed.Zone != sources.Zone) game.Leave(printed, sources.Zone);
         // The printed one is made one of the things its own line names.
         var kind = sources.AnyOf[0];
@@ -62,14 +67,31 @@ public sealed class EntersAsCopyTerminationGuardTests
             if (sources.MinimumPower is { } power && there.GetEffectivePower() < power)
                 there.Counters.Add(CounterType.PlusOnePlusOne, power - there.GetEffectivePower());
         }
+        if (line.RequiresAttack)
+        {
+            var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+            game.Game.BeginCombat(game.Bob).DeclareAttackers([new(attacker, game.Alice)]);
+        }
 
         var asks = CopyEntryGame.Asks(game, game.Bob,
             (offered, _) => offered.FirstOrDefault(c => ReferenceEquals(c, printed)) ?? offered[0]);
 
-        var second = await Task.Run(() => game.EnterAsync(game.Bob, name)).WaitAsync(HangGuard.Bound);
+        var second = await Task.Run(EnterSecond).WaitAsync(HangGuard.Bound);
 
         second.Zone.Should().Be(ZoneType.Battlefield);
         CopyEntryGame.CopyEffectsOn(game, second).Should().Be(1);
         asks.Should().ContainSingle().Which.Should().Contain(printed);
+
+        async Task<Card> EnterSecond()
+        {
+            if (!sources.AtMostManaSpent) return await game.EnterAsync(game.Bob, name);
+
+            var card = game.Place(game.Bob, name, ZoneType.Hand);
+            if (card.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Bob).QueueX(0);
+            game.AddMana(game.Bob, card.ManaCost.Replace("{X}", "", StringComparison.Ordinal));
+            (await game.CastAsync(game.Bob, card)).Should().BeTrue();
+            await game.ResolveAsync();
+            return card;
+        }
     }
 }

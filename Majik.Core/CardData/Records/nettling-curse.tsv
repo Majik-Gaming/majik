@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nettling Curse	hash	5dd01377bdd7d229	
+Nettling Curse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Nettling Curse	1	family:enchant-creature(creature)	Enchant creature
+Nettling Curse	2	family:triggered(watched-event;Whenever enchanted creature attacks or blocks^ its controller loses 3 life.)	Whenever enchanted creature attacks or blocks, its controller loses 3 life.
+Nettling Curse	3	family:simple-activation(declaration-requirement;{1}{R}: Enchanted creature attacks this turn if able.)	{1}{R}: Enchanted creature attacks this turn if able.

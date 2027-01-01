@@ -1,0 +1,4 @@
+card	line	proved by	text
+Puppet's Verdict	hash	6102a74b0f4f0a6a	
+Puppet's Verdict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Instant
+Puppet's Verdict	1	family:spell-instruction(flip-coins;flip a coin. If you win the flip%2C destroy all creatures with power 2 or less. If you lose the flip%2C destroy all creatures with power 3 or greater)	Flip a coin. If you win the flip, destroy all creatures with power 2 or less. If you lose the flip, destroy all creatures with power 3 or greater.

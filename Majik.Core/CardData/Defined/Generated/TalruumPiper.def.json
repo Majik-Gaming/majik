@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TalruumPiper", "name": "Talruum Piper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Minotaur"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "changes": [{"$type": "RequireBlock", "affected": "Attacker",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}
+      }]
+    }]
+  }]}
+}

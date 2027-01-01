@@ -113,6 +113,8 @@ public sealed class IndestructibleLinesInAGameTests
             {
                 using var game = new TestGame(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
                 var card = (Permanent)game.Place(game.Alice, blocker);
+                // Only the indestructible line and the attacker's deathtouch are under test here.
+                game.Services.Triggers.AddAbilitySuppression(card, ability => ReferenceEquals(ability.Source, card));
                 var rats = (Permanent)game.Place(game.Bob, "Typhoid Rats");
                 // A creature with shadow blocks only another one (CR 702.28b).
                 if (CombatAbilities.HasShadow(card)) game.Services.Effects.Register(AbilityEffects.Grant(rats, "Shadow"));

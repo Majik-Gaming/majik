@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -56,49 +58,95 @@ public static class CopyActivationPolicy
         return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
-    // The same combat judgment for a copy that is about to enter: the count, read once for the receiving player, and what
-    // the copy would have (CR 707.2, 707.5). An ability, a type or a loss another effect gave the candidate is not copied.
+    internal static BotIntent EntryIntent(CopyExceptions except) =>
+        except.Name is null && except.RemoveSupertypes?.Contains(CardSupertype.Legendary) != true
+            ? BotIntent.EntersAsCopy : BotIntent.None;
+
     internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.ScoredChoices candidates)
     {
-        var you = choice.For;
-        var effects = you.Game?.Services.Effects;
-        var count = candidates.Exceptions.CountedSize is { } size
-            ? LiveDefinition.Evaluate(size, new LiveScope(candidates.Entrant, you, effects)) : (int?)null;
-        var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
-        var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
-        if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
+        var options = LegendRulePolicy.WorthChoosing(choice.Options, choice.For, choice.Optional, choice.Context.Intent);
+        return BestCopy(candidates.Entrant, candidates.Line, choice.For, options, candidates.CastX,
+            ReferenceEquals(choice.For, choice.Context.View?.ActivePlayer))?.Donor;
+    }
 
-        // A copy with a printed body can decline a worse creature. Score each visible choice once.
-        Permanent? best = null;
-        var bestValue = Worth(candidates.Entrant, CopyEffects.CopiableValuesOf(candidates.Entrant).Spec);
-        foreach (var option in options.OfType<Permanent>())
+    // Forecast the same choice before casting (CR 707.5). Ordinary spells never enumerate copy candidates.
+    internal static EntryCopyValue? ProjectEntry(ICard card, Player you, int castX, IAlternativeCost? alternative)
+    {
+        if (card is not Permanent { Definition.Faces: [var face, ..] } entrant) return null;
+        for (var i = 0; i < face.Abilities.Count; i++)
         {
-            var value = Score(option);
-            if (value <= bestValue) continue;
-            (best, bestValue) = (option, value);
+            if (face.Abilities[i] is not EntersAsCopyDef frame) continue;
+            var line = frame.ToRule();
+            if (!line.IsEnabled(you)) return null;
+            var game = you.Game;
+            var spent = line.Sources.AtMostManaSpent
+                ? CostReduction.TotalCost(card, you, game?.Players, alternative, xValue: castX).CheapestTotal : (int?)null;
+            var choices = line.Sources.CandidatesFor(you, card, spent);
+            var options = LegendRulePolicy.WorthChoosing(choices, you, optional: true, intent: EntryIntent(line.Except));
+            // A copy that dies as it enters is no reason to cast the card.
+            return BestCopy(entrant, line, you, options, castX, ReferenceEquals(you, game?.Services.Effects.ActivePlayer))
+                is { Value: { Lives: true } value } ? value : null;
         }
-        return best;
+        return null;
+    }
 
-        int Score(Permanent candidate) => Worth(candidate, candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec));
+    internal readonly record struct EntryCopyValue(int Power, int Toughness, int Loyalty, int Abilities, bool Defender, bool Creature)
+    {
+        // CR 704.5f. A bonus from another permanent isn't counted, for the copy or for the entrant's own body.
+        internal bool Lives => !Creature || Toughness > 0;
 
-        // The entrant's own body and each proposed copy are weighed alike. Flash does nothing on the battlefield.
-        int Worth(Permanent of, CopySpec spec)
+        /// <summary>Staying on the battlefield counts before anything else: a 0/1 that can't attack is better than a 0/0. Between
+        /// equals the tougher one blocks better in the turns to come.</summary>
+        internal (bool Lives, int Score, int Toughness) Rank(bool attacking) =>
+            (Lives, Fighting(Power, Toughness, Defender, attacking) + Loyalty + Abilities, Toughness);
+    }
+
+    private static (Permanent Donor, EntryCopyValue Value)? BestCopy(Permanent entrant, EntersAsCopy line, Player you,
+        IReadOnlyList<ICard> options, int castX, bool attacking)
+    {
+        if (options.Count == 0) return null;
+        var except = line.Except;
+        var counted = except.CountedSize is { } size
+            ? LiveDefinition.Evaluate(size, new LiveScope(entrant, you, you.Game?.Services.Effects)) : (int?)null;
+        var quoted = except.AddAbilities.Sum(frame => frame is TriggeredAbilityDef
+            { When: TriggerDef.BecomesTarget, Effect: EffectDef.SacrificeSource } ? -1 : 1);
+        var xCounters = line.EntryCounters.Any(rider => rider.Amount is QuantityDef.X) ? castX : 0;
+        var best = counted is null
+            ? Value(entrant, CopyEffects.CopiableValuesOf(entrant).Spec, you).Rank(attacking) : (false, int.MinValue, 0);
+        (Permanent, EntryCopyValue)? chosen = null;
+        foreach (var option in options)
         {
-            var values = spec.Values;
-            var keywords = values.Abilities.Count(ability => ability.Def is not AbilityDef.Keyword { Name: "Flash" });
-            var defender = values.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-            return (values.Types.Contains(CardType.Creature) ? Body() : 0) + keywords + CopyEffects.RebindablePrintedAbilities(of).Count;
-
-            int Body()
+            if (option is not Permanent donor) continue;
+            var value = Value(donor, except.ApplyTo(CopyEffects.CopiableValuesOf(donor).Spec), you, line, counted, xCounters, quoted);
+            var rank = value.Rank(attacking);
+            if (rank.CompareTo(best) > 0)
             {
-                if (count is { } counted) return Fighting(counted, counted, defender, attacking);
-                // CR 604.3: a printed "*" is read from its own ability, in every zone.
-                var defined = spec.DefinedPowerToughness;
-                var context = defined is null ? null : CharacteristicContext.ForCopy(of, you);
-                return Fighting(defined?.Power?.Invoke(context!) ?? values.Power ?? 0,
-                    defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0, defender, attacking);
+                chosen = (donor, value);
+                best = rank;
             }
         }
+        return chosen;
+    }
+
+    private static EntryCopyValue Value(Permanent of, CopySpec spec, Player you, EntersAsCopy? line = null,
+        int? counted = null, int xCounters = 0, int quoted = 0)
+    {
+        var values = spec.Values;
+        var abilities = values.Abilities.Count(ability => ability.Def is not AbilityDef.Keyword { Name: "Flash" })
+            + CopyEffects.RebindablePrintedAbilities(of).Count + quoted;
+        if (line?.CounterIfOwnDonor is not null && ReferenceEquals(of.Controller, you)) abilities++;
+        var defender = values.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+        var loyalty = values.Types.Contains(CardType.Planeswalker)
+            ? (spec.BackFaceLoyalty ?? of.PrintedLoyalty ?? 0) + (line?.LoyaltyCounterIfPlaneswalker == true ? 1 : 0)
+            : 0;
+        if (!values.Types.Contains(CardType.Creature)) return new(0, 0, loyalty, abilities, defender, Creature: false);
+        var growth = xCounters + (line?.PlusOneCounterIfCreature == true ? 1 : 0);
+        if (line?.CopyDonorCounters == true)
+            growth += of.Counters.Count(CounterType.PlusOnePlusOne) - of.Counters.Count(CounterType.MinusOneMinusOne);
+        var defined = spec.DefinedPowerToughness;
+        var context = defined is null || counted is not null ? null : CharacteristicContext.ForCopy(of, you);
+        return new((counted ?? defined?.Power?.Invoke(context!) ?? values.Power ?? 0) + growth,
+            (counted ?? defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0) + growth, loyalty, abilities, defender, Creature: true);
     }
 
     /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:

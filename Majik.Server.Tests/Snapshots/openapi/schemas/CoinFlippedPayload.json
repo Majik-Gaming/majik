@@ -1,0 +1,48 @@
+{
+  "properties": {
+    "batch": {
+      "format": "int64",
+      "pattern": "^-?(?:0|[1-9]\\d*)$",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "call": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "face": {
+      "type": "string"
+    },
+    "flipperId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "index": {
+      "format": "int32",
+      "pattern": "^-?(?:0|[1-9]\\d*)$",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "won": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    }
+  },
+  "required": [
+    "flipperId",
+    "batch",
+    "index",
+    "call",
+    "face",
+    "won"
+  ],
+  "type": "object"
+}

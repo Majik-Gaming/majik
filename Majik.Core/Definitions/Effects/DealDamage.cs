@@ -83,6 +83,10 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null
             || SweepForecast.NamesAPlayersGroup(this);
 
+        internal override int CoinFlipPositionValue(Game.GameContext game, ICard source) =>
+            GroupDamageWorth.ShapeOf(this) is { } group
+                ? Math.Max(Majik.Core.Players.Agents.BotPolicies.CoinFlipWorth.LostGame, GroupDamageWorth.ForResolution(group, game, source)) : 0;
+
         internal override int ControllerLifeThreat =>
             Players == DamagedPlayers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
 

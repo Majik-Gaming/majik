@@ -17,6 +17,9 @@ public sealed class EntersAsCopyFamilyReaderTests
         "Jwari Shapeshifter", "Malleable Impostor", "Masterwork of Ingenuity", "Mirror Image", "Mirrormade",
         "Phyrexian Metamorph", "Quicksilver Gargantuan", "Sculpting Steel", "Stunt Double", "Vesuva", "Voq, Torchbearer",
         "Waxen Shapethief",
+        "Altered Ego", "Auton Soldier", "Copycrook", "Dack's Duplicate", "Dominion Saboteur", "Machine God's Effigy",
+        "Mercurial Pretender", "Mockingbird", "Omni-Changeling", "Phantasmal Image", "Protean Raider", "Sakashima's Protege",
+        "Spark Double", "Undercover Operative",
     };
 
     [Theory]
@@ -31,16 +34,12 @@ public sealed class EntersAsCopyFamilyReaderTests
         Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
     }
 
-    // Lines the pool prints with a part this family does not carry (counters, a quoted ability, a power threshold,
-    // a duration, a condition): each is left unread, never read in part.
+    // A line with an unsupported clause is not claimed.
     [Theory]
-    [InlineData("Spark Double")]
-    [InlineData("Phantasmal Image")]
-    [InlineData("Machine God's Effigy")]
     [InlineData("Deceptive Frostkite")]
     [InlineData("Cursed Mirror")]
-    [InlineData("Protean Raider")]
-    [InlineData("Mockingbird")]
+    [InlineData("Flesh Duplicate")]
+    [InlineData("The Mimeoplasm")]
     public void ALineWithAPartNotCarriedIsNotRead(string name) =>
         Read(EmbeddedCardRepository.Shared.GetByName(name)!).Should().BeEmpty();
 
@@ -53,6 +52,35 @@ public sealed class EntersAsCopyFamilyReaderTests
     public void AWordTheDataWouldDropRefusesTheLine(string line)
     {
         var card = new CardEntity { Name = "Clone", TypeLine = "Creature — Shapeshifter", OracleText = line };
+
+        Family.Read(card, line).Should().BeNull();
+    }
+
+    // One word of a released line changed to one the family does not carry: the whole line is refused.
+    [Theory]
+    [InlineData("Altered Ego", "X additional", "X fewer")]
+    [InlineData("Altered Ego", "+1/+1 counters", "+1/+0 counters")]
+    [InlineData("Auton Soldier", "has myriad", "has myriad 2")]
+    [InlineData("Copycrook", "it connives", "it connives twice and wins")]
+    [InlineData("Dack's Duplicate", "and dethrone", "or dethrone")]
+    [InlineData("Dominion Saboteur", "number and kinds", "number or kinds")]
+    [InlineData("Dominion Saboteur", "If you do", "If you don't")]
+    [InlineData("Machine God's Effigy", "it's an artifact and", "it's not an artifact and")]
+    [InlineData("Mercurial Pretender", "its owner's hand", "its owner's sideboard")]
+    [InlineData("Mockingbird", "less than or equal to", "different from")]
+    [InlineData("Mockingbird", "spent to cast", "paid to cast")]
+    [InlineData("Phantasmal Image", "the target of", "the tenth target of")]
+    [InlineData("Protean Raider", "you attacked", "an opponent attacked")]
+    [InlineData("Sakashima's Protege", "entered this turn", "entered last turn")]
+    [InlineData("Spark Double", "if it's a planeswalker", "if it's a battle")]
+    [InlineData("Undercover Operative", "if you control", "if you own")]
+    public void ANearMissOfAReleasedLineIsRefused(string name, string printed, string changed)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var (line, _) = Assert.Single(Read(row));
+        line.Should().Contain(printed);
+        line = line.Replace(printed, changed, StringComparison.Ordinal);
+        var card = new CardEntity { Name = name, TypeLine = row.TypeLine, OracleText = line };
 
         Family.Read(card, line).Should().BeNull();
     }
@@ -88,8 +116,8 @@ public sealed class EntersAsCopyFamilyReaderTests
     }
 
     private static IEnumerable<(string Line, LineReading Reading)> Read(CardEntity card) =>
-        from line in card.OracleText!.Split('\n')
-        let reading = Family.Read(card, line)
+        from printed in PrintedLines.Of(card)
+        let reading = Family.Read(card, printed.Text)
         where reading is not null
-        select (line, reading);
+        select (printed.Text, reading);
 }

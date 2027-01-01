@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodscent	hash	fb805092a39f4076	
+Bloodscent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Bloodscent	1	family:spell-instruction(declaration-requirement;all creatures able to block target creature this turn do so)	All creatures able to block target creature this turn do so.

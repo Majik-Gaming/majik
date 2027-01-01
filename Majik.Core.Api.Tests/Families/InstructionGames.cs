@@ -236,6 +236,7 @@ internal sealed partial record InstructionGame(string Words)
         if (Keyword is { } action) return action.Watch(game, you, source, chosen);
         if (PredefinedTokenWords.Read(Words) is { } tokens) return tokens.Watch(game, you);
         if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
+        if (chosen is DeclarationActivationBoard declaration) return declaration.Check;
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
         if (QualifiedLibrarySearchObserver.Reads(Words)) return new QualifiedLibrarySearchObserver(Words).Watch(game, you);
