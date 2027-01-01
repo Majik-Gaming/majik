@@ -1,21 +1,29 @@
 # Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
 # stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
 # card, the reason
+Abomination of Llanowar	The release game needs to verify that its size counts controlled Elves and Elf cards in its controller's graveyard together. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Caught Red-Handed	The game needs to resolve suspect on the borrowed creature and verify that it stays suspected after control returns at cleanup. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Incite War	The release games need to cover the live group in its attack mode and the first strike mode together when entwine is paid. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Kefnet's Last Word	The game needs to verify that the caster's lands skip their next untap step while the chosen permanent stays under their control. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
+Lu Bu, Master-at-Arms	The release game needs to prove haste and horsemanship together during combat. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Sandbenders' Storm	The modal game needs to verify an implicit earthbend target alongside the printed removal target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362022740.
 Shipwreck Singer	The release games need to verify the forced attack and the shrink activation in the same combat at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
+Shu General	The release game needs to prove vigilance and horsemanship together during combat. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Silhana Starfletcher	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
+Slave of Bolas	The merged reader reuses the chosen creature for the delayed sacrifice. The release game needs to verify the sacrifice while the caster still controls it and the no-op if it has changed hands. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
+Sliver Overlord	The release game needs to play both activations, including the Sliver-only search and indefinite control of an opposing Sliver. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Sol Grail	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Soul of Zendikar	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Tangle Angler	The release games need to verify the chosen block and infect counters in the same combat at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
 Taunting Arbormage	The release games need to cover the targeted block requirement after a kicked entry and verify that an unkicked entry leaves no requirement. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Traproot Kami	The release game needs to exercise defender and reach with toughness set by all players' Forests. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
 Utter Insignificance	The attached transformation proof is being edited in the graveyard-casting slice. It needs to play the ability loss and 1/1 base size alongside the colorless exile cost (CR 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
+Volatile Rig	The release game needs to exercise the separate damage and death coin flips, including the sacrifice and the resulting damage to each creature and player. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
+Zhang Fei, Fierce Warrior	The release game needs to prove vigilance and horsemanship together during combat. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985773.
