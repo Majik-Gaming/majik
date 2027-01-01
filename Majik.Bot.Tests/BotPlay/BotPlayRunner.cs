@@ -23,6 +23,8 @@ public sealed record BotPlayRun(
 /// <summary>Deals the decks into games and plays them.</summary>
 public static class BotPlayRunner
 {
+    private const int PermanentLimit = 2_000;
+
     /// <summary>Every game of a cycle: each deck plays <paramref name="gamesPerDeck"/> games, each
     /// round at other tables. A short last table is filled with decks of the same round.</summary>
     /// <param name="firstIndex">The number of the first game, so that later rounds' games keep
@@ -68,7 +70,7 @@ public static class BotPlayRunner
             {
                 recorder?.Attach(facade);
                 configure?.Invoke(facade);
-            }).ConfigureAwait(false);
+            }, permanentLimit: PermanentLimit).ConfigureAwait(false);
         return result with { Coverage = recorder };
     }
 

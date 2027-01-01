@@ -36,7 +36,9 @@ public sealed class PolicyFingerprintTests
 
         if (int.TryParse(Environment.GetEnvironmentVariable("MAJIK_POLICY_POOL_GAMES"), out var count) && count > 0)
         {
-            var pool = DeckGenerator.Generate(DeckGenerator.PlayablePool(repo), repo, cycleSeed: 135);
+            var playable = DeckGenerator.PlayablePool(repo);
+            await File.WriteAllLinesAsync(report + ".cards", playable.Select(card => card.Name).Order(StringComparer.Ordinal));
+            var pool = DeckGenerator.Generate(playable, repo, cycleSeed: 135);
             for (var seed = 0; seed < count; seed++)
             {
                 var seats = seed % 2 == 0 ? 2 : 4;
@@ -77,13 +79,17 @@ public sealed class PolicyFingerprintTests
                     events++;
                     if (e is StepStartedEvent) Stamp();
                 });
-                await facade.StartFullGameAsync(firstPlayerSlot: GameFacade.FirstPlayerSlot(seed, seats),
-                    maxTurns: suite == "stock" ? 100 : 30, rng: new GameRandom(seed));
+                var bytes = await AllocationMeasurement.ObserveProcessBytesAsync(async () =>
+                {
+                    await facade.StartFullGameAsync(firstPlayerSlot: GameFacade.FirstPlayerSlot(seed, seats),
+                        maxTurns: suite == "stock" ? 100 : 30, rng: new GameRandom(seed));
+                    await facade.FullGameTask!;
+                });
                 var result = await facade.FullGameTask!;
                 Stamp();
                 var winner = Array.IndexOf(players, result.Winner);
                 results.Add($"{suite} {client} {seats} {start} {seed} {result.TurnsPlayed} {winner} {events} {Convert.ToHexString(trace.GetHashAndReset())}");
-                await File.AppendAllLinesAsync(report + ".progress", [results[^1]]);
+                await File.AppendAllLinesAsync(report + ".progress", [results[^1] + $" {bytes} bytes"]);
             }
         }
     }

@@ -134,6 +134,8 @@ public sealed class BotPlayTests(ITestOutputHelper output)
 
         output.WriteLine($"recorded at {recorded.Commit}, played at {Commit}: {recorded.Game}");
         output.WriteLine($"turn {replayed.Turn} (recorded {recorded.Turn}), {replayed.Events} events (recorded {recorded.Events})");
+        if (result.Growth is { } growth)
+            output.WriteLine($"  {growth.Outcome} at turn {growth.Turn}, event {growth.Events} ({growth.Permanents} permanents)");
         foreach (var (_, signature, detail) in BotPlayReport.Failures(recorded.Game, result))
             output.WriteLine($"  {signature}: {detail}");
         if (Env("MAJIK_BOTPLAY_REQUIRE_CLEAN") == "1")

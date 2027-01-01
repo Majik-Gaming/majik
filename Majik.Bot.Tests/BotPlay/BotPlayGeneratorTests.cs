@@ -207,6 +207,27 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
             .Should().ContainSingle().Which.Should().Contain("GameFault|X|Y");
     }
 
+    [Theory]
+    [InlineData(99, true)]
+    [InlineData(100, false)]
+    public void TheGrowthAllowanceIsOnePercentOfPlayedGames(int played, bool fails)
+    {
+        var result = Result("x", "", null) with
+        {
+            Signatures = new Dictionary<string, string>(), Played = cycle.Decks.Dealt,
+        };
+        var grown = result with { Growth = new BoardGrowth("Replicator", 12, 300, 2_001) };
+        var run = new BotPlayRun(Enumerable.Range(0, played)
+            .Select(i => (Game(i, "Shock"), i == 0 ? grown : result)).ToArray(), []);
+        var known = new Dictionary<string, string>();
+        var findings = BotPlayReport.Findings(run, known);
+
+        Assert.Empty(findings);
+        Assert.Equal(fails, BotPlayReport.Verdict(cycle.Decks, run, findings).Count != 0);
+        Assert.Contains("`Grown|Replicator` at turn 12, event 300",
+            BotPlayReport.Markdown(cycle.Decks, run, findings, known, []));
+    }
+
     [Fact]
     public async Task ARunOutOfTime_FailsAndNamesTheDecksNotPlayed()
     {

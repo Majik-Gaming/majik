@@ -251,6 +251,31 @@ public sealed partial class ContinuousEffectsService
     /// guard compares counts, #3654 stage 1).</summary>
     public int EffectCount => _effects.Count;
 
+    internal EntryWork? EntryWork { get; set; }
+
+    private sealed record EntryProjection(ZoneMoveIntent Move, ReplacementBus Bus, long Registrations,
+        long Generation, bool Local, ObjectCharacteristics Value);
+
+    private EntryProjection? _entryProjection;
+    internal Majik.Core.Layers.Legacy.LegacyBoard.EntryBoard? EntryBoard { get; set; }
+
+    internal bool TryReadEntry(ZoneMoveIntent move, ReplacementBus bus, bool local, out ObjectCharacteristics? value)
+    {
+        // A replacement can return a revised move or change the game. Both invalidate
+        // the projected object. Entries in a simultaneous batch each have their own move.
+        if (_entryProjection is { } seen && ReferenceEquals(seen.Move, move) && ReferenceEquals(seen.Bus, bus)
+            && seen.Registrations == bus.RegistrationVersion && seen.Generation == Generation && seen.Local == local)
+        {
+            value = seen.Value;
+            return true;
+        }
+        value = null;
+        return false;
+    }
+
+    internal void RememberEntry(ZoneMoveIntent move, ReplacementBus bus, bool local, ObjectCharacteristics value) =>
+        _entryProjection = new(move, bus, bus.RegistrationVersion, Generation, local, value);
+
     // -----------------------------------------------------------------------
     // CR 613 layer-pipeline memoization.
     //
@@ -501,6 +526,8 @@ public sealed partial class ContinuousEffectsService
     {
         _generation++;
         _boardRevision++;
+        _entryProjection = null;
+        EntryBoard = null;
         if (changed == GrantMutation.All || (_grantInputs & changed) != 0)
             SyncAbilityGrants(changed);
         if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
@@ -524,6 +551,8 @@ public sealed partial class ContinuousEffectsService
     {
         _generation++;
         _boardRevision++;
+        _entryProjection = null;
+        EntryBoard = null;
     }
 
     internal void CountersChanged(Counters.CounterType? kind)
@@ -609,6 +638,8 @@ public sealed partial class ContinuousEffectsService
             Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
             _declarations;
         private readonly PlayerGuardMemo? _playerGuards;
+        private readonly EntryProjection? _entry;
+        private readonly Majik.Core.Layers.Legacy.LegacyBoard.EntryBoard? _entryBoard;
         private readonly (long Generation, bool Any) _shieldCounters;
         private readonly (long Generation, Dictionary<Player, bool>? Answers) _flashback;
 
@@ -625,6 +656,8 @@ public sealed partial class ContinuousEffectsService
             // A projection can change types, player predicates or attached ability receipts without changing the generation.
             (_declarations, service._declarationCounts) = (service._declarationCounts, default);
             (_playerGuards, service._playerGuards) = (service._playerGuards, null);
+            (_entry, service._entryProjection) = (service._entryProjection, null);
+            (_entryBoard, service.EntryBoard) = (service.EntryBoard, null);
             (_shieldCounters, service._shieldCounters) = (service._shieldCounters, (-1, false));
             (_flashback, service._effectiveFlashbackGrants) = (service._effectiveFlashbackGrants, (-1, null));
             service._cache = new(ReferenceEqualityComparer.Instance);
@@ -641,6 +674,8 @@ public sealed partial class ContinuousEffectsService
             (_service._declarationCounts, _service._playerGuards, _service._shieldCounters, _service._effectiveFlashbackGrants) =
                 (_declarations, _playerGuards, _shieldCounters, _flashback);
             _service._typeCollision = _collision;
+            _service._entryProjection = _entry;
+            _service.EntryBoard = _entryBoard;
         }
     }
 
@@ -686,7 +721,7 @@ public sealed partial class ContinuousEffectsService
 
     internal bool EntryAbilitiesReadCounters()
     {
-        foreach (var effect in _effects)
+        foreach (var effect in EffectsWithoutSnapshots)
         {
             if (!effect.ChangesCharacteristics) continue;
             if (effect is not IDefinedEffect data) return true;
@@ -1409,6 +1444,13 @@ public sealed partial class ContinuousEffectsService
     public (int Power, int Toughness) ComputePowerToughness(Creature creature)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
+
+        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is
+            { DefinedPowerToughness: null, PowerToughnessModifier: null, Values: { Power: { } basePower, Toughness: { } baseToughness } })
+        {
+            var (counterPower, counterToughness) = creature.Counters.PowerToughnessShift();
+            return (basePower + counterPower, baseToughness + counterToughness);
+        }
 
         var genAtEntry = _generation;
 
@@ -2922,6 +2964,8 @@ public sealed partial class ContinuousEffectsService
     /// </summary>
     private (IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes) TypeLine(Permanent perm)
     {
+        if (IndependentTokenSnapshot(perm, Layer.Type)?.Values is { } values)
+            return (values.Types, values.Subtypes, values.Supertypes);
         var gen = _generation;
         if (_cache.TryGetValue(perm, out var full) && full.gen == gen)
             return (full.chars.Types, full.chars.Subtypes, full.chars.Supertypes);
@@ -3068,10 +3112,13 @@ public sealed partial class ContinuousEffectsService
         var chars = SeedPrintedCharacteristics(perm);
         if (_effects.Count == 0 || perm.IsPhasedOut) return chars;
 
-        var layers = _effects
-            .Where(e => e.ChangesCharacteristics && e.Layer <= last)
-            .Where(e => e.IsLive() && e.AppliesTo(perm))
-            .ToList();
+        var layers = CharacteristicEffectsOn(perm, null, last);
+        if (layers is [var single])
+        {
+            single.Apply(chars);
+            return chars;
+        }
+        if (layers.Count == 0) return chars;
         foreach (var group in layers.GroupBy(e => (int)e.Layer).OrderBy(g => g.Key))
         {
             foreach (var effect in TopoSortByDependencies(group.ToList()))

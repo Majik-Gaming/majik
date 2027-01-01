@@ -1,10 +1,15 @@
+using System.Reflection;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using Majik.Core.Api;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Events;
 using Xunit;
 using Majik.TestSupport;
@@ -224,6 +229,90 @@ public class FullGameGateRunnerTests
             .Should().Be("ZoneIntegrity|Mox Opal|Graveyard+Library");
         new ZoneIntegrity.Duplicate(opal, ZoneType.Graveyard, ZoneType.Library).Signature
             .Should().Be("ZoneIntegrity|Mox Opal|Graveyard+Library");
+    }
+
+    [Fact]
+    public async Task ABoardThatGrowsPastItsLimitRecordsItsMostCommonPermanent()
+    {
+        var result = await FullGameGateRunner.RunAsync(AnyGame(), maxTurns: 2, HangGuard.Bound,
+            permanentLimit: 3,
+            configure: facade =>
+            {
+                var player = facade.Seats[0];
+                var source = (Permanent)facade.Place(player, new Artifact("Replicator", "{0}"), ZoneType.Battlefield);
+                facade.Place(player, new Artifact("Other", "{0}"), ZoneType.Battlefield);
+                facade.EventBus.Subscribe<StepStartedEvent>(step =>
+                {
+                    if (step.StepType != StepStateType.Upkeep) return;
+                    TokenFactory.CreateCopies(source, player, 1, player.Game!.Services.Zones);
+                    TokenFactory.CreateCopies(source, player, 1, player.Game!.Services.Zones);
+                });
+            });
+
+        var growth = Assert.IsType<BoardGrowth>(result.Growth);
+        Assert.Equal("Grown|Replicator", growth.Outcome);
+        Assert.Equal(4, growth.Permanents);
+        Assert.Equal(1, growth.Turn);
+        Assert.InRange(growth.Events, 1, result.Events);
+        Assert.DoesNotContain(result.Signatures.Keys, key => key.StartsWith("Timeout|", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AStalledGameBelowTheLimitStillTimesOut()
+    {
+        var clock = new FakeTimeProvider();
+        var reachedPriority = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = TimeSpan.FromMinutes(1);
+        var running = FullGameGateRunner.RunAsync(AnyGame(), maxTurns: 2, timeout,
+            permanentLimit: 2_000, clock: clock,
+            configure: facade =>
+            {
+                foreach (var player in facade.Seats)
+                {
+                    var seat = SeatProxies.Over<StalledSeat>(null);
+                    var stalled = (StalledSeat)(object)seat;
+                    stalled.ReachedPriority = reachedPriority;
+                    facade.ReplaceAgent(player.Id, seat);
+                }
+            });
+
+        await reachedPriority.Task.WaitAsync(HangGuard.Bound);
+        clock.Advance(timeout);
+        var result = await running.WaitAsync(HangGuard.Bound);
+
+        Assert.Null(result.Growth);
+        Assert.Contains(result.Signatures.Keys, key => key.StartsWith("Timeout|", StringComparison.Ordinal));
+    }
+
+    public class StalledSeat : DispatchProxy
+    {
+        public TaskCompletionSource ReachedPriority { private get; set; } = null!;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name == nameof(IPlayerAgent.ChoosePriorityActionAsync))
+                return WaitForTimeout((CancellationToken)args![1]!);
+            return method.Invoke(_script, args);
+        }
+
+        private readonly ScriptedAgent _script = new() { PlainAnswers = true };
+
+        private async Task<PriorityAction> WaitForTimeout(CancellationToken ct)
+        {
+            ReachedPriority.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            return PriorityAction.Pass;
+        }
+    }
+
+    [Fact]
+    public async Task AnOrdinaryGameCompletesBelowTheLimit()
+    {
+        var result = await FullGameGateRunner.RunAsync(AnyGame(), maxTurns: 2, HangGuard.Bound, permanentLimit: 2_000);
+
+        Assert.Equal(2, result.Turns);
+        Assert.Null(result.Growth);
+        Assert.DoesNotContain(result.Signatures.Keys, key => key.StartsWith("Timeout|", StringComparison.Ordinal));
     }
 
     [Theory]

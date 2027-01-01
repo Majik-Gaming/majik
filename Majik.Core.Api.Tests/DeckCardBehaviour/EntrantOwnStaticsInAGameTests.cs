@@ -80,6 +80,62 @@ public sealed partial class EntrantOwnStaticsInAGameTests
     }
 
     [Fact]
+    public void RevisedAndSimultaneousEntriesReuseOnlyTheCurrentBattlefieldRows()
+    {
+        using var game = new TestGame();
+        var definition = Animator(ObjectFilter.Tapped);
+        var entrant = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        var other = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        game.Place(game.Bob, "Forest");
+        using var scope = game.Game.EnterScope();
+        var work = new EntryWork();
+        game.Services.Effects.EntryWork = work;
+        var move = new ZoneMoveIntent(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+
+        LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Types)!.Types.Should().NotContain(CardType.Creature);
+        LegacyBoard.EntryCharacteristics(move with { EntersTapped = true }, CharacteristicSet.Types)!
+            .Types.Should().Contain(CardType.Creature);
+        LegacyBoard.EntryCharacteristics(move with { Card = other }, CharacteristicSet.Types)!
+            .Types.Should().NotContain(CardType.Creature);
+        work.BoardCaptures.Should().Be(1);
+
+        game.Place(game.Bob, "Island");
+        LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Types)!.Types.Should().NotContain(CardType.Creature);
+        work.BoardCaptures.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheFirstDayboundPermanentMakesItDayDuringEntry(bool granted)
+    {
+        using var game = new TestGame();
+        var creature = CardDefinition.Creature("Daybound Fixture", "{2}", 2, 2);
+        if (granted)
+        {
+            // The arriving body gets the keyword only in layer 6.
+            var grant = CardDefinition.Creature("Keyword Source", "{2}", 2, 2)
+                .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(
+                    Selector.Permanents(ObjectFilter.Is(CardType.Artifact)),
+                    new LayerPart.Abilities(AbilityChange.AddKeywords(Keywords.DayboundNightbound.DayboundKeyword,
+                        Keywords.SpeedRules.Start))))).Build();
+            game.Place(game.Alice, DefinitionBuild.Build(grant, game.Alice));
+        }
+        game.Game.DayNight.IsNeither.Should().BeTrue();
+
+        var entrant = granted ? new Artifact("Keyword Recipient", "{2}")
+            : (Permanent)DefinitionBuild.Build(creature.WithAbility(
+                new PrintedTransformCreatureFaces.PrintedMarker(new("Daybound", null, null))).Build(), game.Alice);
+        await game.EnterAsync(game.Alice, entrant);
+        game.Game.DayNight.Designation.Should().Be(Majik.Core.Game.DayNightDesignation.Day);
+        if (granted)
+        {
+            await game.ResolveAsync();
+            game.Alice.Speed.Should().Be(1);
+        }
+    }
+
+    [Fact]
     public async Task BecomingACopyAsItEntersCarriesTheCopiedStatic()
     {
         using var game = new TestGame();

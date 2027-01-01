@@ -179,13 +179,29 @@ public partial class Card
         get
         {
             if (_pendingBehaviour is not null) MaterializeBehaviour();
+            if (this is Permanent { ActiveEffects.EntryWork: { } work }) work.UpFaceReads++;
             if (HiddenFaceAbilities is not null || _sectionAbilities is not null
                 || (this is Permanent { ActiveEffects: { HasRegisteredCopyEffect: true } layers } bearer
-                    && (_selfGrants is { Count: > 0 } || _abilities.Any(a => a is FrameBuildContext.StaticAbility)
-                        || _abilities.Any(a => UsesBattlefieldCopyText(a) || a is FaceDownCastAbility)
+                    && (_selfGrants is { Count: > 0 } || _abilities.Exists(static a => a is FrameBuildContext.StaticAbility)
+                        || _abilities.Exists(static a => UsesBattlefieldCopyText(a) || a is FaceDownCastAbility)
                             && Effects.CopyGifts.Latest(layers, bearer) is not null))
-                || _abilities.Any(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
-                return _abilities.Where(ability => IsOnShownFace(ability)).ToList().AsReadOnly();
+                || _abilities.Exists(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
+            {
+                // If every ability is visible (including an ordinary snapshot copy),
+                // the existing view already has the right contents and order.
+                List<IAbility>? shown = null;
+                for (var i = 0; i < _abilities.Count; i++)
+                {
+                    var ability = _abilities[i];
+                    if (IsOnShownFace(ability)) shown?.Add(ability);
+                    else if (shown is null)
+                    {
+                        shown = new(_abilities.Count - 1);
+                        for (var j = 0; j < i; j++) shown.Add(_abilities[j]);
+                    }
+                }
+                if (shown is not null) return shown.AsReadOnly();
+            }
             return _abilitiesView ??= _abilities.AsReadOnly();
         }
     }
