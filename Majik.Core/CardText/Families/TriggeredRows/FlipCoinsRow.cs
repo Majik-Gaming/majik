@@ -72,6 +72,9 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        // Every triggered line of the pool passes here: turn the others down before anything is built.
+        if (!phrase.Text.StartsWith(YouFlip, StringComparison.OrdinalIgnoreCase)
+            && !phrase.Text.StartsWith(PlayerFlips, StringComparison.OrdinalIgnoreCase)) return null;
         var words = SliceInfo.Lower(phrase.Text);
         var delimiter = words.IndexOf(". ", StringComparison.Ordinal);
         var head = delimiter < 0 ? words : words[..delimiter];

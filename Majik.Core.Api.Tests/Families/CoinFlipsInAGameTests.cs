@@ -127,6 +127,7 @@ public sealed class CoinFlipsInAGameTests(ITestOutputHelper output)
         var flips = game.Record<CoinFlippedEvent>();
         game.AddMana(caster, "R");
         game.Script(caster).QueueMode((int)call);
+        game.Script(controller).QueueMode((int)call); // never asked: the spell is not theirs
         Assert.True(await game.CastAsync(caster, bolt, controller));
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
