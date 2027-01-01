@@ -80,11 +80,12 @@ internal static class TargetControllerSpellGame
         return debt;
     }
 
-    internal static async Task Board(TestGame game)
+    internal static async Task Board(TestGame game, string? extra = null)
     {
         foreach (var player in game.Players)
         {
             foreach (var name in Cards) game.Place(player, name);
+            if (extra is not null) game.Place(player, extra);
             await game.EnterAsync(player, "Jace Beleren");
         }
         await game.ResolveAsync();
@@ -178,6 +179,9 @@ internal static class TargetControllerSpellGame
             && (line.Contains("controller", StringComparison.Ordinal) || line.Contains(". You gain life equal to ", StringComparison.Ordinal)
                 || line.Contains(". You lose life equal to ", StringComparison.Ordinal)));
 
+    internal static string? BoardCreature(string paragraph) =>
+        paragraph.Contains("target colorless creature", StringComparison.Ordinal) ? "Ornithopter" : null;
+
     private static void Pay(TestGame game, Player caster, CardEntity row) =>
         game.AddMana(caster, SpellLines.Mana(row.ManaCost));
 
@@ -190,7 +194,7 @@ internal static class TargetControllerSpellGame
         var (you, owner) = (table.You, table.Owner);
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
-        await Board(game);
+        await Board(game, BoardCreature(ParagraphOf(row)));
         // CR 108.3, 608.2h: the rider is the controller's, so the caster's cards are given to a foe who then gets it.
         if (variant == Variant.ControlChange)
         {
@@ -234,6 +238,8 @@ internal static class TargetControllerSpellGame
         var destroys = ParagraphOf(row).StartsWith("Destroy", StringComparison.Ordinal);
         var damage = game.Record<DamageDealtEvent>();
 
+        if (target is Creature && debt.CountedLife is "its power" or "its toughness")
+            ObjectAmountWitness.SeparateBody(game, target);
         var counted = debt.AmountOf(target);
         if (debt.SearchesTapped is not null) Searches(game, controller);
         if (variant == Variant.Copy)
@@ -338,7 +344,7 @@ internal static class TargetControllerSpellGame
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
-        await Board(game);
+        await Board(game, BoardCreature(ParagraphOf(row)));
         var chosen = Choosing(game, you, offered => Pick(offered, you));
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);

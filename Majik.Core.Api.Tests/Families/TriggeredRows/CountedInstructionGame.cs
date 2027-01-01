@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Counters;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -15,6 +16,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// (<see cref="CountedAmountEffectGame"/>).</summary>
 internal sealed class CountedInstructionGame : TriggerInstructionGame
 {
+    private const string SourcePower = "you gain life equal to its power";
+    private const string SourcePowerLoss = "target player loses life equal to its power";
+    internal static bool ReadsSourcePower(string words) => words is SourcePower or SourcePowerLoss;
+    private readonly PerGame<int> _powerBeforeDeath = new();
+
     private const string TheirLoss = "each opponent loses life equal to the life they lost this turn";
 
     internal override string Id => "counted";
@@ -29,6 +35,30 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
         "each opponent loses life equal to the number of Gates you control",
         "you lose 1 life for each Shrine you control",
     ];
+
+    internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (at is SelfDeathEventGame && ReadsSourcePower(words))
+        {
+            source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+            ObjectAmountWitness.SeparateBody(game, source);
+            _powerBeforeDeath[game] = Math.Max(0, source.GetEffectivePower());
+            if (words == SourcePowerLoss) game.Script(you).QueueTargets([game.Players.Last(seat => seat != you)]);
+            return;
+        }
+        Arrange(game, you, source, head, words);
+    }
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) =>
+        (at, words) switch
+        {
+            (SelfDeathEventGame, SourcePower) => Life(game, seat => seat == you ? _powerBeforeDeath[game] : 0),
+            (SelfDeathEventGame, SourcePowerLoss) => Life(game,
+                seat => seat == game.Players.Last(opponent => opponent != you) ? -_powerBeforeDeath[game] : 0),
+            _ => Watch(game, you, source, words),
+        };
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

@@ -40,7 +40,8 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         var game = scene.Game;
         var you = scene.You;
         game.SetTurn(you);
-        await TargetControllerSpellGame.Board(game);
+        var words = Words(node);
+        await TargetControllerSpellGame.Board(game, TargetControllerSpellGame.BoardCreature(words));
         // Named apart from any card: a name in the records is refused or played by them.
         var definition = CardDefinition.Instant(Fixture, "{0}");
         var spell = Family.DefineSpell(node)!;
@@ -57,7 +58,9 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         {
             var controller = picked.Controller!;
             scene.Facts[Picked] = picked;
-            var debt = TargetControllerSpellGame.Owed(Words(node));
+            var debt = TargetControllerSpellGame.Owed(words);
+            if (picked is Creature && debt.CountedLife is "its power" or "its toughness")
+                ObjectAmountWitness.SeparateBody(game, picked);
             scene.Facts[Controller] = debt.ForCaster ? you : controller;
             scene.Facts[Counted] = debt.AmountOf(picked);
             if (Words(node).Contains("may search", StringComparison.Ordinal))
@@ -103,6 +106,10 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         // The creature the proof picks has power 3: the board's Grizzly Bears under its Glorious Anthem.
         if (partition == TargetControllerSpellFamily.GainsLife && words.EndsWith("gains life equal to its power", StringComparison.Ordinal))
             yield return Changed("gains life equal to its power", "gains 4 life");
+        if (words.EndsWith("gain life equal to its power", StringComparison.OrdinalIgnoreCase))
+            yield return Changed("its power", "its toughness");
+        if (words.EndsWith("gain life equal to its toughness", StringComparison.OrdinalIgnoreCase))
+            yield return Changed("its toughness", "its power");
         if (Regex.IsMatch(words, " creates an? "))
             yield return With(Regex.Replace(words, @" creates an? (.+?) token\b", " creates two $1 tokens"));
         if (words.Contains(" creates two ", StringComparison.Ordinal))

@@ -697,6 +697,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private const string CreatureDied = "a creature died this turn";
     private const string YourCreatureDied = "a creature died under your control this turn";
 
+    internal static bool IsCountedSelfDeath(LineReading reading) =>
+        ProductLine(reading) is { Event: SelfDeathEventGame, Instruction: CountedInstructionGame };
+
+    internal static Task PlayCountedSelfDeath(TestGame game, LineReading printed, TriggeredAbilityDef? frame) =>
+        PlayEvent(game, printed, frame);
+
+    internal static Task PlayCountedSelfDeath(TestGame game, Table table, string card, LineReading reading) =>
+        PlayProductLine(game, table.You, table.Put(card), ProductLine(reading)!);
+
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
@@ -747,6 +756,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
             && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
             && frame.When is not TriggerDef.RingTempts
+            && !(on is SelfDeathRow && then is CountedAmountRow && CountedInstructionGame.ReadsSourcePower(instruction))
             && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }

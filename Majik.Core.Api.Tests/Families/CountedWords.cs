@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -20,6 +21,8 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
+    private const string YourLifeLost = "the life you've lost this turn";
+    private const string TotalLifeLost = "the total life lost by all players this turn";
     private const string GreenDevotion = "your devotion to green";
     private const string GreatestToughness = "the greatest toughness among other creatures you control";
     private const string PermanentColors = "the number of colors among permanents you control";
@@ -42,7 +45,7 @@ internal sealed partial class CountedWords
             return new("draw cards", Match.Empty, "greatest power among creatures you control");
         const string gain = "you gain life equal to ";
         if (instruction.StartsWith(gain, StringComparison.OrdinalIgnoreCase)
-            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or PermanentColors)
+            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or PermanentColors or YourLifeLost or TotalLifeLost)
             return new("you gain life", Match.Empty, instruction[gain.Length..]);
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
@@ -87,6 +90,16 @@ internal sealed partial class CountedWords
     internal void Arrange(TestGame game)
     {
         _plus?.Arrange(game);
+        if (_special is YourLifeLost or TotalLifeLost)
+        {
+            using var scope = game.Game.EnterScope();
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                Fx.LoseLife(game.Players[i], i + 2);
+                Fx.GainLife(game.Players[i], 1);
+            }
+            return;
+        }
         if (_special == GreenDevotion)
         {
             for (var i = 0; i < game.Players.Count; i++)
@@ -228,6 +241,8 @@ internal sealed partial class CountedWords
     /// <summary>The number counted for <paramref name="you"/> as the board stands.</summary>
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
+        if (_special == YourLifeLost) return you.LifeLostThisTurn;
+        if (_special == TotalLifeLost) return game.Game.PlayersAsSetUp.Sum(seat => seat.LifeLostThisTurn);
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
         var mine = permanents.Where(p => p.Controller == you && excluded?.Contains(p) != true);
         if (_special == GreenDevotion)

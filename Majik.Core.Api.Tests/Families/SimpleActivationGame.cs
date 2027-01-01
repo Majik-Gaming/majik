@@ -132,6 +132,7 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>A life gain whose amount is counted as the ability resolves (CR 608.2h).</summary>
     internal CountedWords? Counted { get; init; }
+    internal bool GainsPaidToughness { get; init; }
 
     /// <summary>The kind of card the line puts from the hand, and whether it enters tapped.</summary>
     internal (string Noun, bool Tapped)? FromHand { get; init; }
@@ -269,6 +270,7 @@ internal sealed partial record PrintedActivation(
         if (holds) taps = TapWordsRead.Of("Tap t" + instruction[1..^Held.Length]);
         var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
+        var gainsPaidToughness = instruction == "You gain life equal to the sacrificed creature's toughness";
         var (tokens, tokenCount, predefined) = ReadTokenBatch(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success
@@ -282,7 +284,7 @@ internal sealed partial record PrintedActivation(
             _ => (ZoneType?)null,
         };
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
-            && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
+            && fromHand is null && amount is null && !gainsPaidToughness && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
             && attached is null && interaction is null && !detains
             && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
@@ -341,6 +343,7 @@ internal sealed partial record PrintedActivation(
             Taps = taps,
             Holds = holds,
             Counted = amount,
+            GainsPaidToughness = gainsPaidToughness,
             FromHand = fromHand,
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
             Copies = CopyWords.Of(instruction),
@@ -446,6 +449,7 @@ internal sealed partial class SimpleActivationGame
     private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
+    private int? _sacrificedToughness;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
@@ -460,9 +464,9 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch(_sacrificedPower);
     }
 
-    // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
-    internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
-        : counted.Does(counted.Count(_game, _you, _source)).YourLife;
+    internal int LifeGained => _sacrificedToughness
+        ?? (_printed.Counted is not { } counted ? _printed.Life
+            : counted.Does(counted.Count(_game, _you, _source)).YourLife);
 
     internal IReadOnlyList<Permanent> Fodder => _fodder;
 
@@ -972,6 +976,12 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
         if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
+        if (_printed.GainsPaidToughness)
+        {
+            var payment = _fodder[0];
+            ObjectAmountWitness.SeparateBody(_game, payment);
+            _sacrificedToughness = Math.Max(0, payment.GetEffectiveToughness());
+        }
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated)
         {

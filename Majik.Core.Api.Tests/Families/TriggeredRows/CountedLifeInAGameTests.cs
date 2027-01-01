@@ -1,5 +1,8 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
@@ -87,6 +90,75 @@ public sealed class CountedLifeInAGameTests
         Assert.Equal(forTargetController ? 20 : 23, game.Alice.LifeTotal);
         Assert.Equal(forTargetController ? 23 : 20, game.Bob.LifeTotal);
         Assert.All(game.Players.Skip(2), seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADeathFiringReadsTheSourceAsItLeft(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var golems = (Permanent)game.Place(game.Alice, "Bottle Golems");
+        game.Services.Effects.Register(PtEffects.BecomesPt(golems, 7, 2));
+
+        game.Leave(golems, ZoneType.Graveyard);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(golems, ZoneType.Graveyard, ZoneType.Battlefield);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(27, game.Alice.LifeTotal);
+        Assert.All(game.Players.Skip(1), seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SumOfPowerAndToughnessIsLostEvenWhenDestructionFails(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var target = (Permanent)game.Place(game.Bob, "Darksteel Myr");
+        game.Services.Effects.Register(PtEffects.BecomesPt(target, 3, 5));
+
+        var spell = await ScenarioKit.Cast(game, game.Alice, "Phthisis", "3BBBB", target);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+        Assert.Equal(12, game.Bob.LifeTotal);
+        Assert.All(game.Players.Where(seat => seat != game.Bob), seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData(2, "Children of Korlis", 2)]
+    [InlineData(4, "Children of Korlis", 2)]
+    [InlineData(2, "Tainted Sigil", 5)]
+    [InlineData(4, "Tainted Sigil", 14)]
+    public async Task SacrificedSourceCountsLossRatherThanNetLifeChange(int seats, string name, int gain)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var source = game.Place(game.Alice, name);
+        using (game.Game.EnterScope())
+        {
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                Fx.LoseLife(game.Players[i], i + 2);
+                Fx.GainLife(game.Players[i], 1);
+            }
+        }
+
+        var ability = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(19 + gain, game.Alice.LifeTotal);
+        for (var i = 1; i < game.Players.Count; i++)
+            Assert.Equal(19 - i, game.Players[i].LifeTotal);
     }
 
     [Theory]

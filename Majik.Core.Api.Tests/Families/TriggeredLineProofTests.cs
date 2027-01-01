@@ -105,7 +105,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (PermanentBanGame.IsDetain(Line(node)))
             return;
-        if (TriggeredPartitionGame.For(PartitionOf(node)) is not null)
+        if (WatchedDeathInAGameTests.IsCountedSelfDeath(node) || TriggeredPartitionGame.For(PartitionOf(node)) is not null)
         {
             scene.Facts[DiscoveredReading] = node;
             return;
@@ -157,9 +157,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
-        if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
-            && TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
-            return partition.Play(scene.Game, printed, omitLine ? null : frame);
+        if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed)
+        {
+            if (WatchedDeathInAGameTests.IsCountedSelfDeath(printed))
+                return WatchedDeathInAGameTests.PlayCountedSelfDeath(scene.Game, printed, omitLine ? null : frame);
+            if (TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
+                return partition.Play(scene.Game, printed, omitLine ? null : frame);
+        }
         if (PartitionOf(node) == TriggeredLineFamily.DamageReceivedDraw)
             return RipjawRaptorInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
@@ -770,6 +774,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             {
                 IsolatePrintedTrigger(game, line, lines);
                 await play();
+                continue;
+            }
+            if (WatchedDeathInAGameTests.IsCountedSelfDeath(line.Reading))
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await WatchedDeathInAGameTests.PlayCountedSelfDeath(game, table, name, line.Reading);
                 continue;
             }
             if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)

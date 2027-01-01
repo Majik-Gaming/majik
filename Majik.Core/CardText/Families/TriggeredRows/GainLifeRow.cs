@@ -21,7 +21,18 @@ internal sealed class GainLifeRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife
         { Who: null or Drawers.You or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
         || effect is EffectDef.GainLife { Amount: var amount }
-            && QuantityDef.TriggeringEventAmount.IsDamage(amount);
+            && (QuantityDef.TriggeringEventAmount.IsDamage(amount) || UsesWatchedCreatureBody(effect));
+
+    internal static bool UsesWatchedCreatureBody(EffectDef effect) =>
+        effect is EffectDef.GainLife
+            { Amount: QuantityDef.TriggeringCreatureToughness or QuantityDef.TriggeringCreaturePower { SaysIts: true } };
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        !UsesWatchedCreatureBody(effect)
+        || trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false } death
+            && TriggerDef.ObjectLeaves.OnlyType(death.What, Cards.Types.CardType.Creature)
+        || effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+            && trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer;
 
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
         { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }

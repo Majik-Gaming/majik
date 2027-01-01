@@ -16,7 +16,8 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
 
     internal override bool ReservesLegacyRecords => false;
     internal override bool Records(EffectDef effect) => Matches(effect);
-    internal override bool Matches(EffectDef effect) => AmountOf(effect) is { } amount && CountedSentence.IsAmount(amount);
+    internal override bool Matches(EffectDef effect) =>
+        !GainLifeRow.UsesWatchedCreatureBody(effect) && AmountOf(effect) is { } amount && CountedSentence.IsAmount(amount);
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife or EffectDef.LoseLife && Matches(effect);
 
     internal static QuantityDef? AmountOf(EffectDef effect) => effect switch
