@@ -381,7 +381,6 @@ public static partial class PartialTemplateBinds
         @"Divine Congregation",
         @"Divine Gambit",
         @"Divine Offering",
-        @"Divine Resilience",
         @"Domri's Ambush",
         @"Don't Make a Sound",
         @"Doomfall",
@@ -1281,7 +1280,6 @@ public static partial class PartialTemplateBinds
         @"Spore Burst",
         @"Spreading Insurrection",
         @"Spring Cleaning",
-        @"Stall for Time",
         @"Stand Together",
         @"Starfall",
         @"Starfall Invocation",
@@ -1557,7 +1555,6 @@ public static partial class PartialTemplateBinds
         @"You're Not Alone",
         @"Zealous Display",
         @"Zhalfirin Shapecraft",
-        @"Zuko's Conviction",
     ];
 
     /// <summary>(b) Implemented cards whose factory declares no spell definition, so only

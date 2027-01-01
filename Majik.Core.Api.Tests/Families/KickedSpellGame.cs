@@ -265,6 +265,13 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             return card;
         }
 
+        if (RewardOf(words) is { } reward)
+        {
+            await CastReward(at, table, PlaceSpell(), reward, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
+        }
+
         if (HasAdditionalBoard(words))
         {
             await CastAdditional(at, table, PlaceSpell(), words, kicked, restInPeace, countered, scene,

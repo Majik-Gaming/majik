@@ -93,6 +93,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
             return;
         }
+        if (KickedEntryRewardInAGameTests.Reads(frame)) return;
         if (KickedEntryReplacementInAGameTests.IsSweep(frame))
         {
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
@@ -153,6 +154,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (KickedEntryRewardInAGameTests.Reads(frame))
+            return KickedEntryRewardInAGameTests.PlayReading(scene.Game, node.Rest!, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
             return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
@@ -751,6 +754,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))
             {
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
+                continue;
+            }
+            if (row is not null && KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.FrameOn(row, line.Reading)))
+            {
+                await KickedEntryRewardInAGameTests.Play(name, variant, Table.MinimumSeats);
                 continue;
             }
             using var game = Table.New(variant, ScenarioKit.Library);

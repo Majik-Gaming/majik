@@ -242,6 +242,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
     internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;
 
+    /// <summary>The value bought by a kicked permanent's entry, in cards, when the reward can be forecast.</summary>
+    internal virtual double? KickedEntryWorth(Game.GameContext game, Permanent entrant) => null;
+
     internal virtual (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => null;
 
     /// <summary>The bot value of a fixed reward for an open combat hit, or zero when the reward is not forecast.</summary>

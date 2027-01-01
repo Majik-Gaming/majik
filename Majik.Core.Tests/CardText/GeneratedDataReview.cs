@@ -117,6 +117,8 @@ internal static class GeneratedDataReview
         (KickerDef price, nameof(KickerDef.ManaText)) => PrintedCastCosts.OracleKickers(row).Contains(price),
         (ConditionDef.SourceWasKicked { KickerIndex: { } index }, nameof(ConditionDef.SourceWasKicked.KickerPrice)) =>
             PrintedCastCosts.OracleKickers(row).ElementAtOrDefault(index)?.ManaText == text,
+        (ConditionDef.SourceWasKicked, nameof(ConditionDef.SourceWasKicked.Pronoun)) =>
+            row.OracleText?.Contains($", if {text.ToLowerInvariant()} was kicked,", StringComparison.Ordinal) == true,
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
             or (TappedForManaDef, nameof(TappedForManaDef.Adds)) or (AlternateTapManaDef, nameof(AlternateTapManaDef.Output))

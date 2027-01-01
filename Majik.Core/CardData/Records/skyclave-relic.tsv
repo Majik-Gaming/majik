@@ -1,0 +1,7 @@
+card	line	proved by	text
+Skyclave Relic	hash	8488478a9dc4617a	
+Skyclave Relic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Skyclave Relic	1	family:kicker-keyword({3})	Kicker {3}
+Skyclave Relic	2	family:indestructible(this)	Indestructible
+Skyclave Relic	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ create two tapped tokens that are copies of ~.)	When this artifact enters, if it was kicked, create two tapped tokens that are copies of this artifact.
+Skyclave Relic	4	family:tap-for-mana(any color)	{T}: Add one mana of any color.

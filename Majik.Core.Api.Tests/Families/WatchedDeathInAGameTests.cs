@@ -526,6 +526,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
         }
+        if (KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.Frame(printed)))
+            return KickedEntryRewardInAGameTests.PlayReading(game, printed.Rest!, frame, sourceLeaves, doubled);
         if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(printed)))
             return KickedEntryReplacementInAGameTests.PlayReading(game, printed.Rest!,
                 TriggeredLineProof.Line(printed).Contains("destroy all lands", StringComparison.Ordinal), frame, sourceLeaves);

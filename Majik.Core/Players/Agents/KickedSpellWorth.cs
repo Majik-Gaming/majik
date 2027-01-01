@@ -55,6 +55,11 @@ internal static class KickedSpellWorth
         var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
         var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
         var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
+        if (specs is [{ Min: 0 } group] && SequenceWorth.TapParagraph(effect, out var tap, out var payoff))
+            return Cards(SequenceWorth.Untargeted(payoff, game, card) + pools[0].OfType<Permanent>()
+                .Select(candidate => SequenceWorth.TapValue(tap, game, candidate))
+                .Where(value => value > 0).OrderDescending().Take(group.Max).Sum());
+
         if (effect is EffectDef.Instructions joined)
         {
             if (specs.Count == 2 && JoinedTargetWorth.Value(joined, slot => specs[slot], game, chooser) is { } pair)

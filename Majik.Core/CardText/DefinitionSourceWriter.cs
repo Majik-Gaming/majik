@@ -186,7 +186,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})"
                 + (kicked.KickerIndex is { } index
                     ? $" {{ KickerIndex = {index}, KickerPrice = {DefinitionLiterals.Literal(kicked.KickerPrice!)} }}"
-                    : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}" : ""),
+                    : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}"
+                    : kicked.Pronoun is { } pronoun ? $" {{ Pronoun = {DefinitionLiterals.Literal(pronoun)} }}" : ""),
             ConditionDef.SourceSuspected status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceSuspected({source}, {(status.Suspected ? "true" : "false")})",
             ConditionDef.SourceCardType type when type.Source.SourceIn(this) is { } source =>

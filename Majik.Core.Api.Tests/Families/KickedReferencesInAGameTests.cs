@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
@@ -21,6 +22,15 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("both cast forms at two and four seats, copies with new targets, and the relevant zone changes")]
 public sealed class KickedReferencesInAGameTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void BothTableSizesAdmitAllSixCards(int seats) =>
+        Assert.Empty(CardPlayability.RefusedIn(
+            ["Divine Resilience", "Josu Vess, Lich Knight", "Orim's Thunder", "Skyclave Relic", "Stall for Time",
+                "Zuko's Conviction"],
+            EmbeddedCardRepository.Shared, seats));
+
     [Theory]
     [InlineData(2, false, false, false)]
     [InlineData(2, true, false, false)]
@@ -61,6 +71,47 @@ public sealed class KickedReferencesInAGameTests
         Assert.Equal(firstLeaves ? ZoneType.Exile : ZoneType.Hand, first.Zone);
         if (second is not null)
             Assert.Equal(riderLeaves ? ZoneType.Exile : ZoneType.Graveyard, second.Zone);
+    }
+
+    // CR 608.2b, 608.2h: a legal artifact contributes its last mana value even after the first step destroys it.
+    [Theory]
+    [InlineData(2, false, false, false)]
+    [InlineData(2, true, false, false)]
+    [InlineData(4, true, false, false)]
+    [InlineData(4, true, true, false)]
+    [InlineData(4, true, false, true)]
+    [InlineData(4, true, true, true)]
+    public async Task DamageUsesTheLegalFirstTargetsLastManaValue(
+        int seats, bool kicked, bool artifactLeaves, bool creatureLeaves)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        var artifact = game.Place(foe, "Icy Manipulator");
+        var creature = game.Place(foe, "Hill Giant");
+        var hits = game.Record<DamageDealtEvent>();
+        var card = (Card)game.Place(you, "Orim's Thunder", ZoneType.Hand);
+        var kicker = PrintedCastCosts.Kicker(card)!;
+        game.SetTurn(you);
+        game.AddMana(you, card.ManaCost);
+        game.Script(you).QueueTargets([artifact]);
+        if (kicked)
+        {
+            game.AddMana(you, kicker.KickerCost.ToBraceString());
+            game.Script(you).QueueTargets([creature]);
+        }
+
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [],
+            AdditionalCosts: kicked ? [kicker] : [])));
+        Assert.Equal(kicked ? 2 : 1, game.Script(you).TargetRequestsSeen.Count);
+        if (artifactLeaves) ScenarioKit.Leave(game, artifact, ZoneType.Exile);
+        if (creatureLeaves) ScenarioKit.Leave(game, creature, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        var hitsCreature = kicked && !artifactLeaves && !creatureLeaves;
+        Assert.Equal(artifactLeaves ? ZoneType.Exile : ZoneType.Graveyard, artifact.Zone);
+        Assert.Equal(creatureLeaves ? ZoneType.Exile : hitsCreature ? ZoneType.Graveyard : ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(hitsCreature ? 4 : 0, hits.Where(hit => hit.TargetCard == creature).Sum(hit => hit.Amount));
     }
 
     // CR 115.10, 608.2c: "that player" and "that creature" are what the first sentence targeted. The line is read here, so a
@@ -118,6 +169,10 @@ public sealed class KickedReferencesInAGameTests
     [InlineData("Tolarian Geyser")]
     [InlineData("Urborg Repossession")]
     [InlineData("Vampire's Bite")]
+    [InlineData("Divine Resilience")]
+    [InlineData("Orim's Thunder")]
+    [InlineData(KickedSpellGame.Stall)]
+    [InlineData("Zuko's Conviction")]
     public async Task EachPrintedFormResolvesAtTwoAndFourSeats(string name)
     {
         var scenarios = new KickedSpellGame();
@@ -157,6 +212,116 @@ public sealed class KickedReferencesInAGameTests
         Assert.Equal(kickerHasTargets, Assert.IsType<StackSpell>(cast.Spell).WasKicked);
         Assert.NotEqual(ZoneType.Graveyard, creature.Zone);
         if (extra is not null) Assert.NotEqual(ZoneType.Graveyard, extra.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DivineResilienceCanAnnounceZeroTargetsWhenKicked(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var spell = (Card)game.Place(you, "Divine Resilience", ZoneType.Hand);
+        var leftAlone = (Permanent)game.Place(you, "Hill Giant");
+        var price = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(spell));
+        game.AddMana(you, spell.ManaCost);
+        game.AddMana(you, price.KickerCost.ToBraceString());
+        game.Script(you).QueueTargets([]);
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AdditionalCosts: [price])));
+        Assert.Equal(0, Assert.Single(game.Script(you).TargetRequestsSeen).MinTargets);
+        await game.ResolveAsync();
+        Assert.False(leftAlone.HasEffectiveKeyword("Indestructible"));
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, "Icy Manipulator", true, true, true)]
+    [InlineData(true, "Icy Manipulator", true, true, true)]
+    [InlineData(false, "Sol Ring", true, true, false)]
+    [InlineData(true, "Sol Ring", true, true, false)]
+    [InlineData(false, "Icy Manipulator", false, true, false)]
+    [InlineData(true, "Icy Manipulator", false, true, false)]
+    [InlineData(false, "Icy Manipulator", true, false, false)]
+    [InlineData(true, "Icy Manipulator", true, false, false)]
+    public async Task BothBotsValueTheExtraDamage(bool shipped, string artifact, bool hasCreature, bool canPay, bool expectsKick)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
+        using var game = new TestGame(seat, seat, seat, seed: 71, dave: seat);
+        var (you, foe) = (game.Alice, game.Bob);
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped ? BotSeat.Create(player, "Default", 71, "heuristic") : new HeuristicBotAgent());
+
+        var spell = game.Place(you, "Orim's Thunder", ZoneType.Hand);
+        var first = game.Place(foe, artifact);
+        var second = hasCreature ? game.Place(foe, "Hill Giant") : null;
+        foreach (var land in new[] { "Plains", "Forest", "Forest" }) game.Place(you, land);
+        if (canPay) game.Place(you, "Mountain");
+        game.SetTurn(you, turn: 2);
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.PlayOnAsync(you, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+
+        var cast = Assert.Single(casts, item => item.Spell.Card == spell);
+        Assert.Equal(expectsKick, Assert.IsType<StackSpell>(cast.Spell).WasKicked);
+        Assert.Equal(ZoneType.Graveyard, first.Zone);
+        if (second is not null)
+            Assert.Equal(expectsKick ? ZoneType.Graveyard : ZoneType.Battlefield, second.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BothBotsKickStallOnlyForOpposingCreatures(bool shipped, bool hasOpponentCreature)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
+        using var game = new TestGame(seat, seat, seat, seed: 71, dave: seat);
+        var (you, foe) = (game.Alice, game.Bob);
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped ? BotSeat.Create(player, "Default", 71, "heuristic") : new HeuristicBotAgent());
+
+        var spell = game.Place(you, KickedSpellGame.Stall, ZoneType.Hand);
+        var own = (Permanent)game.Place(you, "Hill Giant");
+        var opposing = hasOpponentCreature ? (Permanent)game.Place(foe, "Hill Giant") : null;
+        foreach (var land in new[] { "Plains", "Island", "Forest", "Forest", "Forest" }) game.Place(you, land);
+        game.SetTurn(you, turn: 2);
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.PlayOnAsync(you, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+
+        var cast = Assert.Single(casts, item => item.Spell.Card == spell);
+        Assert.Equal(hasOpponentCreature, Assert.IsType<StackSpell>(cast.Spell).WasKicked);
+        Assert.Equal(0, own.Counters.Count(CounterType.Stun));
+        if (opposing is not null) Assert.Equal(1, opposing.Counters.Count(CounterType.Stun));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void TheDamageForecastVisitsEachCandidateOncePerRequest(int creatures)
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var artifact = game.Place(game.Bob, "Icy Manipulator");
+        for (var index = 0; index < creatures; index++)
+            game.Place(game.Bob, "Hill Giant");
+        var card = (Card)game.Place(caster, "Orim's Thunder", ZoneType.Hand);
+        var spell = card.Definition!.Faces[0].Spell!.Kicked!;
+        var effect = Assert.IsType<EffectDef.Instructions>(spell.Effect);
+        var visits = 0;
+
+        var result = JoinedTargetWorth.Value(effect, slot => spell.Targets[slot], game.Context(),
+            new TargetChooser(caster, card, SourceIsSpell: true), _ =>
+            {
+                visits++;
+                return false;
+            });
+
+        Assert.Equal(1 + creatures, visits);
+        Assert.Same(creatures == 0 ? null : artifact, result!.Value.Aim);
     }
 
     private static Card PlaceSpell(TestGame game, string name)

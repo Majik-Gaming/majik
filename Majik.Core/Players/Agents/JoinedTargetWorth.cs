@@ -1,7 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Spells;
@@ -102,7 +104,9 @@ internal static class JoinedTargetWorth
         if (a.Count < first.Min || b.Count < second.Min) return (int.MinValue, null);
         var other = second.Rules.DistinctFromRequest == 0;
         var (value, aim) = Best(a, first.Min, first.Max, null);
-        if ((other || Moves(ForSlot(joined, 0)!)) && first.Max == 1 && second.Max == 1)
+        if (DamageFromFirstTarget(joined))
+            (value, aim) = BestManaValuePair(game, a, b.Select(pick => pick.Candidate));
+        else if ((other || Moves(ForSlot(joined, 0)!)) && first.Max == 1 && second.Max == 1)
         {
             (value, aim) = BestPair(a, b, second.Min, mustDiffer: other);
             if (first.Min == 0 && Best(b, second.Min, 1, null).Value is var alone && alone >= value) (value, aim) = (alone, null);
@@ -134,6 +138,53 @@ internal static class JoinedTargetWorth
             return score > 0 && Brief(step) is { } change && candidate is Permanent permanent
                 && !TurnChangePolicy.MattersNow(change, permanent, game, sorcery) ? 0 : score;
         }
+    }
+
+    internal static bool DamageFromFirstTarget(EffectDef.Instructions joined) =>
+        joined.Steps is [EffectDef.Destroy { Who: Affected.Target { Slot: 0 } },
+            EffectDef.DealDamage { Amount: QuantityDef.TargetPermanentManaValue { Slot: 0 }, Recipient: Affected.Target { Slot: 1 } }];
+
+    private static (int Value, object? Aim) BestManaValuePair(GameContext game,
+        IEnumerable<(object Candidate, int Value)> firsts, IEnumerable<object> seconds)
+    {
+        var creatures = seconds.OfType<Permanent>().Select(permanent => (
+            Card: permanent, Threshold: CombatAbilities.HasIndestructible(permanent) ? int.MaxValue
+                : Math.Max(1, permanent.GetEffectiveToughness() - permanent.MarkedDamage),
+            Value: Sign(game, permanent.Controller, helpful: false) * SacrificeTradePolicy.Value(permanent)))
+            .OrderBy(creature => creature.Threshold).ToArray();
+        var best = (Value: int.MinValue, Aim: (object?)null);
+        if (creatures.Length == 0) return best;
+
+        var artifacts = firsts.Where(pick => pick.Candidate is Permanent)
+            .Select(pick => (Card: (Permanent)pick.Candidate, Removal: pick.Value))
+            .Select(pick => (pick.Card, pick.Removal, Amount: pick.Card.GetEffectiveManaValue()))
+            .OrderBy(pick => pick.Amount);
+        var damageTargets = creatures.Select(pick => pick.Card).ToHashSet();
+        var ranked = (Card: (Permanent?)null, Value: int.MinValue, Other: int.MinValue);
+        var next = 0;
+        foreach (var (artifact, removal, amount) in artifacts)
+        {
+            // With increasing damage, each creature enters the running ranking at most once.
+            while (next < creatures.Length && creatures[next].Threshold <= amount)
+            {
+                var (card, _, worth) = creatures[next++];
+                if (worth > ranked.Value) ranked = (card, worth, ranked.Value);
+                else if (worth > ranked.Other) ranked.Other = worth;
+            }
+            // A creature that survives or is itself destroyed can be named for zero damage value.
+            var bonus = ranked.Card == artifact ? Math.Max(0, ranked.Other) : ranked.Value;
+            if (next < creatures.Length || bonus < 0 && damageTargets.Contains(artifact)) bonus = Math.Max(0, bonus);
+            if (removal + bonus > best.Value) best = (removal + bonus, artifact);
+        }
+        return best;
+    }
+
+    private static int DependentDamageScore(GameContext game, Permanent prior, object candidate)
+    {
+        if (candidate is not Permanent creature || prior == creature || CombatAbilities.HasIndestructible(creature)
+            || prior.GetEffectiveManaValue() < Math.Max(1, creature.GetEffectiveToughness() - creature.MarkedDamage))
+            return 0;
+        return Sign(game, creature.Controller, helpful: false) * SacrificeTradePolicy.Value(creature);
     }
 
     private static TurnChange? Brief(EffectDef step) => TurnChangeRows.Of(step, anySlot: true);
@@ -175,15 +226,22 @@ internal static class JoinedTargetWorth
         if (request.LegalCandidates.Count < request.MinTargets) return null;
         var gone = slot == 1 && Moves(ForSlot(joined, 0)!) ? request.EarlierPicks : [];
         var picks = request.LegalCandidates.Select(candidate => (Candidate: candidate, Value: Rank(step, candidate))).ToList();
-        if (slot == 0 && request is { MinTargets: 1, MaxTargets: 1, LaterDistinct: { MaxTargets: 1 } later } && ForSlot(joined, 1) is { } next
-            && BestPair(picks, [.. later.LegalCandidates.Select(candidate => (candidate, Rank(next, candidate)))],
-                later.MinTargets, mustDiffer: true).Aim is { } aim) return [aim];
+        if (slot == 0 && request is { MinTargets: 1, MaxTargets: 1, LaterRelated: { MaxTargets: 1 } later }
+            && ForSlot(joined, 1) is { } next)
+        {
+            var pair = DamageFromFirstTarget(joined) ? BestManaValuePair(game, picks, later.LegalCandidates)
+                : BestPair(picks, [.. later.LegalCandidates.Select(candidate => (candidate, Rank(next, candidate)))],
+                    later.MinTargets, mustDiffer: true);
+            if (pair.Aim is { } aim) return [aim];
+        }
         return [.. picks.OrderByDescending(pick => pick.Value).Take(request.MaxTargets)
             .Where((pick, index) => index < request.MinTargets || pick.Value > 0).Select(pick => pick.Candidate)];
 
         int Rank(EffectDef instruction, object candidate)
         {
             if (gone.Contains(candidate)) return 0;
+            if (slot == 1 && DamageFromFirstTarget(joined) && request.EarlierPicks is [Permanent prior])
+                return DependentDamageScore(game, prior, candidate);
             var score = Score(instruction, game, candidate);
             return score > 0 && Brief(instruction) is { } change && candidate is Permanent permanent
                 && TurnChangePolicy.MattersNow(change, permanent, game, sorcery: true) ? score + MattersMost : score;
