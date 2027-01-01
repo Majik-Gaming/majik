@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "VenusTornBetweenWorlds", "name": "Venus, Torn Between Worlds",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Mutant", "Frog", "Turtle"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "Venus"},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "ThisObject", "printedReference": "her"},
+          "counter": {"name": "+1/+1"},
+          "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": null}
+        ]}},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{U}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

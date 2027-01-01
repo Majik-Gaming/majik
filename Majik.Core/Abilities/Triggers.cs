@@ -35,9 +35,11 @@ public static class Triggers
     /// or once for the declaration it blocks in, however many creatures it blocks. One put onto the
     /// battlefield attacking or blocking did neither. The firing names the creature itself.</summary>
     internal static ITriggerCondition AttacksOrBlocksSelf(bool onlyBlocks = false,
-        Func<TriggeredAbility, bool>? qualification = null) =>
-        qualification is not null ? new AttacksOrBlocks(onlyBlocks, qualification)
-        : onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
+        Func<TriggeredAbility, bool>? qualification = null)
+    {
+        var declaration = onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
+        return qualification is null ? declaration : new QualifiedDeclaration(declaration, qualification);
+    }
 
     /// <summary>CR 509.3b — "whenever this creature blocks a creature": once for each attacker it is
     /// declared blocking, that attacker the firing's object. Not for one put onto the battlefield
@@ -74,7 +76,7 @@ public static class Triggers
     }
 
     // A condition over a marker two events share, which EventTriggerCondition<T> cannot name.
-    private sealed class AttacksOrBlocks(bool onlyBlocks, Func<TriggeredAbility, bool>? qualification = null) : ITriggerCondition
+    private sealed class AttacksOrBlocks(bool onlyBlocks) : ITriggerCondition
     {
         internal static readonly AttacksOrBlocks Instance = new(false);
         internal static readonly AttacksOrBlocks Blocks = new(true);
@@ -89,7 +91,17 @@ public static class Triggers
                 CreatureAttacksEvent attack => !_onlyBlocks && ReferenceEquals(attack.Attacker, bearer),
                 BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),
                 _ => false,
-            } && (qualification is null || qualification(firing)) && Names(firing, bearer, bearer.Ref, filter: null);
+            } && Names(firing, bearer, bearer.Ref, filter: null);
+    }
+
+    // CR 603.2: "while ..." is part of the event, asked only as the declaration is made.
+    private sealed class QualifiedDeclaration(ITriggerCondition declaration, Func<TriggeredAbility, bool> qualification)
+        : ITriggerCondition
+    {
+        public Type EventType => declaration.EventType;
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability) =>
+            declaration.Matches(e, ability) && ability is TriggeredAbility firing && qualification(firing);
     }
 
     private sealed class BecomesBlocked : ITriggerCondition

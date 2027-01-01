@@ -13,7 +13,12 @@ public abstract partial record ConditionDef
         public bool ChecksEnchantedCreature { get; init; }
 
         internal override bool AsksTheSource => true;
-        internal override ObjectFilter AsFilter() => Tapped ? ObjectFilter.Tapped : !ObjectFilter.Tapped;
+        // CR 303.4m: a filter is asked about the source. A condition about the enchanted creature asks that creature.
+        internal override ObjectFilter AsFilter()
+        {
+            var status = Tapped ? ObjectFilter.Tapped : !ObjectFilter.Tapped;
+            return ChecksEnchantedCreature ? new ObjectFilter.AttachedToMatching(status) : status;
+        }
 
         internal override bool Holds(EffectContext context) =>
             context.Source is not null && Matches(context.SourceView.Status);

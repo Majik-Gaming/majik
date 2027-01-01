@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class ItHasAttachedFamily : INodeFamily<ConditionDef.HasAttached>
 {
-    [GeneratedRegex(@"^(?<subject>It's|This creature is) (?<word>equipped|enchanted)$")]
+    [GeneratedRegex(@"^(?:It's (?<word>equipped|enchanted)|(?<subject>This creature is) (?<word>enchanted))$")]
     private static partial Regex Printed();
 
     public string Id => "condition.it-has-attached";
@@ -28,14 +28,14 @@ public sealed partial class ItHasAttachedFamily : INodeFamily<ConditionDef.HasAt
     public ConditionDef.HasAttached? Read(Phrase phrase, IGrammar grammar) =>
         Printed().Match(phrase.Text) is { Success: true } m
             ? new ConditionDef.HasAttached(m.Groups["word"].Value == "equipped" ? CardSubtype.Equipment : CardSubtype.Aura)
-                { SaysThisCreature = m.Groups["subject"].Value == "This creature is" }
+                { SaysThisCreature = m.Groups["subject"].Success }
             : null;
 
-    public string Render(ConditionDef.HasAttached node, IRenderer renderer) =>
-        (node.SaysThisCreature ? "This creature is " : "It's ") + (node.Attachment switch
-        {
-            CardSubtype.Equipment => "equipped",
-            CardSubtype.Aura => "enchanted",
-            var other => throw new InvalidOperationException($"No printed word for an attached {other}."),
-        });
+    public string Render(ConditionDef.HasAttached node, IRenderer renderer) => (node.Attachment, node.SaysThisCreature) switch
+    {
+        (CardSubtype.Equipment, false) => "It's equipped",
+        (CardSubtype.Aura, false) => "It's enchanted",
+        (CardSubtype.Aura, true) => "This creature is enchanted",
+        var other => throw new InvalidOperationException($"No printed words for an attached {other}."),
+    };
 }

@@ -10,7 +10,7 @@ internal sealed class EachStepRow : TriggerEventRow
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
     // Upkeep conditions read either the player beginning upkeep or the firing's controller (CR 603.4).
     internal override bool AcceptsCondition(TriggerDef trigger, ConditionDef? condition) =>
-        trigger is not TriggerDef.EachUpkeep || condition is null or ConditionDef.YouControlNone or ConditionDef.YouAreTheMonarch
+        trigger is not TriggerDef.EachUpkeep || condition is null or ConditionDef.YouControlNone
             or ConditionDef.PreviousTurn or ConditionDef.HasAttached { SaysThisCreature: true }
             or ConditionDef.SourceTapState { ChecksEnchantedCreature: true } or ConditionDef.PlayerCount
         {

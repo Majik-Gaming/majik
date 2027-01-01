@@ -1,11 +1,15 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -208,6 +212,32 @@ public sealed partial class WatchedEventConditionsInAGameTests
             Assert.False(land.IsTapped);
             Assert.True(rock.IsTapped);
         }
+    }
+
+    // CR 303.4m, 602.5b: "Activate only if enchanted creature is untapped" asks the creature, never the Aura that has the ability.
+    [Theory]
+    [InlineData("Krovikan Plague")]
+    [InlineData("Veteran's Voice")]
+    public void AnActivationConditionAboutTheEnchantedCreatureAsksThatCreature(string card)
+    {
+        const string words = "enchanted creature is untapped";
+        var entity = EmbeddedCardRepository.Shared.GetByName(card)!;
+        Assert.Contains("Activate only if " + words + ".", entity.OracleText, StringComparison.Ordinal);
+        var condition = Assert.IsType<ConditionDef.SourceTapState>(
+            ConditionPhrases.Condition(words, entity, asActivationRestriction: true));
+
+        Assert.Equal(new ObjectFilter.AttachedToMatching(!ObjectFilter.Tapped), condition.AsFilter());
+
+        using var game = Seats(2);
+        var you = game.Alice;
+        var aura = (Permanent)game.Place(you, "Pacifism");
+        var host = Bear(game, you);
+        aura.AttachAura(host);
+        aura.Tap();
+        Assert.True(condition.Holds(aura, you));
+        aura.Untap();
+        host.Tap();
+        Assert.False(condition.Holds(aura, you));
     }
 
     [Theory]

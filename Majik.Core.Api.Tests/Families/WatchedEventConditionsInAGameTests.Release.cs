@@ -26,7 +26,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
     {
         const string release = "Majik.Core.Api.Tests/Definitions/released-cards/watched-event-conditions.tsv";
         var cards = Ratchet.Rows(Ratchet.Working.Read(release)).Select(row => row[0]).ToArray();
-        Assert.Equal(24, cards.Length);
+        Assert.Equal(30, cards.Length);
         Assert.Empty(CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats));
     }
 
