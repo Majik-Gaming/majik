@@ -15,6 +15,11 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
         Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Enchantment))
             & ObjectFilter.YouControl), 1, 1, TargetRules.None));
 
+    // CR 115.1, 603.3d: with no other creature there is no target and the ability leaves the stack.
+    private static readonly TargetSpec OtherCreatureYouControl = TargetPhraseFamily.Describe(new TargetSpec(
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1,
+        new TargetRules(NotTheEventObject: true)));
+
     internal override string Id => "controlled-creature-counter";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["put "];
@@ -35,7 +40,15 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
     } put ? put : null;
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        targets is [var target] && (target == CreatureYouControl || target == CreatureOrEnchantmentYouControl);
+        targets is [var target] && (target == CreatureYouControl || target == CreatureOrEnchantmentYouControl
+            || target == OtherCreatureYouControl);
+
+    // Only the words with "other than that creature" are the row's: the rest are the grammar's.
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.Text == "put a +1/+1 counter on " + OtherCreatureYouControl.Description
+            ? new EffectDef.PutCounters(new Affected.Target(session.DeclareTarget(OtherCreatureYouControl)),
+                CounterType.PlusOnePlusOne, 1)
+            : null;
 
     internal override bool UsesOnlyController => true;
     internal override bool Joins(EffectDef effect) => false;

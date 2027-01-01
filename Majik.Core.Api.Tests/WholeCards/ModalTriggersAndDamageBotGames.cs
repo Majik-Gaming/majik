@@ -92,7 +92,8 @@ public sealed class ModalTriggersAndDamageBotGames
             .AtMost(0, "a card without Raid skips the combat scan");
     }
 
-    internal static async Task Play(string name, bool desktopFirst, int seats, bool includeColorless = false)
+    internal static async Task Play(string name, bool desktopFirst, int seats, bool includeColorless = false,
+        Action<TestGame, Majik.Core.Players.Player>? arrange = null)
     {
         const int seed = 7550;
         var deck = new TestSeat(Deck: [.. Basics, .. Basics], Life: includeColorless ? 30 : 20);
@@ -119,6 +120,7 @@ public sealed class ModalTriggersAndDamageBotGames
             }
             game.Place(player, "Grizzly Bears");
             if (i != 0) game.Place(player, "Hill Giant");
+            arrange?.Invoke(game, player);
         }
 
         var result = await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 48).WaitAsync(HangGuard.Bound);

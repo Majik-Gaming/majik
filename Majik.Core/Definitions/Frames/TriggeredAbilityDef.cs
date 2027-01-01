@@ -598,24 +598,6 @@ public abstract partial record TriggerDef : IDefinitionData
                 && ReferenceEquals(cast.Spell.Controller, Triggers.You(ability, builtFor)));
     }
 
-    /// <summary>The source or a permanent you control becomes a target (CR 115.7, 603.2c, 707.10c).</summary>
-    public sealed record BecomesTarget(ObjectFilter What, string? PrintedReference = null, TriggerPlayer Who = TriggerPlayer.AnOpponent,
-        bool SpellOnly = false, bool FirstEachTurn = false) : TriggerDef
-    {
-        public bool SaysWhen { get; init; }
-        public bool EnchantedCreature { get; init; }
-
-        internal override string? PrintedSourceReference => PrintedReference;
-        internal override Referent Referent => EnchantedCreature ? Referent.TriggeringPermanent
-            : PrintedReference is null ? Referent.TriggeringPlayer : Referent.Source;
-
-        internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
-
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly,
-                FirstEachTurn, EnchantedCreature);
-    }
-
     // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.
     private static bool Begins(StepStartedEvent e, ITriggeredAbility ability, StepStateType step)
     {

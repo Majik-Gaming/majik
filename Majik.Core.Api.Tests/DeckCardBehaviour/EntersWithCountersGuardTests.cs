@@ -339,6 +339,9 @@ public sealed class EntersWithCountersGuardTests
         failures.Should().BeEmpty("a printed \"enters with\" line has one implementation, the replacement (CR 122.6, 614.1c)");
     }
 
+    private static bool DamagesACreatureOnEntry(string name) =>
+        Regex.IsMatch(Repo.GetByName(name)!.OracleText!, @"\benters, it deals [^.]*\bto target creature\b");
+
     private static async Task<(int Entry, int After)> CountersBeforeAndAfterEntryTriggers(Expected e)
     {
         using var game = new TestGame();
@@ -350,8 +353,9 @@ public sealed class EntersWithCountersGuardTests
         // What an "as it enters" choice asks (Unleash, Riot, read ahead).
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueMode(0);
-        // The target of an enters trigger (Keldon Marauders, Overlord of the Boilerbilges).
-        game.Script(game.Alice).QueueTargets([game.Bob]);
+        // The target of an enters trigger: the opponent (Keldon Marauders, Overlord of the Boilerbilges). Damage that only a
+        // creature can take goes to one of theirs: alone on the battlefield this one would have to name itself (CR 603.3d).
+        game.Script(game.Alice).QueueTargets([DamagesACreatureOnEntry(e.Name) ? game.Place(game.Bob, "Hill Giant") : game.Bob]);
         using (game.Game.EnterScope()) game.Services.Zones.EnterFromSpell(card, game.Alice, CastX);
         var permanent = (Permanent)card;
         var entry = permanent.Counters.Count(e.Kind);

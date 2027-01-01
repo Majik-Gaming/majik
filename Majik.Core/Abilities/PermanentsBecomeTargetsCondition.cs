@@ -1,63 +1,110 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
-/// <summary>CR 115.7, 603.2c. Each distinct matching permanent is one occurrence within the targeting event.</summary>
-internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player builtFor, bool self,
-    TriggerPlayer who, bool spellOnly, bool firstEachTurn = false, bool enchantedCreature = false) : ITriggerCondition
+/// <summary>CR 115.7, 603.2c. Each distinct matching permanent or player is one occurrence within the targeting event.</summary>
+internal sealed class PermanentsBecomeTargetsCondition(TriggerDef.BecomesTarget words, Player builtFor) : ITriggerCondition
 {
     public Type EventType => typeof(TargetsChosenEvent);
 
-    internal bool KeepsTargetingEntry => spellOnly;
+    internal bool KeepsTargetingEntry => words.SpellOnly;
 
     public bool Matches(GameEvent e, ITriggeredAbility ability) =>
         e is TargetsChosenEvent chosen && ability is TriggeredAbility trigger && Count(chosen, trigger) != 0;
+
+    // CR 113.1, 205.2a, 102.2: which spells and abilities, and whose.
+    private static bool Takes(TriggerDef.BecomesTarget words, Player you, Player actor, ICard? spell) =>
+        !(words.SpellOnly && spell is null || words.AbilityOnly && spell is not null)
+        && (!words.InstantOrSorcery || spell is not null && (CurrentCharacteristics.HasType(spell, CardType.Instant)
+            || CurrentCharacteristics.HasType(spell, CardType.Sorcery)))
+        && (words.Who != TriggerPlayer.You || actor.Id == you.Id)
+        && (words.Who != TriggerPlayer.AnOpponent || ContextOpponents.AreOpposed(you, actor));
+
+    /// <summary>Whether <paramref name="actor"/> aiming at <paramref name="chosen"/> would set the trigger off; nothing of the
+    /// turn is asked.</summary>
+    internal static bool WouldTake(TriggerDef.BecomesTarget words, Player actor, ICard? spell, Permanent bearer, object chosen,
+        Player you)
+    {
+        if (!Takes(words, you, actor, spell)) return false;
+        if (words.PrintedReference is not null) return ReferenceEquals(chosen, bearer);
+        if (words.EnchantedCreature) return ReferenceEquals(chosen, bearer.AttachedTo);
+        if (chosen is Player player)
+            return words.Players is { } among && (among != TriggerPlayer.You || ReferenceEquals(player, you));
+        return chosen is Permanent { IsPresentOnBattlefield: true } permanent
+            && new WatchedSubject(words.What, words.Whose, words.Another, null).Matches(permanent, bearer, you);
+    }
 
     internal int Count(TargetsChosenEvent chosen, TriggeredAbility ability)
     {
         var you = Triggers.You(ability, builtFor);
         var actor = chosen.TargetingController;
-        if (spellOnly && chosen.TargetingSpell is null) return 0;
-        if (who == TriggerPlayer.You && actor.Id != you.Id
-            || who == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, actor)) return 0;
+        var spell = chosen.TargetingSpell;
+        if (!Takes(words, you, actor, spell)) return 0;
 
         var bearer = (Permanent)ability.Source!;
-        if (firstEachTurn)
-            return chosen.FirstOfTurn(bearer, byTargetingController: who == TriggerPlayer.You) ? 1 : 0;
+        if (words.FirstEachTurn)
+            return chosen.FirstOfTurn(bearer, byTargetingController: words.Who == TriggerPlayer.You) ? 1 : 0;
         var targets = chosen.Targets;
-        if (self || enchantedCreature)
+        if (words.PrintedReference is not null || words.EnchantedCreature)
         {
-            var watched = enchantedCreature ? bearer.AttachedTo : bearer;
-            if (watched is null || enchantedCreature && !watched.IsEffectivelyCreature()) return 0;
+            var watched = words.EnchantedCreature ? bearer.AttachedTo : bearer;
+            if (watched is null || words.EnchantedCreature && !watched.IsEffectivelyCreature()) return 0;
             for (var i = 0; i < targets.Count; i++)
                 if (targets[i] is Target { TargetObject: Permanent permanent } && ReferenceEquals(permanent, watched))
+                {
+                    // CR 608.2h: "that creature" is the one that became the target, wherever the Aura is by then.
+                    if (words.EnchantedCreature) ability.SetTriggeringObject(permanent);
                     return 1;
+                }
             return 0;
         }
-        var scope = new LiveScope(bearer, you, bearer.ActiveEffects);
+
+        var subject = new WatchedSubject(words.What, words.Whose, words.Another, null);
         Permanent? first = null;
-        HashSet<ObjectRef>? matched = null;
+        List<TriggeringObject>? named = null;
+        var matched = 0;
         for (var i = 0; i < targets.Count; i++)
         {
-            if (targets[i] is not Target { TargetType: TargetType.Permanent, TargetObject: Permanent permanent }
-                || !permanent.IsPresentOnBattlefield || !ReferenceEquals(permanent.Controller, you)
-                || ReferenceEquals(permanent, first) || matched?.Contains(permanent.Ref) == true
-                || !LiveDefinition.Matches(what, scope, permanent)) continue;
+            var chosenObject = (targets[i] as Target)?.TargetObject;
+            if (chosenObject is null || ChosenBefore(targets, i, chosenObject)) continue;
+            Permanent? permanent = null;
+            if (chosenObject is Player player)
+            {
+                if (words.Players is not { } among || among == TriggerPlayer.You && !ReferenceEquals(player, you)) continue;
+            }
+            else
+            {
+                permanent = chosenObject as Permanent;
+                if (permanent is not { IsPresentOnBattlefield: true } || !subject.Matches(permanent, bearer, you)) continue;
+            }
 
+            matched++;
+            if (words.Together) break;
+            if (permanent is null || words.Players is not null) continue;
             if (first is null) first = permanent;
-            else (matched ??= []).Add(permanent.Ref);
+            else (named ??= [new(first, first.Ref)]).Add(new(permanent, permanent.Ref));
         }
 
-        if (first is null) return 0;
+        if (matched == 0) return 0;
         ability.SetTriggeringPlayer(actor);
-        return 1 + (matched?.Count ?? 0);
+        if (first is not null) ability.SetTriggeringObject(first);
+        if (named is not null) ability.SetTriggeringObjects(named);
+        return matched;
+    }
+
+    // CR 603.2c: an object named by two target slots of one spell became its target once.
+    private static bool ChosenBefore(IReadOnlyList<ITarget> targets, int index, object chosen)
+    {
+        for (var i = 0; i < index; i++)
+            if (ReferenceEquals((targets[i] as Target)?.TargetObject, chosen)) return true;
+        return false;
     }
 }

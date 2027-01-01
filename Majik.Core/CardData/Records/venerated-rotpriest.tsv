@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venerated Rotpriest	hash	fe40bd1bf6e6cdb2	
+Venerated Rotpriest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Phyrexian Druid 1/2
+Venerated Rotpriest	1	family:toxic(1)	Toxic 1
+Venerated Rotpriest	2	family:triggered(watched-event;Whenever a creature you control becomes the target of a spell^ target opponent gets a poison counter.)	Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.

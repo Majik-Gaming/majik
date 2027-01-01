@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Crystallization", "name": "Crystallization",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G/U}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "who": "APlayer", "enchantedCreature": true,
+          "saysWhen": true
+        },
+        "effect": {"$type": "Exile", "who": {"$type": "TriggeringPermanent",
+          "printedReference": "that creature"
+        }}
+      }
+    ]
+  }]}
+}

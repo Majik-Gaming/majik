@@ -71,9 +71,12 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     private sealed partial record Expected(Event When, int Count, int Power, int Toughness, ManaColor[] Colors,
         CardSubtype[] Subtypes, CardType? Extra, string[] Keywords, string? Name)
     {
+        // CR 110.5b: "create a tapped ..." is read from the words too.
+        internal bool Tapped { get; init; }
+
         private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-        [GeneratedRegex(@"(?<when>enters or attacks|enters untapped|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>an|a|two|three|four|five|six|seven|eight|nine|ten)) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
+        [GeneratedRegex(@"(?<when>enters or attacks|enters untapped|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>an|a|two|three|four|five|six|seven|eight|nine|ten)) (?<tapped>tapped )?(?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
         private static partial Regex Printed();
 
         internal static Expected Of(string line)
@@ -98,7 +101,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 [.. match.Groups["types"].Value.Replace("Time Lord", "TimeLord", StringComparison.Ordinal).Split(' ')
                     .Select(Enum.Parse<CardSubtype>)],
                 match.Groups["type"].Success ? Enum.Parse<CardType>(match.Groups["type"].Value, ignoreCase: true) : null,
-                match.Groups["keywords"].Success ? Words(match.Groups["keywords"].Value) : [], name);
+                match.Groups["keywords"].Success ? Words(match.Groups["keywords"].Value) : [], name)
+            { Tapped = match.Groups["tapped"].Success };
 
             int Number(string group) => int.Parse(match.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -183,6 +187,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 var tokens = Made(game).Where(token => token != source && !before.Contains(token)).ToArray();
                 Assert.Equal(made, tokens.Length);
                 Assert.All(tokens, token => Matches(token, you, expected, alone));
+                if (expected.Tapped) Assert.All(tokens, token => Assert.True(token.IsTapped));
             }
         }
 

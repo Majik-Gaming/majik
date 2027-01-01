@@ -35,7 +35,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Where(pair => pair.Card is not null)
             .Select(pair => Of(pair.Card!, pair.Entry));
         var coming = allDamage is null ? ChosenSourceShieldWorth.Coming(game, you) : [];
-        var scores = worth ?? (allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage));
+        var scores = worth ?? (allDamage is null ? null : TurnDamageWorth.ScoreChoices(game.AsSeenBy(you), allDamage));
         var current = EveryBattlefield.Permanents(you, chosen: null)
             .Concat(game.AllPlayers.Where(player => !player.HasLost)
                 .SelectMany(player => player.Zones.Command.CardsView)

@@ -218,6 +218,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     {
         if (node.HasConflictingExactCount)
             throw new InvalidOperationException("An exact X target cannot have another count.");
+        if (node.Rules.NotTheEventObject)
+        {
+            var label = node.Description.EndsWith(TargetRules.OtherThanThatCreature, StringComparison.Ordinal)
+                ? node.Description[..^TargetRules.OtherThanThatCreature.Length] : node.Description;
+            return Print(node with { Rules = node.Rules with { NotTheEventObject = false }, Description = label })
+                + TargetRules.OtherThanThatCreature;
+        }
         if (node.Filter is AnnouncedXSelector bounded)
         {
             if (bounded.Basis is ZoneSelector { Zone: Zones.ZoneType.Graveyard })

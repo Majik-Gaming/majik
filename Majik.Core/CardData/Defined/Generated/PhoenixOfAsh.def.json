@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "PhoenixOfAsh", "name": "Phoenix of Ash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Phoenix"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "EscapeDef", "cost": "{2}{R}{R}", "others": 3},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 1}
+    ]
+  }]}
+}

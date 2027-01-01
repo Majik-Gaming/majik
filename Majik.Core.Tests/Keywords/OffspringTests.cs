@@ -135,28 +135,6 @@ public class OffspringTests
             .Should().Be(0, "CR 702.175a — no token when Offspring wasn't paid");
     }
 
-    [Fact]
-    public async Task Etb_TokenCopy_CopiesKeywords_AndForcesOneOne_OnPawpatch()
-    {
-        var triggers = _game.Services.Triggers;
-        var rabbit = PawpatchRecruitFactory.Create(_alice, triggers);
-        _game.PushSpell(_alice, rabbit);
-        _game.AddMana(_alice, "2G");
-        TestPayments.PayCast(_alice, rabbit, PawpatchRecruitFactory.BuildOffspringCost(rabbit)).Paid.Should().BeTrue();
-        await _game.ResolveAsync();
-
-        var token = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>().Single(c => c.IsToken);
-
-        token.Name.Should().Be("Pawpatch Recruit");
-        token.BasePower.Should().Be(1, "Pawpatch is a printed 2/1 but the copy is 1/1");
-        token.BaseToughness.Should().Be(1);
-        token.Abilities.OfType<KeywordAbility>()
-            .Select(k => k.Keyword)
-            .Should().Contain("Trample", "the copy keeps the source's keyword abilities");
-        token.GetEffectiveSubtypes().Should().Contain(CardSubtype.Rabbit);
-    }
-
     // -----------------------------------------------------------------------
     // Full cast pipeline through SpellCastFlow (CR 601.2 → 702.175)
     // -----------------------------------------------------------------------
@@ -329,24 +307,6 @@ public class OffspringTests
         var dispatched = NamedCardFactory.Create("Manifold Mouse", _alice);
         dispatched.Should().BeOfType<Creature>();
         dispatched.Name.Should().Be("Manifold Mouse");
-    }
-
-    [Fact]
-    public void PawpatchRecruit_Identity_AndDispatch()
-    {
-        var rabbit = PawpatchRecruitFactory.Create(_alice);
-        rabbit.HasType(CardType.Creature).Should().BeTrue();
-        rabbit.Name.Should().Be("Pawpatch Recruit");
-        rabbit.ManaCost.Should().Be("{G}");
-        rabbit.BasePower.Should().Be(2);
-        rabbit.BaseToughness.Should().Be(1);
-        rabbit.Subtypes.Should().Contain(CardSubtype.Rabbit).And.Contain(CardSubtype.Warrior);
-        rabbit.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
-            .Should().Contain("Offspring").And.Contain("Trample");
-
-        var dispatched = NamedCardFactory.Create("Pawpatch Recruit", _alice);
-        dispatched.Should().BeOfType<Creature>();
-        dispatched.Name.Should().Be("Pawpatch Recruit");
     }
 
     // -----------------------------------------------------------------------

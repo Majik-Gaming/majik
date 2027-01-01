@@ -265,7 +265,6 @@ Kutzil's Flanker	TriggerManager	Factory:owner/name/args	-	-
 Lembas	TriggerManager	Factory:owner/name/args	-	-
 Lembas	ZoneService	Factory:owner/name/args	-	-
 Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -365,7 +364,6 @@ Painful Quandary	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
 Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
-Pawpatch Recruit	TriggerManager	Factory:owner/name/args	-	-
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-

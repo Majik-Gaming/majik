@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LokiGodOfMischief", "name": "Loki, God of Mischief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["God", "Sorcerer", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "who": "You", "abilityOnly": true,
+        "players": "APlayer", "whose": "APlayer"
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "onceEachTurn": true
+    }]
+  }]}
+}

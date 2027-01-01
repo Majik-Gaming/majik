@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silverfur Partisan	hash	638013e7f587ddac	
+Silverfur Partisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wolf Warrior 2/2
+Silverfur Partisan	1	family:combat-keyword(trample)	Trample
+Silverfur Partisan	2	family:triggered(watched-event;Whenever a Wolf or Werewolf you control becomes the target of an instant or sorcery spell^ create a 2/2 green Wolf creature token.)	Whenever a Wolf or Werewolf you control becomes the target of an instant or sorcery spell, create a 2/2 green Wolf creature token.

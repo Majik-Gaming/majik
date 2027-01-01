@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fey Steed	hash	df14d21c7afe4c2c	
+Fey Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Elk 4/4
+Fey Steed	1	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature you control gains indestructible until end of turn.)	Whenever this creature attacks, another target attacking creature you control gains indestructible until end of turn.
+Fey Steed	2	family:triggered(watched-event;Whenever a creature or planeswalker you control becomes the target of a spell or ability an opponent controls^ you may draw a card.)	Whenever a creature or planeswalker you control becomes the target of a spell or ability an opponent controls, you may draw a card.

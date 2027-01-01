@@ -40,6 +40,24 @@ public class ThreeSeatAnOpponentTests
     private Player[] Everyone => [Alice, Bob, Carol];
     private Player[] Opponents => [Bob, Carol];
 
+    // CR 102.2, 115.7, 603.2: the third seat's spell sets it off, and its own controller's does not.
+    [Fact]
+    [ThreeSeatProof("Pawpatch Recruit", 3, An)]
+    public async Task PawpatchRecruit_RewardsWhenTheThirdSeatTargetsYourCreature()
+    {
+        _game.Place(Alice, "Pawpatch Recruit");
+        var bears = (Creature)_game.Place(Alice, "Grizzly Bears");
+        var dreadmaw = _game.Place(Alice, "Colossal Dreadmaw");
+
+        (await BoltAsync(Alice, dreadmaw)).Should().BeTrue();
+        bears.Power.Should().Be(2, "Alice controls the spell");
+
+        _game.Script(Alice).QueueTargets([bears]);
+        (await BoltAsync(Carol, dreadmaw)).Should().BeTrue();
+
+        bears.Power.Should().Be(3, "Carol controls the spell");
+    }
+
     [Theory]
     [InlineData("Guardian Seraph")]
     [InlineData("Protection of the Hekma")]

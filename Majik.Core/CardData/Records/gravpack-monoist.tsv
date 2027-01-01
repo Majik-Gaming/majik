@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravpack Monoist	hash	41f31c0eecbc3d8b	
+Gravpack Monoist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Scout 2/1
+Gravpack Monoist	1	family:combat-keyword(flying)	Flying
+Gravpack Monoist	2	family:triggered(self-trigger-creature-token;When ~ dies^ create a tapped 2/2 colorless Robot artifact creature token.)	When this creature dies, create a tapped 2/2 colorless Robot artifact creature token.

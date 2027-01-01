@@ -143,7 +143,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) all (?<what>.+)$")]
     private static partial Regex Sweep();
 
-    [GeneratedRegex(@"^Return (?:up to two )?target (?<what>.+?) cards?(?<bound> with mana value \d+ or less)? from your graveyard to (?<to>your hand|the battlefield tapped|the battlefield)$")]
+    [GeneratedRegex(@"^Return (?:up to two |(?<two>two ))?target (?<what>.+?) cards?(?<bound> with mana value \d+ or less)? from your graveyard to (?<to>your hand|the battlefield tapped|the battlefield)$")]
     private static partial Regex Regrowth();
 
     [GeneratedRegex(@"^Exile target (?<what>.+), then return it to the battlefield under its owner's control$")]
@@ -218,6 +218,11 @@ internal sealed partial class PrintedModeOutcome
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
         if (FollowLibraryBottom(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
+        if (words == PreventChosenSource)
+        {
+            CheckChosenSourceIsPrevented();
+            return;
+        }
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"
             or "Until the end of your next turn, you may play those cards") return;
@@ -356,9 +361,16 @@ internal sealed partial class PrintedModeOutcome
         }
         else if (Regrowth().Match(words) is { Success: true } back)
         {
-            var card = Pick(back.Groups["what"].Value + back.Groups["bound"].Value + " card in your graveyard", picks, offered, ref slot)!;
-            card.Zone = back.Groups["to"].Value == "your hand" ? ZoneType.Hand : ZoneType.Battlefield;
-            card.Tapped = back.Groups["to"].Value.EndsWith("tapped", StringComparison.Ordinal);
+            // "two target ... cards": both are named and both come back (CR 601.2c, 115.3).
+            var named = new List<Row>();
+            for (var i = back.Groups["two"].Success ? 2 : 1; i > 0; i--)
+                named.Add(Pick(back.Groups["what"].Value + back.Groups["bound"].Value + " card in your graveyard", picks, offered, ref slot)!);
+            named.Distinct().Should().HaveCount(named.Count, $"{_card}: one card is not named twice");
+            foreach (var card in named)
+            {
+                card.Zone = back.Groups["to"].Value == "your hand" ? ZoneType.Hand : ZoneType.Battlefield;
+                card.Tapped = back.Groups["to"].Value.EndsWith("tapped", StringComparison.Ordinal);
+            }
         }
         else if (Blink().Match(words) is { Success: true } blink)
         {
