@@ -1,0 +1,4 @@
+card	line	proved by	text
+Accumulated Knowledge	hash	e00fdead68683190	
+Accumulated Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Accumulated Knowledge	1	family:ordered-steps-spell(draw a card; then draw cards equal to the number of cards named Accumulated Knowledge in all graveyards)	Draw a card, then draw cards equal to the number of cards named Accumulated Knowledge in all graveyards.

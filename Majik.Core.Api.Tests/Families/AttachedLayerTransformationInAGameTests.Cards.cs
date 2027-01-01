@@ -42,6 +42,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Fresh Start"] = new(3, 9, LosesAll: true),
         ["Frogify"] = new(1, 1, "Frog", Color: ManaColor.Blue, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
         ["Ghoulflesh"] = new(7, 8, "Zombie", Color: ManaColor.Black, AddsColor: true),
+        ["Gigantiform"] = new(8, 8, Keyword: "Trample"),
         ["Grounded"] = new(8, 9, LosesFlying: true),
         ["Ichthyomorphosis"] = new(0, 1, "Fish", Color: ManaColor.Blue, LosesAll: true, ReplacesSubtypes: true),
         ["Illusory Wrappings"] = new(0, 2),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Take Inventory	hash	6d36487ebb0a77e4	
+Take Inventory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Take Inventory	1	family:ordered-steps-spell(draw a card; then draw cards equal to the number of cards named Take Inventory in your graveyard)	Draw a card, then draw cards equal to the number of cards named Take Inventory in your graveyard.

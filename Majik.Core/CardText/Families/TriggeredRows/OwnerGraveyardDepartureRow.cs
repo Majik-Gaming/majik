@@ -32,6 +32,7 @@ internal sealed class SourceInGraveyardConditionRow : TriggerConditionRow
 public sealed class SourceInGraveyardConditionFamily : INodeFamily<ConditionDef.SourceInZone>
 {
     private const string Words = "This card is in your graveyard";
+    private const string OnBattlefield = "This creature is on the battlefield";
 
     public string Id => "condition.source-in-graveyard";
     public NodeKind Kind => NodeKind.Condition;
@@ -39,8 +40,18 @@ public sealed class SourceInGraveyardConditionFamily : INodeFamily<ConditionDef.
     public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 400.7", "CR 603.4", "CR 608.2a");
 
     public ConditionDef.SourceInZone? Read(Phrase phrase, IGrammar grammar) =>
-        phrase.Text == Words ? new(ZoneType.Graveyard) : null;
+        phrase.Text switch
+        {
+            Words => new(ZoneType.Graveyard),
+            OnBattlefield => new(ZoneType.Battlefield),
+            _ => null,
+        };
 
     public string Render(ConditionDef.SourceInZone node, IRenderer renderer) =>
-        node.Zone == ZoneType.Graveyard ? Words : throw new InvalidOperationException("The condition names a different zone.");
+        node.Zone switch
+        {
+            ZoneType.Graveyard => Words,
+            ZoneType.Battlefield => OnBattlefield,
+            _ => throw new InvalidOperationException("The condition names a different zone."),
+        };
 }

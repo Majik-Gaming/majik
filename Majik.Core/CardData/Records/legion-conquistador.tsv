@@ -1,0 +1,4 @@
+card	line	proved by	text
+Legion Conquistador	hash	9ac23cb1fdfa70be	
+Legion Conquistador	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Vampire Soldier 2/2
+Legion Conquistador	1	family:triggered(watched-event;When ~ enters^ you may search your library for any number of cards named Legion Conquistador^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for any number of cards named Legion Conquistador, reveal them, put them into your hand, then shuffle.

@@ -653,6 +653,14 @@ internal static partial class LiveDefinition
             && Matches(selector.Filter, scope, entering) ? 1 : 0;
         // "Attached to it" is asked first: it needs no layer, and few objects pass it.
         var worn = selector.Filter is ObjectFilter.And { B: ObjectFilter.IsAttachedToTheSource };
+        // Check a count-specific name only at this graveyard read. The card keeps its actual name for every other query.
+        var (name, otherQuality) = selector.Zone == ZoneType.Graveyard && !scope.CountingSpell.IsEmpty
+            ? selector.Filter switch
+            {
+                ObjectFilter.HasName literal => (literal.Name, ObjectFilter.Any),
+                ObjectFilter.And(var quality, ObjectFilter.HasName literal) => (literal.Name, quality),
+                _ => (null, ObjectFilter.Any),
+            } : (null, ObjectFilter.Any);
         foreach (var player in scope.Players)
         {
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
@@ -661,7 +669,8 @@ internal static partial class LiveDefinition
                     && (!battlefield || card is Permanent { IsPresentOnBattlefield: true })
                     && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
-                    && Matches(selector.Filter, scope, card)) count++;
+                    && (Matches(selector.Filter, scope, card) || name is not null && Matches(otherQuality, scope, card)
+                        && CountAsNamedCardDef.Contribution.Counts(card, name, scope.CountingSpell))) count++;
         }
         return count;
     }

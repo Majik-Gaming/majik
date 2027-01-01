@@ -1,0 +1,5 @@
+card	line	proved by	text
+Welkin Hawk	hash	8467ec8120f31800	
+Welkin Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Welkin Hawk	1	family:combat-keyword(flying)	Flying
+Welkin Hawk	2	family:triggered(watched-event;When ~ dies^ you may search your library for a card named Welkin Hawk^ reveal that card^ put it into your hand^ then shuffle.)	When this creature dies, you may search your library for a card named Welkin Hawk, reveal that card, put it into your hand, then shuffle.

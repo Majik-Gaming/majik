@@ -19,7 +19,9 @@ internal sealed class GraveyardDepartureEventGame : TriggerEventGame
 
     // An instant or sorcery card is neither of the two kinds the head counts, so taking one triggers nothing.
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is MillThenTakeInstructionGame || words.Contains("from your graveyard", StringComparison.Ordinal)
+        then is MillThenTakeInstructionGame
+            || then is ReturnFromGraveyardInstructionGame && words.Contains("from their graveyard", StringComparison.Ordinal)
+            || words.Contains("from your graveyard", StringComparison.Ordinal)
             && !words.Contains("target instant or sorcery card from your graveyard", StringComparison.Ordinal)
             ? "CR 603.2: taking a card out of the graveyard triggers it again." : null;
 

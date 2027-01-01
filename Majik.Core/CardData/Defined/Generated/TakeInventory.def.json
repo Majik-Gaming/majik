@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TakeInventory", "name": "Take Inventory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {
+        "effect": {"$type": "Draw", "count": {"$type": "InView", "expression": {"$type": "CountOf",
+          "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasName", "name": "Take Inventory"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }}},
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

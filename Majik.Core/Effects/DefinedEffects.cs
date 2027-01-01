@@ -51,6 +51,9 @@ internal readonly record struct LiveScope(
     /// holds it in the zone it is cast from, so a count of that zone leaves it out.</summary>
     internal Card? ProposedSpell { get; init; }
 
+    /// <summary>The names of the spell whose instruction is making a graveyard count.</summary>
+    internal ObjectNames CountingSpell { get; init; }
+
     /// <summary>A permanent that has still to enter, read as though it had (CR 603.6a): a count of the battlefield has it,
     /// one of the zone it comes from has not.</summary>
     internal Card? Entering { get; init; }

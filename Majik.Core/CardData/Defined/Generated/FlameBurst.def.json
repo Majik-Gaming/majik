@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FlameBurst", "name": "Flame Burst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "Sum", "a": 2,
+          "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasName", "name": "Flame Burst"},
+            "zone": "Graveyard"
+          }}
+        }},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Flame Burst"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}
