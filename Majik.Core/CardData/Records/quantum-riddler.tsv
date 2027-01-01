@@ -4,4 +4,4 @@ Quantum Riddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteris
 Quantum Riddler	1	family:combat-keyword(flying)	Flying
 Quantum Riddler	2	ContextBuiltDeckCardsInAGameTests.Riddler_Enters_DrawsACard, family:enters-draw(1)	When this creature enters, draw a card.
 Quantum Riddler	3	ContextBuiltDeckCardsInAGameTests.Riddler_WithOneOrFewerCardsInHand_DrawsOneMore_OnlyItsController_WhileItIsThere	As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.
-Quantum Riddler	4	-	Warp {1}{U}
+Quantum Riddler	4	PaidPricePermanentsInAGameTests.QuantumRiddler_Warped_IsExiled_AndCastAgainOnALaterTurn	Warp {1}{U}

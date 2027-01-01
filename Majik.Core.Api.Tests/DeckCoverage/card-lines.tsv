@@ -405,8 +405,8 @@ Pick Your Poison	2	SpellText	judged by the cast	spell text: judged by the cast	�
 Pick Your Poison	3	SpellText	judged by the cast	spell text: judged by the cast	• Each opponent sacrifices an enchantment of their choice.
 Pick Your Poison	4	SpellText	judged by the cast	spell text: judged by the cast	• Each opponent sacrifices a creature with flying of their choice.
 Pillage	1	SpellText	judged by the cast	spell text: judged by the cast	Destroy target artifact or land. It can't be regenerated.
-Pinnacle Emissary	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever you cast an artifact spell, create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying."
-Pinnacle Emissary	2	Keyword:Warp	absent	Warp: a player seat is never offered this way to cast	Warp {U/R}
+Pinnacle Emissary	1	Triggered	present	triggered ability	Whenever you cast an artifact spell, create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying."
+Pinnacle Emissary	2	Keyword:Warp	present	warp cast option	Warp {U/R}
 Pinnacle Monk	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
 Pithing Needle	1	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	As this artifact enters, choose a card name.
 Pithing Needle	2	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
@@ -427,10 +427,10 @@ Pyretic Ritual	1	SpellText	judged by the cast	spell text: judged by the cast	Add
 Pyroclasm	1	SpellText	judged by the cast	spell text: judged by the cast	Pyroclasm deals 2 damage to each creature.
 Pyromancer Ascension	1	Triggered	present	triggered ability	Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.
 Pyromancer Ascension	2	Triggered	present	triggered ability	Whenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.
-Quantum Riddler	1	Keyword:Flying	present	keyword enforced by combat	Flying
-Quantum Riddler	2	Triggered	cannot tell	the permanent never reached the battlefield	When this creature enters, draw a card.
-Quantum Riddler	3	Static	cannot tell	the permanent never reached the battlefield	As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.
-Quantum Riddler	4	Keyword:Warp	absent	Warp: a player seat is never offered this way to cast	Warp {1}{U}
+Quantum Riddler	1	Keyword:Flying	present	on the creature in play	Flying
+Quantum Riddler	2	Triggered	present	triggered ability	When this creature enters, draw a card.
+Quantum Riddler	3	Static	present	static ability or continuous effect	As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.
+Quantum Riddler	4	Keyword:Warp	present	warp cast option	Warp {1}{U}
 Ragavan, Nimble Pilferer	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.
 Ragavan, Nimble Pilferer	2	Keyword:Dash	absent	Dash: a player seat is never offered this way to cast	Dash {1}{R}
 Ral, Monsoon Mage	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)

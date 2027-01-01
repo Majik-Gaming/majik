@@ -6,6 +6,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Api.Tests.DeckValidation;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -425,6 +426,36 @@ public sealed class PaidPricePermanentsInAGameTests
 
         Assert.True(rootwalla.WasCastForMadnessCost);
         Assert.True(Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), c => c.IsToken).WasCastForMadnessCost);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Quantum Riddler", 4)]
+    public async Task QuantumRiddler_Warped_IsExiled_AndCastAgainOnALaterTurn(int seats)
+    {
+        // CR 702.185a: the warp price from hand, exile at the next end step, the mana cost from exile afterwards.
+        using var game = Table(seats);
+        var you = game.Alice;
+        var riddler = game.Place(you, "Quantum Riddler", ZoneType.Hand);
+        game.AddMana(you, "1U");
+        Assert.Equal(["warp"], Ids(game, you, riddler));
+
+        await Cast(game, you, riddler, "warp");
+        Assert.Equal(ZoneType.Battlefield, riddler.Zone);
+        await EndStep(game);
+
+        Assert.Equal(ZoneType.Exile, riddler.Zone);
+        game.AddMana(you, "3UU");
+        Assert.Empty(Ids(game, you, riddler));
+
+        game.SetTurn(you, turn: 3);
+        game.AddMana(you, "3UU");
+        await Cast(game, you, riddler, Assert.Single(Ids(game, you, riddler)));
+        await EndStep(game);
+
+        Assert.Equal(ZoneType.Battlefield, riddler.Zone);
+        Assert.Null(((Creature)riddler).PricePaid);
     }
 
     private static void CopyWhenCast(TestGame game, ICard card)

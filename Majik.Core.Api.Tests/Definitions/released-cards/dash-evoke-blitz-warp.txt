@@ -54,6 +54,7 @@ Treetop Ambusher
 Vaultbreaker
 Walker of the Grove
 Warbringer
+Quantum Riddler
 Weftblade Enhancer
 Weftstalker Ardent
 Workshop Warchief
