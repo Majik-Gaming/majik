@@ -32,6 +32,9 @@ public abstract partial record Affected
 
         internal override Cards.Permanent? FromSource(Cards.ICard source) => Of(source);
 
+        internal override string DelayedWords(IRenderer renderer, string? earlierWord) =>
+            earlierWord ?? base.DelayedWords(renderer, earlierWord);
+
         internal static Cards.Permanent? Of(Cards.ICard source) =>
             source is Cards.Permanent { IsPresentOnBattlefield: true, AttachedTo.IsPresentOnBattlefield: true } attachment
                 ? attachment.AttachedTo : null;

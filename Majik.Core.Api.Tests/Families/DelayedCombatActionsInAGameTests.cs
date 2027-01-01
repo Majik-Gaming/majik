@@ -192,14 +192,16 @@ public sealed class DelayedCombatActionsInAGameTests
         var target = TriggerEventGame.Creature(game, game.Bob);
         await DeclareBlock(game, target, asp);
         await game.ResolveAsync();
-        var replacements = 0;
-        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+        var moves = game.Record<CardMovedEvent>();
+        var replacement = new LambdaReplacement<ZoneMoveIntent>(
             (intent, _) => intent.Card == target && intent.ToZone == ZoneType.Graveyard,
-            (intent, _) => { replacements++; return intent with { ToZone = ZoneType.Exile }; }));
+            (intent, _) => intent with { ToZone = ZoneType.Exile }, oneShot: true);
+        game.Services.Replacements.Register(replacement);
         Assert.True(target.IsPresentOnBattlefield);
         await game.BeginStepAsync(StepStateType.EndOfCombat);
         Assert.Equal(ZoneType.Exile, target.Zone);
-        Assert.Equal(1, replacements);
+        Assert.Single(moves, move => move.Card == target && move.ToZone == ZoneType.Exile);
+        Assert.DoesNotContain(replacement, game.Services.Replacements.Registered<ZoneMoveIntent>());
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -25,7 +26,12 @@ public sealed class DelayedCombatExileReplayTests
     public Task ReplayResumesWithTheReturnAbilityOnTheStack() =>
         Replay("Grizzly Bears", "Grizzly Bears", ZoneType.Hand, blocker: "Wall of Tears");
 
-    private static async Task Replay(string attacker, string named, ZoneType destination, string? blocker = null)
+    [Fact]
+    public Task ReplayResumesDuringTheDelayedReturnsReplacementChoice() =>
+        Replay("Grizzly Bears", "Grizzly Bears", ZoneType.Exile, blocker: "Wall of Tears", replaceReturn: true);
+
+    private static async Task Replay(string attacker, string named, ZoneType destination, string? blocker = null,
+        bool replaceReturn = false)
     {
         const int seed = 5112;
         using var stop = new CancellationTokenSource();
@@ -40,7 +46,7 @@ public sealed class DelayedCombatExileReplayTests
             await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed), ct: stop.Token);
             var prompt = await Next(livePrompts);
             var saveAt = blocker is null ? StepStateType.DeclareBlockers : StepStateType.EndOfCombat;
-            while (live.CurrentPhase != saveAt)
+            while (live.CurrentPhase != saveAt || replaceReturn && live.LiveStack.CurrentlyResolving is null)
                 prompt = await Answer(live, livePrompts, prompt, blocker);
             var expected = Registration(live);
             var saved = live.SaveSnapshot();
@@ -56,6 +62,7 @@ public sealed class DelayedCombatExileReplayTests
             var resumed = await Next(replayPrompts);
             while (replayPrompts.Reader.TryRead(out var later)) resumed = later;
             Assert.Equal(expected, Registration(replay));
+            if (replaceReturn) Assert.Equal(prompt.ModeOptions, resumed.ModeOptions);
 
             await AdvancePastCombat(live, livePrompts, prompt);
             await AdvancePastCombat(replay, replayPrompts, resumed);
@@ -69,13 +76,25 @@ public sealed class DelayedCombatExileReplayTests
             await stop.CancelAsync();
         }
 
-        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [attacker]),
-            new Seat(Battlefield: blocker is null ? [] : [blocker])).Facade;
+        GameFacade Position()
+        {
+            var facade = LiveTable.Create(new Seat(Battlefield: [attacker]),
+                new Seat(Battlefield: blocker is null ? [] : [blocker])).Facade;
+            if (replaceReturn)
+                foreach (var to in new[] { ZoneType.Exile, ZoneType.Library })
+                    facade.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                        (move, _) => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Hand
+                            && move.Card.Name == named,
+                        (move, _) => move with { ToZone = to },
+                        tag: $"Move to {to}"));
+            return facade;
+        }
 
         (int? Slot, ObjectRef? Source, ObjectRef Named) Registration(GameFacade facade)
         {
             var delayed = blocker is null ? Assert.Single(facade.Triggers.Registered.OfType<DelayedTriggeredAbility>())
-                : Assert.IsType<DelayedTriggeredAbility>(facade.LiveStack.Top);
+                : Assert.IsType<DelayedTriggeredAbility>(
+                    replaceReturn ? facade.LiveStack.CurrentlyResolving : facade.LiveStack.Top);
             var tracked = Assert.Single(delayed.About.Named);
             Assert.Equal(named, tracked.Current?.Name);
             return (delayed.ReplayTriggerSlot, delayed.CreationSource.Object, tracked.Ref);
@@ -98,7 +117,9 @@ public sealed class DelayedCombatExileReplayTests
             ? new DeclareBlockersCommand([new(
                 facade.Bob.Zones.Battlefield.GetCards().Single(card => card.Name == blocker).InstanceId,
                 facade.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == "Grizzly Bears").InstanceId)])
-            : SnapshotReplayTests.NextCommand(facade, prompt);
+            : prompt.ModeOptions is { Count: 2 } modes
+                ? new ChooseModeCommand(Assert.Single(modes, mode => mode.Text.Contains("Move to Exile", StringComparison.Ordinal)).Index)
+                : SnapshotReplayTests.NextCommand(facade, prompt);
         await facade.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         return await Next(prompts);
     }

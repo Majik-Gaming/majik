@@ -116,13 +116,8 @@ internal static class DelayedCombatValue
             {
                 foreach (var operand in delay.Subjects)
                 {
-                    var permanent = operand switch
-                    {
-                        Affected.ThisObject => source,
-                        Affected.TriggeringPermanent => named,
-                        Affected.AttachedHost => source.AttachedTo as Permanent,
-                        _ => null,
-                    };
+                    var permanent = operand.FromSource(source)
+                        ?? (operand.AsAntecedent == Referent.TriggeringPermanent ? named : null);
                     if (permanent is not null && WillLeave(permanent, delay.Action, owner))
                         (result ??= []).Add(permanent);
                 }

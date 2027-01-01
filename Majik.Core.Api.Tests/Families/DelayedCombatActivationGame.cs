@@ -22,7 +22,8 @@ internal static class DelayedCombatActivationGame
             || line.Contains(" can't be blocked this turn. Destroy it", StringComparison.Ordinal));
 
     internal static async Task Play(TestGame game, Player you, Permanent source, string line, ActivatedAbility? ability,
-        bool late = false, bool blink = false, bool sourceLeaves = false, bool replaced = false)
+        bool late = false, bool blink = false, bool sourceLeaves = false, bool replaced = false, Action? onStack = null,
+        bool shortOfMana = false)
     {
         if (line.EndsWith(EquipmentPassage, StringComparison.Ordinal))
         {
@@ -50,13 +51,22 @@ internal static class DelayedCombatActivationGame
                 game.Services.EventBus);
         }
         if (late) await game.BeginStepAsync(StepStateType.EndOfCombat);
-        payment.Arrange();
         Assert.NotNull(ability);
+        payment.Arrange(withMana: !shortOfMana);
+        if (shortOfMana)
+        {
+            Assert.False(await payment.ActivateAsync(ability, target));
+            Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
+            return;
+        }
         Assert.True(await payment.ActivateAsync(ability, target));
         payment.CheckPaid();
+        onStack?.Invoke();
         await game.ResolveAsync();
         Assert.True(target.IsPresentOnBattlefield);
-        Assert.True(source.IsPresentOnBattlefield);
+        var delayed = Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+        Assert.Same(you, delayed.Controller);
+        var sourceZone = source.Zone;
         if (grantsPassage)
         {
             var blocker = TriggerEventGame.Creature(game, foe);
@@ -84,11 +94,12 @@ internal static class DelayedCombatActivationGame
         var moves = game.Record<CardMovedEvent>();
         await game.BeginStepAsync(StepStateType.EndOfCombat);
         Assert.Equal(blink ? ZoneType.Battlefield : replaced ? ZoneType.Exile : ZoneType.Graveyard, target.Zone);
-        Assert.Equal(sourceLeaves ? ZoneType.Exile : takesSource ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
+        Assert.Equal(sourceLeaves ? ZoneType.Exile : takesSource && sourceZone == ZoneType.Battlefield
+            ? ZoneType.Graveyard : sourceZone, source.Zone);
         Assert.Equal((blink || replaced ? 0 : 1) + (takesSource && !sourceLeaves ? 1 : 0), moves.Count(move =>
             move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard));
-        Assert.Empty(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>()
-            .Where(delay => delay.Source == source));
+        Assert.DoesNotContain(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>(),
+            delay => delay.Source == source);
     }
 
     private static async Task PlayEquipment(TestGame game, Player you, Permanent source, ActivatedAbility ability)

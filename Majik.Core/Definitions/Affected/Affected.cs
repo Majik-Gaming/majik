@@ -45,6 +45,9 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>The subject as printed in a complete instruction.</summary>
     internal virtual string InstructionWords(IRenderer renderer) => renderer.Render(NodeKind.Filter, this);
 
+    /// <summary>The printed subject of a delayed instruction, which may refer to an earlier instruction's object (CR 603.7c).</summary>
+    internal virtual string DelayedWords(IRenderer renderer, string? earlierWord) => SelfWords ?? InstructionWords(renderer);
+
     /// <summary>The permanents this could act on if a bot activated <paramref name="activation"/> now: a group whole, a
     /// target as each legal candidate. Empty for a kind no bot judges before activating.</summary>
     internal virtual IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) => [];

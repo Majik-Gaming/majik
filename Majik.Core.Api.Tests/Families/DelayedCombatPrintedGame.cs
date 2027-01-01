@@ -61,14 +61,14 @@ internal sealed class DelayedCombatPrintedGame : TriggeredPartitionGame
             yield return line.Replace("power 1 or less", "power 2 or less", StringComparison.Ordinal);
     }
 
-    private static async Task PlayLine(TestGame game, Player you, Permanent source, string line)
+    internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line, bool asAttacker = false)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
         var head = line[..comma];
         var words = line[(comma + 2)..];
         var foe = game.Players.Last(player => player != you);
         var aura = head.Contains("enchanted creature", StringComparison.Ordinal);
-        var blocking = head.Contains(" blocks", StringComparison.Ordinal) &&
+        var blocking = !asAttacker && head.Contains(" blocks", StringComparison.Ordinal) &&
             (!head.Contains(" attacks", StringComparison.Ordinal) || source.HasEffectiveKeyword("Defender"));
         var (active, defender) = blocking ? (foe, you) : (you, foe);
         var subject = aura ? Body(game, you, "Bearer") : source;
@@ -138,8 +138,8 @@ internal sealed class DelayedCombatPrintedGame : TriggeredPartitionGame
         Assert.True(mismatch.IsPresentOnBattlefield);
         if (!joined) Assert.True(unrelated.IsPresentOnBattlefield);
         if (!expected.Contains(source)) Assert.True(source.IsPresentOnBattlefield);
-        Assert.Empty(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>()
-            .Where(trigger => trigger.Source == source));
+        Assert.DoesNotContain(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>(),
+            trigger => trigger.Source == source);
     }
 
     private static Permanent Body(TestGame game, Player owner, string name, string mana = "", int power = 1, bool wall = false)

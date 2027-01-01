@@ -50,7 +50,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var definition = omitLine ? null : Family.From(node)!;
         await PlayActivation(original, definition, scene);
 
-        if (definition is not null && PrintedActivation.Of(Line(original)).SharedInstruction?.Keyword?.Game is SuspectOrCounterKeywordGame)
+        if (definition is not null && !DelayedCombatActivationGame.Reads(Line(original))
+            && PrintedActivation.Of(Line(original)).SharedInstruction?.Keyword?.Game is SuspectOrCounterKeywordGame)
         {
             using var suspected = NewScene();
             var before = suspected.Snapshot();

@@ -25,25 +25,25 @@ internal sealed class DelayedObjectActionRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (trigger is TriggerDef.AttacksSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.BlocksCreatureSelf
             or TriggerDef.BlockChange or TriggerDef.ObjectAttacks { Host: not null })
-        && ((EffectDef.DelayedObjectAction)effect).Subjects.All(subject => subject switch
-        {
-            Affected.TriggeringPermanent { PrintedReference: "that Wall" } =>
-                trigger is TriggerDef.BlockChange { PerPair: true, Opposite: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Wall } },
-            Affected.TriggeringPermanent { PrintedReference: "the other creature" } =>
-                trigger is TriggerDef.BlockChange { PerPair: true },
-            _ => true,
-        });
+        && ((EffectDef.DelayedObjectAction)effect).Subjects.OfType<Affected.TriggeringPermanent>()
+            .All(subject => subject.PrintedReference switch
+            {
+                "that Wall" =>
+                    trigger is TriggerDef.BlockChange { PerPair: true, Opposite: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Wall } },
+                "the other creature" => trigger is TriggerDef.BlockChange { PerPair: true },
+                _ => true,
+            });
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.DelayedObjectAction;
     internal override bool Matches(EffectDef effect) => Records(effect);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         ((EffectDef.DelayedObjectAction)effect).Subjects.Aggregate(TriggerOffer.None, (offers, subject) =>
-            offers | (subject switch
+            offers | (subject.AsAntecedent switch
             {
-                Affected.ThisObject self => Changes(self),
-                Affected.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
-                Affected.AttachedHost => TriggerOffer.Host,
+                Referent.Source => Changes(subject),
+                Referent.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
+                _ when subject is Affected.AttachedHost => TriggerOffer.Host,
                 _ => TriggerOffer.None,
             }));
 
@@ -91,13 +91,7 @@ internal sealed class DelayedObjectActionRow : TriggerInstructionRow
 
     internal static string Print(EffectDef.DelayedObjectAction effect, IRenderer renderer, string? earlierWord = null)
     {
-        var subject = string.Join(" and ", effect.Subjects.Select(who => who switch
-        {
-            Affected.ThisObject { PrintedReference: { } self } => self,
-            Affected.Target => earlierWord ?? RemovalPhrase.Write(who, renderer).Text,
-            Affected.AttachedHost when earlierWord is not null => earlierWord,
-            _ => who.InstructionWords(renderer),
-        }));
+        var subject = string.Join(" and ", effect.Subjects.Select(who => who.DelayedWords(renderer, earlierWord)));
         return TokenFate.ActionWords(effect.Action, effect.Timing, subject, effect.Plural, effect.TimingFirst);
     }
 }

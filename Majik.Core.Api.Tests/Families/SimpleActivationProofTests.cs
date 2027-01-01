@@ -705,6 +705,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     internal static async Task PlayStolenRestriction(string name, string line)
     {
         await PlayCardLine(name, Variant.ControlChange, line, checkOffer: true);
+        if (DelayedCombatActivationGame.Reads(line)) return;
         var printed = PrintedActivation.Of(line);
         if (!printed.TapsSource) return;
 
@@ -868,6 +869,20 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         {
             var (game, table, source) = Open(name, Variant.Plain);
             using var opened = game;
+            if (DelayedCombatActivationGame.Reads(line))
+            {
+                await DelayedCombatActivationGame.Play(game, table.You, source, line,
+                    Assert.Single(source.Abilities.OfType<ActivatedAbility>()), onStack: () =>
+                    {
+                        if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+                        else
+                        {
+                            game.Leave(source, ZoneType.Graveyard);
+                            if (change == "return") game.Enter(table.You, source);
+                        }
+                    });
+                continue;
+            }
             // As in PlayCard; after a return it is the new permanent that asks and is chosen.
             game.Script(table.You).OtherTargets = _ =>
                 [table.You.Zones.Battlefield.CardsView.OfType<Permanent>().LastOrDefault(p => p.Name == name) is { } held ? held : table.Foe];
@@ -912,6 +927,14 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     {
         foreach (var line in LinesOf(name))
         {
+            if (DelayedCombatActivationGame.Reads(line))
+            {
+                var (game, table, source) = Open(name, variant);
+                using var opened = game;
+                await DelayedCombatActivationGame.Play(game, table.You, source, line,
+                    Assert.Single(source.Abilities.OfType<ActivatedAbility>()), shortOfMana: true);
+                continue;
+            }
             var printed = PrintedActivation.Of(line);
             var shorts = new List<string>();
             // An activation that can pay zero is never short of mana (CR 107.3a).
