@@ -1,4 +1,6 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -19,13 +21,18 @@ public abstract partial record ConditionDef
         internal override bool AsksTheSource => Fact == PreviousTurnFact.AnotherCreatureEntered;
         internal override ObjectFilter AsFilter() => throw new NotSupportedException("Previous-turn history is queried by the firing.");
 
-        internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
-            firing.Controller.Game?.Services.TurnState is { } turn && Fact switch
+        // A preview asks the permanent as it is, before any firing. Both questions have one answer (CR 603.4).
+        internal override bool Holds(Permanent source, Player you) => Happened(you, source.Ref);
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing => Happened(firing.Controller, firing.SourceObject);
+
+        private bool Happened(Player you, ObjectRef? source) =>
+            you.Game?.Services.TurnState is { } turn && Fact switch
             {
                 PreviousTurnFact.OnePlayerCastSpells => turn.MostSpellsCastLastTurn >= Minimum,
-                PreviousTurnFact.ControllerLostLife => turn.LostLifeLastTurn(firing.Controller, opponent: false),
-                PreviousTurnFact.OpponentLostLife => turn.LostLifeLastTurn(firing.Controller, opponent: true),
-                PreviousTurnFact.AnotherCreatureEntered => turn.AnotherCreatureEnteredLastTurn(firing.Controller, firing.SourceObject),
+                PreviousTurnFact.ControllerLostLife => turn.LostLifeLastTurn(you, opponent: false),
+                PreviousTurnFact.OpponentLostLife => turn.LostLifeLastTurn(you, opponent: true),
+                PreviousTurnFact.AnotherCreatureEntered => turn.AnotherCreatureEnteredLastTurn(you, source),
                 _ => false,
             };
     }
