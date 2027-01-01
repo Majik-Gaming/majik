@@ -83,11 +83,12 @@ public class RuneScarredDemonTests
     }
 
     [Fact]
-    public void RuneScarredDemon_EtbTrigger_PullsNonCreatureCard_FromLibraryToHand()
+    public async Task RuneScarredDemon_EtbTrigger_PullsNonCreatureCard_FromLibraryToHand()
     {
         // Unlike the creature-only recruiters, Rune-Scarred Demon's search is
         // unfiltered — a Sorcery is a perfectly legal pick.
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var wrath = new Sorcery("Wrath of God", "{2}{W}{W}");
         game.Place(alice, wrath, ZoneType.Library);
