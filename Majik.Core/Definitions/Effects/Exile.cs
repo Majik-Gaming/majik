@@ -57,6 +57,9 @@ public abstract partial record EffectDef
         internal override AttachedHostActionWorth.Action? HostAction =>
             HasInstructionValue ? AttachedHostActionWorth.Action.Exile : null;
 
+        internal override int CoinFlipPositionValue(Game.GameContext game, ICard source) =>
+            Who is Affected.ThisObject && source is Permanent own ? -SacrificeTradePolicy.GiveUpValue(own) : 0;
+
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Exile, givesUp) : 0;
 

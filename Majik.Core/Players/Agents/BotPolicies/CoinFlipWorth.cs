@@ -1,7 +1,5 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -36,32 +34,10 @@ internal static class CoinFlipWorth
         return draws * CardValue + change + Position(effect, game, source);
     }
 
-    private static int Position(EffectDef effect, GameContext game, ICard source) => effect switch
-    {
-        EffectDef.Destroy { Who: Affected.Each group } => Sweep(group, game, source),
-        EffectDef.Instructions steps => steps.Steps.Sum(step => Position(step, game, source)),
-        EffectDef.TakeExtraTurn => 2 * CardValue,
-        EffectDef.SacrificeSource or EffectDef.Exile { Who: Affected.ThisObject } when source is Permanent own =>
-            -SacrificeTradePolicy.GiveUpValue(own),
-        EffectDef.PhaseOut { Who: Affected.ThisObject } when source is Permanent own
-            && SacrificeSituation.IsDoomed(own) => SacrificeTradePolicy.GiveUpValue(own),
-        _ => 0,
-    };
-
-    private static int Sweep(Affected.Each group, GameContext game, ICard source)
-    {
-        var value = 0;
-        foreach (var seat in game.AllPlayers)
-        foreach (var card in seat.Zones.Battlefield.CardsView)
-        {
-            if (card is not Permanent permanent || !group.Includes(permanent, game.Self, source as Permanent)
-                || CombatAbilities.HasIndestructible(permanent) || SacrificeSituation.IsDoomed(permanent))
-                continue;
-            var side = ContextOpponents.AreOpposed(game.Self, permanent.Controller) ? 1 : -1;
-            value += side * SacrificeTradePolicy.Value(permanent);
-        }
-        return value;
-    }
+    private static int Position(EffectDef effect, GameContext game, ICard source) =>
+        effect is EffectDef.Instructions joined
+            ? joined.Steps.Sum(step => Position(step, game, source))
+            : effect.CoinFlipPositionValue(game, source);
 }
 
 internal sealed class HoldUnsafeCoinFlipSpell() : CastHold(170, 170)

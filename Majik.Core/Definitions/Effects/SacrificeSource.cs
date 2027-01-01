@@ -21,6 +21,9 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Object.PrintedReference;
         internal override BotIntent Intent => BotIntent.BenefitsOpponent;
+        internal override int CoinFlipPositionValue(Game.GameContext game, ICard source) =>
+            source is Permanent own ? -SacrificeTradePolicy.GiveUpValue(own) : 0;
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             "sacrifice " + Object.PrintedReference + (AtEndOfCombat ? TokenFate.EndOfCombat : "");
 

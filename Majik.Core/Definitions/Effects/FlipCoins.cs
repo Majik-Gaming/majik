@@ -25,6 +25,9 @@ public sealed record CoinFlipClause(CoinOutcome Outcome, EffectDef Effect) : IDe
 
 public abstract partial record EffectDef
 {
+    /// <summary>The public position change of a coin outcome. Draws and life changes are counted separately.</summary>
+    internal virtual int CoinFlipPositionValue(GameContext game, ICard source) => 0;
+
     /// <summary>Flip with the named player and apply immediate clauses in printed order (CR 109.5, 608.2c, 705.1–3).</summary>
     public sealed record FlipCoins(Drawers Flipper, QuantityDef Count, bool Called, Seq<CoinFlipClause> Clauses) : EffectDef
     {
