@@ -927,6 +927,11 @@ internal sealed partial class SimpleActivationGame
             condition.Holds(_source, _you).Should().BeTrue(_line);
             if (checkOffer) IsOffered().Should().BeTrue(_line);
         }
+        // CR 603.3: a line of the source watching its own targeting resolves above an activation that aims at it. Isolate
+        // this instruction here, as for the sacrifice above; the card's own game plays both together.
+        _game.Services.Triggers.AddAbilitySuppression(this, ability => ability is TriggeredAbility
+            { Source: var by, Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.BecomesTarget } }
+            && ReferenceEquals(by, _source));
         var resolved = false;
         var interaction = _printed.Interaction;
         var interactionBoard = interaction?.Arrange(_game, _you, _source, () => resolved);

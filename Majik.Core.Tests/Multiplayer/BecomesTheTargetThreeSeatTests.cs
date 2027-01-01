@@ -26,18 +26,20 @@ public sealed class BecomesTheTargetThreeSeatTests
     [ThreeSeatCase("Old Fat Spider", 3, OpponentWordings.AnOpponent)]
     [ThreeSeatCase("Ruric Thar, Biomagus", 3, OpponentWordings.AnOpponent)]
     [ThreeSeatCase("Thorn Lieutenant", 1, OpponentWordings.AnOpponent)]
+    [ThreeSeatCase("Frost Titan", 1, OpponentWordings.AnOpponent)]
     public async Task EitherOpponentsSpellSetsItOffAndYourOwnDoesNot(string card)
     {
         using var game = new TestGame(carol: new());
         // Entered, for Swarm Shambler's own counter; stocked, for the draws.
-        var watcher = (Permanent)game.Enter(game.Alice, card);
+        // Frost Titan is placed: its entry aims a tap of its own, which is another line.
+        var watcher = (Permanent)(card == "Frost Titan" ? game.Place(game.Alice, card) : game.Enter(game.Alice, card));
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
         var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         bears.Counters.Add(CounterType.PlusOnePlusOne, 1);
 
         // These are aimed at themselves; the others watch the creature beside them.
         var itself = card is "Ashenmoor Liege" or "Diffusion Sliver" or "Mossdog" or "Old Fat Spider"
-            or "Ruric Thar, Biomagus" or "Thorn Lieutenant";
+            or "Ruric Thar, Biomagus" or "Thorn Lieutenant" or "Frost Titan";
 
         foreach (var (caster, fires) in new[] { (game.Bob, 1), (game.Carol, 1), (game.Alice, 0) })
         {
