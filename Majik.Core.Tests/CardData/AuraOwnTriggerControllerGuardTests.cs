@@ -61,6 +61,9 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Luminous Wake"] = "the Aura's controller gains life",
         ["Sinister Possession"] = "the enchanted creature's controller loses life",
         ["Primal Cocoon"] = "the Aura's controller sacrifices it",
+        // AnAurasSacrificeTriggerNamesTheCreaturesControllerOrTheDamagedPlayer separates the three (CR 608.2h).
+        ["Funeral March"] = "the enchanted creature's last controller sacrifices",
+        ["Destructive Urge"] = "the player dealt combat damage by the enchanted creature sacrifices",
         // Watched damage, tap and death triggers take "you" from the Aura (CR 109.5, 603.3a).
         ["Bequeathal"] = "the Aura's controller",
         ["Betrayal"] = "the Aura's controller",

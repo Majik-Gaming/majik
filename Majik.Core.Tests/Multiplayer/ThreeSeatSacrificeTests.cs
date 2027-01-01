@@ -6,6 +6,7 @@ using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Effects;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -270,6 +271,27 @@ public sealed class ThreeSeatSacrificeTests : IDisposable
         _game.SetTurn(player, StepStateType.Untap, turn);
         await _game.BeginStepAsync(step);
         await _game.ResolveAsync();
+    }
+
+    // Alice controls each Aura on Bob's creature: "its controller" is Bob and "that player" whoever was hit.
+    [Theory]
+    [InlineData("Funeral March", "0,1,0")]
+    [InlineData("Destructive Urge", "0,0,1")]
+    public async Task AnAurasSacrificeTriggerNamesTheCreaturesControllerOrTheDamagedPlayer(string card, string lost)
+    {
+        foreach (var seat in Seats) _game.Place(seat, card == "Funeral March" ? Bear : "Forest");
+        var host = (Permanent)_game.Place(Bob, "Colossal Dreadmaw");
+        var aura = (Permanent)_game.Place(Alice, card);
+        aura.AttachTo(host);
+        var given = _game.Record<PermanentSacrificedEvent>();
+
+        if (card == "Funeral March") Bury(host);
+        else DamageFunnel.Deal(Carol, 1, host, combat: true);
+
+        await _game.ResolveAsync();
+
+        Seats.Select(seat => given.Count(e => e.SacrificingPlayer == seat)).Should()
+            .Equal(lost.Split(',').Select(int.Parse), card);
     }
 
     [Fact]
