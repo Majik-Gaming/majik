@@ -12,8 +12,6 @@ public abstract partial record QuantityDef
 
         internal override TriggerOffer EventAmountOffer => TriggerOffer.CombatDamageAmount;
 
-        internal override bool ReadsFiringAmount => true;
-
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
 
         internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringAmount;

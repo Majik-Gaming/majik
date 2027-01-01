@@ -298,6 +298,9 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
 
         Assert.Empty(TargetEvaluator.Pool(target, game.Context(you), choiceWithoutFiring));
         Assert.False(TargetEvaluator.IsCandidate(target, free, game.Context(you), choiceWithoutFiring));
+        var zero = choiceWithoutFiring with { EventAmount = 0 };
+        Assert.Same(free, Assert.Single(TargetEvaluator.Pool(target, game.Context(you), zero)));
+        Assert.True(TargetEvaluator.IsCandidate(target, free, game.Context(you), zero));
     }
 
     // The same for every number a firing carries as its amount, negated or scaled too; one counted from the game has it.
@@ -322,6 +325,7 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
         foreach (var (number, withThree) in reads)
         {
             Assert.Equal(-1, Maximum(number, null));
+            Assert.Equal(0, Maximum(number, 0));
             Assert.Equal(withThree, Maximum(number, 3));
         }
         Assert.Equal(2, Maximum(QuantityDef.Of(2), null));

@@ -40,8 +40,6 @@ public abstract partial record QuantityDef
             _ => throw new ArgumentOutOfRangeException(nameof(Kind)),
         };
 
-        internal override bool ReadsFiringAmount => true;
-
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
 
         internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringAmount;

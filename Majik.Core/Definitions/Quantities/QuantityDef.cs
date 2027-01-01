@@ -90,7 +90,7 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>Whether this number is the amount the firing carries, "that much" (CR 603.2, 608.2h), so that with no
     /// amount there is no number to read.</summary>
-    internal virtual bool ReadsFiringAmount => false;
+    internal bool ReadsFiringAmount => (EventAmountOffer & TriggerOffer.Amount) != 0;
 
     /// <summary>Whether the number of the cast <paramref name="probe"/> describes would be above zero now; true for a
     /// number that cannot be known before the spell resolves.</summary>

@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Reflection;
+using System.Reflection.Emit;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
@@ -93,6 +95,23 @@ public sealed class EventBoundTargetGuardTests(ITestOutputHelper output)
         var chooser = new TargetChooser(game.Alice) { EventAmount = 2 };
 
         Assert.Equal(2, TargetCeilings.Bind([request], game.Context(game.Alice), chooser)!.At(0));
+    }
+
+    // Find readers independently of the offers the inventory walks. A new quantity must not silently
+    // treat an absent amount as zero when used as a target bound (CR 603.3d).
+    [Fact]
+    public void EveryQuantityReadingTheFiringAmountDeclaresItsEvent()
+    {
+        var getter = typeof(ResolutionContext).GetProperty(nameof(ResolutionContext.TriggeringAmount))!.GetMethod!;
+        const BindingFlags declared = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var readers = typeof(QuantityDef).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(QuantityDef))
+                && type.GetMethod(nameof(QuantityDef.Evaluate), declared) is { } evaluate
+                && CompiledCode.Instructions(evaluate).Any(i => (i.Op == OpCodes.Call || i.Op == OpCodes.Callvirt)
+                    && i.Token == getter.MetadataToken)).ToArray();
+
+        Assert.Contains(typeof(QuantityDef.TriggeringCombatDamage), readers);
+        Assert.All(readers, type => Assert.NotNull(type.GetProperty(nameof(QuantityDef.EventAmountOffer), declared)));
     }
 
     private static bool ReadsItsEvent(object node) => node switch
