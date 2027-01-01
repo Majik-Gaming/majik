@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tangle Asp	hash	8563896963f0b2a0	
+Tangle Asp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake 1/2
+Tangle Asp	1	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a creature^ destroy that creature at end of combat.)	Whenever this creature blocks or becomes blocked by a creature, destroy that creature at end of combat.

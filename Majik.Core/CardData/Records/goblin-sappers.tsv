@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Sappers	hash	eb8df139055fadd8	
+Goblin Sappers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 1/1
+Goblin Sappers	1	family:joined-activation(;{R}{R}%2C {T}: Target creature you control can't be blocked this turn. Destroy it and this creature at end of combat.)	{R}{R}, {T}: Target creature you control can't be blocked this turn. Destroy it and this creature at end of combat.
+Goblin Sappers	2	family:joined-activation(;{R}{R}{R}{R}%2C {T}: Target creature you control can't be blocked this turn. Destroy it at end of combat.)	{R}{R}{R}{R}, {T}: Target creature you control can't be blocked this turn. Destroy it at end of combat.

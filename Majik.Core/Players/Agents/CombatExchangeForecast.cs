@@ -49,6 +49,9 @@ internal static class CombatExchangeForecast
         var earlyDeaths = departures.Count;
         AssignStep(first: false);
         RecordDeaths();
+        if (DelayedCombatValue.Departures(defender, attackers, plan) is { } delayed)
+            foreach (var leaving in delayed)
+                if (dead.Add(leaving)) departures.Add(leaving);
         return new(hits, departures, earlyDeaths, priceBlocks ? price : 0);
 
         void Add(Permanent creature)

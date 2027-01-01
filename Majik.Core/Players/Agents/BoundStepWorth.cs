@@ -65,6 +65,20 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
 
     internal void Ban(EffectDef.PermanentBan ban) => _worth -= PermanentBanWorth.Lasting(game.Self, permanent, ban.Rules);
 
+    // CR 509.1b. Damage that nothing can block, and the game when it is the last of a player's life.
+    internal void Evade()
+    {
+        var damage = TurnChangeWorth.Unblockable(game, permanent);
+        _worth += TurnChangeWorth.UnblockedDefeats(game, permanent, damage) ? SacrificeGain.Win : damage;
+    }
+
+    // CR 603.7: it is gone after the combat or the turn. One that is leaving anyway loses nothing more.
+    internal void Depart(TokenFateAction action)
+    {
+        if (DelayedCombatValue.WillLeave(permanent, action, game.Self) && !SacrificeSituation.IsDoomed(permanent))
+            _worth -= SacrificeTradePolicy.GiveUpValue(permanent);
+    }
+
     internal void Recolor(EffectDef.ChangeColors change) =>
         _worth += (friendly ? 1 : -1) * ColorChangeWorth.Best(game, change, [permanent]).Value;
 

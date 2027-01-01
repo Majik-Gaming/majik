@@ -10,6 +10,7 @@ public abstract partial record CostDef
         /// <summary>"Sacrifice this artifact" (CR 701.21a, 201.5): the cost as an artifact's line prints its source, so a
         /// generated definition names it and holds no rules text (#5996).</summary>
         internal static SacrificeSelf ThisArtifact { get; } = new("this artifact");
+        internal static SacrificeSelf ThisEquipment { get; } = new("this Equipment");
 
         internal static SacrificeSelf ThisEnchantment { get; } = new("this enchantment");
         internal static SacrificeSelf ThisAura { get; } = new("this Aura");

@@ -57,20 +57,22 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         ["indestructible"] or ["hexproof"] or ["deathtouch", "indestructible"];
 
     private static readonly Regex Reminder = new(@"\s*\([^()]*\)", RegexOptions.CultureInvariant);
+    private const string SemicolonCitation = ";separator=semicolon";
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || card.TypeLine.Contains("//", StringComparison.Ordinal) || !BeginsWithAKeyword(text)) return null;
         var bare = Reminder.Replace(text, "").Trim();
         if (bare.Length == 0) return null;
-        var parts = bare.Split(", ");
+        var separator = bare.Contains("; ", StringComparison.Ordinal) ? "; " : ", ";
+        var parts = bare.Split(separator);
         var read = parts.Select((p, i) => Keywords.FirstOrDefault(k =>
             // A printed list capitalises its first keyword only (CR 702 templating).
             p == (i == 0 ? Capitalised(k) : k))).ToList();
         if (read.Any(k => k is null) || read.Distinct().Count() != read.Count || OwnedElsewhere(read!)) return null;
         // Asked last: only a line that is a keyword list has the card's other lines read.
         if (!LineText.CanBeCreature(card)) return null;
-        return new LineReading(Name, string.Join(";", read));
+        return new LineReading(Name, string.Join(";", read), Rest: separator == "; " ? ";" : null);
     }
 
     // A list begins with one of the keywords; asked before the line is cut into its items.
@@ -87,7 +89,17 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         var keywords = reading.Parameters.Split(';');
         if (keywords.Any(k => !Keywords.Contains(k)) || keywords.Distinct().Count() != keywords.Length
             || OwnedElsewhere(keywords)) return null;
-        return string.Join(", ", keywords.Select((k, i) => i == 0 ? Capitalised(k) : k));
+        return string.Join(reading.Rest == ";" ? "; " : ", ", keywords.Select((k, i) => i == 0 ? Capitalised(k) : k));
+    }
+
+    public override string Cite(LineReading reading) => base.Cite(reading.Rest == ";"
+        ? reading with { Parameters = reading.Parameters + SemicolonCitation, Rest = null } : reading);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
+    {
+        if (!citation.EndsWith(SemicolonCitation + ")", StringComparison.Ordinal)) return base.UnciteCore(citation, card);
+        return base.UnciteCore(citation[..^(SemicolonCitation.Length + 1)] + ")", card) is { } reading
+            ? reading with { Rest = ";" } : null;
     }
 
     /// <summary>One keyword for each, named as the keyword markers name it ("First strike").</summary>

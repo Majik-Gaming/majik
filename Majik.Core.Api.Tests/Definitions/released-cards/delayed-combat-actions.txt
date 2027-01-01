@@ -1,0 +1,29 @@
+# Permanents that leave at the end of combat or at the next end step.
+Abomination
+Aether Membrane
+Arrogant Bloodlord
+Brackwater Elemental
+Ceremonial Guard
+Cinder Wall
+Cockatrice
+Contempt
+Deathgazer
+Dread Specter
+Goblin Sappers
+Infernal Medusa
+Kaijin of the Vanishing Touch
+Phantom Whelp
+Quicksilver Behemoth
+Rock Basilisk
+Saprazzan Outrigger
+Scrappy Bruiser
+Silent Assassin
+Tangle Asp
+Thicket Basilisk
+Vebulid
+Venom
+Venomous Dragonfly
+Wall of Junk
+Wall of Tears
+Windscouter
+Wings of Hubris

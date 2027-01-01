@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "VenomousDragonfly", "name": "Venomous Dragonfly",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Either",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "HasCardType", "type": "Creature"},
+          "perPair": true
+        },
+        "effect": {"$type": "DelayedObjectAction", "action": "Destroy", "timing": "EndOfCombat",
+          "subjects": [{"$type": "TriggeringPermanent", "printedReference": "that creature"}]
+        }
+      }
+    ]
+  }]}
+}

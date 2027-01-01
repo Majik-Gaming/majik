@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SaprazzanOutrigger", "name": "Saprazzan Outrigger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+      "effect": {"$type": "DelayedObjectAction", "action": "PutOnTop", "timing": "EndOfCombat",
+        "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+      }
+    }]
+  }]}
+}

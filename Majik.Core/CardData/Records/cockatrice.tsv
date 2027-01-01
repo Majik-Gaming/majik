@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cockatrice	hash	46e9c2d2a4b93b8a	
+Cockatrice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Cockatrice 2/4
+Cockatrice	1	family:combat-keyword(flying)	Flying
+Cockatrice	2	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a non-Wall creature^ destroy that creature at end of combat.)	Whenever this creature blocks or becomes blocked by a non-Wall creature, destroy that creature at end of combat.
