@@ -7,5 +7,5 @@ internal sealed class HoldUnprofitableSneak() : CastHold(98, 98)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
         cast.Alternative is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Sneak } price
-        && !SneakReturnPolicy.Improves(cast.Card, price, cast.Self);
+        && !SneakReturnPolicy.Improves(cast.Card, cast.Definition, price, cast.Game);
 }

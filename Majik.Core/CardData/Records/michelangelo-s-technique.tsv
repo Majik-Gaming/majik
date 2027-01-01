@@ -1,0 +1,5 @@
+card	line	proved by	text
+Michelangelo's Technique	hash	cf264df037315e2c	
+Michelangelo's Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Michelangelo's Technique	1	family:alternative-cast-price(Sneak {3}{G})	Sneak {3}{G}
+Michelangelo's Technique	2	family:spell-instruction(look-assignments;look at the top eight cards of your library. Put up to two creature cards with total mana value 6 or less from among them onto the battlefield and the rest on the bottom of your library in a random order)	Look at the top eight cards of your library. Put up to two creature cards with total mana value 6 or less from among them onto the battlefield and the rest on the bottom of your library in a random order.
