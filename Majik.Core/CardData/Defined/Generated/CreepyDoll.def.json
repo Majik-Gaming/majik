@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CreepyDoll", "name": "Creepy Doll",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+        "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+          "clauses": [{
+            "outcome": "Win",
+            "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent",
+              "printedReference": "that creature"
+            }}
+          }]
+        }
+      }
+    ]
+  }]}
+}

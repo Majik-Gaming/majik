@@ -1281,7 +1281,6 @@ public static partial class PartialTemplateBinds
         @"Steer Clear",
         @"Stinging Shot",
         @"Stir the Pride",
-        @"Stitch in Time",
         @"Stolen Identity",
         @"Stolen Vitality",
         @"Stolen by the Fae",

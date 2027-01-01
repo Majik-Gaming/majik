@@ -21,7 +21,7 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
                     {
                         Effect: Definitions.EffectDef.PreventNextFromChosenSource or Definitions.EffectDef.CounterSpell
                             or Definitions.EffectDef.PreventAllDamageThisTurn or Definitions.EffectDef.LookAssignments
-                            or Definitions.EffectDef.ExileTopForPlay,
+                            or Definitions.EffectDef.ExileTopForPlay or Definitions.EffectDef.FlipCoins,
                     },
                 }
             ? new Game.Offering.OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is null

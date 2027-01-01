@@ -117,7 +117,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
         {
             var partition = SimpleInstructionRows.Of(frame)?.Partition;
-            if (frame.Costs is [CostDef.TapSelf, CostDef.Life]) return partition == SimpleInstructionRows.Draw;
+            if (frame.Costs is [CostDef.TapSelf, CostDef.Life])
+                return partition == SimpleInstructionRows.Draw || Exposed(frame) is FlipCoinsRow;
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
                 && (partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
                     || Exposed(frame) is UntapSourceRow or PreventDamageRow or AttachSourceRow

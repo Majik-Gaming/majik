@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tavern Swindler	hash	0e03463bae848e20	
+Tavern Swindler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Rogue 2/2
+Tavern Swindler	1	family:simple-activation(flip-coins;{T}%2C Pay 3 life: Flip a coin. If you win the flip%2C you gain 6 life.)	{T}, Pay 3 life: Flip a coin. If you win the flip, you gain 6 life.

@@ -395,8 +395,11 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 603.3d, 608.2d, 513.2: check the characteristics when the permanent entered if its own trigger returned it.
         var hasEndStepReturn = face?.Abilities.Any(ability => ability is TriggeredAbilityDef
             { When: TriggerDef.YourStep { Step: StepStateType.End }, Effect: EffectDef.ReturnSelfToOwnersHand }) == true;
+        var hasCoinReturn = face?.Abilities.Any(ability => ability is TriggeredAbilityDef
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.FlipCoins coin }
+            && coin.Clauses.Any(clause => clause.Effect is EffectDef.ReturnSelfToOwnersHand)) == true;
         if (printed.IsPermanent && card.Zone == ZoneType.Hand && (hasEndStepReturn && returnedAtOwnEndStep
-            || ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared.GetByName(printed.Name)!.OracleText ?? "")))
+            || hasCoinReturn || ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared.GetByName(printed.Name)!.OracleText ?? "")))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));

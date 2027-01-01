@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "PuppetsVerdict", "name": "Puppet's Verdict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+      "clauses": [
+        {
+          "outcome": "Win",
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 2, "atLeast": false}
+            ]}
+          }}}
+        },
+        {
+          "outcome": "Loss",
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 3, "atLeast": true}
+            ]}
+          }}}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "WinterSky", "name": "Winter Sky",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+      "clauses": [
+        {
+          "outcome": "Win",
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            },
+            "players": "Each", "printedSource": "Winter Sky"
+          }
+        },
+        {
+          "outcome": "Loss",
+          "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+        }
+      ]
+    }}
+  }]}
+}
