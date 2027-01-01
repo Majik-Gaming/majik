@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volatile Wanderglyph	hash	2f11ccc41d8748be	
+Volatile Wanderglyph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Golem 2/2
+Volatile Wanderglyph	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may discard a card. If you do^ draw a card.)	Whenever this creature becomes tapped, you may discard a card. If you do, draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rescue Leopard	hash	6360e04cdd8a1f9f	
+Rescue Leopard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Cat 4/2
+Rescue Leopard	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may discard a card. If you do^ draw a card.)	Whenever this creature becomes tapped, you may discard a card. If you do, draw a card.

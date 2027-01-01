@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SnakePit", "name": "Snake Pit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Color", "value": "Blue"},
+          "right": {"$type": "Color", "value": "Black"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Snake"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ProwessOfTheFair", "name": "Prowess of the Fair",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment", "Kindred"], "subtypes": ["Elf"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Elf"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "PutIntoGraveyard", "another": true, "graveyardOf": "You", "watchFromBattlefield": true
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Elf", "Warrior"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -14,7 +14,7 @@ internal sealed class SelfCounterStateRow : TriggerOwnEventRow
     internal override string Id => Name;
 
     internal override bool Reserves(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.SelfCounterState || frame.Effect is EffectDef.IfYouDo;
+        frame.When is TriggerDef.SelfCounterState || frame.Effect is EffectDef.IfYouDo { Act.Who: Affected.ThisObject };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

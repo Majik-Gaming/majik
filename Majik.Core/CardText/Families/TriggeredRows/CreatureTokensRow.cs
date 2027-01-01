@@ -52,9 +52,15 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             || frame.Effect is EffectDef.Instructions steps && steps.Steps.Any(TokenBatchCount.IsVariableCreation))
         && WatchedEventPartition.Matches(frame);
 
+    // "You may create a ... creature token" (CR 603.5): asked once as the ability resolves, for a printed number of them.
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens
-        { Abilities: [QuotedAbilityDef] } or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } };
+        { Abilities: [QuotedAbilityDef] } or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } }
+            or EffectDef.CreateCreatureTokens
+            {
+                Count: QuantityDef.Fixed, Abilities: [], Fate: null, TappedAndAttacking: false, Attachment: null,
+                MayByTriggeringController: false,
+            };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }

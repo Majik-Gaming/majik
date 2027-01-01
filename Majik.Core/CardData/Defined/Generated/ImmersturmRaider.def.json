@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ImmersturmRaider", "name": "Immersturm Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Demon", "Berserker"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+    }]
+  }]}
+}

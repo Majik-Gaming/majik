@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RecklessRacer", "name": "Reckless Racer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Pilot"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+      }
+    ]
+  }]}
+}

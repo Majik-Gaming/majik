@@ -47,6 +47,19 @@ internal static partial class DrawRule
         !ReachesNextDraw(ctx, self, source, added, cards - taken)
         && ((taken > 0 && taken > cards - NextDrawStep) || ReachesNextDraw(ctx, self, source, [], cards));
 
+    // "Whenever a permanent becomes untapped, that permanent's controller mills a card" (CR 502.3, 701.17a): the bot's own
+    // permanents untap each of its turns, so with no more cards than it controls the next turn can end its game.
+    private static bool MillsItsOwnBoard(Player self, ICard card) =>
+        Library(self) <= self.Zones.Battlefield.CardsView.Count + NextDrawStep
+        && card.Abilities.Any(ability => ability is TriggeredAbility
+        {
+            Definition:
+            {
+                When: TriggerDef.BecomesTapped { Untapped: true, Attached: null, PrintedReference: null },
+                Effect: EffectDef.Mill { Who: Drawers.ObjectController },
+            },
+        });
+
     private static UpkeepDraw[] NewUpkeepDraws(GameContext ctx, Player self, ICard card) =>
         [.. UpkeepOf(ctx, self, card, entering: true).Where(draw => draw.Draws(self) > 0)];
 

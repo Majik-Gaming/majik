@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx's Disciple	hash	73d63eba002c3222	
+Sphinx's Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Human Wizard 2/2
+Sphinx's Disciple	1	family:combat-keyword(flying)	Flying
+Sphinx's Disciple	2	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ draw a card.)	Inspired — Whenever this creature becomes untapped, draw a card.

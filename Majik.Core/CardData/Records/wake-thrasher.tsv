@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wake Thrasher	hash	02da8239eb06d97d	
+Wake Thrasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Soldier 1/1
+Wake Thrasher	1	family:triggered(watched-event;Whenever a permanent you control becomes untapped^ ~ gets +1/+1 until end of turn.)	Whenever a permanent you control becomes untapped, this creature gets +1/+1 until end of turn.

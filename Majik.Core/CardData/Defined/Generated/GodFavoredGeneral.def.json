@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GodFavoredGeneral", "name": "God-Favored General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}{W}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["White"],
+          "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Enchantment"]
+        }
+      },
+      "word": "Inspired"
+    }]
+  }]}
+}

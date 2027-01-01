@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quicksmith Genius	hash	e05d68a2de1b736c	
+Quicksmith Genius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Artificer 3/2
+Quicksmith Genius	1	family:triggered(watched-event;Whenever an artifact you control enters^ you may discard a card. If you do^ draw a card.)	Whenever an artifact you control enters, you may discard a card. If you do, draw a card.

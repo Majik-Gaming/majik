@@ -14,7 +14,8 @@ internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
 
     internal override bool Reserves(TriggeredAbilityDef frame) =>
         // Kicked entries use the shared event, condition and instruction rows.
-        frame.If is not ConditionDef.SourceWasKicked && IsShape(frame);
+        // "You may create" (CR 603.5) is the product's: the pair of an event row and the token instruction.
+        frame.If is not ConditionDef.SourceWasKicked && !frame.Optional && IsShape(frame);
 
     private static bool IsShape(TriggeredAbilityDef frame) => frame is
         {

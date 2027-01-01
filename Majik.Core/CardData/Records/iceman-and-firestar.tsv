@@ -1,0 +1,6 @@
+card	line	proved by	text
+Iceman and Firestar	hash	b477797830fcfb78	
+Iceman and Firestar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/R}{U/R} Legendary Creature — Mutant Hero 3/3
+Iceman and Firestar	1	family:combat-keyword(flying)	Flying
+Iceman and Firestar	2	family:triggered(watched-event;Whenever you cast a blue spell^ tap up to one target creature.)	Whenever you cast a blue spell, tap up to one target creature.
+Iceman and Firestar	3	family:triggered(watched-event;Whenever you cast a red spell^ you may discard a card. If you do^ draw a card.)	Whenever you cast a red spell, you may discard a card. If you do, draw a card.

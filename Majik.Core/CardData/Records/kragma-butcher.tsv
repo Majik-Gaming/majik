@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kragma Butcher	hash	c9d1131432c2ecfa	
+Kragma Butcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Warrior 2/3
+Kragma Butcher	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ it gets +2/+0 until end of turn.)	Inspired — Whenever this creature becomes untapped, it gets +2/+0 until end of turn.

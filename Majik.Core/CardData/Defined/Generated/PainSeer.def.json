@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PainSeer", "name": "Pain Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+      "effect": {"$type": "RevealTopAndPlace", "who": "You", "what": "Any", "matched": "Hand",
+        "manaValueWording": "ThatCards",
+        "then": {"$type": "LoseLife", "who": "You", "amount": "RevealedTopMaxManaValue"}
+      },
+      "word": "Inspired"
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WirewoodHivemaster", "name": "Wirewood Hivemaster",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Elf"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Insect"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}

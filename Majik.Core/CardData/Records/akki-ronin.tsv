@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Ronin	hash	039115806ddb7a6b	
+Akki Ronin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Samurai 1/3
+Akki Ronin	1	family:triggered(watched-event;Whenever a Samurai or Warrior you control attacks alone^ you may discard a card. If you do^ draw a card.)	Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.

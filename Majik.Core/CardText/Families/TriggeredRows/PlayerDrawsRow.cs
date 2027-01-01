@@ -26,7 +26,7 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
         trigger is TriggerDef.PlayerDraws { Nth: null } draws && Draws(effect, draws.Who);
 
     private static bool Draws(EffectDef effect, TriggerPlayer watched) =>
-        (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany or EffectDef.DrawIfYouDoDiscard)
+        (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany or EffectDef.DrawIfYouDoDiscard or EffectDef.OptionalDiscardDraw)
             && watched != TriggerPlayer.AnOpponent
         || watched != TriggerPlayer.AnOpponent && effect is EffectDef.KeywordAction keyword
             && KeywordActionCase.Of(keyword.Action).DrawsForController(keyword)

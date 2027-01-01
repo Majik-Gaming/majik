@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pheres-Band Tromper	hash	f313fe7dda5e4cb8	
+Pheres-Band Tromper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Warrior 3/3
+Pheres-Band Tromper	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ put a +1/+1 counter on it.)	Inspired — Whenever this creature becomes untapped, put a +1/+1 counter on it.

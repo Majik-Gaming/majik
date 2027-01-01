@@ -1,0 +1,4 @@
+card	line	proved by	text
+King Macar, the Gold-Cursed	hash	49e7df320e29d541	
+King Macar, the Gold-Cursed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Noble 2/3
+King Macar, the Gold-Cursed	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ you may exile target creature. If you do^ create a Gold token.)	Inspired — Whenever King Macar becomes untapped, you may exile target creature. If you do, create a Gold token.

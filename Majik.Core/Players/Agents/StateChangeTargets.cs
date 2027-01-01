@@ -15,7 +15,7 @@ internal static class StateChangeTargets
         && game.Stack.LatestCastBy(game.Self)?.Card is Card { Definition.Faces: [var face, ..] }
         && face.Printed.Subtypes.Contains(CardSubtype.Aura)
         && face.Abilities.Any(static ability => ability is TriggeredAbilityDef
-            { When: TriggerDef.BecomesTapped { Attached: "enchanted land" } })
+            { When: TriggerDef.BecomesTapped { Attached: "enchanted land", Untapped: false } })
         && AuraPolarity(face) == TargetPolarity.Harmful;
 
     /// <summary>The land with the most mana for one tap, among equals the one of the biggest threat
@@ -51,7 +51,7 @@ internal static class StateChangeTargets
         {
             if (ability is TriggeredAbilityDef
                 {
-                    When: TriggerDef.BecomesTapped { Attached: not null and not "equipped creature" },
+                    When: TriggerDef.BecomesTapped { Attached: not null and not "equipped creature", Untapped: false },
                     Effect: EffectDef.Destroy { Who: Affected.TriggeringPermanent }
                         or EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController }
                         or EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController }
@@ -60,7 +60,7 @@ internal static class StateChangeTargets
                 return TargetPolarity.Harmful;
             if (ability is TriggeredAbilityDef
                 {
-                    When: TriggerDef.BecomesTapped { Attached: "enchanted creature" },
+                    When: TriggerDef.BecomesTapped { Attached: "enchanted creature", Untapped: false },
                     Effect: EffectDef.PutCounters { Who: Affected.TriggeringPermanent } put,
                 } && Layers.CounterRules.TryPowerToughness(put.Counter, out var power, out var toughness)
                 && (power < 0 || toughness < 0))

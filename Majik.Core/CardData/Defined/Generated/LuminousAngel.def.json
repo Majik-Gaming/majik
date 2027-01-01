@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LuminousAngel", "name": "Luminous Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

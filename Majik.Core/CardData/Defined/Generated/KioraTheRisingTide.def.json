@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "KioraTheRisingTide", "name": "Kiora, the Rising Tide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Noble"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Kiora"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 2}},
+          {"effect": {"$type": "Discard", "count": 2}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Kiora"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 8, "toughness": 8,
+          "colors": ["Blue"], "subtypes": ["Octopus"], "keywords": [], "legendary": true,
+          "named": "Scion of the Deep"
+        },
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        },
+        "optional": true, "word": "Threshold"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PheresBandRaiders", "name": "Pheres-Band Raiders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}{G}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+          "subtypes": ["Centaur"], "keywords": [], "extraTypes": ["Enchantment"]
+        }
+      },
+      "word": "Inspired"
+    }]
+  }]}
+}
