@@ -118,4 +118,26 @@ public sealed class BecomesTheTargetBotTests
 
         Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
     }
+
+    // Silverfur Partisan: the bot's own instant is worth a Wolf on its Wolf, and nothing on the creatures beside it, one of which it would pick otherwise.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task TheBotsOwnSpellGoesWhereItPays(int seats, bool client)
+    {
+        using var game = Table(seats, client, out _);
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Child of Night");
+        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Silverfur Partisan");
+        var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(growth, [])));
+        await game.ResolveAsync();
+
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+    }
 }

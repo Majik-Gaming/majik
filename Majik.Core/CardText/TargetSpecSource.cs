@@ -107,7 +107,7 @@ internal static class TargetSpecSource
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
             || (spec.Rules.DistinctFromRequest.HasValue && spec.Rules.NotItsSource)
             || (spec.Rules.NotTheEventObject
-                && (spec.Rules.NotItsSource || spec.Rules.DistinctFromRequest.HasValue || selector.Zone != ZoneType.Battlefield))
+                && (spec.Rules.NotItsSource || spec.Rules.DistinctFromRequest.HasValue || selector.IsOwnedGraveyard))
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.

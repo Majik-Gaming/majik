@@ -49,13 +49,15 @@ public abstract partial record EffectDef
         internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
             OptionalQuestion(targets);
 
-        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => Who switch
-        {
-            Affected.Target when targets is [var target] =>
-                $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}",
-            Affected.TriggeringPermanent { PrintedReference: { } noun } => $"return {noun} to its owner's hand",
-            _ => null,
-        };
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [var target]
+                ? $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}"
+                : Who is Affected.TriggeringPermanent { PrintedReference: { } noun }
+                    ? $"return {noun} to its owner's hand" : null;
+
+        // An optional return is the watcher's controller's to use, never a loss they must take.
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool optional, int side) =>
+            new(Loses: !optional && Who is Affected.TriggeringPermanent, 0, 0, 0);
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false, Returns: true);
 

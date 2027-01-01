@@ -27,12 +27,9 @@ internal sealed class ReturnTargetRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target or Affected.TriggeringPermanent };
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect switch
-    {
-        EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent { PrintedReference: It } } => TriggerOffer.WatchedSubject,
-        EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent } => TriggerOffer.Object,
-        _ => TriggerOffer.None,
-    };
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        effect is not EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent { PrintedReference: var noun } }
+            ? TriggerOffer.None : noun == It ? TriggerOffer.WatchedSubject : TriggerOffer.Object;
 
     // "It" after damage, "that creature" or "that permanent" after it became a target: the events whose games return it.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>

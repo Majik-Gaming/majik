@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 
@@ -32,26 +31,11 @@ internal static class AimForecast
                         || !PermanentsBecomeTargetsCondition.WouldTake(when, you, spell, watcher, candidate,
                             watcher.Controller!)) continue;
                     var side = ContextOpponents.AreOpposed(you, watcher.Controller!) ? -1 : 1;
-                    switch (words.Effect)
-                    {
-                        // An optional return is the watcher's controller's to use, never a loss they must take.
-                        case EffectDef.Destroy { Who: Affected.TriggeringPermanent }
-                            when !CombatAbilities.HasIndestructible((Permanent)candidate):
-                        case EffectDef.Exile { Who: Affected.TriggeringPermanent }:
-                        case EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent } when !words.Optional:
-                            loses = true;
-                            break;
-                        case EffectDef.ModifyPt { Toughness: QuantityDef.Fixed { Value: var more } }:
-                            toughness += more;
-                            break;
-                        case EffectDef.Draw or EffectDef.CreateCreatureTokens or EffectDef.PutCounters:
-                            gain += side;
-                            break;
-                        case EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed damage }
-                            when side < 0:
-                            harm += damage.Value;
-                            break;
-                    }
+                    var price = words.Effect.PriceOfAim(candidate, words.Optional, side);
+                    loses |= price.Loses;
+                    toughness += price.Toughness;
+                    gain += price.Gain;
+                    harm += price.Harm;
                 }
             }
         }
