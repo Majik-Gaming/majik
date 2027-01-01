@@ -22,7 +22,8 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
         at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or WatchedCombatDamageEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || head == BecomesTappedEventGame.AnotherCreature
             || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
-            || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head) ? null
+            || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head)
+            || at is SelfBecomesTargetEventGame && SelfBecomesTargetEventGame.NamesCreature(head) ? null
             : "CR 400.7, 608.2c: the event must name one creature on the battlefield.";
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
@@ -63,8 +64,8 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var named = game.Services.Stack.GetAll().OfType<TriggeredAbility>()
-            .Where(firing => firing.Source == source)
+        var named = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed).OfType<TriggeredAbility>()
+            .Where(firing => firing.Source == source).Distinct()
             .Select(firing => Assert.IsAssignableFrom<Permanent>(firing.TriggeringObject?.Card)).ToArray();
         Assert.All(named, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
         var moves = game.Record<CardMovedEvent>();

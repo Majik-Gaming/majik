@@ -38,7 +38,7 @@ public class OpeningHandLeylineTests
         foreach (var card in (ICard[])[
             LeylineOfTheVoidFactory.Create(_alice), NamedCardFactory.Create("Leyline of Sanctity", _alice),
             LeylineOfLightningFactory.Create(_alice),
-            LeylineOfCombustionFactory.Create(_alice)])
+            NamedCardFactory.Create("Leyline of Combustion", _alice)])
             card.Abilities.OfType<OpeningHandAbility>().Should().ContainSingle().Which.Action.Effect.Should().BeNull();
     }
 

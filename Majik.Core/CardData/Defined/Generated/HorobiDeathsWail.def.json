@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HorobiDeathsWail", "name": "Horobi, Death's Wail",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "who": "APlayer", "whose": "APlayer"
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent",
+          "printedReference": "that creature"
+        }}
+      }
+    ]
+  }]}
+}

@@ -19,6 +19,9 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
     public CardType? SecondType { get; init; }
     public string? PrintedName { get; init; }
     public bool Legendary { get; init; }
+
+    /// <summary>"Create a tapped ..." (CR 110.5b).</summary>
+    public bool Tapped { get; init; }
     public string[] Keywords { get; init; } = Flying ? ["Flying"] : [];
 
     // CR 702: the keywords a token is checked for, so that one the line does not print is seen missing.
@@ -30,7 +33,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
 
     private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-    [GeneratedRegex(@"^create (?<n>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>\d+)/(?<t>\d+) "
+    [GeneratedRegex(@"^create (?<n>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<tapped>tapped )?(?<p>\d+)/(?<t>\d+) "
         + @"(?<c>colorless|(?:white|blue|black|red|green)(?:(?:, and |, | and )(?:white|blue|black|red|green))*) "
         + @"(?<s>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?"
         + @"(?: with (?<kw>[a-z][a-z, ]*))?$")]
@@ -63,6 +66,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
             Subtypes = subtypes,
             SecondType = m.Groups["type"].Success ? Enum.Parse<CardType>(m.Groups["type"].Value, ignoreCase: true) : null,
             Keywords = keywords,
+            Tapped = m.Groups["tapped"].Success,
         };
     }
 
@@ -74,6 +78,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
         foreach (var permanent in created)
         {
             permanent.IsToken.Should().BeTrue();
+            if (Tapped) permanent.IsTapped.Should().BeTrue("the instruction makes it tapped");
             permanent.Name.Should().Be(PrintedName ?? string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token",
                 "CR 111.4: the instruction names this token");
             CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary).Should().Be(Legendary);

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Cowardice", "name": "Cowardice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "who": "APlayer", "whose": "APlayer"
+      },
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "TriggeringPermanent",
+        "printedReference": "that creature"
+      }}
+    }]
+  }]}
+}

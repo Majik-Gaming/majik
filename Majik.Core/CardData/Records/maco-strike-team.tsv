@@ -1,0 +1,4 @@
+card	line	proved by	text
+MACO Strike Team	hash	275dd93160d6c9a3	
+MACO Strike Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Soldier 2/1
+MACO Strike Team	1	family:triggered(watched-event;Whenever a creature you control becomes the target of a spell or ability an opponent controls^ create a tapped 1/1 red Officer creature token.)	Whenever a creature you control becomes the target of a spell or ability an opponent controls, create a tapped 1/1 red Officer creature token.

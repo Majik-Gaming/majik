@@ -23,8 +23,10 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (words != ReturnIt) return Watch(game, you, source, words);
-        var creature = WatchedDamageEventGame.NamedCreature(game, source);
+        var named = at is SelfBecomesTargetEventGame && words.Contains("return that ", StringComparison.Ordinal);
+        if (words != ReturnIt && !named) return Watch(game, you, source, words);
+        var creature = named ? SelfBecomesTargetEventGame.Named(game, source)
+            : WatchedDamageEventGame.NamedCreature(game, source);
         var sourceZone = source.Zone;
         return times =>
         {
@@ -51,7 +53,8 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words == ReturnIt) return;
+        // "return that permanent" chooses nothing.
+        if (words == ReturnIt || words.Contains("return that ", StringComparison.Ordinal)) return;
         if (!words.Contains(" you control", StringComparison.Ordinal))
         {
             _victims[game] = DestroyTargetInstructionGame.Victims(game, you, head, words);

@@ -59,7 +59,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
     internal const string MandatoryPlayerCastCounter = "player-cast-counter-mandatory";
-    internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: draws gated on a creature's power have separate proof cells for upkeep and self-entry (#6301).
     internal const string StepIf = Step + "+if-battlefield";
@@ -83,7 +82,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter, CreatureCastPump,
-        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
+        UpkeepExilePlay, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
         EachCombatDouble, EntryGoldCounter, DamageReceivedDraw, ExpendOpponentDamage,
         SubtypeCombatHitDraw, FilteredCastOpponentDamage,
     ];
@@ -144,17 +143,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
                 || IsMandatoryPlayerCastCounter(frame)
                 || cast.Who == TriggerPlayer.You && cast.IsOlderDrawFilter
                     && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null });
-
-        if (frame.When is TriggerDef.BecomesTarget)
-            return frame is
-            {
-                Effect: EffectDef.DealDamage
-                {
-                    Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
-                    PrintedSource: not null, Players: DamagedPlayers.None,
-                },
-                Targets.Count: 0, Word: null,
-            };
 
         if (frame.Effect is EffectDef.CreateCreatureTokens tokens)
             return IsFixedSelfCreatureToken(frame)
@@ -668,7 +656,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerDef.SpellCast => SpellCastDraw,
         // Only the product's row claims a copied spell; no other effect of one is proved.
         TriggerDef.SpellCastOrCopied => "cast-or-copy",
-        TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
 }

@@ -44,6 +44,9 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(false, 0, side, 0);
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
@@ -202,7 +205,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
+            if (!(CreatureTokenEffectFamily.CanWrite(this) || TappedTokenAfterTargetRow.IsTappedToken(this))
+                || Count.SourceIn(writer) is not { } count) return null;
             var colors = Colors switch
             {
                 [var one] => $"ManaColor.{one}",

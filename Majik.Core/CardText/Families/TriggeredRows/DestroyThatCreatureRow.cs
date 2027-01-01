@@ -11,17 +11,14 @@ internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
     private const string NoRegeneration = ". It can't be regenerated";
 
     private const string ItWithoutRegeneration = It + NoRegeneration;
+    private const string WordsWithoutRegeneration = Words + NoRegeneration;
 
     internal override string Id => "destroy-that-creature";
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Destroy
-    {
-        Who: Affected.TriggeringPermanent { PrintedReference: "that creature" },
-        CantBeRegenerated: false,
-        OnlyWithManaValue: null,
-    } or EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" }, OnlyWithManaValue: null };
+    { Who: Affected.TriggeringPermanent { PrintedReference: "that creature" or "it" }, OnlyWithManaValue: null };
 
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.Destroy
         { Who: Affected.TriggeringPermanent { PrintedReference: "it" } }
@@ -36,10 +33,13 @@ internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase is { Text: Words, Referent: Referent.TriggeringPermanent }
             ? new EffectDef.Destroy(new Affected.TriggeringPermanent("that creature"))
+            : phrase is { Referent: Referent.TriggeringPermanent, Text: WordsWithoutRegeneration }
+                ? new EffectDef.Destroy(new Affected.TriggeringPermanent("that creature")) { CantBeRegenerated = true }
             : phrase is { Referent: Referent.TriggeringPermanent, Text: It or ItWithoutRegeneration }
                 ? new EffectDef.Destroy(new Affected.TriggeringPermanent("it")) { CantBeRegenerated = phrase.Text != It } : null;
 
     internal override string? Render(EffectDef effect, IRenderer renderer) => effect is EffectDef.Destroy
         { Who: Affected.TriggeringPermanent { PrintedReference: "it" } } destroy
-        ? It + (destroy.CantBeRegenerated ? NoRegeneration : "") : Words;
+        ? It + (destroy.CantBeRegenerated ? NoRegeneration : "")
+        : effect is EffectDef.Destroy { CantBeRegenerated: true } ? WordsWithoutRegeneration : Words;
 }

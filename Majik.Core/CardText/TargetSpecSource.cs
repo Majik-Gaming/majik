@@ -106,6 +106,8 @@ internal static class TargetSpecSource
             || spec.Rules.ControlledByRequest is not null
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
             || (spec.Rules.DistinctFromRequest.HasValue && spec.Rules.NotItsSource)
+            || (spec.Rules.NotTheEventObject
+                && (spec.Rules.NotItsSource || spec.Rules.DistinctFromRequest.HasValue || selector.IsOwnedGraveyard))
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
@@ -136,7 +138,8 @@ internal static class TargetSpecSource
 
         var min = DefinitionLiterals.Number(spec.Min);
         var max = DefinitionLiterals.Number(spec.Max);
-        var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
+        var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)"
+            : spec.Rules.NotTheEventObject ? "new TargetRules(NotTheEventObject: true)" : "new TargetRules()";
         if (spec.Rules.DistinctFromRequest is { } prior)
             rules = $"new TargetRules(DistinctFromRequest: {DefinitionLiterals.Number(prior)})";
         var ceiling = spec.CountIsX ? ".ExactlyX()" : "";
@@ -157,7 +160,7 @@ internal static class TargetSpecSource
                 Basis: ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard } zone,
                 Comparison: { Measure: XMeasuredBy.ManaValue, Strict: false, AtLeast: var atLeast },
             }
-            || spec.Rules is not { DistinctFromRequest: null, ControlledByRequest: null }
+            || spec.Rules is not { DistinctFromRequest: null, ControlledByRequest: null, NotTheEventObject: false }
             || (writer is null ? WriteFilter(zone.Filter) : writer.Filter(zone.Filter)) is not { } filter) return null;
 
         try

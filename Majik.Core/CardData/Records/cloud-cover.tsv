@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cloud Cover	hash	206b25f222e162b2	
+Cloud Cover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Enchantment
+Cloud Cover	1	family:triggered(watched-event;Whenever another permanent you control becomes the target of a spell or ability an opponent controls^ you may return that permanent to its owner's hand.)	Whenever another permanent you control becomes the target of a spell or ability an opponent controls, you may return that permanent to its owner's hand.

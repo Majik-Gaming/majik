@@ -604,7 +604,8 @@ public sealed class SacrificeOwnSourceInAGameTests
         var context = game.Context(you);
         var request = TargetCollection.PreviewActivation(Assert.Single(ability.TargetRequests), context, you, pinger, null, 0);
         Assert.False(request.SourceIsSpell);
-        Assert.False(OwnSourceSacrificeTargets.Removes(context, request, guardian, TargetEffect.OfRequest(context, you, request)));
+        Assert.False(OwnSourceSacrificeTargets.Removes(context, request, guardian, TargetEffect.OfRequest(context, you, request),
+            new(context, request)));
 
         game.SetAgent(you, bot);
         Assert.True(await game.ActivateAsync(you, ability));

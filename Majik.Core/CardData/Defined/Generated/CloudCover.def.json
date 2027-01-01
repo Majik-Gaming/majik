@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CloudCover", "name": "Cloud Cover",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "another": true},
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "TriggeringPermanent",
+        "printedReference": "that permanent"
+      }},
+      "optional": true
+    }]
+  }]}
+}

@@ -45,6 +45,33 @@ public static class ReturnToHandActivationPolicy
         return candidates > 0 && saved == candidates;
     }
 
+    /// <summary>The offer of an optional "return that permanent" (CR 603.5): it names the permanent, and a bot takes its own back
+    /// only as a card that an opponent's object on the stack would take from it. Null when that object is gone (CR 400.7,
+    /// 608.2d).</summary>
+    internal static OptionalTriggerPrompt? Offer(Affected.TriggeringPermanent who, EffectContext context, Player self,
+        OptionalTriggerPrompt offered)
+    {
+        if (who.Resolve(context) is not [Permanent permanent]) return null;
+        var name = CardNames.Current(permanent).Display;
+        if (who.PrintedReference is { } noun && name.Length > 0)
+            offered = offered with { Question = offered.Question.Replace(noun, name, StringComparison.Ordinal) };
+        if (!ReferenceEquals(permanent.Controller, self)) return offered;
+        // CR 111.8, 400.3: a token is lost by it, and another player's card goes to that player.
+        var kept = !permanent.IsToken && ReferenceEquals(permanent.Owner, self)
+            && (SacrificeSituation.IsDoomed(permanent) || SacrificeSituation.IsAboutToBeStolen(permanent, self)
+                || OpposingAuraIsAimedAt(permanent, self));
+        return kept ? offered : offered with { Intent = BotIntent.BenefitsOpponent };
+    }
+
+    private static bool OpposingAuraIsAimedAt(Permanent permanent, Player self)
+    {
+        foreach (var waiting in self.Game!.Services.Stack.GetAll())
+            if (waiting is Spells.Spell { Card: { } card } && ContextOpponents.AreOpposed(self, waiting.Controller)
+                && CurrentCharacteristics.HasSubtype(card, Cards.Types.CardSubtype.Aura)
+                && OntoTheStack.TargetsOf(waiting).Contains(permanent)) return true;
+        return false;
+    }
+
     internal static bool ReturnsOwnTarget(ActivatedAbilityDef frame) =>
         frame is { Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } },
             Targets: [{ Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } picks }] }
