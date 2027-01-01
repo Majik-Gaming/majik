@@ -11,6 +11,7 @@ public abstract partial record QuantityDef
     internal sealed record TargetPower(int Slot) : QuantityDef
     {
         internal override bool ReadsTargetSlot => true;
+        internal override bool RequiresCreatureTarget => true;
 
         internal bool SaysThatCreature { get; init; }
         public bool Toughness { get; init; }

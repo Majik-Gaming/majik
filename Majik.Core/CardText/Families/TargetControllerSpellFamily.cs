@@ -147,12 +147,9 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         && Removes(then.First) && PartitionOfRider(then.Rider) is not null
         && AcceptsAmount(CountedAmountRow.AmountOf(then.Rider), spell.Targets[0]);
 
-    private static bool AcceptsAmount(QuantityDef? amount, TargetSpec target) => amount switch
-    {
-        QuantityDef.TargetPower or QuantityDef.BodyArithmetic =>
-            target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CreatureBody(zone.Filter),
-        _ => true,
-    };
+    private static bool AcceptsAmount(QuantityDef? amount, TargetSpec target) =>
+        amount?.RequiresCreatureTarget != true
+        || target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CreatureBody(zone.Filter);
 
     private static bool CreatureBody(ObjectFilter filter) => filter switch
     {

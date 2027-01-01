@@ -11,6 +11,7 @@ public abstract partial record QuantityDef
     {
         internal override TriggerOffer ObjectAmountOffer => Power.ObjectAmountOffer | Toughness.ObjectAmountOffer;
         internal override bool ReadsTargetSlot => Power.ReadsTargetSlot || Toughness.ReadsTargetSlot;
+        internal override bool RequiresCreatureTarget => Power.RequiresCreatureTarget || Toughness.RequiresCreatureTarget;
         internal override string PrintedObjectAmount => Difference ? ObjectAmountWords.BodyDifference : ObjectAmountWords.BodySum;
         internal override int Evaluate(EffectContext context) => Combine(Power.Evaluate(context), Toughness.Evaluate(context));
 
