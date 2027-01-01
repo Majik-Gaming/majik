@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -53,7 +54,9 @@ public sealed class BecomesTheTargetThreeSeatTests
             Assert.True(await game.CastAsync(caster, growth, itself ? watcher : bears));
 
             var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
-                .OfType<TriggeredAbility>().Count(firing => firing.Source == watcher);
+                .OfType<TriggeredAbility>().Count(firing => firing.Source == watcher
+                    // Ruric Thar's own prowess is not the ability asked about.
+                    && firing.Definition?.When is TriggerDef.BecomesTarget);
             Assert.True(firings == fires, $"{card}, cast by {caster.Name}: {firings} firings");
             await game.ResolveAsync();
             // Cloud Cover may have taken the creature back.
