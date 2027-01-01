@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thieving Magpie	hash	0f14d62e7926ff37	
+Thieving Magpie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Bird 1/3
+Thieving Magpie	1	family:combat-keyword(flying)	Flying
+Thieving Magpie	2	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ draw a card.)	Whenever this creature deals damage to an opponent, draw a card.

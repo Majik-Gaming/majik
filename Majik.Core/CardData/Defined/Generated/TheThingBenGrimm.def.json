@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TheThingBenGrimm", "name": "The Thing, Ben Grimm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Permanent", "whose": "You", "what": {"$type": "HasCardSubtype", "subtype": "Hero"}},
+          "to": {"kind": "Player"},
+          "frequency": "Recipient"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "The Thing"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Heretic	hash	12324da525e4cd2e	
+Vedalken Heretic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Vedalken Rogue 1/1
+Vedalken Heretic	1	family:triggered(watched-event;Whenever ~ deals damage to an opponent^ you may draw a card.)	Whenever this creature deals damage to an opponent, you may draw a card.

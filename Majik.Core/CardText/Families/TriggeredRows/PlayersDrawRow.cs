@@ -10,6 +10,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 {
     private const string EachPlayer = "each player draws ";
     private const string EachOpponent = "each opponent draws a card";
+    private const string ChosenPlayer = "target player draws ";
     private const string Both = "you and that player each draw that many cards";
     private const string ItsController = "its controller ";
     private const string CreatureController = "that creature's controller ";
@@ -66,11 +67,15 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         MatchesJoined(effect) || IsPaired(effect)
-            ? targets is [var target] && target == TargetSpec.Opponent() : base.Takes(effect, targets);
+            ? targets is [var target] && (target == TargetSpec.Opponent()
+                || MatchesJoined(effect) && target == TargetSpec.Player()) : base.Takes(effect, targets);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
+        if (text.StartsWith(ChosenPlayer, StringComparison.Ordinal)
+            && DrawnCards.Read(text.AsSpan(ChosenPlayer.Length)) is QuantityDef.Fixed chosenCount)
+            return new EffectDef.PlayersDraw(new Drawers.Target(session.DeclareTarget(TargetSpec.Player())), chosenCount);
         if (text.StartsWith(ControllerMayDraw, StringComparison.Ordinal) && phrase.Referent == Referent.TriggeringPermanent
             && DrawnCards.Read(text.AsSpan(ControllerMayDraw.Length)) is QuantityDef.Fixed { Value: > 0 } optionalCount)
             return new EffectDef.PlayersDraw(new Drawers.ObjectController(), optionalCount, MayDraw: true);
@@ -105,7 +110,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         var draw = (EffectDef.PlayersDraw)effect;
         if (IsOptionalControllerDraw(draw)) return ControllerMayDraw + DrawnCards.Words(draw.Count);
         if (IsEventDraw(draw)) return Both;
-        if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
+        if (draw.Who is Drawers.Target target)
+            return renderer.Target(target.Slot) == TargetSpec.Player() ? ChosenPlayer + DrawnCards.Words(draw.Count)
+                : OpponentDrawsSpellRow.Print(draw.Count);
         if (draw.Who is Drawers.YouAnd) return PairedDrawPhrase.Render(draw, slot: 0);
         if (draw.Who is Drawers.ObjectController controller)
             return (controller.SaysThatCreature ? CreatureController : ItsController)

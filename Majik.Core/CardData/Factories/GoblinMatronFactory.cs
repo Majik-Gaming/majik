@@ -42,8 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - The single-arg dispatcher path produces the correct card shape
 ///   without TriggerManager registration; use the
 ///   (owner, zoneService, eventBus, triggers) overload for fully-wired
-///   behaviour (parity with <see cref="StoneforgeMysticFactory"/> and
-///   <see cref="GoblinLackeyFactory"/>).
+///   behaviour (parity with <see cref="StoneforgeMysticFactory"/>).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal event</b>. The picked card moves Library → Hand without
@@ -51,8 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   factories.
 /// - <b>"You may" decline path</b> at the agent level: today only an
 ///   agent that returns null can decline. A "should I even search?"
-///   prompt is queued behind the same may-prompt MVP that Aether Vial /
-///   Goblin Lackey are waiting on.
+///   prompt is still missing from this factory.
 /// </summary>
 [CardName("Goblin Matron")]
 public static class GoblinMatronFactory
@@ -76,7 +74,7 @@ public static class GoblinMatronFactory
     /// to the battlefield automatically queues the ability. The
     /// <paramref name="zoneService"/> parameter is
     /// accepted for signature parity with
-    /// <see cref="GoblinLackeyFactory"/> / <see cref="StoneforgeMysticFactory"/>;
+    /// <see cref="StoneforgeMysticFactory"/>;
     /// the library → hand move does not currently need either
     /// (Library and Hand are both controller-owned, so no cross-zone
     /// ETB triggers fire on the tutored card).

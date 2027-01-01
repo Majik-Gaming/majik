@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shocker	hash	ac3bac9e7ab5e204	
+Shocker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Insect 1/1
+Shocker	1	family:triggered(watched-event;Whenever ~ deals damage to a player^ that player discards all the cards in their hand^ then draws that many cards.)	Whenever this creature deals damage to a player, that player discards all the cards in their hand, then draws that many cards.

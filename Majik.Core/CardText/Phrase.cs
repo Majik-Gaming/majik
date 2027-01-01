@@ -39,6 +39,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // A single creature was specified as a cost of this activation or spell (CR 601.2h, 602.2b).
     internal bool ReadsPaidCreature { get; init; }
 
+    // The event supplies "that player" (CR 603.2, 608.2h).
+    internal bool HasNamedPlayer { get; init; }
+
     // The event can name the exact spell cast (CR 601.2i, 608.2h).
     internal bool HasExactCast { get; init; }
 

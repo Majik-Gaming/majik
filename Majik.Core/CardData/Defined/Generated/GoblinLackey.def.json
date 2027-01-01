@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoblinLackey", "name": "Goblin Lackey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Self", "self": "this creature"},
+        "to": {"kind": "Player"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+        "left": {"$type": "Subtype", "value": "Goblin"},
+        "right": "PermanentCard"
+      }}
+    }]
+  }]}
+}

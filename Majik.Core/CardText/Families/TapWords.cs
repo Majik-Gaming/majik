@@ -28,7 +28,8 @@ internal static partial class TapWords
         spec is { Max: <= 7, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
             Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
         && Objects().IsMatch(TargetPhraseFamily.Print(spec))
-        || spec == TargetSpec.CreatureDefendingPlayerControls;
+        || spec == TargetSpec.CreatureDefendingPlayerControls
+        || spec == TargetSpec.LandThatPlayerControls;
 
     internal static Affected.Target? Read(Phrase phrase, string verb, IGrammar grammar)
     {
@@ -36,6 +37,9 @@ internal static partial class TapWords
         if (!text.StartsWith(verb, StringComparison.Ordinal)) return null;
         if (verb == "tap " && text.AsSpan(verb.Length).SequenceEqual(TargetSpec.CreatureDefendingPlayerControls.Description))
             return new Affected.Target(grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls));
+        if (verb == "tap " && phrase.HasNamedPlayer
+            && text.AsSpan(verb.Length).SequenceEqual(TargetSpec.LandThatPlayerControls.Description))
+            return new Affected.Target(grammar.DeclareTarget(TargetSpec.LandThatPlayerControls));
         if (!Objects().IsMatch(text[verb.Length..])) return null;
         return RemovalPhrase.Read(phrase, text[verb.Length..], grammar);
     }

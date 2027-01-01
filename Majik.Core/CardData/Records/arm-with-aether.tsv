@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arm with Aether	hash	f99d6d6293db63dd	
+Arm with Aether	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Arm with Aether	1	WatchedDamagePrintedGames.ArmWithAetherGrantsTheOriginalGroupAndTheNewControllerMakesTheChoice, family:spell-instruction(turn-change;until end of turn%2C creatures you control gain "Whenever this creature deals damage to an opponent%2C you may return target creature that player controls to its owner's hand.")	Until end of turn, creatures you control gain "Whenever this creature deals damage to an opponent, you may return target creature that player controls to its owner's hand."

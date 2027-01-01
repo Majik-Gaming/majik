@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Thing, Ben Grimm	hash	f70582937529cdee	
+The Thing, Ben Grimm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Legendary Creature — Human Hero 7/7
+The Thing, Ben Grimm	1	family:combat-keyword(trample)	Trample
+The Thing, Ben Grimm	2	family:triggered(watched-event;Whenever one or more Heroes you control deal damage to a player^ put two +1/+1 counters on ~.)	Whenever one or more Heroes you control deal damage to a player, put two +1/+1 counters on The Thing.
