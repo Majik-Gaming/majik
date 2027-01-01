@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.Costs;
 
 /// <summary>
 /// Unit tests for <see cref="SurgeAlternativeCost"/> (CR 702.117).
-/// Shape mirror of <see cref="EvokeAlternativeCostTests"/>; focuses on
+/// Focuses on
 /// the per-turn legality gate (<see cref="SurgeAlternativeCost.IsLegalInContext"/>)
 /// and the <see cref="Card.WasCastForSurge"/> resolve-stamp.
 /// </summary>

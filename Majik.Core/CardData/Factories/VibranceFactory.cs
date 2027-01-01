@@ -40,10 +40,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Evoke {R/G}{R/G} (CR 702.74)</b> — keyword marker + the printed
 ///   "When this creature enters, if its evoke cost was paid, sacrifice it"
 ///   trigger via <see cref="EvokeFactory.Build"/>. The evoke alternative
-///   cost itself is pure hybrid mana ({R/G}{R/G}); callers wire it with
-///   <see cref="Majik.Core.Costs.EvokeAlternativeCost(ValueObjects.ManaCost)"/>
-///   at cast time (same as <see cref="IngotChewerFactory"/> — no pitch
-///   component).
+///   cost itself is pure hybrid mana ({R/G}{R/G}), with no pitch component,
+///   offered from the printed evoke price (<see cref="Majik.Core.Costs.TurnCastPrice"/>).
 /// - <b>RR-conditional ETB damage (CR 603.4 intervening-if)</b>: a
 ///   triggered ability whose <see cref="TriggeredAbility.InterveningIf"/>
 ///   reads <see cref="Card.SpentAtLeast"/>(<see cref="ManaColor.Red"/>, 2)

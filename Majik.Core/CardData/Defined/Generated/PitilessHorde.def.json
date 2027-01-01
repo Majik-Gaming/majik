@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PitilessHorde", "name": "Pitiless Horde",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Orc", "Berserker"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 2}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{B}{B}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

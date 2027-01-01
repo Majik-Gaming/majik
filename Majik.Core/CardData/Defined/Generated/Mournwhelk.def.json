@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Mournwhelk", "name": "Mournwhelk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{B}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

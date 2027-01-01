@@ -37,7 +37,7 @@ public partial class CastOptionsInAGameTests
         var card = t.Find(t.Alice, "Craw Wurm");
         IAlternativeCost alternative = cost switch
         {
-            "evoke" => new EvokeAlternativeCost(ManaCost.Zero),
+            "evoke" => new PrintedAlternativeCost(new PrintedAlternativeCostSpec("", ManaCost.Zero, 0, [], Keyword: AlternativePriceKeyword.Evoke)),
             "overload" => new OverloadAlternativeCost(ManaCost.Zero),
             "pitch" => new PrintedAlternativeCost(PrintedAlternativeCostParser.TryParse("You may pay 1 life and exile a green card from your hand rather than pay this spell's mana cost.")!, t.Find(t.Alice, "Memnite")),
             "miracle" => new MiracleAlternativeCost(ManaCost.Zero),
@@ -59,7 +59,7 @@ public partial class CastOptionsInAGameTests
         var t = Build([("Mulldrifter", ZoneType.Hand)], [], [], []);
         var card = t.Find(t.Alice, "Mulldrifter");
 
-        await AssertCastRefused(t, card, ZoneType.Hand, new EvokeAlternativeCost(ManaCost.Zero));
+        await AssertCastRefused(t, card, ZoneType.Hand, new PrintedAlternativeCost(new PrintedAlternativeCostSpec("", ManaCost.Zero, 0, [], Keyword: AlternativePriceKeyword.Evoke)));
     }
 
     [Theory]

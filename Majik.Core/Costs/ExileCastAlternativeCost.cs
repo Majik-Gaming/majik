@@ -43,7 +43,7 @@ public sealed class ExileCastAlternativeCost : IAlternativeCost
         if (card.Zone != ZoneType.Exile) return false;
         if (card is not Card concrete) return false;
         if (concrete.RuntimeExileCastAllowedCaster == null) return false;
-        return ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, caster);
+        return ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, caster) && concrete.RuntimeExileCastHasBegun;
     }
 
     /// <summary>CR 118.6 — the grant on the card says whether its holder pays

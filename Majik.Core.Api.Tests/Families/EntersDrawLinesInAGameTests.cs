@@ -114,6 +114,7 @@ public sealed class EntersDrawLinesInAGameTests
         if (!isAura)
         {
             using var game = NewGame();
+            foreach (var h in Held(row)) game.Place(game.Alice, h, ZoneType.Hand);
             var top = game.Alice.Zones.Library.GetCards().First();
             var drawn = game.Record<CardDrawnEvent>();
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Susurian Voidborn	hash	f4324035d07702c9	
+Susurian Voidborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Soldier 2/2
+Susurian Voidborn	1	family:triggered(watched-event;Whenever ~ or another creature or artifact you control dies^ target opponent loses 1 life and you gain 1 life.)	Whenever this creature or another creature or artifact you control dies, target opponent loses 1 life and you gain 1 life.
+Susurian Voidborn	2	family:alternative-cast-price(Warp {B})	Warp {B}

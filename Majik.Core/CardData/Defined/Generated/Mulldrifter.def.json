@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Mulldrifter", "name": "Mulldrifter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 2}
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{U}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

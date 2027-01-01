@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -19,6 +20,9 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     [GeneratedRegex(@"\ASpells you cast of the chosen type cost \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
     private static partial Regex OfChosenType();
+
+    [GeneratedRegex(@"\A(?<keyword>[A-Z][a-z]+) costs you pay cost \{(?<amount>[1-9][0-9]*)\} less\.\z")]
+    private static partial Regex OfKeywordPrice();
 
     public string Id => "frame.cost-modifier";
     public NodeKind Kind => NodeKind.Ability;
@@ -55,7 +59,20 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     }
 
     private static CostModifierDef? ReadClause(string line) =>
-        ReadSpellReduction(line) ?? OwnSpellCostFamily.One(line) ?? ReadHistory(line) ?? ReadSpellsYouCast(line);
+        ReadSpellReduction(line) ?? OwnSpellCostFamily.One(line) ?? ReadHistory(line) ?? ReadSpellsYouCast(line)
+        ?? ReadKeywordPrice(line);
+
+    // CR 118.9, 601.2f: a reduction of one keyword's alternative price, read for every keyword the one price table offers.
+    internal static CostModifierDef? ReadKeywordPrice(string line)
+    {
+        var match = OfKeywordPrice().Match(line);
+        return match.Success && Enum.TryParse<AlternativePriceKeyword>(match.Groups["keyword"].Value, out var keyword)
+            && TurnCastPrice.Of(keyword) is not null
+            && int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+                ? new(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, amount)
+                    { PaidPrice = keyword }
+                : null;
+    }
 
     /// <summary>
     /// "&lt;Filter&gt; spells you cast cost {N} less to cast." and "Each spell you cast that's &lt;colors&gt; costs {N} less to
@@ -140,6 +157,9 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
+        if (node is { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller, Condition: CostCondition.Always,
+                Operation: CostOperation.Reduce, Filter: null, Amount: null, Generic: > 0, PaidPrice: { } price })
+            return FormattableString.Invariant($"{price} costs you pay cost {{{node.Generic}}} less.");
         if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: null } && OwnSpellCostFamily.PrintClause(node) is { } own)
             return own;
         if (node is { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Any,

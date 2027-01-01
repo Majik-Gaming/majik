@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mechanozoa	hash	7134293103106170	
+Mechanozoa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Artifact Creature — Robot Jellyfish 5/5
+Mechanozoa	1	family:triggered(watched-event;When ~ enters^ tap target artifact or creature an opponent controls and put a stun counter on it.)	When this creature enters, tap target artifact or creature an opponent controls and put a stun counter on it.
+Mechanozoa	2	family:alternative-cast-price(Warp {2}{U})	Warp {2}{U}

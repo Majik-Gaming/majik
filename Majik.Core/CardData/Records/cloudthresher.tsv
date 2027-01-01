@@ -1,0 +1,7 @@
+card	line	proved by	text
+Cloudthresher	hash	8536e646e5dcaa4d	
+Cloudthresher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G}{G} Creature — Elemental 7/7
+Cloudthresher	1	family:flash(this)	Flash
+Cloudthresher	2	family:combat-keyword(reach)	Reach
+Cloudthresher	3	family:triggered(watched-event;When ~ enters^ it deals 2 damage to each creature with flying and each player.)	When this creature enters, it deals 2 damage to each creature with flying and each player.
+Cloudthresher	4	family:alternative-cast-price(Evoke {2}{G}{G})	Evoke {2}{G}{G}

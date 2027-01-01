@@ -56,14 +56,12 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     private const string Skirmisher = "Kinsbaile Skirmisher";
     private const string Hound = "Affa Guard Hound";
     private const string Marvel = "Ms. Marvel, Elastic Ally";
-    private const string Briarhorn = "Briarhorn";
     private static readonly string[] Expected = GuardExpectations.ClaimCards("pump.claim.enters");
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    // Neither card can be played by this family's game source while its other line is missing.
-    // Briarhorn needs Evoke evidence (#5875). Ms. Marvel needs its draw trigger (#6045).
-    internal static readonly string[] Refused = [Briarhorn, Marvel];
+    // The card can't be played by this family's game source while its other line is missing: it needs its draw trigger (#6045).
+    internal static readonly string[] Refused = [Marvel];
 
     private static readonly PumpUntilEndOfTurnFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();

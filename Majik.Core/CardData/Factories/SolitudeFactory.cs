@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="KeywordAbility"/> entries via <see cref="KeywordBinder"/>
 ///   when loaded from the DB, or attached inline by this factory for the
 ///   <see cref="NamedCardFactory"/> code path).
-/// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
+/// - Evoke alt-cost (<see cref="Majik.Core.Costs.TurnCastPrice"/>):
 ///   exile a white card from hand replaces the {3}{W}{W} mana cost (CR 702.74
 ///   + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature

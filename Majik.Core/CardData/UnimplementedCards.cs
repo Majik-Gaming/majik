@@ -248,8 +248,6 @@ public static class UnimplementedCards
     /// </summary>
     public static readonly IReadOnlyDictionary<string, int> CastWayKeywords = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Warp"] = 4162,
-        ["Dash"] = 4163,
         ["Impending"] = 4167,
         ["Replicate"] = 4168,
         ["Plot"] = 3606,
@@ -258,7 +256,6 @@ public static class UnimplementedCards
         ["Aftermath"] = CastKeywordsNeverOffered,
         ["Awaken"] = CastKeywordsNeverOffered,
         ["Bestow"] = CastKeywordsNeverOffered,
-        ["Blitz"] = CastKeywordsNeverOffered,
         ["Cleave"] = CastKeywordsNeverOffered,
         ["Disguise"] = CastKeywordsNeverOffered,
         ["Disturb"] = CastKeywordsNeverOffered,

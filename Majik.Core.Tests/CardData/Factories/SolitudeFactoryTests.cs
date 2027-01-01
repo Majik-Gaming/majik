@@ -85,8 +85,7 @@ public class SolitudeFactoryTests
         _bob.Zones.Battlefield.AddCard(grizzly);
 
         // Cast Solitude via Evoke (pitch the white Lions; no mana paid).
-        var evokeCost = new EvokeAlternativeCost(
-            ManaCost.Zero, ManaColor.White, pitchCard);
+        var evokeCost = new Majik.Core.Costs.PrintedAlternativeCost(Majik.Core.Costs.PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a white card from your hand.")!, pitchCard);
 
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -100,11 +99,11 @@ public class SolitudeFactoryTests
             agent, ctx,
             alternativeCost: evokeCost);
 
-        // Spell resolves: alt-cost cleanup flips EvokeWasPaid and exiles pitch.
+        // Spell resolves: alt-cost cleanup flips PricePaid and exiles pitch.
         _resolver.ResolveTop(_stack);
 
         solitude.Zone.Should().Be(ZoneType.Battlefield);
-        solitude.EvokeWasPaid.Should().BeTrue();
+        solitude.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: exile target + sac.
@@ -159,15 +158,15 @@ public class SolitudeFactoryTests
             agent, ctx,
             alternativeCost: null);
 
-        // Resolve the spell — moves Solitude to the battlefield. EvokeWasPaid
+        // Resolve the spell — moves Solitude to the battlefield. PricePaid
         // must remain false (no alt-cost was used).
         _resolver.ResolveTop(_stack);
 
         solitude.Zone.Should().Be(ZoneType.Battlefield);
-        solitude.EvokeWasPaid.Should().BeFalse();
+        solitude.PricePaid.Should().BeNull();
 
         // Only the ETB exile trigger is pending — the evoke-sacrifice trigger
-        // had its intervening-if check fail (EvokeWasPaid == false) and was
+        // had its intervening-if check fail (PricePaid == false) and was
         // dropped at queue-time (CR 603.4).
         _triggers.PendingCount.Should().Be(1);
 
@@ -202,8 +201,7 @@ public class SolitudeFactoryTests
         pitchCard.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(pitchCard);
 
-        var evokeCost = new EvokeAlternativeCost(
-            ManaCost.Zero, ManaColor.White, pitchCard);
+        var evokeCost = new Majik.Core.Costs.PrintedAlternativeCost(Majik.Core.Costs.PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a white card from your hand.")!, pitchCard);
 
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -217,7 +215,7 @@ public class SolitudeFactoryTests
 
         _resolver.ResolveTop(_stack);
 
-        solitude.EvokeWasPaid.Should().BeTrue();
+        solitude.PricePaid.Should().Be(Majik.Core.Cards.AlternativePriceKeyword.Evoke);
         _triggers.PendingCount.Should().Be(2);
 
         // No target chosen on the exile trigger (zero-target list).

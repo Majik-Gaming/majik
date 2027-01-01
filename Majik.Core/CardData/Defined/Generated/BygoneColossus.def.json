@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BygoneColossus", "name": "Bygone Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{9}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Giant"], "power": 9,
+      "toughness": 9
+    },
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{3}", "life": 0, "parts": [], "keyword": "Warp"
+    }}]
+  }]}
+}

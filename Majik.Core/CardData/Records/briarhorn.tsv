@@ -1,0 +1,6 @@
+card	line	proved by	text
+Briarhorn	hash	5d22f2404243d6ad	
+Briarhorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elemental 3/3
+Briarhorn	1	family:flash(this)	Flash
+Briarhorn	2	family:pump-until-end-of-turn(enters;3;3)	When this creature enters, target creature gets +3/+3 until end of turn.
+Briarhorn	3	family:alternative-cast-price(Evoke {1}{G})	Evoke {1}{G}

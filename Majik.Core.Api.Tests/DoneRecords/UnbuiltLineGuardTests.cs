@@ -187,6 +187,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var explainsTriggered = lines.Sum(l => TriggerWords().Count(l))
             + 2 * lines.Count(l => l.StartsWith("Suspend ", StringComparison.Ordinal))
             + lines.Count(l => l.StartsWith("Echo ", StringComparison.Ordinal) || l.StartsWith("Echo—", StringComparison.Ordinal))
+            // CR 702.152a: the blitz line carries the draw as the permanent dies.
+            + lines.Count(l => l.StartsWith("Blitz ", StringComparison.Ordinal) || l.StartsWith("Blitz—", StringComparison.Ordinal))
             + lines.Sum(l => SagaChapter().Match(l) is { Success: true } chapter ? chapter.Groups[1].Value.Split(", ").Length : 0);
         if (haveActivated > explainsActivated) missing.Add($"{haveActivated} activated abilities, prints only {explainsActivated}");
         if (haveTriggered > explainsTriggered) missing.Add($"{haveTriggered} triggered abilities, prints only {explainsTriggered}");

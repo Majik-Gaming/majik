@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mardu Strike Leader	hash	532365109da16723	
+Mardu Strike Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warrior 3/2
+Mardu Strike Leader	1	family:triggered(self-trigger-creature-token;Whenever ~ attacks^ create a 2/1 black Warrior creature token.)	Whenever this creature attacks, create a 2/1 black Warrior creature token.
+Mardu Strike Leader	2	family:alternative-cast-price(Dash {3}{B})	Dash {3}{B}

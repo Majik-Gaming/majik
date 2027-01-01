@@ -1,0 +1,6 @@
+card	line	proved by	text
+Drix Fatemaker	hash	f140b1eaf35cd7d9	
+Drix Fatemaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Drix Wizard 3/2
+Drix Fatemaker	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
+Drix Fatemaker	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.
+Drix Fatemaker	3	family:alternative-cast-price(Warp {1}{G})	Warp {1}{G}

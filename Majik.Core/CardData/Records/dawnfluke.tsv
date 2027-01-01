@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dawnfluke	hash	2d2c71b20a528ad7	
+Dawnfluke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elemental 0/3
+Dawnfluke	1	family:flash(this)	Flash
+Dawnfluke	2	family:triggered(watched-event;When ~ enters^ prevent the next 3 damage that would be dealt to any target this turn.)	When this creature enters, prevent the next 3 damage that would be dealt to any target this turn.
+Dawnfluke	3	family:alternative-cast-price(Evoke {W})	Evoke {W}

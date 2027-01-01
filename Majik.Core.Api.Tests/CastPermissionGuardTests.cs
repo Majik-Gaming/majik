@@ -108,10 +108,9 @@ public sealed class CastPermissionGuardTests
     /// (CR 601.3). The costs that do read it (as <c>card.Zone</c> or as the
     /// hand holding the card) are pinned here, each because its rules text ties
     /// it to a zone (flashback, escape, madness, the exile and graveyard
-    /// permissions, miracle, fuse, suspend, the graveyard blitz of Tenacious
-    /// Underdog) or because no cast option offers it outside the hand yet
+    /// permissions, miracle, fuse, suspend) or because no cast option offers it outside the hand yet
     /// (#5282). An adventure (CR 716.3), a split card's half (CR 709.3) and a
-    /// blitz cast from the hand are not zone-bound: each is cast from any zone
+    /// blitz cast are not zone-bound: each is cast from any zone
     /// its card may be (#5284), and a fused cast is kept to the hand by
     /// <c>CastFrom</c> (CR 702.102a). A cost added to this list must be one
     /// of those; evoke, spectacle, pitch and a printed alternative never are.</summary>
@@ -121,7 +120,6 @@ public sealed class CastPermissionGuardTests
             .Where(f => f.StartsWith("Majik.Core/Costs/") && f is not
                 ("Majik.Core/Costs/ObjectCostSelection.cs" or "Majik.Core/Costs/PaidObjectCost.cs"))
             .Should().Equal(
-            "Majik.Core/Costs/BlitzAlternativeCost.cs",
             "Majik.Core/Costs/CastFromExileAlternativeCost.cs",
             "Majik.Core/Costs/ConvokeAlternativeCost.cs",
             "Majik.Core/Costs/DelveAlternativeCost.cs",
