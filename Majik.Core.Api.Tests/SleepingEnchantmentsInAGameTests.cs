@@ -1,9 +1,12 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -388,6 +391,35 @@ public sealed class SleepingEnchantmentsInAGameTests
         Assert.DoesNotContain(card, CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects));
         game.Place(game.Bob, "Island");
         Assert.Contains(card, CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects));
+    }
+
+    // The bot searches in a copy of the game: what the sleeper woke into, and what it was given, go with it.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopiedGameKeepsTheCreatureAndItsGivenAbilities(int seats)
+    {
+        using var game = Table(seats);
+        var serpent = Sleeper(game, "Veiled Serpent");
+        var guardian = Sleeper(game, "Opal Guardian");
+        game.SetTurn(game.Bob);
+        await Cast(game, game.Bob, "Grizzly Bears", "1G");
+        await game.ResolveAsync();
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        using (fork.Game.EnterScope())
+        {
+            var copy = (Permanent)fork.State.CardMap[serpent.InstanceId];
+            IsCreature(copy, 4, 4, CardSubtype.Serpent);
+            var you = fork.State.PlayerFor(game.Alice);
+            var players = game.Players.Select(player => fork.State.PlayerFor(player)).ToArray();
+            copy.ClearSummoningSickness();
+            Assert.DoesNotContain(copy, CombatDeclarationRules.EligibleAttackers(you, players, fork.Game.Services.Effects));
+            var guard = (Permanent)fork.State.CardMap[guardian.InstanceId];
+            IsCreature(guard, 3, 4, CardSubtype.Gargoyle);
+            Assert.True(Protection.HasProtectionFromColor(guard, ManaColor.Red));
+        }
     }
 
     [Theory]
