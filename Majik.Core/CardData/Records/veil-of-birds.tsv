@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veil of Birds	hash	2b54224d5e9a9da7	
+Veil of Birds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment
+Veil of Birds	1	family:triggered(lasting-form;When an opponent casts a spell^ if ~ is an enchantment^ it becomes a 1/1 Bird creature with flying.)	When an opponent casts a spell, if this permanent is an enchantment, it becomes a 1/1 Bird creature with flying.

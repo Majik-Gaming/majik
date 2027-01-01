@@ -204,6 +204,10 @@ public abstract record AbilityDef
 {
     private protected AbilityDef() { }
 
+    /// <summary>What a cost payment can see of this ability when an effect gives it. A kind that says nothing may be
+    /// any ability (<c>ManaPaymentGrantGuardTests</c> names those).</summary>
+    internal virtual PaymentSight PaymentSight => PaymentSight.Unsaid;
+
     internal string? NameAsKeyword => this switch
     {
         Keyword keyword => keyword.Name,
@@ -220,11 +224,17 @@ public abstract record AbilityDef
     {
         /// <summary>The number the keyword is printed with ("ward {1}"), if any.</summary>
         public int? Value { get; init; }
+
+        internal override PaymentSight PaymentSight => string.Equals(Name, "Haste", StringComparison.OrdinalIgnoreCase)
+            ? PaymentSight.Keyword | PaymentSight.Haste : PaymentSight.Keyword;
     }
 
     /// <summary>An activated ability, a mana ability included (CR 602, 605),
     /// named by its text. The layer engine carries it and does not interpret it.</summary>
-    public sealed record Activated(string Text) : AbilityDef;
+    public sealed record Activated(string Text) : AbilityDef
+    {
+        internal override PaymentSight PaymentSight => PaymentSight.Activated;
+    }
 
     /// <summary>A triggered ability (CR 603), named by its text; carried like
     /// <see cref="Activated"/>.</summary>
@@ -232,14 +242,20 @@ public abstract record AbilityDef
 
     /// <summary>CR 305.6 — the intrinsic mana ability of a basic land type. The
     /// engine gives it to every land with that type after layer 4.</summary>
-    public sealed record BasicLandMana(CardSubtype LandType) : AbilityDef;
+    public sealed record BasicLandMana(CardSubtype LandType) : AbilityDef
+    {
+        internal override PaymentSight PaymentSight => PaymentSight.Activated;
+    }
 
     /// <summary>CR 614.12. A registered entry ability in the prospective object's rules text.</summary>
     internal sealed record EntryReplacement(int Registration) : AbilityDef;
 
     /// <summary>Any other ability the layer engine does not interpret, named by
     /// its text.</summary>
-    public sealed record Other(string Text) : AbilityDef;
+    public sealed record Other(string Text) : AbilityDef
+    {
+        internal override PaymentSight PaymentSight => PaymentSight.Unsaid | PaymentSight.Static;
+    }
 
     /// <summary>
     /// CR 604 — a static ability that generates a continuous effect. It
@@ -269,6 +285,8 @@ public abstract record AbilityDef
         public ContinuousEffectDef Effect { get; }
 
         public bool CharacteristicDefining { get; }
+
+        internal override PaymentSight PaymentSight => PaymentSight.Unsaid | PaymentSight.Static;
 
         /// <summary>CR 113.6b — the zones the ability functions in when it says
         /// so itself ("as long as this card isn't on the battlefield"); null for

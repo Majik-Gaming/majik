@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OpalAcrolith", "name": "Opal Acrolith",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 2, "subtypes": ["Soldier"],
+          "toughness": 4, "type": "Creature"
+        },
+        "if": {"$type": "SourceCardType",
+          "source": {"printedReference": "this permanent"},
+          "type": "Enchantment"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "BecomeForm", "printedReference": "this permanent", "type": "Enchantment"}
+      }
+    ]
+  }]}
+}

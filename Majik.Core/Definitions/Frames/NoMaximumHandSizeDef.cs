@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.Rules;
 
 namespace Majik.Core.Definitions;
@@ -8,6 +9,9 @@ namespace Majik.Core.Definitions;
 /// that lost all its abilities (CR 613.1f) gives nothing. <see cref="MaximumHandSize.For"/> is the one reader.</summary>
 public sealed record NoMaximumHandSizeDef : FrameDef
 {
+    // The hand size is read in the cleanup step (CR 514.1), never while a cost is paid.
+    internal override PaymentSight PaymentSight => PaymentSight.Nothing;
+
     internal NoMaximumHandSizeAbility Bind(Permanent bearer) => new(bearer);
 
     internal override void Materialize(FrameBuildContext context) =>

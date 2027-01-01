@@ -140,6 +140,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "become-form")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);

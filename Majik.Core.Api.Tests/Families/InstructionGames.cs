@@ -156,6 +156,7 @@ internal sealed partial record InstructionGame(string Words)
             var watch = color.Watch(affected);
             return times => Assert.Equal(watch.Expected(times), watch.Seen());
         }
+        if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
         if (RoleWords().Match(Words) is { Success: true } role)
         {

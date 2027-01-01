@@ -912,6 +912,7 @@ public static class StateSnapshotter
     private static AbilityDto SnapshotAbility(IAbility ability, string? grantedText, AbilityOrigin? origin, Player? viewer)
     {
         var dto = SnapshotAbility(ability);
+        grantedText ??= origin?.GrantedText;
         if (grantedText is not null) dto = dto with { Description = grantedText, Text = grantedText };
         if (origin is null) return dto;
         var (id, by) = OriginIdentity(origin, viewer);

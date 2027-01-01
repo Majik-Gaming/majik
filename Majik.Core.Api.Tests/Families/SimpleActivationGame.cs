@@ -509,6 +509,7 @@ internal sealed partial class SimpleActivationGame
         if (withMana && payableMana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(payableMana, 0, 0).Units);
         _source.ClearSummoningSickness();
         if (_printed.SharedInstruction is { UntapsSource: true } && !_printed.TapsSource) _source.Tap();
+        if (_printed.SharedInstruction is { BecomesEnchantment: true }) InstructionGame.Wake(_game, _source);
         // A source whose size is the cards in hand (CR 704.5f) needs one.
         if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).

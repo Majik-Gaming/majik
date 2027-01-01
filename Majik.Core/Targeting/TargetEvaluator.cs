@@ -38,7 +38,10 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
     /// <summary>The source object when the ability entered the stack (CR 400.7, 707.10b).</summary>
     internal ObjectRef? SourceObject { get; init; }
 
-    internal int? EventAmount => (Self as TriggeredAbility)?.TriggeringAmount;
+    /// <summary>The number of the event that caused this firing, "that much" (CR 603.2, 608.2h): damage, life or a
+    /// count. A forecast of a firing that has not happened gives the number it expects; with none, a bound that reads it
+    /// finds no candidate (CR 603.3d).</summary>
+    internal int? EventAmount { get; init; }
 
     internal static TargetChooser ForTrigger(TriggeredAbility trigger) =>
         new(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
@@ -48,6 +51,7 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
             ThatPlayer = trigger.TriggeringPlayer,
             DefendingPlayer = trigger.DefendingPlayer,
             TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
+            EventAmount = trigger.TriggeringAmount,
         };
 }
 

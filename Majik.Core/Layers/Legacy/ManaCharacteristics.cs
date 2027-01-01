@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -22,17 +21,19 @@ internal sealed class ManaCharacteristics
             ? AbilityUncertainty.None
             : AbilityEdit switch
             {
-                // A triggered frame uses the stack: no trigger of a definition is on mana, so none is a mana ability
-                // (CR 605.1b).
-                AbilityChange.AddAbilities add when add.Added.All(ability => ability is AbilityDef.Keyword or TriggeredAbilityDef) =>
-                    add.Added.Any(ability => ability is AbilityDef.Keyword keyword
-                        && string.Equals(keyword.Name, "Haste", StringComparison.OrdinalIgnoreCase))
-                        ? AbilityUncertainty.Haste : AbilityUncertainty.None,
+                AbilityChange.AddAbilities add => UncertaintyOf(PaymentSights.Of(add.Added)),
                 AbilityChange.RemoveKeywordAbility { Keyword: var keyword } =>
                     string.Equals(keyword, "Haste", StringComparison.OrdinalIgnoreCase)
                         ? AbilityUncertainty.Haste : AbilityUncertainty.None,
                 _ => AbilityUncertainty.NonKeyword | AbilityUncertainty.Haste,
             };
+
+        // Which static and activated abilities the row has, and whether it has haste. A grant that may give the
+        // first kind may give haste too. A trigger uses the stack and changes neither.
+        private static AbilityUncertainty UncertaintyOf(PaymentSight sight) =>
+            (sight & (PaymentSight.Activated | PaymentSight.ManaTrigger | PaymentSight.Static)) != 0
+                ? AbilityUncertainty.NonKeyword | AbilityUncertainty.Haste
+                : (sight & PaymentSight.Haste) != 0 ? AbilityUncertainty.Haste : AbilityUncertainty.None;
     }
 
     [Flags]

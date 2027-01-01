@@ -189,6 +189,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                     : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}" : ""),
             ConditionDef.SourceSuspected status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceSuspected({source}, {(status.Suspected ? "true" : "false")})",
+            ConditionDef.SourceCardType type when type.Source.SourceIn(this) is { } source =>
+                Using("Majik.Core.Cards.Types", $"new ConditionDef.SourceCardType({source}, CardType.{type.Type})"),
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})"
                     + (status.ChecksEnchantedCreature ? " { ChecksEnchantedCreature = true }" : ""),

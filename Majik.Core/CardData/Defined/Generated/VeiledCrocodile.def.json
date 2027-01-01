@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "VeiledCrocodile", "name": "Veiled Crocodile",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ControlState", "condition": {"$type": "PlayerCount", "who": "APlayer",
+        "measure": "Hand", "comparison": "None", "count": 0
+      }},
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 4, "subtypes": ["Crocodile"],
+        "toughness": 4, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}
