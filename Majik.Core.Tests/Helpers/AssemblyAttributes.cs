@@ -35,6 +35,7 @@ using Xunit;
 //
 // With per-test fallback isolation in place, parallel collections are safe and
 // materially faster, so the DisableTestParallelization pin is gone.
+[assembly: Majik.TestSupport.CheckSubscriberFailures]
 [assembly: TestFramework(
     "Majik.Core.Tests.Helpers.PerTestRegistryScopeFramework",
     "Majik.Core.Tests")]

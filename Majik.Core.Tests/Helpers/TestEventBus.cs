@@ -12,6 +12,8 @@ public class TestEventBus : EventBus
 {
     private readonly List<GameEvent> _publishedEvents = new();
 
+    public TestEventBus() => Majik.TestSupport.TestBus.Watch(this);
+
     public IReadOnlyList<GameEvent> PublishedEvents => _publishedEvents.AsReadOnly();
 
     public new void Publish<T>(T @event) where T : GameEvent

@@ -34,8 +34,8 @@ public sealed record TestSeat(
 ///
 /// <para>Create it in a synchronous method (a field initializer, the test class
 /// constructor or the test itself): the game's scope is put on that async flow,
-/// and an <c>async</c> helper would not hand it back to its caller. One game per
-/// test.</para>
+/// and an <c>async</c> helper would not hand it back to its caller. When a test
+/// opens more than one game, dispose them in reverse order.</para>
 /// </summary>
 public sealed class TestGame : IDisposable
 {
@@ -44,6 +44,7 @@ public sealed class TestGame : IDisposable
     private readonly Dictionary<Player, IReadOnlyList<Card>> _commanders = new();
     private readonly GameDriver _driver;
     private readonly IDisposable _scope;
+    private readonly SubscriberFailures _subscriberFailures = new();
     private string? _misnamed;
 
     /// <param name="alice">The first seat; null is 20 life and no deck.</param>
@@ -88,7 +89,7 @@ public sealed class TestGame : IDisposable
         })
         {
             SeatingSeed = seatingSeed,
-        });
+        }, host: game => _subscriberFailures.Attach((EventBus)game.Services.EventBus, includeForks: true));
         ProofCases.Attach(Game);
         ReturnsBeforeActions.Observe(Game, finding => throw new InvalidOperationException(finding));
         // The event bus contains what a handler throws, so this one is thrown when the game ends.
@@ -227,6 +228,7 @@ public sealed class TestGame : IDisposable
         using var scope = Game.EnterScope();
         var ctx = new ResolutionContext(player, null, _driver.ContextFor(player), Array.Empty<IReadOnlyList<object>>());
         await Services.Zones.MoveCardAsync(card, ZoneType.Hand, ZoneType.Battlefield, ctx, player);
+        _subscriberFailures.ThrowIfAny();
         return card;
     }
 
@@ -335,7 +337,9 @@ public sealed class TestGame : IDisposable
     public async Task<bool> ActAsync(Player player, PriorityAction action)
     {
         using var scope = Game.EnterScope();
-        return await _driver.ActAsync(player, action);
+        var accepted = await _driver.ActAsync(player, action);
+        _subscriberFailures.ThrowIfAny();
+        return accepted;
     }
 
     private void QueueTargets(Player player, object[] targets)
@@ -349,6 +353,7 @@ public sealed class TestGame : IDisposable
     {
         using var scope = Game.EnterScope();
         await _driver.PriorityRoundAsync();
+        _subscriberFailures.ThrowIfAny();
     }
 
     /// <summary>The step in progress ends, <paramref name="step"/> begins and is
@@ -359,6 +364,7 @@ public sealed class TestGame : IDisposable
         using var scope = Game.EnterScope();
         _driver.BeginStep(step);
         await _driver.PriorityRoundAsync();
+        _subscriberFailures.ThrowIfAny();
     }
 
     /// <summary>One whole turn, untap to cleanup. A player who must draw from
@@ -367,6 +373,7 @@ public sealed class TestGame : IDisposable
     {
         using var scope = Game.EnterScope();
         await _driver.RunTurnAsync(activePlayer, turn);
+        _subscriberFailures.ThrowIfAny();
     }
 
     /// <summary>
@@ -383,7 +390,9 @@ public sealed class TestGame : IDisposable
         var index = Players.ToList().FindIndex(p => ReferenceEquals(p, first));
         if (index < 0) throw new ArgumentException($"{first.Name} is not seated in this game.", nameof(startingPlayer));
         using var scope = Game.EnterScope();
-        return await _driver.RunGameAsync(maxTurns: turns, startingPlayerIndex: index);
+        var result = await _driver.RunGameAsync(maxTurns: turns, startingPlayerIndex: index);
+        _subscriberFailures.ThrowIfAny();
+        return result;
     }
 
     /// <summary>
@@ -396,15 +405,19 @@ public sealed class TestGame : IDisposable
     public async Task<GameDriver.GameResult> PlayOnAsync(Player activePlayer, int turn, int lastTurn)
     {
         using var scope = Game.EnterScope();
-        return await _driver.ResumeGameAsync(PhaseStateType.PreCombatMain, activePlayer, turn, lastTurn);
+        var result = await _driver.ResumeGameAsync(PhaseStateType.PreCombatMain, activePlayer, turn, lastTurn);
+        _subscriberFailures.ThrowIfAny();
+        return result;
     }
 
     /// <summary>Check state-based actions (CR 704) until none applies. True when any did.</summary>
     public bool CheckStateBasedActions()
     {
         using var scope = Game.EnterScope();
-        return Services.StateBasedActions.CheckStateBasedActions(
+        var changed = Services.StateBasedActions.CheckStateBasedActions(
             Players, Players.SelectMany(p => p.Zones.Battlefield.GetCards()).ToList());
+        _subscriberFailures.ThrowIfAny();
+        return changed;
     }
 
     // ── Read ────────────────────────────────────────────────────────────
@@ -430,6 +443,9 @@ public sealed class TestGame : IDisposable
     public void Dispose()
     {
         _scope.Dispose();
+        // The xUnit hook reports pending subscriber failures alongside the original exception.
+        if (SubscriberFailures.ExceptionIsUnwinding) return;
+        _subscriberFailures.ThrowIfAny();
         if (_misnamed is { } finding) throw new InvalidOperationException(finding);
     }
 }

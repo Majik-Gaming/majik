@@ -286,7 +286,8 @@ public sealed class RandomOpponentLastCombatInAGameTests
         game.Services.Registries.AdditionalCombats.EnqueueAdditional();
         game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
-            if (step.StepType == StepStateType.EndOfCombat) table.Creature.Untap();
+            // CR 701.26b. The empty combat leaves this creature untapped.
+            if (step.StepType == StepStateType.EndOfCombat && table.Creature.IsTapped) table.Creature.Untap();
         });
 
         await table.Play(2, 4);
