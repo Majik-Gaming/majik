@@ -1,0 +1,5 @@
+card	line	proved by	text
+Veiled Serpent	hash	fb7fc79c13f24765	
+Veiled Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Veiled Serpent	1	family:triggered(lasting-form;When an opponent casts a spell^ if ~ is an enchantment^ it becomes a 4/4 Serpent creature with "This creature can't attack unless defending player controls an Island.")	When an opponent casts a spell, if this permanent is an enchantment, it becomes a 4/4 Serpent creature with "This creature can't attack unless defending player controls an Island."
+Veiled Serpent	2	family:cycling({2})	Cycling {2}

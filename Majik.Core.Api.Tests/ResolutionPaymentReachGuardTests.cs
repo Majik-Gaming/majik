@@ -142,6 +142,16 @@ public sealed class ResolutionPaymentReachGuardTests
         foreach (var c in new[] { "Gateway Plaza", "Rupture Spire", "Transguild Promenade" })
             s[c] = () => AlicePlaysLand(c, battlefield: ["Wastes"]);
 
+        // Bob's spell wakes the Apparition and gives it the upkeep ability (CR 113.2c, 603.2).
+        s["Veiled Apparition"] = () => Play(
+            new Seat(Battlefield: ["Veiled Apparition", "Island", "Island"]), new Seat(Hand: ["Ornithopter"]),
+            _ => null, bobScript: t =>
+            {
+                var spell = t.In(t.Bob, ZoneType.Hand, "Ornithopter");
+                return _ => !t.AliceTurn && t.IsMain && t.StackCount == 0 && spell.Zone == ZoneType.Hand
+                    ? LiveTable.Cast(spell) : null;
+            }, maxTurns: 3);
+
         // The granted upkeep trigger's source is the artifact that has it (CR 113.7).
         s["Kataki, War's Wage"] = async () =>
         {

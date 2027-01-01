@@ -8,7 +8,7 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>What the watchers on the battlefield do when the asking player aims at one object (CR 603.2): whether the
 /// object leaves, the toughness it gets first, and what the aim is worth and costs that player.</summary>
-internal readonly record struct AimPrice(bool Loses, int Toughness, int Gain, int Harm);
+internal readonly record struct AimPrice(bool Loses, int Toughness, int Gain, int Harm, bool IllegalOnResolution = false);
 
 /// <summary>The watchers of one question, looked for once: with none in play a candidate costs nothing more.</summary>
 internal readonly struct AimForecast
@@ -16,6 +16,7 @@ internal readonly struct AimForecast
     private readonly Player _you;
     private readonly ICard? _spell;
     private readonly int _turn;
+    private readonly bool _refusesCreatures;
     private readonly List<(Permanent Watcher, TriggeredAbilityDef Words, TriggerDef.BecomesTarget When)>? _watchers;
 
     /// <param name="spell">The spell being aimed; null for an ability.</param>
@@ -39,10 +40,17 @@ internal readonly struct AimForecast
         }
     }
 
-    internal AimForecast(GameContext game, TargetRequest request) : this(game, SpellBeingAimed(game, request)) { }
+    internal AimForecast(GameContext game, TargetRequest request) : this(game, SpellBeingAimed(game, request))
+    {
+        _refusesCreatures = _spell is not null && HoldRemovalThatWakesItsTarget.RefusesCreatures(request.Description);
+    }
 
     internal AimPrice Of(object candidate)
     {
+        // CR 608.2b. A second legal target can make the cast worthwhile. Prefer the one still legal after the trigger.
+        if (_refusesCreatures && candidate is Permanent { Controller: { } controller } target
+            && ContextOpponents.AreOpposed(_you, controller) && AwakeningCastValue.Wakes(target, _spell!))
+            return new(false, 0, 0, 0, IllegalOnResolution: true);
         if (_watchers is null) return default;
         var (loses, toughness, gain, harm) = (false, 0, 0, 0);
         foreach (var (watcher, words, when) in _watchers)
@@ -70,7 +78,7 @@ internal readonly struct AimForecast
     /// their last life, or the damage no longer kills the opposing creature it was meant for.</summary>
     internal static bool Ruins(GameContext game, object candidate, AimPrice price, int damage)
     {
-        if (price.Harm >= game.Self.LifeTotal) return true;
+        if (price.IllegalOnResolution || price.Harm >= game.Self.LifeTotal) return true;
         if (candidate is not Permanent permanent) return false;
         if (permanent.Controller == game.Self) return price.Loses;
         var left = permanent.GetEffectiveToughness() - permanent.MarkedDamage;

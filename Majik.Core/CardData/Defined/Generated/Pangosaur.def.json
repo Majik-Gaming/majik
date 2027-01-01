@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Pangosaur", "name": "Pangosaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "LandPlayed", "who": "APlayer"},
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+    }]
+  }]}
+}

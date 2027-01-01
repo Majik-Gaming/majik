@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LurkingSkirge", "name": "Lurking Skirge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "PutIntoGraveyard", "graveyardOf": "AnOpponent", "saysWhen": true, "watchFromBattlefield": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["Flying"], "power": 3,
+        "subtypes": ["Phyrexian", "Imp"], "toughness": 2, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

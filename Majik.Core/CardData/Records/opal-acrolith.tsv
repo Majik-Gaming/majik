@@ -1,0 +1,5 @@
+card	line	proved by	text
+Opal Acrolith	hash	aef2ad569415bd67	
+Opal Acrolith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Opal Acrolith	1	family:triggered(lasting-form;Whenever an opponent casts a creature spell^ if ~ is an enchantment^ it becomes a 2/4 Soldier creature.)	Whenever an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/4 Soldier creature.
+Opal Acrolith	2	family:simple-activation(become-form;{0}: This permanent becomes an enchantment.)	{0}: This permanent becomes an enchantment.

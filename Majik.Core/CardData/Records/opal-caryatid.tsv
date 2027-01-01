@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Caryatid	hash	29275e6aef8962f7	
+Opal Caryatid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Opal Caryatid	1	family:triggered(lasting-form;When an opponent casts a creature spell^ if ~ is an enchantment^ it becomes a 2/2 Soldier creature.)	When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/2 Soldier creature.
