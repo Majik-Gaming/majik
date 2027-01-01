@@ -44,8 +44,8 @@ public class ConqueringManticoreTests
         var manticore = (Permanent)NamedCardFactory.Create("Conquering Manticore", _alice);
 
         manticore.Name.Should().Be("Conquering Manticore");
-        manticore.Power.Should().Be(5);
-        manticore.Toughness.Should().Be(5);
+        manticore.GetEffectivePower().Should().Be(5);
+        manticore.GetEffectiveToughness().Should().Be(5);
         manticore.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Manticore).Should().BeTrue();
         Majik.Core.Combat.CombatAbilities.HasFlying(manticore).Should()
             .BeTrue("Conquering Manticore has Flying (CR 702.9)");
