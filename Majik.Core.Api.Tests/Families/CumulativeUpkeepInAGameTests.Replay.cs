@@ -102,8 +102,10 @@ public sealed partial class CumulativeUpkeepInAGameTests
         Task<PromptDto> Next() => prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
     }
 
-    [Fact]
-    public async Task SavingAtThePaymentPromptReplaysTheFullPayment()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGameSavedAtThePaymentPromptCanReplayPaymentOrForkToDecline(bool pay)
     {
         const int seed = 70224;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
@@ -132,8 +134,15 @@ public sealed partial class CumulativeUpkeepInAGameTests
         var next = await Next();
         while (prompts.Reader.TryRead(out var newer)) next = newer;
         Assert.Contains(nameof(ChooseYesNoCommand), next.ExpectedKinds);
-        await restored.SubmitAsync(new ChooseYesNoCommand(true) { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
+        await restored.SubmitAsync(new ChooseYesNoCommand(pay) { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
         next = await Next();
+        if (!pay)
+        {
+            Assert.Contains(restored.Alice.Zones.Graveyard.CardsView, card => card.Name == "Arctic Wolves");
+            Assert.Equal(0, TappedLands(restored));
+            Assert.Contains(live.Alice.Zones.Battlefield.CardsView, card => card.Name == "Arctic Wolves");
+            return;
+        }
         if (next.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
         {
             await restored.SubmitAsync(new ChooseManaCommand([]) { PlayerId = next.PlayerId })

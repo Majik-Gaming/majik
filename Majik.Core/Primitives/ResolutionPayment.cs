@@ -120,7 +120,7 @@ public static class ResolutionPayment
             }
 
             if (offer.Spend.IsCumulativeUpkeep
-                && (subject is not Permanent permanent || !ctx.SourceIsStillThatPermanent(permanent)))
+                && (subject is not Permanent || !ctx.SourceIsStillThatPermanent(subject)))
                 return null;
 
             context = context with { Decisions = decisions };
