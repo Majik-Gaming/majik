@@ -9,6 +9,12 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
 {
     internal override string Id => "watched-damage";
 
+    internal override string? PrintedReference(TriggerDef trigger)
+    {
+        var damage = (TriggerDef.WatchedDamage)trigger;
+        return damage.By.Self ?? damage.To.Self;
+    }
+
     internal override IEnumerable<TriggerDef> Examples =>
     [
         new TriggerDef.WatchedDamage(new(DamageSubjectKind.Any),
