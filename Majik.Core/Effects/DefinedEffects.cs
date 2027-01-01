@@ -100,13 +100,13 @@ internal static class LiveRead
             : card.Supertypes.Contains(supertype);
 
     public static IReadOnlyCollection<ManaColor> Colors(Card card) =>
-        card.ProjectedColors ?? (card is Permanent { ActiveEffects: { } effects } permanent
+        card.ProjectedColors ?? card.ChangedSpellColors ?? (card is Permanent { ActiveEffects: { } effects } permanent
             ? effects.EffectiveColors(permanent)
             : CurrentCharacteristics.Colors(card));
 
     /// <summary>Whether the object has the color now, as a declaration reads it (<see cref="LiveScope.AtDeclaration"/>).</summary>
     public static bool HasSettledColor(Card card, ManaColor color) =>
-        card.ProjectedColors is { } colors ? colors.Contains(color)
+        (card.ProjectedColors ?? card.ChangedSpellColors) is { } colors ? colors.Contains(color)
         : card is Permanent { ActiveEffects: { } effects } permanent
             ? effects.HasSettledColor(permanent, color)
             : CurrentCharacteristics.Colors(card).Contains(color);

@@ -126,7 +126,7 @@ public abstract partial record EffectDef
                 if (Affecting.Permanent(affected, Who) is { } target)
                     target.ActiveEffects!.Register(ColorEffects.BecomesColors(target, part, Duration));
                 else if (affected is Spell spell && IsPresent(spell))
-                    spell.ColorState = SpellColorState.Apply(spell, part, Duration);
+                    spell.SetColorState(SpellColorState.Apply(spell, part, Duration));
             }
         }
     }

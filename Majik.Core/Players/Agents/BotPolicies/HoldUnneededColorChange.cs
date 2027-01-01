@@ -9,7 +9,8 @@ internal sealed class HoldUnneededColorChange() : CastHold(111, 111, 111)
     {
         if (cast.Definition is not { } spell || spell.TargetRequests is not [var target]) return false;
         if (spell.Effect is not { } effect) return false;
-        if (!ColorChangeWorth.ChangesColors(effect)
+        // A color beside a change until end of turn is judged with that change (TurnChangePolicy).
+        if (!ColorChangeWorth.ChangesColors(effect) || ColorChangeWorth.BesideColor(effect) is not null
             || effect is EffectDef.Instructions steps && !SequenceWorth.Supports(steps)) return false;
         var (game, card) = (cast.Game, cast.Card);
         if (target.Spec.Min == 0 && effect is EffectDef.Instructions optional && SequenceWorth.Of(optional, game, card, null) > 0)

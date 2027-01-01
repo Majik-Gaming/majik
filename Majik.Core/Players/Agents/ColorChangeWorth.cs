@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
@@ -95,21 +97,44 @@ internal static class ColorChangeWorth
         return value;
     }
 
+    /// <summary>The color in one sentence with a change of power, toughness or keywords of the same object.</summary>
+    internal static EffectDef.ChangeColors? ColorOf(EffectDef? effect) =>
+        effect is EffectDef.Sequence sequence ? PumpAndGrantEffectFamily.ColorStep(sequence) : null;
+
+    /// <summary>That change without the color, in the order in which it is printed alone; null for any other effect.</summary>
+    internal static EffectDef? BesideColor(EffectDef? effect)
+    {
+        if (ColorOf(effect) is not { } color) return null;
+        var rest = ((EffectDef.Sequence)effect!).Steps.Where(step => !ReferenceEquals(step, color))
+            .OrderBy(step => step is EffectDef.ModifyPt ? 0 : 1).ToArray();
+        return rest is [var alone] ? alone : new EffectDef.Sequence(new Seq<EffectDef>(rest));
+    }
+
+    /// <summary>The most the color is worth on one of the bot's own permanents: the change beside it is for its own side.</summary>
+    internal static int BesideItsChange(EffectDef effect, IEnumerable<Permanent> reached, GameContext game)
+    {
+        var color = ColorOf(effect)!;
+        return reached.Where(permanent => permanent.Controller == game.Self)
+            .Select(permanent => Best(game, color, [permanent]).Value).DefaultIfEmpty(0).Max();
+    }
+
+    // CR 608.2b: an opponent's harm that loses its target is a gain, the bot's own spell or ability that does is a loss.
     private static int Response(GameContext game, object target, ImmutableHashSet<ManaColor> after)
     {
         var value = 0;
         foreach (var item in game.Stack.TargetableOnStack())
         {
-            if (!ContextOpponents.AreOpposed(game.Self, item.Controller)) continue;
+            var opposed = ContextOpponents.AreOpposed(game.Self, item.Controller);
+            if (!opposed && item.Controller != game.Self) continue;
             if (StackEntry.Unwrap(item) is Spell spell)
             {
                 for (var index = 0; index < spell.ChosenTargets.Count; index++)
                 {
                     var victim = StackEntry.Unwrap(spell.ChosenTargets[index]);
                     if (!(ReferenceEquals(spell, target) || ReferenceEquals(victim, target))
-                        || Stake(game, victim) is not { } worth || spell.RequestForTarget(index) is not { } request
-                        || TargetEffect.OfSpell(spell.Card, request, request.RequirementIndex, spell.AnnouncedTargets?.Count ?? 1).Polarity
-                            != TargetPolarity.Harmful || !spell.IsTargetLegal(index, game)) continue;
+                        || spell.RequestForTarget(index) is not { } request
+                        || Stake(victim, opposed, TargetEffect.OfSpell(spell.Card, request, request.RequirementIndex,
+                            spell.AnnouncedTargets?.Count ?? 1).Polarity) is not { } worth || !spell.IsTargetLegal(index, game)) continue;
                     using var projection = new ColorProjection(target, after);
                     if (!spell.IsTargetLegal(index, game)) value += worth;
                 }
@@ -119,30 +144,31 @@ internal static class ColorChangeWorth
                 var chooser = new TargetChooser(ability.Controller, ability.Source, X: (ability as StackActivation)?.ChosenX ?? 0)
                     { Self = ability, SourceObject = ability.SourceObject };
                 value += AbilityResponse(ability.HeldTargetsForChange, ability.TargetRequests, chooser,
-                    (ability.Definition as ActivatedAbilityDef)?.Effect);
+                    (ability.Definition as ActivatedAbilityDef)?.Effect, opposed);
             }
             else if (item is StackEntry { Object: TriggeredAbility trigger })
             {
                 value += AbilityResponse(trigger.HeldTargetsForChange, trigger.EffectiveTargetRequests,
-                    TargetChooser.ForTrigger(trigger), trigger.DefinedEffect);
+                    TargetChooser.ForTrigger(trigger), trigger.DefinedEffect, opposed);
             }
         }
         return value;
 
-        int AbilityResponse(HeldTargets held, IReadOnlyList<TargetRequest?> requests, TargetChooser chooser, EffectDef? effect)
+        int AbilityResponse(HeldTargets held, IReadOnlyList<TargetRequest?> requests, TargetChooser chooser, EffectDef? effect,
+            bool opposed)
         {
             var saved = 0;
             for (var slot = 0; slot < requests.Count && slot < held.Slots.Count; slot++)
             {
                 if (requests[slot] is not { } request
-                    || TargetEffect.OfSlot(request.Effect ?? effect, request.InstructionSlot ?? slot)?.Polarity != TargetPolarity.Harmful)
+                    || TargetEffect.OfSlot(request.Effect ?? effect, request.InstructionSlot ?? slot)?.Polarity is not { } polarity)
                     continue;
                 foreach (var choice in held.Slots[slot])
                 {
                     if (choice.Current is not { } current) continue;
                     var victim = StackEntry.Unwrap(current);
                     if (!(ReferenceEquals(chooser.Source, target) || ReferenceEquals(victim, target))
-                        || Stake(game, victim) is not { } worth
+                        || Stake(victim, opposed, polarity) is not { } worth
                         || !TargetEvaluator.StillLegal(request.Spec, current, game, chooser)) continue;
                     using var projection = new ColorProjection(target, after);
                     if (!TargetEvaluator.StillLegal(request.Spec, current, game, chooser)) saved += worth;
@@ -151,13 +177,25 @@ internal static class ColorChangeWorth
             return saved;
         }
 
-        static int? Stake(GameContext game, object target) => target switch
+        int? Stake(object victim, bool opposed, TargetPolarity polarity)
         {
-            Permanent permanent when !ContextOpponents.AreOpposed(game.Self, permanent.Controller) => SacrificeTradePolicy.Value(permanent),
-            Spell spell when !ContextOpponents.AreOpposed(game.Self, spell.Controller) => SacrificeTradePolicy.CardValue(spell.Card),
-            Player player when player == game.Self => 2,
-            _ => null,
-        };
+            if (opposed && polarity != TargetPolarity.Harmful) return null;
+            int? worth = victim switch
+            {
+                Permanent permanent => SacrificeTradePolicy.Value(permanent),
+                Spell spell => SacrificeTradePolicy.CardValue(spell.Card),
+                Player => 2,
+                _ => null,
+            };
+            if (!opposed) return -worth;
+            var own = victim switch
+            {
+                Permanent permanent => !ContextOpponents.AreOpposed(game.Self, permanent.Controller),
+                Spell spell => !ContextOpponents.AreOpposed(game.Self, spell.Controller),
+                _ => victim == game.Self,
+            };
+            return own ? worth : null;
+        }
     }
 
     // These queries run synchronously. Restore the real colors before the next game action.
@@ -175,14 +213,14 @@ internal static class ColorChangeWorth
             {
                 _spell = spell;
                 _previous = spell.ColorState;
-                spell.ColorState = new(_previous?.Changes ?? [], colors, spell.CopyObservation);
+                spell.SetColorState(new(_previous?.Changes ?? [], colors, spell.CopyObservation));
             }
         }
 
         public void Dispose()
         {
             _permanent?.Dispose();
-            if (_spell is not null) _spell.ColorState = _previous;
+            _spell?.SetColorState(_previous);
         }
     }
 
@@ -197,24 +235,39 @@ internal static class ColorChangeWorth
         var attackers = declared is { Count: > 0 } ? declared
             : game.ActivePlayer.Zones.Battlefield.CardsView.Creatures()
                 .Where(p => BlockLegality.CanAttack(p, out _, effects)).ToArray();
-        var gain = 0;
+        // CR 509.1a: an attack gets through only when nobody is left who can block it, and one block more or less counts once.
+        var (through, block, blocksNow, blocksThen) = (0, 0, false, false);
         foreach (var attacker in attackers)
-        foreach (var player in game.AllPlayers)
         {
-            if (!ContextOpponents.AreOpposed(game.ActivePlayer, player)
-                || combat?.DefendingPlayerOf(attacker) is { } defending && defending != player) continue;
-            var ownAttacker = attacker.Controller == game.Self;
-            if (!ownAttacker && player != game.Self) continue;
-            foreach (var blocker in player.Zones.Battlefield.CardsView.Creatures())
+            var own = attacker.Controller == game.Self;
+            var best = 0;
+            foreach (var player in game.AllPlayers)
             {
-                if (candidate != blocker && candidate != attacker) continue;
-                var before = BlockLegality.CanBlock(blocker, attacker, effects);
-                using var projection = new ColorProjection(candidate, after);
-                var afterChange = BlockLegality.CanBlock(blocker, attacker, effects);
-                if (before != afterChange)
-                    gain += (afterChange != ownAttacker ? 1 : -1) * Math.Max(1, attacker.GetEffectivePower());
+                if (!ContextOpponents.AreOpposed(game.ActivePlayer, player) || !own && player != game.Self
+                    || combat?.DefendingPlayerOf(attacker) is { } defending && defending != player) continue;
+                var (before, then) = (0, 0);
+                foreach (var blocker in player.Zones.Battlefield.CardsView.Creatures())
+                {
+                    var now = BlockLegality.CanBlock(blocker, attacker, effects);
+                    var changed = now;
+                    if (candidate == blocker || candidate == attacker)
+                    {
+                        using var projection = new ColorProjection(candidate, after);
+                        changed = BlockLegality.CanBlock(blocker, attacker, effects);
+                    }
+                    if (now) before++;
+                    if (changed) then++;
+                    if (candidate != blocker || own) continue;
+                    blocksNow |= now;
+                    blocksThen |= changed;
+                    if (now != changed) block = Math.Max(block, Math.Max(1, attacker.GetEffectivePower()));
+                }
+                if (before > 0 == then > 0 || !own && candidate != attacker) continue;
+                var gain = (then == 0 == own ? 1 : -1) * Math.Max(1, attacker.GetEffectivePower());
+                if (best == 0 || gain > best) best = gain;
             }
+            through += best;
         }
-        return gain;
+        return through + (blocksNow == blocksThen ? 0 : blocksThen ? block : -block);
     }
 }

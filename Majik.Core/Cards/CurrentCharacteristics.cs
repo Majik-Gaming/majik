@@ -40,8 +40,7 @@ public static class CurrentCharacteristics
     public static IReadOnlySet<ManaColor> Colors(ICard card) => (card as Card)?.ProjectedColors ?? (card switch
     {
         Permanent { IsPresentOnBattlefield: true } permanent => permanent.GetEffectiveColors(),
-        { Zone: ZoneType.Stack } when (card.Controller ?? card.Owner)?.Game?.Services.Stack.ColorChangedSpellOf(card) is { } spell =>
-            Colors(spell),
+        Card { ChangedSpellColors: { } changed } => changed,
         _ => CardColors.GetColors(card),
     });
 

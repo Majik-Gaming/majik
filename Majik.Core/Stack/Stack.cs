@@ -67,18 +67,6 @@ public class Stack
 
     internal ISpell? FinishingSpell { get; set; }
 
-    internal Spell? ColorChangedSpellOf(ICard card)
-    {
-        if (CurrentlyResolving is Spell { ColorState: not null } resolving && ReferenceEquals(resolving.Card, card))
-            return resolving;
-        if (FinishingSpell is Spell { ColorState: not null } finishing && ReferenceEquals(finishing.Card, card))
-            return finishing;
-        foreach (var item in _objects)
-            if (item is Spell { IsCopy: false, ColorState: not null } spell && ReferenceEquals(spell.Card, card))
-                return spell;
-        return null;
-    }
-
     /// <summary>CR 707.12. The copy made in exile by the resolving effect, for the duration of its cast offer.</summary>
     internal ObjectRef? CardCopyOfferedFromExile { get; set; }
 

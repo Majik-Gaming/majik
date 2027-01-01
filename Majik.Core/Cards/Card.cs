@@ -665,6 +665,13 @@ public partial class Card : ICard
 
     internal void NoteCommittedKeywordGrant() => SpellWrite.HasCommittedKeywordGrant = true;
 
+    /// <summary>The colors an effect gave the spell this card is now (CR 105.3). They belong to that object, so they are
+    /// there until its card leaves the stack, also once the spell has been countered, and never after (CR 400.7).</summary>
+    internal IReadOnlySet<ManaColor>? ChangedSpellColors =>
+        _zone == ZoneType.Stack ? _object?.Spell?.ChangedColors : null;
+
+    internal void NoteSpellColors(ImmutableHashSet<ManaColor>? colors) => SpellWrite.ChangedColors = colors;
+
     // Capture before any member of the move changes zones or turns a face up (CR 608.2h).
     internal sealed record StackPowerSnapshot(int? Power, ImmutableHashSet<ManaColor> Colors);
 

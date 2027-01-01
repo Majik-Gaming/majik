@@ -281,7 +281,8 @@ public static class TargetEvaluator
 
     private static object? SourceForTargetability(TargetChooser chooser)
     {
-        if (chooser.SourceIsSpell && chooser.Self is Spell { ColorState: not null } spell) return spell;
+        // CR 707.10c: a copy shares its card with the original, whose own change of color is not the copy's.
+        if (chooser.SourceIsSpell && chooser.Self is Spell spell && (spell.ColorState is not null || spell.IsCopy)) return spell;
         if (chooser.SourceIsSpell || chooser.Source is not Card card || chooser.SourceObject is not { } source
             || card.Ref == source) return chooser.Source;
 

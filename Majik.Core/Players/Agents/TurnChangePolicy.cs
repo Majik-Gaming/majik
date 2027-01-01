@@ -53,7 +53,8 @@ public static class TurnChangePolicy
 
     // A pump or grant alone, or bound to a tap or an untap of the same permanent.
     private static bool ChangesTheTurn(EffectDef effect) =>
-        TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null;
+        TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null
+        || ColorChangeWorth.BesideColor(effect) is not null;
 
     // CR 514.2, 608.2c: several instructions about groups, of which each is a change of the turn or an untap.
     private static bool IsBriefForGroups(EffectDef effect) => IsBrief(effect, aimed: false);
@@ -107,6 +108,16 @@ public static class TurnChangePolicy
         if (!Judges(ability)) return true;
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
+        // CR 608.2c: what is printed beside a color is judged as if it stood alone, and the color by what it decides now.
+        if (ColorChangeWorth.BesideColor(frame.Effect) is { } beside)
+            return WorthActivating(activation, frame with { Effect = beside }, game)
+                || ColorChangeWorth.BesideItsChange(frame.Effect, ColorChangeWorth.ColorOf(frame.Effect)!.Who.Foreseen(activation, game), game)
+                    > frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
+        return WorthActivating(activation, frame, game);
+    }
+
+    private static bool WorthActivating(ActivatedAbility activation, ActivatedAbilityDef frame, GameContext game)
+    {
         if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game, frame.Effect);
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
@@ -195,6 +206,10 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
+        if (ColorChangeWorth.BesideColor(effect) is { } beside)
+            return HoldsSpell(definition with { Effect = beside }, card, self, game, out empty)
+                && ColorChangeWorth.BesideItsChange(effect,
+                    Reached(ColorChangeWorth.ColorOf(effect)!.Who, definition, card, self, game), game) <= 0;
         if (QuotedGrantWorth.Lending(effect) is { } lent) return HoldsSpell(definition with { Effect = lent }, card, self, game, out _);
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
@@ -330,6 +345,11 @@ public static class TurnChangePolicy
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);
+        if (ColorChangeWorth.BesideColor(effect) is { } beside)
+        {
+            if (ColorChangeWorth.BesideItsChange(effect!, [permanent], game) > 0) return true;
+            effect = beside;
+        }
         if (ChosenProtectionIn(effect) is { } protection) return ProtectionChoicePolicy.Helps(protection.Options, permanent, game);
         if (effect is EffectDef.AnimatePermanent animation) return AttacksOnceAnimated(animation, permanent, game);
         // A mode's request doesn't say which of the mode's targets it asks for.
