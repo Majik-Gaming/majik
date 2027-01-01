@@ -61,7 +61,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
         at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)
             || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
-            || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head) ? null
+            || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head)
+            || at is SelfBecomesTargetEventGame && SelfBecomesTargetEventGame.NamesCreature(head) ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
     internal override IReadOnlyList<string> Words =>
@@ -77,6 +78,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
             return TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source));
         if (at is AttachedAttackEventGame)
             return TurnChangeWords.Of(words).Watch(AttachedAttackEventGame.NamedCreature(source));
+        if (at is SelfBecomesTargetEventGame)
+            return TurnChangeWords.Of(words).Watch(SelfBecomesTargetEventGame.Named(game, source));
         if (at is ActionCompletedEventGame completed)
             return TurnChangeWords.Of(words).Watch(completed.Subject(game));
         if (at is BlockChangeEventGame)

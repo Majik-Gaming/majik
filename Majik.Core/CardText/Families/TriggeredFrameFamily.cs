@@ -206,7 +206,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             || trigger is TriggerDef.EachUpkeep or TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer
             || WatchedCombatDamageRow.NeedsProduct(trigger))
-            return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
+        {
+            var watched = WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
+            // A watched permanent's line that the product leaves alone keeps its older reader.
+            if (watched is not null || trigger is not TriggerDef.BecomesTarget { Watches: true }) return watched;
+        }
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
         var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);

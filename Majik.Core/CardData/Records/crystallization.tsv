@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crystallization	hash	5cb6cfebb0219697	
+Crystallization	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/U}{W} Enchantment — Aura
+Crystallization	1	family:enchant-creature(creature)	Enchant creature
+Crystallization	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Crystallization	3	family:triggered(watched-event;When enchanted creature becomes the target of a spell or ability^ exile that creature.)	When enchanted creature becomes the target of a spell or ability, exile that creature.

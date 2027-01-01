@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swarm Shambler	hash	c1bda55a94b8716f	
+Swarm Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Fungus Beast 0/0
+Swarm Shambler	1	family:own-entry-counters(;;;;a;+1/+1;it;)	This creature enters with a +1/+1 counter on it.
+Swarm Shambler	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls^ create a 1/1 green Insect creature token.)	Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls, create a 1/1 green Insect creature token.
+Swarm Shambler	3	family:put-counters-activation({1}%2C {T};1;this)	{1}, {T}: Put a +1/+1 counter on this creature.

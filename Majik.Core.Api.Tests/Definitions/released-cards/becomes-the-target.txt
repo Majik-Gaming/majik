@@ -1,0 +1,17 @@
+# Cards that react to being targeted, such as Horobi, Wild Defiance and Leyline of Combustion, now work.
+Cloud Cover
+Cowardice
+Crystallization
+Daru Spiritualist
+Fey Steed
+Horobi, Death's Wail
+Leyline of Combustion
+Loki, God of Mischief
+MACO Strike Team
+Pawpatch Recruit
+Shapers' Sanctuary
+Silverfur Partisan
+Spinal Graft
+Swarm Shambler
+Venerated Rotpriest
+Wild Defiance

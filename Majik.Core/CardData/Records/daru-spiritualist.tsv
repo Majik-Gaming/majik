@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daru Spiritualist	hash	e0a9f7574558498f	
+Daru Spiritualist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/1
+Daru Spiritualist	1	family:triggered(watched-event;Whenever a Cleric creature you control becomes the target of a spell or ability^ it gets +0/+2 until end of turn.)	Whenever a Cleric creature you control becomes the target of a spell or ability, it gets +0/+2 until end of turn.

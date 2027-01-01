@@ -328,7 +328,9 @@ public sealed class BecomesTheTargetInAGameTests
         game.Script(you).QueueTargets([OnStack(game, growth)]);
         game.Script(you).QueueTargets([bears]);
         game.Script(you).QueueYesNo(true);
-        await Cast(game, you, "Twincast", []);
+        var twincast = game.Place(you, "Twincast", ZoneType.Hand);
+        game.AddMana(you, "UU");
+        await Send(game, you, twincast);
         await game.ResolveAsync();
 
         // Giant Growth and Twincast's copy, each with its own +3/+3.
@@ -513,10 +515,10 @@ public sealed class BecomesTheTargetInAGameTests
         game.Script(you).DiscardQueuedAnswers();
 
         var defender = game.Players[1];
-        game.Script(you).QueueAttackers(new CombatPlan([new((Creature)steed, defender), new((Creature)bears, defender)]));
         game.SetTurn(you, StepStateType.DeclareAttackers, turn: 2);
         game.Script(you).QueueNextTargets([bears]);
-        await game.BeginStepAsync(StepStateType.DeclareAttackers);
+        await DefendingPlayerDamageInAGameTests.Declare(game, you, ((Permanent)steed, defender), ((Permanent)bears, defender));
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
         await game.ResolveAsync();
 
         Assert.True(bears.HasEffectiveKeyword("Indestructible"));

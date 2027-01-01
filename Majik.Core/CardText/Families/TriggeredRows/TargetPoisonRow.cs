@@ -12,6 +12,9 @@ internal sealed class TargetPoisonRow : TriggerInstructionRow
 
     internal override string Id => "target-poison";
 
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is TriggerDef.BecomesTarget;
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
         { Who: Affected.Target, Count: 1 } poison && poison.Counter == CounterType.Poison;
 

@@ -32,6 +32,10 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["create a 2/2 green Wolf creature token"] =
+            new(1, "Wolf Token", 2, 2, [ManaColor.Green], [CardSubtype.Wolf], false, []),
+        ["create a 1/1 green Insect creature token"] =
+            new(1, "Insect Token", 1, 1, [ManaColor.Green], [CardSubtype.Insect], false, []),
         ["create a 2/2 black Zombie creature token"] =
             new(1, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, []),
         [TappedBatch] = new(0, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, [], Tapped: true),

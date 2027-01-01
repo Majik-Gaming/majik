@@ -12,6 +12,8 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
         at is SelfCastEventGame ? base.ExcludedByEvent(at, head, words) : null;
 
+    private const string OtherThanThatCreature = " other than that creature";
+
     internal override string Id => "controlled-creature-counter";
 
     internal override IReadOnlyList<string> Words => [GoadedDeclarationInAGameTests.Words,
@@ -24,11 +26,15 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
         var enchantment = game.Place(you, (Card)DefinitionBuild.Build(
             CardDefinition.Enchantment("Fixture Enchantment", "").Build(), you));
         var allowsEnchantment = words.Contains("or enchantment", StringComparison.Ordinal);
+        var notTheNamed = words.EndsWith(OtherThanThatCreature, StringComparison.Ordinal);
         game.Script(you).OtherTargets = request =>
         {
             Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
             Assert.Contains(target, request.LegalCandidates);
             Assert.DoesNotContain(other, request.LegalCandidates);
+            if (notTheNamed)
+                Assert.DoesNotContain(request.LegalCandidates,
+                    candidate => candidate is Permanent { Name: SelfBecomesTargetEventGame.Witness });
             Assert.Equal(allowsEnchantment, request.LegalCandidates.Contains(enchantment));
             return [allowsEnchantment ? enchantment : target];
         };
@@ -42,6 +48,8 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
         {
             var changed = Assert.Single(counters, before => Count(before.Key) != before.Value);
             Assert.Same(you, changed.Key.Controller);
+            if (words.EndsWith(OtherThanThatCreature, StringComparison.Ordinal))
+                Assert.NotEqual(SelfBecomesTargetEventGame.Witness, changed.Key.Name);
             var count = words.StartsWith("put two ", StringComparison.Ordinal) ? 2 : 1;
             Assert.Equal(changed.Value + count * firings * TokenAndCounterMultiplier(you), Count(changed.Key));
         };

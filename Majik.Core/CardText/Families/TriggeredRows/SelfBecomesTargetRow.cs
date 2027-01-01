@@ -11,10 +11,12 @@ internal sealed class SelfBecomesTargetRow : TriggerEventRow
     internal override bool ReservesRecords => true;
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.BecomesTarget;
 
-    // The older owner keeps its line: a Dragon you control, "deals 3 damage to that player".
-    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
-        !(trigger is TriggerDef.BecomesTarget { Watches: true } && effect is EffectDef.DealDamage
-            { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 }, PrintedSource: not null });
+    // The older owner keeps its line: a watched permanent, "deals 3 damage to that player".
+    internal override bool OlderOwnerKeeps(TriggerDef trigger, EffectDef effect) =>
+        trigger is TriggerDef.BecomesTarget { Watches: true } && effect is EffectDef.DealDamage
+            { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 }, PrintedSource: not null };
+
+    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) => !OlderOwnerKeeps(trigger, effect);
 
     internal override TriggerOffer Offers(TriggerDef trigger)
     {
