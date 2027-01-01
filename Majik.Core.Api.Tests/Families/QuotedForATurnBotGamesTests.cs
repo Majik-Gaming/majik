@@ -1,9 +1,11 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
@@ -372,5 +374,29 @@ public sealed class QuotedForATurnBotGamesTests
 
         Assert.Equal(attacks ? (ZoneType.Graveyard, ZoneType.Graveyard, 16) : (ZoneType.Hand, ZoneType.Battlefield, 20),
             (held.Zone, ring.Zone, bob.LifeTotal));
+    }
+
+    // CR 122.1c: the shield counter goes, the creature stays.
+    [Theory]
+    [InlineData("Murder", "{1}{B}{B}", false)]
+    [InlineData("Murder", "{1}{B}{B}", true)]
+    [InlineData("Lightning Bolt", "{R}", false)]
+    [InlineData("Lightning Bolt", "{R}", true)]
+    public async Task ItKeepsTheReturnForACreatureItsShieldCounterSaves(string removal, string mana, bool desktop)
+    {
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bears = Ready(game, alice, "Grizzly Bears");
+        CountersService.Add(bears, CounterType.Shield, 1);
+        game.Place(alice, "Swamp");
+        var held = game.Place(alice, "Feign Death", ZoneType.Hand);
+        SeatBot(game, alice, desktop);
+        game.AddMana(bob, mana);
+
+        Assert.True(await game.CastAsync(bob, game.Place(bob, removal, ZoneType.Hand), bears));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Hand, ZoneType.Battlefield), (held.Zone, bears.Zone));
+        Assert.Equal(0, bears.Counters.Count(CounterType.Shield));
     }
 }

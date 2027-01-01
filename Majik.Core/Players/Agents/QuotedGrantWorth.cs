@@ -112,10 +112,10 @@ internal static class QuotedGrantWorth
     private static bool Kills(IStackObject entry, EffectDef effect, Permanent creature)
     {
         if (effect is EffectDef.Sequence sequence) return sequence.Steps.Any(step => Kills(entry, step, creature));
-        var indestructible = CombatAbilities.HasIndestructible(creature);
         if (effect is EffectDef.DealDamage { Recipient: { } hit, Dealer: null } damage)
         {
-            if (indestructible || creature.HasRegenerationShield || !RegenerationWorth.Hits(entry, hit, creature)) return false;
+            if (CombatAbilities.HasIndestructible(creature) || creature.HasRegenerationShield
+                || !RegenerationWorth.Hits(entry, hit, creature)) return false;
             var source = DamageSourceScope.SourceOf(entry) as Card;
             var amount = SacrificeSituation.DamageFrom(entry, creature, ChosenSourceShieldWorth.AmountOf(entry, damage, source) ?? 0);
             return amount > 0 && SacrificeSituation.DiesOf(
@@ -124,7 +124,7 @@ internal static class QuotedGrantWorth
         if (effect.DescribeRecipientChange() is not { Helps: false } change
             || !RegenerationWorth.Hits(entry, change.Who, creature)) return false;
         return change.Shrink > 0 ? TurnChangePolicy.Dies(creature, -change.Shrink)
-            : change.Destroys && !indestructible
+            : change.Destroys && !ShieldCounter.SurvivesDestroy(creature)
                 && (!creature.HasRegenerationShield || effect is EffectDef.Destroy { CantBeRegenerated: true });
     }
 
