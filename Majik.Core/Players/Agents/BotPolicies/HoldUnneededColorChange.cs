@@ -16,7 +16,10 @@ internal sealed class HoldUnneededColorChange() : CastHold(111, 111, 111)
         if (target.Spec.Min == 0 && effect is EffectDef.Instructions optional && SequenceWorth.Of(optional, game, card, null) > 0)
             return false;
         var chooser = new TargetChooser(cast.Self, card, SourceIsSpell: true);
-        foreach (var candidate in TargetEvaluator.Candidates(target.Spec, game, chooser))
+        var candidates = TargetEvaluator.Candidates(target.Spec, game, chooser);
+        if (effect is EffectDef.ChangeColors change)
+            return ColorChangeWorth.BestTargets(game, change, candidates, target.Spec.Max).Value <= 0;
+        foreach (var candidate in candidates)
         {
             var worth = effect is EffectDef.Instructions joined ? SequenceWorth.Of(joined, game, card, candidate)
                 : effect.InstructionTargetValue(game, candidate);

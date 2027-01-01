@@ -79,6 +79,7 @@ internal static class ColorChangeWorth
         ImmutableHashSet<ManaColor> colors)
     {
         var value = 0;
+        List<(Permanent Creature, ImmutableHashSet<ManaColor> After)>? creatures = null;
         foreach (var raw in targets)
         {
             var target = StackEntry.Unwrap(raw);
@@ -92,9 +93,58 @@ internal static class ColorChangeWorth
             var after = change.InAddition ? colors.Union(before) : colors;
             if (after.SetEquals(before)) continue;
             value += Response(game, target, after);
-            if (target is Permanent candidate) value += CombatValue(game, candidate, after);
+            if (target is Permanent candidate && candidate.IsEffectivelyCreature()) (creatures ??= []).Add((candidate, after));
         }
-        return value;
+        return creatures is null ? value : value + CombatValue(game, creatures);
+    }
+
+    /// <summary>What the color is worth on one target; nothing while another change of its color by the same player waits.</summary>
+    internal static int Of(GameContext game, EffectDef.ChangeColors change, object target) =>
+        IsPending(game, StackEntry.Unwrap(target)) ? 0 : Best(game, change, [target]).Value;
+
+    private static bool IsPending(GameContext game, object target)
+    {
+        foreach (var item in game.Stack.OnStack())
+        {
+            if (item.Controller != game.Self) continue;
+            switch (StackEntry.Unwrap(item))
+            {
+                case Spell spell when spell.ChosenTargets.Any(chosen => ReferenceEquals(StackEntry.Unwrap(chosen), target))
+                    && Recolors(game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect):
+                case ActivatedAbility { Definition: ActivatedAbilityDef frame } ability when Recolors(frame.Effect)
+                    && (frame.Targets.Count == 0 ? ReferenceEquals(ability.Source, target)
+                        : ability.HeldTargetsForChange.Slots.Any(slot => slot.Any(held => held.Current is { } current && ReferenceEquals(StackEntry.Unwrap(current), target)))):
+                    return true;
+            }
+        }
+        return false;
+
+        static bool Recolors(EffectDef? effect) => ChangesColors(effect) || ColorOf(effect) is not null;
+    }
+
+    /// <summary>The fewest targets that together are worth the most, and what they are worth (CR 601.2c). A group of opposing
+    /// creatures can open an attack that no single one of them opens.</summary>
+    internal static (IReadOnlyList<object> Targets, int Value) BestTargets(GameContext game, EffectDef.ChangeColors change,
+        IReadOnlyList<object> candidates, int most)
+    {
+        var single = candidates.Select(candidate => (Candidate: candidate, Value: Of(game, change, candidate)))
+            .OrderByDescending(pick => pick.Value).ToArray();
+        if (most <= 1) return single is [var first, ..] ? ([first.Candidate], first.Value) : ([], 0);
+
+        List<object> chosen = [.. single.TakeWhile(pick => pick.Value > 0).Select(pick => pick.Candidate)];
+        if (chosen.Count == 0)
+            chosen = [.. candidates.Where(candidate => candidate is Permanent { Controller: { } controller } permanent
+                && permanent.IsEffectivelyCreature() && !IsPending(game, permanent) && ContextOpponents.AreOpposed(game.Self, controller))];
+        if (chosen.Count == 0) return ([], 0);
+        var value = Best(game, change, chosen).Value;
+        for (var index = chosen.Count - 1; index >= 0 && chosen.Count > 1; index--)
+        {
+            List<object> fewer = [.. chosen[..index], .. chosen[(index + 1)..]];
+            var without = Best(game, change, fewer).Value;
+            if (without < value) continue;
+            (chosen, value) = (fewer, without);
+        }
+        return value <= 0 ? ([], 0) : ([.. chosen.Take(most)], value);
     }
 
     /// <summary>The color in one sentence with a change of power, toughness or keywords of the same object.</summary>
@@ -115,7 +165,7 @@ internal static class ColorChangeWorth
     {
         var color = ColorOf(effect)!;
         return reached.Where(permanent => permanent.Controller == game.Self)
-            .Select(permanent => Best(game, color, [permanent]).Value).DefaultIfEmpty(0).Max();
+            .Select(permanent => Of(game, color, permanent)).DefaultIfEmpty(0).Max();
     }
 
     // CR 608.2b: an opponent's harm that loses its target is a gain, the bot's own spell or ability that does is a loss.
@@ -224,50 +274,70 @@ internal static class ColorChangeWorth
         }
     }
 
-    private static int CombatValue(GameContext game, Permanent candidate, ImmutableHashSet<ManaColor> after)
+    // CR 509.1a: an attack gets through only when nobody is left who can block it, and one block more or less counts once.
+    private static int CombatValue(GameContext game, List<(Permanent Creature, ImmutableHashSet<ManaColor> After)> changes)
     {
-        if (!candidate.IsEffectivelyCreature()) return 0;
-        var effects = candidate.ActiveEffects;
         var combat = game.Combat;
         if (combat is { BlockersDeclared: true } || game.CurrentPhase is not
             (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers)) return 0;
+        var effects = changes[0].Creature.ActiveEffects;
         var declared = combat?.AttackingCreatures();
         var attackers = declared is { Count: > 0 } ? declared
             : game.ActivePlayer.Zones.Battlefield.CardsView.Creatures()
                 .Where(p => BlockLegality.CanAttack(p, out _, effects)).ToArray();
-        // CR 509.1a: an attack gets through only when nobody is left who can block it, and one block more or less counts once.
-        var (through, block, blocksNow, blocksThen) = (0, 0, false, false);
+        var fights = new List<(Permanent Attacker, Permanent[] Blockers)>();
         foreach (var attacker in attackers)
+        foreach (var player in game.AllPlayers)
         {
-            var own = attacker.Controller == game.Self;
-            var best = 0;
-            foreach (var player in game.AllPlayers)
-            {
-                if (!ContextOpponents.AreOpposed(game.ActivePlayer, player) || !own && player != game.Self
-                    || combat?.DefendingPlayerOf(attacker) is { } defending && defending != player) continue;
-                var (before, then) = (0, 0);
-                foreach (var blocker in player.Zones.Battlefield.CardsView.Creatures())
-                {
-                    var now = BlockLegality.CanBlock(blocker, attacker, effects);
-                    var changed = now;
-                    if (candidate == blocker || candidate == attacker)
-                    {
-                        using var projection = new ColorProjection(candidate, after);
-                        changed = BlockLegality.CanBlock(blocker, attacker, effects);
-                    }
-                    if (now) before++;
-                    if (changed) then++;
-                    if (candidate != blocker || own) continue;
-                    blocksNow |= now;
-                    blocksThen |= changed;
-                    if (now != changed) block = Math.Max(block, Math.Max(1, attacker.GetEffectivePower()));
-                }
-                if (before > 0 == then > 0 || !own && candidate != attacker) continue;
-                var gain = (then == 0 == own ? 1 : -1) * Math.Max(1, attacker.GetEffectivePower());
-                if (best == 0 || gain > best) best = gain;
-            }
-            through += best;
+            if (!ContextOpponents.AreOpposed(game.ActivePlayer, player) || attacker.Controller != game.Self && player != game.Self
+                || combat?.DefendingPlayerOf(attacker) is { } defending && defending != player) continue;
+            var blockers = player.Zones.Battlefield.CardsView.Creatures().ToArray();
+            fights.Add((attacker, blockers));
         }
-        return through + (blocksNow == blocksThen ? 0 : blocksThen ? block : -block);
+        if (!fights.Exists(fight => Changes(fight.Attacker) || fight.Blockers.Any(Changes))) return 0;
+
+        var before = Blocks();
+        bool[][] after;
+        var projections = new List<ColorProjection>(changes.Count);
+        try
+        {
+            foreach (var (creature, colors) in changes) projections.Add(new ColorProjection(creature, colors));
+            after = Blocks();
+        }
+        finally
+        {
+            foreach (var projection in projections) projection.Dispose();
+        }
+
+        // An attack that isn't declared yet goes to whichever opponent can't block it.
+        var through = new Dictionary<Permanent, (bool Before, bool After)>();
+        var blocks = new Dictionary<Permanent, (bool Before, bool After, int Power)>();
+        for (var i = 0; i < fights.Count; i++)
+        {
+            var (attacker, blockers) = fights[i];
+            var own = attacker.Controller == game.Self;
+            var power = Math.Max(1, attacker.GetEffectivePower());
+            if (own || Changes(attacker))
+            {
+                var open = through.GetValueOrDefault(attacker);
+                through[attacker] = (open.Before || !before[i].Contains(true), open.After || !after[i].Contains(true));
+            }
+            if (own) continue;
+            for (var j = 0; j < blockers.Length; j++)
+            {
+                if (!Changes(blockers[j])) continue;
+                var seen = blocks.GetValueOrDefault(blockers[j]);
+                blocks[blockers[j]] = (seen.Before || before[i][j], seen.After || after[i][j],
+                    before[i][j] == after[i][j] ? seen.Power : Math.Max(seen.Power, power));
+            }
+        }
+        return through.Sum(attack => attack.Value.Before == attack.Value.After ? 0
+                : Math.Max(1, attack.Key.GetEffectivePower()) * (attack.Value.After == (attack.Key.Controller == game.Self) ? 1 : -1))
+            + blocks.Values.Sum(block => block.Before == block.After ? 0 : block.After ? block.Power : -block.Power);
+
+        bool Changes(Permanent creature) => changes.Exists(change => change.Creature == creature);
+
+        bool[][] Blocks() => [.. fights.Select(fight =>
+            fight.Blockers.Select(blocker => BlockLegality.CanBlock(blocker, fight.Attacker, effects)).ToArray())];
     }
 }

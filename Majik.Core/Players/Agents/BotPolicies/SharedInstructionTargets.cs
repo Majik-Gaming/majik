@@ -21,6 +21,13 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 .Select(candidate => (Candidate: candidate, Worth: spread.InstructionTargetValue(game, candidate) ?? 0))
                 .OrderByDescending(pick => pick.Worth).Take(request.MaxTargets)
                 .Where((pick, position) => position < request.MinTargets || pick.Worth > 0).Select(pick => pick.Candidate)];
+        // A spell's request doesn't carry its effect, so a changed color is read from the card being cast.
+        if (request.LegalCandidates.Count > 0
+            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.ChangeColors recolor)
+        {
+            var (targets, _) = ColorChangeWorth.BestTargets(game, recolor, request.LegalCandidates, request.MaxTargets);
+            if (targets.Count >= request.MinTargets) return targets;
+        }
         if (request.MaxTargets != 1) return null;
         if (request.MinTargets == 0 && request.CopyRetarget is null
             && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;

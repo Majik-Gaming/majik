@@ -59,11 +59,11 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => true;
 
         internal override int? InstructionTargetValue(Game.GameContext game, object target) =>
-            ColorChangeWorth.Best(game, this, [target]).Value;
+            ColorChangeWorth.Of(game, this, target);
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? ColorChangeWorth.Best(game, this, [source]).Value : 0;
+                ? ColorChangeWorth.Of(game, this, source) : 0;
 
         internal override void ProjectBoundStep(ref BoundStepWorth forecast) => forecast.Recolor(this);
 
