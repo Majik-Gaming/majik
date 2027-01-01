@@ -24,12 +24,13 @@ public sealed class KickedEntryRewardInAGameTests
     internal static bool Reads(TriggeredAbilityDef? frame) =>
         frame is { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked,
             Effect: EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, EntersTapped: true }
-                or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 8 } } };
+                or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0, Fate: null } };
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Josu Vess, Lich Knight")]
     [InlineData("Skyclave Relic")]
+    [InlineData("Roost of Drakes")]
     public async Task OnlyTheEntryFromTheKickedSpellMakesTokens(string name)
     {
         foreach (var seats in new[] { 2, 4 })
@@ -109,7 +110,9 @@ public sealed class KickedEntryRewardInAGameTests
     {
         var caster = game.Alice;
         var relic = name == "Skyclave Relic";
-        var definition = relic ? CardDefinition.Artifact(name, "{2}") : CardDefinition.Creature(name, "{2}", 4, 5);
+        var definition = relic ? CardDefinition.Artifact(name, "{2}")
+            : name == "Roost of Drakes" ? CardDefinition.Enchantment(name, "{2}")
+            : CardDefinition.Creature(name, "{2}", 4, 5);
         definition.WithAbility(new KickerDef("{1}"));
         if (relic) definition.WithAbility(new AbilityDef.Keyword("Indestructible"));
         if (ability is not null) definition.WithAbility(ability);
@@ -124,7 +127,8 @@ public sealed class KickedEntryRewardInAGameTests
         bool doubled = false)
     {
         var pieces = controller.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken && card != entrant).ToArray();
-        Assert.Equal(paid ? (relic ? 2 : 8) * (doubled ? 2 : 1) : 0, pieces.Length);
+        var drakes = entrant.Name == "Roost of Drakes";
+        Assert.Equal(paid ? (relic ? 2 : drakes ? 1 : 8) * (doubled ? 2 : 1) : 0, pieces.Length);
         Assert.All(game.Players.Where(player => player != controller),
             opponent => Assert.DoesNotContain(opponent.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true } && card != entrant));
         Assert.All(pieces, piece =>
@@ -137,6 +141,7 @@ public sealed class KickedEntryRewardInAGameTests
                 Assert.True(piece.HasEffectiveKeyword("Indestructible"));
                 Assert.True(piece.IsTapped);
             }
+            else if (drakes) KickedCastRewardInAGameTests.CheckDrake(piece);
             else
             {
                 Assert.Equal((2, 2), (piece.GetEffectivePower(), piece.GetEffectiveToughness()));

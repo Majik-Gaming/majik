@@ -635,7 +635,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // CR 202.3, 601.2i. This value belongs to the matching cast. Other amounts in
     // the firing record can describe damage or life changes, and zero is a cast value.
-    internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
+    internal int? TriggeringSpellManaValue => CapturesSpellManaValue && Program?.FiringFrame?.ReadsTriggeringCastKicks != true
+        ? Firing.Amount : null;
 
     private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.CascadeHelper.Keyword }
         || Program?.FiringFrame is
@@ -1308,8 +1309,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 _ => null,
             },
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
-            Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
-                    ? castAmount.AnnouncedManaValue : Firing.Amount,
+            Amount = e is Domain.DomainEvents.SpellCastEvent castAmount
+                ? Program?.FiringFrame?.ReadsTriggeringCastKicks == true
+                    ? (castAmount.Spell as Spells.Spell)?.Kicks.Total ?? 0 // CR 702.33d, 603.4
+                    : CapturesSpellManaValue ? castAmount.AnnouncedManaValue : Firing.Amount
+                : Firing.Amount,
             // CR 205.2a, 601.2i, 608.2h: keep the announced face's types, even if the spell leaves the stack.
             CastTypes = Program?.FiringFrame is { ReadsTriggeringCastTypes: true }
                 && e is Domain.DomainEvents.SpellCastEvent castTypes

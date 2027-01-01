@@ -28,6 +28,7 @@ internal static class ObjectAmountWords
 
     private static readonly ImmutableArray<(string Words, QuantityDef Amount)> Named =
     [
+        ("the number of +1/+1 counters on it", new QuantityDef.SourceCounters(Counters.CounterType.PlusOnePlusOne, "it")),
         (CreaturePower, TriggeringPower),
         (CreatureToughness, new QuantityDef.TriggeringCreatureToughness()),
         (PermanentManaValue, new QuantityDef.TriggeringPermanentManaValue()),

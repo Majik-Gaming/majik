@@ -94,9 +94,13 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, body.Referent))
             ?? TriggerProduct.ReadExposed(body, session, trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
+        if (condition is ConditionDef.TriggeringSpellWasKicked && (on is null || !TriggerProduct.Asks(on, trigger, condition)))
+            return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
         if (read is null || optional && read is EffectDef.GainLife && !optionalGain
+            || (read.EventAmountNeeds & TriggerOffer.CastKickerAmount) == TriggerOffer.CastKickerAmount
+            && trigger is not TriggerDef.SpellCast { KickedOnly: true }
             || on?.AcceptsInstruction(trigger, read) == false
             && TriggerProduct.InstructionOf(read)?.UsesControllerAlone(read) != true
             && !ControlledCreatureGroupCountersRow.IsPlacement(read)) return null;

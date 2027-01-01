@@ -569,6 +569,8 @@ public abstract partial record TriggerDef : IDefinitionData
 
         internal override bool NamesExactCast => true;
 
+        internal bool KickedOnly { get; init; }
+
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor)
@@ -581,7 +583,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
-                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue, KickedOnly),
                 TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
                 _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast, ManaValue),
             };
@@ -696,6 +698,9 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             ArgumentNullException.ThrowIfNull(value);
             var needs = value.EventAmountNeeds;
+            if ((needs & TriggerOffer.CastKickerAmount) == TriggerOffer.CastKickerAmount
+                && When is not TriggerDef.SpellCast { KickedOnly: true })
+                throw new ArgumentException("The kicker count requires a kicked cast trigger.", nameof(value));
             ReadsTriggeringCastTypes = (needs & TriggerOffer.CastSpellTypes) != 0;
             if (ReadsTriggeringCastTypes && When is not TriggerDef.SpellCast)
                 throw new ArgumentException("The triggering spell's card types require a cast trigger.", nameof(value));
@@ -765,11 +770,19 @@ public sealed record TriggeredAbilityDef : FrameDef
             if (value is ConditionDef.TreasureManaSpentOnTriggeringSpell or ConditionDef.NoManaSpentOnTriggeringSpell
                 && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
+            if (value is ConditionDef.TriggeringSpellWasKicked && When is not TriggerDef.SpellCast
+                { Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, ManaValue: null,
+                    TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None })
+                throw new ArgumentException("The intervening kicker condition requires an unqualified cast by you.", nameof(value));
             _if = value;
             ReadsTriggeringCastManaSpent = (Effect.EventAmountNeeds & TriggerOffer.CastManaSpent) != 0
                 || value is ConditionDef.NoManaSpentOnTriggeringSpell;
         }
     }
+
+    [DefinitionDerived("The kicker receipt is needed by the instruction or the intervening condition.")]
+    internal bool ReadsTriggeringCastKicks => If is ConditionDef.TriggeringSpellWasKicked
+        || (Effect.EventAmountNeeds & TriggerOffer.CastKickerAmount) == TriggerOffer.CastKickerAmount;
 
     private readonly ConditionDef? _if;
 

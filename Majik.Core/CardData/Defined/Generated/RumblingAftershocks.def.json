@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RumblingAftershocks", "name": "Rumbling Aftershocks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "kickedOnly": true
+      },
+      "effect": {"$type": "DealDamage", "amount": "TriggeringCastKickerCount",
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}],
+      "optional": true
+    }]
+  }]}
+}

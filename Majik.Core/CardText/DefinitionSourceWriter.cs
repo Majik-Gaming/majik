@@ -138,6 +138,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
             ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
+            ConditionDef.TriggeringSpellWasKicked => "new ConditionDef.TriggeringSpellWasKicked()",
             ConditionDef.NoManaSpentOnTriggeringSpell noMana =>
                 $"new ConditionDef.NoManaSpentOnTriggeringSpell({(noMana.NamesThatSpell ? "true" : "false")})",
             ConditionDef.TargetIs target when Filter(target.What) is { } what =>
