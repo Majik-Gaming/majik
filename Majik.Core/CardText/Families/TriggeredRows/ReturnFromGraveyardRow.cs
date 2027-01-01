@@ -18,7 +18,8 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.ReturnFromGraveyard
-        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource or Affected.ArrivedAfterDeparture };
+        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource or Affected.ArrivedAfterDeparture }
+        || effect is EffectDef.ReturnFromGraveyard returns && GraveyardReturnEffectFamily.PrintNamedReturn(returns) is not null;
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
@@ -53,7 +54,9 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     }
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.ReturnFromGraveyard { Who: Affected.ArrivedAfterDeparture, MayReturn: false, OpponentChoosesOne: false }
+        effect is EffectDef.ReturnFromGraveyard
+            { Who: Affected.ArrivedAfterDeparture or Affected.YourGraveyardCards or Affected.AllGraveyardCards,
+                MayReturn: false, OpponentChoosesOne: false }
             ? targets.Count == 0
         : effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
             ? effect is EffectDef.ReturnFromGraveyard { MayReturn: false } own && targets.Count == 0

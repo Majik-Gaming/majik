@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MagitekInfantry", "name": "Magitek Infantry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Artifact"}, "NotTheSource"]
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Magitek Infantry"},
+          "to": "OntoTheBattlefieldTapped"
+        }
+      }
+    ]
+  }]}
+}

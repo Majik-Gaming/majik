@@ -52,6 +52,44 @@ public static class SeatLibrary
         return false;
     }
 
+    /// <summary>The most cards of <paramref name="viewer"/>'s library that can have one of <paramref name="names"/>
+    /// (CR 201.2): a ceiling, and 0 only when it is certain there is none.</summary>
+    internal static int MostNamed(Player viewer, IReadOnlyList<string> names)
+    {
+        var deck = viewer.DealtDeck;
+        Span<bool> seen = deck.Count <= OnStack ? stackalloc bool[deck.Count] : new bool[deck.Count];
+        seen.Clear();
+
+        var unknown = 0;
+        var known = 0;
+        var library = viewer.Zones.Library.CardsView;
+        for (var i = 0; i < library.Count; i++)
+        {
+            if (!SeatCardView.Of(viewer, library[i]).MayKnowFace)
+            {
+                unknown++;
+                continue;
+            }
+            Mark(deck, seen, library[i]);
+            if (HasAny(CardNames.Current(library[i]), names)) known++;
+        }
+        if (unknown == 0) return known;
+
+        // An unknown card that the deck does not account for could have any name.
+        var possible = Math.Max(0, unknown - MarkSeen(viewer, deck, seen));
+        for (var i = 0; i < deck.Count; i++)
+            if (!seen[i] && HasAny(new ObjectNames(deck[i].Names.ElementAtOrDefault(0), deck[i].Names.ElementAtOrDefault(1)), names))
+                possible++;
+        return known + Math.Min(unknown, possible);
+    }
+
+    private static bool HasAny(ObjectNames card, IReadOnlyList<string> names)
+    {
+        for (var i = 0; i < names.Count; i++)
+            if (card.Has(names[i])) return true;
+        return false;
+    }
+
     /// <summary>How many cards of <paramref name="viewer"/>'s library are
     /// certainly not lands (a floor, never a guess).</summary>
     public static int SurelyNonland(Player viewer)

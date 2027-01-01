@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SkyshroudSentinel", "name": "Skyshroud Sentinel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Skyshroud Sentinel"},
+        "to": "IntoYourHand", "count": 3, "upTo": true
+      },
+      "optional": true
+    }]
+  }]}
+}

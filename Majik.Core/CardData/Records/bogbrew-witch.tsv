@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bogbrew Witch	hash	cca76ccc1a0782c2	
+Bogbrew Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Wizard 1/3
+Bogbrew Witch	1	CardsByNameInAGameTests.WitchOffersBothExactNamesAndPutsTheChoiceInTapped, family:simple-activation(search-library;{2}%2C {T}: Search your library for a card named Festering Newt or Bubbling Cauldron%2C put it onto the battlefield tapped%2C then shuffle.)	{2}, {T}: Search your library for a card named Festering Newt or Bubbling Cauldron, put it onto the battlefield tapped, then shuffle.

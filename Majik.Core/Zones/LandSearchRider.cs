@@ -199,7 +199,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                 : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
             var sought = Count == 1
                 ? $"{("aeiouAEIOU".Contains(Description[0]) ? "an" : "a")} {Description}"
-                : $"up to {Number(Count)} {Cards(Description)}";
+                : Count == EffectDef.SearchForLands.Unbounded ? $"any number of {Cards(Description)}"
+                    : $"up to {Number(Count)} {Cards(Description)}";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
                     IntoHand || Destination == FoundLandsGo.IntoYourGraveyard ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
@@ -229,11 +230,12 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             EventBusRegistry.Get(searcher)?.Publish(new ZonesSearchedEvent(searcher, chosen));
 
         var candidates = (shown ?? library).Where(Finds).ToList();
-        var found = new List<ICard>(Count);
+        var maximum = Count == EffectDef.SearchForLands.Unbounded ? Math.Max(1, candidates.Count) : Count;
+        var found = new List<ICard>(Math.Min(maximum, candidates.Count));
         // CR 701.23a, b. The searcher looks through the library even where nothing in it matches. Only a search for just
         // "a card" asks nothing then: the library is empty, so there is nothing to see.
         var looksWithNoMatches = searchesLibrary && (UpTo || HasQuality);
-        while (found.Count < Count && (looksWithNoMatches && found.Count == 0 || candidates.Count > 0))
+        while (found.Count < maximum && (looksWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality
                 && (!searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard));
@@ -246,7 +248,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             if (searcher.HasLost) return null;
             if (pick is null) break;
             found.Add(pick);
-            if (found.Count == Count) break;
+            if (found.Count == maximum) break;
             candidates.Remove(pick);
             if (ShareALandType && found.Count == 1)
                 candidates.RemoveAll(card => !SharesALandType(pick, card));
@@ -259,7 +261,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     {
         if (Destination == FoundLandsGo.TappedBattlefieldThenHand)
             return found == 0 ? $"{Description} to put onto the battlefield tapped" : $"{Description} to put into your hand";
-        if (Count == 1) return Description;
+        if (Count is 1 or EffectDef.SearchForLands.Unbounded) return Description;
         return ShareALandType && found > 0
             ? $"{Description} that shares a land type ({found + 1} of {Count})"
             : $"{Description} ({found + 1} of {Count})";

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Kindle", "name": "Kindle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "Sum", "a": 2,
+          "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasName", "name": "Kindle"},
+            "zone": "Graveyard"
+          }}
+        }},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Kindle"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

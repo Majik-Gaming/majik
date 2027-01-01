@@ -27,11 +27,10 @@ internal static class QualifiedSearchWords
     private const string GraveyardFirst = "earch your graveyard and/or library for ";
     private const string ConditionalShuffle = ". If you search your library this way, shuffle";
     private const string UnconditionalShuffle = ", then shuffle";
-    private const string CardNamedPrefix = "card named ";
     private const string BasicOrNamed = "basic land card or a ";
     private static readonly ObjectFilter BasicLand = LandQuality.Of(true, []);
 
-    internal static EffectDef.SearchForLands? Read(string text)
+    internal static EffectDef.SearchForLands? Read(string text, Majik.Core.CardData.CardEntity? card = null)
     {
         if (text.Length == 0 || text[0] is not ('s' or 'S')) return null;
         var body = text.AsSpan(1);
@@ -65,7 +64,7 @@ internal static class QualifiedSearchWords
             body = body[(article + 1)..];
         }
 
-        if (ReadQuality(body) is not { } finds) return null;
+        if (ReadQuality(body, card) is not { } finds) return null;
         var search = new EffectDef.SearchForLands(finds, FoundLandsGo.IntoYourHand)
         {
             Count = count, UpTo = several, Zones = Both, ConditionalShuffle = conditional,
@@ -95,13 +94,12 @@ internal static class QualifiedSearchWords
             + (search.ConditionalShuffle ? ConditionalShuffle : UnconditionalShuffle);
     }
 
-    private static ObjectFilter? ReadQuality(ReadOnlySpan<char> words)
+    private static ObjectFilter? ReadQuality(ReadOnlySpan<char> words, Majik.Core.CardData.CardEntity? card)
     {
         if (words.StartsWith(BasicOrNamed, StringComparison.Ordinal)
-            && words[BasicOrNamed.Length..].StartsWith(CardNamedPrefix, StringComparison.Ordinal)
-            && ReadName(words[(BasicOrNamed.Length + CardNamedPrefix.Length)..]) is { } alternate)
+            && NamedQualityWords.ReadCard(words[BasicOrNamed.Length..], plural: false, card: card) is { } alternate)
             return BasicLand | alternate;
-        if (words.StartsWith(CardNamedPrefix, StringComparison.Ordinal)) return ReadName(words[CardNamedPrefix.Length..]);
+        if (NamedQualityWords.ReadCard(words, plural: false, card: card) is { } named) return named;
         if (words.SequenceEqual("basic land card")) return BasicLand;
         const string ManaValue = "artifact card with mana value ";
         const string AtMost = " or less";
@@ -115,20 +113,16 @@ internal static class QualifiedSearchWords
             ? ObjectFilter.Is(subtype) : null;
     }
 
-    // No card name holds the word "card": such words go on to describe another card ("named X or a card named Y").
-    private static ObjectFilter? ReadName(ReadOnlySpan<char> name) =>
-        name.IsEmpty || !name.SequenceEqual(name.Trim()) || name.Contains(" card", StringComparison.Ordinal) ? null : ObjectFilter.Named(name.ToString());
-
     internal static string? Quality(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasName named => CardNamedPrefix + named.Name,
-        ObjectFilter.Or(var basic, ObjectFilter.HasName named) when basic == BasicLand => BasicOrNamed + CardNamedPrefix + named.Name,
+        ObjectFilter.Or(var basic, ObjectFilter.HasName named) when basic == BasicLand =>
+            BasicOrNamed + NamedQualityWords.PrintCard(named, plural: false),
         ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Artifact }, ObjectFilter.CardManaValue value) =>
             $"artifact card with mana value {value.AtMost} or less",
         ObjectFilter.And(ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Ally }, ObjectFilter.HasCardType { Type: CardType.Creature }) =>
             "Ally creature card",
         ObjectFilter.HasCardSubtype subtype => $"{subtype.Subtype} card",
         _ when filter == BasicLand => "basic land card",
-        _ => null,
+        _ => NamedQualityWords.PrintCard(filter, plural: false, alternatives: true),
     };
 }
