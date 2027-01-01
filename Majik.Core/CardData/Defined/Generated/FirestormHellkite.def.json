@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FirestormHellkite", "name": "Firestorm Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{U}{R}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      }
+    ]
+  }]}
+}

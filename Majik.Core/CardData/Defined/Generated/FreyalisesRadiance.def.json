@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FreyalisesRadiance", "name": "Freyalise's Radiance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{2}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasCardSupertype", "supertype": "Snow"}
+        ]}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

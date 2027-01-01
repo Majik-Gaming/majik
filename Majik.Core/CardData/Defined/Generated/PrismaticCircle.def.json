@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PrismaticCircle", "name": "Prismatic Circle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{1}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      },
+      {"$type": "AsEntersChoiceDef", "slot": "Color"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing", "quality": "HasChosenColor"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fyndhorn Pollen	hash	1d2519e17884906c	
+Fyndhorn Pollen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Fyndhorn Pollen	1	family:cumulative-upkeep( {1})	Cumulative upkeep {1}
+Fyndhorn Pollen	2	family:static-bonus(group-clause All creatures get -1/-0.)	All creatures get -1/-0.
+Fyndhorn Pollen	3	family:pump-activation(group;{1}{G}: All creatures get -1/-0 until end of turn.)	{1}{G}: All creatures get -1/-0 until end of turn.

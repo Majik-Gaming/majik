@@ -48,7 +48,8 @@ public sealed class AttackTaxLinesInAGameTests
     // The generic mana for each attacker on the board of Tax(), worked out from that board and the printed line.
     private static readonly Dictionary<string, int> Amounts = new(StringComparer.Ordinal)
     {
-        [Prison] = 2, [Propaganda] = 2, [Sphere] = 2, [Restraint] = 2, [Baird] = 1, [Archon] = 1, [Muse] = 2,
+        [Prison] = 2, [Propaganda] = 2, ["Elephant Grass"] = 2, [Sphere] = 2, [Restraint] = 2,
+        [Baird] = 1, [Archon] = 1, [Muse] = 2,
     };
 
     private static readonly HashSet<string> ProtectsWalkers = new(StringComparer.Ordinal) { Sphere, Baird, Archon };
@@ -314,6 +315,8 @@ public sealed class AttackTaxLinesInAGameTests
         var tax = (Permanent)game.Place(game.Bob, card, ZoneType.Hand);
         foreach (var land in new[] { "Plains", "Plains", "Plains", "Island", "Island" }) game.Place(game.Bob, land);
         game.SetTurn(game.Bob);
+        // Supply green without adding a third basic land type to the domain fixture.
+        game.AddMana(game.Bob, "{G}");
         Assert.True(await game.CastAsync(game.Bob, tax));
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Battlefield, tax.Zone);

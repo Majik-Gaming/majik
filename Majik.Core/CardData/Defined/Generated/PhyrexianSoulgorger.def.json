@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PhyrexianSoulgorger", "name": "Phyrexian Soulgorger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"],
+      "supertypes": ["Snow"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }]},
+      "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+    }]
+  }]}
+}

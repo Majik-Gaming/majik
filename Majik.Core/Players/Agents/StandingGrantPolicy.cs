@@ -35,7 +35,9 @@ internal static class StandingGrantPolicy
     // CR 603.3b. Put the most valuable object per mana closer to the top so its payment comes first.
     internal static double? ForUpkeepOrder(ITriggeredAbility trigger) =>
         trigger is TriggeredAbility { Definition: { } ability, Source: Permanent { IsPresentOnBattlefield: true } bearer }
-        && UpkeepTax(ability) is > 0 and var tax ? (double)SacrificeTradePolicy.GiveUpValue(bearer) / tax : null;
+        ? ability.Effect is EffectDef.CumulativeUpkeep upkeep ? CumulativeUpkeepPolicy.WorthPerMana(upkeep, bearer)
+            : UpkeepTax(ability) is > 0 and var tax ? (double)SacrificeTradePolicy.GiveUpValue(bearer) / tax : null
+        : null;
 
     internal static bool Holds(GameContext game, ICard card)
     {
