@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Each printed "event, if it is ..., it becomes ..." line, played from its words: what leaves the permanent as it
 /// was, what changes it, and what it is then (CR 205.1a, 603.4, 603.8, 613).</summary>
+[Trait("NotAGuard", "plays the printed lines that change a permanent for good in real games")]
 public sealed partial class LastingFormInAGameTests
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;

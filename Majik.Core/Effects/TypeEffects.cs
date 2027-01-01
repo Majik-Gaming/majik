@@ -20,9 +20,10 @@ public static class TypeEffects
 
     /// <summary>CR 205.1a. The permanent becomes <paramref name="type"/> and loses its other card types; a creature gets
     /// these creature types in place of its own. With no type it keeps its card types and only the creature types are
-    /// replaced.</summary>
+    /// replaced. <paramref name="keywords"/> are gained by the same effect.</summary>
     internal static DefinedEffect Becomes(
-        Permanent target, CardType? type, IReadOnlyList<CardSubtype> subtypes, bool untilEndOfTurn)
+        Permanent target, CardType? type, IReadOnlyList<CardSubtype> subtypes, bool untilEndOfTurn,
+        IReadOnlyList<string>? keywords = null)
     {
         LayerPart[] parts = type switch
         {
@@ -38,6 +39,7 @@ public static class TypeEffects
                 new LayerPart.Type(TypeChange.Add(types: [other])),
             ],
         };
+        if (keywords is { Count: > 0 }) parts = [.. parts, new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))];
         return new(OnOne(untilEndOfTurn, parts), Layer.Type, Required(target), fromItself: true, whileOnBattlefield: true);
     }
 

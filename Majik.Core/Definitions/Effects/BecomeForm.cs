@@ -75,13 +75,16 @@ public abstract partial record EffectDef
             var colors = ProtectionFromThatSpell ? context.Resolution.TriggeringCastSpellColors : null;
 
             using var change = Fx.ChangeTogether(effects);
-            if (Type is not null || Subtypes.Count > 0) Register(TypeEffects.Becomes(source, Type, Subtypes, UntilEndOfTurn));
+            // A keyword for the turn is part of the one effect that changes the types (CR 613.6).
+            IReadOnlyList<string> forTheTurn = UntilEndOfTurn ? [.. Keywords] : [];
+            if (Type is not null || Subtypes.Count > 0 || forTheTurn.Count > 0)
+                Register(TypeEffects.Becomes(source, Type, Subtypes, UntilEndOfTurn, forTheTurn));
             if (power is { } p && toughness is { } t)
                 Register(PtEffects.AnimatedBasePt(source, p, t, UntilEndOfTurn));
-            foreach (var keyword in Keywords)
-                Register(UntilEndOfTurn ? AbilityEffects.GrantUntilEndOfTurn(source, keyword)
-                    : Abilities.KeywordTriggers.Has(keyword) ? Give(GrantedAbility.Keyword(keyword))
-                    : AbilityEffects.Grant(source, keyword));
+            if (!UntilEndOfTurn)
+                foreach (var keyword in Keywords)
+                    Register(Abilities.KeywordTriggers.Has(keyword) ? Give(GrantedAbility.Keyword(keyword))
+                        : AbilityEffects.Grant(source, keyword));
             if (Protection is { } printed) Register(Give(GrantedAbility.Protection(printed.Quality, printed.Text)));
             if (colors is not null)
                 foreach (var color in Enum.GetValues<ManaColor>())
