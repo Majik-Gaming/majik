@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Game;
 
@@ -13,10 +12,6 @@ public sealed class SearchLibraryTemplate : ISpellTemplate
         @"put\s+(?:it|that\s+card)\s+into\s+your\s+hand,",
         @"(?:then\s+)?shuffle(?:\s+your\s+library)?\.");
 
-    private static readonly Regex Pattern = new(
-        @"search\s+your\s+library\s+for\s+a\s+(?<kind>basic\s+land|land|creature|artifact|enchantment|instant|sorcery|planeswalker)\s+card",
-        RegexOptions.IgnoreCase);
-
     public int Priority => 10;
     public string Name => "SearchLibrary";
     public BotIntent Intent => BotIntent.Tutor;
@@ -24,14 +19,8 @@ public sealed class SearchLibraryTemplate : ISpellTemplate
     public SpellDefinition? TryBind(SpellBindContext ctx) =>
         SpellTemplateBindHelper.DefaultTryBind(this, ctx);
 
-    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText)
-    {
-        if (TutorTemplateWords.Extract(oracleText, qualified: true) is { } complete) return complete;
-        var m = Pattern.Match(oracleText);
-        return m.Success
-            ? new Dictionary<string, string> { ["kind"] = m.Groups["kind"].Value }
-            : null;
-    }
+    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText) =>
+        TutorTemplateWords.Extract(oracleText, qualified: true);
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
         @params.ContainsKey("search") ? TutorTemplateWords.Bind(@params, ctx)

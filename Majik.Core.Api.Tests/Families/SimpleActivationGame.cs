@@ -1132,7 +1132,7 @@ internal sealed partial class SimpleActivationGame
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
-                    + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
+                    + (yours && _search is { } search ? search.CardsToHand(search.Count) : 0)
                     + (yours ? _topTake?.KeptCount ?? 0 : 0)
                     + (yours ? _assignments?.CardsToHand ?? 0 : 0)
                     - (yours && _held is not null ? 1 : 0);
@@ -1255,8 +1255,9 @@ internal sealed partial class SimpleActivationGame
             var before = _libraries[seat];
             if (yours && _search is not null)
             {
+                var remaining = _search.StaysInLibrary ? before.AsEnumerable() : before.Except(_searchWitnesses);
                 seat.Zones.Library.GetCards().Select(card => card.InstanceId)
-                    .Should().BeEquivalentTo(before.Except(_searchWitnesses).Select(card => card.InstanceId), _line);
+                    .Should().BeEquivalentTo(remaining.Select(card => card.InstanceId), _line);
                 continue;
             }
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disciples of Gix	hash	f1d1fd663144cc2f	
+Disciples of Gix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Phyrexian Human 4/4
+Disciples of Gix	1	family:triggered(watched-event;When ~ enters^ search your library for up to three artifact cards^ put them into your graveyard^ then shuffle.)	When this creature enters, search your library for up to three artifact cards, put them into your graveyard, then shuffle.

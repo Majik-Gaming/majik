@@ -25,7 +25,8 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
             || search.Count > 2 || search.Amount is not null || search.Reveal == false || search.To == FoundLandsGo.IntoExile)
         && Admits(search);
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
-        host != InstructionHost.Trigger || !BindsX(effect);
+        (host != InstructionHost.Trigger || !BindsX(effect))
+        && (host != InstructionHost.Spell || effect is not EffectDef.SearchForLands search || !LandSearchSpellFamily.Owns(search));
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => !BindsX(effect);
     internal override bool MayBeOptional(EffectDef effect) => true;
     internal override bool UsesOnlyController => true;

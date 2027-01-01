@@ -65,14 +65,17 @@ public sealed partial class QualifiedSearchBoundaryTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ThePrivatePickReplaysAndCanForkToTheOtherZone(int seats)
+    [InlineData(2, Kirk)]
+    [InlineData(4, Kirk)]
+    [InlineData(2, "Demonic Tutor")]
+    [InlineData(4, "Demonic Tutor")]
+    public async Task ThePrivatePickReplaysAndCanForkToADifferentCard(int seats, string name)
     {
         const int seed = 71;
         LiveTable Position()
         {
-            var caster = new Seat(Hand: [Kirk], Battlefield: ["Plains", "Island", "Forest", "Forest"],
+            var mana = name == Kirk ? new[] { "Plains", "Island", "Forest", "Forest" } : ["Swamp", "Swamp"];
+            var caster = new Seat(Hand: [name], Battlefield: mana,
                 Graveyard: [Enterprise], Library: ["Forest", "Island", "Plains", "Grizzly Bears"]);
             var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
                 : LiveTable.Create(caster, new Seat());
@@ -84,7 +87,8 @@ public sealed partial class QualifiedSearchBoundaryTests
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var live = table.Facade;
-        var source = table.In(table.Alice, ZoneType.Hand, Kirk);
+        var source = table.In(table.Alice, ZoneType.Hand, name);
+        var firstPick = name == Kirk ? Enterprise : "Grizzly Bears";
         var observations = new List<EventEnvelope>();
         using var subscription = live.SubscribeEnvelopes(observations.Add);
         GameSnapshot? saved = null;
@@ -101,7 +105,7 @@ public sealed partial class QualifiedSearchBoundaryTests
             else if (saved is not null && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) resolved ??= Print(live);
         };
         table.LibraryPickAnswer = prompt => new ChooseLibraryPickCommand(
-            prompt.Candidates!.First(card => card.Name == Enterprise).InstanceId);
+            prompt.Candidates!.First(card => card.Name == firstPick).InstanceId);
 
         await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
 
@@ -114,12 +118,12 @@ public sealed partial class QualifiedSearchBoundaryTests
         searched.Public.Payload.EnumerateObject().Select(field => field.Name)
             .Should().BeEquivalentTo("playerId", "library", "graveyard");
         searched.Public.Payload.GetProperty("library").GetBoolean().Should().BeTrue();
-        searched.Public.Payload.GetProperty("graveyard").GetBoolean().Should().BeTrue();
+        searched.Public.Payload.GetProperty("graveyard").GetBoolean().Should().Be(name == Kirk);
         resolved.Should().NotBeNull().And.NotBe(atSave);
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
-        var replay = await Restore(snapshot, Position, seed, atSave!, picked, Enterprise);
-        var fork = await Restore(snapshot, Position, seed, atSave!, picked, choose: null);
+        var replay = await Restore(snapshot, Position, seed, atSave!, picked, firstPick);
+        var fork = await Restore(snapshot, Position, seed, atSave!, picked, name == Kirk ? null : "Island");
         replay.Should().Be(resolved);
         fork.Should().NotBe(replay);
     }

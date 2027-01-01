@@ -15,7 +15,7 @@ public enum FoundLandsGo
     OntoTheBattlefield,
     OntoTheBattlefieldTapped,
 
-    /// <summary>"Reveal it, put it into your hand" (CR 701.20a): every printed wording reveals the card first.</summary>
+    /// <summary>Put the found cards into the hand, revealing them only when instructed (CR 701.20a).</summary>
     IntoYourHand,
 
     /// <summary>Set the found card aside and finish the shuffle with it on top (CR 701.24b).</summary>

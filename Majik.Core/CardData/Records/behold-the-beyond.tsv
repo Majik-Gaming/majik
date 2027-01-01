@@ -1,0 +1,4 @@
+card	line	proved by	text
+Behold the Beyond	hash	6913e58923c00fa7	
+Behold the Beyond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Sorcery
+Behold the Beyond	1	family:ordered-steps-spell(discard your hand. Search your library for three cards; put them into your hand; then shuffle)	Discard your hand. Search your library for three cards, put them into your hand, then shuffle.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Congregation at Dawn	hash	659d0a5d0439551d	
+Congregation at Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{W} Instant
+Congregation at Dawn	1	family:spell-instruction(search-library;search your library for up to three creature cards%2C reveal them%2C then shuffle and put those cards on top in any order)	Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.

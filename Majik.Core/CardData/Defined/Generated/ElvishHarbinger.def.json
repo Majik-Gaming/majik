@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ElvishHarbinger", "name": "Elvish Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Elf"},
+          "to": "TopAfterShuffle"
+        },
+        "optional": true
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

@@ -1,16 +1,17 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="RuneScarredDemonFactory"/> ({5}{B}{B}, 6/6
+/// Unit tests for Rune-Scarred Demon ({5}{B}{B}, 6/6
 /// Creature — Demon).
 ///
 /// "Flying
@@ -37,7 +38,7 @@ public class RuneScarredDemonTests
     public void RuneScarredDemon_Identity()
     {
         var alice = new Player("Alice", 20);
-        var c = RuneScarredDemonFactory.Create(alice);
+        var c = (Creature)NamedCardFactory.Create("Rune-Scarred Demon", alice);
 
         c.HasType(CardType.Creature).Should().BeTrue();
         c.Power.Should().Be(6);
@@ -50,7 +51,7 @@ public class RuneScarredDemonTests
     public void RuneScarredDemon_HasFlying()
     {
         var alice = new Player("Alice", 20);
-        var c = RuneScarredDemonFactory.Create(alice);
+        var c = (Creature)NamedCardFactory.Create("Rune-Scarred Demon", alice);
 
         // CR 702.9 — Flying printed as a KeywordAbility marker via the JSON
         // keyword line.
@@ -63,18 +64,17 @@ public class RuneScarredDemonTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RuneScarredDemon_EtbTrigger_PullsAnyCard_FromLibraryToHand()
+    public async Task RuneScarredDemon_EtbTrigger_PullsAnyCard_FromLibraryToHand()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var bear = new Creature("Grizzly Bears", "{1}{G}", power: 2, toughness: 2);
-        bear.SetOwner(alice);
-        alice.Zones.Library.AddCard(bear);
-        bear.SetZone(ZoneType.Library);
+        game.Place(alice, bear, ZoneType.Library);
 
-        var demon = RuneScarredDemonFactory.Create(alice);
-        var etb = demon.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == bear));
+        await game.EnterAsync(alice, "Rune-Scarred Demon");
+        await game.ResolveAsync();
 
         bear.Zone.Should().Be(ZoneType.Hand,
             "ETB tutor pulled the (only) library card to hand");
@@ -90,13 +90,11 @@ public class RuneScarredDemonTests
         var alice = new Player("Alice", 20);
 
         var wrath = new Sorcery("Wrath of God", "{2}{W}{W}");
-        wrath.SetOwner(alice);
-        alice.Zones.Library.AddCard(wrath);
-        wrath.SetZone(ZoneType.Library);
+        game.Place(alice, wrath, ZoneType.Library);
 
-        var demon = RuneScarredDemonFactory.Create(alice);
-        var etb = demon.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == wrath));
+        await game.EnterAsync(alice, "Rune-Scarred Demon");
+        await game.ResolveAsync();
 
         wrath.Zone.Should().Be(ZoneType.Hand,
             "the search is unfiltered — any card type is eligible");
@@ -108,16 +106,13 @@ public class RuneScarredDemonTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RuneScarredDemon_EtbTrigger_EmptyLibrary_IsNoOp()
+    public async Task RuneScarredDemon_EtbTrigger_EmptyLibrary_IsNoOp()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
-        var demon = RuneScarredDemonFactory.Create(alice);
-        var etb = demon.Abilities.OfType<TriggeredAbility>().Single();
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow();
+        await game.EnterAsync(alice, "Rune-Scarred Demon");
+        await game.ResolveAsync();
         alice.Zones.Hand.GetCards().Should().BeEmpty();
         alice.Zones.Library.GetCards().Should().BeEmpty();
     }

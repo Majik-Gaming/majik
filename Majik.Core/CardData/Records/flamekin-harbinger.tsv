@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamekin Harbinger	hash	01398246b18779e0	
+Flamekin Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Elemental Shaman 1/1
+Flamekin Harbinger	1	family:triggered(watched-event;When ~ enters^ you may search your library for an Elemental card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for an Elemental card, reveal it, then shuffle and put that card on top.

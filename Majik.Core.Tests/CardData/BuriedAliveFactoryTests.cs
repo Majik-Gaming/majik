@@ -16,16 +16,20 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BuriedAliveFactory"/>.
+/// Unit tests for Buried Alive.
 ///
 /// Buried Alive — Sorcery {2}{B} (Odyssey):
 ///   "Search your library for up to three creature cards, put them into
 ///    your graveyard, then shuffle."
 /// </summary>
-public class BuriedAliveFactoryTests
+public class BuriedAliveTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
+
+    private SpellDefinition Spell() => new ScryfallCardFactory(EmbeddedCardRepository.Shared)
+        .LookupSpellDefinition("Buried Alive", _alice, static target => target,
+            card: NamedCardFactory.Create("Buried Alive", _alice))!;
 
     private static ChosenSpellParams Choose() =>
         new(ModeIndex: null, X: null,
@@ -73,7 +77,7 @@ public class BuriedAliveFactoryTests
         var skipped = AddLibraryCard(new Creature("Goblin Guide", "{R}", 2, 2));
         var bolt = AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
+        Resolve(Spell());
 
         _alice.Zones.Graveyard.GetCards().Should().Contain(new ICard[] { bear, giant, ornithopter },
             "the first three creature cards (in library order) are milled");
@@ -92,7 +96,7 @@ public class BuriedAliveFactoryTests
         var bear = AddLibraryCard(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var bolt = AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        var act = () => Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
+        var act = () => Resolve(Spell());
 
         act.Should().NotThrow("fewer-than-three creatures → resolve picks what it can");
         _alice.Zones.Graveyard.GetCards().Should().Contain(bear);
@@ -105,7 +109,7 @@ public class BuriedAliveFactoryTests
     {
         AddLibraryCard(new Instant("Lightning Bolt", "{R}"));
 
-        var act = () => Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice));
+        var act = () => Resolve(Spell());
 
         act.Should().NotThrow();
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
@@ -116,7 +120,6 @@ public class BuriedAliveFactoryTests
     public void BuriedAlive_Resolve_RoutesThroughZoneService_PublishesCardMovedEvents()
     {
         var bus = _game.Services.EventBus;
-        var zones = _game.Services.Zones;
 
         var movedEvents = new List<CardMovedEvent>();
         bus.Subscribe<CardMovedEvent>(movedEvents.Add);
@@ -124,7 +127,7 @@ public class BuriedAliveFactoryTests
         var bear = AddLibraryCard(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var giant = AddLibraryCard(new Creature("Hill Giant", "{3}{R}", 3, 3));
 
-        Resolve(BuriedAliveFactory.BuildSpellDefinition(_alice, zones));
+        Resolve(Spell());
 
         movedEvents
             .Where(e => e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard)

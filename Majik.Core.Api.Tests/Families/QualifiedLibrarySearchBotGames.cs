@@ -21,6 +21,10 @@ public sealed class QualifiedLibrarySearchBotGames
     [InlineData("Captain Sisay", true, true)]
     [InlineData("Fabricate", false, false)]
     [InlineData("Fabricate", false, true)]
+    [InlineData("Demonic Tutor", false, false)]
+    [InlineData("Demonic Tutor", false, true)]
+    [InlineData("Transit Mage", false, false)]
+    [InlineData("Transit Mage", false, true)]
     public async Task TheBotSearchesDuringAFourSeatGame(string name, bool activation, bool shipped)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
@@ -33,6 +37,13 @@ public sealed class QualifiedLibrarySearchBotGames
         game.Place(you, "Jace Beleren", ZoneType.Library);
         game.Place(you, "Isamaru, Hound of Konda", ZoneType.Library);
         if (name == "Fabricate") game.Place(you, "Sphere of the Suns", ZoneType.Library);
+        if (name is "Demonic Tutor" or "Transit Mage")
+        {
+            game.Place(you, "Swamp");
+            game.Place(you, "Hill Giant");
+            game.Place(game.Bob, "Grizzly Bears");
+        }
+        if (name == "Transit Mage") game.Place(you, "Icy Manipulator", ZoneType.Library);
         foreach (var land in new[] { "Forest", "Plains", "Island", "Wastes" }) game.Place(you, land);
         game.SetTurn(you, turn: 2);
         var shuffles = game.Record<LibraryShuffledEvent>();
@@ -43,7 +54,14 @@ public sealed class QualifiedLibrarySearchBotGames
 
         Assert.True(result.TurnsPlayed > 0);
         Assert.Single(shuffles, e => e.Player == you);
+        if (name == "Demonic Tutor")
+        {
+            Assert.Empty(revealed.Where(e => e.Player == you && e.From == ZoneType.Library));
+            Assert.Equal(ZoneType.Graveyard, source.Zone);
+            return;
+        }
         var choice = Assert.Single(revealed, e => e.Player == you && e.From == ZoneType.Library && e.Viewers is null);
+        if (name == "Transit Mage") Assert.Equal("Icy Manipulator", choice.Card.Name);
         if (name == "Fabricate") Assert.Equal("Sphere of the Suns", choice.Card.Name);
     }
 

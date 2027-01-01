@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CircuitousRoute", "name": "Circuitous Route",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        {"$type": "HasCardSubtype", "subtype": "Gate"}
+      ]},
+      "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+    }}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CongregationAtDawn", "name": "Congregation at Dawn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Creature"},
+      "to": "TopAfterShuffle", "count": 3, "topInAnyOrder": true, "upTo": true
+    }}
+  }]}
+}

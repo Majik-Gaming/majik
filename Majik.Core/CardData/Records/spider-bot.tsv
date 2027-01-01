@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Bot	hash	4f5d8f43bb1cbf67	
+Spider-Bot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Spider Robot Scout 2/1
+Spider-Bot	1	family:combat-keyword(reach)	Reach
+Spider-Bot	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top.

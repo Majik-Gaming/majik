@@ -1,17 +1,17 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="TributeMageFactory"/> (Modern Horizons).
+/// Unit tests for Tribute Mage (Modern Horizons).
 ///
 /// Sibling of TrinketMage (MV ≤ 1); Tribute Mage tutors an artifact
 /// with mana value EXACTLY 2.
@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - ETB tutor: no artifacts in library → no-op.
 /// </summary>
 [Trait("Color", "U")]
-public class TributeMageFactoryTests
+public class TributeMageTests
 {
     private readonly Player _alice = new("Alice", 20);
 
@@ -38,7 +38,7 @@ public class TributeMageFactoryTests
     [Fact]
     public void TributeMage_Identity()
     {
-        var c = TributeMageFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tribute Mage", _alice);
 
         c.Name.Should().Be("Tribute Mage");
         c.HasType(CardType.Creature).Should().BeTrue();
@@ -55,26 +55,23 @@ public class TributeMageFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void TributeMage_EtbTrigger_PullsManaValueTwoArtifact_FromLibraryToHand()
+    public async Task TributeMage_EtbTrigger_PullsManaValueTwoArtifact_FromLibraryToHand()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // Seed library: a non-artifact (filter check) + a mana-value-2
         // artifact (Sword of the Meek-style).
         var bait = new Card("Random Card", "");
-        bait.SetOwner(alice);
-        alice.Zones.Library.AddCard(bait);
-        bait.SetZone(ZoneType.Library);
+        game.Place(alice, bait, ZoneType.Library);
 
         var sword = new Artifact("Sword of the Meek", "2",
             subtypes: new[] { CardSubtype.Equipment });
-        sword.SetOwner(alice);
-        alice.Zones.Library.AddCard(sword);
-        sword.SetZone(ZoneType.Library);
+        game.Place(alice, sword, ZoneType.Library);
 
-        var mage = TributeMageFactory.Create(alice);
-        var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == sword));
+        await game.EnterAsync(alice, "Tribute Mage");
+        await game.ResolveAsync();
 
         sword.Zone.Should().Be(ZoneType.Hand,
             "ETB tutor pulled the mana-value-2 artifact to hand (CR 701.19a)");
@@ -89,28 +86,21 @@ public class TributeMageFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void TributeMage_EtbTrigger_IgnoresWrongManaValueArtifacts()
+    public async Task TributeMage_EtbTrigger_IgnoresWrongManaValueArtifacts()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // mv-1 artifact — not eligible (Tribute Mage is strictly MV == 2).
         var trinket = new Artifact("One-Cost Trinket", "1");
-        trinket.SetOwner(alice);
-        alice.Zones.Library.AddCard(trinket);
-        trinket.SetZone(ZoneType.Library);
+        game.Place(alice, trinket, ZoneType.Library);
 
         // mv-3 artifact — not eligible.
         var big = new Artifact("Three-Cost Artifact", "3");
-        big.SetOwner(alice);
-        alice.Zones.Library.AddCard(big);
-        big.SetZone(ZoneType.Library);
+        game.Place(alice, big, ZoneType.Library);
 
-        var mage = TributeMageFactory.Create(alice);
-        var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("no eligible artifact = CR 701.19a decline / no-op");
+        await game.EnterAsync(alice, "Tribute Mage");
+        await game.ResolveAsync();
         trinket.Zone.Should().Be(ZoneType.Library,
             "mv-1 artifact stays in library (Tribute Mage is MV == 2)");
         big.Zone.Should().Be(ZoneType.Library,
@@ -120,21 +110,16 @@ public class TributeMageFactoryTests
     }
 
     [Fact]
-    public void TributeMage_EtbTrigger_NoArtifactsInLibrary_IsNoOp()
+    public async Task TributeMage_EtbTrigger_NoArtifactsInLibrary_IsNoOp()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var unrelated = new Card("Random Card", "");
-        unrelated.SetOwner(alice);
-        alice.Zones.Library.AddCard(unrelated);
-        unrelated.SetZone(ZoneType.Library);
+        game.Place(alice, unrelated, ZoneType.Library);
 
-        var mage = TributeMageFactory.Create(alice);
-        var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("no artifact in library = CR 701.19a decline / no-op");
+        await game.EnterAsync(alice, "Tribute Mage");
+        await game.ResolveAsync();
         unrelated.Zone.Should().Be(ZoneType.Library);
         alice.Zones.Hand.GetCards().Should().BeEmpty();
     }

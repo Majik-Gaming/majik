@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GrimTutor", "name": "Grim Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourHand", "reveal": false,
+        "saysCard": true
+      }},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 3}, "join": "Sentence"}
+    ]}}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merrow Harbinger	hash	ca0f9c7c726ea771	
+Merrow Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 2/3
+Merrow Harbinger	1	family:landwalk(islandwalk)	Islandwalk
+Merrow Harbinger	2	family:triggered(watched-event;When ~ enters^ you may search your library for a Merfolk card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a Merfolk card, reveal it, then shuffle and put that card on top.

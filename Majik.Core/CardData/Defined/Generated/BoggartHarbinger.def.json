@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BoggartHarbinger", "name": "Boggart Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+        "to": "TopAfterShuffle"
+      },
+      "optional": true
+    }]
+  }]}
+}

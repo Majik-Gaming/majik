@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "TamiyosJournal", "name": "Tamiyo's Journal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Book"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardSubtype", "subtype": "Clue"}
+            ]},
+            "count": 3, "noun": "three Clues"
+          }
+        ],
+        "effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourHand", "reveal": false,
+          "saysCard": true
+        }
+      }
+    ]
+  }]}
+}

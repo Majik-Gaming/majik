@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WoodlandBellower", "name": "Woodland Bellower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 6, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Legendary"}},
+          {"$type": "And", "operands": [
+            {"$type": "HasColor", "color": "Green"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        ]},
+        "to": "OntoTheBattlefield",
+        "manaValue": {"value": 3, "atLeast": false}
+      },
+      "optional": true
+    }]
+  }]}
+}

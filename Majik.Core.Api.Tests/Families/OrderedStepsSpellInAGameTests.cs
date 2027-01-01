@@ -76,7 +76,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rhonas's Last Stand", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
-            "Behold the Beyond", "Manipulate Fate", "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
+            "Behold the Beyond", "Grim Tutor", "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
             "Shelob's Ambush", "Silverstrike", "Skullcrack", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",

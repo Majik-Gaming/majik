@@ -47,8 +47,6 @@ Bloodhall Priest	TriggerManager	Factory:owner/name/args	-	-
 Bloodthirsty Conqueror	TriggerManager	Factory:owner/name/args	-	-
 Bloodtithe Harvester	TriggerManager	Factory:owner/name/args	-	-
 Bloodtithe Harvester	ZoneService	Factory:owner/name/args	-	-
-Boggart Harbinger	TriggerManager	Factory:owner/name/args	-	-
-Boggart Harbinger	ZoneService	Factory:owner/name/args	-	-
 Boggart Trawler	TriggerManager	FrontFactory:owner/name/args	EsperBlink | MonoBlackMidrange	-
 Bomat Courier	TriggerManager	Factory:owner/name/args	-	-
 Bomat Courier	ZoneService	Factory:owner/name/args	-	-
@@ -181,8 +179,6 @@ Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
-Goblin Matron	TriggerManager	Factory:owner/name/args	-	-
-Goblin Matron	ZoneService	Factory:owner/name/args	-	-
 Goblin Piledriver	TriggerManager	Factory:owner/name/args	-	-
 Goblin Rabblemaster	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goblin Rabblemaster	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -406,7 +402,6 @@ Roxanne, Starfall Savant	TriggerManager	Factory:owner/name/args	-	-
 Roxanne, Starfall Savant	ZoneService	Factory:owner/name/args	-	-
 Ruination Guide	ContinuousEffectsService	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
 Ruination Guide	TriggerManager	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
-Rune-Scarred Demon	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -565,7 +560,6 @@ Touch the Spirit Realm	ZoneService	Factory:owner/name/args	-	-
 Tourach, Dread Cantor	ReplacementBus	Factory:owner/name/args	-	-
 Tourach, Dread Cantor	TriggerManager	Factory:owner/name/args	-	-
 Trespasser's Curse	TriggerManager	Factory:owner/name/args	-	-
-Tribute Mage	TriggerManager	Factory:owner/name/args	-	-
 Triskelion	ReplacementBus	Factory:owner/name/args	-	-
 Twin-Silk Spider	TriggerManager	Factory:owner/name/args	-	-
 Twin-Silk Spider	ZoneService	Factory:owner/name/args	-	-

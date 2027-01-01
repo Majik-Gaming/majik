@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reshape the Earth	hash	ff60c4bf03e4f039	
+Reshape the Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G}{G} Sorcery
+Reshape the Earth	1	family:spell-instruction(search-library;search your library for up to ten land cards%2C put them onto the battlefield tapped%2C then shuffle)	Search your library for up to ten land cards, put them onto the battlefield tapped, then shuffle.

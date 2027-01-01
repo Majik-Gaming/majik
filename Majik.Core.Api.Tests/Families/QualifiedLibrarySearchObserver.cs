@@ -113,7 +113,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
             var start = line.IndexOf("search your library for ", StringComparison.OrdinalIgnoreCase);
             if (start < 0) continue;
             var printed = Words(line[start..]);
-            if (!Reads(line) || !printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase))
+            if (!Reads(line[start..]) || !printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase))
                 continue;
             var names = Names(printed.Groups["name"].Value);
             var witness = names.FirstOrDefault() ?? Witness(Quality(printed), printed.Groups["bound"].Value, printed.Groups["comparison"].Value);
@@ -169,6 +169,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal bool FindsByName => _names.Length > 0;
     internal bool GoesToHand => _destination == ZoneType.Hand;
     internal bool StaysInLibrary => _onTop;
+    internal int CardsToHand(int found) => _split ? Math.Max(0, found - 1) : GoesToHand ? found : 0;
 
     // CR 101.4: who the words have search, in turn order.
     internal IEnumerable<Player> Searchers(TestGame game, Player you) => _each.Length == 0 ? [you]

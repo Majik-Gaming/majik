@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Recruiter	hash	0c7aa972f2346146	
+Dwarven Recruiter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf 2/2
+Dwarven Recruiter	1	family:triggered(watched-event;When ~ enters^ search your library for any number of Dwarf cards^ reveal them^ then shuffle and put those cards on top in any order.)	When this creature enters, search your library for any number of Dwarf cards, reveal them, then shuffle and put those cards on top in any order.

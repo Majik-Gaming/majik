@@ -102,15 +102,28 @@ public sealed class LibraryTutorInAGameTests
         Assert.Single(shuffles);
     }
 
+    internal static IReadOnlyList<string> OrderedSearchCards { get; } = ["Congregation at Dawn", "Dwarven Recruiter"];
+
+    public static TheoryData<string, int> OrderedSearches()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var card in OrderedSearchCards)
+        {
+            data.Add(card, 2);
+            data.Add(card, 4);
+        }
+        return data;
+    }
+
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task CongregationRevealsThenShufflesBelowTheChosenOrder(int seats)
+    [MemberData(nameof(OrderedSearches))]
+    public async Task SearchRevealsThenShufflesBelowTheChosenOrder(string name, int seats)
     {
         using var game = Table(seats);
         var you = game.Alice;
-        var first = game.Place(you, "Grizzly Bears", ZoneType.Library);
-        var second = game.Place(you, "Hill Giant", ZoneType.Library);
+        var isSpell = name == "Congregation at Dawn";
+        var first = game.Place(you, isSpell ? "Grizzly Bears" : "Dwarfhold Champion", ZoneType.Library);
+        var second = game.Place(you, isSpell ? "Hill Giant" : "Bloodfire Dwarf", ZoneType.Library);
         game.Place(you, "Opt", ZoneType.Library);
         game.Place(you, "Forest", ZoneType.Library);
         game.Script(you).QueueLibraryPick(cards => cards.Single(card => card == first));
@@ -119,7 +132,16 @@ public sealed class LibraryTutorInAGameTests
         var reveals = game.Record<CardRevealedEvent>();
         var shuffles = game.Record<LibraryShuffledEvent>();
 
-        await Cast(game, Fixture(game, Read("Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order")));
+        if (isSpell)
+        {
+            game.AddMana(you, "GGW");
+            await Cast(game, game.Place(you, name, ZoneType.Hand));
+        }
+        else
+        {
+            await game.EnterAsync(you, name);
+            await game.ResolveAsync();
+        }
 
         Assert.Equal(new[] { second, first }, you.Zones.Library.CardsView.Take(2));
         Assert.Equal(new[] { first, second }, reveals.Select(evt => evt.Card));

@@ -34,6 +34,10 @@ public class GrimTutorTests
             Targets: Array.Empty<IReadOnlyList<object>>(),
             Mana: PaymentPlan.Empty);
 
+    private static SpellDefinition Spell(Player caster) => new ScryfallCardFactory(EmbeddedCardRepository.Shared)
+        .LookupSpellDefinition("Grim Tutor", caster, static target => target,
+            card: NamedCardFactory.Create("Grim Tutor", caster))!;
+
     private static void Resolve(SpellDefinition spell)
     {
         foreach (var fx in spell.EffectFactory(EmptyChoices()))
@@ -46,7 +50,7 @@ public class GrimTutorTests
     public void Identity_NameTypeAndManaCost()
     {
         var owner = new Player("A", 20);
-        var card = GrimTutorFactory.Create(owner);
+        var card = NamedCardFactory.Create("Grim Tutor", owner);
 
         card.Name.Should().Be("Grim Tutor");
         card.ManaCost.Should().Be("{1}{B}{B}");
@@ -87,7 +91,7 @@ public class GrimTutorTests
 
         AgentRegistry.Set(caster, new DeterministicBotAgent());
 
-        Resolve(GrimTutorFactory.BuildSpellDefinition(caster));
+        Resolve(Spell(caster));
 
         // Forest tutored to hand — Grim Tutor goes to hand, not top of library.
         caster.Zones.Hand.GetCards().Select(c => c.Name)
@@ -111,7 +115,7 @@ public class GrimTutorTests
 
         AgentRegistry.Set(caster, new DeterministicBotAgent());
 
-        Resolve(GrimTutorFactory.BuildSpellDefinition(caster));
+        Resolve(Spell(caster));
 
         caster.Zones.Library.GetCards().Should().BeEmpty();
         caster.Zones.Hand.GetCards().Should().BeEmpty();
@@ -120,11 +124,9 @@ public class GrimTutorTests
     }
 
     [Fact]
-    public void Resolve_AgentDeclines_NoTutor_StillLoses3Life()
+    public void Resolve_AgentDeclines_StillTakesOneAndLoses3Life()
     {
-        // CR 701.19a — declining to find a card is legal even when
-        // candidates exist. DeclineLibraryPickAgent returns null. The
-        // life-loss instruction still fires.
+        // CR 701.23d: the search names no quality, so a card has to be found.
         var caster = new Player("A", 20);
         var brainstorm = new Instant("Brainstorm", "U");
         brainstorm.SetOwner(caster); brainstorm.SetController(caster);
@@ -132,11 +134,10 @@ public class GrimTutorTests
 
         AgentRegistry.Set(caster, new DeclineLibraryPickAgent());
 
-        Resolve(GrimTutorFactory.BuildSpellDefinition(caster));
+        Resolve(Spell(caster));
 
-        caster.Zones.Hand.GetCards().Should().BeEmpty();
-        caster.Zones.Library.GetCards().Should().HaveCount(1)
-            .And.OnlyContain(c => c.Name == "Brainstorm");
+        caster.Zones.Hand.GetCards().Should().ContainSingle(card => card.Name == "Brainstorm");
+        caster.Zones.Library.GetCards().Should().BeEmpty();
         caster.LifeTotal.Should().Be(17);
         caster.LifeLostThisTurn.Should().Be(3);
     }

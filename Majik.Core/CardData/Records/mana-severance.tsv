@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mana Severance	hash	d5da276ed0b57323	
+Mana Severance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Mana Severance	1	family:spell-instruction(search-library;search your library for any number of land cards%2C exile them%2C then shuffle)	Search your library for any number of land cards, exile them, then shuffle.

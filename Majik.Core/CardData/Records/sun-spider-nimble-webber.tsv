@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sun-Spider, Nimble Webber	hash	faccbd753a613268	
+Sun-Spider, Nimble Webber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U} Legendary Creature — Spider Human Hero 3/2
+Sun-Spider, Nimble Webber	1	family:conditional-self-static(during;;flying;during your turn;)	During your turn, Sun-Spider has flying.
+Sun-Spider, Nimble Webber	2	family:triggered(watched-event;When ~ enters^ search your library for an Aura or Equipment card^ reveal it^ put it into your hand^ then shuffle.)	When Sun-Spider enters, search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.

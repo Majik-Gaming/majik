@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ReshapeTheEarth", "name": "Reshape the Earth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Land"},
+      "to": "OntoTheBattlefieldTapped", "count": 10, "upTo": true
+    }}
+  }]}
+}
