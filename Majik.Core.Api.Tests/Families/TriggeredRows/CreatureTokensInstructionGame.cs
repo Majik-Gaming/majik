@@ -17,6 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
     private const string OptionalController = "its controller may ";
+    private const string May = "you may ";
+    private const string OptionalToken = "you may create a 1/1 blue Merfolk Wizard creature token";
     private const string TappedBatch = "create that many tapped 2/2 black Zombie creature tokens";
     private const string AttachThen = "create a 1/1 white Soldier creature token, then attach this Equipment to it";
     private const string AttachAnd = "create a 2/2 colorless Robot artifact creature token and attach this Equipment to it";
@@ -28,6 +30,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     private static readonly Dictionary<string, Token> Wordings = new(StringComparer.Ordinal)
     {
+        [OptionalToken] = new(1, "Merfolk Wizard Token", 1, 1, [ManaColor.Blue], [CardSubtype.Merfolk, CardSubtype.Wizard],
+            false, []),
         ["create a 1/1 white Monk creature token with prowess"] =
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
@@ -71,7 +75,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         ?? (words == ExileCreatedTokensEffectGame.VariableWords && at is not YourCastEventGame
             ? "CR 106.1, 601.2h: the instruction needs the mana paid for the actual cast." : null)
         ?? (words == AttackingTokenBatchInAGameTests.Words && at is not YouAttackEventGame
-            ? "CR 508.6, 508.8: this batch is proved after its controller declares attackers and adds to their attack history." : null);
+            ? "CR 508.6, 508.8: this batch is proved after its controller declares attackers and adds to their attack history." : null)
+        ?? (words == OptionalToken && at is not (BecomesTappedEventGame or WatchedCombatDamageEventGame)
+            ? "CR 603.5: no other event has a game of this offer yet." : null);
 
     internal override IReadOnlyList<string> Words =>
         [.. Wordings.Keys, AttachThen, AttachAnd, AttackingTokenBatchInAGameTests.Words,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Discerning Peddler	hash	22c6ccb8d2ed5245	
+Discerning Peddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rogue 2/2
+Discerning Peddler	1	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

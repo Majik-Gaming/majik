@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ViashinoRacketeer", "name": "Viashino Racketeer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+    }]
+  }]}
+}

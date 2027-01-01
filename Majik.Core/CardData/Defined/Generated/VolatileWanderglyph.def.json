@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VolatileWanderglyph", "name": "Volatile Wanderglyph",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 1}}
+    }]
+  }]}
+}

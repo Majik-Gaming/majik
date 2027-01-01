@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plundering Predator	hash	4d54479db7eb4e23	
+Plundering Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dragon 3/3
+Plundering Predator	1	family:combat-keyword(flying)	Flying
+Plundering Predator	2	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw a card.)	When this creature enters, you may discard a card. If you do, draw a card.

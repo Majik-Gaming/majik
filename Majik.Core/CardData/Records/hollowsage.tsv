@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hollowsage	hash	3c57c91365c2eb6b	
+Hollowsage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Merfolk Wizard 2/2
+Hollowsage	1	family:triggered(watched-event;Whenever ~ becomes untapped^ you may have target player discard a card.)	Whenever this creature becomes untapped, you may have target player discard a card.

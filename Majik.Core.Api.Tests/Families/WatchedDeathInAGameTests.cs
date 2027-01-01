@@ -554,7 +554,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 fixture.WithSubtypes(kinds);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
-                product.Event.SourceStartsIn);
+                product.Event.StartsIn(0));
             return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
         }
         if ((doubled || sourceLeaves) && TriggeredLineFamily.Frame(printed) is { } expected
@@ -742,7 +742,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
-                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
+                or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted or TriggerDef.BecomesTapped { Untapped: true })
+            // CR 603.5, 118.12: the optional rummage and token, and the exile that pays for what follows.
+            && frame.Effect is not (EffectDef.OptionalDiscardDraw or EffectDef.IfYouDo)
+            && !(frame.Optional && frame.Effect is EffectDef.CreateCreatureTokens)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
@@ -1119,7 +1122,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product);
                     }
-                    else if (product.Event.SourceStartsIn == ZoneType.Hand)
+                    else if (product.Event.StartsIn(0) == ZoneType.Hand)
                     {
                         var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));

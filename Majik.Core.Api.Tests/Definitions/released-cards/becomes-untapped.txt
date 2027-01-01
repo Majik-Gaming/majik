@@ -1,0 +1,34 @@
+# Cards that act when they become untapped or tapped, and cards that may discard to draw or may make a token.
+Academy Raider
+Aerie Worshippers
+Big Wheel
+Deepwater Hypnotist
+Discerning Peddler
+Ecstatic Electromancer
+Fissure Wizard
+Forlorn Pseudamma
+God-Favored General
+Hollowsage
+Immersturm Raider
+Keldon Raider
+Key to the City
+King Macar, the Gold-Cursed
+Kragma Butcher
+Loch Dragon
+Mesmeric Orb
+Oreskos Sun Guide
+Pain Seer
+Pheres-Band Raiders
+Pheres-Band Tromper
+Plundering Predator
+Reckless Racer
+Rescue Leopard
+Satyr Nyx-Smith
+Sphinx's Disciple
+Spider-Gwen, Free Spirit
+Stonybrook Schoolmaster
+Viashino Racketeer
+Volatile Wanderglyph
+Wake Thrasher
+Warchanter of Mogis
+Yuyan Archers

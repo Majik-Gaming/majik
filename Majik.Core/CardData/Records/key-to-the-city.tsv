@@ -1,0 +1,5 @@
+card	line	proved by	text
+Key to the City	hash	037f4ea698a81a9b	
+Key to the City	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Key to the City	1	family:combat-restriction-this-turn(activated;{T}+ Discard a card;up to one target creature;can't be blocked)	{T}, Discard a card: Up to one target creature can't be blocked this turn.
+Key to the City	2	family:triggered(watched-event;Whenever ~ becomes untapped^ you may pay {2}. If you do^ draw a card.)	Whenever this artifact becomes untapped, you may pay {2}. If you do, draw a card.

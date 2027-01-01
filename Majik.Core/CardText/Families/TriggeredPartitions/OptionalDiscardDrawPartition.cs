@@ -10,7 +10,10 @@ internal sealed class OptionalDiscardDrawPartition : TriggeredLinePartition
     internal const string Name = "optional-discard-draw";
 
     internal override string Id => Name;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.OptionalDiscardDraw;
+    // Its own two pairs, and every frame of an event no row of the product has. The other events' are the product's
+    // (OptionalDiscardDrawRow).
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.OptionalDiscardDraw
+        && (Matches(frame) || TriggerProduct.EventOf(frame.When) is null);
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     // The payment itself prompts at resolution. There is no separate trigger may, condition, or target.

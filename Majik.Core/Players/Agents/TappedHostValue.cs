@@ -16,7 +16,7 @@ internal sealed class TappedHostValue : CombatForecastRule
         ref WatchedSubjectMatches matches, ref CombatForecastTally tally)
     {
         if (trigger.Source is not Permanent { Controller: { } controller } source || source.AttachedTo != attacker
-            || trigger.Definition is not { When: TriggerDef.BecomesTapped { Attached: not null } } frame
+            || trigger.Definition is not { When: TriggerDef.BecomesTapped { WatchesHostTaps: true } } frame
             || attacker.IsTapped || CombatAbilities.HasVigilance(attacker)) return;
         // CR 122.1a, 704.5f. The counter is there before combat damage and stays on the attacker.
         if (frame.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } put

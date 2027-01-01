@@ -212,7 +212,15 @@ public sealed partial class CombatKeywordLinesInAGameTests
                     frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Venture or KeywordActionKind.TakeInitiative }) == true)
                 DungeonGameBoard.Arrange(game);
 
-            foreach (var seat in game.Players) game.Script(seat).OtherOptionalAnswer = () => false;
+            foreach (var seat in game.Players)
+            {
+                var script = game.Script(seat);
+                script.OtherOptionalAnswer = () => false;
+                // CR 118.12: a cost another line offers is declined too, after any answer the game already gives.
+                var other = script.OtherDeclarativeYesNoAnswer;
+                script.OtherDeclarativeYesNoAnswer = prompt => other?.Invoke(prompt) ?? false;
+            }
+
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []

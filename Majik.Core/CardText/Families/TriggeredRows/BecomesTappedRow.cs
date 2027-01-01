@@ -10,9 +10,12 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken
-        | (trigger is TriggerDef.BecomesTapped { PrintedReference: null } ? TriggerOffer.Object : TriggerOffer.None)
-        | (trigger is TriggerDef.BecomesTapped { Attached: not null } ? TriggerOffer.ObjectController : TriggerOffer.None)
-        | (trigger is TriggerDef.BecomesTapped { PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }
+        // No line of the pool says "that creature" of another permanent's untap, so none is proved; its controller is
+        // ("that permanent's controller").
+        | (trigger is TriggerDef.BecomesTapped { PrintedReference: null, Untapped: false } ? TriggerOffer.Object : TriggerOffer.None)
+        | (trigger is TriggerDef.BecomesTapped { Attached: not null } or TriggerDef.BecomesTapped { Untapped: true, PrintedReference: null }
+            ? TriggerOffer.ObjectController : TriggerOffer.None)
+        | (trigger is TriggerDef.BecomesTapped { PrintedReference: null, Untapped: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } }
             ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
         | (trigger is TriggerDef.BecomesTapped { Attached: "equipped creature" } ? TriggerOffer.DamageDealer : TriggerOffer.None);
 
@@ -23,6 +26,9 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
         new TriggerDef.BecomesTapped(What: ObjectFilter.Is(CardType.Creature), Whose: TriggerPlayer.You),
         new TriggerDef.BecomesTapped(What: ObjectFilter.Is(CardType.Land), Attached: "enchanted land", SaysWhen: true),
         new TriggerDef.BecomesTapped(What: ObjectFilter.Is(CardType.Creature), Attached: "equipped creature"),
+        new TriggerDef.BecomesTapped("this creature", Untapped: true),
+        new TriggerDef.BecomesTapped(What: ObjectFilter.Any, Untapped: true),
+        new TriggerDef.BecomesTapped(What: ObjectFilter.Any, Whose: TriggerPlayer.You, Untapped: true),
     ];
 
     internal override string? PrintedReference(TriggerDef trigger) => ((TriggerDef.BecomesTapped)trigger).PrintedReference;
@@ -32,40 +38,45 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
     protected override string? SourceIn(TriggerDef.BecomesTapped trigger, DefinitionSourceWriter writer)
     {
         if (trigger.PrintedReference is { } self)
-            return $"new TriggerDef.BecomesTapped({writer.Self(self)}{When()})";
+            return $"new TriggerDef.BecomesTapped({writer.Self(self)}{When()}{Direction()})";
         if (trigger.What is not { } what || writer.Filter(what) is not { } filter) return null;
         var attached = trigger.Attached is { } host ? $", Attached: {DefinitionLiterals.Literal(host)}" : "";
         var whose = trigger.Whose == TriggerPlayer.APlayer ? "" : $", Whose: TriggerPlayer.{trigger.Whose}";
-        return $"new TriggerDef.BecomesTapped(What: {filter}{whose}{(trigger.Another ? ", Another: true" : "")}{attached}{When()})";
+        return $"new TriggerDef.BecomesTapped(What: {filter}{whose}{(trigger.Another ? ", Another: true" : "")}{attached}{When()}{Direction()})";
 
         string When() => trigger.SaysWhen ? ", SaysWhen: true" : "";
+        string Direction() => trigger.Untapped ? ", Untapped: true" : "";
     }
 }
 
-/// <summary>One tap event (CR 603.2e). Its subject does not identify who tapped it or whether it produced mana.</summary>
+/// <summary>One tap or untap event (CR 603.2e). Its subject does not identify who tapped it or whether it produced
+/// mana.</summary>
 public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesTapped>
 {
     private const string When = "When ";
     private const string Whenever = "Whenever ";
-    internal const string Verb = " becomes tapped";
+    private const string TappedVerb = " becomes tapped";
+    private const string UntappedVerb = " becomes untapped";
 
     public string Id => "trigger.becomes-tapped";
     public NodeKind Kind => NodeKind.Trigger;
     public Type NodeType => typeof(TriggerDef.BecomesTapped);
-    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.2e", "CR 701.26a", "CR 106.12a");
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.2e", "CR 701.26a", "CR 701.26b", "CR 106.12a");
 
     public TriggerDef.BecomesTapped? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.EndsWith(Verb, StringComparison.Ordinal)) return null;
+        var untapped = text.EndsWith(UntappedVerb, StringComparison.Ordinal);
+        if (!untapped && !text.EndsWith(TappedVerb, StringComparison.Ordinal)) return null;
+        var verb = untapped ? UntappedVerb : TappedVerb;
         var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
         if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
         var start = saysWhen ? When.Length : Whenever.Length;
-        if (text.Length <= start + Verb.Length) return null;
-        var subject = text[start..^Verb.Length];
+        if (text.Length <= start + verb.Length) return null;
+        var subject = text[start..^verb.Length];
 
         if (subject != WholeLineFamily.OwnName && SelfReference.IsWholeReference(subject, phrase.Card))
-            return new(subject, SaysWhen: saysWhen);
+            return new(subject, SaysWhen: saysWhen, Untapped: untapped);
         var host = subject switch
         {
             "enchanted creature" or "equipped creature" => CardType.Creature,
@@ -74,14 +85,20 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
             "enchanted permanent" => (CardType?)null,
             _ => null,
         };
+        // A host that becomes untapped has no game yet: Fishing Pole, the only such line, also needs its bait counters.
         if (host is not null || subject == "enchanted permanent")
-            return new(What: host is { } type ? ObjectFilter.Is(type) : ObjectFilter.Any,
+            return untapped ? null : new(What: host is { } type ? ObjectFilter.Is(type) : ObjectFilter.Any,
                 Attached: subject, SaysWhen: saysWhen);
+        // "A permanent" with no type is said of an untap only: no line of the pool says it of a tap.
         return PermanentPhrase.Read(subject, phrase.Card) is { What: ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype } named
-            ? new(What: named.What, Whose: named.Whose, Another: named.Another, SaysWhen: saysWhen) : null;
+            ? new(What: named.What, Whose: named.Whose, Another: named.Another, SaysWhen: saysWhen, Untapped: untapped)
+            : untapped && PermanentPhrase.Read(subject, phrase.Card) is { What: ObjectFilter.AnyObject, Another: false } any
+                ? new(What: any.What, Whose: any.Whose, SaysWhen: saysWhen, Untapped: true) : null;
     }
 
     public string Render(TriggerDef.BecomesTapped node, IRenderer renderer) => (node.SaysWhen ? When : Whenever) + node.Words;
+
+    internal static string VerbOf(TriggerDef.BecomesTapped node) => node.Untapped ? UntappedVerb : TappedVerb;
 
     internal static string? Subject(TriggerDef.BecomesTapped node) => node.PrintedReference ?? node.Attached
         ?? (node.What is { } what ? PermanentPhrase.Print(new(what, node.Whose, node.Another)) : null);

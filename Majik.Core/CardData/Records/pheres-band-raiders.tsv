@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pheres-Band Raiders	hash	b67f08f8998455f4	
+Pheres-Band Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Centaur Warrior 5/5
+Pheres-Band Raiders	1	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ you may pay {2}{G}. If you do^ create a 3/3 green Centaur enchantment creature token.)	Inspired — Whenever this creature becomes untapped, you may pay {2}{G}. If you do, create a 3/3 green Centaur enchantment creature token.

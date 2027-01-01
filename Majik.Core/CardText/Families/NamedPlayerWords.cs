@@ -18,6 +18,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     internal const string Defender = "defending player ";
     internal const string ItsController = "its controller ";
     internal const string ThatCreaturesController = "that creature's controller ";
+    private const string ThatPermanentsController = "that permanent's controller ";
     private const string Have = "have ";
 
     private readonly string _player = Player + thirdPerson + " ";
@@ -29,6 +30,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _spellController = DamageSpellController + " " + thirdPerson + " ";
     private readonly string _itsController = ItsController + thirdPerson + " ";
     private readonly string _thatCreaturesController = ThatCreaturesController + thirdPerson + " ";
+    private readonly string _thatPermanentsController = ThatPermanentsController + thirdPerson + " ";
     private readonly string _defender = Defender + thirdPerson + " ";
     private readonly string _optionalPlayer = Have + Player + verb + " ";
     private readonly string _optionalOpponent = Have + Opponent + verb + " ";
@@ -38,7 +40,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _conjugated = " " + thirdPerson + " ";
 
     internal ImmutableArray<string> Prefixes =>
-        [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _defender, _itsController, _thatCreaturesController, _self];
+        [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _defender, _itsController, _thatCreaturesController,
+            _thatPermanentsController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
     {
@@ -63,6 +66,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
             return (new Drawers.ObjectController(), null, _itsController.Length);
         if (targets == 0 && text.StartsWith(_thatCreaturesController, StringComparison.Ordinal))
             return (new Drawers.ObjectController(SaysThatCreature: true), null, _thatCreaturesController.Length);
+        if (targets == 0 && text.StartsWith(_thatPermanentsController, StringComparison.Ordinal))
+            return (new Drawers.ObjectController(SaysThatPermanent: true), null, _thatPermanentsController.Length);
         if (text.StartsWith(_defender, StringComparison.Ordinal)) return (new Drawers.DefendingPlayer(), null, _defender.Length);
         if (text.StartsWith(_self, StringComparison.Ordinal)) return (new Drawers.You(), null, _self.Length);
         return null;
@@ -78,7 +83,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
         Drawers.TriggeringPlayer => _eventPlayer,
         Drawers.DefendingPlayer => _defender,
-        Drawers.ObjectController controller => controller.SaysThatCreature ? _thatCreaturesController : _itsController,
+        Drawers.ObjectController controller => controller.SaysThatCreature ? _thatCreaturesController
+            : controller.SaysThatPermanent ? _thatPermanentsController : _itsController,
         Drawers.You => _self,
         _ => null,
     };
