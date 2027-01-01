@@ -43,6 +43,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
                 SimpleInstructionRows.HoldTarget),
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
+            new(Scenario.Replacement, "CR 611.2a, 614.1: a combat requirement is continuous.", DeclarationRequirementRow.Partition),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces exiling a card from a graveyard.", "exile-graveyard"),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
             new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),
@@ -116,7 +117,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
         {
             var partition = SimpleInstructionRows.Of(frame)?.Partition;
-            if (frame.Costs is [CostDef.TapSelf, CostDef.Life]) return partition == SimpleInstructionRows.Draw;
+            if (frame.Costs is [CostDef.TapSelf, CostDef.Life])
+                return partition == SimpleInstructionRows.Draw || Exposed(frame) is FlipCoinsRow;
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
                 && (partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
                     || Exposed(frame) is UntapSourceRow or PreventDamageRow or AttachSourceRow

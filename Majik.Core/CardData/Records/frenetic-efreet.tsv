@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frenetic Efreet	hash	252ca15f731c7f99	
+Frenetic Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Efreet 2/1
+Frenetic Efreet	1	family:combat-keyword(flying)	Flying
+Frenetic Efreet	2	family:simple-activation(flip-coins;{0}: Flip a coin. If you win the flip%2C this creature phases out. If you lose the flip%2C sacrifice this creature.)	{0}: Flip a coin. If you win the flip, this creature phases out. If you lose the flip, sacrifice this creature.

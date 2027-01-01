@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	flip-coins	Baseline	passed	CoinFlipSpellProofTests.TheWinningSpellSchedulesTheExtraTurn	-
+spell-instruction	flip-coins	ControlChange	passed	CoinFlipSpellProofTests.TheCasterOfAnOpponentsSpellCalls	-
+spell-instruction	flip-coins	LastKnownInformation	passed	CoinFlipSpellProofTests.CounteringBeforeTheFirstCastResolvesLeavesOnlyTheSecondCall	-
+spell-instruction	flip-coins	ThreeSeats	passed	CoinFlipSpellProofTests.WinterSkyReachesAllThreeSeats	-
+spell-instruction	flip-coins	Replacement	passed	CoinFlipSpellProofTests.TheSpellStillFlipsWhenExiledOnResolution	-
+spell-instruction	flip-coins	Copy	passed	CoinFlipSpellProofTests.TheControllerOfACopyCallsWithoutTheOriginalCaster	-

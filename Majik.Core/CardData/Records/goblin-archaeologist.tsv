@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Archaeologist	hash	63031cc0588402c3	
+Goblin Archaeologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Artificer 1/2
+Goblin Archaeologist	1	family:simple-activation(flip-coins;{R}%2C {T}: Flip a coin. If you win the flip%2C destroy target artifact and untap this creature. If you lose the flip%2C sacrifice this creature.)	{R}, {T}: Flip a coin. If you win the flip, destroy target artifact and untap this creature. If you lose the flip, sacrifice this creature.

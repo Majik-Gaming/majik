@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DacksDuplicate", "name": "Dack's Duplicate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Dack's Duplicate", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {"addKeywords": ["Haste", "Dethrone"]}
+    }]
+  }]}
+}

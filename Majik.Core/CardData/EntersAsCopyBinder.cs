@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -37,38 +38,16 @@ public static class EntersAsCopyBinder
 
     // An optional ability word (CR 207.2c), then the sentence and whatever follows it.
     private static readonly Regex Sentence = new(
-        @"^(?:[^.—""]{1,40}\s—\s)?You may have .+? enter (?<tapped>tapped )?as a copy of (?<what>[^,.]+?)(?:, except (?<except>[^.]+))?\.(?<rest>.*)$",
+        @"^(?:[^.—""]{1,40}\s—\s)?(?<raid>If you attacked this turn, )?You may have .+? enter (?<tapped>tapped )?as a copy of (?<what>[^,.]+?)(?:, except (?<except>[^.]+))?\.(?<rest>.*)$",
         Options);
+
+    private const string ManaPaid = " with mana value less than or equal to the amount of mana spent to cast ";
+    internal const string RepeatDonorCounters =
+        "If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.";
 
     private static readonly Regex What = new(
         @"^(?:any|a|an|another) (?<kinds>[A-Za-z ]+?)(?<card> card)? (?<where>on the battlefield|you control|an opponent controls|in a graveyard|in your graveyard)(?: with power (?<power>0|[1-9][0-9]*) or greater)?\z",
         Options);
-
-    // The exceptions of one line are joined with commas and "and".
-    private static readonly Regex ClauseBreak = new(
-        @",\s+(?:and\s+)?|\s+and\s+(?=(?:it|it's|he|he's|she|she's|has|is)\b)", Options);
-
-    private static readonly Regex NotLegendary = new(@"^(?:it )?isn't legendary$", Options);
-    private static readonly Regex NameIs = new(@"^(?:its|his|her) name is ~$", Options);
-
-    private static readonly Regex Is = new(
-        @"^(?:it's|he's|she's|is) (?:an? )?(?:(?<power>\d+)/(?<toughness>\d+))?(?: ?(?<types>[A-Za-z ]+?) in addition to (?:its|his|her) other (?:creature )?types)?$",
-        Options);
-
-    // Rule 205.1a: "an artifact" sets its types; "in addition to" below keeps them.
-    private static readonly Regex SetArtifact = new(
-        @"^it's (?:a|an) (?:(?<subtype>[a-z]+) )?artifact(?: with (?<ability>.+))?$", Options);
-
-    // Only the keywords that work as the bare keyword ability.
-    private static readonly Regex HasKeyword = new(
-        @"^(?:it )?has (?<keyword>flying|haste|menace|defender)$", Options);
-
-    // Rule 707.9a: 'it has "{T}: Add {U}."', with the quote's number in its place.
-    private static readonly Regex HasQuoted = new(@"^(?:it )?has ""(?<quote>\d+)""$", Options);
-    private static readonly Regex TapForMana = new(@"^""\{T\}: Add (?<mana>(?:\{[WUBRGC]\})+)\.""$", Options);
-
-    private const string PlusOneIfCreature = "it enters with an additional +1/+1 counter on it if it's a creature";
-    private const string LoyaltyIfPlaneswalker = "it enters with an additional loyalty counter on it if it's a planeswalker";
 
     public static bool Bind(
         ICard card,
@@ -121,7 +100,7 @@ public static class EntersAsCopyBinder
     private static string? PrintedCopyLine(string? oracleText) =>
         (oracleText ?? string.Empty).Split('\n').FirstOrDefault(line => IsTemporaryCreatureCopy(line) || Mentions.IsMatch(line));
 
-    private static Reading ReadPrinted(string printed, string name)
+    internal static Reading ReadPrinted(string printed, string name)
     {
         if (IsTemporaryCreatureCopy(printed))
             return new Reading(EntersAsCopy.TemporaryCreature("Haste"), []);
@@ -132,23 +111,44 @@ public static class EntersAsCopyBinder
         var quoted = Regex.Matches(text, "\"[^\"]*\"").Select(m => m.Value).ToList();
         var number = 0;
         text = Regex.Replace(text, "\"[^\"]*\"", _ => $"\"{number++}\"");
-        // A quoted ability ends the sentence with its own full stop.
         if (text.EndsWith('"')) text += ".";
         text = text.Replace($"name is {name}", "name is ~", StringComparison.OrdinalIgnoreCase);
 
         var sentence = Sentence.Match(text);
-        if (!sentence.Success || Sources(sentence.Groups["what"].Value) is not { } sources)
+        if (!sentence.Success || Sources(sentence.Groups["what"].Value, name) is not { } sources)
             return new Reading(null, [printed]);
 
         var unread = new List<string>();
-        var line = Exceptions(sentence.Groups["except"].Value, name, quoted, unread)
-            with { Sources = sources, EntersTapped = sentence.Groups["tapped"].Success };
-        if (sentence.Groups["rest"].Value.Trim() is { Length: > 0 } rest) unread.Add(rest);
-        return new Reading(line, [.. unread.Select(u => Regex.Replace(u, "\"(\\d+)\"", m => quoted[int.Parse(m.Groups[1].Value)]))]);
+        var except = RestoreQuotes(sentence.Groups["except"].Value);
+        var rest = RestoreQuotes(sentence.Groups["rest"].Value.Trim());
+        // The copy counters are local to this replacement; only the characteristic clauses are shared with other copies.
+        var line = CopyExceptionPhrase.ReadEntry(except, name, unread) with
+        {
+            Sources = sources,
+            EntersTapped = sentence.Groups["tapped"].Success,
+            RequiresAttack = sentence.Groups["raid"].Success,
+            CopyDonorCounters = rest == RepeatDonorCounters,
+        };
+        if (rest.Length > 0 && !line.CopyDonorCounters) unread.Add(rest);
+        return new Reading(line, unread);
+
+        string RestoreQuotes(string masked) =>
+            Regex.Replace(masked, "\"(\\d+)\"", m => quoted[int.Parse(m.Groups[1].Value)]);
     }
 
-    private static CopySources? Sources(string what)
+    private static CopySources? Sources(string what, string name)
     {
+        if (what == "any permanent " + EntryHistoryPhrase.ShortRelativeClause)
+            return new CopySources(ZoneType.Battlefield, CopyFrom.Anyone, [new CopyKind()])
+                { Filter = EntryHistoryPhrase.Short };
+
+        var mana = what.IndexOf(ManaPaid, StringComparison.Ordinal);
+        if (mana >= 0)
+        {
+            var subject = what[(mana + ManaPaid.Length)..];
+            if (subject != "this creature" && subject != name) return null;
+            what = what[..mana];
+        }
         var fromBattlefield = GraveyardArrivalPhrase.Take(ref what);
         var m = What.Match(what);
         if (!m.Success) return null;
@@ -182,7 +182,7 @@ public static class EntersAsCopyBinder
         }
 
         return new CopySources(graveyard ? ZoneType.Graveyard : ZoneType.Battlefield, from, kinds)
-            { MinimumPower = minimumPower, Filter = fromBattlefield };
+            { MinimumPower = minimumPower, Filter = fromBattlefield, AtMostManaSpent = mana >= 0 };
     }
 
     private static CopyKind? Kind(string phrase)
@@ -203,93 +203,4 @@ public static class EntersAsCopyBinder
 
     private static T? Word<T>(string word) where T : struct, Enum =>
         word.All(char.IsLetter) && Enum.TryParse<T>(word, ignoreCase: true, out var value) ? value : null;
-
-    // Everything but the sources and "tapped", which the sentence gives.
-    private static EntersAsCopy Exceptions(string except, string name, List<string> quoted, List<string> unread)
-    {
-        var copied = new CopyExceptions();
-        List<CardType> types = [];
-        List<CardSubtype> subtypes = [];
-        List<string> keywords = [];
-        bool plusOne = false, loyalty = false;
-
-        var clauses = ClauseBreak.Split(except).Where(c => c.Length > 0).ToList();
-        for (var i = 0; i < clauses.Count; i++)
-        {
-            var clause = clauses[i];
-            // "If …," governs what follows it: none of that is unconditional.
-            if (clause.StartsWith("if ", StringComparison.OrdinalIgnoreCase))
-            {
-                unread.Add(string.Join(", ", clauses.Skip(i)));
-                break;
-            }
-
-            if (NotLegendary.IsMatch(clause)) copied = copied with { RemoveSupertypes = [CardSupertype.Legendary] };
-            else if (NameIs.IsMatch(clause)) copied = copied with { Name = name };
-            else if (clause.Equals(PlusOneIfCreature, StringComparison.OrdinalIgnoreCase)) plusOne = true;
-            else if (clause.Equals(LoyaltyIfPlaneswalker, StringComparison.OrdinalIgnoreCase)) loyalty = true;
-            else if (HasKeyword.Match(clause) is { Success: true } has)
-                keywords.Add(char.ToUpperInvariant(has.Groups["keyword"].Value[0]) + has.Groups["keyword"].Value[1..].ToLowerInvariant());
-            else if (HasQuoted.Match(clause) is { Success: true } gains
-                && int.TryParse(gains.Groups["quote"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var index)
-                && index < quoted.Count)
-            {
-                var ability = quoted[index];
-                if (TapForMana.Match(ability) is { Success: true } tap)
-                    copied = copied with { AddTapMana = copied.AddTapMana.Add(tap.Groups["mana"].Value) };
-                else if (copied.PowerToughness is null && CopyExceptionPhrase.ReadCountedSize("it has " + ability) is { } count)
-                    copied = copied with { CountedSize = count };
-                else unread.Add(clause);
-            }
-            else if (SetArtifact.Match(clause) is { Success: true } artifact
-                && (!artifact.Groups["subtype"].Success
-                    || Word<CardSubtype>(artifact.Groups["subtype"].Value) is { } subtype && ArtifactSubtypes.All.Contains(subtype)))
-            {
-                if (artifact.Groups["subtype"].Success)
-                {
-                    subtypes.Add(Word<CardSubtype>(artifact.Groups["subtype"].Value)!.Value);
-                    copied = copied with { SetTypeLine = new([CardType.Artifact], []) };
-                }
-                else copied = copied with { SetTypeLine = new([CardType.Artifact], ArtifactSubtypes.All) };
-                if (artifact.Groups["ability"].Success) unread.Add(artifact.Groups["ability"].Value);
-            }
-            else if (copied.SetTypeLine is not null && clause.Equals("it loses all other card types", StringComparison.OrdinalIgnoreCase))
-                continue; // Already expressed by the type-setting clause.
-            else if (CopyExceptionPhrase.ReadLegendarySubtype(clause) is { } legendarySubtype)
-            {
-                copied = copied with { AddSupertypes = [CardSupertype.Legendary] };
-                subtypes.Add(legendarySubtype);
-            }
-            else if (!ReadIs(clause, ref copied, types, subtypes)) unread.Add(clause);
-        }
-
-        return new EntersAsCopy(
-            new CopySources(ZoneType.Battlefield, CopyFrom.Anyone, []),
-            copied with { AddTypes = [.. types], AddSubtypes = [.. subtypes], AddKeywords = [.. keywords] },
-            PlusOneCounterIfCreature: plusOne,
-            LoyaltyCounterIfPlaneswalker: loyalty);
-    }
-
-    // "It's 7/7", "it's a 4/4 Spider Human Hero in addition to his other types".
-    private static bool ReadIs(string clause, ref CopyExceptions copied, List<CardType> types, List<CardSubtype> subtypes)
-    {
-        var m = Is.Match(clause);
-        if (!m.Success || !(m.Groups["power"].Success || m.Groups["types"].Success)
-            || m.Groups["power"].Success && copied.CountedSize is not null) return false;
-
-        var words = m.Groups["types"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Any(w => Word<CardType>(w) is null && Word<CardSubtype>(w) is null)) return false;
-        foreach (var word in words)
-        {
-            if (Word<CardType>(word) is { } type) types.Add(type);
-            else subtypes.Add(Word<CardSubtype>(word)!.Value);
-        }
-
-        if (m.Groups["power"].Success)
-            copied = copied with
-            {
-                PowerToughness = (int.Parse(m.Groups["power"].Value), int.Parse(m.Groups["toughness"].Value)),
-            };
-        return true;
-    }
 }

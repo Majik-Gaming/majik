@@ -94,7 +94,6 @@ Legion Warboss	attackingCreaturesSource	Legacy factory overload retained until #
 Liliana of the Veil	agentSelector	Legacy factory overload retained until #4631.
 Liliana, the Last Hope	targetCreatureResolver	Legacy factory overload retained until #4631.
 Lotus Cobra	colorPicker	Legacy factory overload retained until #4631.
-Mana Crypt	coinLoses	Legacy factory overload retained until #4631.
 Marshal of the Lost	targetResolver	Legacy factory overload retained until #4631.
 Mask of Memory	mayDraw	Legacy factory overload retained until #4631.
 Metallic Mimic	typeChooser	Legacy factory overload retained until #4631.
@@ -121,7 +120,6 @@ Plaguecrafter	agent	Legacy factory overload retained until #4631.
 Priest of Forgotten Gods	sacrificeAgent	Legacy factory overload retained until #4631.
 Primeval Titan	selector	Legacy factory overload retained until #4631.
 Prized Amalgam	registerAtBuild	The context build passes false and registers on the game route.
-Ral, Monsoon Mage // Ral, Leyline Prodigy	coinLoses	Legacy factory overload retained until #4631.
 Renegade Rallier	turnStateResolver	Legacy factory overload retained until #4631.
 Rotting Regisaur	agent	Legacy factory overload retained until #4631.
 Saheeli, Sublime Artificer	copySourceResolver	Legacy factory overload retained until #4631.

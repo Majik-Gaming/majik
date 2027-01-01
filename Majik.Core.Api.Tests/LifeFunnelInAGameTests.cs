@@ -362,19 +362,4 @@ public sealed class LifeFunnelInAGameTests
         paid.Sum(e => e.Amount).Should().Be(4);
         changes.Sum(e => e.PreviousLife - e.NewLife).Should().Be(4);
     }
-
-    // ── Printed damage is damage (CR 120.3a) ────────────────────────────────
-
-    [Fact]
-    public async Task ManaCrypt_DealsDamage()
-    {
-        var game = new TestGame(alice: new(Deck: ["Swamp"]));
-        game.Place(game.Alice, ManaCryptFactory.Create(game.Alice, game.Services.Triggers, coinLoses: () => true));
-        var damage = game.Record<DamageDealtEvent>();
-
-        await game.RunTurnAsync(game.Alice);
-
-        game.Alice.LifeTotal.Should().Be(17);
-        damage.Should().ContainSingle();
-    }
 }

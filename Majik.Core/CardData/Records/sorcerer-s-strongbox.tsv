@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorcerer's Strongbox	hash	0d5e41ab30884039	
+Sorcerer's Strongbox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Sorcerer's Strongbox	1	family:simple-activation(flip-coins;{2}%2C {T}: Flip a coin. If you win the flip%2C sacrifice this artifact and draw three cards.)	{2}, {T}: Flip a coin. If you win the flip, sacrifice this artifact and draw three cards.

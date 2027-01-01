@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ScoriaWurm", "name": "Scoria Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [{
+          "outcome": "Loss",
+          "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+        }]
+      }
+    }]
+  }]}
+}

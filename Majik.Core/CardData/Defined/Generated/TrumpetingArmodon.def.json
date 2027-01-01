@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TrumpetingArmodon", "name": "Trumpeting Armodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": [],
+        "requirement": {
+          "action": "Block", "lasts": "UntilEndOfTurnDuration",
+          "opposite": {"$type": "ThisObject", "printedReference": "this creature"}
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

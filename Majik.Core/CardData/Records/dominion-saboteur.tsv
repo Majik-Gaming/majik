@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dominion Saboteur	hash	5f602ca298bca01d	
+Dominion Saboteur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Shapeshifter 3/3
+Dominion Saboteur	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Artifact:|:Creature:;it+donor-counters;not=Legendary)	You may have this creature enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.

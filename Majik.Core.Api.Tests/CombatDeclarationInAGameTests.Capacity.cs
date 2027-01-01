@@ -7,7 +7,9 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
@@ -289,5 +291,94 @@ public partial class CombatDeclarationInAGameTests
         using var replay = await GameFacade.FromSnapshot(refreshed, () => Position().Facade).WaitAsync(HangGuard.Bound);
         replay.RemoteAgentOf(replay.Seats[2].Id).HasPending.Should().BeTrue();
         replay.Game.Departures.Should().ContainSingle();
+    }
+
+    private static LiveTable RequiredBlockPosition()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Impetuous Devils", "Centaur Courser"]),
+            new Seat(Battlefield: ["Grizzly Bears", "Hill Giant"]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat());
+        var devil = Id(table, table.Alice, "Impetuous Devils");
+        var courser = Id(table, table.Alice, "Centaur Courser");
+        table.PreferTargets.Add(Id(table, table.Bob, "Grizzly Bears"));
+        table.AttackAnswer = p => p.PlayerId == table.Alice.Id
+            ? new DeclareAttackersCommand([new(devil, table.Bob.Id), new(courser, table.Carol.Id)]) : null;
+        return table;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RequiredBlockDisappearsFromTheOfferWhenTheBlockerPhasesOrChangesControl(bool phases)
+    {
+        var table = RequiredBlockPosition();
+        using var facade = table.Facade;
+        var blocker = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var attacker = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Impetuous Devils");
+        var changed = false;
+        await table.RunAsync(prompt =>
+        {
+            if (changed || facade.CurrentPhase != StepStateType.DeclareAttackers || table.StackCount != 0) return null;
+            using var scope = facade.Game.EnterScope();
+            var offer = new BlockRequest(table.Bob, [attacker], [blocker], facade.Game.Services.Effects,
+                facade.Game.Services.AttackRestrictions);
+            offer.RequirementsToObey.Should().Be(1);
+            if (phases) PhaseGroups.Apply([blocker], []);
+            else blocker.ChangeController(table.Carol);
+            changed = true;
+            return null;
+        });
+        table.Problems.Should().BeEmpty();
+        changed.Should().BeTrue();
+        var offers = table.Prompts.Where(p => p.BlockOptions is not null).ToArray();
+        offers.Select(p => p.PlayerId).Should().Equal(table.Bob.Id, table.Carol.Id);
+        offers.Should().OnlyContain(p => p.RequirementsToObey == 0);
+        offers[0].BlockOptions.Should().NotContain(option => option.BlockerId == blocker.InstanceId);
+        if (!phases) offers[1].BlockOptions.Should().Contain(option => option.BlockerId == blocker.InstanceId);
+    }
+
+    [Fact]
+    public async Task SavedRequiredBlockSurvivesReplayAndItsDefendersConcessionDiscardsIt()
+    {
+        var table = RequiredBlockPosition();
+        using var facade = table.Facade;
+        var devil = Id(table, table.Alice, "Impetuous Devils");
+        var courser = Id(table, table.Alice, "Centaur Courser");
+        table.Blocks.Add((Id(table, table.Bob, "Grizzly Bears"), devil));
+        table.Blocks.Add((Id(table, table.Carol, "Grizzly Bears"), courser));
+        GameSnapshot? saved = null;
+        Task? concession = null;
+        var committed = new List<Guid>();
+        facade.EventBus.Subscribe<CreatureBlocksEvent>(e => committed.Add(e.BlockedAttacker.InstanceId));
+        table.CancelPrompt = prompt =>
+        {
+            if (prompt.BlockOptions is null) return false;
+            if (prompt.PlayerId == table.Bob.Id)
+            {
+                prompt.RequirementsToObey.Should().Be(1);
+                saved ??= facade.SaveSnapshot();
+            }
+            if (prompt.PlayerId != table.Carol.Id || concession is not null) return false;
+            concession = facade.ConcedeAsync(table.Bob.Id);
+            return true;
+        };
+        await table.RunAsync(_ => null);
+        table.Problems.Should().BeEmpty();
+        await concession!.WaitAsync(HangGuard.Bound);
+        committed.Should().Equal(courser);
+        saved.Should().NotBeNull();
+
+        var snapshot = System.Text.Json.JsonSerializer.Deserialize<GameSnapshot>(
+            System.Text.Json.JsonSerializer.Serialize(saved))!;
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => RequiredBlockPosition().Facade)
+            .WaitAsync(HangGuard.Bound);
+        replay.RemoteAgentOf(replay.Bob.Id).HasPending.Should().BeTrue();
+        var attacker = replay.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.Name == "Impetuous Devils");
+        var blocker = replay.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.Name == "Grizzly Bears");
+        var request = new BlockRequest(replay.Bob, [attacker], [blocker], replay.Game.Services.Effects,
+            replay.Game.Services.AttackRestrictions);
+        request.RequirementsToObey.Should().Be(1);
+        request.Check(BlockPlan.None).Should().NotBeNull();
+        request.Default.Blockers.Should().ContainSingle().Which.Should().Be(new BlockerDeclaration(blocker, attacker));
     }
 }

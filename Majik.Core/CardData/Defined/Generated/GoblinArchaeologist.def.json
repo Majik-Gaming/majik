@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "GoblinArchaeologist", "name": "Goblin Archaeologist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Artificer"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf"],
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [
+          {
+            "outcome": "Win",
+            "effect": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+              {
+                "effect": {"$type": "Untap", "who": {"$type": "ThisObject",
+                  "printedReference": "this creature"
+                }},
+                "join": "And"
+              }
+            ]}
+          },
+          {
+            "outcome": "Loss",
+            "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+          }
+        ]
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}
