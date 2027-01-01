@@ -75,7 +75,7 @@ public static class BorrowedCreaturePolicy
     {
         if (permanent.IsEffectivelyCreature())
             return BlockLegality.CanAttackAfterUntap(permanent, effects, withHaste: true);
-        if (!permanent.HasSubtype(CardSubtype.Vehicle)
+        if (!CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Vehicle)
             || !BlockLegality.CanAttackAfterUntap(permanent, effects, withHaste: true, asCreature: true)) return false;
         foreach (var ability in permanent.Abilities)
             if (ability is ActivatedAbility { Label: { } label } activated && label.StartsWith("Crew ", StringComparison.Ordinal)

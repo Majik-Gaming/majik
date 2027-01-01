@@ -8,10 +8,11 @@ namespace Majik.Core.CardText.Families;
 internal sealed class DeathGainControlPartition : TriggeredLinePartition
 {
     internal const string Name = "death-gain-control";
+    internal const string Prefix = GainControlRow.Prefix;
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl { Duration: null };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     private static bool Matches(TriggeredAbilityDef frame) => frame is
@@ -36,4 +37,7 @@ internal sealed class DeathGainControlPartition : TriggeredLinePartition
         return Matches(node) ? (node, [TargetSpec.CreaturePermanent]) : null;
     }
 
+    internal static string Render(TriggeredAbilityDef frame, IRenderer renderer) => Matches(frame)
+        ? Prefix + renderer.Render(NodeKind.Filter, renderer.Target(0))
+        : throw new InvalidOperationException("Only a proved, indefinite death-trigger control grant can be written.");
 }

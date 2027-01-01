@@ -221,7 +221,9 @@ internal static partial class OrderedSteps
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
         if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
-            return GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name);
+            return reader is SpellStepReader
+                ? GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name)
+                : null;
         if (CreateRoleRow.OnEarlierHost(words, name, who) is { } role) return role;
         if (words == GoadKeywordCase.Word + name) return GoadKeywordCase.For(who);
         if (words == SuspectKeywordCase.Word + name) return new EffectDef.KeywordAction(new KeywordActionKind.Suspect(), who);

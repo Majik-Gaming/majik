@@ -16,7 +16,7 @@ internal sealed class ExpendArtifactControlPartition : TriggeredLinePartition
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl { Duration: DurationDef.Conditional };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     private static bool Matches(TriggeredAbilityDef frame) => frame is
@@ -46,4 +46,8 @@ internal sealed class ExpendArtifactControlPartition : TriggeredLinePartition
         return Matches(frame) ? (frame, [Artifact]) : null;
     }
 
+    internal static string Render(TriggeredAbilityDef frame, IRenderer renderer) => Matches(frame)
+        ? GainControlRow.Prefix + renderer.Render(NodeKind.Filter, renderer.Target(0))
+            + " " + renderer.Render(NodeKind.Duration, ((EffectDef.GainControl)frame.Effect).Duration!)
+        : throw new InvalidOperationException("Only a proved expend artifact control grant can be written.");
 }

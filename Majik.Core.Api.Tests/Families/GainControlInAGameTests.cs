@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -55,5 +58,49 @@ public sealed class GainControlInAGameTests
         game.Bob.LifeTotal.Should().Be(startingLife - 3);
         vehicle.Controller.Should().BeSameAs(game.Bob, "CR 514.2");
         vehicle.IsTapped.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ThePrintedDurationDeterminesWhatHappensWhenTheSourceChangesHands(bool whileControlled,
+        bool leavesBeforeResolution)
+    {
+        var words = "gain control of target creature for as long as " + (whileControlled
+            ? "you control this creature" : "this creature remains on the battlefield");
+        var host = TriggeredLineFamily.Host("this creature");
+        var grammar = Grammar.Engine.Start(host);
+        var gain = GainControlRow.ReadControl(new Phrase(words, host), grammar);
+        Assert.NotNull(gain);
+        var frame = new TriggeredAbilityDef(new TriggerDef.EntersSelf(), gain, Seq.Of(grammar.Targets[0]));
+
+        using var game = new TestGame(carol: new());
+        var you = game.Alice;
+        var opponent = game.Bob;
+        var third = game.Players[2];
+        var target = (Permanent)game.Place(opponent, "Grizzly Bears");
+        var source = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Keeper", "", 1, 1).WithAbility(frame).Build(), you);
+        game.Script(you).QueueTargets([target]);
+        game.Enter(you, source);
+        if (leavesBeforeResolution) game.Leave(source, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        if (leavesBeforeResolution)
+        {
+            Assert.Same(opponent, target.Controller);
+            return;
+        }
+
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(you, target.Controller);
+        source.ChangeController(third);
+        Assert.Same(whileControlled ? opponent : you, target.Controller);
+        source.ChangeController(you);
+        Assert.Same(whileControlled ? opponent : you, target.Controller);
+        game.Leave(source, ZoneType.Exile);
+        Assert.Same(opponent, target.Controller);
     }
 }

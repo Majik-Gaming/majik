@@ -273,6 +273,20 @@ public static class SacrificeGain
 
     internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
+        if (card is Card { Definition: { } definition } source && self.Game is { } controlGame
+            && (definition.AnnouncedFace(source) ?? definition.Faces[0]).Spell is
+                { Targets: [var controlled], Effect: EffectDef.GainControl { Duration: null, Recipient: Drawers.You } })
+        {
+            var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+            var best = TargetEvaluator.Candidates(controlled, view, new TargetChooser(self, card, SourceIsSpell: true))
+                .OfType<Permanent>()
+                .Where(permanent => permanent.Controller is { } holder && controlGame.AreOpponents(self.Id, holder.Id)
+                    && !SacrificeSituation.IsDoomed(permanent))
+                .MaxBy(SacrificeTradePolicy.GiveUpValue);
+            aim = best;
+            return best is null ? 0 : 2 * SacrificeTradePolicy.GiveUpValue(best);
+        }
+
         if (card is Card { Definition: { } printed } casting
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
             && typed.Effect.CountedDamage() is not null

@@ -35,21 +35,11 @@ public sealed class DeathGainControlWriterTests
     [Theory]
     [InlineData("When Keiga enters, gain control of target creature.")]
     [InlineData("When Keiga dies, you may gain control of target creature.")]
+    [InlineData("When Keiga dies, gain control of up to one target creature.")]
     [InlineData("When Keiga dies, gain control of target artifact.")]
     [InlineData("When Keiga dies, gain control of target creature until end of turn.")]
-    public void OtherSingleTargetShapesUseTheSharedRow(string line)
-    {
-        var row = Row(line);
-        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
-        reading.Parameters.Should().StartWith(WatchedEventPartition.Name + ";");
-        Family.TryRender(reading).Should().Be(line);
-    }
-
-    [Theory]
-    [InlineData("When Keiga dies, gain control of up to two target creatures.")]
-    [InlineData("When Keiga dies, gain control of target creature until your next turn.")]
-    [InlineData("When Keiga dies, gain control of its owner.")]
-    public void UnsupportedTargetsAndDurationsStayUnclaimed(string line)
+    [InlineData("When Keiga dies, gain control of target creature for as long as you control this creature.")]
+    public void OtherTriggerPaymentTargetAndDurationShapesStayUnclaimed(string line)
     {
         var row = Row(line);
         Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, row, out _).Should().BeNull();
@@ -69,17 +59,22 @@ public sealed class DeathGainControlWriterTests
     }
 
     [Fact]
-    public void AnUnsupportedZoneOrMissingTargetHasNoWriter()
+    public void ThePartitionReservesTypedVariantsThatHaveNoProof()
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.DiesSelf("Keiga"), new EffectDef.GainControl(0),
             Seq.Of(TargetSpec.CreaturePermanent));
         TriggeredAbilityDef[] variants =
         [
+            frame with { Optional = true },
             frame with { FunctionsIn = ZoneType.Graveyard },
+            new(new TriggerDef.EntersSelf("Keiga"), frame.Effect, frame.Targets),
             new(frame.When, new EffectDef.GainControl(1), frame.Targets),
         ];
         foreach (var variant in variants)
+        {
+            TriggeredLinePartition.OwnerOf(variant).Should().BeOfType<DeathGainControlPartition>();
             Writer.TryWriteAbility(variant, Keiga).Should().BeNull();
+        }
     }
 
     private static CardEntity Row(string oracle) =>

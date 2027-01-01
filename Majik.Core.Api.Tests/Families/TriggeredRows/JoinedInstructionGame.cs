@@ -80,7 +80,6 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
     private readonly UpToGoadInstructionGame _goading = new();
-    private readonly GainControlInstructionGame _control = new();
 
     internal override string Id => "joined";
 
@@ -125,8 +124,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string GoadThenPhase = GoadOne + " and " + Counter + ". This creature phases out";
 
     internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys,
-        .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage,
-        "gain control of target creature until end of turn. Untap it. It gains haste until end of turn"];
+        .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -136,11 +134,6 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (GainControlInstructionGame.Borrows(words))
-        {
-            _control.Arrange(game, you, source, head, words);
-            return;
-        }
         if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
         {
             using var scope = game.Game.EnterScope();
@@ -253,7 +246,6 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        if (GainControlInstructionGame.Borrows(words)) return _control.Watch(game, you, source, words);
         if (words == SuspectAndToken)
         {
             var detective = TriggeredCreatureToken.Read("c" + words[(words.IndexOf(". ", StringComparison.Ordinal) + 3)..])!;

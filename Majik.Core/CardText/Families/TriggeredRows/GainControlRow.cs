@@ -10,9 +10,10 @@ internal sealed class GainControlRow : TriggerInstructionRow
     internal const string Prefix = "gain control of ";
     private const string TurnEnd = " until end of turn";
     private const string Conditional = " for as long as ";
-    private const InstructionHost Hosts = InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
+    private const InstructionHost Hosts = InstructionHost.Spell;
 
     internal override string Id => "gain-control";
+    internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.GainControl), Hosts, [Prefix]);
     internal override bool ReservesLegacyRecords => false;
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainControl;

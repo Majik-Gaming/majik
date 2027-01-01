@@ -976,6 +976,8 @@ public sealed partial class CharacteristicsInAGameTests
         // Mogg Squad is -1/-1 for each other creature, so it lives only on a board without them.
         string[] opposingCreatures = clearBoard || printed.Name == "Mogg Squad" ? [] : shrinksEnchantedCreature
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
+        if (rulesText.Contains("target creature with mana value X.", StringComparison.OrdinalIgnoreCase))
+            opposingCreatures = [.. opposingCreatures, "Elite Vanguard"];
         var removal = RemovalTargetWords(printed.Name) is not null;
         // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
         var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);
