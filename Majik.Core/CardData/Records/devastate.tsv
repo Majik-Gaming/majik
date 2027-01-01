@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devastate	hash	b0f7aa06007fe7b9	
+Devastate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Devastate	1	family:ordered-steps-spell(destroy target land. Devastate deals 1 damage to each creature and each player)	Destroy target land. Devastate deals 1 damage to each creature and each player.

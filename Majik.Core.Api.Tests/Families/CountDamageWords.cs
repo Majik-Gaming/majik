@@ -61,6 +61,10 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
                 && p.IsEffectivelyCreature() && !p.HasEffectiveKeyword("Flying")), .. game.Players.Where(p => p.IsInGame)],
             "each creature and planeswalker you don't control" => board.Where(p => p.Controller != you
                 && (p.IsEffectivelyCreature() || p.HasType(CardType.Planeswalker))),
+            // CR 102.2, 109.5: the opponents, and their planeswalkers; no creature, and no planeswalker of yours.
+            "each opponent and each planeswalker they control" =>
+                [.. game.Players.Where(p => game.Game.AreOpponents(you.Id, p.Id)), .. board.Where(p =>
+                    p.HasType(CardType.Planeswalker) && game.Game.AreOpponents(you.Id, p.Controller!.Id))],
             _ => throw new InvalidOperationException($"No damage game knows '{Recipient}'."),
         };
     }

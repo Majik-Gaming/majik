@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scalding Salamander	hash	7b0aecc98149dc78	
+Scalding Salamander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Salamander 2/1
+Scalding Salamander	1	family:triggered(watched-event;Whenever ~ attacks^ you may have it deal 1 damage to each creature without flying defending player controls.)	Whenever this creature attacks, you may have it deal 1 damage to each creature without flying defending player controls.

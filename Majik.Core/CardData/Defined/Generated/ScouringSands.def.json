@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScouringSands", "name": "Scouring Sands",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}},
+          "distributive": true
+        },
+        "printedSource": "Scouring Sands"
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+    ]}}
+  }]}
+}

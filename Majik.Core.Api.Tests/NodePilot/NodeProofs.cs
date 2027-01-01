@@ -357,6 +357,8 @@ public sealed class AffectedGroupProof : TreeProof<Affected.Each>
         foreach (var filter in WithoutAWord(((ZoneSelector)node.Filter).Filter)) yield return new(Selector.Permanents(filter));
         // A bound no permanent of the games meets: the group then holds nothing.
         yield return node with { ManaValue = new ManaValueBound(new QuantityDef.Fixed(100), AtLeast: true) };
+        // The games' ability is activated, with no defending player (CR 508.5): the group of one holds nothing.
+        yield return node with { OfDefendingPlayer = !node.OfDefendingPlayer };
     }
 }
 

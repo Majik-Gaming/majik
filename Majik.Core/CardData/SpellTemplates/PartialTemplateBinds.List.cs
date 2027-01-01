@@ -1520,7 +1520,6 @@ public static partial class PartialTemplateBinds
         @"Urza's Command",
         @"Valley Rally",
         @"Vampire's Zeal",
-        @"Vampires' Vengeance",
         @"Vanish into Memory",
         @"Vanishment",
         @"Vat Emergence",

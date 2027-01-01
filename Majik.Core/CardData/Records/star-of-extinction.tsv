@@ -1,0 +1,4 @@
+card	line	proved by	text
+Star of Extinction	hash	033fe3a1857c893b	
+Star of Extinction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Sorcery
+Star of Extinction	1	family:ordered-steps-spell(destroy target land. Star of Extinction deals 20 damage to each creature and each planeswalker)	Destroy target land. Star of Extinction deals 20 damage to each creature and each planeswalker.

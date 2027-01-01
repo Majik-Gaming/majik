@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampires' Vengeance	hash	4e71f1a15e65146c	
+Vampires' Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Vampires' Vengeance	1	family:ordered-steps-spell(Vampires' Vengeance deals 2 damage to each non-Vampire creature. Create a Blood token)	Vampires' Vengeance deals 2 damage to each non-Vampire creature. Create a Blood token.
