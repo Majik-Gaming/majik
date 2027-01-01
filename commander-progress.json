@@ -15,7 +15,7 @@
   },
   "other": {
     "revision": "2f64bdebd8a902220e5c18717542dcd45bc33d6a",
-    "measured": "2027-01-01T08:17Z",
+    "measured": "2027-01-01T09:14Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1035,
-  "beingChecked": {"revision":"2f64bdebd8a902220e5c18717542dcd45bc33d6a","measured":"2027-01-01T08:17Z","count":20,"names":["Angelic Protector","Ashenmoor Liege","Cephalid Aristocrat","Diffusion Sliver","Fugitive Druid","Glyph Keeper","Illuminator Virtuoso","Jetting Glasskite","Lava Runner","Mossdog","Old Fat Spider","Retromancer","Ruric Thar, Biomagus","Segmented Wurm","Shimmering Glasskite","Stormchaser Drake","Task Force","Tethered Skirge","Thorn Lieutenant","Whiskerquill Scribe"],"currentDeckCount":0}
+  "beingChecked": {"revision":"2f64bdebd8a902220e5c18717542dcd45bc33d6a","measured":"2027-01-01T09:14Z","count":23,"names":["Angelic Protector","Ashenmoor Liege","Cephalid Aristocrat","Cephalid Illusionist","Diffusion Sliver","Frost Titan","Fugitive Druid","Glyph Keeper","Illuminator Virtuoso","Jetting Glasskite","Lava Runner","Livewire Lash","Mossdog","Old Fat Spider","Retromancer","Ruric Thar, Biomagus","Segmented Wurm","Shimmering Glasskite","Stormchaser Drake","Task Force","Tethered Skirge","Thorn Lieutenant","Whiskerquill Scribe"],"currentDeckCount":0}
 }
