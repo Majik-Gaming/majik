@@ -44,6 +44,9 @@ internal static partial class StaticClause
         RuleChange.CantCrew => "new RuleChange.CantCrew()",
         RuleChange.CantUntapDuringStep { When: null } => "new RuleChange.CantUntapDuringStep()",
         RuleChange.MaxBlockers { Count: 1 } => "new RuleChange.MaxBlockers(1)",
+        RuleChange.RequireBlock(var side, null, null) => $"new RuleChange.RequireBlock(BlockSide.{side})",
+        RuleChange.RequireBlock(var side, null, { } noun) when writer.Filter(noun) is { } filter =>
+            $"new RuleChange.RequireBlock(BlockSide.{side}, Filter: {filter})",
         RuleChange.ForbidsBlock(var side, var other) when writer.Filter(other) is { } filter =>
             $"new RuleChange.ForbidsBlock(BlockSide.{side}, {filter})",
         _ when CombatWords.Any(row => row.Changes.Contains(rule)) => $"new RuleChange.{rule.GetType().Name}()",

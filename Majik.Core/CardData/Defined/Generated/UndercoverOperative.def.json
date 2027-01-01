@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "UndercoverOperative", "name": "Undercover Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter", "Rogue"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Undercover Operative", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "counterIfOwnDonor": {"name": "Shield"}
+    }]
+  }]}
+}

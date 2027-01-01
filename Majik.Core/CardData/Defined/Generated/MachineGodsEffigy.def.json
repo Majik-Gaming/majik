@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MachineGodsEffigy", "name": "Machine God's Effigy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "EntersAsCopyDef", "origin": "Machine God's Effigy", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addAbilities": [{"$type": "TapManaDef", "outputs": ["{U}"]}], "setTypes": ["Artifact"]}
+      },
+      {"$type": "TapManaDef", "outputs": ["{U}"]}
+    ]
+  }]}
+}

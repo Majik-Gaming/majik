@@ -132,7 +132,8 @@ internal static partial class OrderedSteps
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
-                var asked = (readsPermanents && Pronoun(words.Text) is not null
+                var asked = (readsPermanents
+                    && (Pronoun(words.Text) is not null || DeclarationRequirementRow.BlocksEarlierCreature(words.Text))
                     || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text)
                     || DamageMatchPhrase.NamesThoseCreatures(words.Text))
                     ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
@@ -278,6 +279,11 @@ internal static partial class OrderedSteps
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
+        if (readsPermanents && reader is SpellStepReader && earlier.Permanent is { } attacked && !earlier.Returned
+            && DeclarationRequirementRow.BlocksEarlierCreature(piece))
+            return DeclarationRequirementRow.ReadClause(phrase, grammar, new Affected.Target(attacked)) is { } pair
+                ? (pair, EffectDef.StepSubject.Usual) : null;
+
         // CR 608.2c. "Those creatures" are the several targets of the instruction before. A piece read apart declared
         // none, so it is told there are several; the reading of the whole line asks the line's own target.
         if (earlier.Permanent is not null && grammar.Targets.Count == 0 && DamageMatchPhrase.NamesThoseCreatures(piece))

@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// MDFC cast-either-face wiring mirrors <see cref="AkoumWarriorFactory"/>
 /// (front carries a castable
 /// <see cref="Majik.Core.CardData.MDFCs.MdfcFace.Land"/> back-face descriptor);
-/// the clone wiring mirrors <see cref="PhantasmalImageFactory"/> (pool tightened
+/// the clone wiring mirrors the other creature copy replacements (pool tightened
 /// to "you control").
 /// </summary>
 [Trait("Color", "U")]

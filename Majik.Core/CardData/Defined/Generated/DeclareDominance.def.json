@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DeclareDominance", "name": "Declare Dominance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "RestrictCombat",
+            "who": {"$type": "Target", "slot": 0},
+            "restrictions": [],
+            "requirement": {"action": "BeBlocked", "lasts": "UntilEndOfTurnDuration"}
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "PhantasmalImage", "name": "Phantasmal Image",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Phantasmal Image", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {
+        "addSubtypes": ["Illusion"],
+        "addAbilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+            "who": "APlayer", "saysWhen": true
+          },
+          "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+        }]
+      }
+    }]
+  }]}
+}

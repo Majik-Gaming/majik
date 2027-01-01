@@ -42,6 +42,16 @@ public sealed class CommanderChoiceSpellWriterTests
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it's an 8/8 Bear creature in addition to its other types." + Draw)]
     public void TheHeaderReadsBothSpecializedAndSharedModes(string text) => Written(Sorcery(text)).Lines.Should().ContainSingle();
 
+    [Fact]
+    public void ATokenCopyModeCanGiveHasteAndDethrone()
+    {
+        var written = Written(Sorcery(Header
+            + "\n• Create a token that's a copy of target permanent, except it has haste and dethrone." + Draw));
+        var modal = Assert.IsType<EffectDef.Modal>(written.Definition.Faces[0].Spell!.Effect);
+        modal.Modes[0].Effect.Should().Be(new EffectDef.CreateTokenCopies(new CopiedObject.Target(0),
+            new QuantityDef.Fixed(1), new CopyExceptionsDef(AddKeywords: Seq.Of("Haste", "Dethrone"))));
+    }
+
     [Theory]
     [InlineData("Choose one." + Copy + Draw)]
     [InlineData("Choose one. If you control your commander as you cast this spell, you may choose both instead." + Copy + Draw)]
@@ -51,7 +61,7 @@ public sealed class CommanderChoiceSpellWriterTests
     [InlineData(Header + Copy + Draw + "\n• Draw a card.")]
     [InlineData(Header + Copy + Draw + "\nDraw a card.")]
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except its name is Fixture Will." + Draw)]
-    [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it has haste and dethrone." + Draw)]
+    [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it has haste until end of turn." + Draw)]
     [InlineData(Header + Copy + "\n• Target player draws cards equal to the greatest toughness among creatures you control.")]
     public void AnyOtherHeaderOrModeRefusesTheWholeLine(string text) => Refused(Sorcery(text)).Should().NotBeEmpty();
 

@@ -37,6 +37,19 @@ internal static class CopiedFace
         }
     }
 
+    /// <summary>CR 707.9a. Each occurrence is materialized on the new bearer, including its registrations.</summary>
+    internal static void GiveAdded(Permanent target, Seq<FrameDef> frames, CopyGifts? gifts = null)
+    {
+        if (frames.Count == 0) return;
+        var controller = target.Controller ?? target.Owner
+            ?? throw new InvalidOperationException("Copied abilities need a controller or owner.");
+        var services = controller.Game?.Services ?? GameBuilder.BuildDetached().Services;
+        var face = target.UpFaceOrdinal;
+        var host = gifts is null ? null : new CopyHost(target, gifts, services.Replacements, flipFace: null);
+        var context = new FrameBuildContext(target, new CardBuildContext(controller, null, services), face, host);
+        foreach (var frame in frames) frame.Materialize(context);
+    }
+
     private sealed class CopyHost(Permanent target, CopyGifts gifts, ReplacementBus bus, int? flipFace) : IFrameHost
     {
         public void Add(IAbility ability)

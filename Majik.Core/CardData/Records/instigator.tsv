@@ -1,0 +1,4 @@
+card	line	proved by	text
+Instigator	hash	c21db34b7560981c	
+Instigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Spellshaper 1/1
+Instigator	1	family:simple-activation(declaration-requirement;{1}{B}{B}%2C {T}%2C Discard a card: Creatures target player controls attack this turn if able.)	{1}{B}{B}, {T}, Discard a card: Creatures target player controls attack this turn if able.

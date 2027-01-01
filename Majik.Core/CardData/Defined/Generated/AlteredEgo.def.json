@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AlteredEgo", "name": "Altered Ego",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{2}{G}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "EntersAsCopyDef", "origin": "Altered Ego", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "entryCounters": [{"counter": {"name": "+1/+1"}, "amount": "X"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+Majik.Core/Players/Agents/CopyActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.BotChoiceCircleTests	-	A returning Clone changes what it copies, so the circle ends
+Majik.Core/Players/Agents/CopyActivationPolicy.cs	Majik.Bot.Tests	class	BotEntryCopyGamesTests	-	What both bots copy as a card enters, and when they wait
+Majik.Core/Effects/EntersAsCopyReplacement.cs	Majik.Core.Api.Tests	class	Families.BotChoiceCircleTests	-	The copy question a bot is asked again in a circle
+Majik.Core/Effects/EntersAsCopyReplacement.cs	Majik.Bot.Tests	class	BotEntryCopyGamesTests	-	What both bots copy as a card enters
+Majik.Core/Players/Agents/BotPolicies/HoldCopyWithoutDonor.cs	Majik.Bot.Tests	class	BotEntryCopyGamesTests	-	Both bots hold a copy card with nothing to copy

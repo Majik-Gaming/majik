@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Mortipede", "name": "Mortipede",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "restrictions": [],
+        "requirement": {"action": "BeBlocked", "lasts": "UntilEndOfTurnDuration"}
+      }
+    }]
+  }]}
+}

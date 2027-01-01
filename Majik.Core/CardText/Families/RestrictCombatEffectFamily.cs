@@ -36,6 +36,8 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
     public EffectDef.RestrictCombat? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (text.EndsWith(" if able", StringComparison.Ordinal) || text.EndsWith(" do so", StringComparison.Ordinal))
+            return DeclarationRequirementRow.ReadClause(phrase, grammar);
         if (!text.Contains("can't ", StringComparison.Ordinal) || !text.EndsWith(Duration, StringComparison.Ordinal)) return null;
         var body = text[..^Duration.Length];
         foreach (var (words, restrictions) in Verbs)
@@ -60,6 +62,8 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         restrictions is [CombatRestriction.CannotAttack] ? "can't attack" : Verbs.First(verb => verb.Restrictions == restrictions).Words;
 
     public string Render(EffectDef.RestrictCombat node, IRenderer renderer) =>
+        node.Requirement is { } duty ? DeclarationRequirementRow.Print(node.Who, duty, renderer)
+            ?? throw new InvalidOperationException("No printed declaration clause for this requirement.") :
         $"{(node.Who is Affected.Each group ? AffectedGroupFamily.PrintInstructionGroup(group)?[4..] : renderer.Render(NodeKind.Filter, node.Who))} {VerbOf(node.Restrictions)}"
         + (node.Duration is { } lasts ? " " + renderer.Render(NodeKind.Duration, lasts) : Duration);
 }

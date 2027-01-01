@@ -23,6 +23,7 @@ Alexander, Ship's Fool	2	each player	ActivatedRevealDamageThreeSeatTests.EachSea
 Alexander, Ship's Fool	2	an opponent	ActivatedRevealDamageThreeSeatTests.EachSeatDrawsAndEitherOpponentCanTakeTheOneHit	{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way.
 All Is Dust	1	each player	ThreeSeatEachPlayerTests.AllIsDust_EachPlayerSacrificesTheirColoredPermanents	Each player sacrifices all permanents they control that are one or more colors.
 Alley Grifters	1	defending player	BlockChangeThreeSeatTests.TheBlockInstructionChangesOnlyTheDefendingSeat	Whenever this creature becomes blocked, defending player discards a card.
+Alluring Siren	1	an opponent	ThreeSeatDeclarationRequirementTests.SirenOffersBothOpponentsAndRequiresOnlyTheChosenCreatureToAttack	{T}: Target creature an opponent controls attacks you this turn if able.
 Alms of the Vein	1	target opponent	-	Target opponent loses 3 life and you gain 3 life.
 Altac Bloodseeker	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, this creature gets +2/+0 and gains first strike and haste until end of turn.
 Altar of the Brood	1	each opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever another permanent you control enters, each opponent mills a card.
@@ -97,6 +98,7 @@ Bedeck // Bedazzle	2	target opponent	ThreeSeatTargetOpponentTests.BedazzleDestro
 Betrayal	1	an opponent	ReleasedPermanentThreeSeatTests.AnOpponentOnlyAuraFallsOffWhenItsThirdSeatCreatureChangesSides	Enchant creature an opponent controls
 Beza, the Bounding Spring	1	an opponent	ThreeSeatAnOpponentTests.Beza_TheThirdSeatAloneHasMoreLands	When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.
 Bhaal's Invoker	1	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	Scorching Ray — {8}: This creature deals 4 damage to each opponent.
+Bident of Thassa	2	an opponent	ThreeSeatDeclarationRequirementTests.BidentRequiresBothOpponentsCreaturesToAttack	{1}{U}, {T}: Creatures your opponents control attack this turn if able.
 Bigfin Bouncer	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Bio-Asset Allocator	1	each opponent	ReleasedCreatureTriggersThreeSeatTests.AGrantedAttackTriggerDrainsBothOpponents	Artifact creatures you control have "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life."
 Biotech Specialist	2	target opponent	SacrificeTriggerThreeSeatTests.OnlyOpponentsOfTheSacrificingControllerCanBeTargeted	Whenever you sacrifice an artifact, this creature deals 2 damage to target opponent.
@@ -599,6 +601,7 @@ Ill-Gotten Inheritance	1	each opponent	ThreeSeatJoinedInstructionGames.UpkeepHit
 Ill-Gotten Inheritance	2	target opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{5}{B}, Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.
 Imaginary Threats	1	target opponent	-	Creatures target opponent controls attack this turn if able. During that player's next untap step, creatures they control don't untap.
 Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+Impetuous Devils	2	defending player	ThreeSeatDeclarationRequirementTests.DevilsCanChooseAThirdSeatBlockerWhenAttackingItsPlaneswalker	When this creature attacks, up to one target creature defending player controls blocks it this combat if able.
 Inaction Injunction	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	Detain target creature an opponent controls.
 Indulging Patrician	3	each opponent	TurnFactConditionThreeSeatTests.IndulgingPatrician_EachOpponentLosesThree	At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3 life.
 Infected Vermin	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{2}{B}: This creature deals 1 damage to each creature and each player.

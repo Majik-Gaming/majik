@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "MonstrousStep", "name": "Monstrous Step",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 7, "toughness": 7, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "RestrictCombat",
+            "who": {"$type": "Target", "slot": 1},
+            "restrictions": [],
+            "requirement": {
+              "action": "Block", "lasts": "UntilEndOfTurnDuration",
+              "opposite": {"$type": "Target", "slot": 0},
+              "earlierOpposite": true
+            }
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

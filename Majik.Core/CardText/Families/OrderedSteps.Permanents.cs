@@ -181,7 +181,13 @@ internal static partial class OrderedSteps
 
     private static EffectDef.StepSubject? Pronoun(string piece)
     {
-        if (IsPermanentBan(piece)) return EffectDef.StepSubject.It;
+        if (IsPermanentBan(piece) || piece.Contains(" able to block it this ", StringComparison.Ordinal)
+            && piece.EndsWith(" do so", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+        if (piece.EndsWith(" if able", StringComparison.Ordinal))
+        {
+            if (piece.StartsWith("it attacks ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (piece.StartsWith("that creature attacks ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+        }
         if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
         if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
         if (TokenFateWords.TryReadInstruction(piece, out _, out _, out _, out var subject, out _))
@@ -211,6 +217,7 @@ internal static partial class OrderedSteps
         if (DelayedObjectActionRow.ReadInstruction(phrase, Grammar.Engine.Start(phrase.Card), who, name) is { } delayed)
             return delayed;
         if (CreateRoleRow.OnEarlierHost(words, name, who) is { } role) return role;
+        if (DeclarationRequirementRow.AboutEarlier(phrase, who, name) is { } duty) return duty;
         if (words == GoadKeywordCase.Word + name) return GoadKeywordCase.For(who);
         if (words == SuspectKeywordCase.Word + name) return new EffectDef.KeywordAction(new KeywordActionKind.Suspect(), who);
         if (DamageMatchPhrase.SharedReference(words) == pronoun)

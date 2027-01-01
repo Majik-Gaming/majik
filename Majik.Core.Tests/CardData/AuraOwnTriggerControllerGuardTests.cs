@@ -43,6 +43,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Extra Arms"] = "the attacking creature deals damage to the target chosen by the Aura's controller",
         ["Parasitic Impetus"] = "the attacking creature's controller loses life and the Aura's controller gains it",
         ["Psychic Impetus"] = "the Aura's controller",
+        ["Nettling Curse"] = "the enchanted creature's controller loses life",
         ["Thunderous Might"] = "the attacker, using the Aura controller's devotion to red",
         // AttackedPlayerRewardsInAGameTests copies firings and changes control before they resolve.
         ["Curse of Disturbance"] = "the Aura's controller, then their opponents still attacking the enchanted player",
