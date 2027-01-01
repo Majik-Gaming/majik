@@ -120,6 +120,8 @@ public abstract partial record EffectDef
 
         private static ManaCost RepeatMana(ManaCost cost, int count)
         {
+            if (cost.HybridPips.Count == 0 && cost.PhyrexianPips.Count == 0) return cost.TimesFixed(count);
+
             var total = ManaCost.Zero;
             // Build the independent mana requirements without concatenating printed generic symbols.
             while (count > 0)

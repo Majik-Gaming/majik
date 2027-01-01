@@ -50,6 +50,58 @@ public sealed partial class CumulativeUpkeepInAGameTests
         Assert.Equal(2, copied.Counters.Count(CounterType.Age));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task ADepartureDuringTheColorChoiceOnlyStopsPaymentIfThePayerLeaves(int leavingSeat)
+    {
+        const string name = "Arctic Nishoba";
+        const int seed = 70224;
+        var table = LiveTable.CreateWithDefinitions(PrintedUpkeepDefinition(name),
+            new Seat(Battlefield: [name, "Forest", "Plains"]), new Seat(), new Seat(), new Seat());
+        using var live = table.Facade;
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
+        CountersService.Add(source, CounterType.Age);
+        var lands = table.Alice.Zones.Battlefield.CardsView.OfType<Land>().ToArray();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
+
+        var choice = await Next();
+        while (!choice.ExpectedKinds.Contains(nameof(ChooseModeCommand)))
+        {
+            await live.SubmitAsync(SnapshotReplayTests.NextCommand(live, choice) with { PlayerId = choice.PlayerId })
+                .WaitAsync(HangGuard.Bound);
+            choice = await Next();
+        }
+        Assert.Equal(2, source.Counters.Count(CounterType.Age));
+
+        var next = await LiveTable.ConcedeAndReadPromptAsync(live, live.Seats[leavingSeat].Id, prompts.Reader);
+        Assert.True(live.Seats[leavingSeat].HasLost);
+        if (leavingSeat == 0)
+        {
+            Assert.False(live.RemoteAgentOf(table.Alice.Id).HasPending);
+            Assert.All(lands, land => Assert.False(land.IsTapped));
+            return;
+        }
+
+        Assert.Equal(choice.PlayerId, next.PlayerId);
+        Assert.Contains(nameof(ChooseModeCommand), next.ExpectedKinds);
+        await live.SubmitAsync(new ChooseModeCommand(0) { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
+        next = await Next();
+        Assert.Contains("pay {W}{G}", next.YesNoView?.Question);
+        await live.SubmitAsync(new ChooseYesNoCommand(true) { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
+        next = await Next();
+        Assert.Contains(nameof(ChooseManaCommand), next.ExpectedKinds);
+        await live.SubmitAsync(new ChooseManaCommand([]) { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
+        await Next();
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        Assert.Equal(2, source.Counters.Count(CounterType.Age));
+        Assert.All(lands, land => Assert.True(land.IsTapped));
+
+        Task<PromptDto> Next() => prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+    }
+
     [Fact]
     public async Task SavingAtThePaymentPromptReplaysTheFullPayment()
     {

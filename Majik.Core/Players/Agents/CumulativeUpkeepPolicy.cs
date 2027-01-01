@@ -7,7 +7,7 @@ internal static class CumulativeUpkeepPolicy
 {
     internal static bool ShouldPay(PaymentOffer offer, int mana, int life, bool hasOther)
     {
-        if (offer.AtStake is not Permanent permanent) return false;
+        if (offer.AtStake is not Permanent permanent || permanent.Controller != offer.Payer) return false;
         var discards = offer.OtherCosts switch
         {
             [DiscardCardsCost many] => many.CardCount,

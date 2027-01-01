@@ -1102,9 +1102,9 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var defender = attacker == You(g) ? Foe(g) : You(g);
         // The upkeep family plays this separate price. Keep the combat fixture's attackers available.
-        foreach (var card in attackers)
-            g.Services.Triggers.AddAbilitySuppression(card, static ability =>
-                ability is TriggeredAbility { DefinedEffect: EffectDef.CumulativeUpkeep });
+        g.Services.Triggers.AddAbilitySuppression(attackers, ability =>
+            ability is TriggeredAbility { DefinedEffect: EffectDef.CumulativeUpkeep, Source: Permanent source }
+            && attackers.Contains(source));
 
         var attacks = g.Record<CreatureAttacksEvent>();
         var blocked = g.Record<CreatureBlocksEvent>();

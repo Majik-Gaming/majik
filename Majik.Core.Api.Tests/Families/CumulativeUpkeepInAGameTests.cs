@@ -388,7 +388,10 @@ public sealed partial class CumulativeUpkeepInAGameTests
         Assert.Equal(ZoneType.Graveyard, source.Zone);
     }
 
-    private static TestGame WithPrintedUpkeep(string name, int copies = 1)
+    private static TestGame WithPrintedUpkeep(string name, int copies = 1) =>
+        new(definitions: PrintedUpkeepDefinition(name, copies));
+
+    private static Dictionary<string, CardDefinition> PrintedUpkeepDefinition(string name, int copies = 1)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = PrintedLines.Of(row).Single(line => line.Text.StartsWith("Cumulative upkeep", StringComparison.Ordinal));
@@ -396,6 +399,6 @@ public sealed partial class CumulativeUpkeepInAGameTests
         var ability = Assert.Single(Family.Define(reading)!.Value);
         var shell = CardDefinition.Enchantment(name, row.ManaCost ?? "{1}");
         for (var i = 0; i < copies; ++i) shell.WithAbility(ability);
-        return new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = shell.Build() });
+        return new Dictionary<string, CardDefinition> { [name] = shell.Build() };
     }
 }
