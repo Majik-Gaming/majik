@@ -1955,7 +1955,7 @@ public sealed partial class ContinuousEffectsService
             UntrackSelfAbilityGrant(e);
             return true;
         });
-        foreach (var effect in dropped) UntrackCopyEffect(effect);
+        UntrackCopyEffects(dropped);
         EndedSince?.AddRange(dropped);
         if (dropped.Count > 0) BumpGeneration();
         foreach (var effect in dropped)

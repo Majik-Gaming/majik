@@ -1,7 +1,9 @@
+using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Layers;
+using Majik.Core.Random;
 using Majik.Core.Targeting;
 using Xunit;
 using static Majik.Core.Tests.Layers.LayerBoard;
@@ -59,4 +61,83 @@ public sealed class CopyLayerScaleTests
         view[first].Name.Should().Be(Ornithopter.Name);
         view[second].Name.Should().Be(GrizzlyBears.Name);
     }
+
+    // CR 613.7, 613.8. The same random board twice. In the second one the witness copies a creature
+    // with a static ability of the copy layer, so the engine has to ask every copy about every other.
+    [Fact]
+    public void TheShortWayGivesEveryObjectWhatTheDependencySearchGivesIt()
+    {
+        for (var seed = 1; seed <= 300; seed++)
+        {
+            var (quick, objects, effects) = RandomBoard(seed, GrizzlyBears);
+            var (full, same, _) = RandomBoard(seed, GrizzlyBears.WithAbilities(
+                Static(Selector.Source, new LayerPart.Copy(CopySpec.Of(GrizzlyBears)))));
+
+            var asked = LayerEngine.Compute(full.State, InRandomOrder(full.Effects, seed), out var long_);
+            var given = LayerEngine.Compute(quick.State, InRandomOrder(quick.Effects, seed), out var short_);
+
+            long_.Pairs.Should().BeGreaterThanOrEqualTo(short_.Pairs + effects * (effects - 1) / 2, "seed {0}", seed);
+            same.Should().Equal(objects);
+            foreach (var obj in objects)
+                Describe(given[obj]).Should().Be(Describe(asked[obj]), "seed {0}", seed);
+        }
+    }
+
+    private static (LayerBoard Board, IReadOnlyList<ObjectRef> Objects, int Copies) RandomBoard(
+        int seed, ObjectCharacteristics witnessCopies)
+    {
+        var random = new GameRandom(seed);
+        ObjectCharacteristics[] cards =
+        [
+            GrizzlyBears, Ornithopter, LordOfAtlantis, FloodpitsDrowner, DressDown, AnthemOfChampions, GarruksUprising,
+            EmpyreanEagle, Tarmogoyf, BloodMoon, HarbingerOfTheSeas, Urborg, DryadOfTheIlysianGrove,
+            Basic(CardSubtype.Forest), Land("Wastes"),
+        ];
+        var board = new LayerBoard();
+        var witness = board.Add(board.Alice, GrizzlyBears);
+        var objects = new List<ObjectRef>();
+        for (var i = 0; i < 8; i++)
+        {
+            var obj = board.Add(random.Next(2) == 0 ? board.Alice : board.Bob, cards[random.Next(cards.Length)]);
+            if (random.Next(5) == 0) board.Change(obj, o => o with { FaceDown = true });
+            objects.Add(obj);
+        }
+        var copies = 1;
+        for (var i = 0; i < 12; i++)
+        {
+            var obj = objects[random.Next(objects.Count)];
+            switch (random.Next(8))
+            {
+                case 0: board.ResolveOn(board.Alice, obj, new LayerPart.Control(PlayerSelector.You)); break;
+                case 1: board.ResolveOn(board.Alice, obj, IsAlso(CardType.Creature), BaseIs(4, 4)); break;
+                case 2: board.ResolveOn(board.Bob, obj, LosesAllAbilities); break;
+                case 3:
+                    // One copy for several objects: each other creature becomes it.
+                    board.Resolve(board.Bob, obj, [.. objects.Where(o => o != obj)],
+                        new LayerPart.Copy(CopySpec.Of(cards[random.Next(cards.Length)])));
+                    copies++;
+                    break;
+                default:
+                    board.ResolveOn(board.Bob, obj, new LayerPart.Copy(CopySpec.Of(cards[random.Next(cards.Length)])));
+                    copies++;
+                    break;
+            }
+        }
+        // The latest copy, so that every other one is applied beside it.
+        board.ResolveOn(board.Alice, witness, new LayerPart.Copy(CopySpec.Of(witnessCopies)));
+        return (board, objects, copies);
+    }
+
+    private static ActiveEffect[] InRandomOrder(IReadOnlyList<ActiveEffect> effects, int seed)
+    {
+        var order = effects.ToList();
+        new GameRandom(seed).Shuffle(order);
+        return [.. order];
+    }
+
+    private static string Describe(ObjectCharacteristics row) => string.Join(" | ",
+        row.Name, row.Controller, row.Power, row.Toughness,
+        string.Join(",", row.Types.Order()), string.Join(",", row.Supertypes.Order()), string.Join(",", row.Colors.Order()),
+        string.Join(",", row.Subtypes.Select(s => s.ToString()).Order(StringComparer.Ordinal)),
+        string.Join(",", row.Abilities.Select(a => $"{a.Def} {a.Since}")));
 }
