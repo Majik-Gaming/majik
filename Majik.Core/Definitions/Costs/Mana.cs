@@ -22,6 +22,11 @@ public abstract partial record CostDef
 
         internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (true, ManaCost.Parse(Cost));
 
+        internal override bool CanRepeatForUpkeep => CardText.Families.ManaCostFamily.IsFixedCost(Cost);
+
+        internal override (ManaCost? Mana, ICost? Other) BindRepeatedUpkeep(CostContext context, int count) =>
+            (ManaCost.Parse(Cost).RepeatSymbols(count), null);
+
         internal override string? ResolutionManaWords(int targetSlot) =>
             CardText.Families.ManaCostFamily.IsFixedCost(Cost) ? Cost : null;
     }

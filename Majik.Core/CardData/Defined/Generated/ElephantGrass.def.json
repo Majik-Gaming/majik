@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ElephantGrass", "name": "Elephant Grass",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CumulativeUpkeep", "price": [{"$type": "Mana", "cost": "{1}"}]},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      },
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Black"}
+        ]}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Player",
+          "when": "AnyObject", "protects": "You"
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "AttackTaxDef",
+        "attackers": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}}
+        ]},
+        "planeswalkers": false, "generic": 2
+      }
+    ]
+  }]}
+}

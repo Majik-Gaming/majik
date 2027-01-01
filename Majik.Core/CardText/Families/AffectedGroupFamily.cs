@@ -316,18 +316,22 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         var location = counted ? words.IndexOf(OnTheBattlefield, StringComparison.Ordinal)
             : words.EndsWith(OnTheBattlefield, StringComparison.Ordinal) ? words.Length - OnTheBattlefield.Length : -1;
         if (location < 0 && !(counted ? words.Contains(" control", StringComparison.Ordinal)
-                : words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words))
+                : words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words)
+                || words.EndsWith(OpponentsControl, StringComparison.Ordinal))
             && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = ReadSweepGroup((singular ? "each " : "all ")
             + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), counted: counted);
         return group is { ManaValue: null } && PrintBattlefieldCount(group, counted) == words ? group : null;
     }
 
+    private const string OpponentsControl = " your opponents control";
+
     internal static string? PrintBattlefieldCount(Affected.Each group, bool counted = false)
     {
         if (group.ManaValue is not null || PrintSweepGroup(group, counted) is not { } printed) return null;
         var words = printed[(group.Distributive ? "each ".Length : "all ".Length)..];
         if (words.EndsWith(" you control", StringComparison.Ordinal) || HasControlledPowerQualifier(words)
+            || words.EndsWith(OpponentsControl, StringComparison.Ordinal)
             || EntryHistoryPhrase.HasRelativeClause(words)
             || counted && (words.Contains(" you control ", StringComparison.Ordinal)
                 || words.Contains(" your opponents control", StringComparison.Ordinal))) return words;

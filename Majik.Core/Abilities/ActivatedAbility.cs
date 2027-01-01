@@ -655,7 +655,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// response makes it illegal, CR 115.4). If it has targets and all are
     /// illegal it does not resolve; otherwise it acts on the legal ones only.
     /// </summary>
-    private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
+    internal (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         TargetEvaluator.Recheck(TargetRequests, _held, game,
             new TargetChooser(Controller, Source, X: (this as StackActivation)?.ChosenX ?? 0) { SourceObject = SourceObject },
             DamageDivision?.TargetSlotIndex);

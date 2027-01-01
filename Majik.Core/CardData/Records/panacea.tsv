@@ -1,0 +1,4 @@
+card	line	proved by	text
+Panacea	hash	7a515f34ff96eb6f	
+Panacea	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Panacea	1	family:simple-activation(prevent-damage;{X}{X}%2C {T}: Prevent the next X damage that would be dealt to any target this turn.)	{X}{X}, {T}: Prevent the next X damage that would be dealt to any target this turn.

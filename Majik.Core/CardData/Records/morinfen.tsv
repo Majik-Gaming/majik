@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morinfen	hash	b00a402fd5885cab	
+Morinfen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Phyrexian Horror 5/4
+Morinfen	1	family:combat-keyword(flying)	Flying
+Morinfen	2	family:cumulative-upkeep(—Pay 1 life.)	Cumulative upkeep—Pay 1 life.

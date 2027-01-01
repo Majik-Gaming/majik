@@ -531,7 +531,7 @@ public abstract partial record TriggerDef : IDefinitionData
         {
             CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color
                 or CostSpellFilter.Multicolored or CostSpellFilter.Monocolored or CostSpellFilter.Historic
-                or CostSpellFilter.PermanentCard => true,
+                or CostSpellFilter.PermanentCard or CostSpellFilter.Keyword => true,
             CostSpellFilter.Except except => ReadsTheSpellAlone(except.Filter),
             CostSpellFilter.Both both => ReadsTheSpellAlone(both.Left) && ReadsTheSpellAlone(both.Right),
             CostSpellFilter.Either either => ReadsTheSpellAlone(either.Left) && ReadsTheSpellAlone(either.Right),
@@ -744,7 +744,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal int TargetRequestCount => Effect is EffectDef.Modal modal
         ? modal.Modes.Sum(mode => mode.Targets.Count) : Targets.Count;
 
-    internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
+    internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DividedAmongTargets)?.Division;
 
     /// <summary>The standing registration zone (CR 113.6, 113.6m). Self-cycling matches its discard's destination
     /// directly (CR 702.29c).</summary>
@@ -831,8 +831,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         if (When is TriggerDef.Reflexive)
             throw new InvalidOperationException("A resolving instruction creates a reflexive firing (CR 603.12).");
-        if (Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo })
-            context.AddMarker(new KeywordAbility("Echo", context.Card, context.Owner));
+        if (Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo } or EffectDef.CumulativeUpkeep)
+            context.AddMarker(new KeywordAbility(Effect.TriggerKeyword!, context.Card, context.Owner));
         context.Add(Build(context.Card, context.Owner));
     }
 
@@ -913,7 +913,7 @@ public sealed record TriggeredAbilityDef : FrameDef
                 targetRequests, prompt, If?.BindTriggerCheck())
             {
                 Program = registration.Program with { Prompt = prompt },
-                ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
+                ReadsCastSpellPower = When is TriggerDef.SpellCast && (effect.ReadsCastSpellPower || effect.ReadsCastSpellColors),
             };
 
         var trigger = new TriggeredAbility(
@@ -933,7 +933,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targetRequestsFor: null, restored: restored)
         {
             IsReflexive = When is TriggerDef.Reflexive,
-            ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
+            ReadsCastSpellPower = When is TriggerDef.SpellCast && (effect.ReadsCastSpellPower || effect.ReadsCastSpellColors),
             OnceEachTurnLine = OnceEachTurn
                 ? Grammar.Engine.Start().Render(NodeKind.Ability, this with { OnceEachTurn = false })
                 : null,
@@ -977,7 +977,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal static bool CanBindModes(EffectDef.Modal modal) => modal.Limit is null
         && !modal.Modes.Any(mode => mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower
-            || mode.Effect is EffectDef.DivideDamage || mode.Targets.Any(target =>
+            || mode.Effect is EffectDef.DividedAmongTargets || mode.Targets.Any(target =>
                 target.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }));
 
     private sealed class LinkedAnchorCondition(EntryAnchor anchor, ITriggerCondition inner) : ICopiableRulesTrigger

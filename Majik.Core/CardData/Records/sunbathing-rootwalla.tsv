@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunbathing Rootwalla	hash	cdc10ed9bb1c4588	
+Sunbathing Rootwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Lizard 2/2
+Sunbathing Rootwalla	1	family:simple-activation(turn-change;Domain — {3}{G}: Until end of turn%2C this creature gets +1/+1 for each basic land type among lands you control. Activate only once each turn.)	Domain — {3}{G}: Until end of turn, this creature gets +1/+1 for each basic land type among lands you control. Activate only once each turn.

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OrimsTouch", "name": "Orim's Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}"}],
+    "spell": {
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+      "targets": [{"description": "any target"}],
+      "kicked": {
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 4},
+        "targets": [{"description": "any target"}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

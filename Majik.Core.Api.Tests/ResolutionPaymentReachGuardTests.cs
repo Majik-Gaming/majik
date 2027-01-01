@@ -61,6 +61,9 @@ public sealed class ResolutionPaymentReachGuardTests
     {
         if (!CardRecords.All.TryGetValue(card, out var record)) return false;
         var lines = record.Lines.Where(line => line.Line > 0).ToArray();
+        if (kinds.Contains("cumulative-upkeep"))
+            return kinds.All(kind => PlayedPaymentLines(lines, kind));
+
         var proofs = lines.SelectMany(line => line.ProvedBy);
         return kinds switch
         {
@@ -76,6 +79,22 @@ public sealed class ResolutionPaymentReachGuardTests
                     proof.StartsWith(CardRecords.FamilyProofPrefix + PrintedManaWardFamily.FamilyName + "(", StringComparison.Ordinal)),
             _ => false,
         };
+    }
+
+    private static bool PlayedPaymentLines(CardRecordLine[] lines, string kind)
+    {
+        var family = kind switch
+        {
+            "cumulative-upkeep" => CumulativeUpkeepKeywordFamily.FamilyName,
+            "unless-pays" => AttackTaxFamily.FamilyName,
+            _ => null,
+        };
+        if (family is null) return false;
+
+        // A card can have both upkeep and attack taxes. Each printed payment needs its own proof.
+        var paymentLines = lines.Where(line => ResolutionPaymentClassGuardTests.KindsOf(line.Text).Contains(kind)).ToArray();
+        return paymentLines.Length > 0 && paymentLines.All(line => line.ProvedBy.Any(proof =>
+            proof.StartsWith(CardRecords.FamilyProofPrefix + family + "(", StringComparison.Ordinal)));
     }
 
     private static readonly string[] AliceLands =
@@ -141,6 +160,16 @@ public sealed class ResolutionPaymentReachGuardTests
         s["Mogg War Marshal"] = () => AliceCasts("Mogg War Marshal", maxTurns: 3);
         foreach (var c in new[] { "Gateway Plaza", "Rupture Spire", "Transguild Promenade" })
             s[c] = () => AlicePlaysLand(c, battlefield: ["Wastes"]);
+
+        // Bob's spell wakes the Apparition and gives it the upkeep ability (CR 113.2c, 603.2).
+        s["Veiled Apparition"] = () => Play(
+            new Seat(Battlefield: ["Veiled Apparition", "Island", "Island"]), new Seat(Hand: ["Ornithopter"]),
+            _ => null, bobScript: t =>
+            {
+                var spell = t.In(t.Bob, ZoneType.Hand, "Ornithopter");
+                return _ => !t.AliceTurn && t.IsMain && t.StackCount == 0 && spell.Zone == ZoneType.Hand
+                    ? LiveTable.Cast(spell) : null;
+            }, maxTurns: 3);
 
         // The granted upkeep trigger's source is the artifact that has it (CR 113.7).
         s["Kataki, War's Wage"] = async () =>

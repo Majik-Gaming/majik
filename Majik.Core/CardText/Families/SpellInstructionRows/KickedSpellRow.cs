@@ -57,6 +57,8 @@ internal sealed class KickedSpellRow : SpellInstructionRow
                 || basis.Effect is not EffectDef.DealDamage { Recipient: Affected.Each })) return null;
         if (wording != KickedWording.Extra && KickedReferences.ThoseTokens(basis, rest) is { } tokens)
             return (new SpellDef(basis.Targets, basis.Effect, tokens, wording), printed.Reading.Self);
+        if (wording != KickedWording.Extra && SpellInstructionRows.FixedDividedPreventionSpellRow.Instead(basis, rest) is { } shields)
+            return (new SpellDef(basis.Targets, basis.Effect, shields, wording), printed.Reading.Self);
         if (KickedReferences.Expand(first, basis, rest, face) is not { } expanded
             || leading && (expanded.NamesSource || expanded.ReusesTargets || expanded.SharesGroup || expanded.AnotherTarget)
             || wording != KickedWording.Extra && expanded.AnotherTarget

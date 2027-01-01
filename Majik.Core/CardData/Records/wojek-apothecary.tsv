@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wojek Apothecary	hash	54dd75c9cfd4a119	
+Wojek Apothecary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Cleric 1/1
+Wojek Apothecary	1	family:simple-activation(prevent-damage;Radiance — {T}: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn.)	Radiance — {T}: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn.

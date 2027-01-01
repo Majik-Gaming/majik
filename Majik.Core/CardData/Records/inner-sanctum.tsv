@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inner Sanctum	hash	f4ccdd98e3a91472	
+Inner Sanctum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Inner Sanctum	1	family:cumulative-upkeep(—Pay 2 life.)	Cumulative upkeep—Pay 2 life.
+Inner Sanctum	2	family:static-damage-prevention(Prevent all damage that would be dealt to creatures you control.)	Prevent all damage that would be dealt to creatures you control.

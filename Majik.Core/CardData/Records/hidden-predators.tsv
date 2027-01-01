@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Predators	hash	6fecec9a37aa6fe5	
+Hidden Predators	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Hidden Predators	1	family:triggered(lasting-form;When an opponent controls a creature with power 4 or greater^ if ~ is an enchantment^ it becomes a 4/4 Beast creature.)	When an opponent controls a creature with power 4 or greater, if this permanent is an enchantment, it becomes a 4/4 Beast creature.

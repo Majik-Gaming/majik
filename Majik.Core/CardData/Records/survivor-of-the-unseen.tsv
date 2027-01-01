@@ -1,0 +1,5 @@
+card	line	proved by	text
+Survivor of the Unseen	hash	db6900b5be8cd806	
+Survivor of the Unseen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/1
+Survivor of the Unseen	1	family:cumulative-upkeep( {2})	Cumulative upkeep {2}
+Survivor of the Unseen	2	family:joined-activation(;{T}: Draw two cards%2C then put a card from your hand on top of your library.)	{T}: Draw two cards, then put a card from your hand on top of your library.

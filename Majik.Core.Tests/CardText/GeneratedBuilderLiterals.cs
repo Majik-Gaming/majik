@@ -92,9 +92,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(ConditionDef.SourceEnteredThisTurn), nameof(ConditionDef.SourceEnteredThisTurn.Subject), Rule.Source),
         Constructor(typeof(EffectDef.AnimateSelf), nameof(EffectDef.AnimateSelf.Keywords), Rule.KeywordSequence),
         Constructor(typeof(CopyExceptionsDef), nameof(CopyExceptionsDef.AddKeywords), Rule.KeywordSequence),
-        Constructor(typeof(EffectDef.BecomeCreatureForm),
-            (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
-            (nameof(EffectDef.BecomeCreatureForm.Keyword), Rule.PlainKeyword)),
+        Constructor(typeof(EffectDef.BecomeForm), nameof(EffectDef.BecomeForm.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.Reflexive), nameof(TriggerDef.Reflexive.Instruction), Rule.PrintedClause),
     }.Concat(TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
         .Where(row => row.SourceReferenceParameter is not null)
@@ -363,9 +361,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
     private static Rule SequenceRule(InvocationExpressionSyntax call, ArgumentListSyntax list, ArgumentSyntax argument)
     {
+        if (Bind(Sequence, list, argument) != Rule.SequenceItem) return Rule.Refuse;
+        // A form's keywords are an optional member, so the writer sets them in the initializer.
+        if (IsFormKeywords(call))
+            return list.Arguments.All(item => item.Expression.IsKind(SyntaxKind.StringLiteralExpression))
+                ? Rule.PlainKeyword : Rule.Refuse;
         if (call.Parent is not ArgumentSyntax
-                { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax owner } parameters } sequence
-            || Bind(Sequence, list, argument) != Rule.SequenceItem)
+                { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax owner } parameters } sequence)
             return Rule.Refuse;
 
         // The writer emits literal strings throughout a string sequence. In an inferred Seq.Of,
@@ -382,6 +384,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _ => Rule.Refuse,
         };
     }
+
+    private static bool IsFormKeywords(InvocationExpressionSyntax call) =>
+        call.Parent is AssignmentExpressionSyntax
+        {
+            Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.BecomeForm.Keywords) },
+            Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax owner },
+        } && NamesType(owner.Type, typeof(EffectDef.BecomeForm));
 
     private static Rule ConstructorRule(ObjectCreationExpressionSyntax owner, ArgumentListSyntax list, ArgumentSyntax argument) =>
         Constructors.TryGetValue(NameOf(owner.Type), out var constructors) ? Bind(constructors, list, argument) : Rule.Refuse;

@@ -167,6 +167,8 @@ public readonly record struct TargetEffect(
             return OfSlot(batch.First, slot) ?? OfSlot(batch.Second, slot);
         if (effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether basis, Instead: EffectDef.DealDamageTogether })
             return OfSlot(basis, slot);
+        if (effect is EffectDef.PreventDividedDamage shielded)
+            return shielded.TargetSlot == slot ? new TargetEffect(TargetPolarity.Beneficial) : null;
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
         // CR 701.17a: the player named by the mill loses cards. A later draw for the caster does not change that slot.

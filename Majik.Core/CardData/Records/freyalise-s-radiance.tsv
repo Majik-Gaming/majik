@@ -1,0 +1,5 @@
+card	line	proved by	text
+Freyalise's Radiance	hash	bf235c90aaebe338	
+Freyalise's Radiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Freyalise's Radiance	1	family:cumulative-upkeep( {2})	Cumulative upkeep {2}
+Freyalise's Radiance	2	family:static-does-not-untap(Snow permanents)	Snow permanents don't untap during their controllers' untap steps.

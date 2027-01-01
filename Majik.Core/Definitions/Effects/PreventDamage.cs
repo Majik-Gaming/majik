@@ -22,13 +22,15 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Protection;
         internal override bool HasInstructionValue => true;
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
-            DamageShieldWorth.For(game, this, candidate);
+            DamageShieldWorth.ForTarget(game, this, candidate);
 
         internal override double ModeWorth(ModeJudge.View view) => view.DamageShield(this);
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players == DamagedPlayers.You ? DamageShieldWorth.For(game, this, game.Self)
             : Players == DamagedPlayers.Each ? DamageShieldWorth.For(game, this, game.Self)
+            : Recipient is Affected.Each group
+                ? DamageShieldWorth.ForGroup(game, this, group, source as Permanent, givesUp, activation: null)
             : Recipient is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
                 ? DamageShieldWorth.For(game, this, permanent) : 0;
 
@@ -37,6 +39,8 @@ public abstract partial record EffectDef
         {
             var value = Players is DamagedPlayers.You or DamagedPlayers.Each
                 ? DamageShieldWorth.ForActivation(game, this, game.Self, activation)
+                : Recipient is Affected.Each group
+                    ? DamageShieldWorth.ForGroup(game, this, group, source as Permanent, givesUp, activation)
                 : Recipient is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
                     ? DamageShieldWorth.ForActivation(game, this, permanent, activation) : 0;
             return value - BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(activation, []));

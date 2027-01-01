@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "VeiledApparition", "name": "Veiled Apparition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null, "targetsAtCast": "None",
+        "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["Flying"], "power": 3,
+        "quoted": {"$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "Upkeep"},
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{1}{U}"},
+            "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+            "form": "Unless"
+          }
+        },
+        "subtypes": ["Illusion"], "toughness": 3, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

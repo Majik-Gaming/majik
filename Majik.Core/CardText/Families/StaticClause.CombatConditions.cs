@@ -29,9 +29,6 @@ internal static partial class StaticClause
         if (words.StartsWith("an ", StringComparison.Ordinal) && words.EndsWith(" is" + OnBattlefield, StringComparison.Ordinal)
             && ReadCondition("there is " + words[..^(" is" + OnBattlefield).Length] + OnBattlefield, null) is { } anywhere)
             return anywhere.AsFilter();
-        if (words == "a player has no cards in hand")
-            return !new ObjectFilter.PlayerCount(new ConditionDef.PlayerCount(ConditionDef.CountSubject.EachPlayer,
-                ConditionDef.CountMeasure.Hand, ConditionDef.CountComparison.ACard, 1));
         return null;
     }
 

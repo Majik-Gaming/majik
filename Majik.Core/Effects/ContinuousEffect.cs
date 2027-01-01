@@ -247,7 +247,10 @@ public abstract class ContinuousEffect : IHoldsObjects
     private AbilityOrigin? _origin;
 
     /// <summary>What an ability this effect adds is said to come from, made once.</summary>
-    internal AbilityOrigin Origin => _origin ??= new AbilityOrigin(OriginObject);
+    internal AbilityOrigin Origin => _origin ??= new AbilityOrigin(OriginObject)
+    {
+        GrantedText = DefinedEffects.GrantOf(this)?.Ability.GrantedText,
+    };
 
     /// <summary>
     /// Human-readable label for the action log (CR 613 layer effects).
