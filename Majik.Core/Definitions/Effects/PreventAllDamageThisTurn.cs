@@ -12,7 +12,10 @@ namespace Majik.Core.Definitions;
 
 public enum DamageWordOrder { PassiveTurnFirst, PassiveTurnLast, PassiveTurnBeforeSource, Active, ActiveThat, Exception }
 
-public enum DamageEndWords { Usual, ThisCreature, It, ThatCreature, Sources, SourceAnd, SourceAndOr, CreatureAnd, Equipped, YouFirst, AndOr }
+public enum DamageEndWords
+{
+    Usual, ThisCreature, It, ThatCreature, Sources, SourceAnd, SourceAndOr, CreatureAnd, Equipped, YouFirst, AndOr, ThoseCreatures,
+}
 
 /// <summary>Where the sentence puts the source, recipient and duration. Resolution uses the damage match alone.</summary>
 public readonly record struct DamageWording(DamageWordOrder Order, DamageEndWords From = default, DamageEndWords To = default);
@@ -26,6 +29,7 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Protection | BotIntent.CombatTrick;
         internal override bool HasInstructionValue => true;
         internal override bool IncludesTurnDamagePrevention() => true;
+        internal override bool WaitsForTurnDamage => true;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             TurnDamageWorth.For(game, this, source, null, givesUp);
@@ -62,7 +66,7 @@ public abstract partial record EffectDef
             } } : null;
 
         private static bool Declares(DamageEndpoint endpoint, DamageEndWords form) =>
-            TakesSlot(endpoint) && form is not (DamageEndWords.It or DamageEndWords.ThatCreature);
+            TakesSlot(endpoint) && form is not (DamageEndWords.It or DamageEndWords.ThatCreature or DamageEndWords.ThoseCreatures);
 
         internal static bool TakesSlot(DamageEndpoint endpoint) => endpoint.Kind is DamageEndpointKind.Target
             or DamageEndpointKind.FilteredExceptTarget or DamageEndpointKind.FilteredByTargetController;

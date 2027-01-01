@@ -129,7 +129,8 @@ public static class DamageDivisionDefaults
     {
         var proposed = await decisions.Ask(new Distribute(controller,
             new DecisionContext(DecisionReason.DivideDamage) { Source = source, View = ctx },
-            totalDamage, targets) { RetryAt = retryAt, ValidateOnSubmit = spec.ValidateOnSubmit }, ct).ConfigureAwait(false);
+            totalDamage, targets)
+        { RetryAt = retryAt, ValidateOnSubmit = spec.ValidateOnSubmit, Prevents = spec.Prevents }, ct).ConfigureAwait(false);
         return Allocations(proposed, totalDamage, targets);
     }
 

@@ -15,6 +15,8 @@ public abstract partial record EffectDef
     /// before any total is written, and the changes are announced after all of them (CR 614.1, 616.1).</summary>
     public sealed record GainLife(QuantityDef Amount, Drawers? Who = null) : EffectDef
     {
+        internal override bool WaitsForTurnDamage => true;
+
         internal override EffectDef? AtJoinedTarget(int slot) => Amount.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;

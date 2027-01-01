@@ -22,6 +22,7 @@ internal static class DamageMatchPhrase
     private const string OtherThan = "creatures other than ";
     private const string That = "that ";
     private const string Chosen = "source of your choice";
+    private const string ThoseCreatures = "those creatures";
 
     internal static (DamageMatch Match, DamageWording Wording)? Read(Phrase phrase, IGrammar grammar, bool redirect = false)
     {
@@ -137,6 +138,9 @@ internal static class DamageMatchPhrase
             return (new(DamageEndpointKind.Self), DamageEndWords.It);
         if (phrase.AsStep && (text is "it" or "that creature") && grammar.Targets is [{ Max: 1 }])
             return (new(DamageEndpointKind.Target, Slot: 0), text == "it" ? DamageEndWords.It : DamageEndWords.ThatCreature);
+        // CR 608.2c: the several creatures an earlier step chose.
+        if (phrase.AsStep && text == ThoseCreatures && grammar.Targets is [{ Max: > 1 }])
+            return (new(DamageEndpointKind.Target, Slot: 0), DamageEndWords.ThoseCreatures);
         if (source && text == "a " + Chosen) return (new(DamageEndpointKind.ChosenSource), default);
         if (source && text.StartsWith("a ", StringComparison.Ordinal) && text.EndsWith(" " + Chosen, StringComparison.Ordinal)
             && Color(text[2..^(Chosen.Length + 1)]) is { } chosen)
@@ -273,6 +277,7 @@ internal static class DamageMatchPhrase
             "you and other permanents you control",
         DamageEndpointKind.Target when form == DamageEndWords.It => "it",
         DamageEndpointKind.Target when form == DamageEndWords.ThatCreature => "that creature",
+        DamageEndpointKind.Target when form == DamageEndWords.ThoseCreatures => ThoseCreatures,
         DamageEndpointKind.Target => renderer.Target(end.Slot).Description,
         DamageEndpointKind.FilteredExceptTarget => OtherThan + renderer.Target(end.Slot).Description,
         DamageEndpointKind.FilteredByTargetController => "creatures " + renderer.Target(end.Slot).Description + " controls",
@@ -314,6 +319,14 @@ internal static class DamageMatchPhrase
     };
 
     private static string ColorWord(ObjectFilter.HasColor color) => color.Color.ToString().ToLowerInvariant();
+    // Whether an instruction shields "those creatures", which only an earlier instruction's targets can be.
+    internal static bool NamesThoseCreatures(string text) => InstructionRows.Starts(text.AsSpan(), Prefix)
+        && text.Contains(" " + ThoseCreatures + " ", StringComparison.Ordinal);
+
+    // Whether a paragraph has such an instruction somewhere: its steps then keep the earlier one's targets in view.
+    internal static bool ShieldsThoseCreatures(string paragraph) => paragraph.Contains("revent all ", StringComparison.Ordinal)
+        && paragraph.Contains(" " + ThoseCreatures + " ", StringComparison.Ordinal);
+
     internal static EffectDef.StepSubject? SharedReference(string text)
     {
         if (!InstructionRows.Starts(text.AsSpan(), Prefix)) return null;

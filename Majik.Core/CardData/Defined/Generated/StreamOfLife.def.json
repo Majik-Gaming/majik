@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "StreamOfLife", "name": "Stream of Life",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": "X", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -29,7 +29,8 @@ internal static partial class KickedReferences
 
         const string permanentOrPlayer = "that permanent or player";
         if (basis.Targets is [var any] && any == TargetSpec.AnyTarget()
-            && words.Contains(" damage to " + permanentOrPlayer, StringComparison.Ordinal))
+            && (words.Contains(" damage to " + permanentOrPlayer, StringComparison.Ordinal)
+                || words.Contains(" be dealt to " + permanentOrPlayer, StringComparison.Ordinal)))
         {
             words = words.Replace(permanentOrPlayer, any.Description, StringComparison.Ordinal);
             return Reference().IsMatch(words) ? null : (words, true, false, false, source);

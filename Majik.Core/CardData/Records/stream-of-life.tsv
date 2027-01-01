@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stream of Life	hash	80dcfe85fe8da403	
+Stream of Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Sorcery
+Stream of Life	1	family:spell-instruction(gain-life;target player gains X life)	Target player gains X life.
