@@ -309,12 +309,15 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // An entry the frame's other owners did not take can be a row of the watched events.
         var read = (WatchedEventPartition.Watches(trigger)
                 ? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null)
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
+            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.ReferentInInstruction(effect)))
             ?? session.Read<EffectDef>(NodeKind.Effect,
-                new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent))
+                new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.ReferentInInstruction(effect)))
             ?? (WatchedEventPartition.Watches(trigger)
                 ? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session, trigger) : null);
         if (read is null) return null;
+        // CR 110.5b: a fixed tapped token stays unread after an event whose games play none.
+        if (read is EffectDef.CreateCreatureTokens token && TappedTokenAfterTargetRow.IsTappedToken(token)
+            && !TappedTokenAfterTargetRow.IsPlayedAfter(trigger)) return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         // What a row of the product holds has its games. The exclusions below are of what no row holds.

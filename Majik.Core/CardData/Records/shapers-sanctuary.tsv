@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shapers' Sanctuary	hash	06b5c55e2cd21913	
+Shapers' Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Shapers' Sanctuary	1	family:triggered(watched-event;Whenever a creature you control becomes the target of a spell or ability an opponent controls^ you may draw a card.)	Whenever a creature you control becomes the target of a spell or ability an opponent controls, you may draw a card.

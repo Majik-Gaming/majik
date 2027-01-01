@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cowardice	hash	930ad124ba45e999	
+Cowardice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment
+Cowardice	1	family:triggered(watched-event;Whenever a creature becomes the target of a spell or ability^ return that creature to its owner's hand.)	Whenever a creature becomes the target of a spell or ability, return that creature to its owner's hand.

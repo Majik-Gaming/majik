@@ -44,6 +44,8 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         public IReadOnlyList<object> Chosen { get; init; } = [];
         public IReadOnlyList<object>? Named { get; init; }
         public IReadOnlyList<TargetSlot>? Slots { get; init; }
+        /// <summary>Whether what the spell did shows before <see cref="Then"/> plays it: asked as a card is drawn.</summary>
+        internal Func<bool>? AtDraw { get; init; }
 
         // CR 707.10c: the copy asks about each chosen target, including several from one request.
         internal int RetargetAnswers => Slots?.Sum(slot => slot.Chosen.Count) ?? Chosen.Count;

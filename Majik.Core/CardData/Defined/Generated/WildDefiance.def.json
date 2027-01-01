@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WildDefiance", "name": "Wild Defiance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "who": "APlayer", "spellOnly": true, "instantOrSorcery": true
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

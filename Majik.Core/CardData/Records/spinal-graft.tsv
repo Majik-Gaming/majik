@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spinal Graft	hash	07aae20d327a065a	
+Spinal Graft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Spinal Graft	1	family:enchant-creature(creature)	Enchant creature
+Spinal Graft	2	family:static-bonus(enchanted +3/+3)	Enchanted creature gets +3/+3.
+Spinal Graft	3	family:triggered(watched-event;When enchanted creature becomes the target of a spell or ability^ destroy that creature. It can't be regenerated.)	When enchanted creature becomes the target of a spell or ability, destroy that creature. It can't be regenerated.

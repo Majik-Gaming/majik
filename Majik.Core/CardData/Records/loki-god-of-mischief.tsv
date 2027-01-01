@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loki, God of Mischief	hash	1226010de6c63fd6	
+Loki, God of Mischief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Creature — God Sorcerer Villain 2/1
+Loki, God of Mischief	1	family:triggered(watched-event;Whenever a player or permanent becomes the target of an ability you control^ draw a card. This ability triggers only once each turn.)	Whenever a player or permanent becomes the target of an ability you control, draw a card. This ability triggers only once each turn.

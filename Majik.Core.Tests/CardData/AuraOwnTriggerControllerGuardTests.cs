@@ -101,6 +101,9 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Illusionary Armor"] = "the Aura's controller",
         ["Sleeping Potion"] = "the Aura's controller",
         ["Spectral Prison"] = "the Aura's controller",
+        // BecomesTheTargetInAGameTests aims at an enchanted creature of another player (CR 109.5, 603.3a).
+        ["Crystallization"] = "the enchanted creature is exiled",
+        ["Spinal Graft"] = "the enchanted creature is destroyed",
         // WatchedTapHostInAGameTests changes the land's controller after the tap (CR 608.2h).
         ["Blight"] = "the land that became tapped",
         ["Chronic Flooding"] = "the tapped land's controller mills cards",

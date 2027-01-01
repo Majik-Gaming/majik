@@ -17,6 +17,11 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            Counter == CounterType.MinusOneMinusOne && Names(Who, itself)
+                ? new(Loses: aimed is Permanent shrunk && Players.Agents.SacrificeGain.ShrinksToDeath(shrunk, Count), 0, 0, 0)
+                : new(false, 0, side, 0);
+
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
         {
             if (Who is Affected.ThisObject && departure.WatcherSurvives) worth.Benefit(departure.Watcher, 1);
@@ -111,7 +116,7 @@ public abstract partial record EffectDef
         internal long Apply(EffectContext context, bool countOnCreatures = false)
         {
             var recipients = Who.Resolve(context);
-            if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
+            if (Counter == CounterType.Poison && (Who is Affected.TriggeringPlayer || recipients is [Players.Player]))
             {
                 var added = recipients is [Players.Player player] ? player.AddCounters(Counter, Count, context.Controller) : 0;
                 return countOnCreatures ? 0 : added;

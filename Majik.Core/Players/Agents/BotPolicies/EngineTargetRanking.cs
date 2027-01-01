@@ -198,28 +198,31 @@ internal static class EngineTargetRanking
         var aimed = request is null ? TargetEffect.Unknown : TargetEffect.OfRequest(ctx, self, request);
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
         var combatWard = request is not null && TargetEffect.IsCombatWardCast(ctx, request);
+        var aim = request is null ? default : new AimForecast(ctx, request);
         // Beside a creature that is sacrificed when it becomes the target, one that the damage kills counts as killed too.
         if (damage is null && aimed.Damage > 0 && request is not null
-            && candidates.Any(c => OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))) damage = aimed.Damage;
+            && candidates.Any(c => OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed, aim))) damage = aimed.Damage;
         return candidates.OrderByDescending(c =>
         {
             var reaches = request?.PreviewedDamage?.GetValueOrDefault(c, request.FixedDamageForecast ?? aimed.Damage)
                 ?? aimed.Damage;
+            var price = aim.Of(c);
+            if (AimForecast.Ruins(ctx, c, price, reaches)) return -100_000;
             if (request?.PreviewedDamage?.ContainsKey(c) == true && reaches == 0
-                && !OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed)) return double.MinValue;
+                && !OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed, aim)) return double.MinValue;
             if (c is Player player && ContextOpponents.AreOpposed(self, player)
                 && OpponentThreat.TakesTheLastLife(player, reaches)) return 10_000;
             if (attachment is not null)
-                return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
+                return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed, aim) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
                     + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
             if (combatWard) return TargetEffect.CombatWardValue(c, self);
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
-                + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                + CastJudge.CastTargetReward(helpfulCast, self, request, c) + AimForecast.Points(price);
             if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
-            if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
+            if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed, aim))
                 return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);
             var aimedDamage = request?.PreviewedDamage is null ? damage : reaches;
             if (aimedDamage is > 0 && c is Permanent { Controller: { } controller } target
@@ -240,7 +243,8 @@ internal static class EngineTargetRanking
             ICard card => card.Controller,
             Player player => player,
             _ => null,
-        }));
+        }))
+        .ThenByDescending(c => !preferSelf && c is Permanent land ? ModeJudge.ExtraMana(land) : 0);
     }
 
     private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)

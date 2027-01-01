@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horobi, Death's Wail	hash	8509e0a815a42828	
+Horobi, Death's Wail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Spirit 4/4
+Horobi, Death's Wail	1	family:combat-keyword(flying)	Flying
+Horobi, Death's Wail	2	family:triggered(watched-event;Whenever a creature becomes the target of a spell or ability^ destroy that creature.)	Whenever a creature becomes the target of a spell or ability, destroy that creature.

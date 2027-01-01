@@ -265,11 +265,17 @@ public sealed record TargetSpec(
 /// <param name="ControlledByRequest">"target creature that player controls":
 /// controlled by the player that earlier requirement chose (or that
 /// planeswalker's controller).</param>
+/// <param name="NotTheEventObject">"target creature you control other than that
+/// creature": the permanent a triggered ability's event names is not a candidate
+/// (CR 603.3d, 115.1).</param>
 public sealed record TargetRules(
     bool NotItsSource = false,
     int? DistinctFromRequest = null,
-    int? ControlledByRequest = null)
+    int? ControlledByRequest = null,
+    bool NotTheEventObject = false)
 {
+    internal const string OtherThanThatCreature = " other than that creature";
+
     /// <summary>No rule beyond the filter.</summary>
     public static TargetRules None { get; } = new();
 
@@ -277,7 +283,12 @@ public sealed record TargetRules(
         @"\banother\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    /// <summary>The rules a printed phrase states: "another" excludes the source.</summary>
-    public static TargetRules FromPhrase(string? phrase) =>
-        AnotherRx.IsMatch(phrase ?? string.Empty) ? new TargetRules(NotItsSource: true) : None;
+    /// <summary>The rules a printed phrase states: "another" excludes the source,
+    /// "other than that creature" the permanent the event names.</summary>
+    public static TargetRules FromPhrase(string? phrase)
+    {
+        var another = AnotherRx.IsMatch(phrase ?? string.Empty);
+        var other = phrase?.EndsWith(OtherThanThatCreature, StringComparison.Ordinal) == true;
+        return another || other ? new TargetRules(NotItsSource: another, NotTheEventObject: other) : None;
+    }
 }

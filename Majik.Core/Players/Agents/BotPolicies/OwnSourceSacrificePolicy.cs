@@ -122,13 +122,26 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
     {
         if (request.MinTargets != 1) return false;
         var candidates = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: spell));
+        var aim = new AimForecast(game, spell ? source : null);
         var seen = false;
         foreach (var candidate in candidates)
         {
-            if (candidate is not Permanent p || p.Controller != game.Self || !SacrificeOnTarget(p, spell)) return false;
+            if (!IsRuinous(game, candidate, source, spell, aim)) return false;
             seen = true;
         }
         return seen;
+    }
+
+    // The aim costs the asker their own object or their last life, or wastes the damage on a creature it pumps first.
+    private static bool IsRuinous(GameContext game, object candidate, ICard? source, bool spell, AimForecast aim)
+    {
+        if (candidate is Permanent own && own.Controller == game.Self && SacrificeOnTarget(own, spell)) return true;
+        var price = aim.Of(candidate);
+        // The damage of an unread spell is taken to be what a pump would save the creature from.
+        var damage = price.Toughness > 0 && candidate is Permanent pumped && source is not null
+            && game.SpellDefinitions?.Invoke(source, game.Self) is { TargetRequests: [var asked], Effect: var effect }
+                ? TargetEffect.OfSpell(source, asked with { Effect = effect }, 0, 1).Damage : 0;
+        return AimForecast.Ruins(game, candidate, price, damage);
     }
 
     internal static bool SacrificeOnTarget(Permanent source, bool spell) =>
@@ -146,7 +159,9 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
         if (request.CopyRetarget is not null || request.LegalCandidates.Count == 0) return request;
         var self = game.Self;
         var spell = IsSpellTarget(game, request);
-        bool Safe(object candidate) => candidate is not Permanent p || p.Controller != self || !SacrificeOnTarget(p, spell);
+        var aim = new AimForecast(game, request);
+        bool Safe(object candidate) => candidate is Permanent own && own.Controller == self && SacrificeOnTarget(own, spell)
+            ? false : !AimForecast.Ruins(game, candidate, aim.Of(candidate), request.FixedDamageForecast ?? 0);
         if (request.LegalCandidates.All(Safe)) return request;
         var safe = request.LegalCandidates.Where(Safe).ToArray();
         return safe.Length >= request.MinTargets ? request.WithCandidates(safe) : request;
@@ -162,12 +177,18 @@ internal sealed class HoldOwnFragileTargetActivation() : ActivationCheck(248, 14
 
 internal static class OwnSourceSacrificeTargets
 {
-    internal static bool Removes(GameContext game, TargetRequest request, object candidate, TargetEffect effect) =>
-        request.CopyRetarget is null
-        && candidate is Permanent { Controller: { } controller } permanent
-        && ContextOpponents.AreOpposed(game.Self, controller)
-        && (effect.Polarity == TargetPolarity.Harmful
+    internal static bool Removes(GameContext game, TargetRequest request, object candidate, TargetEffect effect,
+        AimForecast aim)
+    {
+        if (request.CopyRetarget is not null || candidate is not Permanent { Controller: { } controller } permanent
+            || !ContextOpponents.AreOpposed(game.Self, controller)) return false;
+        var spell = HoldOwnSourceSacrificeCast.IsSpellTarget(game, request);
+        if (!HoldOwnSourceSacrificeCast.SacrificeOnTarget(permanent, spell)
+            && !aim.Of(permanent).Loses) return false;
+        // A pump removes an opposing creature this way where every own one would be lost to it too.
+        return effect.Polarity == TargetPolarity.Harmful
             || effect.Polarity == TargetPolarity.Beneficial
-                && !request.LegalCandidates.Any(target => target is Permanent { Controller: var owner } && owner == game.Self))
-        && HoldOwnSourceSacrificeCast.SacrificeOnTarget(permanent, HoldOwnSourceSacrificeCast.IsSpellTarget(game, request));
+                && !request.LegalCandidates.Any(target => target is Permanent { Controller: var owner } own
+                    && owner == game.Self && !aim.Of(own).Loses);
+    }
 }
