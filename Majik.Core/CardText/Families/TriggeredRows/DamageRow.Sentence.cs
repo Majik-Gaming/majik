@@ -67,6 +67,8 @@ internal sealed partial class DamageRow
             ? QuantityDef.AnnouncedX : CountQuantityFamily.Printing(match.Groups["amount"].Value)!;
 
         var words = match.Groups["to"].Value;
+        // After a first amount, "other" excludes what that one names, not the source: no group here says so.
+        if (words.Contains(" other ", StringComparison.Ordinal)) return null;
         var players = DamagedPlayers.None;
         if (words.StartsWith(YouAnd, StringComparison.Ordinal))
             (players, words) = (DamagedPlayers.You, words[YouAnd.Length..]);

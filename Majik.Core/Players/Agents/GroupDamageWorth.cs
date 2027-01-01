@@ -109,7 +109,7 @@ internal static class GroupDamageWorth
             waiting.SourceObject == source.Ref && waiting.Definition == frame);
 
     // The least damage that takes the permanent, or null when none does (CR 702.12b). Damage of 0 is none (CR 120.8).
-    private static int? Needed(Permanent permanent, bool deathtouch)
+    internal static int? Needed(Permanent permanent, bool deathtouch)
     {
         int? needs = permanent.IsEffectivelyCreature() && !Combat.CombatAbilities.HasIndestructible(permanent)
             ? deathtouch ? 1 : Math.Max(1, permanent.GetEffectiveToughness() - permanent.MarkedDamage)
@@ -292,7 +292,7 @@ internal static class GroupDamageWorth
     }
 
     // Whether the damage must be previewed: a shield counter is no registered replacement (CR 122.1c).
-    private static bool MayChange(ReplacementBus? replacements, Player seat) => replacements is not null
+    internal static bool MayChange(ReplacementBus? replacements, Player seat) => replacements is not null
         && (replacements.Has<DamageIntent>() || StandingDamageForecast.HasShieldCounters(seat));
 
     // CR 615.12, 702.16e. Asked only without a preview, which sees both.

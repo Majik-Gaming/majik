@@ -61,9 +61,6 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
         internal override int? DamageSentenceSlot => (Recipient as Affected.ControlledByTarget)?.Slot;
-        internal override Players.Agents.SweepForecast.Forecast? ForecastSweep(Game.GameContext game, ICard source,
-            Costs.IAlternativeCost? alternative) =>
-            Recipient is Affected.ControlledByTarget ? SweepForecast.OfPlayersGroup(this, game, source) : null;
         internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
             Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount
             && (Recipient is Affected.TriggeringPermanentController && player == namedController

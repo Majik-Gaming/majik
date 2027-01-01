@@ -106,7 +106,7 @@ public static class InstructionWorth
                 var value = frame.Effect is EffectDef.Instructions joined
                     ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
                     : SweepForecast.NamesAPlayersGroup(frame.Effect)
-                        ? SweepForecast.OfNamed((EffectDef.DealDamage)frame.Effect, game, source, candidate)
+                        ? SweepForecast.OfNamed(frame.Effect, frame.Effect.DamageSentenceSlot!.Value, game, source, candidate)
                         : frame.Effect is EffectDef.PreventDamage shield
                         ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
                         : frame.Effect is EffectDef.PreventAllDamageThisTurn turnShield
