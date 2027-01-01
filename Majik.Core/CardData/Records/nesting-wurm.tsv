@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nesting Wurm	hash	049dfe263b099404	
+Nesting Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Wurm 4/3
+Nesting Wurm	1	family:combat-keyword(trample)	Trample
+Nesting Wurm	2	family:triggered(watched-event;When ~ enters^ you may search your library for up to three cards named Nesting Wurm^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for up to three cards named Nesting Wurm, reveal them, put them into your hand, then shuffle.

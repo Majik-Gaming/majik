@@ -22,6 +22,10 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     private const string OnTop = " on top of your library";
     private const string ReturnIt = "return it to its owner's hand";
     private const string OpponentChoice = "return a nonland card of an opponent's choice from your graveyard to your hand";
+    private const string YourNamedPrefix = "return all ";
+    private const string EachNamedPrefix = "each player returns all ";
+    private const string YourNamedSuffix = " from your graveyard" + ToBattlefield;
+    private const string EachNamedSuffix = " from their graveyard" + ToBattlefield;
     private static readonly Affected.YourGraveyardCards Nonlands = new(!ObjectFilter.Is(CardType.Land));
 
     public string Id => "effect.return-from-graveyard";
@@ -82,6 +86,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         var suspect = phrase.Text.EndsWith(SuspectIt, StringComparison.Ordinal);
         var printed = suspect ? phrase.Text[..^SuspectIt.Length] : phrase.Text;
         var text = SliceInfo.Lower(printed);
+        if (!suspect && text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal) && ReadNamedReturn(text, phrase.Card) is { } named)
+            return named;
         if (phrase.Referent == Referent.DepartedSource && ReadOwnReturn(text) is { } own)
             return new(new Affected.DepartedSource(), own);
         if (text == OpponentChoice && phrase.AsStep)
@@ -114,8 +120,34 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
             new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to) { SuspectReturned = suspect };
     }
 
+    private static EffectDef.ReturnFromGraveyard? ReadNamedReturn(string text, Majik.Core.CardData.CardEntity? card)
+    {
+        if (text.StartsWith(YourNamedPrefix, StringComparison.Ordinal) && text.EndsWith(YourNamedSuffix, StringComparison.Ordinal)
+            && NamedQualityWords.ReadCard(text.AsSpan(YourNamedPrefix.Length, text.Length - YourNamedPrefix.Length - YourNamedSuffix.Length), plural: true, card: card)
+                is ObjectFilter.HasName yours)
+            return new(new Affected.YourGraveyardCards(yours), new ReturnTo.Battlefield());
+        if (text.StartsWith(EachNamedPrefix, StringComparison.Ordinal) && text.EndsWith(EachNamedSuffix, StringComparison.Ordinal)
+            && NamedQualityWords.ReadCard(text.AsSpan(EachNamedPrefix.Length, text.Length - EachNamedPrefix.Length - EachNamedSuffix.Length), plural: true, card: card)
+                is ObjectFilter.HasName each)
+            return new(new Affected.AllGraveyardCards(each), new ReturnTo.Battlefield { UnderOwnersControl = true });
+        return null;
+    }
+
+    internal static string? PrintNamedReturn(EffectDef.ReturnFromGraveyard node)
+    {
+        if (node is not { To: ReturnTo.Battlefield { Tapped: false, WithCounter: null } destination,
+            MayReturn: false, OpponentChoosesOne: false, SuspectReturned: false }) return null;
+        if (destination.UnderOwnersControl && node.Who is Affected.AllGraveyardCards { Filter: ObjectFilter.HasName each })
+            return EachNamedPrefix + NamedQualityWords.PrintCard(each, plural: true) + EachNamedSuffix;
+        if (!destination.UnderOwnersControl && node.Who is Affected.YourGraveyardCards
+            { Filter: ObjectFilter.HasName yours, ExceptSacrificed: false, NamesDestinationInArrival: false })
+            return YourNamedPrefix + NamedQualityWords.PrintCard(yours, plural: true) + YourNamedSuffix;
+        return null;
+    }
+
     public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
     {
+        if (PrintNamedReturn(node) is { } named) return named;
         if (node is { Who: Affected.DepartedSource, MayReturn: false } && PrintOwnReturn(node.To) is { } own)
             return own;
         if (node is { OpponentChoosesOne: true, To: ReturnTo.Hand, MayReturn: false } && node.Who == Nonlands)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flame Burst	hash	cee54668a935a7f4	
+Flame Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Flame Burst	1	family:spell-instruction(damage;Flame Burst deals X damage to any target%2C where X is 2 plus the number of cards named Flame Burst in all graveyards)	Flame Burst deals X damage to any target, where X is 2 plus the number of cards named Flame Burst in all graveyards.

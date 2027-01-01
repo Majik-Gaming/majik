@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Miscreant	hash	4bc5aa3e01802377	
+Faerie Miscreant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Faerie Rogue 1/1
+Faerie Miscreant	1	family:combat-keyword(flying)	Flying
+Faerie Miscreant	2	family:triggered(watched-event;When ~ enters^ if you control another creature named Faerie Miscreant^ draw a card.)	When this creature enters, if you control another creature named Faerie Miscreant, draw a card.

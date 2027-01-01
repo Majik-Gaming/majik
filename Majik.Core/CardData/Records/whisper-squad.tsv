@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whisper Squad	hash	072d7b34f7b9f2ea	
+Whisper Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Soldier 1/1
+Whisper Squad	1	family:simple-activation(search-library;{1}{B}: Search your library for a card named Whisper Squad%2C put it onto the battlefield tapped%2C then shuffle.)	{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.

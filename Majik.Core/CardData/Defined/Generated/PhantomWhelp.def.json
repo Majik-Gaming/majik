@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PhantomWhelp", "name": "Phantom Whelp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion", "Dog"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+      "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "EndOfCombat",
+        "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+      }
+    }]
+  }]}
+}

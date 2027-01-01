@@ -125,10 +125,12 @@ internal sealed class DeclaredAttackBlocks(Player defender)
     }
 
     private bool Forecasts(Fighter fighter) =>
-        StandingDamageForecast.Active(defender) || BlockKeywordForecast.HasPrintedChanges(fighter.Creature);
+        StandingDamageForecast.Active(defender) || DelayedCombatValue.MayMatter(defender)
+            || BlockKeywordForecast.HasPrintedChanges(fighter.Creature);
 
     private (int Through, int Dealt, int Exchange) Open(Fighter fighter) =>
-        StandingDamageForecast.Active(defender) ? Project(fighter, BlockPlan.None) : (fighter.Open, fighter.Open, 0);
+        StandingDamageForecast.Active(defender) || DelayedCombatValue.MayMatter(defender)
+            ? Project(fighter, BlockPlan.None) : (fighter.Open, fighter.Open, 0);
 
     private (int Through, int Dealt, int Exchange) Blocked(Fighter fighter, Permanent[] blockers)
     {

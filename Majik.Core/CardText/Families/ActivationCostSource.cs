@@ -71,6 +71,7 @@ internal static class ActivationCostSource
     private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
     {
         if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
+        if (self == CostDef.SacrificeSelf.ThisEquipment) return "CostDef.SacrificeSelf.ThisEquipment";
         if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
         if (self == CostDef.SacrificeSelf.ThisAura) return "CostDef.SacrificeSelf.ThisAura";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";

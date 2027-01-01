@@ -32,6 +32,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
     ];
 
     private static readonly ConditionalWeakTable<TestGame, List<Card>> Choices = [];
+    private readonly PerGame<NamedGraveyardReturnObserver> _named = new();
 
     private static readonly ConditionalWeakTable<TestGame, Words> Asked = [];
 
@@ -47,12 +48,18 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         ("When ~ enters", "return target artifact card from your graveyard to your hand");
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
-        Returns().Match(effect) is { Success: true } words
-            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, Optional = words.Groups["may"].Success, OwnWords = effect }
+        Returns().IsMatch(effect) || NamedGraveyardReturnObserver.Reads(effect)
+            ? new(trigger, "~", 0, 0, [], null, 0, [])
+                { Own = this, Optional = effect.StartsWith("you may ", StringComparison.Ordinal), OwnWords = effect }
             : null;
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
+        if (NamedGraveyardReturnObserver.Reads(words.OwnWords!))
+        {
+            _named[game] = new(game, you, words.OwnWords!);
+            return;
+        }
         // Yours several times over: a line watching many departures takes a card for each.
         var stocked = Stocked.GetOrCreateValue(game);
         foreach (var player in game.Players)
@@ -116,6 +123,11 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)
     {
+        if (NamedGraveyardReturnObserver.Reads(words.OwnWords!))
+        {
+            _named[game].Check(firings);
+            return;
+        }
         var (to, picks, tapped) = Asked.GetOrCreateValue(game).Value;
         var chosen = Choices.GetOrCreateValue(game);
         var moved = chosen.TakeLast(firings * picks).ToArray();

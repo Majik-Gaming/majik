@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyshroud Sentinel	hash	4e3962c881146e12	
+Skyshroud Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 1/1
+Skyshroud Sentinel	1	family:triggered(watched-event;When ~ enters^ you may search your library for up to three cards named Skyshroud Sentinel^ reveal them^ put them into your hand^ then shuffle.)	When this creature enters, you may search your library for up to three cards named Skyshroud Sentinel, reveal them, put them into your hand, then shuffle.
