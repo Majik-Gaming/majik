@@ -179,6 +179,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             foreach (var mutation in mutations)
                 yield return With(costs + ": " + mutation + ending);
         }
+        else if (partition == "create-role")
+        {
+            yield return With(line.Replace("Young Hero", "Monster", StringComparison.Ordinal));
+            yield return With(line.Replace("another target", "target", StringComparison.Ordinal));
+        }
         else if (partition == AttachSourceRow.Partition)
         {
             var changed = line.Contains(" other than enchanted creature", StringComparison.Ordinal)
@@ -434,6 +439,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var end = effect.IndexOf('.');
             var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
             yield return With(costs + creation + effect[end..]);
+        }
+        else if (partition == "keyword-action" && instruction.StartsWith("Incubate ", StringComparison.Ordinal))
+        {
+            // Another number of counters (CR 701.53a), and each word that narrows or widens the sacrifice (CR 602.2b).
+            yield return With(costs + Regex.Replace(effect, "Incubate ([0-9]+)", m => $"Incubate {int.Parse(m.Groups[1].Value) + 1}"));
+            foreach (var (said, other) in new[] { ("Sacrifice another ", "Sacrifice a "), ("creature or artifact", "creature") })
+                if (costs.Contains(said, StringComparison.Ordinal))
+                    yield return With(costs.Replace(said, other, StringComparison.Ordinal) + effect);
         }
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate twice.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate twice.", ": Proliferate.", StringComparison.Ordinal));

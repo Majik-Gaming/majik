@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CompleatedHuntmaster", "name": "Compleated Huntmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Elf", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature or artifact"
+        }
+      ],
+      "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 3}
+    }]
+  }]}
+}

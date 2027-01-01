@@ -87,7 +87,9 @@ public static class InstructionWorth
                             ? TurnDamageWorth.For(game, turnShield, source, candidate, givesUp)
                             : frame.Effect is EffectDef.RedirectDamage redirect
                                 ? DamageRedirectTargets.Value(game, redirect, source, candidate)
-                                : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                                : frame.Effect is EffectDef.CreateRole role && givesUp is not null
+                                    ? RoleAndIncubatorPolicy.RoleGain(role, game, candidate)
+                                    : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
                 if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
                     best = (value, candidate);
             }
@@ -103,6 +105,7 @@ public static class InstructionWorth
             || !effect.HasInstructionValue && GroupDamageWorth.SweepIn(effect) is null
                 && GroupDamageWorth.AnnouncedShapeOf(effect) is null
                 && !SourceActionActivation.ReturnsForLife(effect, ability)
+                && !RoleAndIncubatorPolicy.Judges(effect, ability.Source)
                 && (effect is not EffectDef.Instructions joined || !JoinedTargetWorth.Reads(joined))
             || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         if (SkipTurnWorth.WorthPumping(ability, game) is { } lethal)

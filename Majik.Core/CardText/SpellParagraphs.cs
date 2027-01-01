@@ -46,6 +46,13 @@ internal static class SpellParagraphs
                 Joins = Seq.Of(EffectDef.StepJoin.Paragraph),
             });
 
+        // An opening paragraph of ordered steps about its one target keeps what it refers to inside it, and the second
+        // announces a target of its own (CR 601.2c).
+        var ownStepsThenTarget = paragraphs is
+        [
+            { Spell: { Effect: EffectDef.Instructions, Targets.Count: 1 } },
+            { Spell.Targets.Count: 1 },
+        ];
         var session = Grammar.Engine.Start(face);
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;
@@ -60,7 +67,7 @@ internal static class SpellParagraphs
             // plain sequence about one subject.
             if (family?.TryRender(reading) is not { } words
                 || SpellLineFamily.LeansOnAnother(words) && !family.ReferencesStayInParagraph(spell)
-                || spell.Effect is EffectDef.Instructions
+                || spell.Effect is EffectDef.Instructions && !(ownStepsThenTarget && steps.Count == 0)
                 // A kicked form beside another paragraph has no composition yet (CR 702.33g).
                 || spell.Kicked is not null
                 // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a

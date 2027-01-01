@@ -1,0 +1,4 @@
+card	line	proved by	text
+Compleated Huntmaster	hash	9d6f6bd8c58d51ee	
+Compleated Huntmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Elf Warrior 2/3
+Compleated Huntmaster	1	RoleAndIncubateInstructionInAGameTests.PaidAbilitiesCreateTheirTokens, family:simple-activation(keyword-action;{1}%2C {T}%2C Sacrifice another creature or artifact: Incubate 3.)	{1}, {T}, Sacrifice another creature or artifact: Incubate 3.

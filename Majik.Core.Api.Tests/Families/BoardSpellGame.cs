@@ -301,6 +301,14 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         // CR 601.2c: for a row preceding a separately proved optional counter placement, choose zero for that other slot.
         if (lines is [(RevealedHandSpellGame, _)] && SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(row))
             board = board with { Slots = [.. ExplicitSlots(board), new TargetSlot([], null)] };
+        // CR 601.2c: the creature that is taken and the Role's creature are two requests, and each may name any creature
+        // that either paragraph put out.
+        if (lines is [(BorrowCreatureSpellGame, _), (CreateRoleSpellGame, _)] && board.Slots is [var taken, var enchanted])
+        {
+            object[] creatures = [.. game.Players.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(permanent => permanent.HasType(Majik.Core.Cards.Types.CardType.Creature))];
+            board = board with { Slots = [taken with { Named = creatures }, enchanted with { Named = creatures }] };
+        }
         KeepStormTargets(game.Script(caster), row);
         if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
             CascadeKeywordProofTests.DeclineOffers(game.Script(caster));

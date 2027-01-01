@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmberethVeteran", "name": "Embereth Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "CreateRole", "role": "Young Hero Role", "host": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "another target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BecomeBrutes", "name": "Become Brutes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "CreateRole", "role": "Monster Role",
+            "host": {"$type": "Target", "slot": 0, "distributive": true}
+          },
+          "join": "Sentence", "subject": "EachOfThoseCreatures"
+        }
+      ]},
+      "targets": [{
+        "description": "one or two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2
+      }]
+    }
+  }]}
+}

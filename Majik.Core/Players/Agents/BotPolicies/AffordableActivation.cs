@@ -12,6 +12,8 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
             || GraveyardDrawActivation.Judges(ability)
             || LifeGainRiderPolicy.JudgesProhibition(ability)
             || GroupDamageActivation.Judges(ability)
+            || ability is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                && RoleAndIncubatorPolicy.Judges(frame.Effect, ability.Source)
             || ability is ActivatedAbility { AnyPlayerMayActivate: true }
             || ability is ActivatedAbility
                 {

@@ -32,7 +32,7 @@ public sealed class JoinedActivationLineGames
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
             || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
-            || ReadAttachedExile(Words(line.Text)) is not null);
+            || ReadAttachedExile(Words(line.Text)) is not null || NamesARole(Words(line.Text)));
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
     {
@@ -67,6 +67,11 @@ public sealed class JoinedActivationLineGames
     private static async Task Play(string name, LineReading reading)
     {
         var line = Reader.TryRender(reading)!;
+        if (NamesARole(Words(line)))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlayActivation(name, Table.MinimumSeats);
+            return;
+        }
         if (GraveyardReturnThenExileGame.Reads(Words(line)))
         {
             await Play(name, reading, chooseGraveyardTarget: true);
@@ -144,6 +149,9 @@ public sealed class JoinedActivationLineGames
         watch();
         ended?.Invoke();
     }
+    private static bool NamesARole(string words) => words.StartsWith("Draw a card. Create a ", StringComparison.Ordinal)
+        && words.Contains(" Role token attached to ", StringComparison.Ordinal);
+
     private static string? ReadAttachedExile(string words) =>
         words.TrimEnd('.').Split(". ", 2, StringSplitOptions.None) is [var exile, var tokens]
             && AttachedHostObservations.Read(exile) is { Action: AttachedHostObservation.Exile }

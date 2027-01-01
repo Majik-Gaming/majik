@@ -5,6 +5,8 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Zones;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
@@ -61,7 +63,14 @@ internal sealed partial record InstructionGame(string Words)
     internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
     internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
 
+    [GeneratedRegex(@"^Create a (?<name>[A-Za-z ]+) Role token attached to (?:up to one )?(?:another )?target (?<host>creature(?: you control)?)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RoleWords();
+
+    internal bool CreatesRole => RoleWords().IsMatch(Words);
+
     internal string? PermanentTarget => AttachmentTarget ?? Keyword?.Target ?? (
+        RoleWords().Match(Words) is { Success: true } role ? role.Groups["host"].Value :
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
         : TypeGainWords().Match(Words) is { Success: true } gained
@@ -77,7 +86,7 @@ internal sealed partial record InstructionGame(string Words)
         || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
         || DamageShieldWords.Read(words) is not null
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
-        || PredefinedTokenWords.Read(words) is not null || QualifiedLibrarySearchObserver.Reads(words)
+        || RoleWords().IsMatch(words) || PredefinedTokenWords.Read(words) is not null || QualifiedLibrarySearchObserver.Reads(words)
         || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null
         || words.Contains(GainsProtection, StringComparison.Ordinal) && ChosenProtectionWords().IsMatch(words)
         || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
@@ -136,6 +145,22 @@ internal sealed partial record InstructionGame(string Words)
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
+        if (RoleWords().Match(Words) is { Success: true } role)
+        {
+            var entrants = game.Record<CardMovedEvent>();
+            return times =>
+            {
+                var auras = entrants.Where(move => move.ToZone == ZoneType.Battlefield
+                    && move.Card is Permanent { IsToken: true }).Select(move => (Permanent)move.Card).ToArray();
+                Assert.Equal(times, auras.Length);
+                Assert.All(auras.Where(aura => aura.IsPresentOnBattlefield), aura =>
+                {
+                    Assert.Equal(role.Groups["name"].Value, aura.Name);
+                    Assert.Same(you, aura.Owner);
+                    Assert.Same(chosen, aura.AttachedTo);
+                });
+            };
+        }
         if (AttachmentTarget is not null)
         {
             var target = Assert.IsAssignableFrom<Permanent>(chosen);

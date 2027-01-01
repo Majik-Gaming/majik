@@ -57,6 +57,12 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         _worth += _body;
     }
 
+    internal void Attach(EffectDef.CreateRole role)
+    {
+        var value = role.InstructionTargetValue(game, permanent) ?? 0;
+        _worth += friendly ? value : -value;
+    }
+
     internal void Ban(EffectDef.PermanentBan ban) => _worth -= PermanentBanWorth.Lasting(game.Self, permanent, ban.Rules);
 
     internal void Put(EffectDef.PutCounters put)

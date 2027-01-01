@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "EssenceOfOrthodoxy", "name": "Essence of Orthodoxy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Phyrexian"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Phyrexian"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 2}
+      }
+    ]
+  }]}
+}

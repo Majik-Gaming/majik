@@ -18,7 +18,10 @@ internal sealed partial class IncubateKeywordGame : FixedKeywordGame
     internal override IReadOnlyList<string> TriggerWords => ["incubate 4"];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is WatchedEntryEventGame or WatchedEntersOrDiesEventGame ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
+        at is WatchedEntryEventGame && head.Contains("token", StringComparison.Ordinal)
+            && !head.Contains("nontoken", StringComparison.Ordinal)
+            ? "CR 104.4b, 701.53a: the watched token would see its own Incubator enter."
+            : null;
 
     /// <summary>The receipt of each firing, and an Incubator with the counters for it (CR 701.53a).</summary>
     internal override Action<int> Watch(TestGame game, Player you, FixedKeywordWords words, Permanent? source, Permanent? subject)

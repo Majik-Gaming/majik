@@ -14,11 +14,14 @@ internal static partial class CountedSentence
     internal static bool NeedsSource(QuantityDef amount) =>
         amount.AsCounted is { } counted && !LiveDefinition.NeedsNoSource(counted.Expression);
 
-    internal static (string Head, QuantityDef Amount)? ReadWhereX(Phrase phrase, IGrammar grammar)
+    internal static (string Head, QuantityDef Amount)? ReadWhereX(Phrase phrase, IGrammar grammar,
+        bool readsObjectAmount = false)
     {
         var at = phrase.Text.IndexOf(WhereX, StringComparison.Ordinal);
         if (at < 0) return null;
-        return Amount(phrase, grammar, phrase.Text[(at + WhereX.Length)..]) is { } amount
+        var noun = phrase.Text[(at + WhereX.Length)..];
+        var objectAmount = readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
+        return (objectAmount ?? Amount(phrase, grammar, noun)) is { } amount
             ? (phrase.Text[..at], amount) : null;
     }
 

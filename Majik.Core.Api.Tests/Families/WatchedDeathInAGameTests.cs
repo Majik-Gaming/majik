@@ -341,6 +341,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 continue;
             }
 
+            if (RoleAndIncubateInstructionInAGameTests.IsIncubationFixture(TriggeredLineProof.Line(reading)))
+            {
+                await RoleAndIncubateInstructionInAGameTests.IncubationFixture(game, TriggeredLineProof.Line(reading),
+                    TriggeredLineFamily.Frame(reading), deathReplaced: true);
+                continue;
+            }
             if (ProductLine(reading) is { Event: WatchedDepartureEventGame } death)
             {
                 var watcher = CardDefinition.Creature("Fixture Source", "", 2, 8)
@@ -465,6 +471,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
             return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
+        if (RoleAndIncubateInstructionInAGameTests.IsIncubationFixture(watchedLine))
+            return RoleAndIncubateInstructionInAGameTests.IncubationFixture(game, watchedLine, frame, doubled, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } declared && DeclaredAttackReadingGame.Plays(declared))
         {
             var fixture = watchedLine.StartsWith("Whenever equipped creature", StringComparison.Ordinal)

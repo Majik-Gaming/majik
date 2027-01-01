@@ -47,6 +47,30 @@ public sealed class ThreeSeatJoinedInstructionGames
         CheckSeats(game, targets, lost, gained);
     }
 
+    [Fact]
+    [ThreeSeatProof("Eriette's Whisper", 1, Target)]
+    public async Task WhisperDiscardsOnlyFromTheChosenOpponent()
+    {
+        using var game = Table();
+        var yours = game.Place(game.Alice, "Grizzly Bears");
+        var untargeted = game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var first = game.Place(game.Carol, "Island", ZoneType.Hand);
+        var second = game.Place(game.Carol, "Mountain", ZoneType.Hand);
+        var spell = game.Place(game.Alice, "Eriette's Whisper", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "3B");
+
+        Assert.True(await game.CastAsync(game.Alice, spell, game.Carol, yours));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, untargeted.Zone);
+        Assert.Equal(ZoneType.Graveyard, first.Zone);
+        Assert.Equal(ZoneType.Graveyard, second.Zone);
+        var role = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), permanent => permanent.IsToken);
+        Assert.Equal("Wicked", role.Name);
+        Assert.Same(yours, role.AttachedTo);
+    }
+
     [Theory]
     [ThreeSeatCase("Dakmor Ghoul", 1, Target, 2, 2)]
     [ThreeSeatCase("Hierophant's Chalice", 1, Target, 1, 1)]

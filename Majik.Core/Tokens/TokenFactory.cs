@@ -163,6 +163,22 @@ public static class TokenFactory
         CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry, fallback,
             plusOneCounters, token.IsAura ? AuraEntry.AttachedTo(attachedTo) : null);
 
+    /// <summary>CR 303.4i, 701.7a: each legal host gets a part of one creation batch. A replacement can change its
+    /// quantity without changing which object that part's tokens enchant.</summary>
+    internal static ValueTask CreateRolesAsync(PredefinedToken role, Player controller, IReadOnlyList<Permanent> hosts,
+        ResolutionContext ctx)
+    {
+        if (controller.HasLost || hosts.Count == 0) return ValueTask.CompletedTask;
+        var aura = BuildRole(role, controller);
+        var enchant = CardData.AuraEnchant.Printed(aura);
+        var source = new Rules.ProtectionQuality.Entering(aura, controller, null);
+        var parts = ImmutableArray.CreateBuilder<TokenCreationPart>(hosts.Count);
+        foreach (var host in hosts)
+            if (CardData.AuraEnchant.Allows(aura, enchant, host, controller, source, entering: true))
+                parts.Add(new(new PredefinedTokenSpec(role) { Attachment = AuraEntry.AttachedTo(host) }, 1));
+        return CreateTogetherAsync(controller, parts.ToImmutable(), ctx, attachRoles: true);
+    }
+
     private static async ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
         Action<Permanent, ObjectRef>? onCommittedEntry, ZoneService? fallback = null,
@@ -223,7 +239,7 @@ public static class TokenFactory
     }
 
     internal static async ValueTask CreateTogetherAsync(Player controller, ImmutableArray<TokenCreationPart> parts,
-        ResolutionContext ctx)
+        ResolutionContext ctx, bool attachRoles = false)
     {
         if (controller.HasLost || parts.IsDefaultOrEmpty || !parts.Any(static part => part.Count > 0)) return;
         var first = parts[0];
@@ -233,18 +249,21 @@ public static class TokenFactory
             Additional = parts.RemoveAt(0),
         };
         if (await PrepareCreationAsync(proposed, ctx).ConfigureAwait(false) is { } intent)
-            await EnterCreationAsync(intent, ctx).ConfigureAwait(false);
+            await EnterCreationAsync(intent, ctx, attachRoles: attachRoles).ConfigureAwait(false);
     }
 
     private static ValueTask EnterCreationAsync(TokenCreationIntent intent, ResolutionContext ctx, ZoneService? fallback = null,
-        int plusOneCounters = 0, AuraEntry? auraEntry = null, Action<Permanent, ObjectRef>? onCommittedEntry = null)
+        int plusOneCounters = 0, AuraEntry? auraEntry = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
+        bool attachRoles = false)
     {
         var zones = ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(intent.Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        var entries = NewEntries(intent);
+        var attachments = attachRoles ? new AuraEntry?[intent.TotalCount] : null;
+        var entries = NewEntries(intent, attachments);
+        if (attachRoles) auraEntry = AuraEntry.AttachedTo(null);
         if (intent.Additional.IsEmpty)
             return zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, intent.EntersTapped, auraEntry,
-                onCommittedEntry: onCommittedEntry, plusOneCountersOnEnter: plusOneCounters);
+                onCommittedEntry: onCommittedEntry, plusOneCountersOnEnter: plusOneCounters, attachments: attachments);
         var tapped = 0;
         for (var i = 0; i < intent.PartCount; i++)
         {
@@ -264,7 +283,8 @@ public static class TokenFactory
             }
         }
         return zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: tapped == entries.Length,
-            auraEntry, onCommittedEntry: onCommittedEntry, tappedEntries: tappedEntries, plusOneCountersOnEnter: plusOneCounters);
+            auraEntry, onCommittedEntry: onCommittedEntry, tappedEntries: tappedEntries, plusOneCountersOnEnter: plusOneCounters,
+            attachments: attachments);
     }
 
     private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenCreationIntent intent,
@@ -272,15 +292,18 @@ public static class TokenFactory
         intent.Controller.Replacements is not { } replacements ? intent
             : await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is { TotalCount: > 0 } replaced ? replaced : null;
 
-    private static ZoneService.NewEntry[] NewEntries(TokenCreationIntent intent)
+    private static ZoneService.NewEntry[] NewEntries(TokenCreationIntent intent, AuraEntry?[]? attachments = null)
     {
         var entries = new ZoneService.NewEntry[intent.TotalCount];
         var index = 0;
         for (var group = 0; group < intent.PartCount; group++)
         {
             var part = intent.PartAt(group);
-            for (var i = 0; i < part.Count; i++)
-                entries[index++] = new(BuildCreatedToken(part.Spec, intent.Controller), intent.Controller);
+            for (var i = 0; i < part.Count; i++, index++)
+            {
+                entries[index] = new(BuildCreatedToken(part.Spec, intent.Controller), intent.Controller);
+                if (attachments is not null) attachments[index] = (part.Spec as PredefinedTokenSpec)?.Attachment;
+            }
         }
         return entries;
     }
@@ -829,6 +852,7 @@ public static class TokenFactory
     private sealed record PredefinedTokenSpec(PredefinedToken Kind) : TokenSpec(
         Kind.Size?.Power ?? 0, Kind.Size?.Toughness ?? 0, Kind.Subtypes, Colors: Kind.Colors, Named: Kind.StatedName)
     {
+        internal AuraEntry? Attachment { get; init; }
         internal override PredefinedToken Predefined => Kind;
         internal override bool IsCreature => Kind.Type == CardType.Creature;
     }
@@ -1265,12 +1289,8 @@ public static class TokenFactory
 
     /// <summary>"{2}: Transform this token." (CR 111.10i, 701.27).</summary>
     private static ActivatedAbility IncubatorAbility(Permanent source, Player controller) =>
-        Ability(PredefinedToken.Incubator, source, controller, "2", tap: false,
-            static ctx =>
-            {
-                if (ctx.Source is { } token) Majik.Core.Primitives.Transforming.Transform(ctx, token);
-                return ValueTask.CompletedTask;
-            });
+        new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}")), default,
+            new EffectDef.TransformSelf(), TimingDef.AnyTime).Bind(source, controller, PredefinedToken.Incubator.AbilityText);
 
     private static ActivatedAbility Ability(
         PredefinedToken token, Permanent source, Player controller, string? mana, bool tap,
