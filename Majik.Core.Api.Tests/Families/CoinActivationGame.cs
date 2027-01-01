@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -21,6 +22,7 @@ internal static class CoinActivationGame
     private const string Return = "If you win the flip, return this creature to its owner's hand. If you lose the flip, sacrifice this creature";
     private const string Artifact = "If you win the flip, destroy target artifact and untap this creature. If you lose the flip, sacrifice this creature";
     private const string Box = "If you win the flip, sacrifice this artifact and draw three cards";
+    private const string Treasure = "If you win the flip, create a Treasure token";
 
     internal static bool Reads(string line) => Branch(line) is not null;
 
@@ -29,7 +31,7 @@ internal static class CoinActivationGame
         var split = line.IndexOf(Opener, StringComparison.Ordinal);
         if (split < 0) return null;
         var text = line[(split + Opener.Length)..].TrimEnd('.');
-        return text is Sweep or Phase or Raise or Return or Box or Artifact ? text : null;
+        return text is Sweep or Phase or Raise or Return or Box or Artifact or Treasure ? text : null;
     }
 
     internal static async Task<bool?> Play(TestGame game, Player you, Permanent source, string line, CoinFace call,
@@ -61,6 +63,8 @@ internal static class CoinActivationGame
             candidate => candidate.Definition is ActivatedAbilityDef { Effect: EffectDef.FlipCoins });
         var flips = game.Record<CoinFlippedEvent>();
         var moves = game.Record<CardMovedEvent>();
+        var treasureBefore = you.Zones.Battlefield.CardsView.Count(card =>
+            card is Permanent { IsToken: true } token && token.HasSubtype(CardSubtype.Treasure));
         game.Script(you).QueueMode((int)call);
         var allowed = missing switch
         {
@@ -139,6 +143,10 @@ internal static class CoinActivationGame
                 Assert.Equal(cardsBefore + (won ? 3 : 0), you.Zones.Hand.Count);
                 Assert.Equal(libraryBefore - (won ? 3 : 0), you.Zones.Library.Count);
                 if (change is null) Assert.Equal(won ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
+                break;
+            case Treasure:
+                Assert.Equal(treasureBefore + (won ? 1 : 0), you.Zones.Battlefield.CardsView.Count(card =>
+                    card is Permanent { IsToken: true } token && token.HasSubtype(CardSubtype.Treasure)));
                 break;
         }
         return won;

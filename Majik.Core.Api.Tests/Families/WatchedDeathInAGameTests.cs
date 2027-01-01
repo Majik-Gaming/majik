@@ -470,7 +470,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false)
     {
         if (TriggeredLineFamily.Frame(printed) is { } coin
-            && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves) is { } flip)
+            && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves, replaced: doubled) is { } flip)
             return flip;
         if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
             return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);

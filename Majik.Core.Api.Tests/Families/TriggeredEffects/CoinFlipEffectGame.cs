@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Random;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -29,7 +30,7 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
     internal override (string Trigger, string Effect) Example => ("At the beginning of your upkeep", Damage);
 
     internal static Task? SpecialFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? played,
-        bool sourceLeaves)
+        bool sourceLeaves, bool replaced)
     {
         if (expected.Effect is not EffectDef.FlipCoins) return null;
         if (expected.When is TriggerDef.HitsCreatureSelf)
@@ -46,7 +47,39 @@ internal sealed class CoinFlipEffectGame : TriggeredEffectGame
             var source = game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return CoinFlipsInAGameTests.CounterOnLose(game, source, CoinFace.Heads, sourceLeaves);
         }
+        if (expected.When is TriggerDef.DiesSelf)
+            return PlayDeath(game, played, sourceLeaves, replaced);
         return null;
+    }
+
+    private static async Task PlayDeath(TestGame game, TriggeredAbilityDef? played, bool sourceLeaves, bool replaced)
+    {
+        var you = game.Alice;
+        if (replaced) await ScenarioKit.PutReplacement(game, you, "Rest in Peace");
+        var fixture = CardDefinition.Creature("Fixture Source", "", 1, 6);
+        if (played is not null) fixture.WithAbility(played);
+        var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture.Build(), you));
+        var victims = game.Players.Select(seat => game.Place(seat, "Grizzly Bears")).ToArray();
+        var life = game.Players.Select(seat => seat.LifeTotal).ToArray();
+        const int seed = 705;
+        using (game.Game.EnterScope()) GameRandomRegistry.Set(you, new GameRandom(seed));
+        var lostCall = new GameRandom(seed).FlipCoin() ? CoinFace.Tails : CoinFace.Heads;
+        game.Script(you).QueueMode((int)lostCall);
+        var flips = game.Record<CoinFlippedEvent>();
+
+        DiesDrawProof.Kill(game, source);
+        Assert.Equal(replaced ? ZoneType.Exile : ZoneType.Graveyard, source.Zone);
+        if (sourceLeaves && !replaced)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
+        }
+        await game.ResolveAsync();
+
+        if (replaced) Assert.Empty(flips);
+        else Assert.False(Assert.Single(flips).Won);
+        Assert.Equal(life.Select(total => total - (replaced ? 0 : 4)), game.Players.Select(seat => seat.LifeTotal));
+        Assert.All(victims, victim => Assert.Equal(replaced ? ZoneType.Battlefield : ZoneType.Graveyard, victim.Zone));
     }
 
     internal override TriggeredWords? Read(string trigger, string effect)
