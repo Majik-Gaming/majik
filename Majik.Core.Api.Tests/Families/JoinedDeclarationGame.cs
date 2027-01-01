@@ -40,8 +40,8 @@ internal static partial class JoinedDeclarationGame
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         var foe = game.Players[^1];
         var attacker = DeclarationWitness.Place(game, game.Alice);
-        var blocker = DeclarationWitness.Place(game, foe);
-        var bystander = DeclarationWitness.Place(game, foe);
+        var blocker = (Permanent)game.Place(foe, "Silvercoat Lion");
+        var bystander = (Permanent)game.Place(foe, "Silvercoat Lion");
         var card = game.Place(game.Alice, name, ZoneType.Hand);
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));

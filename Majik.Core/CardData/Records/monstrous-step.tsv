@@ -1,5 +1,5 @@
 card	line	proved by	text
 Monstrous Step	hash	5a2a30d984c8f471	
-Monstrous Step	0	-	{4}{G} Sorcery
-Monstrous Step	1	-	Target creature gets +7/+7 until end of turn. Up to one other target creature blocks it this turn if able.
-Monstrous Step	2	-	Cycling {2}
+Monstrous Step	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Monstrous Step	1	family:ordered-steps-spell(target creature gets +7/+7 until end of turn. Up to one other target creature blocks it this turn if able)	Target creature gets +7/+7 until end of turn. Up to one other target creature blocks it this turn if able.
+Monstrous Step	2	family:cycling({2})	Cycling {2}

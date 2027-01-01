@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Tests.Definitions.Cases;

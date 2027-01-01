@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	declaration-requirement	Baseline	passed	SimpleActivationProofTests.DeclarationRequirement_Baseline	-
+simple-activation	declaration-requirement	ControlChange	passed	SimpleActivationProofTests.DeclarationRequirement_ControlChange	-
+simple-activation	declaration-requirement	LastKnownInformation	passed	SimpleActivationProofTests.DeclarationRequirement_SourceLeaves	-
+simple-activation	declaration-requirement	ThreeSeats	passed	SimpleActivationProofTests.DeclarationRequirement_ThreeSeats	-
+simple-activation	declaration-requirement	Replacement	excluded	-	CR 611.2a, 614.1: a combat requirement is continuous.
+simple-activation	declaration-requirement	Copy	passed	SimpleActivationProofTests.DeclarationRequirement_Copy	-

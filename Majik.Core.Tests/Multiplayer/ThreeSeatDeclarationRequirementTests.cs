@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players;
@@ -68,6 +69,7 @@ public sealed class ThreeSeatDeclarationRequirementTests
         var script = game.Script(game.Alice);
         script.QueueAttackers(new CombatPlan([new(attacker, walker)]));
         script.QueueTargets([chosen]);
+        game.Script(game.Carol).QueueBlockers(new BlockPlan([new(chosen, attacker)]));
         script.QueuePriorityAt(StepStateType.DeclareAttackers, _ => PriorityAction.Pass);
         var observed = false;
         script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>

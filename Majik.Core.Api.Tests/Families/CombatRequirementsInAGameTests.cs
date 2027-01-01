@@ -159,6 +159,7 @@ public sealed class CombatRequirementsInAGameTests
         var script = game.Script(game.Alice);
         script.QueueAttackers(new CombatPlan([new(attacker, walker)]));
         script.QueueTargets(choose ? [blocker] : []);
+        if (choose) game.Script(foe).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
         script.QueuePriorityAt(StepStateType.DeclareAttackers, _ => PriorityAction.Pass);
         var checkedRequirement = false;
         script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
