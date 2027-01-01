@@ -222,7 +222,7 @@ public class InvariantDetectionTests
     }
 
     private TakenAction Taken(PriorityAction action, ICard card, StepStateType step, string? stateBefore = null,
-        Player? activatorBefore = null) => new()
+        string? refusal = null) => new()
     {
         Actor = _facade.Alice,
         Action = action,
@@ -230,7 +230,7 @@ public class InvariantDetectionTests
         Card = card,
         ZoneBefore = card.Zone,
         StateBefore = stateBefore,
-        ActivatorBefore = activatorBefore,
+        ActivationRefusal = refusal,
         Turn = 1,
         Step = step,
         OwnTurn = true,
@@ -286,32 +286,35 @@ public class InvariantDetectionTests
         Kinds(new ReversedProposalInvariant(), game).Should().Equal("refused activation left a change");
     }
 
+    // CR 602.2: the permission is the ability's, so one permanent can hold an ability for every player and one for its
+    // controller alone.
     [Fact]
     public void AnActivationByAPlayerWhoMayNot_IsFound()
     {
         var card = Put(ZoneType.Battlefield);
+        var anyPlayers = new ActivatedAbility(card, _facade.Alice) { AnyPlayerMayActivate = true };
+        var controllers = new ActivatedAbility(card, _facade.Alice);
+        var mana = new ManaAbility(card, _facade.Alice, ManaCost.Parse("G"));
+        card.AddAbility(anyPlayers);
+        card.AddAbility(controllers);
+        card.AddAbility(mana);
         var game = Game();
-        IEnumerable<string> ActivatedWhenItMayBeBy(Player activator)
+        IEnumerable<string> Activated(PriorityAction action, Player activator)
         {
-            game.CompletedAction = Taken(new PriorityAction.ActivateAbility(new ActivatedAbility(card, _facade.Alice), []),
-                card, StepStateType.PreCombatMain, activatorBefore: activator);
+            game.CompletedAction = Taken(action, card, StepStateType.PreCombatMain,
+                refusal: InvariantMonitor.Refusal(action, activator));
             game.CompletedAction.Announced = true;
             return Kinds(new ActivationPermissionInvariant(), game).ToList();
         }
 
-        ActivatedWhenItMayBeBy(_facade.Alice).Should().BeEmpty();
-        ActivatedWhenItMayBeBy(_facade.Bob).Should().Equal("activation without permission");
-
-        IEnumerable<string> TappedWhenItMayBeBy(Player activator)
-        {
-            game.CompletedAction = Taken(new PriorityAction.ActivateManaAbility(card, new ManaAbility(card, _facade.Alice, ManaCost.Parse("G"))),
-                card, StepStateType.PreCombatMain, activatorBefore: activator);
-            game.CompletedAction.Announced = true;
-            return Kinds(new ActivationPermissionInvariant(), game).ToList();
-        }
-
-        TappedWhenItMayBeBy(_facade.Alice).Should().BeEmpty();
-        TappedWhenItMayBeBy(_facade.Bob).Should().Equal("activation without permission");
+        Activated(new PriorityAction.ActivateAbility(anyPlayers, []), _facade.Alice).Should().BeEmpty();
+        Activated(new PriorityAction.ActivateAbility(anyPlayers, []), _facade.Bob).Should().BeEmpty();
+        Activated(new PriorityAction.ActivateAbility(controllers, []), _facade.Alice).Should().BeEmpty();
+        Activated(new PriorityAction.ActivateAbility(controllers, []), _facade.Bob)
+            .Should().Equal("activation without permission");
+        Activated(new PriorityAction.ActivateManaAbility(card, mana), _facade.Alice).Should().BeEmpty();
+        Activated(new PriorityAction.ActivateManaAbility(card, mana), _facade.Bob)
+            .Should().Equal("activation without permission");
         InvariantCatalog.ForOneGame().Should().ContainSingle(i => i is ActivationPermissionInvariant);
     }
 
