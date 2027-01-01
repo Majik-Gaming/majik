@@ -20,12 +20,10 @@ internal sealed class CounterCastRow : TriggerInstructionRow
 
     internal override string Id => "counter-cast";
     internal override bool Joins(EffectDef effect) => false;
-    internal override TriggerOffer Needs(EffectDef effect) => effect switch
-    {
-        EffectDef.CounterTriggeringCast { OrAbility: true } => TriggerOffer.TargetingObject,
-        EffectDef.CounterTriggeringCast { TargetingSpell: true } => TriggerOffer.TargetingSpell,
-        _ => TriggerOffer.ExactCast,
-    };
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        effect is not EffectDef.CounterTriggeringCast counter ? TriggerOffer.ExactCast
+        : counter.OrAbility ? TriggerOffer.TargetingObject
+        : counter.TargetingSpell ? TriggerOffer.TargetingSpell : TriggerOffer.ExactCast;
     internal override bool Records(EffectDef effect) => Matches(effect);
     internal override bool Matches(EffectDef effect) => effect is EffectDef.CounterTriggeringCast;
 
