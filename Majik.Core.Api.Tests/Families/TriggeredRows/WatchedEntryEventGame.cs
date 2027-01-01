@@ -79,7 +79,10 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             var lands = head == YourLand;
             Card Matching(Player player) => lands ? (Card)game.Game.CreateCard(player, "Forest")
                 : (Card)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), player);
+            // CR 603.6a: the other side's enters first and alone, so words that name that side fire here and now.
+            var alone = game.Services.Triggers.PendingCount;
             await game.EnterAsync(other, Matching(other));
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(alone), firing => firing.Source == source);
             if (!lands) await game.EnterAsync(actor, "Forest");
             var entrants = Enumerable.Range(0, 2).Select(_ => game.Place(actor, Matching(actor), ZoneType.Hand));
             await ZoneService.PutOntoBattlefieldAsync(

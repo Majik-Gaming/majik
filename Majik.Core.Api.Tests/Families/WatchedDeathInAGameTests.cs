@@ -692,7 +692,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
         var instruction = words.TrimEnd('.');
         if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
-            && then is not OpponentDamageRow && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
+            && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
             && frame.When is not TriggerDef.RingTempts
             && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }

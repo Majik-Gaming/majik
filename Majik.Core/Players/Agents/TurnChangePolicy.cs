@@ -206,9 +206,8 @@ public static class TurnChangePolicy
         }
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
-        if (effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
-            && TurnChangeRows.Of(effect) is { } byTarget)
-            return !Reached(byTarget.Who, definition, card, self, game).Any(permanent =>
+        if (SizedByItsTarget(effect) is { } sized)
+            return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
                 && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
         if (IsBriefForGroups(effect))
@@ -238,6 +237,12 @@ public static class TurnChangePolicy
         return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
+
+    // Who gets a change whose size is known only once the creature is: counted from it, or a base that is set on it.
+    private static Affected? SizedByItsTarget(EffectDef effect) =>
+        InstructionWorth.SizeSetBy(effect) is { } set ? set.Who
+            : effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+                ? TurnChangeRows.Of(effect)?.Who : null;
 
     /// <summary>Whether the enters ability <paramref name="frame"/> of <paramref name="entrant"/>, a card not cast yet, helps
     /// a creature of the bot this turn. The entrant counts only if it will have haste (CR 302.6). Null when the ability is no
@@ -276,7 +281,8 @@ public static class TurnChangePolicy
             : ChangesCombat(effect));
 
         static bool ChangesCombat(EffectDef instruction) =>
-            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true) || AnnouncedTokenPolicy.Protection(instruction) is not null;
+            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true) || AnnouncedTokenPolicy.Protection(instruction) is not null
+            || InstructionWorth.SizeSetBy(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
