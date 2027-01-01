@@ -123,6 +123,9 @@ public sealed record EntersAsCopy(
     internal bool HasEntryExtras => EntersTapped || PlusOneCounterIfCreature || LoyaltyCounterIfPlaneswalker
         || CounterIfOwnDonor is not null || CopyDonorCounters || EntryCounters.Count > 0;
 
+    internal bool IsEnabled(Player controller) => !RequiresAttack
+        || controller.Game?.Services.TurnState.CreaturesDeclaredAsAttackersBy(controller) > 0;
+
     internal static EntersAsCopy TemporaryCreature(string addedKeyword) =>
         new(new CopySources(ZoneType.Battlefield, CopyFrom.Anyone, [new CopyKind(CardType.Creature)]),
             new CopyExceptions(AddKeywords: [addedKeyword])) { UntilEndOfTurn = true };

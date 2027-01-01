@@ -48,6 +48,7 @@ public sealed class PutAttackingGuardTests
     [
         "Adeline, Resplendent Cathar",
         "Anim Pakal, Thousandth Moon",
+        "Auton Soldier",
         "Blade-Blizzard Kitsune",
         "Blade of Selves",
         "Brimaz, King of Oreskos",
@@ -108,6 +109,7 @@ public sealed class PutAttackingGuardTests
             + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "CopyExceptionAbilitiesInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "TopBattlefieldInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "StaticKeywordGrantInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))

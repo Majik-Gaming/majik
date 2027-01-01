@@ -38,8 +38,7 @@ internal sealed record EntersAsCopyDef(
     public Seq<CopyKind> AnyOf { get; } = AnyOf.Count > 0
         ? AnyOf : throw new ArgumentException("A copy line names what it may copy.", nameof(AnyOf));
 
-    internal override void Materialize(FrameBuildContext context) =>
-        Register(context, new EntersAsCopy(
+    internal EntersAsCopy ToRule() => new(
             new CopySources(Zone, From, [.. AnyOf]) { Filter = Filter, MinimumPower = MinimumPower, AtMostManaSpent = AtMostManaSpent },
             Except?.ToExceptions() ?? new CopyExceptions(),
             EntersTapped, PlusOneCounterIfCreature, LoyaltyCounterIfPlaneswalker)
@@ -49,7 +48,9 @@ internal sealed record EntersAsCopyDef(
             CounterIfOwnDonor = CounterIfOwnDonor,
             CopyDonorCounters = CopyDonorCounters,
             EntryCounters = EntryCounters,
-        }, Origin);
+        };
+
+    internal override void Materialize(FrameBuildContext context) => Register(context, ToRule(), Origin);
 
     /// <summary>CR 614.12. Every definition's copy entry registers the same replacement.</summary>
     private static void Register(FrameBuildContext context, EntersAsCopy rule, string origin)

@@ -22,6 +22,7 @@ public sealed class CopyExceptionAbilitiesInAGameTests
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]
+    [InlineData(3, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
     public async Task TheCopiedTargetingTriggerSacrificesItsOwnBearer(int seats, bool token)
@@ -39,6 +40,11 @@ public sealed class CopyExceptionAbilitiesInAGameTests
             using (game.Game.EnterScope())
                 bearer = TokenFactory.CreateCopies((Permanent)image, game.Alice).Should().ContainSingle().Subject;
             ScenarioKit.Leave(game, image);
+            if (seats == 3)
+            {
+                game.Services.Effects.Register(ControlEffects.Gain((Permanent)bearer, game.Carol));
+                bearer.Controller.Should().BeSameAs(game.Carol);
+            }
         }
 
         await ScenarioKit.Cast(game, game.Alice, "Giant Growth", "G", bearer);
@@ -239,6 +245,7 @@ public sealed class CopyExceptionAbilitiesInAGameTests
         var face = new FaceDef(printed, ownStatic ? Seq.Of<AbilityDef>(losesCreature) : default);
         var definition = new CardDefinition(printed.Name, Layout.Normal, Seq.Of(face), "test:entry-copy-of-walker");
         var walker = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+        if (ownStatic) walker.SetTransientLoyalty(4);
         game.Place(game.Alice, walker);
         if (!ownStatic)
             foreach (var layer in (Layer[])[Layer.Type, Layer.PT_SetBase])

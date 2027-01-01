@@ -81,7 +81,7 @@ public class CopyExceptionPhraseTests
     [InlineData("it's a Zombie in addition to its other types")]
     [InlineData("it's legendary in addition to its other types and has haste")]
     [InlineData("it's legendary in addition to its other types and ")]
-    [InlineData("it's a 4/4 Dragon creature with melee in addition to its other types")]
+    [InlineData("it's a 4/4 Dragon creature with melee 2 in addition to its other types")]
     [InlineData("it's a 80/80 Dragon creature in addition to its other types")]
     [InlineData("it's a 4/4 Time Lord creature in addition to its other types")]
     [InlineData("it's a 4/4 Ctan creature in addition to its other types")]

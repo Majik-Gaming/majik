@@ -132,9 +132,8 @@ public sealed class EntersAsCopyTerminationTests
         triggered.Should().NotBeEmpty();
     }
 
-    // The card has the trigger of its own besides the one the printed Image's copy brings
-    // (on main too, when a person declines the line offered again).
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5359")]
+    // The printed card has no standalone trigger. The exception supplies one occurrence.
+    [Fact]
     public async Task ASecondPhantasmalImage_HasTheSacrificeTriggerOnce()
     {
         using var game = new TestGame();
