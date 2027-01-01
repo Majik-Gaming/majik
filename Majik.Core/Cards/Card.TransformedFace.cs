@@ -185,7 +185,7 @@ public partial class Card
                     && (_selfGrants is { Count: > 0 } || _abilities.Exists(static a => a is FrameBuildContext.StaticAbility)
                         || _abilities.Exists(static a => UsesBattlefieldCopyText(a) || a is FaceDownCastAbility)
                             && Effects.CopyGifts.Latest(layers, bearer) is not null))
-                || _abilities.Exists(a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
+                || _abilities.Exists(static a => CopiedFlipFace(a) is not null || a is Abilities.TriggeredAbility { RoomDoorOrdinal: not null }))
             {
                 // If every ability is visible (including an ordinary snapshot copy),
                 // the existing view already has the right contents and order.

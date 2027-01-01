@@ -13,7 +13,7 @@ public sealed partial class ContinuousEffectsService
     private Dictionary<Permanent, List<DefinedEffect>>? _copiesByAnchor;
     private List<ContinuousEffect>? _effectsWithoutSnapshots;
     private int _otherCopyEffects;
-    private List<DefinedEffect>? _nonlocalSnapshots;
+    private HashSet<DefinedEffect>? _nonlocalSnapshots;
     private Dictionary<DefinedEffect, RuleKeyword>? _snapshotKeywords;
 
     // CR 613.2a, 613.1f. The indexed token snapshots and intrinsic markers cover
@@ -53,7 +53,7 @@ public sealed partial class ContinuousEffectsService
     }
 
     // A copy with its own static abilities can influence a different entrant (CR 614.12).
-    internal IReadOnlyList<DefinedEffect> NonlocalSnapshots =>
+    internal IReadOnlyCollection<DefinedEffect> NonlocalSnapshots =>
         _nonlocalSnapshots is { } snapshots ? snapshots : Array.Empty<DefinedEffect>();
 
     // Readers that group by layer can visit the global effects and then just
@@ -118,16 +118,21 @@ public sealed partial class ContinuousEffectsService
         }
         var snapshot = (DefinedEffect)effect;
         copies.Add(snapshot);
-        if (snapshot.Copy is not { IsLocalTokenSnapshot: true })
-            (_nonlocalSnapshots ??= []).Add(snapshot);
+        RefreshCopyContents(snapshot);
+    }
+
+    private void RefreshCopyContents(DefinedEffect snapshot)
+    {
+        if (snapshot.Copy is { IsLocalTokenSnapshot: true }) _nonlocalSnapshots?.Remove(snapshot);
+        else (_nonlocalSnapshots ??= new(ReferenceEqualityComparer.Instance)).Add(snapshot);
 
         // During a game copy the behaviour can be bound after registration.
         // If its values are not available yet, keep the lookup conservative.
         var keywords = snapshot.Copy is { Values: { } values } gifts
             ? SnapshotKeywords(values) | (gifts.OtherFace is { } other ? SnapshotKeywords(other.Values) : RuleKeyword.None)
             : RuleKeyword.Daybound | RuleKeyword.Nightbound | RuleKeyword.StartEngines;
-        if (keywords != RuleKeyword.None)
-            (_snapshotKeywords ??= new(ReferenceEqualityComparer.Instance)).Add(snapshot, keywords);
+        if (keywords == RuleKeyword.None) _snapshotKeywords?.Remove(snapshot);
+        else (_snapshotKeywords ??= new(ReferenceEqualityComparer.Instance))[snapshot] = keywords;
     }
 
     private static RuleKeyword SnapshotKeywords(CopyEffects.Snapshot snapshot)

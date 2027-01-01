@@ -1152,9 +1152,10 @@ public sealed partial class ContinuousEffectsService
     // re-enter the full pass it is part of. Outside a pass the full result is computed and kept, as a state
     // check or a declaration reads many characteristics of the same permanent.
     private IReadOnlySet<CardSupertype> SupertypesForRead(Permanent permanent) =>
-        t_passes is { Count: > 0 } || _syncingAbilityGrants
+        IndependentTokenSnapshot(permanent, Layer.Type)?.Values.Supertypes
+        ?? (t_passes is { Count: > 0 } || _syncingAbilityGrants
             ? TypeLine(permanent).supertypes
-            : LayeredForRead(permanent).Supertypes;
+            : LayeredForRead(permanent).Supertypes);
 
     // CR 613.1e: as SupertypesForRead. A selector of a later layer stops at layer 5; any other read uses the kept result.
     internal IReadOnlySet<Majik.Core.ValueObjects.ManaColor> ColorsForRead(Permanent permanent) =>
@@ -1455,8 +1456,8 @@ public sealed partial class ContinuousEffectsService
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
 
-        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is
-            { DefinedPowerToughness: null, PowerToughnessModifier: null, Values: { Power: { } basePower, Toughness: { } baseToughness } })
+        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is { DefinedPowerToughness: null, PowerToughnessModifier: null,
+            Values: { Power: { } basePower, Toughness: { } baseToughness } values } && values.Is(CardType.Creature))
         {
             var (counterPower, counterToughness) = creature.Counters.PowerToughnessShift();
             return (basePower + counterPower, baseToughness + counterToughness);
@@ -2770,6 +2771,10 @@ public sealed partial class ContinuousEffectsService
     public IReadOnlySet<string> EffectiveKeywords(Permanent creature)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
+        if (!creature.Counters.HasAny && IndependentTokenSnapshot(creature, Layer.Abilities) is { } spec
+            && spec.ExceptionKeywords.IsEmpty && !spec.Values.Abilities.Any(static ability => ability.Def.NameAsKeyword is not null))
+            return System.Collections.Immutable.ImmutableHashSet<string>.Empty;
+
         var own = OnlyLaterPassesOf(creature, PassKind.Full);
         if (own && _passKeywords is { Values: { } known } kept && kept.Generation == _generation
             && ReferenceEquals(kept.Of, creature)) return known;

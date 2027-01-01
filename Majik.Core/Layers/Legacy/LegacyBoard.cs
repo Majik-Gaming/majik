@@ -188,11 +188,10 @@ internal static class LegacyBoard
         return projected;
     }
 
-    private static bool WritesEntryFields(IReadOnlyList<ContinuousEffect> effects, Permanent entrant, CharacteristicSet reads)
+    private static bool WritesEntryFields(IEnumerable<ContinuousEffect> effects, Permanent entrant, CharacteristicSet reads)
     {
-        for (var i = 0; i < effects.Count; i++)
+        foreach (var effect in effects)
         {
-            var effect = effects[i];
             if (!effect.ChangesCharacteristics) continue;
             if (effect is IDefinedEffect data)
             {

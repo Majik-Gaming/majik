@@ -38,6 +38,7 @@ public sealed class PolicyFingerprintTests
         {
             var playable = DeckGenerator.PlayablePool(repo);
             await File.WriteAllLinesAsync(report + ".cards", playable.Select(card => card.Name).Order(StringComparer.Ordinal));
+            await File.WriteAllTextAsync(report + ".catalog", repo.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
             var pool = DeckGenerator.Generate(playable, repo, cycleSeed: 135);
             for (var seed = 0; seed < count; seed++)
             {
