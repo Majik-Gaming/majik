@@ -214,16 +214,7 @@ public static class TurnChangePolicy
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
         if (InstructionWorth.SizeSetBy(effect) is { } size && self.Game is { } realGame)
-        {
-            var x = size.ReadsAnnouncedX ? EngineXChoice.LargestX(game, card, null, upTo: 10) : (int?)null;
-            var sorcery = CurrentCharacteristics.HasType(card, CardType.Sorcery);
-            var basis = InstructionWorth.SizeBasis(realGame);
-            if (size.Who is Affected.ControlledByTarget group && group.Slot < definition.TargetRequests.Count)
-                return !TargetEvaluator.Candidates(definition.TargetRequests[group.Slot].Spec, game,
-                    new TargetChooser(self, card, SourceIsSpell: true)).Any(candidate =>
-                    SizeServes(size, ControlledGroup(group, candidate, game), game, sorcery, basis, x));
-            return !SizeServes(size, Reached(size.Who, definition, card, self, game), game, sorcery, basis, x);
-        }
+            return !SizeSpellServes(size, definition, card, self, game, realGame);
         if (SizedByItsTarget(effect) is { } sized)
             return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
@@ -256,6 +247,21 @@ public static class TurnChangePolicy
         if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, reached, self)) return true;
         return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
+    }
+
+    private static bool SizeSpellServes(EffectDef.BecomeForm size, SpellDefinition definition, ICard card, Player self,
+        GameContext game, Game.Game realGame)
+    {
+        var x = size.ReadsAnnouncedX ? EngineXChoice.LargestX(game, card, null, upTo: 10) : (int?)null;
+        var sorcery = CurrentCharacteristics.HasType(card, CardType.Sorcery);
+        var basis = InstructionWorth.SizeBasis(realGame);
+        if (size.Who is not Affected.ControlledByTarget group || group.Slot >= definition.TargetRequests.Count)
+            return SizeServes(size, Reached(size.Who, definition, card, self, game), game, sorcery, basis, x);
+        var candidates = TargetEvaluator.Candidates(definition.TargetRequests[group.Slot].Spec, game,
+            new TargetChooser(self, card, SourceIsSpell: true));
+        foreach (var candidate in candidates)
+            if (SizeServes(size, ControlledGroup(group, candidate, game), game, sorcery, basis, x)) return true;
+        return false;
     }
 
     private static bool SizeServes(EffectDef.BecomeForm form, IEnumerable<Permanent> reached, GameContext game,
@@ -375,13 +381,7 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
         if (candidate is Player player && request.Intent.HasAny(BotIntent.CombatTrick))
-        {
-            var namedCast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
-            return InstructionWorth.SizeSetBy(AimedEffect(request, game, namedCast)) is
-                { Who: Affected.ControlledByTarget group } groupForm && game.Self.Game is { } realGame
-                && SizeServes(groupForm, ControlledGroup(group, player, game), game, IsSorcery(namedCast),
-                    InstructionWorth.SizeBasis(realGame));
-        }
+            return ServesSizeGroup(request, player, game);
         if (candidate is not Permanent permanent) return false;
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
@@ -406,6 +406,14 @@ public static class TurnChangePolicy
                     // A creature it can kill is worth more than the counter it stops.
                     && KillGain(change, [permanent], game.Self) >= KillGain(change, request.LegalCandidates.OfType<Permanent>(), game.Self)
                 || Serves(permanent, change, sorcery, game.Self, game));
+    }
+
+    private static bool ServesSizeGroup(TargetRequest request, Player player, GameContext game)
+    {
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        return InstructionWorth.SizeSetBy(AimedEffect(request, game, cast)) is
+            { Who: Affected.ControlledByTarget group } form && game.Self.Game is { } realGame
+            && SizeServes(form, ControlledGroup(group, player, game), game, IsSorcery(cast), InstructionWorth.SizeBasis(realGame));
     }
 
     // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
