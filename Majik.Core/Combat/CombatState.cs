@@ -663,13 +663,13 @@ public sealed partial class CombatState
                 combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
         var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
         var declared = new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers), plan.Attackers);
-        var targetCounts = AttackDeclaring.DirectPlayerCounts(plan.Attackers, game.Services.Triggers);
+        var targetCounts = AttackDeclaring.CountDirectAttacks(plan.Attackers);
         var individuals = plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredCount = plan.Attackers.Count,
-                    DirectDeclaredCount = AttackDeclaring.DirectCount(targetCounts, declaration.DefendingPlayerOrPlaneswalker),
+                    DirectDeclaredCount = targetCounts.Against(declaration.DefendingPlayerOrPlaneswalker),
                     DeclaredPowerTotal = power,
                 });
         if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];

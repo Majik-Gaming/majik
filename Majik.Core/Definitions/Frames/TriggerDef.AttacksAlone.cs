@@ -37,8 +37,7 @@ public abstract partial record TriggerDef
             new EventTriggerCondition<CreatureAttacksEvent>((attack, ability) =>
             {
                 var target = attack.DefendingPlayerOrPlaneswalker;
-                var direct = attack.DirectDeclaredCount == 0 ? attack.DeclaredCount : attack.DirectDeclaredCount;
-                if (!Counts(target, attack.DeclaredCount, direct))
+                if (!Counts(target, attack.DeclaredCount, attack.DirectDeclaredCount))
                     return false;
                 var bearer = ability.Source as Permanent;
                 var you = Triggers.You(ability, builtFor);

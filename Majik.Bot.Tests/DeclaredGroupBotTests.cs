@@ -192,6 +192,39 @@ public sealed class DeclaredGroupBotTests
         Assert.Equal(9, game.Bob.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EngineBotSendsCommandosWhenBattalionLeavesThemAvailableToBlock(bool untaps)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+        using var game = new TestGame(seat, seat, seed: 7565);
+        var you = game.Alice;
+        you.LoseLife(18);
+        var definition = CardDefinition.Creature("Fixture Commandos", "{4}{W}", 3, 5)
+            .WithAbility(new TriggeredAbilityDef(
+                new TriggerDef.DeclaredGroup(TriggerDef.DeclaredGroupForm.SourceAndOthers, AtLeast: 2),
+                new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1),
+                    DurationDef.UntilEndOfTurn))).Build();
+        var commandos = (Permanent)(untaps ? game.Place(you, "Nav Squad Commandos")
+            : game.Place(you, DefinitionBuild.Build(definition, you)));
+        commandos.ClearSummoningSickness();
+        var companion = CardDefinition.Creature("Fixture Companion", "", 1, 1).WithKeyword("Vigilance").Build();
+        for (var i = 0; i < 2; i++)
+            ((Permanent)game.Place(you, DefinitionBuild.Build(companion, you))).ClearSummoningSickness();
+        var threat = CardDefinition.Creature("Fixture Threat", "", 4, 4).WithKeyword("Trample").WithKeyword("Menace").Build();
+        var trampler = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(threat, game.Bob));
+        trampler.Tap();
+        game.SetAgent(you, new HeuristicBotAgent());
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(untaps, attacks.Any(attack => attack.Attacker == commandos));
+        Assert.False(commandos.IsTapped);
+        if (untaps) Assert.Equal(3, attacks.Count);
+    }
+
     private static void AimAtBob(TestGame game)
     {
         foreach (var other in game.Players.Skip(2))

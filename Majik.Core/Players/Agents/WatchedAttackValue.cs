@@ -36,7 +36,8 @@ internal sealed class WatchedAttackValue : CombatForecastRule
     /// <summary>Adds what one instruction, with all its steps, does before combat damage. <paramref name="attacker"/> is the
     /// named creature, when the trigger names one.</summary>
     internal static void Weigh(EffectDef frame, in AttackInstructionWorth instructionWorth, Permanent source,
-        Permanent? attacker, object? attacked, ref CombatForecastTally tally)
+        Permanent? attacker, object? attacked, ref CombatForecastTally tally,
+        IReadOnlyList<AttackerDeclaration>? declaration = null)
     {
         var (actor, controller, _, defends, namedPlayer, _, _) = instructionWorth;
         var worth = instructionWorth;
@@ -50,6 +51,9 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 return;
             }
             value.InstructionValue += effect.AttackInstructionValue(worth);
+            if (effect.AttackInstructionUntaps(source, attacker) is { } untapped
+                && (untapped == attacker || declaration?.Any(attack => attack.Attacker == untapped) == true))
+                (value.UntappedAttackers ??= []).Add(untapped);
             if (effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } loss } lose)
             {
                 if (Names(actor, lose.Who) && actor.Replacements?.Prohibits(new LifeLossIntent(actor, loss.Value)) != true)

@@ -38,7 +38,7 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
 
     internal int DeclaredCount { get; init; }
 
-    // Zero is the default for a declaration without a direct-player watcher.
+    // Only declarations directly at this player count (CR 508.1b, 508.3a).
     internal int DirectDeclaredCount { get; init; }
 
     internal bool FirstDeclarationOfTurn { get; init; }

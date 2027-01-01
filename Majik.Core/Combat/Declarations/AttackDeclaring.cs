@@ -39,18 +39,33 @@ internal sealed record AttackProposal(AttackRequest Request)
 internal static class AttackDeclaring
 {
     // Count only direct attacks on players, once for the paid plan (CR 508.1m, 508.3a–e).
-    internal static Dictionary<Player, int>? DirectPlayerCounts(IReadOnlyList<AttackerDeclaration> attacks, TriggerManager triggers)
+    internal static DirectPlayerTally CountDirectAttacks(IReadOnlyList<AttackerDeclaration> attacks)
     {
-        if (attacks.Count < 2 || !triggers.HasDirectAttackCountListeners) return null;
-        var counts = new Dictionary<Player, int>(ReferenceEqualityComparer.Instance);
-        foreach (var attack in attacks)
-            if (attack.DefendingPlayerOrPlaneswalker is Player player)
-                counts[player] = counts.GetValueOrDefault(player) + 1;
-        return counts;
+        Player? first = null;
+        var firstCount = 0;
+        Dictionary<Player, int>? others = null;
+        for (var i = 0; i < attacks.Count; i++)
+        {
+            if (attacks[i].DefendingPlayerOrPlaneswalker is not Player player) continue;
+            first ??= player;
+            if (first == player) firstCount++;
+            else
+            {
+                others ??= new(ReferenceEqualityComparer.Instance);
+                others[player] = others.GetValueOrDefault(player) + 1;
+            }
+        }
+        return new(first, firstCount, others);
     }
 
-    internal static int DirectCount(Dictionary<Player, int>? counts, object defender) =>
-        counts is not null && defender is Player player ? counts.GetValueOrDefault(player) : 0;
+    internal readonly struct DirectPlayerTally(Player? first, int firstCount, Dictionary<Player, int>? others)
+    {
+        internal int Against(object defender)
+        {
+            if (defender is not Player player) return 0;
+            return first == player ? firstCount : others?.GetValueOrDefault(player) ?? 0;
+        }
+    }
 
     public static IReadOnlyList<IDeclarationStage<AttackProposal>> Stages { get; } =
     [
@@ -106,14 +121,14 @@ internal static class AttackDeclaring
 
         // Capture the declaration before publishing any of its individual attack events (CR 508.1m).
         var hasGoadedAttacker = attacking.Count > 0 && combat.Game.HasGoadedAttacker(combat, attacking);
-        var targetCounts = DirectPlayerCounts(attacking, combat.Game.Services.Triggers);
+        var targetCounts = CountDirectAttacks(attacking);
 
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
             {
                 DeclaredCount = attacking.Count,
-                DirectDeclaredCount = DirectCount(targetCounts, attack.DefendingPlayerOrPlaneswalker),
+                DirectDeclaredCount = targetCounts.Against(attack.DefendingPlayerOrPlaneswalker),
                 DeclaredPowerTotal = power,
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you

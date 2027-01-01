@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Combat;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
@@ -27,6 +28,13 @@ public abstract partial record EffectDef
         internal override string PermanentStepWords(string subject, bool continues) => "untap " + subject;
 
         internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Untap();
+
+        internal override Permanent? AttackInstructionUntaps(Permanent source, Permanent? attacker)
+        {
+            var untapped = Who.CombatForecastObject(attacker, side: null, namedPlayer: null) as Permanent ?? Who.FromSource(source);
+            // The declaration must have tapped the creature (CR 508.1f, 702.20b).
+            return untapped is { IsTapped: false } && !CombatAbilities.HasVigilance(untapped) ? untapped : null;
+        }
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true, LeavesTapped: false);
 

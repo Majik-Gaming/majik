@@ -120,8 +120,8 @@ public sealed class HeldCombatCardsInAGameTests
         game.Script(you).QueueModes(1, 0);
         game.Script(you).QueueTargets([foe]);
         var context = game.Context(you);
-        var entwined = Assert.Single(CastOptions.Candidates(you, context, spell)
-            .Where(option => option.Additional?.OfType<OptionalCastPayment>().Any() == true));
+        var entwined = Assert.Single(CastOptions.Candidates(you, context, spell),
+            option => option.Additional?.OfType<OptionalCastPayment>().Any() == true);
         var offered = new OfferDryRun(context, game.Services.Effects);
         Assert.Null(offered.WhyNotCast(spell, entwined.Alternative, entwined.Additional));
         Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(entwined)));

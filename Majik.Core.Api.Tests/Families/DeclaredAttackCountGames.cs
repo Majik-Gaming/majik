@@ -50,10 +50,11 @@ public sealed class DeclaredAttackCountGames
     }
 
     [Theory]
-    [InlineData(1, true, 1)]
-    [InlineData(1, false, 0)]
-    [InlineData(2, true, 0)]
-    public async Task ADirectLoneAttackCountsOnlyThePlayerItAttacked(int sameTarget, bool direct, int draws)
+    [InlineData(1, true, false, 1)]
+    [InlineData(1, false, false, 0)]
+    [InlineData(2, true, false, 0)]
+    [InlineData(2, true, true, 1)]
+    public async Task ADirectLoneAttackCountsOnlyThePlayerItAttacked(int sameTarget, bool direct, bool anotherPlayer, int draws)
     {
         using var game = Seats(4);
         var you = game.Alice;
@@ -65,15 +66,16 @@ public sealed class DeclaredAttackCountGames
         var walker = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(
             CardDefinition.Planeswalker("Fixture Walker", "", 9).Build(), game.Bob));
         var hand = you.Zones.Hand.Count;
-        await Declare(game, you, (source, game.Bob), (companion, sameTarget == 2 ? game.Bob : walker), (other, walker));
+        var otherTarget = anotherPlayer ? (object)game.Players[2] : walker;
+        await Declare(game, you, (source, game.Bob), (companion, sameTarget == 2 ? game.Bob : walker), (other, otherTarget));
 
         var fired = game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(ability => ability.Source == source).ToArray();
         Assert.Equal(draws, fired.Length);
         if (draws == 1)
         {
             var ability = Assert.Single(fired);
-            Assert.Same(game.Bob, ability.Firing.Attack?.Attacked);
-            Assert.Same(source, ability.TriggeringObject?.Card);
+            Assert.Same(anotherPlayer ? otherTarget : game.Bob, ability.Firing.Attack?.Attacked);
+            Assert.Same(anotherPlayer ? other : source, ability.TriggeringObject?.Card);
         }
         await game.ResolveAsync();
         Assert.Equal(hand + draws, you.Zones.Hand.Count);
@@ -108,7 +110,7 @@ public sealed class DeclaredAttackCountGames
         var artifact = game.Place(you, "Sol Ring", ZoneType.Graveyard);
         game.Script(you).QueueTargets([artifact]);
         await Declare(game, you, (attacker, game.Bob));
-        Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(ability => ability.Source == source));
+        Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>(), ability => ability.Source == source);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Battlefield, artifact.Zone);
     }

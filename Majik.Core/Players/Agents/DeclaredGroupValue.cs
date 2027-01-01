@@ -95,7 +95,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             && amount == CountNoun.CurrentAttackers && worth.Recipient(gain.Who) is { } recipient)
             tally.InstructionValue += LifeGainRiderPolicy.Worth(actor, recipient, total * (each ?? 1));
         else
-            WatchedAttackValue.Weigh(effect, worth, source, null, target, ref tally);
+            WatchedAttackValue.Weigh(effect, worth, source, null, target, ref tally, partition);
     }
 
     private static void AddBodyChange(EffectDef effect, Permanent source, Player controller, Permanent? attacker,
@@ -198,13 +198,13 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
 
         bool Consider(CombatPlan candidate)
         {
-            if (request.CostOf(candidate) is not null || request.Check(candidate) is not null
-                || forecast.KeepSafe(candidate).Attackers.Count != candidate.Attackers.Count) return false;
             var reward = forecast.Declaration(candidate.Attackers, out var changes);
             if (LifePayment.IsLethal(actor, reward.LifeCost) || !baseWatched && reward == default && changes is null) return false;
+            if (request.CostOf(candidate) is not null || request.Check(candidate) is not null
+                || forecast.KeepSafe(candidate).Attackers.Count != candidate.Attackers.Count) return false;
             var (score, defeats) = Score(candidate, reward, changes);
             var winsNow = opponents > 0 && defeats == opponents;
-            if (!winsNow && (score <= bestScore || candidate.Attackers.Any(TapsAnotherCreature)
+            if (!winsNow && (score <= bestScore || candidate.Attackers.Any(attack => TapsAnotherCreature(attack, reward))
                 && (opponentCanWin ??= context.Opponents.Any(other => OpponentThreat.CanWinSoon(actor, other))))) return false;
             if (candidate.Attackers.Count > 1 && GroupRemovalPolicy.KeepHome(context, candidate).Attackers.Count != candidate.Attackers.Count)
                 return false;
@@ -223,9 +223,11 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             return winsNow;
         }
 
-        // A creature that the first plan sends too is no blocker lost.
-        bool TapsAnotherCreature(AttackerDeclaration attack) => !CombatAbilities.HasVigilance(attack.Attacker)
-            && plan.Attackers.All(first => first.Attacker != attack.Attacker);
+        // A trigger that untaps the attacker preserves the same blocker as vigilance (CR 509.1a, 702.20b).
+        bool TapsAnotherCreature(AttackerDeclaration attack, CombatForecastTally reward) =>
+            !CombatAbilities.HasVigilance(attack.Attacker) && reward.UntappedAttackers?.Contains(attack.Attacker) != true
+            && (baseReward.UntappedAttackers?.Contains(attack.Attacker) == true
+                || plan.Attackers.All(first => first.Attacker != attack.Attacker));
 
         (int Score, int Defeats) Score(CombatPlan choice, CombatForecastTally reward, Dictionary<Permanent, AttackChange>? changes)
         {
@@ -254,7 +256,6 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             var required = group.Required(source);
             if (required is null && group.IsCompanionGroup) continue;
             if (group.IsWhole && !group.MatchesSide(request.Attacker, null, controller)) continue;
-            byCost ??= [.. request.Eligible.OrderBy(SacrificeTradePolicy.GiveUpValue)];
             foreach (var defender in defenders.OfType<Player>())
             {
                 if (!group.IsWhole && !group.MatchesSide(request.Attacker, defender, controller)) continue;
@@ -273,7 +274,9 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
 
                 var remaining = count.Minimum - cohort.Count(attack => attack.Attacker != required
                     && count.Includes(attack.Attacker, source, controller));
-                foreach (var attacker in byCost)
+                if (remaining > 0)
+                    byCost ??= [.. request.Eligible.OrderBy(SacrificeTradePolicy.GiveUpValue)];
+                foreach (var attacker in byCost ?? [])
                 {
                     if (remaining <= 0) break;
                     if (sent.Contains(attacker) || !count.Includes(attacker, source, controller)
