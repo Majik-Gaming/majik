@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>What changes between the cast and the damage: who controls a target or a creature, what was paid, and what left
 /// play this turn (CR 608.2b, 608.2h).</summary>
+[WholeCards.OwnCardRows("what a copy, a payment, an exiled card and a full board change about the damage")]
 public sealed partial class GroupDamageTogetherInAGameTests
 {
     private static void Give(TestGame game, Permanent permanent, Player player)
