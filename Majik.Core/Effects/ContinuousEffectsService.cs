@@ -121,6 +121,9 @@ public sealed partial class ContinuousEffectsService
         if (effect.Layer != Layer.Rules || effect is not IDefinedEffect data) return;
         switch (DefinedEffects.RuleOf(effect))
         {
+            case RuleChange.RequireBlock requirement:
+                NoteBlockRequirement(effect, data, requirement);
+                break;
             case RuleChange.ForbidsBlock rule:
                 (_blockPairRules ??= []).Add(new(effect, data, rule, AppliesOnlyToItsAnchor(effect, data)));
                 break;
@@ -132,6 +135,7 @@ public sealed partial class ContinuousEffectsService
 
     private void ForgetBlockRule(ContinuousEffect effect)
     {
+        ForgetBlockRequirement(effect);
         if (_blockerLimits is { } limits)
             for (var i = 0; i < limits.Count; i++)
                 if (ReferenceEquals(limits[i].Effect, effect))
@@ -1092,6 +1096,12 @@ public sealed partial class ContinuousEffectsService
 
     internal int CountKeywordInstances(Permanent permanent, string keyword) =>
         KeywordsForRead(permanent).InstancesOf(keyword);
+
+    internal int PrintedAttackRequirements(Permanent permanent)
+    {
+        var keywords = KeywordsForRead(permanent);
+        return keywords.InstancesOf(CombatAbilities.AttacksEachCombat) + keywords.InstancesOf(CombatAbilities.AttacksThisCombat);
+    }
 
     // Like the keyword names, their numbers are final before the P/T counter postlude.
     internal IEnumerable<int> KeywordValuesOf(Permanent permanent, string keyword) =>

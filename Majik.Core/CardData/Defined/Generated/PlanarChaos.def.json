@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PlanarChaos", "name": "Planar Chaos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+          "clauses": [{
+            "outcome": "Loss",
+            "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this enchantment"}}
+          }]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+        "effect": {"$type": "FlipCoins", "flipper": "TriggeringPlayer", "count": 1, "called": true,
+          "clauses": [{"outcome": "Loss", "effect": "CounterTriggeringCast"}]
+        }
+      }
+    ]
+  }]}
+}

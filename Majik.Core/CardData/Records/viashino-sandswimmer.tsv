@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Sandswimmer	hash	c359a77caad47955	
+Viashino Sandswimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Lizard 3/2
+Viashino Sandswimmer	1	family:simple-activation(flip-coins;{R}: Flip a coin. If you win the flip%2C return this creature to its owner's hand. If you lose the flip%2C sacrifice this creature.)	{R}: Flip a coin. If you win the flip, return this creature to its owner's hand. If you lose the flip, sacrifice this creature.

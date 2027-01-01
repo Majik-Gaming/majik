@@ -11,6 +11,10 @@ public abstract partial record EffectDef
     /// A joined source is affected only if it is still the same present object (CR 400.7).</summary>
     public sealed record PhaseOut(Affected Who) : EffectDef
     {
+        internal override int CoinFlipPositionValue(GameContext game, ICard source) =>
+            Who is Affected.ThisObject && source is Permanent own && Players.Agents.SacrificeSituation.IsDoomed(own)
+                ? Players.Agents.SacrificeTradePolicy.GiveUpValue(own) : 0;
+
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
         internal override EffectDef? AtJoinedTarget(int slot) =>

@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -19,19 +21,18 @@ public sealed class EntersAsCopyPoolGuardTests
     private static readonly string[] NotBound =
     [
         "Essence of the Wild",
-        "Infinite Reflection", "Mockingbird", "Protean Raider", "Sakashima's Protege",
+        "Infinite Reflection",
         "The Fourteenth Doctor", "The Master, Formed Anew", "The Mimeoplasm",
     ];
 
     // #5223 — bound, but a clause or a following sentence is not read.
     private static readonly string[] ReadInPart =
     [
-        "Altered Ego", "Auton Soldier", "Callidus Assassin", "Copycrook",
-        "Dack's Duplicate", "Dominion Saboteur", "Estrid's Invocation", "Evil Twin", "Flesh Duplicate",
+        "Callidus Assassin", "Estrid's Invocation", "Evil Twin", "Flesh Duplicate",
         "Gigantoplasm", "Hulking Metamorph", "Imposter Mech", "Lazotep Convert",
-        "Mercurial Pretender", "Mocking Doppelganger", "Moritte of the Frost", "Omni-Changeling",
-        "Phantasmal Image", "Pirated Copy", "Progenitor Mimic", "Sakashima of a Thousand Faces",
-        "Sakashima the Impostor", "Superior Spider-Man", "Undercover Operative", "Vesuvan Doppelganger",
+        "Mocking Doppelganger", "Moritte of the Frost",
+        "Pirated Copy", "Progenitor Mimic", "Sakashima of a Thousand Faces",
+        "Sakashima the Impostor", "Superior Spider-Man", "Vesuvan Doppelganger",
         "Vizier of Many Faces", "Wall of Stolen Identity",
     ];
 
@@ -63,6 +64,17 @@ public sealed class EntersAsCopyPoolGuardTests
             .Should().BeEquivalentTo(ReadInPart,
                 string.Join("; ", Pool.Where(p => p.Value.Unread.Count > 0).Select(p => $"{p.Key}: {string.Join(" / ", p.Value.Unread)}")));
 
+    [Fact]
+    public void EveryCopyThatReplacesItsTypeLineKeepsThePrintedException()
+    {
+        var replacements = Pool.Where(pair => pair.Value.Line?.Except.SetTypeLine is not null).ToArray();
+        replacements.Select(pair => pair.Key).Should().BeEquivalentTo(["Imposter Mech", "Machine God's Effigy"]);
+        foreach (var (_, reading) in replacements)
+            reading.Line!.Except.SetTypeLine!.Types.Should().BeEquivalentTo([CardType.Artifact]);
+        Pool["Imposter Mech"].Line!.Except.AddSubtypes.Should().BeEquivalentTo([CardSubtype.Vehicle]);
+        Pool["Imposter Mech"].Unread.Should().BeEquivalentTo(["crew 3"]);
+    }
+
     [Theory]
     [InlineData("it", "its")]
     [InlineData("he", "his")]
@@ -92,7 +104,12 @@ public sealed class EntersAsCopyPoolGuardTests
                 var kinds = s.AnyOf.Select(k =>
                     $"{(k.Nonland ? "n " : "")}{k.Subtype?.ToString()}{(k.Subtype is not null && k.Type is not null ? " " : "")}{k.Type?.ToString() ?? (k.Subtype is null ? "Permanent" : "")}");
                 var threshold = s.MinimumPower is { } power ? $" (power >= {power})" : "";
-                var history = s.Filter is { } filter ? GraveyardArrivalPhrase.Print(filter) ?? " (unrecognized filter)" : "";
+                var history = s.Filter switch
+                {
+                    ObjectFilter.EnteredThisTurn entry => " " + EntryHistoryPhrase.Write(entry),
+                    { } filter => GraveyardArrivalPhrase.Print(filter) ?? " (unrecognized filter)",
+                    _ => "",
+                };
                 return $"{s.Zone}/{s.From}: {string.Join('|', kinds)}{threshold}{history}";
             });
 
@@ -129,6 +146,7 @@ public sealed class EntersAsCopyPoolGuardTests
         ["Moritte of the Frost"] = "Battlefield/You: Permanent",
         ["Phyrexian Metamorph"] = "Battlefield/Anyone: Artifact|Creature",
         ["Sakashima of a Thousand Faces"] = "Battlefield/You: Creature",
+        ["Sakashima's Protege"] = "Battlefield/Anyone: Permanent that entered this turn",
         ["Sculpting Steel"] = "Battlefield/Anyone: Artifact",
         ["Spark Double"] = "Battlefield/You: Creature|Planeswalker",
         ["Superior Spider-Man"] = "Graveyard/Anyone: Creature",

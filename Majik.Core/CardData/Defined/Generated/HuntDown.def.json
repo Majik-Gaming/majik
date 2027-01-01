@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "HuntDown", "name": "Hunt Down",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": [],
+        "requirement": {
+          "action": "Block", "lasts": "UntilEndOfTurnDuration",
+          "opposite": {"$type": "Target", "slot": 1}
+        }
+      },
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }
+      ]
+    }
+  }]}
+}

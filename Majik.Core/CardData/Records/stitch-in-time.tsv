@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stitch in Time	hash	7730fc673d464a5d	
+Stitch in Time	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Sorcery
+Stitch in Time	1	family:spell-instruction(flip-coins;flip a coin. If you win the flip%2C take an extra turn after this one)	Flip a coin. If you win the flip, take an extra turn after this one.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lurking Arynx	hash	e995eaaaf81ab8c1	
+Lurking Arynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Cat Beast 3/5
+Lurking Arynx	1	family:simple-activation(declaration-requirement;Formidable — {2}{G}: Target creature blocks this creature this turn if able. Activate only if creatures you control have total power 8 or greater.)	Formidable — {2}{G}: Target creature blocks this creature this turn if able. Activate only if creatures you control have total power 8 or greater.

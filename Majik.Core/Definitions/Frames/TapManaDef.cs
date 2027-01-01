@@ -59,6 +59,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 {
     internal override PaymentSight PaymentSight => PaymentSight.Activated;
 
+    internal override bool CanCopyAsException => IsPlainTap && !SacrificeSelf;
+
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
     internal bool IsPlainTap => Tap && IsPlainMana;

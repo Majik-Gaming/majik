@@ -281,7 +281,6 @@ Magebane Lizard	TriggerManager	Factory:owner/name/args	-	-
 Magmatic Hellkite	TriggerManager	Factory:owner/name/args	-	-
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Maha, Its Feathers Night	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
 Mana Vault	TriggerManager	Factory:effects	-	-
 Manabarbs	TriggerManager	Factory:owner/name/args	-	-
 Manifold Mouse	TriggerManager	Factory:owner/name/args	-	-

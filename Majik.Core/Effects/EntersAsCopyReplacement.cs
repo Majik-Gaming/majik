@@ -6,7 +6,10 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -62,7 +65,8 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
         && intent.ToZone == ZoneType.Battlefield
-        && intent.FromZone != ZoneType.Battlefield;
+        && intent.FromZone != ZoneType.Battlefield
+        && (!_line.RequiresAttack || (intent.Controller ?? _card.Owner) is { } controller && _line.IsEnabled(controller));
 
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
@@ -74,7 +78,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         _bus.AskNow?.Invoke(async ct =>
         {
             chosen = await PlayerDecisions.Of(controller)
-                .Ask(Question(controller, candidates, view: null), ct).ConfigureAwait(false);
+                .Ask(Question(controller, candidates, intent.CastX ?? 0, view: null), ct).ConfigureAwait(false);
             return true;
         });
         return Enter(intent, target, chosen as Permanent);
@@ -86,7 +90,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         if (!Offer(intent, out var target, out var controller, out var candidates)) return intent;
 
         var chosen = await (ctx.DecisionsOf(controller) ?? ctx.Decisions)
-            .Ask(Question(controller, candidates, ctx.Game), ctx.Ct).ConfigureAwait(false);
+            .Ask(Question(controller, candidates, intent.CastX ?? 0, ctx.Game), ctx.Ct).ConfigureAwait(false);
         return Enter(intent, target, chosen as Permanent);
     }
 
@@ -98,11 +102,15 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         candidates = [];
         if (target is null || controller is null) return false;
 
-        candidates = [.. _line.Sources.CandidatesFor(controller, _card)];
+        // CR 202.3, 601.2h. The paid mana includes mana spent on additional costs. A direct entry has no such payment.
+        var spent = _line.Sources.AtMostManaSpent
+            ? intent.WasCast && _card is Card cast ? cast.TotalManaSpentThisCast : 0
+            : (int?)null;
+        candidates = [.. _line.Sources.CandidatesFor(controller, _card, spent)];
         return candidates.Count > 0; // no candidate → enters as printed.
     }
 
-    private ChooseOne<ICard> Question(Player controller, IReadOnlyList<ICard> candidates, GameContext? view) =>
+    private ChooseOne<ICard> Question(Player controller, IReadOnlyList<ICard> candidates, int castX, GameContext? view) =>
         new(
             controller,
             new DecisionContext(DecisionReason.FromPile, $"{_card.Name} — choose what to enter as a copy of")
@@ -110,14 +118,15 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                 View = view,
                 SourceName = _card.Name,
                 Chooser = controller,
-                Intent = _line.Except is { Name: null } except
-                    && except.RemoveSupertypes?.Contains(CardSupertype.Legendary) != true
-                        ? BotIntent.EntersAsCopy
-                        : BotIntent.None,
+                Intent = CopyActivationPolicy.EntryIntent(_line.Except),
             },
-            _line.Except.CountedSize is not null || _card is Permanent { PrintedPowerToughness: { Toughness: > 0 } } body
-                && CurrentCharacteristics.HasType(body, CardType.Creature)
-                ? new ScoredChoices(candidates, (Permanent)_card, _line.Except) : new CopyChoices(candidates, (Permanent)_card),
+            _line.Except is { CountedSize: not null } or { SetTypeLine: not null } or { RemoveSupertypes.Length: > 0 }
+                or { AddAbilities.Count: > 0 }
+                || _line is { PlusOneCounterIfCreature: true } or { LoyaltyCounterIfPlaneswalker: true }
+                    or { CounterIfOwnDonor: not null } or { CopyDonorCounters: true } or { EntryCounters.Count: > 0 }
+                // A creature is weighed against its own body, a 0/0 included.
+                || _card is Permanent body && CurrentCharacteristics.HasType(body, CardType.Creature)
+                ? new ScoredChoices(candidates, (Permanent)_card, _line, castX) : new CopyChoices(candidates, (Permanent)_card),
             Optional: true)
         {
             // A seat that does not answer takes the first one rather than none.
@@ -135,11 +144,45 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    // For a copy with an exceptional size, the bot also needs the values that size reads.
-    internal sealed class ScoredChoices(IReadOnlyList<ICard> cards, Permanent entrant, CopyExceptions exceptions)
+    internal sealed class ScoredChoices(IReadOnlyList<ICard> cards, Permanent entrant, EntersAsCopy line, int castX)
         : CopyChoices(cards, entrant)
     {
-        public CopyExceptions Exceptions { get; } = exceptions;
+        public EntersAsCopy Line { get; } = line;
+        public int CastX { get; } = castX;
+    }
+
+    // TappedBefore: whether the permanent was entering tapped for another reason than this copy.
+    internal sealed record EntryExtras(EntersAsCopy Line, IReadOnlySet<CardType> CopiedTypes, bool OwnDonor,
+        IReadOnlyList<KeyValuePair<CounterType, int>> DonorCounters, bool TappedBefore)
+    {
+        internal ZoneMoveIntent Apply(ZoneMoveIntent entry)
+        {
+            // CR 614.12, 707.9f. Read the prospective entrant after its copy and other exceptions, including statics.
+            entry = entry with { CopyEntryExtras = null };
+            var result = entry;
+            if (Line.PlusOneCounterIfCreature || Line.LoyaltyCounterIfPlaneswalker)
+            {
+                // Detached moves lack a board projection. Use the accepted copy's types in that case.
+                var types = LegacyBoard.EntryCharacteristics(entry, CharacteristicSet.Types)?.Types ?? CopiedTypes;
+                if (Line.PlusOneCounterIfCreature && types.Contains(CardType.Creature))
+                    result = result.WithExtraCounter(CounterType.PlusOnePlusOne, 1);
+                if (Line.LoyaltyCounterIfPlaneswalker && types.Contains(CardType.Planeswalker))
+                    result = result.WithExtraCounter(CounterType.Loyalty, 1);
+            }
+            if (OwnDonor && Line.CounterIfOwnDonor is { } own)
+                result = result.WithExtraCounter(own, 1);
+            foreach (var (counter, amount) in DonorCounters)
+                result = result.WithExtraCounter(counter, amount);
+            if (entry.Card is not Permanent entrant || EntryCounters.EnteringController(entry, entrant) is not { } controller)
+                return result;
+            foreach (var rider in Line.EntryCounters)
+            {
+                if (!rider.Matches(entry)) continue;
+                var amount = rider.Amount.OnEntry(entry, entrant, controller);
+                result = result.WithExtraCounter(rider.Counter, amount);
+            }
+            return result;
+        }
     }
 
     private ZoneMoveIntent Enter(ZoneMoveIntent intent, Permanent target, Permanent? source)
@@ -156,31 +199,25 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
             // The entering permanent (CR 707.9, 400.7).
             tracking: ObjectTracking.NextBattlefieldObject,
             except: _line.Except);
-        copy.Copy!.EntryCopyChoice = source.Ref.CardId;
+        var gifts = copy.Copy!;
+        gifts.EntryCopyChoice = source.Ref.CardId;
 
         // Plumb the layer service into the card so P/T / type / subtype reads
         // consult the copied characteristics (CR 613).
         target.ActiveEffects = _effects;
 
-        // CR 707.9 — conditional extra entry counter, keyed on what was copied.
-        var extraPlusOne = intent.PlusOneCountersOnEnter;
-        if (_line.PlusOneCounterIfCreature && CurrentCharacteristics.HasType(source, CardType.Creature))
-        {
-            extraPlusOne += 1;
-        }
-        // CR 707.9 — "an additional loyalty counter if it's a planeswalker"
-        // (a real one, or a DFC flipped to its planeswalker back, CR 712.6):
-        // one more counter it enters with.
-        if (_line.LoyaltyCounterIfPlaneswalker
-            && (CurrentCharacteristics.HasType(source, CardType.Planeswalker) || source.IsEffectivePlaneswalker()))
-        {
-            intent = intent.WithExtraCounter(CounterType.Loyalty, 1);
-        }
-
+        // CR 707.9e. An entry rider belongs to the accepted copy. A later accepted copy supersedes it.
+        if (!_line.HasEntryExtras && intent.CopyEntryExtras is null) return intent;
+        var tapped = intent.CopyEntryExtras?.TappedBefore ?? intent.EntersTapped;
         return intent with
         {
-            PlusOneCountersOnEnter = extraPlusOne,
-            EntersTapped = intent.EntersTapped || _line.EntersTapped,
+            // CR 616.1c, 616.1e. "Enters tapped" is part of the event the other replacements then see and may change.
+            EntersTapped = tapped || _line.EntersTapped,
+            CopyEntryExtras = _line.HasEntryExtras
+                ? new(_line, gifts.ActiveValues!.Spec.Values.Types,
+                    ReferenceEquals(intent.Controller ?? target.Owner, source.Controller),
+                    _line.CopyDonorCounters ? [.. source.Counters.All] : [], tapped)
+                : null,
         };
     }
 }

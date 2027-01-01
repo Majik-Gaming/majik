@@ -27,6 +27,21 @@ public abstract partial record EffectDef
                     * Players.Agents.SacrificeTradePolicy.Value(permanent)
                 : 0;
 
+        internal override int CoinFlipPositionValue(Game.GameContext game, ICard source)
+        {
+            if (Who is not Affected.Each group) return 0;
+            var value = 0;
+            foreach (var seat in game.AllPlayers)
+            foreach (var card in seat.Zones.Battlefield.CardsView)
+            {
+                if (card is Permanent permanent && group.Includes(permanent, game.Self, source as Permanent)
+                    && CombatHitTargetValue(permanent, game.Self) is { } worth && worth != 0
+                    && !Players.Agents.SacrificeSituation.IsDoomed(permanent))
+                    value += worth;
+            }
+            return value;
+        }
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 

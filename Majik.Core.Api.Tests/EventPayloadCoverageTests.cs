@@ -59,6 +59,7 @@ public class EventPayloadCoverageTests
         nameof(AttackTargetChangedEvent),
         "BlockersDeclaredEvent",
         "CardCycledEvent",
+        nameof(CoinFlippedEvent),
         "CombatEndedEvent",
         "CostsPaidEvent",
         "CreatureAttacksEvent",

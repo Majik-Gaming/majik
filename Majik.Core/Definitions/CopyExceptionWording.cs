@@ -7,7 +7,8 @@ namespace Majik.Core.Definitions;
 /// <param name="NotLegendaryFirst">"Except it isn't legendary and it's ..." instead of last.</param>
 /// <param name="His">"His name is ..." rather than "its".</param>
 /// <param name="Her">"Her name is ..." rather than "its".</param>
-internal sealed record CopyExceptionWording(bool NotLegendaryFirst = false, bool His = false, bool Her = false) : IDefinitionData
+internal sealed record CopyExceptionWording(bool NotLegendaryFirst = false, bool His = false, bool Her = false,
+    bool Entry = false, bool CreatureTypes = false, bool ImplicitSubject = false) : IDefinitionData
 {
     internal string Possessive => Her ? "her" : His ? "his" : "its";
     internal string Subject => Her ? "she" : His ? "he" : "it";
@@ -19,6 +20,9 @@ internal sealed record CopyExceptionWording(bool NotLegendaryFirst = false, bool
         if (NotLegendaryFirst) parts.Add("NotLegendaryFirst: true");
         if (His) parts.Add("His: true");
         if (Her) parts.Add("Her: true");
+        if (Entry) parts.Add("Entry: true");
+        if (CreatureTypes) parts.Add("CreatureTypes: true");
+        if (ImplicitSubject) parts.Add("ImplicitSubject: true");
         return writer.Using("Majik.Core.Definitions", $"new CopyExceptionWording({string.Join(", ", parts)})");
     }
 }

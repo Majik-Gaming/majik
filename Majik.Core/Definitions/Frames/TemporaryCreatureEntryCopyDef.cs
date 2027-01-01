@@ -1,5 +1,7 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -14,6 +16,9 @@ public sealed record TemporaryCreatureEntryCopyDef(string Origin, AbilityDef.Key
         if (AddedKeyword.Value is not null || !GrantedAbility.WorksFromItsMarker(AddedKeyword.Name))
             throw new NotSupportedException($"The copy exception requires a standalone keyword marker: {AddedKeyword.Name}.");
 
-        EntersAsCopyDef.Register(context, EntersAsCopy.TemporaryCreature(AddedKeyword.Name), Origin);
+        // Keep the existing stored frame and proof key as a conversion to the shared frame.
+        new EntersAsCopyDef(Origin, ZoneType.Battlefield, CopyFrom.Anyone, Seq.Of(new CopyKind(CardType.Creature)),
+            new CopyExceptionsDef(AddKeywords: Seq.Of(AddedKeyword.Name)))
+        { UntilEndOfTurn = true }.Materialize(context);
     }
 }

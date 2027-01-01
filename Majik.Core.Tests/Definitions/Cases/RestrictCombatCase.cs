@@ -19,6 +19,10 @@ internal sealed class EffectDefRestrictCombatCase : RecordCase<EffectDef.Restric
     [
         new EffectDef.RestrictCombat(new Affected.ThisObject(), Seq.Of(CombatRestriction.CannotBlock)),
         new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBeBlocked)),
+        new EffectDef.RestrictCombat(new Affected.Target(0), default, requirement:
+            new(DeclarationAction.Attack, DurationDef.UntilEndOfTurn, Player: AttackPlayer.You)),
+        new EffectDef.RestrictCombat(new Affected.Target(0), default, requirement:
+            new(DeclarationAction.Block, DurationDef.UntilEndOfCombat, new Affected.Target(1))),
         new EffectDef.RestrictCombat(new Affected.Target(0),
             Seq.Of(CombatRestriction.CannotAttack, CombatRestriction.CannotBlock)),
         new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock), Remains),

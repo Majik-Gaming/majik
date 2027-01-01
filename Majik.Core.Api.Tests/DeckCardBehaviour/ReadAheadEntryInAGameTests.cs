@@ -258,6 +258,37 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
+    /// <summary>CR 707.5, 702.155a. A Saga can qualify while animated or by having entered this turn.</summary>
+    [Theory]
+    [InlineData("Dominion Saboteur", "4U", true)]
+    [InlineData("Sakashima's Protege", "4UU", false)]
+    public async Task AQualifiedSagaCopy_AsksForItsChapter(string route, string mana, bool animate)
+    {
+        using var game = NodePilot.Table.New();
+        game.SetTurn(game.Alice);
+        Card donor;
+        if (animate)
+        {
+            game.Place(game.Alice, "Bello, Bard of the Brambles");
+            donor = game.Place(game.Alice, War);
+            ((Permanent)donor).IsEffectivelyCreature().Should().BeTrue();
+        }
+        else
+        {
+            game.Script(game.Bob).QueueMode(0);
+            donor = await game.EnterAsync(game.Bob, War);
+            await game.ResolveAsync();
+        }
+
+        game.Script(game.Alice).QueueFromPile(choices => Assert.Single(choices, candidate => ReferenceEquals(candidate, donor)));
+        game.Script(game.Alice).QueueMode(1);
+        var copy = (Permanent)await ScenarioKit.Cast(game, game.Alice, route, mana);
+        await game.ResolveAsync();
+
+        copy.GetEffectiveName().Should().Be(War);
+        copy.SagaState!.LoreCounters.Should().Be(2, "the copy's controller chose chapter II");
+    }
+
     /// <summary>CR 603.4, 702.155a: a return behind an intervening "if". The Rallier's own Bears die first, and the
     /// Choir's controller has creatures with three different powers.</summary>
     [Theory]

@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -95,6 +96,9 @@ public sealed class ThisSpellCannotBeCounteredInAGameTests(ITestOutputHelper out
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         game.SetTurn(you);
         var card = game.Place(you, name, ZoneType.Hand);
+        // CR 707.5, 704.5f: a copy spell needs its donor to survive after it resolves.
+        if (card.Definition?.Faces is [var face, ..] && face.Abilities.OfType<EntersAsCopyDef>().Any())
+            game.Place(you, "Grizzly Bears");
         var spellCard = LineText.IsA(row, "Instant") || LineText.IsA(row, "Sorcery");
         object[] targets = [];
         // The one target of each shape the family's spells ask for: a warded permanent, or a spell to counter.

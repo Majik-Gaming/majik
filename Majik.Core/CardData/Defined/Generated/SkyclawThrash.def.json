@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SkyclawThrash", "name": "Skyclaw Thrash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Lizard", "Warrior"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 1, "called": true,
+        "clauses": [{
+          "outcome": "Win",
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "keywords": [{"name": "Flying"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          ]}
+        }]
+      }
+    }]
+  }]}
+}

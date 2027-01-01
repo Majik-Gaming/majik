@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Wurm	hash	9812a94776c06f88	
+Wild Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Wurm 5/4
+Wild Wurm	1	family:triggered(watched-event;When ~ enters^ flip a coin. If you lose the flip^ return ~ to its owner's hand.)	When this creature enters, flip a coin. If you lose the flip, return this creature to its owner's hand.

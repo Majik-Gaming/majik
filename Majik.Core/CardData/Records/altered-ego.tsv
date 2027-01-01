@@ -1,0 +1,5 @@
+card	line	proved by	text
+Altered Ego	hash	4f738cfdcdc6282d	
+Altered Ego	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{2}{G}{U} Creature — Shapeshifter 0/0
+Altered Ego	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Altered Ego	2	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Creature:;it+x-counter;)	You may have this creature enter as a copy of any creature on the battlefield, except it enters with X additional +1/+1 counters on it.

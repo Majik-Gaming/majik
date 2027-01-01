@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	flip-coins	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	flip-coins	ControlChange	passed	SimpleActivationProofTests.CoinFlipsUnderAnotherController	-
+simple-activation	flip-coins	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	flip-coins	ThreeSeats	passed	SimpleActivationProofTests.CoinFlipsAtThreeSeats	-
+simple-activation	flip-coins	Replacement	passed	SimpleActivationProofTests.SwindlerLifeGainCanBeDoubled	-
+simple-activation	flip-coins	Copy	passed	SimpleActivationProofTests.CoinFlipsAsACopy	-

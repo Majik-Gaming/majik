@@ -29,6 +29,10 @@ public sealed record QuotedAbilityDef(Seq<AbilityDef> Abilities, TokenQuoteJoin 
 
     internal override string? TokenAbilitySourceIn(DefinitionSourceWriter writer) => QuotedAbility.SourceOf(this, writer);
 
+    internal override bool CanCopyAsException => Join == TokenQuoteJoin.With && CanBind
+        && Reference is TokenQuoteReference.Creature or TokenQuoteReference.Token
+        && Abilities.All(ability => ability is AbilityDef.Keyword);
+
     internal override void Materialize(FrameBuildContext context)
     {
         foreach (var ability in Bind((Permanent)context.Card, context.Owner, ActivationText()))

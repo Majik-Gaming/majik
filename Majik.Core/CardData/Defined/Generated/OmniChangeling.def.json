@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OmniChangeling", "name": "Omni-Changeling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "EntersAsCopyDef", "origin": "Omni-Changeling", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addKeywords": ["Changeling"]}
+      }
+    ]
+  }]}
+}
