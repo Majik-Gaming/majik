@@ -59,9 +59,11 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Curiosity"] = "the Aura's controller",
         // BlockChangeInAGameTests plays the Aura on an opposing combatant (CR 109.5, 603.3a).
         ["Contaminated Bond"] = "the enchanted creature's controller loses life",
+        ["Contempt"] = "the Aura and its attacking host return to their owners' hands",
         ["Favor of the Woods"] = "the Aura's controller gains life",
         ["Luminous Wake"] = "the Aura's controller gains life",
         ["Sinister Possession"] = "the enchanted creature's controller loses life",
+        ["Venom"] = "the other creature in the combat pair is destroyed",
         ["Primal Cocoon"] = "the Aura's controller sacrifices it",
         // Watched damage, tap and death triggers take "you" from the Aura (CR 109.5, 603.3a).
         ["Bequeathal"] = "the Aura's controller",

@@ -50,7 +50,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
             return trigger is TriggerDef.AttachedCreatureHitsAPlayer
                 { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
         if (OrderedSteps.HasPermanentRider(joined))
-            return joined.Steps.All(step => step is not EffectDef.Conditional);
+            return joined.Steps.All(step => step is not EffectDef.Conditional)
+                && (!joined.Steps.Any(step => step is EffectDef.DelayedObjectAction) || trigger is TriggerDef.AttacksSelf);
         // The separate target requests are played on their own entry event.
         if (joined.Steps.Any(step => JoinedTargets.Slot(step) is > 0))
             return trigger is TriggerDef.EntersSelf && condition is null;

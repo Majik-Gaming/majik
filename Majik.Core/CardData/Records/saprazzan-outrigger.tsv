@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saprazzan Outrigger	hash	6747ed5db9dc56d6	
+Saprazzan Outrigger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk 5/5
+Saprazzan Outrigger	1	family:triggered(delayed-combat-action;When ~ attacks or blocks^ put it on top of its owner's library at end of combat.)	When this creature attacks or blocks, put it on top of its owner's library at end of combat.

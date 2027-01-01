@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quicksilver Behemoth	hash	3408032c89ba6cd0	
+Quicksilver Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Beast 4/5
+Quicksilver Behemoth	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Quicksilver Behemoth	2	family:triggered(delayed-combat-action;When ~ attacks or blocks^ return it to its owner's hand at end of combat.)	When this creature attacks or blocks, return it to its owner's hand at end of combat.

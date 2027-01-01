@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cinder Wall	hash	a8b6be465f5c7783	
+Cinder Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Wall 3/3
+Cinder Wall	1	family:combat-keyword(defender)	Defender
+Cinder Wall	2	family:triggered(delayed-combat-action;When ~ blocks^ destroy it at end of combat.)	When this creature blocks, destroy it at end of combat.

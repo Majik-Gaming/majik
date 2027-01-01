@@ -3,7 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
@@ -42,9 +41,8 @@ internal static class EndOfCombat
         About about)
     {
         if (about.Named.Count == 0) return;
-        var program = new TriggerProgram.EndOfCombatExileProgram(LogicalClockScope.Current.NextTimestamp(),
-            $"{source.Name}: exile the token at end of combat");
-        triggers.RegisterDelayed(program.Build(DelayedObjectOperands.Capture(ctx, source, about), controller, identity: null));
+        DelayedActions.Schedule(ctx, source, controller, about, Definitions.TokenFateAction.Exile,
+            Definitions.TokenFateTiming.EndOfCombat, $"{source.Name}: exile the token at end of combat", triggers);
     }
 
     internal static ValueTask ExileTracked(About about, ResolutionContext ctx) =>

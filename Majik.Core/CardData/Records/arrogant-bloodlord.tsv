@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arrogant Bloodlord	hash	916e74b2a0200f36	
+Arrogant Bloodlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Vampire Knight 4/4
+Arrogant Bloodlord	1	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a creature with power 1 or less^ destroy ~ at end of combat.)	Whenever this creature blocks or becomes blocked by a creature with power 1 or less, destroy this creature at end of combat.

@@ -31,7 +31,7 @@ internal sealed partial class BecomeFormRow : TriggerInstructionRow
         InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell,
         ["It" + Becomes, "This permanent" + Becomes, "This enchantment" + Becomes])
     {
-        CountedCandidate = static words => words.Contains(SizeWords, StringComparison.Ordinal),
+        Candidate = static words => words.Contains(SizeWords, StringComparison.Ordinal),
     };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.BecomeForm;
