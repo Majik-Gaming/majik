@@ -92,6 +92,7 @@ public sealed class GroupDamageWriterTests
     [InlineData("Fixture deals 2 damage to each opponent.")]
     [InlineData("Fixture deals 2 damage to each opponent and each creature you control.")]
     [InlineData("Fixture deals 2 damage to each player and each creature they control.")]
+    [InlineData("Fixture deals 1 damage to each opponent and 2 damage to each creature your opponents control.")]
     [InlineData("Fixture deals 2 damage to each land.")]
     [InlineData("Fixture deals 2 damage to each artifact.")]
     [InlineData("Fixture deals 2 damage to each creature and each land.")]
