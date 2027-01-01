@@ -59,7 +59,7 @@ public static class BriefTokenPolicy
     internal static bool HasServed(Permanent permanent) =>
         LeavesThisTurn(permanent) && permanent.Controller!.Game is { } game && !MayStillFight(permanent, game);
 
-    /// <summary>Whether <paramref name="delayed"/> exiles this token, or makes its controller sacrifice it (CR 701.21a).</summary>
+    /// <summary>Whether <paramref name="delayed"/> removes this token from the battlefield (CR 603.7c, 701.21a).</summary>
     internal static bool Takes(DelayedTriggeredAbility delayed, Permanent permanent) =>
         permanent.IsToken && delayed.Program switch
         {

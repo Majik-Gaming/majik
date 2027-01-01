@@ -1,4 +1,4 @@
-# Cards with an action at end of combat or at the next end step.
+# Permanents that leave at the end of combat or at the next end step.
 Abomination
 Aether Membrane
 Arrogant Bloodlord

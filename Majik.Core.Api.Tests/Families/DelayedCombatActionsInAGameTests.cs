@@ -10,6 +10,7 @@ using Majik.Core.Combat.Declarations;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -83,7 +84,8 @@ public sealed class DelayedCombatActionsInAGameTests
         Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
         using var game = Table.New(atLeast: 3);
         var equipment = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(result.Card!.Definition, game.Alice));
-        var activation = Assert.Single(equipment.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition?.Effect is EffectDef.Instructions);
+        var activation = Assert.Single(equipment.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Instructions });
         await DelayedCombatActivationGame.Play(game, game.Alice, equipment, line.Text, activation);
     }
 
@@ -212,14 +214,18 @@ public sealed class DelayedCombatActionsInAGameTests
         }, [new(Battlefield: [name]), new(Battlefield: ["Horned Turtle"]), new()]);
         using var facade = table.Facade;
         var attacker = table.In(table.Alice, ZoneType.Battlefield, name);
-        var blocker = table.In(table.Bob, ZoneType.Battlefield, "Horned Turtle");
+        var blocker = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Horned Turtle");
         table.Attack.Add(attacker.InstanceId);
         table.Blocks.Add((blocker.InstanceId, attacker.InstanceId));
-        var replacements = 0;
-        foreach (var destination in new[] { ZoneType.Exile, ZoneType.Hand })
+        var replacedMoves = new List<CardMovedEvent>();
+        facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == blocker && move.ToZone is ZoneType.Hand or ZoneType.Library) replacedMoves.Add(move);
+        });
+        foreach (var destination in new[] { ZoneType.Hand, ZoneType.Library })
             facade.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (intent, _) => intent.Card == blocker && intent.ToZone == ZoneType.Graveyard,
-                (intent, _) => { replacements++; return intent with { ToZone = destination }; },
+                (intent, _) => intent with { ToZone = destination },
                 tag: $"Move to {destination}"));
 
         Task? concession = null;
@@ -232,13 +238,13 @@ public sealed class DelayedCombatActionsInAGameTests
             concession = facade.ConcedeAsync(table.Bob.Id);
             return true;
         };
-        await table.RunAsync();
+        await table.RunAsync(_ => null);
         Assert.NotNull(concession);
         await concession.WaitAsync(HangGuard.Bound);
         Assert.Empty(table.Problems);
         Assert.True(table.Bob.HasLost);
         Assert.True(blocker.HasLeftTheGame);
-        Assert.Equal(0, replacements);
+        Assert.Empty(replacedMoves);
         Assert.Equal(ZoneType.Battlefield, attacker.Zone);
     }
 
@@ -247,40 +253,61 @@ public sealed class DelayedCombatActionsInAGameTests
     [InlineData(true)]
     public async Task CounteringEitherAbilityPreventsTheReturn(bool counterDelayed)
     {
-        using var game = Table.New(atLeast: 3);
+        using var game = Table.New(deck: ["Island", "Island"], atLeast: 3);
         var wall = PlacePrinted(game, "Wall of Tears");
-        var attacker = TriggerEventGame.Creature(game, game.Bob);
+        var attacker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        attacker.ClearSummoningSickness();
         var counter = game.Place(game.Bob, "Tale's End", ZoneType.Hand);
-        await DeclareBlock(game, attacker, wall);
-        if (!counterDelayed)
+        var offensive = game.Script(game.Bob);
+        offensive.QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(wall, attacker)]));
+        var when = counterDelayed ? StepStateType.EndOfCombat : StepStateType.DeclareBlockers;
+        offensive.QueuePriorityAt(when, _ =>
         {
+            var firing = Assert.IsAssignableFrom<TriggeredAbility>(game.Services.Stack.Top);
+            Assert.Equal(counterDelayed, firing is DelayedTriggeredAbility);
             game.AddMana(game.Bob, "1U");
-            Assert.True(await game.CastAsync(game.Bob, counter, game.Services.Stack.Top!));
-            await game.ResolveAsync();
-            Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
-            await game.BeginStepAsync(StepStateType.EndOfCombat);
-            Assert.Equal(ZoneType.Battlefield, attacker.Zone);
-            return;
-        }
+            return new PriorityAction.CastSpell(counter, [firing]);
+        });
 
-        await game.ResolveAsync();
-        var fork = Fork(game.Game);
-        var bob = fork.Game.Players.Single(player => player.Id == game.Bob.Id);
-        using var scope = fork.Driver.Open();
-        fork.Driver.BeginStep(StepStateType.EndOfCombat);
-        fork.Game.Services.Triggers.PutPendingTriggersOnStack(bob);
-        var firing = Assert.IsType<DelayedTriggeredAbility>(fork.Game.Services.Stack.Top);
-        var forkCounter = fork.State.CardMap[counter.InstanceId];
-        var forkAttacker = fork.State.CardMap[attacker.InstanceId];
-        StartingMana.AddManaToPool(bob, Majik.Core.ValueObjects.ManaCost.Parse("1U"));
-        Assert.True(await fork.Driver.ActAsync(bob, new PriorityAction.CastSpell(forkCounter, [firing])));
-        await fork.Driver.PriorityRoundAsync();
-        Assert.Equal(ZoneType.Graveyard, forkCounter.Zone);
-        Assert.Equal(ZoneType.Battlefield, forkAttacker.Zone);
-        fork.Driver.BeginStep(StepStateType.EndOfCombat);
-        await fork.Driver.PriorityRoundAsync();
-        Assert.Equal(ZoneType.Battlefield, forkAttacker.Zone);
-        Assert.Empty(fork.Game.Services.Triggers.WaitingOrDelayed);
+        await game.RunTurnAsync(game.Bob, turn: 3);
+
+        Assert.Equal(ZoneType.Graveyard, counter.Zone);
+        Assert.True(attacker.IsPresentOnBattlefield);
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
+    }
+
+    [Fact]
+    public async Task ADelayWaitsForTheExtraCombatWhenTheFirstCombatIsEndedEarly()
+    {
+        using var game = Table.New(deck: ["Plains", "Plains"], atLeast: 3);
+        var wall = PlacePrinted(game, "Wall of Tears");
+        var attacker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        attacker.ClearSummoningSickness();
+        var mandate = game.Place(game.Alice, "Merciful Mandate", ZoneType.Hand);
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        var defender = game.Script(game.Alice);
+        defender.QueueBlockers(new BlockPlan([new(wall, attacker)]));
+        defender.QueuePriorityAt(StepStateType.DeclareBlockers, _ => PriorityAction.Pass);
+        defender.QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+            game.AddMana(game.Alice, "CW");
+            return new PriorityAction.CastSpell(mandate, []);
+        });
+        defender.QueueYesNo(true);
+        using (game.Game.EnterScope()) AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+        var steps = game.Record<StepStartedEvent>();
+        var returned = game.Record<CardMovedEvent>();
+
+        await game.RunTurnAsync(game.Bob, turn: 3);
+
+        Assert.Equal(ZoneType.Exile, mandate.Zone);
+        Assert.Equal(2, steps.Count(step => step.StepType == StepStateType.BeginningOfCombat));
+        Assert.Single(steps, step => step.StepType == StepStateType.EndOfCombat);
+        Assert.DoesNotContain(steps, step => step.StepType == StepStateType.CombatDamage);
+        Assert.Single(returned, move => move.Card == attacker && move.ToZone == ZoneType.Hand);
+        Assert.Equal(ZoneType.Hand, attacker.Zone);
     }
 
     private static SandboxGame Fork(Majik.Core.Game.Game game) => SandboxGame.From(game.Players, new GameRandom(13),
