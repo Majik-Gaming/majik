@@ -6,24 +6,89 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>What both bots gain from an opposing creature taken until end of turn (CR 514.2): its own attack, or the block it
-/// can no longer make. One that gives neither is not worth the card.</summary>
+/// <summary>How both bots value control changes (CR 613.1b). A permanent grant is a change to both boards.
+/// A grant until end of turn must buy combat damage or a payment before cleanup (CR 514.2).</summary>
 public static class BorrowedCreaturePolicy
 {
-    /// <summary>Whether the spell has a creature worth taking now, with a combat of this turn still ahead.</summary>
-    internal static bool HasAim(GameContext game, ICard card, TargetSpec spec, EffectDef effect)
+    internal static EffectDef.GainControl? ControlOf(EffectDef? effect)
     {
-        var self = game.Self;
-        if (game.ActivePlayer != self || !game.CanPrepareForCombat) return false;
-        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+        if (effect is EffectDef.GainControl { Recipient: Drawers.You } gain) return gain;
+        if (effect is EffectDef.MayPay payment) return ControlOf(payment.Then);
+        if (effect is EffectDef.Sequence sequence)
+            foreach (var step in sequence.Steps)
+                if (ControlOf(step) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>Whether a spell that takes a permanent has a worthwhile legal target.</summary>
+    public static bool WorthCasting(GameContext game, ICard card, SpellDefinition definition)
+    {
+        if (definition.Effect is not { } effect
+            || ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
+            return true;
+        var spec = definition.TargetRequests[slot].Spec;
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
         return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
-            candidate => Worth(candidate, self, effect) > 0);
+            candidate => WorthNow(candidate, game, effect) > 0);
+    }
+
+    internal static int WorthNow(object candidate, GameContext game, EffectDef effect) =>
+        ControlOf(effect)?.Duration == DurationDef.UntilEndOfTurn
+            && (game.ActivePlayer != game.Self || !game.CanPrepareForCombat)
+            ? 0 : Worth(candidate, game.Self, effect);
+
+    internal static int ResolutionGain(EffectDef effect, EffectDef.GainControl control, EffectContext context)
+    {
+        if (control.Duration is DurationDef.Conditional conditional
+            && (context.CurrentSource is not Permanent { IsPresentOnBattlefield: true } source
+                || conditional.Conditions.Any(term => term is { Object: DurationObject.Source, State: DurationState.ControlledByYou }
+                    && source.Controller != context.Controller))) return 0;
+        if (context.Resolution.Game?.AsSeenBy(context.Controller) is not { } game) return 0;
+        var best = 0;
+        foreach (var target in control.Who.Resolve(context))
+            best = Math.Max(best, WorthNow(target, game, effect));
+        return best;
+    }
+
+    /// <summary>The gain after giving up the activation's mana and permanents. Null for other abilities.</summary>
+    public static int? ActivationGain(IActivatedAbility ability, GameContext game)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation
+            || ControlOf(frame.Effect) is not { TargetSlot: { } slot } || (uint)slot >= (uint)frame.Targets.Count)
+            return null;
+        if (SourceActionActivation.IsPending(activation, source, game)) return 0;
+
+        var (best, _) = BestTarget(frame.Targets[slot], game, source, frame.Effect);
+        if (best == 0) return 0;
+        foreach (var cost in ability.Costs)
+        {
+            if (cost is SacrificeSelfCost) best -= SacrificeTradePolicy.CostOfGivingUp(source);
+            if (cost is ISacrificeChoiceCost sacrifice)
+                best -= sacrifice.EligiblePermanents(game.Self).Select(SacrificeTradePolicy.CostOfGivingUp)
+                    .Order().Take(sacrifice.SacrificeCount).Sum();
+        }
+        foreach (var mana in frame.Costs.OfType<CostDef.Mana>())
+            best -= 2 * ValueObjects.ManaCost.Parse(mana.Cost).CheapestTotal;
+        return best;
+    }
+
+    internal static (int Value, object? Aim) BestTarget(TargetSpec spec, GameContext game, ICard source, EffectDef effect)
+    {
+        var best = (Value: 0, Aim: (object?)null);
+        foreach (var candidate in TargetEvaluator.Candidates(spec, game, new TargetChooser(game.Self, source)))
+        {
+            var value = WorthNow(candidate, game, effect);
+            if (value > best.Value) best = (value, candidate);
+        }
+        return best;
     }
 
     /// <summary>The power <paramref name="candidate"/> adds to the attack, itself or by not blocking, and 0 when it adds none;
@@ -34,20 +99,16 @@ public static class BorrowedCreaturePolicy
         ArgumentNullException.ThrowIfNull(effect);
         if (candidate is not Permanent { Controller: { } holder } creature || ReferenceEquals(holder, self)
             || self.Game?.AreOpponents(self.Id, holder.Id) == false) return -100;
+        if (!creature.IsPresentOnBattlefield) return 0;
+        if (ControlOf(effect) is { Duration: var duration } && duration != DurationDef.UntilEndOfTurn)
+            return 2 * Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
         var effects = self.Game?.Services.Effects;
-        var steps = effect is EffectDef.Sequence sequence ? sequence.Steps : default;
-        var slot = effect.DescribeBorrowedTarget();
         var untaps = false;
         var haste = CombatAbilities.HasHaste(creature);
         var power = 0;
-        foreach (var step in steps)
-        {
-            if (step is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot) untaps = true;
-            if (TurnChangeRows.Of(step, anySlot: true) is not { Who: Affected.Target changed } change || changed.Slot != slot)
-                continue;
-            haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);
-            power += change.Power;
-        }
+        var instruction = effect is EffectDef.MayPay { Then: { } paid } ? paid : effect;
+        if (instruction.DescribeBorrowedTarget() is { } slot)
+            ReadRiders(instruction, slot, ref untaps, ref haste, ref power);
         var untapped = !creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0;
         var added = untapped && haste && Attacks(creature, self, effects)
             ? Math.Max(0, creature.CombatDamagePower() + power) : 0;
@@ -67,7 +128,37 @@ public static class BorrowedCreaturePolicy
                     stopped = attacker.CombatDamagePower();
             added += stopped;
         }
-        return added == 0 ? 0 : added * 10 + treasures * 5 + Math.Max(0, creature.GetEffectiveToughness());
+        var payment = creature.IsEffectivelyCreature() ? SacrificeOutlet(creature, self) : 0;
+        return Math.Max(payment, added == 0 ? 0 : added * 10 + treasures * 5 + Math.Max(0, creature.GetEffectiveToughness()));
+    }
+
+    private static int SacrificeOutlet(Permanent target, Player self)
+    {
+        foreach (var card in self.Zones.Battlefield.CardsView)
+            if (card is Permanent source)
+                foreach (var ability in source.Abilities)
+                    if (ability is ActivatedAbility
+                            { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Sacrifice { Count: 1, Group: null } sacrifice] } }
+                        && LiveDefinition.Matches(sacrifice.Filter, new LiveScope(source, self, source.ActiveEffects)
+                            { CostSource = source }, target))
+                        return SacrificeTradePolicy.GiveUpValue(target);
+        return 0;
+    }
+
+    // A paragraph can group the borrow and its riders beside a separate instruction and target.
+    private static void ReadRiders(EffectDef effect, int slot, ref bool untaps, ref bool haste, ref int power)
+    {
+        if (effect is EffectDef.Sequence sequence)
+        {
+            foreach (var step in sequence.Steps) ReadRiders(step, slot, ref untaps, ref haste, ref power);
+        }
+        else if (effect is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot)
+            untaps = true;
+        else if (TurnChangeRows.Of(effect, anySlot: true) is { Who: Affected.Target changed } change && changed.Slot == slot)
+        {
+            haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);
+            power += change.Power;
+        }
     }
 
     // CR 702.122a. The Vehicle can become a creature before attackers if its new controller can pay crew.

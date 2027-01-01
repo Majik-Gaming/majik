@@ -1,11 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -20,28 +20,21 @@ using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for <see cref="MalevolentWhispersFactory"/> — Malevolent Whispers
-/// (Eldritch Moon, {3}{R}).
-///
-///   Sorcery. "Gain control of target creature until end of turn. Untap that
-///   creature. It gets +2/+0 and gains haste until end of turn.
-///   Madness {3}{R}."
-///
-/// The Threaten template (CR 613.2 / CR 514.2) bundled with a +2/+0 until-EOT
-/// pump rider (CR 613.1g) carried declaratively on
-/// <see cref="Majik.Core.CardData.Definitions.GainControlEffectDef"/>.
-/// </summary>
+/// <summary>Malevolent Whispers takes and strengthens a creature until cleanup, and has madness (CR 514.2, 702.35).</summary>
 [Trait("Color", "R")]
-public class MalevolentWhispersFactoryTests
+public class MalevolentWhispersTests
 {
     private readonly EventBus _bus = new();
+
+    private static SpellDefinition SpellFor(ICard card) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name)!.Faces[0].Spell!
+            .ToSpellDefinition(card, card.Name, card.ManaCost);
 
     [Fact]
     public void MalevolentWhispers_Identity()
     {
         var alice = new Player("Alice", 20);
-        var card = MalevolentWhispersFactory.Create(alice);
+        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
 
         card.Name.Should().Be("Malevolent Whispers");
         card.ManaCost.Should().Be("{3}{R}");
@@ -54,7 +47,7 @@ public class MalevolentWhispersFactoryTests
     public void MalevolentWhispers_IsRed()
     {
         var alice = new Player("Alice", 20);
-        var card = MalevolentWhispersFactory.Create(alice);
+        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
         CardColors.GetColors(card).Should().Contain(ManaColorEnum.Red);
     }
 
@@ -71,7 +64,7 @@ public class MalevolentWhispersFactoryTests
     public void MalevolentWhispers_HasMadness_3R()
     {
         // CR 702.35 — madness is served intrinsically via the catalog.
-        var card = MalevolentWhispersFactory.Create(new Player("Alice", 20));
+        var card = NamedCardFactory.Create("Malevolent Whispers", new Player("Alice", 20));
         Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{3}{R}"));
     }
 
@@ -79,8 +72,7 @@ public class MalevolentWhispersFactoryTests
     public void MalevolentWhispers_SpellDefinition_DeclaresSingleCreatureTarget()
     {
         var alice = new Player("Alice", 20);
-        var continuous = new ContinuousEffectsService(_bus);
-        var def = MalevolentWhispersFactory.BuildSpellDefinition(alice, continuous);
+        var def = SpellFor(NamedCardFactory.Create("Malevolent Whispers", alice));
 
         def.TargetRequests.Should().HaveCount(1, "gain control of target creature");
         def.TargetRequests[0].MinTargets.Should().Be(1);
@@ -109,10 +101,10 @@ public class MalevolentWhispersFactoryTests
         bob.Zones.Battlefield.AddCard(bear);
         bear.Tap();
 
-        var card = MalevolentWhispersFactory.Create(alice);
+        var card = NamedCardFactory.Create("Malevolent Whispers", alice);
         card.SetZone(ZoneType.Hand);
         alice.Zones.Hand.AddCard(card);
-        var def = MalevolentWhispersFactory.BuildSpellDefinition(alice, continuous);
+        var def = SpellFor(card);
 
         var agent = new ScriptedAgent();
         agent.QueueTargets(new object[] { bear });

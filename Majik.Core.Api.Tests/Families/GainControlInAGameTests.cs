@@ -3,6 +3,10 @@ using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Payments;
+using Majik.Core.Services;
+using Majik.Core.Stack;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -13,7 +17,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
-public sealed class GainControlInAGameTests
+public sealed partial class GainControlInAGameTests
 {
     [Theory]
     [InlineData(false)]
@@ -102,5 +106,147 @@ public sealed class GainControlInAGameTests
         Assert.Same(whileControlled ? opponent : you, target.Controller);
         game.Leave(source, ZoneType.Exile);
         Assert.Same(opponent, target.Controller);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheCopiedActivationAndTheOriginalOverlaySowersGrantWithoutMovingAttachments(int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var owner = game.Bob;
+        var borrower = game.Players[^1];
+        var target = (Permanent)game.Place(owner, "Grizzly Bears");
+        var equipment = (Permanent)game.Place(owner, "Bonesplitter");
+        var aura = (Permanent)game.Place(owner, "Rancor");
+        equipment.AttachTo(target);
+        aura.AttachTo(target);
+        game.Script(game.Alice).QueueTargets([target]);
+        var sower = await game.EnterAsync(game.Alice, "Sower of Temptation");
+        await game.ResolveAsync();
+        Assert.Same(game.Alice, target.Controller);
+
+        game.SetTurn(borrower, turn: 2);
+        var crew = (Permanent)game.Place(borrower, "Captivating Crew");
+        var ability = Assert.Single(crew.Abilities.OfType<ActivatedAbility>());
+        game.AddMana(borrower, "3R");
+        game.Script(borrower).QueueTargets([target]);
+        Assert.True(await game.ActivateAsync(borrower, ability));
+        var top = Assert.IsType<StackActivation>(game.Services.Stack.Top);
+        OntoTheStack.CopyActivation(game.Services.Stack, top, game.Alice, game.Services.EventBus);
+
+        await game.ResolveAsync();
+        Assert.Same(borrower, target.Controller);
+        Assert.Equal(0, borrower.ManaPool.Total);
+        target.Tap();
+        var fork = PutCountersCostInAGameTests.Fork(game.Game);
+        Assert.True(fork.State.IsComplete);
+        var forked = (Permanent)fork.State.CardMap[target.InstanceId];
+        Assert.Same(fork.State.PlayerFor(borrower), forked.Controller);
+        fork.Game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(fork.State.PlayerFor(game.Alice), forked.Controller);
+        Assert.Same(borrower, target.Controller);
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(game.Alice, target.Controller);
+        Assert.True(target.IsTapped);
+        Assert.Same(target, equipment.AttachedTo);
+        Assert.Same(target, aura.AttachedTo);
+
+        sower.ChangeController(owner);
+        Assert.Same(game.Alice, target.Controller);
+        game.Leave(sower, ZoneType.Exile);
+        Assert.Same(owner, target.Controller);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheTargetOfEnthrallingVictorIsCheckedAtResolutionAndThenTheGrantStays(bool growsBeforeResolution)
+    {
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets([bears]);
+        await game.EnterAsync(game.Alice, "Enthralling Victor");
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+        if (growsBeforeResolution) CountersService.Add(bears, CounterType.PlusOnePlusOne);
+        await game.ResolveAsync();
+        if (!growsBeforeResolution) CountersService.Add(bears, CounterType.PlusOnePlusOne);
+
+        Assert.Equal(3, bears.GetEffectivePower());
+        Assert.Same(growsBeforeResolution ? game.Bob : game.Alice, bears.Controller);
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Same(game.Bob, bears.Controller);
+    }
+
+    [Fact]
+    public async Task WillbreakerTakesTheCreatureBeforeTheSpellThatTargetedItResolves()
+    {
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, "Willbreaker");
+        var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        Assert.True(await game.CastAsync(game.Alice, growth, bears));
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+        Assert.Same(game.Bob, bears.Controller);
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, seat => AgentRegistry.Get(seat), game.Context(game.Alice));
+
+        Assert.Same(game.Alice, bears.Controller);
+        Assert.Equal(2, bears.GetEffectivePower());
+        Assert.Equal(ZoneType.Stack, growth.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(5, bears.GetEffectivePower());
+    }
+
+    [Fact]
+    public async Task AkroanConscriptorCannotNameItselfWhenItIsTheOnlyCreature()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Akroan Conscriptor");
+        var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        Assert.True(await game.CastAsync(game.Alice, growth, source));
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+
+        Assert.Single(game.Services.Stack.GetAll());
+        await game.ResolveAsync();
+        Assert.Empty(game.Services.Stack.GetAll());
+        Assert.False(source.HasEffectiveKeyword("Haste"));
+        Assert.Equal(6, source.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CancellingAnActivationKeepsTheExistingGrantAndLeavesItsCostsUnpaid(int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var ignus = (Permanent)game.Place(game.Alice, "Smelt-Ward Ignus");
+        var ability = Assert.Single(ignus.Abilities.OfType<ActivatedAbility>());
+        game.Script(game.Alice).QueueTargets([target]);
+        var source = await game.EnterAsync(game.Alice, "Mind Flayer");
+        await game.ResolveAsync();
+        Assert.Same(game.Alice, target.Controller);
+
+        game.SetTurn(game.Alice, turn: 2);
+        var lands = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Mountain")).ToArray();
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueueMana(PaymentAnswer.Cancelled);
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.ActivateAsync(game.Alice, ability));
+
+        Assert.Same(game.Alice, target.Controller);
+        Assert.Equal(ZoneType.Battlefield, ignus.Zone);
+        Assert.All(lands, land => Assert.False(land.IsTapped));
+        Assert.Equal(0, game.Alice.ManaPool.Total);
+        Assert.Empty(game.Services.Stack.GetAll());
+        game.Leave(source, ZoneType.Exile);
+        Assert.Same(game.Bob, target.Controller);
     }
 }

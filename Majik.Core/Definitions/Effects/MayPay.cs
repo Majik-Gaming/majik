@@ -234,6 +234,9 @@ public abstract partial record EffectDef
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;
+            if (BorrowedCreaturePolicy.ControlOf(then) is { } control)
+                return BorrowedCreaturePolicy.ResolutionGain(then, control, context) > 2 * manaPrice
+                    ? BotIntent.Removal : BotIntent.NoBenefit;
             if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer, context)) return BotIntent.None;
             if (then is CreateCreatureTokens { Attachment: not null } tokens
                 && !AttachmentWorth.PaysForCreatedBearer(tokens, context, payer, manaPrice))

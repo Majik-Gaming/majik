@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
@@ -111,6 +112,16 @@ public static class SacrificeGain
             }
 
             if (TreasureExileActivationPolicy.Judges(ability)) return null;
+
+            if (definition.Targets is [var controlled] && self.Game is { } controlGame
+                && BorrowedCreaturePolicy.ControlOf(definition.Effect) is { TargetSlot: 0, Duration: var duration }
+                && duration != DurationDef.UntilEndOfTurn)
+            {
+                var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+                var gain = BorrowedCreaturePolicy.BestTarget(controlled, view, source, definition.Effect);
+                aim = gain.Aim;
+                return gain.Value;
+            }
 
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
                 && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),

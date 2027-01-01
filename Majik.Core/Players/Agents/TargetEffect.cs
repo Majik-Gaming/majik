@@ -177,9 +177,7 @@ public readonly record struct TargetEffect(
         // CR 608.2c. An untap or grant on the same permanent doesn't change who gains from taking it.
         if (effect?.DescribeBorrowedTarget() == slot)
             return new TargetEffect(TargetPolarity.Harmful, Borrowing: effect);
-        if (effect is EffectDef.GainControl { Who: Affected.Target target, Recipient: Drawers.You } && target.Slot == slot
-            || effect is EffectDef.Sequence controlSteps && controlSteps.Steps.Any(step => step is EffectDef.GainControl
-                { Who: Affected.Target { Slot: var taken }, Recipient: Drawers.You } && taken == slot))
+        if (BorrowedCreaturePolicy.ControlOf(effect)?.TargetSlot == slot)
             return new TargetEffect(TargetPolarity.Harmful);
         if (effect is EffectDef.Sequence sequence)
         {

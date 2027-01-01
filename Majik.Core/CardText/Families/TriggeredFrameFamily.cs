@@ -379,10 +379,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
-            ?? (node.Effect is EffectDef.GainControl control
-                ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
-                    : ExpendArtifactControlPartition.Render(node, renderer)
-                : null)
+            ?? (node.When is TriggerDef.DiesSelf && node.Effect is EffectDef.GainControl { Duration: null }
+                ? DeathGainControlPartition.Render(node, renderer) : null)
+            ?? (node.When is TriggerDef.Expend && node.Effect is EffectDef.GainControl
+                ? ExpendArtifactControlPartition.Render(node, renderer) : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (WatchedEventPartition.Watches(node.When)

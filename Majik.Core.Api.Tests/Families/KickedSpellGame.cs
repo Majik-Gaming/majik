@@ -36,6 +36,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private const string Circle = "Circle of Protection: Red";
     private const string Land = "Forest";
     private const string Courser = "Centaur Courser";
+    private const string StopsBlockOrBorrows = "target creature can't block this turn. If this spell was kicked, "
+        + "gain control of that creature until end of turn, untap it, and it gains haste until end of turn";
     private const string DestroyTappedAndScry = "destroy target tapped creature. If this spell was kicked, scry 2";
 
     private static readonly string[] Foes = [Bears, Giant, Ring, Circle, Land];
@@ -65,6 +67,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         ["return target creature to its owner's hand. Draw a card. If this spell was kicked, you gain 3 life"] = new(
             new([Bears, Giant, Courser], Giant, Leaves: true, ToHand: true, Drawn: 1),
             new([Bears, Giant, Courser], Giant, Leaves: true, ToHand: true, Drawn: 1, Life: 3)),
+        [StopsBlockOrBorrows] = new(new([Bears, Giant, Courser], Giant), new([Bears, Giant, Courser], Giant)),
         [DestroyTappedAndScry] = new(
             new([Giant], Giant, Leaves: true), new([Giant], Giant, Leaves: true) { Scry = 2 }),
         ["draw two cards. If this spell was kicked, each opponent discards a card"] = new(
@@ -300,7 +303,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (discardTest) DiscardInstructionGame.FillHands(at);
         var discarded = discardTest ? at.Record<DiscardedEvent>() : null;
         var board = new Board(at, foe, casters);
-        if (words == DestroyTappedAndScry) ((Permanent)board[Giant]).Tap();
+        if (words is DestroyTappedAndScry or StopsBlockOrBorrows) ((Permanent)board[Giant]).Tap();
         var scries = both.Kicked.Scry > 0 ? at.Record<KeywordActionEvent>() : null;
         var spell = PlaceSpell();
         if (countered) kicked = true;
@@ -369,6 +372,13 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             seen += "; boosted " + PowerAndToughness(board.Couriers[caster]);
             var counters = way.Counters;
             expected += $"; boosted {3 + way.Boost + counters}/{3 + way.Boost + counters}";
+        }
+        if (words == StopsBlockOrBorrows)
+        {
+            var target = (Permanent)board[Giant];
+            var blocks = !at.Services.Effects.HasRestriction(target, Majik.Core.Effects.CombatRestriction.CannotBlock);
+            seen += $"; block {blocks} controller {target.Controller?.Id} tapped {target.IsTapped} haste {target.HasEffectiveKeyword("Haste")}";
+            expected += $"; block False controller {(kicked ? caster : foe).Id} tapped {!kicked} haste {kicked}";
         }
         Verify(scene, () => seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats"));
         at.Services.Stack.GetAll().Should().BeEmpty();

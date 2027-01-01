@@ -7,13 +7,13 @@ namespace Majik.Core.CardText.Families;
 /// <summary>CR 608.2b–c, 611.2a–b. The controller takes a single permanent for the stated duration.</summary>
 internal sealed class GainControlRow : TriggerInstructionRow
 {
+    internal const string Partition = "gain-control";
     internal const string Prefix = "gain control of ";
     private const string TurnEnd = " until end of turn";
     private const string Conditional = " for as long as ";
-    private const InstructionHost Hosts = InstructionHost.Spell;
+    private const InstructionHost Hosts = InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
 
-    internal override string Id => "gain-control";
-    internal override bool HasTriggerRoute => false;
+    internal override string Id => Partition;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.GainControl), Hosts, [Prefix]);
     internal override bool ReservesLegacyRecords => false;
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainControl;
@@ -28,7 +28,12 @@ internal sealed class GainControlRow : TriggerInstructionRow
     internal override bool MatchesJoined(EffectDef effect) => MatchesExposed(effect);
     internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.GainControl { Who: Affected.TriggeringPermanent }
-        ? TriggerOffer.Object : TriggerOffer.None;
+        ? TriggerOffer.Object | TriggerOffer.BattlefieldCreature : TriggerOffer.None;
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not (TriggerDef.DiesSelf or TriggerDef.Expend)
+        && (effect is not EffectDef.GainControl { Who: Affected.TriggeringPermanent }
+            || trigger is TriggerDef.BecomesTarget { NamesCreature: true });
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.GainControl { Who: Affected.Target }

@@ -17,7 +17,7 @@ using Majik.Core.Targeting;
 namespace Majik.Bot.Search;
 
 /// <summary>
-/// #4318 / #3899 / #6454 — the bot's one rule for a spell whose effect would be empty
+/// #4318 / #3899 / #6454 â€” the bot's one rule for a spell whose effect would be empty
 /// now (Living End with no creature anywhere, a sweeper with nothing to sweep, X damage
 /// at X = 0), or would only help the other side or hurt its own (Giant Growth with only
 /// an opposing creature). The spell's definition says what it acts on
@@ -47,7 +47,7 @@ internal static class EmptySpellRule
         TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null, IAlternativeCost? alternative = null,
         bool canWaitForOwnMain = false)
     {
-        // CR 702.33g — a kicked cast is judged by the spell it announces.
+        // CR 702.33g â€” a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
         if (canWaitForOwnMain && CastJudge.WaitsForPhasingEntry(ctx, card)) return true;
         if (canWaitForOwnMain && announced is { } definition && CastJudge.WaitsForOwnMainBonus(ctx, card, definition))
@@ -77,11 +77,12 @@ internal static class EmptySpellRule
         TargetPools? pools, IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
         var forecast = CastManaDrawForecast.BeforePayment(announced, ctx, self, card, free, alternative, additional);
-        // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
+        // CR 704.5b â€” before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, forecast)) return true;
-        // CR 704.5a — nor a cast that takes the bot's last life.
+        // CR 704.5a â€” nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, forecast, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        if (!BorrowedCreaturePolicy.WorthCasting(ctx, card, definition)) return true;
         if (!AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative, additional,
                 freeX ?? (free && alternative is null ? 0 : null))) return true;
         if (AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)) return true;
@@ -102,7 +103,7 @@ internal static class EmptySpellRule
             && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
                 pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
                 harmOnly: !CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura))) return true;
-        // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
+        // CR 608.2b, 608.2g â€” cast as something resolves, aimed at what will be gone.
         if (TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
         // permanents against it; a free cast has its X already.

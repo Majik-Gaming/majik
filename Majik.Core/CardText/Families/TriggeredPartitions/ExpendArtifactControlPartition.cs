@@ -16,7 +16,8 @@ internal sealed class ExpendArtifactControlPartition : TriggeredLinePartition
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl { Duration: DurationDef.Conditional };
+    internal override bool Owns(TriggeredAbilityDef frame) =>
+        frame is { When: TriggerDef.Expend, Effect: EffectDef.GainControl { Duration: DurationDef.Conditional } };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     private static bool Matches(TriggeredAbilityDef frame) => frame is
