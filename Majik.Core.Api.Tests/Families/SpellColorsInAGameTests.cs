@@ -9,6 +9,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -223,5 +224,22 @@ public sealed class SpellColorsInAGameTests
                 if (read().Contains(ManaColor.Blue)) matches++;
             return matches;
         }
+    }
+
+    [Fact]
+    public async Task AnUnchangedPermanentSpellAddsNoEntryStampAllocation()
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var vanguard = game.Place(game.Alice, "Elite Vanguard", ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, game.Alice, vanguard, "W", []);
+        Action<Permanent, ObjectRef> earlier = static (_, _) => { };
+        var reused = 0;
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            reused = 0;
+            for (var i = 0; i < 4096; i++)
+                if (ReferenceEquals(SpellColorState.OnEntry(spell, earlier), earlier)) reused++;
+        }).RequireClean();
+        Assert.Equal(4096, reused);
     }
 }

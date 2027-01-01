@@ -29,15 +29,16 @@ internal sealed record SpellColorState(
         return new((existing?.Changes ?? []).Add(change), colors, spell.CopyObservation);
     }
 
-    internal static Action<Permanent, ObjectRef>? OnEntry(ISpell spell, Action<Permanent, ObjectRef>? prior)
-    {
-        if (spell is not Spell { ColorState: { } state }) return prior;
-        return (entrant, reference) =>
+    internal static Action<Permanent, ObjectRef>? OnEntry(ISpell spell, Action<Permanent, ObjectRef>? prior) =>
+        spell is Spell { ColorState: { } state } ? state.EntryStamp(prior) : prior;
+
+    private Action<Permanent, ObjectRef> EntryStamp(Action<Permanent, ObjectRef>? prior) =>
+        (entrant, reference) =>
         {
             if (entrant.ActiveEffects is { } effects)
             {
                 using var together = effects.ChangeTogether();
-                foreach (var change in state.Changes)
+                foreach (var change in Changes)
                 {
                     var effect = ColorEffects.BecomesColors(entrant, change.Part, change.Duration);
                     effect.PreserveCreationTime(change.Timestamp);
@@ -46,5 +47,4 @@ internal sealed record SpellColorState(
             }
             prior?.Invoke(entrant, reference);
         };
-    }
 }
