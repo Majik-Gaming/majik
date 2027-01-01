@@ -38,6 +38,7 @@ internal sealed record TargetCeilings(ImmutableArray<int?> Maxima)
                 SourceObject = who.SourceObject,
                 ChosenX = who.X,
                 TriggeringPlayer = who.ThatPlayer,
+                TriggeringAmount = who.EventAmount,
             }, source);
         }
     }

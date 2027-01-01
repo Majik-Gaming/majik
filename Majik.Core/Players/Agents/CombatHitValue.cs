@@ -8,7 +8,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Public rewards for a singular watched hit. The caller accounts for blocks and damage prevention (CR 510.2).</summary>
+/// <summary>Public rewards for a singular watched hit. The caller accounts for blocks (CR 510.2).</summary>
 internal static class CombatHitValue
 {
     internal static bool CanMatter(Player player)
@@ -30,12 +30,47 @@ internal static class CombatHitValue
     internal static bool IncludesOptional(TriggeredAbilityDef frame) =>
         Watches(frame) || frame.When is TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer;
 
-    internal static double OnHit(TriggeredAbility trigger, Permanent attacker, Player defender)
+    // CR 120.8, 510.4, 615.7. Keep only hits that reach this player, in order. A shield spent on the
+    // first strike can give the second a different set of legal targets.
+    internal readonly record struct Hits(int First, int Second = 0)
+    {
+        internal Hits Add(int damage) => damage <= 0 ? this : First == 0 ? new(damage) : new(First, damage);
+    }
+
+    private static Hits OpenHits(Permanent attacker, Player defender)
+    {
+        var power = attacker.CombatDamagePower();
+        var twice = CombatAbilities.HasDoubleStrike(attacker);
+        if (twice && defender.Replacements?.HasSpendableDamageReplacement() == true
+            && StandingDamageForecast.Preview(defender, static _ => false, includeSpendable: true) is { } preview)
+        {
+            var hits = default(Hits);
+            for (var step = 1; step <= 2; step++)
+            {
+                var hit = preview(attacker, defender, power, attacker, null, wasBlocked: false, strikeStep: step);
+                if (hit.Target == defender) hits = hits.Add(hit.Amount);
+            }
+            return hits;
+        }
+        var damage = StandingDamageForecast.Arriving(defender.Replacements, defender, power, attacker, combat: true);
+        return new(damage, twice ? damage : 0);
+    }
+
+    internal static double OnHit(TriggeredAbility trigger, Permanent attacker, Player defender, ref Hits? forecast)
     {
         if (attacker.Controller is not { } actor || MatchingFrame(trigger, attacker, defender) is not { } frame
             || trigger.Source is not Permanent { Controller: { } controller } source) return 0;
-        var worth = Value(frame, actor, controller, attacker, defender, source);
-        return !frame.OnceEachTurn && CombatAbilities.HasDoubleStrike(attacker) ? worth * 2d : worth;
+        return ForHits(frame, actor, controller, attacker, defender, source, forecast ??= OpenHits(attacker, defender));
+    }
+
+    internal static int ForHits(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker,
+        Player defender, ICard source, Hits hits)
+    {
+        if (hits.First <= 0) return 0;
+        var first = Value(frame, actor, controller, attacker, defender, source, hits.First);
+        if (frame.OnceEachTurn || hits.Second <= 0) return first;
+        return hits.Second == hits.First ? first * 2
+            : first + Value(frame, actor, controller, attacker, defender, source, hits.Second);
     }
 
     internal static TriggeredAbilityDef? MatchingFrame(TriggeredAbility trigger, Permanent attacker, Player defender)
@@ -77,7 +112,10 @@ internal static class CombatHitValue
         return CardData.ContextOpponents.AreOpposed(actor, recipient) ? -value : value;
     }
 
-    internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender, ICard source)
+    /// <param name="damage">What this hit would deal to <paramref name="defender"/>, which is the firing's "that much"
+    /// (CR 510.2, 603.2); null where the forecast has no number, and a target bounded by it then has no candidate.</param>
+    internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender,
+        ICard source, int? damage)
     {
         var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional));
         if (frame.Targets.Count == 0) return worth;
@@ -87,6 +125,7 @@ internal static class CombatHitValue
         {
             ThatPlayer = defender,
             DefendingPlayer = defender,
+            EventAmount = damage,
         };
         int? targeted = null;
         foreach (var target in frame.Targets)
