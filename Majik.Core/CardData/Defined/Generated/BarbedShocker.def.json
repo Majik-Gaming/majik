@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BarbedShocker", "name": "Barbed Shocker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "this creature"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand",
+          "who": "Drawers.TriggeringPlayer"
+        }
+      }
+    ]
+  }]}
+}

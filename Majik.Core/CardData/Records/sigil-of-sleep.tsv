@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sigil of Sleep	hash	c5eee5e8db38c499	
+Sigil of Sleep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Sigil of Sleep	1	family:enchant-creature(creature)	Enchant creature
+Sigil of Sleep	2	family:triggered(watched-event;Whenever enchanted creature deals damage to a player^ return target creature that player controls to its owner's hand.)	Whenever enchanted creature deals damage to a player, return target creature that player controls to its owner's hand.

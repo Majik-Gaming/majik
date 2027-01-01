@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "NicolBolas", "name": "Nicol Bolas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}{B}{B}{R}{R}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{U}{B}{R}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "Nicol Bolas"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Self", "self": "Nicol Bolas"},
+          "to": {"kind": "Player", "whose": "AnOpponent"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1, "amount": "Hand"}
+      }
+    ]
+  }]}
+}

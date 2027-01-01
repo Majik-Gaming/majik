@@ -38,10 +38,12 @@ internal sealed class ReturnTargetRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (phrase.Referent != Referent.TriggeringPermanent || !phrase.Text.StartsWith(Return, StringComparison.Ordinal)
+        if (!phrase.Text.StartsWith(Return, StringComparison.Ordinal)
             || !phrase.Text.EndsWith(Hand, StringComparison.Ordinal)) return null;
         var noun = phrase.Text[Return.Length..^Hand.Length];
-        return noun is It or "that creature" or "that permanent"
+        if (noun == TargetSpec.CreatureThatPlayerControls.Description)
+            return new EffectDef.ReturnToOwnersHand(new Affected.Target(session.DeclareTarget(TargetSpec.CreatureThatPlayerControls)));
+        return phrase.Referent == Referent.TriggeringPermanent && noun is It or "that creature" or "that permanent"
             ? new EffectDef.ReturnToOwnersHand(new Affected.TriggeringPermanent(noun)) : null;
     }
 
@@ -49,11 +51,16 @@ internal sealed class ReturnTargetRow : TriggerInstructionRow
         effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target { JoinedSource: null } or Affected.TriggeringPermanent };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent }
-        ? targets.Count == 0 : DestroyTargetRow.Several(targets, ZoneType.Battlefield);
+        ? targets.Count == 0
+        : targets is [var target] && target == TargetSpec.CreatureThatPlayerControls
+            || DestroyTargetRow.Several(targets, ZoneType.Battlefield);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent { PrintedReference: { } noun } }
-            ? Return + noun + Hand : null;
+            ? Return + noun + Hand
+        : effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target target }
+            && renderer.Target(target.Slot) == TargetSpec.CreatureThatPlayerControls
+            ? Return + TargetSpec.CreatureThatPlayerControls.Description + Hand : null;
 
     internal override bool Joins(EffectDef effect) => false;
 

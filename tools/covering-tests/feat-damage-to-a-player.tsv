@@ -1,0 +1,5 @@
+Majik.Core/Abilities/TriggerManager.WatchedDamage.cs	Majik.Core.Tests	class	Effects.WatchedDamageTests	-	CR 120.7, 120.9: batching, source indexing and allocations
+Majik.Core/CardText/Families/Triggers/WatchedDamageTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.WatchedPlayerDamageWriterTests	-	CR 603.2c: named players and event frequency through one writer
+Majik.Core/CardText/Families/Triggers/WatchedDamageTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedDamagePrintedGames	-	CR 120.4b, 603.2c: printed player damage and choices at two and four seats
+Majik.Core/Definitions/Effects/DiscardThenDrawThatMany.cs	Majik.Core.Api.Tests	class	Families.WatchedDamagePrintedGames	-	CR 608.2c, 701.9a: redraw counts the damaged player's actual discard
+Majik.Core/Players/Agents/WatchedDamageValue.cs	Majik.Core.Api.Tests	class	Families.WatchedDamagePrintedGames	-	CR 120.4b: both bots value the hit after prevention

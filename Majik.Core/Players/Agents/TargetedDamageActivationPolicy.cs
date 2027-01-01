@@ -30,6 +30,7 @@ public static class TargetedDamageActivationPolicy
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
         if (judged.Frame.Effect.CountedDamage() is not null
+            || WatchesPlayerHits(game.Self, judged.Source)
             || StandingDamageForecast.Active(game.Self)
             || judged.Frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness })
             return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
@@ -78,6 +79,9 @@ public static class TargetedDamageActivationPolicy
         }
 
         var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
+        if (amount is > 0 && WatchesPlayerHits(game.Self, source))
+            return CountedDamageWorth.Best(game.Self, source, amount.Value,
+                TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source)), givenUp);
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
         var candidates = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source));
         var bus = game.Self.Replacements;
@@ -118,6 +122,20 @@ public static class TargetedDamageActivationPolicy
             && RewardingFriendlyTarget(candidates, game.Self, source, amount.Value) is { } friendly) return friendly;
         if (opponents is [var greatest, ..]) return greatest.Opponent;
         return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentCharacteristics.HasType(p, CardType.Planeswalker));
+    }
+
+    private static bool WatchesPlayerHits(Player player, ICard source)
+    {
+        if (player.Game?.Services.Triggers is not { HasWatchedDamage: true } manager) return false;
+        foreach (var watcher in manager.DamageWatchesOf(source))
+        {
+            if (watcher.Definition?.When is not TriggerDef.WatchedDamage { To.Kind: DamageSubjectKind.Player } damage)
+                continue;
+            if (damage.By.Kind == DamageSubjectKind.Self ? ReferenceEquals(watcher.Source, source)
+                : damage.By.Host is null || ReferenceEquals((watcher.Source as Permanent)?.AttachedTo, source))
+                return true;
+        }
+        return false;
     }
 
     private static Permanent? RewardingFriendlyTarget(IReadOnlyList<object> candidates, Player self, ICard source, int amount)

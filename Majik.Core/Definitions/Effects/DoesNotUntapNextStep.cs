@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Definitions;
@@ -33,6 +34,9 @@ public abstract partial record EffectDef
 
         // Holding its own source is the price of an ability; holding anything else is aimed at an opponent.
         internal override BotIntent Intent => Who is Affected.ThisObject ? BotIntent.None : BotIntent.Removal;
+
+        internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth) =>
+            target is Permanent permanent ? worth.ForHarming(permanent, 2) : 0;
 
         // One already tapped is held all the same. Without the tap, an untapped one has nothing to be held from.
         public override RecipientChange? DescribeRecipientChange() => Who is Affected.ThisObject ? null

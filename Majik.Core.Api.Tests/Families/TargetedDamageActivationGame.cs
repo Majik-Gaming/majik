@@ -260,6 +260,8 @@ internal static partial class TargetedDamageActivationGame
         var dealt = twist == Twist.Doubled ? amount * 2 : amount;
         // CR 310.12b: a defeated Siege's controller may cast its back face, and does not here.
         if (twist == Twist.AtABattle && dealt >= defense) game.Script(foe).QueueYesNo(false);
+        // CR 603.5: a separate optional trigger from the hit can be declined while measuring the activation.
+        game.Script(you).OtherOptionalAnswer = static () => false;
         await game.ResolveAsync();
 
         var hit = hits.Should().ContainSingle($"{line} deals its damage once").Subject;
