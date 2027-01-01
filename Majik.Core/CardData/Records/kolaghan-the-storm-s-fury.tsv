@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kolaghan, the Storm's Fury	hash	3a5f9ab5d88fd839	
+Kolaghan, the Storm's Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Legendary Creature — Dragon 4/5
+Kolaghan, the Storm's Fury	1	family:combat-keyword(flying)	Flying
+Kolaghan, the Storm's Fury	2	family:triggered(watched-event;Whenever a Dragon you control attacks^ creatures you control get +1/+0 until end of turn.)	Whenever a Dragon you control attacks, creatures you control get +1/+0 until end of turn.
+Kolaghan, the Storm's Fury	3	family:alternative-cast-price(Dash {3}{B}{R})	Dash {3}{B}{R}

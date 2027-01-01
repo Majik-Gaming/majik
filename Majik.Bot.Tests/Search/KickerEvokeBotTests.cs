@@ -88,7 +88,7 @@ public sealed class KickerEvokeBotTests
         var evoked = 0;
         facade.EventBus.Subscribe<CardMovedEvent>(e =>
         {
-            if (e.Card is Creature { Name: "Solitude", EvokeWasPaid: true } && e.ToZone == ZoneType.Battlefield)
+            if (e.Card is Creature { Name: "Solitude", PricePaid: Majik.Core.Costs.AlternativePriceKeyword.Evoke } && e.ToZone == ZoneType.Battlefield)
                 Interlocked.Increment(ref evoked);
         });
 

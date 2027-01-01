@@ -116,10 +116,10 @@ public class EnduranceTests
         _resolver.ResolveTop(_stack);
 
         endurance.Zone.Should().Be(ZoneType.Battlefield);
-        endurance.EvokeWasPaid.Should().BeFalse();
+        endurance.PricePaid.Should().BeNull();
 
         // Only the ETB shuffle trigger is pending — evoke-sacrifice's
-        // intervening-if (EvokeWasPaid == false) drops it at queue-time.
+        // intervening-if (PricePaid == false) drops it at queue-time.
         _triggers.PendingCount.Should().Be(1);
 
         var enduranceTriggers = endurance.Abilities.OfType<TriggeredAbility>().ToList();
@@ -210,8 +210,7 @@ public class EnduranceTests
         var bobGy = new Creature("Tarmogoyf", "1G", 0, 1) { Owner = _bob };
         _game.Place(_bob, bobGy, ZoneType.Graveyard);
 
-        var evokeCost = new EvokeAlternativeCost(
-            ManaCost.Zero, ManaColor.Green, pitchCard);
+        var evokeCost = new Majik.Core.Costs.PrintedAlternativeCost(Majik.Core.Costs.PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a green card from your hand.")!, pitchCard);
 
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -223,11 +222,11 @@ public class EnduranceTests
             agent, ctx,
             alternativeCost: evokeCost);
 
-        // Spell resolves: alt-cost cleanup flips EvokeWasPaid and exiles pitch.
+        // Spell resolves: alt-cost cleanup flips PricePaid and exiles pitch.
         _resolver.ResolveTop(_stack);
 
         endurance.Zone.Should().Be(ZoneType.Battlefield);
-        endurance.EvokeWasPaid.Should().BeTrue();
+        endurance.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: shuffle target + sac.

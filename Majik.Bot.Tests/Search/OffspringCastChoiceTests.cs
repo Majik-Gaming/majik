@@ -19,13 +19,13 @@ public class OffspringCastChoiceTests
         using var game = new TestGame();
         var mouse = game.Place(game.Alice, "Manifold Mouse", ZoneType.Hand);
         var pitch = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
-        mouse.SetPrintedCastCosts(null, new(ManaCost.Zero, ManaColor.Red));
+        mouse.SetPrintedTurnPrice(PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a red card from your hand."));
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "RR");
         var context = game.Context(game.Alice);
 
         var options = LegalActionEnumerator.ForPriority(context, game.Alice)
-            .OfType<PriorityAction.CastSpell>().Where(c => c.Card == mouse && c.AlternativeCost is EvokeAlternativeCost);
+            .OfType<PriorityAction.CastSpell>().Where(c => c.Card == mouse && c.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Evoke });
         var paid = options.Should().ContainSingle(c => c.AdditionalCosts != null
             && c.AdditionalCosts.OfType<OffspringAdditionalCost>().Any()).Which;
         options.Should().ContainSingle(c => c.AdditionalCosts == null);
@@ -36,7 +36,7 @@ public class OffspringCastChoiceTests
         cloned.Should().NotBeNull();
         cloned!.AdditionalCosts!.OfType<OffspringAdditionalCost>().Should().ContainSingle()
             .Which.Card.Should().BeSameAs(copy.CardMap[mouse.InstanceId]);
-        ((EvokeAlternativeCost)cloned.AlternativeCost!).ExiledCard.Should().BeSameAs(copy.CardMap[pitch.InstanceId]);
+        ((PrintedAlternativeCost)cloned.AlternativeCost!).NamedCard.Should().BeSameAs(copy.CardMap[pitch.InstanceId]);
         var rebound = CastCostRemap.Rebind(cloned, mouse, game.Alice, [], game.Players);
         rebound.Should().NotBeNull();
         (await game.ActAsync(game.Alice, rebound!)).Should().BeTrue();

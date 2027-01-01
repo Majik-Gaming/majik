@@ -265,9 +265,7 @@ public class ObjectStateClassificationTests
         var carried = Values(StateOf(bear))
             .Where(kv => !Equals(kv.Value, fresh[kv.Key]))
             .Select(kv => kv.Key);
-        string[] expected = from == ZoneType.Stack
-            ? ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"]
-            : ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"];
+        string[] expected = ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"];
         carried.Should().BeEquivalentTo(expected);
         // (A card put straight onto a board with a loyalty body gets that loyalty.)
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
@@ -279,13 +277,11 @@ public class ObjectStateClassificationTests
         var bear = Bear();
         bear.SetZone(ZoneType.Hand);
         bear.SetZone(ZoneType.Stack);
-        bear.EvokeWasPaid = true;
-        bear.BlitzWasPaid = true;
+        bear.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Evoke;
 
         bear.SetZone(ZoneType.Graveyard); // countered
 
-        bear.EvokeWasPaid.Should().BeFalse();
-        bear.BlitzWasPaid.Should().BeFalse();
+        bear.PricePaid.Should().BeNull();
     }
 
     [Fact]
@@ -454,7 +450,6 @@ public class ObjectStateClassificationTests
         string[] kept = to switch
         {
             ZoneType.Stack => ["IsFaceDown", "FaceDownId", "IsManifested"],
-            ZoneType.Battlefield when from == ZoneType.Stack => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"],
             ZoneType.Battlefield => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"],
             _ => [],
         };

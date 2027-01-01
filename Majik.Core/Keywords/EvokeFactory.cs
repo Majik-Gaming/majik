@@ -8,23 +8,9 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// CR 702.74 — Evoke. Produces the printed triggered ability that pairs with
-/// the evoke keyword on every evoke creature:
-///
-///   "When this creature enters, if its evoke cost was paid, sacrifice it."
-///
-/// Implementation notes:
-/// - The trigger fires on the source creature's ETB <see cref="CardMovedEvent"/>
-///   (Battlefield destination).
-/// - <see cref="TriggeredAbility.InterveningIf"/> re-checks
-///   <see cref="Creature.EvokeWasPaid"/> when the ability would go on the stack
-///   (CR 603.4). The flag is set by
-///   <see cref="Majik.Core.Costs.EvokeAlternativeCost.OnResolved"/> just before
-///   the spell's card transitions Stack → Battlefield, so the flag is true
-///   here exactly when the spell was cast for its evoke cost.
-/// - The sacrifice effect (CR 701.16) moves the creature from battlefield to
-///   its owner's graveyard. We guard against the creature having already left
-///   the battlefield (rare interaction — Stifle / replacement effects).
+/// CR 702.74a. "When this permanent enters, if its evoke cost was paid, its controller sacrifices it." The condition reads
+/// <see cref="Permanent.PricePaid"/>; the sacrifice is a trigger of its own beside the creature's "enters" abilities, ordered by
+/// their controller (CR 603.3b).
 /// </summary>
 public static class EvokeFactory
 {
@@ -49,16 +35,14 @@ public static class EvokeFactory
             // left is not sacrificed, also when it is back (a blink in response).
             if (!ctx.SourceIsStillThatPermanent(source)) return;
 
-            var owner = source.Owner;
-            if (owner == null) return;
-
-            // CR 701.16 — sacrifice: move to owner's graveyard.
-            await Majik.Core.Primitives.Fx.SacrificeAsync(source, ctx).ConfigureAwait(false);
+            // CR 702.74a, 701.21a: "its controller sacrifices it", also one who has taken it since it entered.
+            if (source.Controller is { } holder)
+                await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(source, holder, ctx).ConfigureAwait(false);
         });
 
         return new TriggeredAbility(restored, source, controller, condition, [effect],
             activeZones: [ZoneType.Battlefield],
-            interveningIfFor: _ => source.EvokeWasPaid)
+            interveningIfFor: _ => source.PricePaid == Costs.AlternativePriceKeyword.Evoke)
         {
             KeywordName = Keyword,
             Program = TriggerProgram.OfKeyword(Keyword),

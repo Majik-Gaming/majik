@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caldaia Strongarm	hash	992dfefd271db7c2	
+Caldaia Strongarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human Warrior 2/3
+Caldaia Strongarm	1	family:put-counters-on-target(enters;+1/+1;2;target creature)	When this creature enters, put two +1/+1 counters on target creature.
+Caldaia Strongarm	2	family:alternative-cast-price(Blitz {3}{G})	Blitz {3}{G}

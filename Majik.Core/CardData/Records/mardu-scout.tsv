@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Scout	hash	209903e7553c720d	
+Mardu Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Goblin Scout 3/1
+Mardu Scout	1	family:alternative-cast-price(Dash {1}{R})	Dash {1}{R}

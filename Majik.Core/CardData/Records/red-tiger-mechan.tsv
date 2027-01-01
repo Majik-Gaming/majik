@@ -1,0 +1,5 @@
+card	line	proved by	text
+Red Tiger Mechan	hash	ecbfa2407527a2ce	
+Red Tiger Mechan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact Creature — Robot Cat 3/3
+Red Tiger Mechan	1	family:combat-keyword(haste)	Haste
+Red Tiger Mechan	2	family:alternative-cast-price(Warp {1}{R})	Warp {1}{R}

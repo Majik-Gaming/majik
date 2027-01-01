@@ -47,6 +47,8 @@ public sealed record CostModifierDef(
 
     public QuantityDef? Quantity { get; init; }
     public ConditionDef? Requirement { get; init; }
+    /// <summary>CR 601.2f — "Dash costs you pay": only a cast that pays this keyword's price.</summary>
+    public Costs.AlternativePriceKeyword? PaidPrice { get; init; }
 
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
@@ -97,6 +99,7 @@ public sealed record CostModifierDef(
     internal bool Applies(in CostModifierContext context, ref IReadOnlySet<ManaColor>? colors)
     {
         if (Caster == AffectedCaster.Controller && !ReferenceEquals(context.Caster, context.Source.Controller)) return false;
+        if (PaidPrice is { } paid && context.Price != paid) return false;
         if (Caster == AffectedCaster.Opponents && (context.Source.Controller is not { } you
             || ReferenceEquals(context.Caster, you) || context.Caster.Game?.AreOpponents(context.Caster.Id, you.Id) == false))
             return false;

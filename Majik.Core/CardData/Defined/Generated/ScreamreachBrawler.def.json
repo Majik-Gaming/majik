@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ScreamreachBrawler", "name": "Screamreach Brawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Orc", "Berserker"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{1}{R}", "life": 0, "parts": [], "keyword": "Dash"
+    }}]
+  }]}
+}

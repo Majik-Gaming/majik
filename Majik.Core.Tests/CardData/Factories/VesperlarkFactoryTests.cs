@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity (Creature — Elemental 2/1 at {2}{W}, owner / controller wired).
 /// - Keyword markers — Flying + Evoke (CR 702.9 / CR 702.74).
-/// - Evoke sacrifice trigger has the intervening-if reading EvokeWasPaid
+/// - Evoke sacrifice trigger has the intervening-if reading PricePaid
 ///   (CR 702.74a).
 /// - LTB condition fires when Vesperlark leaves the battlefield (any
 ///   destination — graveyard / exile), and only for itself.
@@ -69,18 +69,18 @@ public class VesperlarkFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Vesperlark_EvokeSacTrigger_HasInterveningIf_ReadsEvokeWasPaid()
+    public void Vesperlark_EvokeSacTrigger_HasInterveningIf_ReadsPricePaid()
     {
         var c = VesperlarkFactory.Create(_alice);
 
         var sacTrigger = c.Abilities.OfType<TriggeredAbility>()
             .Single(t => t.InterveningIf is not null);
 
-        c.EvokeWasPaid.Should().BeFalse();
+        c.PricePaid.Should().BeNull();
         sacTrigger.InterveningIf!().Should().BeFalse(
-            "CR 603.4 — Evoke sacrifice trigger drops at queue-time when EvokeWasPaid is false");
+            "CR 603.4 — Evoke sacrifice trigger drops at queue-time when PricePaid is false");
 
-        c.EvokeWasPaid = true;
+        c.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Evoke;
         sacTrigger.InterveningIf!().Should().BeTrue(
             "CR 702.74a — Evoke sacrifice trigger queues when the alt-cost was paid");
     }

@@ -159,7 +159,7 @@ public sealed class GateBotIsTheClientBotTests
                 { ZonePermissionId: not null, Card.Zone: ZoneType.Exile } => "FromExile",
                 { ZonePermissionId: not null, Card.Zone: ZoneType.Graveyard } => "FromGraveyard",
                 { MdfcBackFace: true } => "BackFace",
-                { AlternativeCost: EvokeAlternativeCost } => "Evoke",
+                { AlternativeCost: PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Evoke } } => "Evoke",
                 { AlternativeCost: PayLifeEqualToManaValueAlternativeCost } => "FromLibraryTop",
                 { AlternativeCost: FlashbackAlternativeCost } => "Flashback",
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",

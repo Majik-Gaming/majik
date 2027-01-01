@@ -132,8 +132,6 @@ internal static class CastOptions
     public const string SuspendId = "suspend";
     /// <summary>CR 702.33 — cast with the kicker paid.</summary>
     public const string KickedKind = "Kicked";
-    /// <summary>CR 702.74 — cast for the evoke cost.</summary>
-    public const string EvokeKind = "Evoke";
     /// <summary>CR 702.137 — cast for the spectacle cost.</summary>
     public const string SpectacleKind = "Spectacle";
     /// <summary>One half of a split card (CR 709.3).</summary>
@@ -172,10 +170,7 @@ internal static class CastOptions
     internal const string OffspringKind = "Offspring";
     internal const string OffspringIdSuffix = "-offspring:";
 
-    public const string EvokeId = "evoke";
     public const string SpectacleId = "spectacle";
-    /// <summary>An evoke that exiles a card from hand: the prefix plus that card's instance id.</summary>
-    public const string EvokeIdPrefix = "evoke:";
 
     /// <summary>Brace form ("{2}{R}"); "{0}" for a cost of no mana.</summary>
     public static string Braces(ManaCost cost) =>
@@ -473,6 +468,9 @@ internal static class CastOptions
         var name = own ? card.Name : face?.Name ?? card.Name;
         var (kind, label) = permitted.Zone switch
         {
+            // A keyword's price is told by the keyword's own kind and words, in whatever zone it is paid.
+            _ when price is PrintedAlternativeCost { Spec: var spec } && TurnCastPrice.Of(spec.Keyword) is { } row
+                => (row.Kind, $"Cast {name} {FromZone(permitted.Zone)}: {row.OfferPrice(spec)}"),
             ZoneType.Library => (FromLibraryTopKind,
                 $"Cast {name} from the top of your library: {LowerFirst(price.Description)}"),
             ZoneType.Graveyard => (FromGraveyardKind,
@@ -630,27 +628,12 @@ internal static class CastOptions
         yield return new CastOption(NormalId, card, ZoneType.Hand, NormalKind, printed,
             $"Cast {card.Name}", Alternative: null, Additional: null);
 
-        // CR 702.74a / 118.9 — evoke: an alternative cost. A mana evoke is
-        // one option; an evoke that exiles a card from hand is one option
-        // per card that could be exiled, so the label names it.
-        foreach (var evoke in PrintedCastCosts.Evokes(card, self))
-        {
-            yield return evoke.ExiledCard is { } exiled
-                ? new CastOption(EvokeIdPrefix + exiled.InstanceId, card, ZoneType.Hand, EvokeKind, evoke.AlternativeManaCost,
-                    $"Evoke {card.Name}: exile {exiled.Name} from your hand" +
-                        (evoke.AlternativeManaCost.IsZero ? "" : $" and pay {Braces(evoke.AlternativeManaCost)}"),
-                    evoke, Additional: null)
-                : new CastOption(EvokeId, card, ZoneType.Hand, EvokeKind, evoke.AlternativeManaCost,
-                    $"Evoke {card.Name} for {Braces(evoke.AlternativeManaCost)}", evoke, Additional: null);
-        }
-
-        // CR 601.2b. The cast stages check the turn fact when this alternative price is proposed.
+        // CR 601.2b, 702.74a, 702.109a. A keyword's price; the cast stages check what opens it when it is proposed.
         if (TurnCastPrice.For(card, ctx.AllPlayers, ctx.TurnState) is { } price
-            && TurnCastPrice.Of(price.Spec.Keyword) is { } row)
+            && TurnCastPrice.Of(price.Spec.Keyword) is { } row
+            && (!row.HandOnly || card.Zone == ZoneType.Hand))
         {
-            yield return new CastOption(row.Id, card, ZoneType.Hand, row.Kind, price.AlternativeManaCost,
-                price.Spec.Parts.Count == 0 ? $"Cast {card.Name} for its {row.Id} cost {Braces(price.AlternativeManaCost)}"
-                    : $"Cast {card.Name}: {row.OfferPrice(price.Spec)}", price, Additional: null);
+            foreach (var option in KeywordWays(card, self, row, price)) yield return option;
         }
 
         if (CastConvertedCost.Of(card) is { } converted)
@@ -697,6 +680,29 @@ internal static class CastOptions
                 alternative.AlternativeManaCost, $"Exile {other.Name} from your hand{lifePaid} rather than pay {card.Name}'s mana cost",
                 new PrintedAlternativeCost(alternative.Spec, other), Additional: null);
         }
+    }
+
+    // One way for a price. A price that exiles a card is one way per card that could be exiled, so the label names it
+    // (CR 601.2b).
+    private static IEnumerable<CastOption> KeywordWays(ICard card, Player self, TurnCastPrice row, PrintedAlternativeCost price)
+    {
+        var mana = price.AlternativeManaCost;
+        if (price.Spec.NamedPart is { } named)
+        {
+            foreach (var other in self.Zones.Hand.GetCards())
+            {
+                if (ReferenceEquals(other, card) || !named.Filter.Matches(other)) continue;
+                yield return new CastOption($"{row.Id}:{other.InstanceId}", card, ZoneType.Hand, row.Kind, mana,
+                    $"{row.Kind} {card.Name}: exile {other.Name} from your hand",
+                    new PrintedAlternativeCost(price.Spec, other), Additional: null);
+            }
+            yield break;
+        }
+        var life = price.Spec.Life > 0 ? $" and pay {price.Spec.Life} life" : "";
+        yield return new CastOption(row.Id, card, ZoneType.Hand, row.Kind, mana,
+            row.Keyword == AlternativePriceKeyword.Evoke ? $"Evoke {card.Name} for {Braces(mana)}"
+            : price.Spec.Parts.Count == 0 ? $"Cast {card.Name} for its {row.Id} cost {Braces(mana)}{life}"
+                : $"Cast {card.Name}: {row.OfferPrice(price.Spec)}", price, Additional: null);
     }
 
     internal static IEnumerable<CastOption> FromGraveyard(ICard card, Player self, GameContext ctx)

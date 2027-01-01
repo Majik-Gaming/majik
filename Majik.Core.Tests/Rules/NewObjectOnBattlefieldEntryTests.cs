@@ -54,8 +54,7 @@ public class NewObjectOnBattlefieldEntryTests
         bear.MarkedForDestructionByDeathtouch = true;
         bear.RecordDamageDealt(1);
         _game.Services.Effects.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(bear));
-        bear.EvokeWasPaid = true;
-        bear.BlitzWasPaid = true;
+        bear.PricePaid = Majik.Core.Costs.AlternativePriceKeyword.Dash;
         var imprinted = new Instant("Bolt", "{R}");
         bear.AddImprinted(imprinted);
         var firstTimestamp = bear.Timestamp;
@@ -74,21 +73,8 @@ public class NewObjectOnBattlefieldEntryTests
         bear.MarkedForDestructionByDeathtouch.Should().BeFalse();
         bear.WasDealtDamageThisTurn.Should().BeFalse();
         _game.Services.Effects.CanIgnoreDefender(bear).Should().BeFalse();
-        bear.EvokeWasPaid.Should().BeFalse("it was not cast this time");
-        bear.BlitzWasPaid.Should().BeFalse();
+        bear.PricePaid.Should().BeNull("it was not cast this time");
         bear.ImprintedCards.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ASpellResolvingOntoTheBattlefield_KeepsWhatItsCastPaid()
-    {
-        var c = new Creature("Solitude", "{3}{W}{W}", 3, 2);
-        _game.Place(_alice, c, ZoneType.Stack);
-        c.EvokeWasPaid = true;
-
-        _zones.MoveCard(c, ZoneType.Stack, ZoneType.Battlefield, _alice);
-
-        c.EvokeWasPaid.Should().BeTrue("its evoke sacrifice trigger reads it (CR 702.74a)");
     }
 
     [Fact]

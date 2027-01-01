@@ -96,6 +96,12 @@ public enum AlternativePriceKeyword
     Freerunning,
     /// <summary>CR 702.76a — a price opened by the caster's combat damage source sharing a creature type.</summary>
     Prowl,
+    /// <summary>CR 702.109a — the price that gives haste and returns the permanent to hand at the next end step.</summary>
+    Dash,
+    /// <summary>CR 702.152a — the price that gives haste and a draw on death, and sacrifices at the next end step.</summary>
+    Blitz,
+    /// <summary>CR 702.185a — the price from hand that exiles at the next end step, to be cast on a later turn.</summary>
+    Warp,
 }
 
 /// <summary>
@@ -130,7 +136,6 @@ public sealed record PrintedAlternativeCostSpec(
     public string Print()
     {
         if (TurnCastPrice.Of(Keyword) is { } row) return row.Print(this);
-        if (Keyword is AlternativePriceKeyword.Evoke) return $"Evoke—{Words}.";
 
         var condition = Turn switch
         {
@@ -273,26 +278,7 @@ public static class PrintedAlternativeCostParser
             char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls);
     }
 
-    internal static PrintedAlternativeCostSpec? TryParseKeyword(string line)
-    {
-        if (TurnCastPrice.Read(line) is { } turnPrice) return turnPrice;
-
-        const string prefix = "Evoke—Exile a ";
-        const string suffix = " card from your hand.";
-        if (!line.StartsWith(prefix, StringComparison.Ordinal) || !line.EndsWith(suffix, StringComparison.Ordinal)
-            || line.Length <= prefix.Length + suffix.Length)
-            return null;
-
-        if (CardData.PrintedCastCostParser.Evoke(line)?.PitchColor is not { } color
-            || line != prefix + color.ToString().ToLowerInvariant() + suffix)
-            return null;
-
-        var words = line["Evoke—".Length..^1];
-        return new PrintedAlternativeCostSpec(words, ManaCost.Zero, 0,
-            Seq.Of(new AlternativeCostPart(AlternativeCostAction.ExileFromHand, 1, new AlternativeCostFilter(Color: color),
-                "exile" + words["Exile".Length..])), Keyword: AlternativePriceKeyword.Evoke);
-    }
-
+    internal static PrintedAlternativeCostSpec? TryParseKeyword(string line) => TurnCastPrice.Read(line);
     private static int? Number(string word) => word.ToLowerInvariant() switch
     {
         "a" or "an" or "one" => 1,

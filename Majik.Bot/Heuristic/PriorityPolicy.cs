@@ -395,7 +395,11 @@ public class PriorityPolicy
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.SuspendAlternativeCost suspend } cs =>
                 current + ProjectSuspendDelta(cs.Card, suspend, self),
 
-            PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.EvokeAlternativeCost evoke } cs =>
+            PriorityAction.CastSpell
+            {
+                AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost
+                { Spec.Keyword: Majik.Core.Costs.AlternativePriceKeyword.Evoke } evoke
+            } cs =>
                 current + ProjectEvokeDelta(cs.Card, evoke, ctx, self),
 
             PriorityAction.CastSpell half when CastJudge.HasSplitSpellFaces(half.Card) =>
@@ -572,9 +576,9 @@ public class PriorityPolicy
     /// creature or a spell on the stack. Otherwise evoking scores below passing.
     /// </summary>
     private double ProjectEvokeDelta(
-        ICard card, Majik.Core.Costs.EvokeAlternativeCost evoke, GameContext ctx, Player self)
+        ICard card, Majik.Core.Costs.PrintedAlternativeCost evoke, GameContext ctx, Player self)
     {
-        double delta = -_weights.HandSize * (evoke.ExiledCard is null ? 1 : 2);
+        double delta = -_weights.HandSize * (evoke.NamedCard is null ? 1 : 2);
         var opponentHasCreature = ctx.AllPlayers
             .Where(p => !ReferenceEquals(p, self))
             .Any(p => p.Zones.Battlefield.GetCards().Any(c => c.HasType(Majik.Core.Cards.Types.CardType.Creature)));

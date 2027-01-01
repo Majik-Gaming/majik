@@ -1,0 +1,6 @@
+card	line	proved by	text
+Starbreach Whale	hash	f26d24ad028f03a7	
+Starbreach Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Whale 3/5
+Starbreach Whale	1	family:combat-keyword(flying)	Flying
+Starbreach Whale	2	family:surveil(you;2;this enters)	When this creature enters, surveil 2.
+Starbreach Whale	3	family:alternative-cast-price(Warp {1}{U})	Warp {1}{U}

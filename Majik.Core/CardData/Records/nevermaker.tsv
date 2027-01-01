@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nevermaker	hash	b7269691fa7e35ac	
+Nevermaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental 2/3
+Nevermaker	1	family:combat-keyword(flying)	Flying
+Nevermaker	2	family:triggered(watched-event;When ~ leaves the battlefield^ put target nonland permanent on top of its owner's library.)	When this creature leaves the battlefield, put target nonland permanent on top of its owner's library.
+Nevermaker	3	family:alternative-cast-price(Evoke {3}{U})	Evoke {3}{U}

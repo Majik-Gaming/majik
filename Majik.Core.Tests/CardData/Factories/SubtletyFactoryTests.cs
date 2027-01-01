@@ -85,8 +85,7 @@ public class SubtletyFactoryTests
         _bob.Zones.Battlefield.AddCard(grizzly);
 
         // Cast Subtlety via Evoke (pitch the blue spectral sailor; no mana paid).
-        var evokeCost = new EvokeAlternativeCost(
-            ManaCost.Zero, ManaColor.Blue, pitchCard);
+        var evokeCost = new Majik.Core.Costs.PrintedAlternativeCost(Majik.Core.Costs.PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a blue card from your hand.")!, pitchCard);
 
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -101,7 +100,7 @@ public class SubtletyFactoryTests
         _resolver.ResolveTop(_stack);
 
         subtlety.Zone.Should().Be(ZoneType.Battlefield);
-        subtlety.EvokeWasPaid.Should().BeTrue();
+        subtlety.PricePaid.Should().Be(Majik.Core.Costs.AlternativePriceKeyword.Evoke);
         pitchCard.Zone.Should().Be(ZoneType.Exile);
 
         // Two triggers fired on the ETB CardMovedEvent: bounce + sac.
@@ -158,10 +157,10 @@ public class SubtletyFactoryTests
         _resolver.ResolveTop(_stack);
 
         subtlety.Zone.Should().Be(ZoneType.Battlefield);
-        subtlety.EvokeWasPaid.Should().BeFalse();
+        subtlety.PricePaid.Should().BeNull();
 
         // Only the ETB bounce trigger is pending — evoke-sac dropped at queue
-        // time because EvokeWasPaid == false (CR 603.4).
+        // time because PricePaid == false (CR 603.4).
         _triggers.PendingCount.Should().Be(1);
 
         var subtletyTriggers = subtlety.Abilities.OfType<TriggeredAbility>().ToList();

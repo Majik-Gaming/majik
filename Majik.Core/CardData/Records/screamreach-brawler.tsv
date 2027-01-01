@@ -1,0 +1,4 @@
+card	line	proved by	text
+Screamreach Brawler	hash	02e266f70dfea086	
+Screamreach Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc Berserker 2/3
+Screamreach Brawler	1	family:alternative-cast-price(Dash {1}{R})	Dash {1}{R}

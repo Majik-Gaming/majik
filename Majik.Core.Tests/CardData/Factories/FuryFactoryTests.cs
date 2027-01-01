@@ -80,7 +80,7 @@ public class FuryFactoryTests
         targets[2].GetEffectiveLoyalty().Should().Be(loyalty - (recipients switch { 3 => 2, 4 => 1, _ => 0 }));
         targets[3].MarkedDamage.Should().Be(recipients == 4 ? 1 : 0);
         fury.Zone.Should().Be(ZoneType.Battlefield);
-        ((Permanent)fury).EvokeWasPaid.Should().BeFalse();
+        ((Permanent)fury).PricePaid.Should().BeNull();
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public class FuryFactoryTests
         agent.QueueDamageDivision(1, 3);
 
         var cost = CastOptions.Candidates(game.Alice, game.Context()).Single(offer =>
-            offer.Card == fury && offer.Kind == CastOptions.EvokeKind).Alternative;
+            offer.Card == fury && offer.Kind == "Evoke").Alternative;
         cost.Should().NotBeNull();
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(fury, [], AlternativeCost: cost))).Should().BeTrue();
         pitch.Zone.Should().Be(ZoneType.Exile);

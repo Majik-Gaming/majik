@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TimelineCuller", "name": "Timeline Culler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Drix", "Warlock"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "GraveyardKeywordCastDef", "price": "Warp"},
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{B}", "life": 2, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Warbringer", "name": "Warbringer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Orc", "Berserker"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2, "paidPrice": "Dash"
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{R}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

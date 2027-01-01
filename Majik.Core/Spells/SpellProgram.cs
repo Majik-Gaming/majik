@@ -264,7 +264,7 @@ internal sealed record SpellProgram(
         }
     }
 
-    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Evoke, Blitz, Harmonize }
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Harmonize }
 
     internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup,
         AlternativePriceKeyword? TurnKeyword = null, Combat.AttackTarget? SneakTarget = null)
@@ -282,8 +282,6 @@ internal sealed record SpellProgram(
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default, keyword, turn.ReturnedAttackTarget),
             MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
             OverloadAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Overload),
-            EvokeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Evoke),
-            BlitzAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Blitz),
             CastFromExileAlternativeCost or ExileCastAlternativeCost or EscapeAlternativeCost
                 or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
                 or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost or MayhemAlternativeCost
@@ -307,10 +305,6 @@ internal sealed record SpellProgram(
             StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
             StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),
             StackCleanup.Overload => new OverloadAlternativeCost(Mana!),
-            // Only the resolution rider is rebound. The alternative price, including
-            // a card pitched to evoke, was already paid by the original caster.
-            StackCleanup.Evoke => new EvokeAlternativeCost(Mana!),
-            StackCleanup.Blitz => BlitzAlternativeCost.FromHand(Mana!),
             _ => null,
         };
     }

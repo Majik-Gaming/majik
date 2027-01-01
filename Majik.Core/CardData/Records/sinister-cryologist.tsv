@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sinister Cryologist	hash	7edcb339fd65f7a5	
+Sinister Cryologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Jellyfish Wizard 2/3
+Sinister Cryologist	1	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -3/-0 until end of turn.)	When this creature enters, target creature an opponent controls gets -3/-0 until end of turn.
+Sinister Cryologist	2	family:alternative-cast-price(Warp {U})	Warp {U}

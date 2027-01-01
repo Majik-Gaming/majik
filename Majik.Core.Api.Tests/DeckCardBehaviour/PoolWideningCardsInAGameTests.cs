@@ -1069,8 +1069,8 @@ public sealed class PoolWideningCardsInAGameTests
         var scope = g.Game.EnterScope();
         var kinds = CastOptions.Candidates(g.Alice, g.Context(g.Alice)).Where(o => ReferenceEquals(o.Card, fury)).Select(o => o.Kind).ToList();
         scope.Dispose();
-        kinds.Should().Contain(CastOptions.EvokeKind);
-        (await CastWith(g, g.Alice, fury, CastOptions.EvokeKind)).Should().BeTrue();
+        kinds.Should().Contain("Evoke");
+        (await CastWith(g, g.Alice, fury, "Evoke")).Should().BeTrue();
         red.Zone.Should().Be(ZoneType.Exile);
         g.Script(g.Alice).QueueTargets([bears, elf]);
         g.Script(g.Alice).QueueDamageDivision(2, 2);

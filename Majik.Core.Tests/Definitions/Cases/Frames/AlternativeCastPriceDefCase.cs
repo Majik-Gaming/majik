@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -13,23 +14,42 @@ internal sealed class AlternativeCastPriceDefCase : FrameCase<AlternativeCastPri
     protected override Shown<BuiltAbility> Built(AlternativeCastPriceDef frame) => frame.Price.Keyword switch
     {
         var keyword when TurnCastPrice.Of(keyword) is { } row => Shown<BuiltAbility>.Of(
+        [
             BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter),
-                (row.Kind, frame.Price.Mana.ToBraceString()))),
-        AlternativePriceKeyword.Evoke => Shown<BuiltAbility>.Of(
-            BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Evoke"),
-            BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Evoke")),
+                (row.Kind, frame.Price.Mana.ToBraceString())),
+            .. Brought(frame.Price.Keyword),
+        ]),
         _ => Shown<BuiltAbility>.Nothing("CR 118.9: another way to cast the card, no ability of the built card."),
     };
 
-    private static readonly CopyReading EvokeTriggers = new("its own evoke sacrifice triggers",
-        (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
-            .Where(trigger => trigger.KeywordName == "Evoke" && ReferenceEquals(trigger.Source, copy))
-            .Select(trigger => (object?)trigger.KeywordName));
+    // CR 702.74a, 702.109a, 702.152a: what paying the price brings, as abilities of the permanent.
+    private static BuiltAbility[] Brought(AlternativePriceKeyword? keyword) => keyword switch
+    {
+        AlternativePriceKeyword.Evoke => [BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Evoke")],
+        AlternativePriceKeyword.Dash => [BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Dash: haste")],
+        AlternativePriceKeyword.Blitz =>
+        [
+            BuiltAbility.Of<ConditionalSelfGrant>(grant => grant.Text, "Blitz: haste"),
+            BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Blitz"),
+        ],
+        _ => [],
+    };
 
-    protected override Shown<CopySighting> OnACopy(AlternativeCastPriceDef frame) =>
-        frame.Price.Keyword == AlternativePriceKeyword.Evoke
-            ? Shown<CopySighting>.Of(new CopySighting(EvokeTriggers, "Evoke"))
-            : Shown<CopySighting>.Nothing("CR 707.10: a spell copy is not cast and its price is not chosen.");
+    private static readonly CopyReading PriceAbilities = new("what its price brings",
+        (copy, _) => copy.Abilities.Select(ability => ability switch
+        {
+            TriggeredAbility { KeywordName: "Evoke" or "Blitz" } trigger when ReferenceEquals(trigger.Source, copy) => trigger.KeywordName,
+            ConditionalSelfGrant { Text: "Dash: haste" or "Blitz: haste" } grant => grant.Text,
+            _ => null,
+        }).Where(name => name is not null).Select(name => (object?)name));
+
+    protected override Shown<CopySighting> OnACopy(AlternativeCastPriceDef frame) => frame.Price.Keyword switch
+    {
+        AlternativePriceKeyword.Evoke => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Evoke")),
+        AlternativePriceKeyword.Dash => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Dash: haste")),
+        AlternativePriceKeyword.Blitz => Shown<CopySighting>.Of(new CopySighting(PriceAbilities, "Blitz: haste", "Blitz")),
+        _ => Shown<CopySighting>.Nothing("CR 707.10: a spell copy is not cast and its price is not chosen."),
+    };
 }
 
 internal sealed class PrintedAlternativeCostSpecCase : RecordCase<PrintedAlternativeCostSpec>

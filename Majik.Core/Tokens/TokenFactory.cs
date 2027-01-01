@@ -596,32 +596,17 @@ public static class TokenFactory
             ? AuraEntry.AttachedTo(spell.ChosenTargets.FirstOrDefault()) : null;
         using var entry = PrepareCopy(copy, AsTokenSpec(copy), spell.Controller, zones);
         if (copy.Spec.Faces is { IsRoom: true } doors) entry.Token.SetCastFace(doors.AsSpellFace());
-        var stamp = Definitions.PermanentCardGiftDef.EntryStamp(spell);
-        var paid = spell.Program?.Additional ?? [];
-        var cleanup = spell.Program?.Alternative.Cleanup;
-        var evoked = cleanup == Spells.SpellProgram.StackCleanup.Evoke;
-        var blitzed = cleanup == Spells.SpellProgram.StackCleanup.Blitz;
-        if (spell.WasKicked || evoked || blitzed || !spell.SquadPaid.IsEmpty
-            || paid.Any(static choice => choice.Offspring is not null))
+        // CR 400.7d, 707.10. The copied spell's paid costs belong to this new permanent. Some are asked as it enters
+        // (CR 614.1c), so the token has them before the move too.
+        var stamp = Spells.PaidCostsOnEntry.Of(spell, ctx);
+        if (Spells.PaidCostsOnEntry.CopiedCosts(spell) is { } costs)
         {
-            var gift = stamp;
-            var kicked = spell.WasKicked;
-            // CR 614.1c, 707.10: "if it was kicked, it enters with" asks the object that is entering.
-            if (kicked && entry.Token is Card entering)
-                entering.SetKicks(spell.Kicks);
-            // CR 400.7d, 707.10. The copied spell's paid costs belong to this new permanent.
+            if (entry.Token is Card entering) costs(entering);
+            var entered = stamp;
             stamp = (entrant, reference) =>
             {
-                if (kicked) entrant.SetKicks(spell.Kicks);
-                if (entrant is Permanent permanent)
-                {
-                    if (evoked) permanent.EvokeWasPaid = true;
-                    if (blitzed) permanent.BlitzWasPaid = true;
-                }
-                entrant.RecordSquadPayments(spell.SquadPaid);
-                foreach (var choice in paid)
-                    if (choice.Offspring is { } offspring) entrant.RecordOffspringPayment(offspring);
-                gift?.Invoke(entrant, reference);
+                costs(entrant);
+                entered?.Invoke(entrant, reference);
             };
         }
         var sneaked = spell.Program?.Alternative.TurnKeyword == Costs.AlternativePriceKeyword.Sneak;

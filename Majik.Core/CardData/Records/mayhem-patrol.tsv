@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mayhem Patrol	hash	0702c19207edad92	
+Mayhem Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil Warrior 1/2
+Mayhem Patrol	1	family:combat-keyword(menace)	Menace
+Mayhem Patrol	2	family:triggered(attacks;Whenever ~ attacks^ target creature gets +1/+0 until end of turn.)	Whenever this creature attacks, target creature gets +1/+0 until end of turn.
+Mayhem Patrol	3	family:alternative-cast-price(Blitz {1}{R})	Blitz {1}{R}
