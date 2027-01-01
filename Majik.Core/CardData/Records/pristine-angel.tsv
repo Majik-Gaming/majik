@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pristine Angel	hash	af0f0796c77254f6	
+Pristine Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 4/4
+Pristine Angel	1	family:combat-keyword(flying)	Flying
+Pristine Angel	2	family:conditional-self-static(first;;protection from artifacts and from each color;this creature is untapped;)	As long as this creature is untapped, it has protection from artifacts and from each color.
+Pristine Angel	3	family:triggered(watched-event;Whenever you cast a spell^ you may untap ~.)	Whenever you cast a spell, you may untap this creature.

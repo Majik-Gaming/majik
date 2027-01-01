@@ -55,6 +55,6 @@ public sealed partial class StaticBonusFamily
         GroupKeyword(keyword, attacking ? Attacking : Controlled);
 
     private static AbilityDef.Static GroupKeyword(string keyword, string subject) =>
-        new(ContinuousEffectDef.Of(Group(subject), new LayerPart.Abilities(AbilityChange.AddKeywords(keyword))));
+        new(GroupEffect(Group(subject), null, [keyword]));
 
 }
