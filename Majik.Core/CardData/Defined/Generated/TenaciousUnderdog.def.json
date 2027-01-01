@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TenaciousUnderdog", "name": "Tenacious Underdog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{B}{B}", "life": 2, "parts": [], "keyword": "Blitz"
+      }},
+      {"$type": "GraveyardKeywordCastDef", "price": "Blitz"}
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Faultgrinder", "name": "Faultgrinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{4}{R}", "life": 0, "parts": [], "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

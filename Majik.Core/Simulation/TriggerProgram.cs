@@ -320,6 +320,16 @@ internal abstract partial record TriggerProgram
             Primitives.NextEndStep.BottomTrackedThenDraw(about, ctx);
     }
 
+    internal sealed record NextEndStepToHandProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToHand(about, ctx);
+    }
+
+    internal sealed record NextEndStepWarpProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ExileWarped(about, ctx);
+    }
+
     internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);
@@ -351,14 +361,16 @@ internal abstract partial record TriggerProgram
 
         internal override bool CanBuild => Keyword switch
         {
-            CascadeHelper.Keyword or StormHelper.Keyword or Demonstrate.Keyword or EvokeFactory.Keyword => true,
+            CascadeHelper.Keyword or StormHelper.Keyword or Demonstrate.Keyword or EvokeFactory.Keyword
+                or PaidPriceAbilities.Blitz => true,
             _ => EquipmentEntry.PrintedToken(Keyword) is not null
                 || KeywordTriggers.CanRestore(Keyword) && (KeywordTriggers.RequiresValue(Keyword) ? Value is >= 0 : Value is null),
         };
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
         internal override OptionalTriggerPrompt? Optional => Keyword == Soulshift.Keyword ? Soulshift.Prompt : null;
-        internal override bool HasInterveningIf => Keyword == EvokeFactory.Keyword || KeywordTriggers.HasInterveningIf(Keyword);
+        internal override bool HasInterveningIf => Keyword is EvokeFactory.Keyword or PaidPriceAbilities.Blitz
+            || KeywordTriggers.HasInterveningIf(Keyword);
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
         {
@@ -369,6 +381,7 @@ internal abstract partial record TriggerProgram
                 Demonstrate.Keyword => Demonstrate.Build((ICard)bearer, builtFor, restored),
                 CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
+                PaidPriceAbilities.Blitz => PaidPriceAbilities.BlitzDies((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
                     EquipmentEntry.Build((Permanent)bearer, builtFor, Keyword, token, restored),
                 _ => KeywordTriggers.Build(Keyword, (Permanent)bearer, builtFor, Value, restored),

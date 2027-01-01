@@ -1,0 +1,5 @@
+card	line	proved by	text
+Germinating Wurm	hash	a83604545035b251	
+Germinating Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Plant Wurm 5/5
+Germinating Wurm	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.
+Germinating Wurm	2	family:alternative-cast-price(Warp {1}{G})	Warp {1}{G}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RedTigerMechan", "name": "Red Tiger Mechan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Cat"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{R}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

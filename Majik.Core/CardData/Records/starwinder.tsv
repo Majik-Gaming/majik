@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starwinder	hash	fde4ef6dda2a6646	
+Starwinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Leviathan 7/7
+Starwinder	1	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ you may draw that many cards.)	Whenever a creature you control deals combat damage to a player, you may draw that many cards.
+Starwinder	2	family:alternative-cast-price(Warp {2}{U}{U})	Warp {2}{U}{U}

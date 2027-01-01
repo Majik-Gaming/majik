@@ -69,6 +69,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Attacking,
         new ObjectFilter.EnteredThisTurn(),
         new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()),
+        new ObjectFilter.PricePaidWas(AlternativePriceKeyword.Dash),
         new ObjectFilter.Blocking(),
         ObjectFilter.Blocked,
         ObjectFilter.Named("Goblin"),
@@ -169,6 +170,7 @@ public sealed class PtEffectsAsDataTests
         var other = game.Place(game.Alice, Creature("Other Elf", CardSubtype.Elf, power: 1));
         var theirs = game.Place(game.Bob, Creature("Goblin", CardSubtype.Goblin, power: 5));
         theirs.IsMonstrous = true;
+        theirs.PricePaid = AlternativePriceKeyword.Dash;
         var token = game.Place(game.Bob, Creature("Token", CardSubtype.Elf));
         token.IsToken = true;
         var source = game.Place(game.Alice, new Artifact("Blade", "{2}"));

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitebellows	hash	808d385d2f37bb37	
+Spitebellows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental 6/1
+Spitebellows	1	family:triggered(watched-event;When ~ leaves the battlefield^ it deals 6 damage to target creature.)	When this creature leaves the battlefield, it deals 6 damage to target creature.
+Spitebellows	2	family:alternative-cast-price(Evoke {1}{R}{R})	Evoke {1}{R}{R}

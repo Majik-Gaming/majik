@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Burgeoning", "name": "Burgeoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "LandPlayed", "who": "AnOpponent"},
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

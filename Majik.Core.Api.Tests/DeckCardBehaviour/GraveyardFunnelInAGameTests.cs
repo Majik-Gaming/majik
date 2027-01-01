@@ -282,9 +282,9 @@ public sealed class GraveyardFunnelInAGameTests
         await t.RunAsync(p =>
         {
             if (sent || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
-            if (p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == drifter.InstanceId && o.Id == CastOptions.EvokeId) != true) return null;
+            if (p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == drifter.InstanceId && o.Id == "evoke") != true) return null;
             sent = true;
-            return new CastSpellCommand(drifter.InstanceId, Array.Empty<Guid>(), null, null, CastOptionId: CastOptions.EvokeId);
+            return new CastSpellCommand(drifter.InstanceId, Array.Empty<Guid>(), null, null, CastOptionId: "evoke");
         });
 
         t.Problems.Should().BeEmpty();

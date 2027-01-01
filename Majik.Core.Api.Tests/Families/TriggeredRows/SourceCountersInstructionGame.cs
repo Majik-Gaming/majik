@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -44,6 +45,14 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         var counted = words.StartsWith("put that many ", StringComparison.Ordinal);
         var dealerCounters = at is WatchedCombatDamageEventGame && (words.EndsWith(" on it", StringComparison.Ordinal)
             || words.EndsWith(" on that creature", StringComparison.Ordinal));
+        // The land plays leave the player the event names with more lands than the one every seat is given.
+        if (words == Named && at is LandPlayedEventGame)
+        {
+            var (before, rival) = (source.Counters.Count(CounterType.PlusOnePlusOne), game.Players.Last(player => player != you));
+            var lands = rival.Zones.Battlefield.GetCards().Count(card => card.HasType(CardType.Land));
+            var added = source.IsPresentOnBattlefield ? lands * TokenAndCounterMultiplier(you) : 0;
+            return times => Assert.Equal(before + times * added, source.Counters.Count(CounterType.PlusOnePlusOne));
+        }
         if (!counted && !dealerCounters) return Watch(game, you, source, words);
         // "That many" is the damage dealt. Read it off the board, so that a line that never fires is seen to be missing.
         if (counted && at is DamageReceivedSelfEventGame)

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HiddenGibbons", "name": "Hidden Gibbons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Type", "value": "Instant"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 4, "subtypes": ["Ape"],
+        "toughness": 4, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

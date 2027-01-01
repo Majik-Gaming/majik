@@ -132,11 +132,6 @@ internal sealed class SuspendValue : FieldValue<SuspendAlternativeCost>
     protected override SuspendAlternativeCost Make(FieldPosition p) => new(3, ManaCost.Parse("{U}"));
 }
 
-internal sealed class EvokeValue : FieldValue<EvokeDescriptor>
-{
-    protected override EvokeDescriptor Make(FieldPosition p) => new(ManaCost.Parse("{U}"), null);
-}
-
 internal sealed class PaymentPreferenceValue : FieldValue<PaymentPreference>
 {
     protected override PaymentPreference Make(FieldPosition p) =>

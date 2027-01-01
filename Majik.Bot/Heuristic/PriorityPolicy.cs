@@ -395,7 +395,11 @@ public class PriorityPolicy
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.SuspendAlternativeCost suspend } cs =>
                 current + ProjectSuspendDelta(cs.Card, suspend, self),
 
-            PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.EvokeAlternativeCost evoke } cs =>
+            PriorityAction.CastSpell
+            {
+                AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost
+                { Spec.Keyword: Majik.Core.Cards.AlternativePriceKeyword.Evoke } evoke
+            } cs =>
                 current + ProjectEvokeDelta(cs.Card, evoke, ctx, self),
 
             PriorityAction.CastSpell half when CastJudge.HasSplitSpellFaces(half.Card) =>
@@ -568,20 +572,15 @@ public class PriorityPolicy
     /// enters-the-battlefield effect is worth anything; no body is credited.
     /// The card leaves hand, and an evoke that exiles a card costs a second
     /// card. The effect is credited like a one-shot spell (its mana value in
-    /// tempo), and only when there is something to aim it at: an opposing
-    /// creature or a spell on the stack. Otherwise evoking scores below passing.
+    /// tempo), and only when it finds something worth doing now
+    /// (<c>HoldPaidPrice.EntryPays</c>). Otherwise evoking scores below passing.
     /// </summary>
     private double ProjectEvokeDelta(
-        ICard card, Majik.Core.Costs.EvokeAlternativeCost evoke, GameContext ctx, Player self)
+        ICard card, Majik.Core.Costs.PrintedAlternativeCost evoke, GameContext ctx, Player self)
     {
-        double delta = -_weights.HandSize * (evoke.ExiledCard is null ? 1 : 2);
-        var opponentHasCreature = ctx.AllPlayers
-            .Where(p => !ReferenceEquals(p, self))
-            .Any(p => p.Zones.Battlefield.GetCards().Any(c => c.HasType(Majik.Core.Cards.Types.CardType.Creature)));
-        if (opponentHasCreature || ctx.Stack.Count > 0)
-        {
+        double delta = -_weights.HandSize * (evoke.NamedCard is null ? 1 : 2);
+        if (Majik.Core.Players.Agents.BotPolicies.HoldPaidPrice.EntryPays(ctx, card))
             delta += _weights.Tempo * Math.Max(1, ApproxCmc(card));
-        }
         return delta;
     }
 

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OpalChampion", "name": "Opal Champion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["First strike"], "power": 3,
+        "subtypes": ["Knight"], "toughness": 3, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

@@ -50,6 +50,33 @@ public sealed class AlternativeCastPriceInAGameTests
     public async Task PlaysThePrintedPrice(string name)
     {
         foreach (var seats in new[] { 2, 4 }) await Play(name, seats);
+        foreach (var reduction in NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Abilities.OfType<CostModifierDef>()
+                     .Where(modifier => modifier.PaidPrice is not null))
+            foreach (var seats in new[] { 2, 4 }) await PlayReduction(name, reduction, seats);
+    }
+
+    // CR 601.2f. "Dash costs you pay cost {2} less": a second copy is cast for its price beside the one that reduces it.
+    private static async Task PlayReduction(string name, CostModifierDef reduction, int seats)
+    {
+        var price = PriceOf(name)!;
+        Assert.Equal(price.Keyword, reduction.PaidPrice);
+        Assert.True(price.Mana.Generic >= reduction.Generic);
+        var left = ManaCost.Parse(price.Mana.ToBraceString().Replace(
+            $"{{{price.Mana.Generic}}}", price.Mana.Generic == reduction.Generic ? "" : $"{{{price.Mana.Generic - reduction.Generic}}}",
+            StringComparison.Ordinal));
+        using var game = NewGame(seats, playersGame: false);
+        var you = game.Alice;
+        var card = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, left.ToBraceString());
+        Assert.Empty(Offers(game, card, price.Keyword));
+
+        game.Place(you, name);
+        var way = Assert.Single(Offers(game, card, price.Keyword));
+        Assert.True(await game.ActAsync(you, Action(way)), string.Join(" ", game.Script(you).ActionsReversed));
+
+        Assert.Equal(0, you.ManaPool.Total);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, card.Zone);
     }
 
     internal static bool PlaysPrice(CardEntity card, PrintedLine line) => Selects(card) && Family.Read(card, line) is not null;
@@ -73,6 +100,9 @@ public sealed class AlternativeCastPriceInAGameTests
         if (face.Spell?.Effect is EffectDef.Modal modal) game.Script(you).QueueModes([.. Enumerable.Range(0, modal.Min)]);
         // A counter that asks to be paid for: the opponent declines.
         game.Script(game.Bob).OtherDeclarativeYesNoAnswer = static _ => false;
+        // A "may" of the permanent the price was paid for: its target is chosen first and the may is decided as it
+        // resolves (CR 603.3d).
+        game.Script(you).OtherOptionalAnswer = static () => true;
 
         // Fund the mana independently so the refusal below tests the missing material.
         if (price.Keyword is not AlternativePriceKeyword.Spectacle && !price.Mana.IsZero)
@@ -175,7 +205,6 @@ public sealed class AlternativeCastPriceInAGameTests
         var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Alternative switch
         {
             PrintedAlternativeCost printed => ReferenceEquals(printed.NamedCard, named),
-            EvokeAlternativeCost evoke => ReferenceEquals(evoke.ExiledCard, named),
             _ => false,
         });
         if (price.Keyword is not null) Assert.Equal(price.Mana, way.ManaCost);
@@ -282,7 +311,6 @@ public sealed class AlternativeCastPriceInAGameTests
         return [.. CastOptions.Candidates(game.Alice, context)
             .Where(way => ReferenceEquals(way.Card, card) && (keyword switch
             {
-                AlternativePriceKeyword.Evoke => way.Kind == CastOptions.EvokeKind,
                 { } value when TurnCastPrice.Of(value) is { } row => way.Kind == row.Kind,
                 _ => way.Alternative is PrintedAlternativeCost,
             }))

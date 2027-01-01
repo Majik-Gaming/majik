@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -56,6 +57,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false, bool Exert = false,
     AlternateTapManaDef? Alternate = null) : FrameDef
 {
+    internal override PaymentSight PaymentSight => PaymentSight.Activated;
+
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
     internal bool IsPlainTap => Tap && IsPlainMana;

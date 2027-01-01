@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "VeilOfBirds", "name": "Veil of Birds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null, "targetsAtCast": "None",
+        "saysWhen": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "keywords": ["Flying"], "power": 1,
+        "subtypes": ["Bird"], "toughness": 1, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

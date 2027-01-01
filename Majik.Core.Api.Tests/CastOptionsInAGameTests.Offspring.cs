@@ -203,7 +203,7 @@ public partial class CastOptionsInAGameTests
         {
             case "blitz":
                 LibraryTopPlayPermissions.AddGrant(mouse, alice, TopPlayFilter.Creatures,
-                    topCastAltCostFactory: () => BlitzAlternativeCost.FromHand(price));
+                    topCastAltCostFactory: () => PrintedAlternativeCost.For(TurnCastPrice.Of(AlternativePriceKeyword.Blitz)!.Price(price)));
                 break;
             case "citadel":
                 game.Place(alice, "Bolas's Citadel");
@@ -225,10 +225,10 @@ public partial class CastOptionsInAGameTests
                 mouse.GrantRuntimeEscape(1);
                 break;
             case "evoke":
-                mouse.SetPrintedCastCosts(null, new EvokeDescriptor(price, null));
+                mouse.SetPrintedTurnPrice(PrintedAlternativeCostParser.TryParseKeyword("Evoke {R}"));
                 break;
             case "evoke pitch":
-                mouse.SetPrintedCastCosts(null, new EvokeDescriptor(price, ManaColor.Red));
+                mouse.SetPrintedTurnPrice(PrintedAlternativeCostParser.TryParseKeyword("Evoke—Exile a red card from your hand."));
                 pitched = game.Place(alice, "Lightning Bolt", ZoneType.Hand);
                 break;
         }
@@ -251,7 +251,8 @@ public partial class CastOptionsInAGameTests
         copies.Should().HaveCount(4).And.OnlyContain(c => c.IsToken && c.Name == mouse.Name);
         copies.Count(c => c.WasOffspringPaid).Should().Be(2);
         copies.Where(c => c.WasOffspringPaid).Should().OnlyContain(c =>
-            c.EvokeWasPaid == route.StartsWith("evoke", StringComparison.Ordinal) && c.BlitzWasPaid == (route == "blitz"));
+            c.PricePaid == (route.StartsWith("evoke", StringComparison.Ordinal) ? AlternativePriceKeyword.Evoke
+                : route == "blitz" ? AlternativePriceKeyword.Blitz : null));
         copies.Count(c => !c.WasOffspringPaid && c.GetEffectivePower() == 1 && c.GetEffectiveToughness() == 1)
             .Should().Be(2);
     }

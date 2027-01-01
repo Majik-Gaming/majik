@@ -33,14 +33,8 @@ internal sealed record SpellProgram(
 {
     private TargetCeilings? AnnouncedTargetCeilings { get; init; }
 
-    internal SpellProgram InFork(IReadOnlyDictionary<Player, Player> players)
-    {
-        if (Alternative.SneakTarget is not { } target) return this;
-        foreach (var (original, copy) in players)
-            if (original.Id == target.DefendingPlayer)
-                return this with { Alternative = Alternative with { SneakTarget = target with { DefendingPlayer = copy.Id } } };
-        return this;
-    }
+    internal SpellProgram InFork(IReadOnlyDictionary<Player, Player> players) =>
+        Alternative.SneakTarget is null ? this : this with { Alternative = Alternative.InFork(players) };
 
     internal static SpellProgram? Capture(CastProposal proposal)
     {
@@ -264,11 +258,21 @@ internal sealed record SpellProgram(
         }
     }
 
-    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Evoke, Blitz, Harmonize }
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Harmonize }
 
     internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup,
         AlternativePriceKeyword? TurnKeyword = null, Combat.AttackTarget? SneakTarget = null)
     {
+        // A copied game has players of its own, so sneak's defender is named anew there.
+        internal AlternativeChoice InFork(IReadOnlyDictionary<Player, Player> players)
+        {
+            if (SneakTarget is not { } target) return this;
+            foreach (var (original, copy) in players)
+                if (original.Id == target.DefendingPlayer)
+                    return this with { SneakTarget = target with { DefendingPlayer = copy.Id } };
+            return this;
+        }
+
         internal static AlternativeChoice? Capture(IAlternativeCost? cost) => cost switch
         {
             null => new(null, null, StackCleanup.Default),
@@ -282,8 +286,6 @@ internal sealed record SpellProgram(
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default, keyword, turn.ReturnedAttackTarget),
             MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
             OverloadAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Overload),
-            EvokeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Evoke),
-            BlitzAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Blitz),
             CastFromExileAlternativeCost or ExileCastAlternativeCost or EscapeAlternativeCost
                 or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
                 or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost or MayhemAlternativeCost
@@ -307,10 +309,6 @@ internal sealed record SpellProgram(
             StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
             StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),
             StackCleanup.Overload => new OverloadAlternativeCost(Mana!),
-            // Only the resolution rider is rebound. The alternative price, including
-            // a card pitched to evoke, was already paid by the original caster.
-            StackCleanup.Evoke => new EvokeAlternativeCost(Mana!),
-            StackCleanup.Blitz => BlitzAlternativeCost.FromHand(Mana!),
             _ => null,
         };
     }

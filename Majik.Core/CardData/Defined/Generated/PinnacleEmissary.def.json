@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "PinnacleEmissary", "name": "Pinnacle Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Robot"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Artifact"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Drone"], "keywords": ["Flying"],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "Keyword", "name": "CanBlockOnlyFlying"}],
+            "join": "And", "reference": "Token"
+          }],
+          "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{U/R}", "life": 0, "parts": [], "keyword": "Warp"
+      }}
+    ]
+  }]}
+}

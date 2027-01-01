@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	become-form	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	become-form	ControlChange	passed	SimpleActivationProofTests.ANewFormUnderAnotherController	-
+simple-activation	become-form	LastKnownInformation	passed	SimpleActivationProofTests.ASourceThatLeftAndReturnedIsNotChanged	-
+simple-activation	become-form	ThreeSeats	passed	SimpleActivationProofTests.ANewFormAtThreeSeats	-
+simple-activation	become-form	Replacement	excluded	-	CR 613.1d, 614.1: a new form is a continuous effect.
+simple-activation	become-form	Copy	passed	SimpleActivationProofTests.ACopyTakesItsOwnNewForm	-

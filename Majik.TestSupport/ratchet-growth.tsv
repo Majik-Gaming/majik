@@ -102,3 +102,4 @@ awaited-entry	FD713CC0A94BBF2FED126D40F115B68604016BDFFE089DB0DFFC4ADF09CE8CE5.1
 process-wide-state	Majik.Core.Players.Agents.TargetEffect.AuraCache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader
 process-wide-state	Majik.Core.Players.Agents.TargetEffect.Cache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader
 legacy-trigger-cases	Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs: Reflexive	0	2	#7467: CR 603.12: the linked ability's trigger is no event a watched row can own, and its generated constructor is written here
+trigger-partitions	LastingFormPartition	0	1	Project item 364879243: a change of form that lasts is proved by what leaves the permanent asleep, what wakes it and what a state trigger does while its state holds, with its "if this is an enchantment" condition; the product pair games play the instruction without them

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veiled Apparition	hash	a9d8fd8dd5989036	
+Veiled Apparition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Veiled Apparition	1	family:triggered(lasting-form;When an opponent casts a spell^ if ~ is an enchantment^ it becomes a 3/3 Illusion creature with flying and "At the beginning of your upkeep^ sacrifice this creature unless you pay {1}{U}.")	When an opponent casts a spell, if this permanent is an enchantment, it becomes a 3/3 Illusion creature with flying and "At the beginning of your upkeep, sacrifice this creature unless you pay {1}{U}."

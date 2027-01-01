@@ -33,6 +33,7 @@ internal static class LandAndTurnFactTriggerCardGame
                 TriggerDef.EntersSelf { PrintedReference: "this land" } or TriggerDef.ObjectEnters => CardDefinition.Land(name),
                 TriggerDef.EntersSelf => CardDefinition.Creature(name, "", 2, 2),
                 TriggerDef.SpellCast => CardDefinition.Artifact(name, "").WithSubtypes(CardSubtype.Equipment),
+                TriggerDef.LandPlayed { Another: false } => CardDefinition.Creature(name, "", 3, 4),
                 _ => CardDefinition.Enchantment(name, ""),
             };
             if (installed is not null) definition.WithAbility(installed);
@@ -60,6 +61,9 @@ internal static class LandAndTurnFactTriggerCardGame
 
         return (printed.When, printed.If, printed.Effect) switch
         {
+            (TriggerDef.LandPlayed { Another: false, Nonbasic: false } watched, null,
+                EffectDef.PlayersDraw or EffectDef.ReturnSelfToOwnersHand or EffectDef.PutCounters or EffectDef.MayPutFromHand)
+                => () => LandPlay(game, table, put, watched.Who, printed.Effect),
             (TriggerDef.EntersSelf { Untapped: true, PrintedReference: "this land" }, _,
                 EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens or EffectDef.ReturnFromGraveyard
                     or EffectDef.PutCounters)
@@ -89,6 +93,55 @@ internal static class LandAndTurnFactTriggerCardGame
                 EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield }) => () => UpkeepReturn(game, table, put, plains),
             _ => null,
         };
+    }
+
+    // CR 305.1, 305.4, 603.2: a land put onto the battlefield was not played. Each player's land play is then watched.
+    private static async Task LandPlay(TestGame game, Table table, Func<Permanent> put, TriggerPlayer who, EffectDef effect)
+    {
+        var you = table.You;
+        var source = put();
+        await game.EnterAsync(game.Players.Last(player => player != you), "Island");
+        await game.ResolveAsync();
+        Assert.True(source.IsPresentOnBattlefield);
+        Assert.Equal(0, source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+
+        foreach (var by in new[] { you, game.Players.Last(player => player != you) })
+        {
+            var fires = who == TriggerPlayer.APlayer || by != you;
+            if (!source.IsPresentOnBattlefield) source = put();
+            var held = effect is EffectDef.MayPutFromHand ? game.Place(you, "Swamp", ZoneType.Hand) : null;
+            if (held is not null && fires)
+            {
+                game.Script(you).QueueYesNo(true);
+                game.Script(you).QueueFromHand(held);
+            }
+
+            game.SetTurn(by);
+            game.Services.LandDrops.SetMaxLandDropsThisTurn(by, 9);
+            var land = game.Place(by, "Forest", ZoneType.Hand);
+            game.Place(by, "Plains", ZoneType.Library);
+            var hands = game.Players.ToDictionary(player => player, player => player.Zones.Hand.CardsView.Count);
+            var counters = source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
+            Assert.True(await game.ActAsync(by, new Majik.Core.Players.Agents.PriorityAction.PlayLand(land)));
+            await game.ResolveAsync();
+
+            var draws = fires && effect is EffectDef.PlayersDraw;
+            var returns = fires && effect is EffectDef.ReturnSelfToOwnersHand;
+            foreach (var player in game.Players)
+            {
+                var expected = hands[player] - (player == by ? 1 : 0) + (draws && player == by ? 1 : 0)
+                    // CR 111.7: a returned token ceases to exist instead of staying in the hand.
+                    + (returns && !source.IsToken && player == source.Owner ? 1 : 0) - (fires && held is not null && player == you ? 1 : 0);
+                Assert.Equal(expected, player.Zones.Hand.CardsView.Count);
+            }
+
+            Assert.Equal(!returns, source.IsPresentOnBattlefield);
+            if (returns && !source.IsToken) Assert.Equal(ZoneType.Hand, source.Zone);
+            if (!returns)
+                Assert.Equal(counters + (fires && effect is EffectDef.PutCounters ? 1 : 0),
+                    source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+            if (held is not null) Assert.Equal(fires ? ZoneType.Battlefield : ZoneType.Hand, held.Zone);
+        }
     }
 
     private static async Task UntappedEntry(TestGame game, Table table, Func<Permanent> enter, string subtype, TriggeredAbilityDef printed)

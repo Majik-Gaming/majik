@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SolitudeFactory"/> for the
 ///   <see cref="NamedCardFactory"/> dispatcher path; the data-driven load
 ///   path attaches identical markers via <see cref="KeywordBinder"/>).
-/// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
+/// - Evoke alt-cost (<see cref="Majik.Core.Costs.TurnCastPrice"/>):
 ///   exile a blue card from hand replaces the {3}{U} mana cost (CR 702.74
 ///   + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature

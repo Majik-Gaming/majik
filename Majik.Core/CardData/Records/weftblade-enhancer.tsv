@@ -1,0 +1,5 @@
+card	line	proved by	text
+Weftblade Enhancer	hash	a67a113f5d0ef20d	
+Weftblade Enhancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Drix Artificer 3/4
+Weftblade Enhancer	1	family:put-counters-on-target(enters-filtered;+1/+1;1;up to two target creatures)	When this creature enters, put a +1/+1 counter on each of up to two target creatures.
+Weftblade Enhancer	2	family:alternative-cast-price(Warp {2}{W})	Warp {2}{W}
