@@ -4,15 +4,16 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Create a tapped 1/1 red Officer creature token" after a permanent becomes a target (CR 110.5b, 111.3).
-/// Only this event's games play a fixed tapped token; after another event the line stays unread.</summary>
+/// The older entry and death proofs of the triggered line read the same token after their own events, and their games
+/// check that it enters tapped.</summary>
 internal sealed class TappedTokenAfterTargetRow : TriggerInstructionRow
 {
     private const string Create = "create a tapped ";
 
     internal override string Id => "tapped-token-after-target";
 
-    /// <summary>The one tapped token this row reads and the definition writer spells. It is not
-    /// <see cref="CreatureTokenEffectFamily.CanWrite"/>: that would open the reading to every other event.</summary>
+    /// <summary>The one tapped token this row reads and the definition writer spells. It is not part of
+    /// <see cref="CreatureTokenEffectFamily.CanWrite"/>, which the readers outside triggered lines ask.</summary>
     internal static bool IsTappedToken(EffectDef.CreateCreatureTokens token) => token is
         { EntersTapped: true, Count: QuantityDef.Fixed { Value: 1 }, TappedAndAttacking: false, Abilities.Count: 0 }
         && CreatureTokenEffectFamily.CanWrite(token with { EntersTapped = false });
