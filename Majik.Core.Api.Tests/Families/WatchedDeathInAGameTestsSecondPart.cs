@@ -7,7 +7,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Most readings of <see cref="WatchedDeathInAGameTests"/>, in a class of their own so that CI can run them in
 /// another job (<c>scripts/ci-shards.json</c>). The two classes are one collection: in one process they run one after the
-/// other, because their games side by side take too much memory (<see cref="SlicedTheoryAttribute"/>).</summary>
+/// other, because their games side by side take too much memory (<see cref="SlicedTheoryAttribute"/>). That the two play every
+/// reading is held by <see cref="WatchedDeathInAGameTests.TheTwoPartsPlayEveryReadingOnce"/>.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [Collection(nameof(WatchedDeathInAGameTests))]

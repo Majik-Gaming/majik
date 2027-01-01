@@ -22,3 +22,4 @@ Majik.Core/CardText/Families/TriggeredRows/WatchedEntryRow.cs	Majik.Core.Api.Tes
 Majik.Core/CardText/Families/Triggers/ObjectLeavesTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTestsSecondPart	-	majik#7589 follow-up: most readings of WatchedDeathInAGameTests are in this class
 Majik.Core/CardText/PermanentPhrase.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTestsSecondPart	-	majik#7589 follow-up: most readings of WatchedDeathInAGameTests are in this class
 Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTestsSecondPart	-	majik#7589 follow-up: most readings of WatchedDeathInAGameTests are in this class
+Majik.Core.Api.Tests/Families/WatchedDeathInAGameTests.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTestsSecondPart	-	the second part's theory runs this file's method

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -60,6 +61,29 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Assert.True(await runner.KillsLineRemoval(reading));
         foreach (var mutation in runner.Mutations(reading).Cast<LineReading>())
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
+    }
+
+    // The catalog names the theory above as the proof of every reading of the partition, and the second part's theory plays
+    // most of them: neither may go missing, be skipped or lose a reading.
+    [Fact]
+    public void TheTwoPartsPlayEveryReadingOnce()
+    {
+        var played = new List<LineReading>();
+        foreach (var part in new[] { typeof(WatchedDeathInAGameTests), typeof(WatchedDeathInAGameTestsSecondPart) })
+        {
+            var test = part.GetMethod(nameof(EveryReadingTriggersOnTheDeathsItsWordsName));
+            Assert.NotNull(test);
+            var theory = test.GetCustomAttribute<SlicedTheoryAttribute>();
+            Assert.NotNull(theory);
+            Assert.Null(theory.Skip);
+            var rows = test.GetCustomAttributes<MemberDataAttribute>().SelectMany(data => data.GetData(test))
+                .Select(row => (LineReading)row[0]).ToList();
+            Assert.NotEmpty(rows);
+            played.AddRange(rows);
+        }
+        var all = ((IEnumerable<object[]>)Readings()).Select(row => (LineReading)row[0]).ToList();
+        all.Except(played).Should().BeEmpty("one of the two parts plays each reading");
+        played.Should().HaveCount(all.Count, "and one of them alone");
     }
 
     [Theory]
