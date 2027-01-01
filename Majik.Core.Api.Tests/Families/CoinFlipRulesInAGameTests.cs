@@ -24,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>What a coin flip does beyond its two printed branches: who is left to call, what a copy of the game keeps, how a
 /// replaced flip is kept, and what the bots stake on one (CR 500.7, 608.2b, 614.1a, 705.1–3, 800.4a).</summary>
+[WholeCards.OwnCardRows("Shows when each bot stakes a card on a coin, and when it keeps the card instead.")]
 public sealed class CoinFlipRulesInAGameTests
 {
     private const int Seed = 705;
