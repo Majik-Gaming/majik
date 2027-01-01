@@ -32,8 +32,8 @@ internal static partial class CountedSentence
     internal static (string Head, QuantityDef Amount)? Life(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.Contains(" life ", StringComparison.Ordinal)) return null;
-        if (LifeForEach().Match(text) is { Success: true } each)
+        if (text.Contains(" life for each ", StringComparison.Ordinal)
+            && LifeForEach().Match(text) is { Success: true } each)
         {
             var number = each.Groups["n"].Value;
             var noun = each.Groups["noun"].Value;
@@ -42,7 +42,8 @@ internal static partial class CountedSentence
                 : Amount(phrase, grammar, number + ForEach + noun);
             return scaled is null ? null : (each.Groups["head"].Value, scaled);
         }
-        if (LifeEqualTo().Match(text) is not { Success: true } equal) return null;
+        if (!text.Contains(" life equal to ", StringComparison.Ordinal)
+            || LifeEqualTo().Match(text) is not { Success: true } equal) return null;
         var words = equal.Groups["amount"].Value;
         var head = equal.Groups["head"].Value;
         var counted = words switch

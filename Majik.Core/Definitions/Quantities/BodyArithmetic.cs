@@ -21,7 +21,7 @@ public abstract partial record QuantityDef
             Power.ForecastFromFiring(firing) is int power && Toughness.ForecastFromFiring(firing) is int toughness
                 ? Combine(power, toughness) : null;
 
-        internal int FromLastView(ObjectSnapshot last) => Combine(last.Power, last.Toughness);
+        internal override int? FromLastTargetView(ObjectSnapshot last) => Combine(last.Power, last.Toughness);
 
         private int Combine(int power, int toughness) => Difference ? Math.Abs(power - toughness) : power + toughness;
 

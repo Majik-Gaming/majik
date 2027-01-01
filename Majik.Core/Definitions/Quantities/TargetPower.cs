@@ -29,7 +29,7 @@ public abstract partial record QuantityDef
 
         private int Read((int? Power, int? Toughness) body) => (Toughness ? body.Toughness : body.Power) ?? 0;
 
-        internal int FromLastView(ObjectSnapshot last) => Toughness ? last.Toughness : last.Power;
+        internal override int? FromLastTargetView(ObjectSnapshot last) => Toughness ? last.Toughness : last.Power;
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.TargetPower({DefinitionLiterals.Number(Slot)})"

@@ -20,20 +20,11 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
         !GainLifeRow.UsesWatchedCreatureBody(effect) && AmountOf(effect) is { } amount && CountedSentence.IsAmount(amount);
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife or EffectDef.LoseLife && Matches(effect);
 
-    internal static QuantityDef? AmountOf(EffectDef effect) => effect switch
-    {
-        EffectDef.GainLife gain => gain.Amount,
-        EffectDef.LoseLife loss => loss.Amount,
-        _ => effect.PlayerAmount,
-    };
+    internal static QuantityDef? AmountOf(EffectDef effect) => effect.LifeQuantity ?? effect.PlayerAmount;
 
-    internal override int? TargetSlot(EffectDef effect) => effect switch
-    {
-        EffectDef.GainLife { Amount: QuantityDef.TargetPower { SaysTarget: true } target } => target.Slot,
-        EffectDef.GainLife { Who: Drawers.Target target } => target.Slot,
-        EffectDef.LoseLife { Who: LifeLosers.Target } loss => loss.Slot,
-        _ => null,
-    };
+    internal override int? TargetSlot(EffectDef effect) =>
+        effect is EffectDef.GainLife { Amount: QuantityDef.TargetPower { SaysTarget: true } target } ? target.Slot
+        : effect.LifeQuantity is not null ? effect.TargetPlayerSlot : null;
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         TargetSlot(effect) is { } slot ? slot == 0 && targets is [var target]
@@ -53,13 +44,7 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
         (AmountOf(effect) is { } amount
             ? amount.ObjectAmountOffer | (ReadsTheSource(amount) ? TriggerOffer.Source : TriggerOffer.None)
             : TriggerOffer.None)
-        | (effect switch
-        {
-            EffectDef.GainLife gain => NamedPlayerWords.Needs(gain.Who),
-            EffectDef.LoseLife { Who: LifeLosers.ThatPlayer } => TriggerOffer.Player,
-            EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController } => TriggerOffer.ObjectController,
-            _ => TriggerOffer.None,
-        });
+        | effect.LifeRecipientNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => ReadCounted(phrase, session);
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) => ReadCounted(phrase, session);
@@ -70,7 +55,7 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
 
     internal static EffectDef? ReadCounted(Phrase phrase, IGrammar grammar)
     {
-        if (!SaysACount(phrase.Text)) return null;
+        if (!phrase.Text.Contains(" life ", StringComparison.OrdinalIgnoreCase) || !SaysACount(phrase.Text)) return null;
         var words = SliceInfo.Lower(phrase.Text);
         if (words.StartsWith("gain ", StringComparison.Ordinal)) words = "you " + words;
         if (words.StartsWith("have target ", StringComparison.Ordinal))

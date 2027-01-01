@@ -25,6 +25,8 @@ internal sealed partial class CountedWords
     private const string TotalLifeLost = "the total life lost by all players this turn";
     private const string GreenDevotion = "your devotion to green";
     private const string GreatestToughness = "the greatest toughness among other creatures you control";
+    private const string GreatestManaValue = "the greatest mana value among creatures you control";
+    private const string Speed = "your speed";
     private const string PermanentColors = "the number of colors among permanents you control";
 
     private readonly string _verb;
@@ -45,7 +47,7 @@ internal sealed partial class CountedWords
             return new("draw cards", Match.Empty, "greatest power among creatures you control");
         const string gain = "you gain life equal to ";
         if (instruction.StartsWith(gain, StringComparison.OrdinalIgnoreCase)
-            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or PermanentColors or YourLifeLost or TotalLifeLost)
+            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or GreatestManaValue or Speed or PermanentColors or YourLifeLost or TotalLifeLost)
             return new("you gain life", Match.Empty, instruction[gain.Length..]);
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
@@ -109,7 +111,12 @@ internal sealed partial class CountedWords
             }
             return;
         }
-        if (_special == GreatestToughness)
+        if (_special == Speed)
+        {
+            foreach (var seat in game.Players) seat.Speed = 2;
+            return;
+        }
+        if (_special is GreatestToughness or GreatestManaValue)
         {
             foreach (var seat in game.Players)
             {
@@ -245,6 +252,9 @@ internal sealed partial class CountedWords
         if (_special == TotalLifeLost) return game.Game.PlayersAsSetUp.Sum(seat => seat.LifeLostThisTurn);
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
         var mine = permanents.Where(p => p.Controller == you && excluded?.Contains(p) != true);
+        if (_special == Speed) return you.Speed;
+        if (_special == GreatestManaValue)
+            return mine.Where(p => p.IsEffectivelyCreature()).Select(p => p.GetEffectiveManaValue()).DefaultIfEmpty(0).Max();
         if (_special == GreenDevotion)
             return mine.Sum(p => p.CopiableManaCost.Green);
         if (_special == GreatestToughness)

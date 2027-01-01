@@ -73,7 +73,7 @@ public abstract partial record EffectDef
 
             var reference = target.Ref;
             var before = target.Controller;
-            var amount = Rider switch { GainLife gain => gain.Amount, LoseLife loss => loss.Amount, _ => null };
+            var amount = Rider.LifeQuantity;
             var captured = amount?.ReadsTargetSlot == true ? amount.Evaluate(context) : 0;
             await First.Resolve(context).ConfigureAwait(false);
             var stayed = target.Ref == reference && target.IsPresentOnBattlefield;
@@ -85,15 +85,8 @@ public abstract partial record EffectDef
             {
                 // Read "you control" with the original controller, and "it" in the original target slot (CR 608.2h).
                 var value = stayed || !amount.ReadsTargetSlot ? amount.Evaluate(context)
-                    : (amount, left) switch
-                    {
-                        (QuantityDef.TargetPower body, { } view) => body.FromLastView(view),
-                        (QuantityDef.BodyArithmetic body, { } view) => body.FromLastView(view),
-                        (QuantityDef.TargetPermanentManaValue, { DamageCharacteristics.ManaValue: var manaValue }) => manaValue,
-                        _ => captured,
-                    };
-                rider = Rider is GainLife gain ? gain with { Amount = QuantityDef.Of(value) }
-                    : new LoseLife(LifeLosers.You, QuantityDef.Of(value));
+                    : (left is null ? null : amount.FromLastTargetView(left)) ?? captured;
+                rider = Rider.WithFixedLifeQuantity(value);
             }
             var chosen = context.WithChosenPlayer(controller);
             await rider.Resolve(rider is DealDamage ? chosen : chosen.ForTargetlessPlayer(controller)).ConfigureAwait(false);

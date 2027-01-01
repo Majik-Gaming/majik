@@ -54,6 +54,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>This amount names an announced target rather than the source or the game as a whole.</summary>
     internal virtual bool ReadsTargetSlot => false;
 
+    /// <summary>The target amount after the original battlefield object left (CR 608.2h).</summary>
+    internal virtual int? FromLastTargetView(Cards.ObjectSnapshot last) => null;
+
     internal virtual int? ForecastOnTarget(Cards.Permanent target) => null;
 
     internal virtual int? ForecastOnPayment(Cards.Permanent payment) => null;

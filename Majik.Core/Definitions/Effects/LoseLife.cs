@@ -42,6 +42,15 @@ public abstract partial record EffectDef
             };
 
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
+        internal override QuantityDef LifeQuantity => Amount;
+        internal override TriggerOffer LifeRecipientNeeds => Who switch
+        {
+            LifeLosers.ThatPlayer => TriggerOffer.Player,
+            LifeLosers.ItsController or LifeLosers.ThatCreaturesController => TriggerOffer.ObjectController,
+            _ => TriggerOffer.None,
+        };
+
+        internal override EffectDef WithFixedLifeQuantity(int value) => new LoseLife(LifeLosers.You, QuantityDef.Of(value));
 
         internal override int LifeTakenFromTappedHostsController =>
             Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && Amount is QuantityDef.Fixed { Value: var lost } ? lost : 0;

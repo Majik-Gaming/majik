@@ -17,6 +17,8 @@ public abstract partial record QuantityDef
 
         internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();
 
+        internal override int? FromLastTargetView(ObjectSnapshot last) => last.DamageCharacteristics.ManaValue;
+
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } target ? target.GetEffectiveManaValue() : 0;
 

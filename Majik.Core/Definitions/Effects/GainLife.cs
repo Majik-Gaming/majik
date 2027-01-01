@@ -20,6 +20,10 @@ public abstract partial record EffectDef
         internal override EffectDef? AtJoinedTarget(int slot) => Amount.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
+        internal override QuantityDef LifeQuantity => Amount;
+        internal override TriggerOffer LifeRecipientNeeds => NamedPlayerWords.Needs(Who);
+
+        internal override EffectDef WithFixedLifeQuantity(int value) => this with { Amount = QuantityDef.Of(value) };
 
         internal override string? RevealedLifeWords() =>
             Who is null && Amount is QuantityDef.RevealedTopMaxManaValue ? "You gain life" : null;

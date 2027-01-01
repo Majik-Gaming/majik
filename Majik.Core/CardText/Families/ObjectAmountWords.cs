@@ -109,13 +109,8 @@ internal static class ObjectAmountWords
     }
 
     internal static string? Print(QuantityDef amount, bool triggeringPossessive = false) =>
-        amount switch
-        {
-            QuantityDef.TriggeringCreaturePower when triggeringPossessive => ItsPower,
-            QuantityDef.TriggeringCreaturePower { SaysIts: true } => ItsPower,
-            QuantityDef.TriggeringCreatureToughness { SaysIts: true } => ItsToughness,
-            _ => amount.PrintedObjectAmount ?? PrintNamed(amount),
-        };
+        triggeringPossessive && amount is QuantityDef.TriggeringCreaturePower ? ItsPower
+            : amount.PrintedObjectAmount ?? PrintNamed(amount);
 
     private static string? PrintNamed(QuantityDef amount)
     {
