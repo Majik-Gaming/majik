@@ -1,0 +1,7 @@
+card	line	proved by	text
+Workshop Warchief	hash	83fd9b7df77b8ee6	
+Workshop Warchief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Rhino Warrior 5/3
+Workshop Warchief	1	family:combat-keyword(trample)	Trample
+Workshop Warchief	2	family:enters-gain-life(3)	When this creature enters, you gain 3 life.
+Workshop Warchief	3	family:triggered(self-trigger-creature-token;When ~ dies^ create a 4/4 green Rhino Warrior creature token.)	When this creature dies, create a 4/4 green Rhino Warrior creature token.
+Workshop Warchief	4	family:alternative-cast-price(Blitz {4}{G}{G})	Blitz {4}{G}{G}

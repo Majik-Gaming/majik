@@ -268,7 +268,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // nominates the bot, so the probe surfaces the alt-cost bid.
         var exile = ctx.Self.Zones.Exile.GetCards()
             .Where(c => c is Card concrete
-                && ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, ctx.Self));
+                && ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, ctx.Self) && concrete.RuntimeExileCastHasBegun);
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
@@ -343,8 +343,30 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
         return CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, best.Card, best.Alt, ctx)
+            ?? OfferedPrice(best.Card, best.Alt, ctx)
             ?? new PriorityAction.CastSpell(best.Card, [], AlternativeCost: best.Alt,
                 AdditionalCosts: KickedSpellWorth.Payable(best.Card, best.Alt, ctx));
+    }
+
+    /// <summary>The cast for a keyword's price as the priority prompt offers it, so that a recorded game names the same
+    /// offer (a card in a graveyard has its own). The card's own way comes before another effect's permission.</summary>
+    private static PriorityAction.CastSpell? OfferedPrice(ICard card, IAlternativeCost? alternative, GameContext ctx)
+    {
+        if (alternative is not PrintedAlternativeCost price || TurnCastPrice.Of(price.Spec.Keyword) is null) return null;
+        var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+        foreach (var way in CastOptions.Candidates(ctx.Self, ctx, card).OrderBy(static way => way.ZonePermissionId is null ? 0 : 1))
+            if (way.Alternative is PrintedAlternativeCost offered && offered.Spec.Equals(price.Spec)
+                && ReferenceEquals(offered.NamedCard, price.NamedCard) && way.Additional is null && dry.Offer(way) is not null)
+                return new PriorityAction.CastSpell(card, [], AlternativeCost: way.Alternative,
+                    AdditionalCosts: KickedSpellWorth.Payable(card, way.Alternative, ctx), MdfcBackFace: way.BackFace)
+                {
+                    LibraryHaste = way.LibraryHaste,
+                    ZonePermissionId = way.ZonePermissionId,
+                    PermissionLife = way.PermissionLife,
+                    PricedPermission = way.PricedPermission,
+                    PermissionOfferId = way.Id,
+                };
+        return null;
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,
@@ -491,12 +513,23 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
         var cheapestAlt = altBids
+            // A keyword price that brings something is weighed whatever it costs.
             .Where(b => b.Cost.TotalValue < printedCost.TotalValue
-                || b.Alt is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Sneak })
+                || b.Alt is PrintedAlternativeCost
+                {
+                    Spec.Keyword: AlternativePriceKeyword.Sneak or AlternativePriceKeyword.Dash
+                        or AlternativePriceKeyword.Blitz
+                })
             .OrderBy(b => b.Cost.TotalValue)
             .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
             .FirstOrDefault();
-        var cheaperMana = cheapestAlt is { } price && TurnCastPrice.ManaOnly(price.Alt);
+        // A price that brings something beside the saving leaves the mana cost in the bidding.
+        var cheaperMana = cheapestAlt is { } price && TurnCastPrice.ManaOnly(price.Alt)
+            && price.Alt is not PrintedAlternativeCost
+            {
+                Spec.Keyword: AlternativePriceKeyword.Evoke or AlternativePriceKeyword.Dash
+                    or AlternativePriceKeyword.Blitz or AlternativePriceKeyword.Warp
+            };
         var withTargets = SharedManaPayment.CanPayWithTargets(ctx, card);
         if (!cheaperMana && (sorceryWindow || IsInstantSpeed(card)) && withTargets != false
             && (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))

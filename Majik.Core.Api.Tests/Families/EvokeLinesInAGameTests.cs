@@ -47,9 +47,9 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
 
         var green = game.Place(you, "Giant Growth", ZoneType.Hand);
         var way = Assert.Single(Offers());
-        Assert.StartsWith(CastOptions.EvokeIdPrefix, way.Id);
+        Assert.StartsWith("evoke:", way.Id);
         Assert.Equal(ManaCost.Zero, way.ManaCost);
-        Assert.Same(green, Assert.IsType<EvokeAlternativeCost>(way.Alternative).ExiledCard);
+        Assert.Same(green, Assert.IsType<PrintedAlternativeCost>(way.Alternative).NamedCard);
 
         var ordered = false;
         game.Script(you).OtherTargets = _ => [target];
@@ -61,11 +61,11 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
         });
         var moves = game.Record<CardMovedEvent>();
         var action = Assert.Single(OfferedPriorityActions.For(game.Context(you)).OfType<PriorityAction.CastSpell>(),
-            cast => ReferenceEquals(cast.Card, card) && cast.AlternativeCost is EvokeAlternativeCost);
+            cast => ReferenceEquals(cast.Card, card) && cast.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Evoke });
         Assert.Equal(way.Id, action.PermissionOfferId);
         var payload = BotDecisionCodec.EncodePriority(action);
         var replayed = Assert.IsType<PriorityAction.CastSpell>(BotDecisionCodec.DecodePriority(payload, game.Context(you), you));
-        Assert.Same(green, Assert.IsType<EvokeAlternativeCost>(replayed.AlternativeCost).ExiledCard);
+        Assert.Same(green, Assert.IsType<PrintedAlternativeCost>(replayed.AlternativeCost).NamedCard);
         Assert.True(await game.ActAsync(you, replayed));
         Assert.Equal(ZoneType.Exile, green.Zone);
         Assert.Contains(moves, move => ReferenceEquals(move.Card, green)
@@ -90,7 +90,7 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
             var context = game.Context(you);
             var dryRun = new OfferDryRun(context, game.Services.Effects);
             return [.. CastOptions.Candidates(you, context)
-                .Where(way => ReferenceEquals(way.Card, card) && way.Kind == CastOptions.EvokeKind)
+                .Where(way => ReferenceEquals(way.Card, card) && way.Kind == "Evoke")
                 .Select(dryRun.Offer).OfType<CastOption>()];
         }
     }
@@ -136,7 +136,7 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
 
         var bytes = AllocationMeasurement.MeasureBytes(() =>
             Assert.Equal(40, OfferedPriorityActions.For(context, game.Services.Effects).OfType<PriorityAction.CastSpell>()
-                .Count(cast => cast.AlternativeCost is EvokeAlternativeCost))).AtMost(4_000_000);
+                .Count(cast => cast.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Evoke }))).AtMost(4_000_000);
         output.WriteLine($"Allocated {bytes:N0} bytes for 40 pitch offers.");
     }
 

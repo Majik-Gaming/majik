@@ -197,6 +197,11 @@ public static class PlayPermissions
             if (concrete.PrintedMayhem is { } mayhem && concrete.WasDiscardedForMayhemOn(turnNumber))
                 yield return new PermittedCast(card, ZoneType.Graveyard, "mayhem", mayhem);
 
+            // CR 601.3, 702.152a, 702.185a — "using its blitz (warp) ability": that price and no other.
+            if (concrete.PrintedGraveyardKeyword is { } keyword && concrete.PrintedTurnPrice is { } spec
+                && spec.Keyword == keyword && TurnCastPrice.Of(keyword) is { } row)
+                yield return Priced(card, ZoneType.Graveyard, $"{GraveyardWayId}-{row.Id}", () => PrintedAlternativeCost.For(spec));
+
             List<PermittedCast>? ways = null;
             if (concrete.RuntimeGraveyardCastCost is not null)
             {
@@ -284,7 +289,7 @@ public static class PlayPermissions
     /// <paramref name="player"/> cast it, or null.</summary>
     internal static PermittedCast? ExileWay(Card card, Player player)
     {
-        if (!ReferenceEquals(card.RuntimeExileCastAllowedCaster, player)) return null;
+        if (!ReferenceEquals(card.RuntimeExileCastAllowedCaster, player) || !card.RuntimeExileCastHasBegun) return null;
         if (card.RuntimeExileCastCost is not { } stamped) return null;
         var way = card.RuntimeExileCastChargesItsManaCost
             ? new PermittedCast(card, ZoneType.Exile, ExileWayId, Cost: null)

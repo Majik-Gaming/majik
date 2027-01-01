@@ -521,14 +521,18 @@ public static partial class CastJudge
                 { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
                 || !condition.Matches(kicks)) continue;
             hasKickedEntry = true;
-            var useful = WorthKickedEntry(game, card, frame);
+            var useful = WorthEntryTrigger(game, card, frame);
             if (!useful && condition.KickerIndex is not null) return false;
             usefulEntry |= useful;
         }
         return !hasKickedEntry || usefulEntry;
     }
 
-    private static bool WorthKickedEntry(GameContext game, ICard card, TriggeredAbilityDef frame)
+    /// <summary>Whether the ability a permanent brings by entering (or leaving again at once) finds something worth
+    /// doing now.</summary>
+    /// <param name="spentForIt">The card is given up for the ability (evoke), or its price paid for it: an "up to" count
+    /// that could only reach the wrong side is worth nothing.</param>
+    internal static bool WorthEntryTrigger(GameContext game, ICard card, TriggeredAbilityDef frame, bool spentForIt = false)
     {
         // A bonus that ends at cleanup is paid for only when someone can use it this turn.
         if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
@@ -544,6 +548,8 @@ public static partial class CastJudge
         if (frame.Effect is EffectDef.PlayersDiscard { Who: Drawers.Target } discard
             && !CardData.ContextOpponents.Of(game.AllPlayers, game.Self)
                 .Any(player => BotPolicies.DiscardWorth.For(game.Self, player, discard.EstimatedCount) > 0)) return false;
+        if (frame.Effect is EffectDef.PreventDamage { Recipient: Affected.Target } shield && frame.Targets is [var shielded])
+            return TargetEvaluator.Candidates(shielded, game, chooser).Any(candidate => DamageShieldWorth.For(game, shield, candidate) > 0);
         if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
             if (spec.Min > 0
@@ -553,7 +559,8 @@ public static partial class CastJudge
         if (frame.Targets.All(spec => spec.Min == 0)
             && !frame.Targets.Any(spec => TargetEvaluator.Candidates(spec, game, chooser).Any())) return false;
 
-        var requests = frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect)).ToArray();
+        var requests = frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect))
+            .Select(request => spentForIt && request.MinTargets == 0 ? request with { MinTargets = 1 } : request).ToArray();
         return !OnlyReachesTheWrongSide(frame.Effect, requests, card, game);
     }
 

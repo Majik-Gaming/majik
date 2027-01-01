@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sabin, Master Monk	hash	1d3d8ccea819e515	
+Sabin, Master Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Human Noble Monk 4/3
+Sabin, Master Monk	1	family:combat-keyword(double strike)	Double strike
+Sabin, Master Monk	2	family:alternative-cast-price(Blitz—{2}{R}{R}^ Discard a card.)	Blitz—{2}{R}{R}, Discard a card.
+Sabin, Master Monk	3	family:alternative-cast-price(You may cast this card from your graveyard using its blitz ability.)	You may cast this card from your graveyard using its blitz ability.

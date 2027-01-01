@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentAssertions;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -239,6 +240,7 @@ public sealed class CharacteristicSetGuardTests
         { "attacking", ObjectFilter.Attacking, (int)(CharacteristicSet.None) },
         { "entered this turn", new ObjectFilter.EnteredThisTurn(), (int)CharacteristicSet.None },
         { "source entered this turn", new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()), (int)CharacteristicSet.None },
+        { "dash price was paid", new ObjectFilter.PricePaidWas(AlternativePriceKeyword.Dash), (int)CharacteristicSet.None },
         { "attacking alone", new ObjectFilter.IsAttackingAlone(), (int)CharacteristicSet.None },
         { "blocking the source", new ObjectFilter.BlocksSource(), (int)CharacteristicSet.None },
         { "commander", new ObjectFilter.IsCommander(), (int)CharacteristicSet.None },

@@ -356,6 +356,26 @@ public class ThreeSeatTargetOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Susurian Voidborn", 1, Target)]
+    public async Task SusurianVoidborn_WhenACreatureOfYoursDies_TheTargetedOpponentLosesOne()
+    {
+        _game.Place(Alice, "Susurian Voidborn");
+        var bears = _game.Place(Alice, "Grizzly Bears");
+        var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
+        _game.AddMana(Alice, "R");
+        _game.Script(Alice).QueueTargets([bears]);
+        _game.Script(Alice).QueueTargets([Carol]);
+
+        (await _game.ActAsync(Alice, new PriorityAction.CastSpell(bolt, []))).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        BothOpponentsWereOffered();
+        Carol.LifeTotal.Should().Be(19);
+        Bob.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(21);
+    }
+
+    [Fact]
     [ThreeSeatProof("Disciple of the Vault", 1, Target)]
     public async Task DiscipleOfTheVault_WhenAnArtifactGoesToAGraveyard_TheTargetedOpponentLosesOne()
     {

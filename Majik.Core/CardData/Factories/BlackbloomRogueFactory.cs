@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Menace</b> (CR 702.111) as a <see cref="KeywordAbility"/> marker — the
 ///   source-of-truth read by <see cref="Majik.Core.Combat.CombatAbilities.HasMenace"/>
 ///   for the "can't be blocked except by two or more creatures" combat rule.
-///   Same marker posture as <see cref="GriefFactory"/> / <see cref="AkoumWarriorFactory"/>'s
+///   Same marker posture as Grief / <see cref="AkoumWarriorFactory"/>'s
 ///   Trample.
 /// - <b>Graveyard-conditional self-pump (CR 613.7c — Layer 7c)</b>: an
 ///   <see cref="OpponentGraveyardSelfPumpStaticEffect"/> on the game's layers.

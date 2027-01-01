@@ -110,7 +110,7 @@ public sealed class BindersActForTheResolvingControllerTests : IDisposable
         StockLibrary(_bob, 2);
         var creature = new Creature("Blitzer", "1R", 2, 2) { Owner = _alice };
         _game.Place(_alice, creature, ZoneType.Graveyard);
-        var trigger = BlitzFactory.BuildDiesTrigger(creature);
+        var trigger = PaidPriceAbilities.BlitzDies(creature, _alice);
 
         await Run(trigger, AsBob());
 

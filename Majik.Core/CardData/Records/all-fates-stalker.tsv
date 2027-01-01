@@ -1,0 +1,5 @@
+card	line	proved by	text
+All-Fates Stalker	hash	e8a2faa6333bf723	
+All-Fates Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Drix Assassin 2/3
+All-Fates Stalker	1	family:triggered(watched-event;When ~ enters^ exile up to one target non-Assassin creature until ~ leaves the battlefield.)	When this creature enters, exile up to one target non-Assassin creature until this creature leaves the battlefield.
+All-Fates Stalker	2	family:alternative-cast-price(Warp {1}{W})	Warp {1}{W}

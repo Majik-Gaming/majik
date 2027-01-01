@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "KolaghanTheStormsFury", "name": "Kolaghan, the Storm's Fury",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{B}{R}", "life": 0, "parts": [], "keyword": "Dash"
+      }}
+    ]
+  }]}
+}

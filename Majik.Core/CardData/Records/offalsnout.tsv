@@ -1,0 +1,6 @@
+card	line	proved by	text
+Offalsnout	hash	f9ed96bb45b524e8	
+Offalsnout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elemental 2/2
+Offalsnout	1	family:flash(this)	Flash
+Offalsnout	2	family:triggered(watched-event;When ~ leaves the battlefield^ exile target card from a graveyard.)	When this creature leaves the battlefield, exile target card from a graveyard.
+Offalsnout	3	family:alternative-cast-price(Evoke {B})	Evoke {B}
