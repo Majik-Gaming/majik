@@ -34,8 +34,8 @@ public static class TargetedRemovalActivationPolicy
         frame is { Effect: EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target },
             Targets: [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } picks }] } ? picks.Filter : null;
 
-    /// <summary>The opponents' permanents the ability may target and would remove: not one that is leaving already, nor an
-    /// indestructible one for "destroy" (CR 702.12b).</summary>
+    /// <summary>The opponents' permanents the ability may target and would remove: not one that is leaving already, nor
+    /// one that "destroy" leaves there (CR 122.1c, 702.12b).</summary>
     internal static IEnumerable<Permanent> Removable(ActivatedAbilityDef frame, ObjectFilter picks, ICard source, Player self,
         IReadOnlyList<Player> players)
     {
@@ -44,6 +44,6 @@ public static class TargetedRemovalActivationPolicy
         return players.Where(p => !ReferenceEquals(p, self) && !p.HasLost)
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(p => LiveDefinition.Matches(picks, scope, p) && SacrificeGain.CanTarget(p, self, source)
-                && !(destroys && CombatAbilities.HasIndestructible(p)) && !SacrificeSituation.IsDoomed(p));
+                && !(destroys && ShieldCounter.SurvivesDestroy(p)) && !SacrificeSituation.IsDoomed(p));
     }
 }

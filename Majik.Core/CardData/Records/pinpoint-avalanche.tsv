@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pinpoint Avalanche	hash	9929106fafd6b1de	
+Pinpoint Avalanche	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Instant
+Pinpoint Avalanche	1	family:spell-instruction(unpreventable-hit;Pinpoint Avalanche deals 4 damage to target creature. The damage can't be prevented)	Pinpoint Avalanche deals 4 damage to target creature. The damage can't be prevented.

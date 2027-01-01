@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PhantomWurm", "name": "Phantom Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm", "Spirit"], "power": 2,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 4},
+      {"$type": "CounterDamagePreventionDef", "requiresCounter": false, "perPoint": false,
+        "separateSentence": true, "creatureFirst": false, "usesPronoun": false
+      }
+    ]
+  }]}
+}

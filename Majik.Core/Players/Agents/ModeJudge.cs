@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Players.Agents.BotPolicies;
@@ -498,7 +499,7 @@ public static class ModeJudge
                     foreach (var held in player.Zones.Battlefield.CardsView)
                         if (held is Permanent permanent && each.Includes(permanent, self))
                         {
-                            if (all.Destroys && (CombatAbilities.HasIndestructible(permanent)
+                            if (all.Destroys && (ShieldCounter.SurvivesDestroy(permanent)
                                 || permanent.HasRegenerationShield && effect is EffectDef.Destroy { CantBeRegenerated: false }))
                                 continue;
                             var worth = Signed(permanent, self, all);

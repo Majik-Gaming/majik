@@ -71,7 +71,8 @@ public sealed class OpponentsAttackedThisTurnInAGameTests
         {
             if (step.StepType == StepStateType.EndOfCombat)
                 foreach (var permanent in untap)
-                    if (permanent.Zone == ZoneType.Battlefield) permanent.Untap();
+                    // CR 701.26b. Some of the fixture creatures sit out each combat.
+                    if (permanent.Zone == ZoneType.Battlefield && permanent.IsTapped) permanent.Untap();
         });
     }
 

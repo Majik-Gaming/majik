@@ -37,23 +37,38 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
     public object? Tag => this;
 
     public bool Applies(DestroyIntent intent, IReadOnlyList<object> history) =>
-        ReferenceEquals(intent.Target, _target);
+        !intent.NoRegeneration && ReferenceEquals(intent.Target, _target);
 
     public DestroyIntent? Replace(DestroyIntent intent, IReadOnlyList<object> history)
     {
+        if (intent.Consequence is { } consequence)
+        {
+            consequence.Regenerate = _stored;
+            return null;
+        }
         if (intent.StageRegeneration is { } stage)
         {
             stage(_stored);
             return null;
         }
+        if (_stored)
+        {
+            _target.ConsumeRegenerationShield();
+            return null;
+        }
+        Regenerate(_target);
+        return null;
+    }
+
+    internal static void Regenerate(Permanent target)
+    {
         // CR 701.19a — "its controller taps it".
-        Majik.Core.Primitives.Fx.Tap(_target, _target.Controller);
+        Majik.Core.Primitives.Fx.Tap(target, target.Controller);
         // CR 701.19a — remove all damage marked on it; any permanent's creature
         // body (#4352: a land animated into a creature regenerates too).
-        _target.ClearMarkedDamage();
+        target.ClearMarkedDamage();
         // CR 701.19c, 506.4 — a creature that regenerates is removed from
         // combat (combat for the rest of the attackers/blockers continues).
-        Majik.Core.Combat.CombatStatus.RemoveFromCombat(_target);
-        return null;
+        Majik.Core.Combat.CombatStatus.RemoveFromCombat(target);
     }
 }

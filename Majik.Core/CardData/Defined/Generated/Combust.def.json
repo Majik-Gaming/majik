@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Combust", "name": "Combust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5,
+        "recipient": {"$type": "Target", "slot": 0},
+        "cantBePrevented": true
+      },
+      "targets": [{
+        "description": "target white or blue creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "White"},
+            {"$type": "HasColor", "color": "Blue"}
+          ]},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

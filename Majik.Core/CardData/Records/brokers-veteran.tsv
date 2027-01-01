@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brokers Veteran	hash	3d8f2d43e2adac67	
+Brokers Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Soldier 2/1
+Brokers Veteran	1	family:put-counters-on-target(dies;shield;1;target creature you control)	When this creature dies, put a shield counter on target creature you control.

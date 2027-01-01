@@ -83,7 +83,7 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         var self = printed.Reading.Self ?? kicked.Reading.Self;
         if (self is null && expanded.NamesSource && first.StartsWith(face.Name + " deals ", StringComparison.Ordinal))
             self = face.Name;
-        if (kicked.Reading.Self is { } other && other != self) return null;
+        if (kicked.Reading.Self is { } other && other != self && !expanded.NamesSource) return null;
 
         var addition = kicked.Spell;
         if (damageToPlayer) addition = new SpellDef(basis.Targets, addition.Effect);

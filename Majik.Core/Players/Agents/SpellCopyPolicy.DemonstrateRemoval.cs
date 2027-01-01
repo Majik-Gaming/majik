@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -77,7 +78,7 @@ public static partial class SpellCopyPolicy
     private static int RemovalValue(object target, Player controller) =>
         target is Permanent permanent && permanent.Controller is { } defender && !ReferenceEquals(controller, defender)
             && controller.Game?.AreOpponents(controller.Id, defender.Id) != false
-            && !CombatAbilities.HasIndestructible(permanent) && permanent.RegenerationShieldCount == 0
+            && !ShieldCounter.SurvivesDestroy(permanent) && permanent.RegenerationShieldCount == 0
             ? RequiredTargetsPolicy.RemovalValue(permanent, offersFreeSpell: true)
             : 0;
 }

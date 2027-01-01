@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RhoxPummeler", "name": "Rhox Pummeler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Rhino", "Soldier"], "power": 6,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Shield"}, "amount": 1},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters", "kind": {
+          "name": "Shield"
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

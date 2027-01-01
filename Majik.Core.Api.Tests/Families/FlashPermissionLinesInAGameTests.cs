@@ -48,7 +48,8 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        "Blur of Heroism", "Gandalf, Friend of the Shire", "Hypersonic Dragon", "Shimmer Myr", "Vivien, Champion of the Wilds",
+        "Blur of Heroism", "Gandalf, Friend of the Shire", "Hypersonic Dragon", "Shimmer Myr", "Singer of Swift Rivers",
+        "Vivien, Champion of the Wilds",
         "Whirlwing Stormbrood // Dynamic Soar", "Wizards of Thay", "Yeva, Nature's Herald");
 
     [ReleaseCardTheory]

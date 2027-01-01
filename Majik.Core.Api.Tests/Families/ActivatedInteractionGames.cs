@@ -303,8 +303,9 @@ public sealed class ActivatedInteractionGames
                 game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
                 {
                     if (step.StepType != StepStateType.DeclareBlockers) return;
-                    game.AddMana(defender, "WWW");
-                    game.AddMana(opponent, "WWW");
+                    // CR 104.5 and 800.4a. The fixture supplies mana only to seats still playing.
+                    if (!defender.HasLost) game.AddMana(defender, "WWW");
+                    if (!opponent.HasLost) game.AddMana(opponent, "WWW");
                 });
             }
         }
