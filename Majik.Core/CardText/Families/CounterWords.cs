@@ -50,6 +50,7 @@ internal static class CounterWords
         new("trample", CounterType.Trample, CounterWordKind.Keyword),
         new("vigilance", CounterType.Vigilance, CounterWordKind.Keyword),
 
+        new("shield", CounterType.Shield, CounterWordKind.Rule),
         new("stun", CounterType.Stun, CounterWordKind.Rule, -1),
 
         Marker(CounterType.Acorn), Marker(CounterType.Blaze), Marker(CounterType.Blessing), Marker(CounterType.Blood),

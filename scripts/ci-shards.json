@@ -26,7 +26,7 @@
         "families-audit": ["Families.FamilyMutationLane0", "Families.FamilyMutationLane2", "Families.FamilyProofGuardTests", "Families.InstructionSpellInAGameTests", "Families.CombatKeywordCells"],
         "families-products": ["Families.TriggerProductInAGameTests"],
         "families-trigger-lines": ["Families.WatchedDeathInAGameTests", "Families.TargetedDamageActivationProofTests"],
-        "families-instruction-proofs": ["Families.InstructionRowProofTests", "Families.TriggeredLineProofTests", "Families.FamilyMutationLane1", "Families.KickedSpellProofTests"],
+        "families-instruction-proofs": ["Families.InstructionRowProofTests", "Families.TriggeredLineProofTests", "Families.FamilyMutationLane1", "Families.KickedSpellProofTests", "Families.WatchedDeathInAGameTestsSecondPart"],
         "families-draw-and-spell-proofs": ["Families.DrawCardsProofTests", "Families.DrawCardsLinesInAGameTests", "Families.SuspendDefinitionsInAGameTests", "Families.ModalSpellInAGameTests", "Families.SpellParagraphsInAGameTests", "Families.SpellBesideLinesInAGameTests", "Families.ReaderGuardTests"],
         "families-other": []
       }

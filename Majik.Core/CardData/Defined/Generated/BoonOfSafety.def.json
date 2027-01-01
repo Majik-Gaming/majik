@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BoonOfSafety", "name": "Boon of Safety",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "Shield"},
+          "count": 1
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

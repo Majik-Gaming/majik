@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Pummeler	hash	7eaffc4198401b8e	
+Rhox Pummeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Rhino Soldier 6/3
+Rhox Pummeler	1	family:own-entry-counters(;;;;a;shield;it;)	This creature enters with a shield counter on it.
+Rhox Pummeler	2	family:conditional-self-static(last;;trample;it has a shield counter on it;)	This creature has trample as long as it has a shield counter on it.

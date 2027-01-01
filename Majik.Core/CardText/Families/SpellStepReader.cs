@@ -149,7 +149,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         !words.StartsWith("create ", StringComparison.OrdinalIgnoreCase)
             && words.Contains(" until end of turn", StringComparison.Ordinal) && (words.Contains(" get", StringComparison.Ordinal)
             || words.Contains(" gain", StringComparison.Ordinal))
-        || words.StartsWith("put ", StringComparison.OrdinalIgnoreCase) && words.Contains("+1/+1 counter", StringComparison.Ordinal)
+        || words.StartsWith("put ", StringComparison.OrdinalIgnoreCase)
+            && (words.Contains("+1/+1 counter", StringComparison.Ordinal) || words.Contains("shield counter", StringComparison.Ordinal))
         || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase) && words.Contains("target ", StringComparison.Ordinal);
 
     // The kinds of claimed instruction that the joined games play; another is refused until they play it.

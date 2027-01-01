@@ -2,6 +2,7 @@ using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 
@@ -135,7 +136,7 @@ internal static class XSweep
         private static int? From(XGroupTakes takes, Permanent permanent) => takes switch
         {
             XGroupTakes.DestroyByManaValue or XGroupTakes.DestroyByExactManaValue
-                when !CombatAbilities.HasIndestructible(permanent) => permanent.GetEffectiveManaValue(),
+                when !ShieldCounter.SurvivesDestroy(permanent) => permanent.GetEffectiveManaValue(),
             XGroupTakes.ReturnByManaValue => permanent.GetEffectiveManaValue(),
             // CR 120.8 — X = 0 deals no damage.
             XGroupTakes.Damage when permanent.IsEffectivelyCreature() => CombatAbilities.HasIndestructible(permanent)

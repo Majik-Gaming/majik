@@ -5,6 +5,7 @@ using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using DamageResource = (int Registration, System.Guid Card, int Incarnation);
 
 namespace Majik.Core.Effects;
 
@@ -49,8 +50,8 @@ internal sealed record PaymentDamageView(Player Payer, int Life, Lazy<ManaCharac
 }
 
 /// <summary>Life loss and finite resources belonging to the same replacement order.</summary>
-internal sealed record PaymentDamagePath(int LifeLost, ImmutableSortedDictionary<int, int> ShieldUse)
+internal sealed record PaymentDamagePath(int LifeLost, ImmutableSortedDictionary<DamageResource, int> ShieldUse)
 {
-    internal static PaymentDamagePath Opening { get; } = new(0, ImmutableSortedDictionary<int, int>.Empty);
+    internal static PaymentDamagePath Opening { get; } = new(0, ImmutableSortedDictionary<DamageResource, int>.Empty);
     internal string Key => LifeLost + "/" + string.Join(",", ShieldUse.Select(use => $"{use.Key}={use.Value}"));
 }
