@@ -35,6 +35,10 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
 
     private static LandfallPumpProof Proof() => new();
 
+    // Prints the line, and is refused for another line, which no family reads whole.
+    private static readonly (string Name, string Refusal)[] Unread =
+        [("Saurian Explorer", "line 2 is not read whole by any family")];
+
     // The words of the printed lines, not the reader's: "Landfall — Whenever a land you control enters, X gets +P/+T until end of turn."
     private static readonly Regex Printed = new(
         @"^(?<face>~: )?Landfall — Whenever a land you control enters, ~ gets \+(?<p>[0-9]+)/\+(?<t>[0-9]+) until end of turn\.$",
@@ -87,12 +91,11 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
     public void TheClaimedCards_AreTheCardsThatPrintTheLineAndAreBuilt()
     {
         var family = FamilyRegistry.Reader<LandfallPumpFamily>();
-        family.PlayedCards().Should().BeEquivalentTo([
-            "Akoum Hellhound", "Boughside Wanderers", "Canopy Baloth", "Choco, Seeker of Paradise", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
-            "Makindi Sliderunner", "Ondu Greathorn", "Plated Geopede", "Remnant Elemental", "Scythe Leopard", "Skyclave Geopede",
-            "Snapping Gnarlid", "Steppe Lynx", "Territorial Baloth", "Valakut Predator", "Wave-Wing Elemental", "Windrider Eel",
-            "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley", "Brushfire Elemental", "Ambrosia Whiteheart",
-        ]);
+        var printing = FamilyCards.PoolLines()
+            .Where(pool => (LineText.IsA(pool.Card, "Creature") || pool.Card.Layout == "modal_dfc")
+                && pool.Lines.Any(line => Printed.IsMatch(SelfReference.Normalise(LineText.Bare(line.RecordText), pool.Card))))
+            .Select(pool => pool.Card.Name);
+        family.PlayedCards().Should().BeEquivalentTo(printing.Except(Unread.Select(card => card.Name)));
         output.WriteLine($"{family.PlayedCards().Count} cards: {string.Join(", ", family.PlayedCards())}");
     }
 
@@ -113,21 +116,14 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
                 missing.Should().BeNull(name);
         }
 
-        // Each is refused for a line no family reads whole.
-        const string NoFamily = "is not read whole by any family";
-        (string Name, int Line, string Refusal)[] unread =
-        [
-            ("Saurian Explorer", 2, $"line 2 {NoFamily}"),
-            ("Sunstar Expansionist", 1, $"line 1 {NoFamily}"),
-        ];
-        foreach (var (name, _, refusal) in unread)
+        foreach (var (name, refusal) in Unread)
         {
             var result = DefinitionGenerator.Generate(repo.GetByName(name)!);
             result.Card.Should().BeNull();
             result.Refusals.Should().Contain(refusal, name);
             output.WriteLine($"{name} — {string.Join(", ", result.Refusals)}");
         }
-        var unclaimed = unread.Select(pair => pair.Name).ToList();
+        var unclaimed = Unread.Select(card => card.Name).ToList();
         foreach (var seats in new[] { 2, 3 })
         {
             var refused = CardPlayability.RefusedIn(family.PlayedCards().Concat(unclaimed), repo, seats);

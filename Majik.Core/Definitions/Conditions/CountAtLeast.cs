@@ -10,7 +10,15 @@ public abstract partial record ConditionDef
     /// <summary>A death or a departure of this turn (CR 700.4, 603.10a), which combat can still bring.</summary>
     internal static bool AsksADeath(ConditionDef condition) => condition is CountAtLeast
     {
+        Negated: false,
         Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.CreatureDeaths or QuantityDef.TurnFact.Departures },
+    };
+
+    /// <summary>The one of the two that asks for a permanent of your own (CR 603.10a).</summary>
+    internal static bool AsksADeparture(ConditionDef condition) => condition is CountAtLeast
+    {
+        Negated: false,
+        Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.Departures },
     };
 
     /// <summary>A threshold on a turn or cast record, read when the frame asks for it (CR 608.2c, 614.12).</summary>

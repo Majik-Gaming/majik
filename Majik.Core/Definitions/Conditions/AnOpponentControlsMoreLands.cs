@@ -27,12 +27,13 @@ public abstract partial record ConditionDef
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => static firing => Of(firing.Controller);
 
-        private static bool Of(Player you)
+        /// <summary>Whether one still would with <paramref name="more"/> lands added to yours.</summary>
+        internal static bool Of(Player you, int more = 0)
         {
             if (you.Game is not { } game) return false;
             var own = Lands(you);
             foreach (var other in game.Players)
-                if (other.IsInGame && game.AreOpponents(you.Id, other.Id) && Lands(other) > own)
+                if (other.IsInGame && game.AreOpponents(you.Id, other.Id) && Lands(other) > own + more)
                     return true;
             return false;
         }

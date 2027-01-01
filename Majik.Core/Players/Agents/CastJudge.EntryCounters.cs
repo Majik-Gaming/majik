@@ -22,12 +22,11 @@ public static partial class CastJudge
         {
             if (face.Abilities[i] is not OwnEntryCountersDef frame) continue;
             hasOwnEntryCounters = true;
-            var needsDeath = frame.Condition is { } asked && ConditionDef.AsksADeath(asked);
             if (!free && game.CanPrepareForCombat && game.ActivePlayer == game.Self
                 && frame is { Unless: false, Condition: { } check } && frame.Kind == CounterType.PlusOnePlusOne
-                && (needsDeath || check is ConditionDef.YouAttackedWithAtLeast)
+                && (ConditionDef.AsksADeath(check) || check is ConditionDef.YouAttackedWithAtLeast)
                 && !check.Holds(creature, game.Self)
-                && AttackMayQualify(game, needsDeath))
+                && AttackMayQualify(game, check))
                 return false;
             if (!free && (frame.Amount.NeedsCastValues || frame.Condition is ConditionDef.CountAtLeast
                 { Count.NeedsCastValues: true })) return true;
@@ -71,14 +70,23 @@ public static partial class CastJudge
             - placed.CountersOnEnter.GetValueOrDefault(CounterType.MinusOneMinusOne);
     }
 
-    internal static bool AttackMayQualify(GameContext game, bool needsDeath)
+    /// <summary>Whether this turn's combat can still bring what <paramref name="asked"/> asks: an attack, a death
+    /// (CR 700.4) or a departure from under your control (CR 603.10a).</summary>
+    internal static bool AttackMayQualify(GameContext game, ConditionDef asked)
     {
         var opponents = game.Opponents;
-        if (needsDeath && !opponents.Any(opponent => opponent.Zones.Battlefield.CardsView.OfType<Permanent>()
-            .Any(blocker => blocker.IsPresentOnBattlefield && blocker.IsEffectivelyCreature() && !blocker.IsTapped))) return false;
+        var departure = ConditionDef.AsksADeparture(asked);
+        // Any creature dying answers "a creature died", and none does unless an opponent has one to block with.
+        if (!departure && ConditionDef.AsksADeath(asked) && !opponents.Any(opponent => opponent.Zones.Battlefield.CardsView
+            .OfType<Permanent>().Any(blocker => blocker.IsPresentOnBattlefield && blocker.IsEffectivelyCreature() && !blocker.IsTapped)))
+            return false;
         var effects = game.Self.Game?.Services.Effects;
         return game.Self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(attacker =>
             CombatDeclarationRules.AttackerReason(attacker, game.Self, effects) is null
-            && CombatDeclarationRules.DefendersFor(attacker, opponents, effects).Count > 0);
+            && CombatDeclarationRules.DefendersFor(attacker, opponents, effects).Count > 0
+            // One of yours has to go: an attacker that some blocker would kill (CR 509.1b, 704.5g).
+            && (!departure || opponents.Any(opponent => opponent.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Any(blocker => blocker.IsPresentOnBattlefield && BlockLegality.CanBlock(blocker, attacker, effects)
+                    && FightPolicy.TakesLethalDamage(attacker, blocker)))));
     }
 }

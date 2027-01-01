@@ -142,7 +142,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         //    memo to avoid spinning on a rejected land.
         if (sorceryWindow && PickLandDrop(ctx) is { } landDrop)
         {
-            // A creature that counts the hand is cast before the land leaves it, when it would not live after (CR 704.5f).
+            // A creature the land drop would spoil is cast while the land is still in hand (CR 603.4, 704.5f).
             if (LandPlayPreference.CardIn(landDrop) is { } leaving && !groupTapWindow
                 && ctx.Self.Zones.Hand.CardsView.Any(card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)))
             {
