@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ironsoul Enforcer	hash	a8dcdfb93f1d816c	
+Ironsoul Enforcer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Artifact Creature — Human Samurai 4/4
+Ironsoul Enforcer	1	family:triggered(watched-event;Whenever ~ or a commander you control attacks alone^ return target artifact card from your graveyard to the battlefield.)	Whenever this creature or a commander you control attacks alone, return target artifact card from your graveyard to the battlefield.

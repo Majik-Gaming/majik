@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat.Declarations;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -662,12 +663,13 @@ public sealed partial class CombatState
                 combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
         var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
         var declared = new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers), plan.Attackers);
+        var targetCounts = AttackDeclaring.DirectPlayerCounts(plan.Attackers, game.Services.Triggers);
         var individuals = plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredCount = plan.Attackers.Count,
-                    Declaration = declared,
+                    DirectDeclaredCount = AttackDeclaring.DirectCount(targetCounts, declaration.DefendingPlayerOrPlaneswalker),
                     DeclaredPowerTotal = power,
                 });
         if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];

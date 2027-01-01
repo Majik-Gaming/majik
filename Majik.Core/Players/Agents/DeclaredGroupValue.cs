@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents;
@@ -72,11 +73,19 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             return;
 
         AddBodyChange(effect, source, controller, null, ref tally, ref changes);
-        if (TurnChangeRows.Of(effect) is { Who: Affected.DeclaredAttackers, Amount: null } change)
+        var change = TurnChangeRows.Of(effect);
+        if (change is { Amount: null, Who: Affected.DeclaredAttackers })
         {
             foreach (var attack in partition)
                 if (attack.Attacker == required || count.Includes(attack.Attacker, source, controller))
                     AddChange(attack.Attacker, ChangeOf(change, effect, source, controller, null), ref changes);
+        }
+
+        if (group.IsWhole && change is { Who: Affected.Each eachAttacker, Amount: null }
+            && CountNoun.CurrentAttackers is Quantity.CountOf attackers && eachAttacker.Filter == attackers.Selector)
+        {
+            var changeValue = ChangeOf(change, effect, source, controller, null);
+            foreach (var attack in partition) AddChange(attack.Attacker, changeValue, ref changes);
         }
 
         var defender = CreatureAttacksEvent.DefendingPlayerOf(target);
@@ -101,12 +110,8 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             tally.InstructionValue += CreatureSacrificeActivationPolicy.CounterBonus * put.Count;
         }
 
-        Permanent? Subject(Affected who) => who switch
-        {
-            Affected.ThisObject => source,
-            Affected.TriggeringPermanent => attacker,
-            _ => null,
-        };
+        Permanent? Subject(Affected who) =>
+            who.CombatForecastObject(attacker, side: null, namedPlayer: null) as Permanent ?? who.FromSource(source);
     }
 
     private static AttackChange ChangeOf(TurnChange change, EffectDef effect, Permanent source, Player controller, Permanent? attacker)
@@ -181,6 +186,9 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                 if (broad.Length > narrower && Consider(new CombatPlan(broad))) return best;
             }
         }
+        foreach (var candidate in MinimumGroups(request, plan, forecast, defenders))
+            if (Consider(candidate)) return best;
+
         foreach (var attacker in request.Eligible)
         foreach (var defender in request.DefendersFor(attacker, defenders))
         {
@@ -232,6 +240,49 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                 if (defeats && ContextOpponents.AreOpposed(actor, player)) defeated++;
             }
             return (score, defeated);
+        }
+    }
+
+    private static IEnumerable<CombatPlan> MinimumGroups(AttackRequest request, CombatPlan plan,
+        WatchedCombatForecast forecast, IReadOnlyList<object> defenders)
+    {
+        Permanent[]? byCost = null;
+        foreach (var (group, source, controller) in forecast.CountedGroups())
+        {
+            if (controller != request.Attacker || group.AtLeast <= 1 && !group.IsCompanionGroup) continue;
+            var count = group.Count;
+            var required = group.Required(source);
+            if (required is null && group.IsCompanionGroup) continue;
+            if (group.IsWhole && !group.MatchesSide(request.Attacker, null, controller)) continue;
+            byCost ??= [.. request.Eligible.OrderBy(SacrificeTradePolicy.GiveUpValue)];
+            foreach (var defender in defenders.OfType<Player>())
+            {
+                if (!group.IsWhole && !group.MatchesSide(request.Attacker, defender, controller)) continue;
+                List<AttackerDeclaration> kept = count.Exact ? [] : [.. plan.Attackers];
+                var cohort = group.IsWhole ? kept : kept.Where(attack => attack.DefendingPlayerOrPlaneswalker == defender).ToList();
+                if (count.Accepts(count.Measure(cohort, static attack => attack.Attacker, source, controller, required?.Ref)))
+                    continue;
+                var sent = kept.Select(attack => attack.Attacker).ToHashSet();
+                if (required is not null && !sent.Contains(required))
+                {
+                    if (!request.Eligible.Contains(required) || !request.DefendersFor(required, defenders).Contains(defender))
+                        continue;
+                    kept.Add(new(required, defender));
+                    sent.Add(required);
+                }
+
+                var remaining = count.Minimum - cohort.Count(attack => attack.Attacker != required
+                    && count.Includes(attack.Attacker, source, controller));
+                foreach (var attacker in byCost)
+                {
+                    if (remaining <= 0) break;
+                    if (sent.Contains(attacker) || !count.Includes(attacker, source, controller)
+                        || !request.DefendersFor(attacker, defenders).Contains(defender)) continue;
+                    kept.Add(new(attacker, defender));
+                    remaining--;
+                }
+                if (remaining <= 0) yield return new CombatPlan(kept);
+            }
         }
     }
 }

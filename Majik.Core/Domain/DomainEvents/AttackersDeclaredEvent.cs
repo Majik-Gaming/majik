@@ -7,7 +7,7 @@ using Majik.Core.Events;
 namespace Majik.Core.Domain.DomainEvents;
 
 /// <summary>
-/// CR 508.1 ï¿½ attackers were declared: one event for the whole declaration,
+/// CR 508.1 — attackers were declared: one event for the whole declaration,
 /// after each attacker's <see cref="CreatureAttacksEvent"/>. It is what
 /// "whenever you attack" and "whenever you attack with ..." trigger on
 /// (CR 508.1m, 508.3). A combat in which no creature was declared has none
@@ -26,22 +26,6 @@ public class AttackersDeclaredEvent : GameEvent
     // Most declarations need neither projection. Keep the same storage for games that use just one.
     private object? _captured;
     private readonly IReadOnlyList<AttackerDeclaration>? _declared;
-    private Dictionary<object, int>? _targetCounts;
-
-    internal int CountAgainst(object target)
-    {
-        if (_declared is null) return 0;
-        if (_targetCounts is null)
-        {
-            _targetCounts = new(ReferenceEqualityComparer.Instance);
-            foreach (var attack in _declared)
-            {
-                var side = attack.DefendingPlayerOrPlaneswalker;
-                _targetCounts[side] = _targetCounts.GetValueOrDefault(side) + 1;
-            }
-        }
-        return _targetCounts.GetValueOrDefault(target);
-    }
 
     private sealed record Operands(IReadOnlyList<TriggeringObject> Objects, HashSet<Guid> Players);
 

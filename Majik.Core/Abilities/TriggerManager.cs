@@ -42,6 +42,7 @@ public partial class TriggerManager
     private List<TriggeredAbility>? _combatForecastTriggers;
     private int _watchedCombatCount;
     private int _declarationForecastCount;
+    private int _directAttackCountListeners;
     private int _blockChangeListeners;
     private int _blockSizeListeners;
     private int _hostTapListeners;
@@ -54,6 +55,7 @@ public partial class TriggerManager
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
     internal bool HasDeclarationForecast => _declarationForecastCount != 0;
+    internal bool HasDirectAttackCountListeners => _directAttackCountListeners != 0;
 
     // The bot reads only battlefield registrations. Copies, grants, and zone changes use
     // the normal registration lifecycle (CR 603.2, 603.6, 707.2).
@@ -497,6 +499,8 @@ public partial class TriggerManager
         if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt++;
         if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed++;
         if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget++;
+        if (ability is TriggeredAbility { Definition.When: TriggerDef.AttacksAlone { DirectPlayer: true } })
+            _directAttackCountListeners++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -537,6 +541,8 @@ public partial class TriggerManager
             if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt--;
             if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed--;
             if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget--;
+            if (ability is TriggeredAbility { Definition.When: TriggerDef.AttacksAlone { DirectPlayer: true } })
+                _directAttackCountListeners--;
             return true;
         }
         return false;
@@ -1919,6 +1925,7 @@ public partial class TriggerManager
         _combatForecastTriggers?.Clear();
         _watchedCombatCount = 0;
         _declarationForecastCount = 0;
+        _directAttackCountListeners = 0;
         _blockChangeListeners = 0;
         _blockSizeListeners = 0;
         _hostTapListeners = 0;

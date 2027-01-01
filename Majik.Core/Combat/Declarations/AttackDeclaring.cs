@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Keywords;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -37,6 +38,20 @@ internal sealed record AttackProposal(AttackRequest Request)
 /// then <see cref="Commit"/>.</summary>
 internal static class AttackDeclaring
 {
+    // Count only direct attacks on players, once for the paid plan (CR 508.1m, 508.3a–e).
+    internal static Dictionary<Player, int>? DirectPlayerCounts(IReadOnlyList<AttackerDeclaration> attacks, TriggerManager triggers)
+    {
+        if (attacks.Count < 2 || !triggers.HasDirectAttackCountListeners) return null;
+        var counts = new Dictionary<Player, int>(ReferenceEqualityComparer.Instance);
+        foreach (var attack in attacks)
+            if (attack.DefendingPlayerOrPlaneswalker is Player player)
+                counts[player] = counts.GetValueOrDefault(player) + 1;
+        return counts;
+    }
+
+    internal static int DirectCount(Dictionary<Player, int>? counts, object defender) =>
+        counts is not null && defender is Player player ? counts.GetValueOrDefault(player) : 0;
+
     public static IReadOnlyList<IDeclarationStage<AttackProposal>> Stages { get; } =
     [
         new Choose(),     // 508.1a-b
@@ -90,21 +105,22 @@ internal static class AttackDeclaring
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
 
         // Capture the declaration before publishing any of its individual attack events (CR 508.1m).
-        var declaration = attacking.Count == 0 ? null
-            : new AttackersDeclaredEvent(combat, combat.Game.HasGoadedAttacker(combat, attacking), attacking);
+        var hasGoadedAttacker = attacking.Count > 0 && combat.Game.HasGoadedAttacker(combat, attacking);
+        var targetCounts = DirectPlayerCounts(attacking, combat.Game.Services.Triggers);
 
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
             {
                 DeclaredCount = attacking.Count,
-                Declaration = declaration,
+                DirectDeclaredCount = DirectCount(targetCounts, attack.DefendingPlayerOrPlaneswalker),
                 DeclaredPowerTotal = power,
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
-        if (declaration is not null)
+        if (attacking.Count > 0)
         {
+            var declaration = new AttackersDeclaredEvent(combat, hasGoadedAttacker, attacking);
             context.Events.Publish(declaration);
             combat.Game.Services.Triggers.MatchAttackedTargets(declaration, attacking);
         }

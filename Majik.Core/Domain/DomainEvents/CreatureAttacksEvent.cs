@@ -38,9 +38,8 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
 
     internal int DeclaredCount { get; init; }
 
-    internal AttackersDeclaredEvent? Declaration { get; init; }
-
-    internal int DirectDeclaredCount => Declaration?.CountAgainst(DefendingPlayerOrPlaneswalker) ?? DeclaredCount;
+    // Zero is the default for a declaration without a direct-player watcher.
+    internal int DirectDeclaredCount { get; init; }
 
     internal bool FirstDeclarationOfTurn { get; init; }
 

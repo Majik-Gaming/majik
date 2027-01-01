@@ -164,6 +164,34 @@ public sealed class DeclaredGroupBotTests
         Assert.Equal(2, draws.Count);
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsSendBorosEliteWithTwoCompanions(int seats, bool desktop)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, seed: 7565);
+        var you = game.Alice;
+        var elite = (Permanent)game.Place(you, "Boros Elite");
+        elite.ClearSummoningSickness();
+        for (var index = 0; index < 2; index++)
+            game.Place(you, new Creature("Fixture Companion", "", 4, 4)).ClearSummoningSickness();
+        game.Place(game.Bob, "Grizzly Bears");
+        AimAtBob(game);
+        game.SetAgent(you, desktop
+            ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
+            : new HeuristicBotAgent());
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(3, attacks.Count);
+        Assert.Contains(attacks, attack => attack.Attacker == elite);
+        Assert.Equal(9, game.Bob.LifeTotal);
+    }
+
     private static void AimAtBob(TestGame game)
     {
         foreach (var other in game.Players.Skip(2))

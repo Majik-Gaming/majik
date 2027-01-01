@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "MerryEsquireOfRohan", "name": "Merry, Esquire of Rohan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Halfling", "Knight"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+          "$type": "HasCardSubtype", "subtype": "Equipment"
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "YouAttackWithSourceAndAnother",
+          "with": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]},
+          "printedReference": "Merry"
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

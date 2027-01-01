@@ -62,6 +62,14 @@ internal sealed class WatchedCombatForecast(
 
     internal bool ValuesDeclaration => entries.Any(entry => entry.Rule.ValuesDeclaration);
 
+    internal IEnumerable<(TriggerDef.DeclaredGroup Group, Permanent Source, Player Controller)> CountedGroups()
+    {
+        foreach (var (trigger, _) in entries)
+            if (trigger.Definition?.When is TriggerDef.DeclaredGroup group
+                && trigger.Source is Permanent { Controller: { } controller } source)
+                yield return (group, source, controller);
+    }
+
     internal CombatForecastTally ForAttack(Permanent attacker, object attacked)
     {
         var key = (attacker, attacked);

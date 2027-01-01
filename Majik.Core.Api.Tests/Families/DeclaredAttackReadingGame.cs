@@ -64,22 +64,32 @@ internal static class DeclaredAttackReadingGame
         var land = game.Place(foe, "Forest");
         var artifact = words.StartsWith("return target artifact card", StringComparison.Ordinal)
             ? game.Place(you, "Sol Ring", ZoneType.Graveyard) : null;
+        var countsArtifacts = words.Contains("deals damage equal to the number of artifacts you control to target player",
+            StringComparison.Ordinal);
+        if (countsArtifacts)
+        {
+            game.Place(you, "Sol Ring");
+            game.Place(you, "Mind Stone");
+        }
+        var artifacts = you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.HasType(CardType.Artifact));
         game.Script(you).OtherTargets = request =>
         {
             if (words.Contains("tap target creature", StringComparison.Ordinal)) Assert.DoesNotContain(land, request.LegalCandidates);
-            return request.LegalCandidates.Where(value => ReferenceEquals(value, tap) || ReferenceEquals(value, foe)
-                || ReferenceEquals(value, artifact) || ReferenceEquals(value, attacker)).Take(1).ToArray();
+            var targetsOpponent = words.StartsWith("target opponent ", StringComparison.Ordinal);
+            if (targetsOpponent) Assert.DoesNotContain(you, request.LegalCandidates);
+            object legalTarget = targetsOpponent || countsArtifacts || words.Contains(" damage to any target", StringComparison.Ordinal) ? foe
+                : artifact is not null ? artifact
+                : words.StartsWith("target attacking creature", StringComparison.Ordinal) ? attacker : tap;
+            return request.LegalCandidates.Contains(legalTarget) ? [legalTarget] : request.LegalCandidates.Take(1).ToArray();
         };
         game.Script(you).QueueYesNo(true);
-        var topFive = words.StartsWith("look at the top five cards", StringComparison.Ordinal);
-        if (topFive)
-        {
-            LookAndTakeEffectGame.Stock(game, you, ["Grizzly Bears"]);
-            game.Script(you).QueueLibraryPick(eligible => Assert.Single(eligible));
-        }
+        var look = TopTakeObserver.Reads(words) ? new TopTakeObserver(game, you, words) : null;
+        look?.Queue();
         var hand = you.Zones.Hand.Count;
         var life = you.LifeTotal;
         var enemyLife = foe.LifeTotal;
+        var soldiers = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsToken && card.HasSubtype(CardSubtype.Soldier)).ToHashSet();
         var clues = Tokens(CardSubtype.Clue);
         var food = Tokens(CardSubtype.Food);
         var landers = Tokens(CardSubtype.Lander);
@@ -87,7 +97,8 @@ internal static class DeclaredAttackReadingGame
         var changes = TurnChangeWords.Of(words);
         var groupChanges = words.StartsWith("attacking creatures ", StringComparison.Ordinal)
             || !atSource && printed.When is not TriggerDef.AttacksAlone && !words.StartsWith("target ", StringComparison.Ordinal);
-        var check = (groupChanges ? attacking : [attacker]).Select(changes.Watch).ToArray();
+        var check = (groupChanges ? attacking : [attacker])
+            .Select(creature => (Creature: creature, Observe: changes.Watch(creature))).ToArray();
         var standingPower = standing.GetEffectivePower();
         var power = attacker.GetEffectivePower();
         var toughness = attacker.GetEffectiveToughness();
@@ -114,8 +125,10 @@ internal static class DeclaredAttackReadingGame
             Assert.True(tap.IsTapped);
         else if (artifact is not null)
             Assert.Equal(ZoneType.Battlefield, artifact.Zone);
-        else if (topFive)
-            Assert.Contains(you.Zones.Hand.CardsView, card => card.Name == "Grizzly Bears");
+        else if (look is not null)
+            look.Check();
+        else if (countsArtifacts)
+            Assert.Equal(enemyLife - artifacts + (sourceLeaves && source.HasType(CardType.Artifact) ? 1 : 0), foe.LifeTotal);
         else if (words.Contains("can't block this turn", StringComparison.Ordinal))
             Assert.True(game.Services.Effects.HasRestriction(tap, CombatRestriction.CannotBlock));
         else if (words.Contains("deals 1 damage to any target", StringComparison.Ordinal)
@@ -127,10 +140,15 @@ internal static class DeclaredAttackReadingGame
         }
         else if (words.Contains("white Soldier creature token with lifelink", StringComparison.Ordinal))
         {
-            var token = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card =>
-                card.IsToken && card.HasSubtype(CardSubtype.Soldier)));
-            Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
-            Assert.True(CombatAbilities.HasLifelink(token));
+            var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card =>
+                card.IsToken && card.HasSubtype(CardSubtype.Soldier) && !soldiers.Contains(card)).ToArray();
+            Assert.Equal(doubled ? 2 : 1, tokens.Length);
+            Assert.All(tokens, token =>
+            {
+                Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+                Assert.True(CombatAbilities.HasLifelink(token));
+                Assert.Equal([Majik.Core.ValueObjects.ManaColor.White], CurrentCharacteristics.Colors(token));
+            });
         }
         else if (words.StartsWith("investigate", StringComparison.Ordinal))
             Assert.Equal(clues + (doubled ? 2 : 1), Tokens(CardSubtype.Clue));
@@ -148,7 +166,8 @@ internal static class DeclaredAttackReadingGame
             }
         }
         else if (words.Contains("+1/+1 counter", StringComparison.Ordinal))
-            Assert.Equal(counters + (doubled ? 2 : 1), attacker.Counters.Count(CounterType.PlusOnePlusOne));
+            Assert.Equal(sourceLeaves && attacker == source ? 0 : counters + (doubled ? 2 : 1),
+                attacker.Counters.Count(CounterType.PlusOnePlusOne));
         else if (words.Contains("for each attacking creature", StringComparison.Ordinal)
             || words.Contains("life equal to the number of attacking creatures", StringComparison.Ordinal))
             Assert.Equal(life + count, you.LifeTotal);
@@ -171,8 +190,9 @@ internal static class DeclaredAttackReadingGame
         else
         {
             Assert.True(changes.Power != 0 || changes.Toughness != 0 || changes.Keywords.Length > 0, line);
-            foreach (var observer in check) observer(1);
-            if (words.Contains("Untap it", StringComparison.Ordinal)) Assert.False(attacker.IsTapped);
+            foreach (var (creature, observe) in check)
+                observe(sourceLeaves && creature == source ? 0 : 1);
+            if (!sourceLeaves && words.Contains("Untap it", StringComparison.Ordinal)) Assert.False(attacker.IsTapped);
             if (groupChanges) Assert.Equal(standingPower, standing.GetEffectivePower());
         }
 

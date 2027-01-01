@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "Idolized", "name": "Idolized",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "AttacksAlone",
+            "subject": {"what": {"$type": "HasCardType", "type": "Creature"}},
+            "printedReference": "this creature"
+          },
+          "effect": {"$type": "WhereX",
+            "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "AnyObject",
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+                "ControlledByYou"
+              ]}
+            }}},
+            "then": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "it"},
+              "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+            },
+            "amountPlacement": "DefinedX"
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

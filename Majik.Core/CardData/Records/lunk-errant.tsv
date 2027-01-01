@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lunk Errant	hash	8ab4915ac71cc7d8	
+Lunk Errant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Giant Warrior 4/4
+Lunk Errant	1	family:triggered(watched-event;Whenever ~ attacks alone^ it gets +1/+1 and gains trample until end of turn.)	Whenever this creature attacks alone, it gets +1/+1 and gains trample until end of turn.
