@@ -227,6 +227,19 @@ public class Spell : ISpell, IHoldsObjects
     /// <inheritdoc cref="IsTargetLegal(int)"/>
     public bool IsTargetLegal(int index, GameContext? game) => LegalTarget(index, game) is not null;
 
+    // CR 608.2b: a forecast sees the same targets as resolution, with each announced position preserved.
+    internal IReadOnlyList<object?> LegalTargetsInSlot(int slot, GameContext game)
+    {
+        if (_slotSizes.IsDefault)
+            return (uint)slot < (uint)_chosen.Count ? [LegalTarget(slot, game)] : [];
+        if ((uint)slot >= (uint)_slotSizes.Length || _slotSizes[slot] == 0) return [];
+        var start = 0;
+        for (var index = 0; index < slot; index++) start += _slotSizes[index];
+        var legal = new object?[_slotSizes[slot]];
+        for (var index = 0; index < legal.Length; index++) legal[index] = LegalTarget(start + index, game);
+        return legal;
+    }
+
     /// <summary>The target at <paramref name="index"/> as the object it is now
     /// (CR 708.8: for a permanent turned face up, another card than the one
     /// chosen), or null when it is illegal (<see cref="IsTargetLegal(int)"/>).</summary>

@@ -24,9 +24,10 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
 
         object? best = null;
         var score = 0;
+        var x = request is ShieldTargetRequest sized ? sized.X : (int?)null;
         foreach (var candidate in request.LegalCandidates)
         {
-            var value = DamageShieldWorth.ForTarget(game, shield, candidate);
+            var value = DamageShieldWorth.ForTarget(game, shield, candidate, x);
             if (value <= score) continue;
             best = candidate;
             score = value;
@@ -53,4 +54,12 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
         var count = Math.Max(request.MinTargets, ranked.Count(pick => pick.Score > 0));
         return ranked.Take(count).Select(pick => pick.Candidate).ToArray();
     }
+}
+
+// CR 601.2b-c: the announced amount travels with the shield's target prompt.
+internal sealed record ShieldTargetRequest : TargetRequest
+{
+    internal ShieldTargetRequest(TargetRequest request, int x) : base(request) => X = x;
+
+    internal int X { get; }
 }

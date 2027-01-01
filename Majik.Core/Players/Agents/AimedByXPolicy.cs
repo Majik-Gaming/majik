@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -68,6 +69,8 @@ public static class AimedByXPolicy
         SpellDefinition definition, IReadOnlyList<int> offered, int count, IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
     {
+        if (ShieldAndLifeX.Applies(definition))
+            return (offered, ShieldAndLifeX.Largest(game, card, definition, alternative, additional, fixedX));
         if (!Applies(definition)) return (offered,
             AnnouncedTokenPolicy.ChooseX(game, card, definition, alternative, additional, fixedX));
 
