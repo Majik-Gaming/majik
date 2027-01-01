@@ -77,7 +77,8 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     internal override bool PlaysPrintedHead(string head) =>
         base.PlaysPrintedHead(head) || Watched.Contains(head, StringComparer.Ordinal);
 
-    internal override bool NamesPlayer(string head) => head == YouAndYours;
+    // CR 603.2: "that player" is whoever aimed; after "you control" that is you, whom a card names "you".
+    internal override bool NamesPlayer(string head) => head is YouAndYours or Either or OpposingSpell or Unrestricted or AnySpell;
 
     internal override string Id => "self-becomes-target";
     internal override IReadOnlyList<string> Heads => [Friendly, Either, OpposingSpell, Unrestricted, AnySpell];

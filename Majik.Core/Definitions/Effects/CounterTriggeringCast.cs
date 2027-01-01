@@ -24,6 +24,11 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Counter;
 
+        // The ward price policy keeps a bot's harm from being countered (CR 603.2). Its help to its own permanent is lost to
+        // the counter too, with no mana to ask for.
+        internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
+            new(Loses: OrAbility && side > 0 && UnlessControllerPays == 0, 0, 0, 0);
+
         internal override bool NamesTriggeringCast => !TargetingSpell;
 
         internal override bool NamesTargetingEntry => TargetingSpell;

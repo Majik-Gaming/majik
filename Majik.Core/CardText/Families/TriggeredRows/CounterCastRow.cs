@@ -9,8 +9,8 @@ internal sealed class CounterCastRow : TriggerInstructionRow
 {
     internal const string Words = "counter that spell";
     internal const string UnlessDiscard = Words + " unless its controller discards a card";
-    private const string Either = Words + " or ability";
-    private const string UnlessPays = Either + " unless its controller pays ";
+    internal const string Either = Words + " or ability";
+    internal const string UnlessPays = Either + " unless its controller pays ";
 
     internal static string WordsOf(EffectDef.CounterTriggeringCast counter) =>
         counter.UnlessControllerDiscards ? UnlessDiscard

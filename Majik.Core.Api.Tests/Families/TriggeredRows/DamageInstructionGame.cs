@@ -21,6 +21,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private const string PowerOpponents = "it deals damage equal to its power to each opponent";
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
     private const string NamedController = "that much damage to that creature's controller";
+    private const string Aimer = "this creature deals 3 damage to that spell or ability's controller";
     private static bool HitsOtherOpponents(string words) =>
         words.EndsWith("that much damage to each other opponent", StringComparison.Ordinal);
 
@@ -67,6 +68,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         ["you may have this creature deal 1 damage to any target"] = (1, Hit.LastOpponent),
         ["this creature deals 1 damage to you"] = (1, Hit.You),
         ["this creature deals 1 damage to that player"] = (1, Hit.ThatPlayer),
+        [Aimer] = (3, Hit.ThatPlayer),
         ["this creature deals 1 damage to them"] = (1, Hit.ThatPlayer),
         ["this creature deals 1 damage to defending player"] = (1, Hit.ThatPlayer),
         ["it deals 1 damage to the player or planeswalker it's attacking"] = (1, Hit.ThatPlayer),
@@ -81,6 +83,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
+        if (words == Aimer)
+            return at is SelfBecomesTargetEventGame ? null : "CR 603.2: only a targeting event names the spell or ability.";
         if (HitsOtherOpponents(words) || words.EndsWith("that player controls", StringComparison.Ordinal))
         {
             if (words.EndsWith("that player controls", StringComparison.Ordinal)
@@ -234,7 +238,9 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words) => Watch(game, you, source, words,
             readsCurrentSource: !NamesAnotherDealer(at, head) && source.IsPresentOnBattlefield,
-            named: at is ObjectAttackEventGame && head != ObjectAttackEventGame.Yours
+            // After "you control", whoever aimed is you.
+            named: words == Aimer && head == SelfBecomesTargetEventGame.Friendly ? you
+                : at is ObjectAttackEventGame && head != ObjectAttackEventGame.Yours
                 && (words.EndsWith("defending player", StringComparison.Ordinal) || words.EndsWith("it's attacking", StringComparison.Ordinal))
                 ? you : null);
 

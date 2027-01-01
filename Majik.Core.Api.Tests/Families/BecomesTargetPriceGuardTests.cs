@@ -19,8 +19,8 @@ public sealed class BecomesTargetPriceGuardTests
     private static readonly Dictionary<string, string> NeedsNoPrice = new(StringComparer.Ordinal)
     {
         ["SacrificeSource"] = "a creature that sacrifices itself has its own check (SacrificeOnTarget); an Aura loses only itself",
-        ["CounterTriggeringCast"] = "the ward price policy keeps the mana for it (WardPricePolicy)",
         ["Tap"] = "a bonus to the watcher's own aim, never a cost of it",
+        ["Mill"] = "a few cards off its controller's library decide nothing the bot counts",
     };
 
     [Fact]

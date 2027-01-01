@@ -209,7 +209,8 @@ public sealed class BecomesTheTargetBotTests
             foreach (var seats in new[] { 2, 4 })
                 foreach (var client in new[] { false, true })
                     foreach (var help in new[] { "Rancor", "Bonesplitter" })
-                        foreach (var watcher in new[] { null, "Horobi, Death's Wail", "Cowardice" }) data.Add(seats, client, help, watcher);
+                        foreach (var watcher in new[] { null, "Horobi, Death's Wail", "Cowardice", "Glyph Keeper" })
+                            data.Add(seats, client, help, watcher);
             return data;
         }
     }
@@ -220,7 +221,8 @@ public sealed class BecomesTheTargetBotTests
     public async Task HelpForItsOwnCreatureIsHeldWhereTheAimWouldCostIt(int seats, bool client, string help, string? watcher)
     {
         using var game = Table(seats, client, out var bot);
-        BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
+        // Glyph Keeper counters what aims at itself; the others watch the creature beside them.
+        if (watcher != "Glyph Keeper") BecomesTheTargetInAGameTests.Put(game, game.Alice, "Grizzly Bears");
         if (watcher is not null) BecomesTheTargetInAGameTests.Put(game, game.Alice, watcher);
         game.Place(game.Alice, help, help == "Rancor" ? ZoneType.Hand : ZoneType.Battlefield);
         game.AddMana(game.Alice, "GG");
@@ -230,5 +232,64 @@ public sealed class BecomesTheTargetBotTests
         if (watcher is not null) Assert.IsType<PriorityAction.PassAction>(action);
         else if (help == "Rancor") Assert.IsType<PriorityAction.CastSpell>(action);
         else Assert.IsType<PriorityAction.ActivateAbility>(action);
+    }
+
+    // CR 603.2: removal goes to the creature that does not counter it, and is held when only the counter stands there.
+    [Theory]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    public async Task RemovalIsNotSpentOnACreatureThatCountersIt(int seats, bool client, bool another)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var glasskite = BecomesTheTargetInAGameTests.Put(game, them, "Jetting Glasskite");
+        var bears = another ? BecomesTheTargetInAGameTests.Put(game, them, "Grizzly Bears") : null;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        var action = await Priority(game, bot);
+
+        if (bears is null)
+        {
+            Assert.IsType<PriorityAction.PassAction>(action);
+            return;
+        }
+        Assert.Same(murder, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.True(await game.ActAsync(game.Alice, action));
+        await game.ResolveAsync();
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield), (bears.Zone, glasskite.Zone));
+    }
+
+    // Diffusion Sliver: the spell is cast only with the two more it will be asked for.
+    [Theory]
+    [InlineData(2, false, "B", false)]
+    [InlineData(2, true, "B", false)]
+    [InlineData(4, false, "B", false)]
+    [InlineData(4, true, "B", false)]
+    [InlineData(2, false, "BBBBB", true)]
+    [InlineData(2, true, "BBBBB", true)]
+    [InlineData(4, false, "BBBBB", true)]
+    [InlineData(4, true, "BBBBB", true)]
+    public async Task RemovalOnASliverWaitsForThePayment(int seats, bool client, string mana, bool cast)
+    {
+        using var game = Table(seats, client, out var bot);
+        var them = game.Players[^1];
+        var sliver = BecomesTheTargetInAGameTests.Put(game, them, "Diffusion Sliver");
+        var bolt = game.Place(game.Alice, "Fatal Push", ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+
+        var context = game.Context(game.Alice);
+        using var scope = game.Game.EnterScope();
+        var action = await bot.ChoosePriorityActionAsync(context);
+
+        if (!cast) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(bolt, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.Equal(ZoneType.Battlefield, sliver.Zone);
     }
 }
