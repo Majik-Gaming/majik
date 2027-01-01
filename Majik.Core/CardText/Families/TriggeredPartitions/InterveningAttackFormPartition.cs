@@ -10,7 +10,8 @@ internal sealed class InterveningAttackFormPartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.BecomeForm { UntilEndOfTurn: true };
+    internal override bool Owns(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.BecomeForm { UntilEndOfTurn: true, SaysBaseSize: false, Subject: null };
     internal override bool Accepts(TriggeredAbilityDef frame) => MatchesForm(frame);
 
     // CR 603.4: the firing's controller must control at least three Dragons at declaration and at resolution.

@@ -4,6 +4,9 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -35,7 +38,8 @@ public static class InstructionWorth
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {
         // A size that is set is a change only of a creature: nothing is known of it before one is named.
-        if (SizeSetBy(effect) is { } set) return target is null ? null : Resized(set, target);
+        if (SizeSetBy(effect) is { } set)
+            return (target ?? (set.Subject is null ? source : null)) is { } creature ? Resized(set, creature) : null;
         if (effect is null || (TurnChangeRows.Of(effect) ?? OrderedSteps.TurnChangeOf(effect)) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
         var forecast = (target is null ? null : amount.ForecastOnTarget(target))
@@ -48,24 +52,24 @@ public static class InstructionWorth
 
     /// <summary>The base power and toughness <paramref name="effect"/> sets on a target, alone or before steps that change
     /// no size; null for any other effect.</summary>
-    internal static EffectDef.SetBasePt? SizeSetBy(EffectDef? effect) =>
-        effect as EffectDef.SetBasePt
-        ?? (effect is EffectDef.Instructions { Steps: [EffectDef.SetBasePt first, ..] } ? first : null);
-
-    // CR 613.4b-c: counters and other modifications stay on top of a base that is set. The smaller of the two readings:
-    // from the printed size, and from the size now without counters, which already shows a base set before.
-    private static TurnChange Resized(EffectDef.SetBasePt set, Permanent creature)
+    internal static EffectDef.BecomeForm? SizeSetBy(EffectDef? effect) => effect switch
     {
-        var counters = creature.Counters.PowerToughnessShift();
-        var power = set.Power - (creature.GetEffectivePower() - counters.Power);
-        var toughness = set.Toughness - (creature.GetEffectiveToughness() - counters.Toughness);
-        if (creature.PrintedPowerToughness is { } printed)
-        {
-            power = Math.Min(power, set.Power - printed.Power);
-            toughness = Math.Min(toughness, set.Toughness - printed.Toughness);
-        }
+        EffectDef.BecomeForm { SaysBaseSize: true } form => form,
+        EffectDef.Instructions { Steps: [EffectDef.BecomeForm { SaysBaseSize: true } form, ..] } => form,
+        _ => null,
+    };
 
-        return new(set.Who, power, toughness, []);
+    // CR 613.4b–d: compare the setter with the current 7b value. Modifiers and counters stay, and switches go last.
+    private static TurnChange? Resized(EffectDef.BecomeForm set, Permanent creature)
+    {
+        if (set is not { Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness }
+            || creature.Controller?.Game is not { } game) return null;
+        var board = LegacyBoard.CaptureForCombat(game);
+        var basis = LayerEngine.ComputeThrough(board.Board, board.Effects, Sublayer.PtSet)[creature.Ref];
+        var p = power.Value - (basis.Power ?? 0);
+        var t = toughness.Value - (basis.Toughness ?? 0);
+        if (creature.ActiveEffects?.Compute(creature) is CreatureCharacteristics { Switched: true }) (p, t) = (t, p);
+        return new(set.Who, p, t, [.. set.Keywords]);
     }
 
     internal static int? DamageAmount(EffectDef? effect, Player you, Card? spell = null, Permanent? source = null,

@@ -53,7 +53,8 @@ public static class TurnChangePolicy
 
     // A pump or grant alone, or bound to a tap or an untap of the same permanent.
     private static bool ChangesTheTurn(EffectDef effect) =>
-        TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null;
+        TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null
+        || InstructionWorth.SizeSetBy(effect) is { UntilEndOfTurn: true };
 
     // CR 514.2, 608.2c: several instructions about groups, of which each is a change of the turn or an untap.
     private static bool IsBriefForGroups(EffectDef effect) => IsBrief(effect, aimed: false);
@@ -111,6 +112,10 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
+        if (InstructionWorth.SizeSetBy(frame.Effect) is { } size)
+            return size.Who.Foreseen(activation, game).Any(permanent =>
+                InstructionWorth.ObservedTurnChange(size, game.Self, source: source, target: permanent) is { } bonus
+                && !Empty(bonus) && MattersNow(bonus, permanent, game, frame.Timing.SorcerySpeed));
         if (IsBriefForGroups(frame.Effect))
             return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
                 ? UntapServesNow(untap, game, source)
@@ -212,7 +217,9 @@ public static class TurnChangePolicy
         if (SizedByItsTarget(effect) is { } sized)
             return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
-                && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
+                && !Empty(bonus) && (InstructionWorth.SizeSetBy(effect) is not null
+                    ? MattersNow(bonus, permanent, game, CurrentCharacteristics.HasType(card, CardType.Sorcery))
+                    : Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game)));
         if (IsBriefForGroups(effect))
             return ((EffectDef.Instructions)effect).Steps.All(step => step is EffectDef.Untap untap ? !UntapServesNow(untap, game)
                 : HoldsSpell(definition with { Effect = step }, card, self, game));
