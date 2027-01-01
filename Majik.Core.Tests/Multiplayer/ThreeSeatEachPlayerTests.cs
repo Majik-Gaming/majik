@@ -112,6 +112,27 @@ public class ThreeSeatEachPlayerTests
         EveryoneIsAt(20 - damage);
     }
 
+    [Fact]
+    [ThreeSeatProof("Raphael's Technique", 2, Each)]
+    public async Task EachPlayerCanChooseToRedrawTheirHand()
+    {
+        foreach (var player in Everyone) GiveLibrary(player, 7);
+        var original = GiveEach("Forest", ZoneType.Hand);
+        _game.Script(Alice).QueueYesNo(true);
+        _game.Script(Bob).QueueYesNo(false);
+        _game.Script(Carol).QueueYesNo(true);
+
+        await CastAsync("Raphael's Technique", "4RR");
+
+        foreach (var player in new[] { Alice, Carol })
+        {
+            original[player].Zone.Should().Be(ZoneType.Graveyard);
+            player.Zones.Hand.Count.Should().Be(7);
+        }
+        Bob.Zones.Hand.CardsView.Should().Equal(original[Bob]);
+        Bob.Zones.Library.Count.Should().Be(7);
+    }
+
     // CR 608.2c: the permanent goes back first, then every seat mills.
     [Fact]
     [ThreeSeatProof("Winds of Rebuke", 1, Each)]

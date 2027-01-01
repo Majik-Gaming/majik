@@ -92,7 +92,7 @@ public sealed partial class SpellParagraphsInAGameTests
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         return [.. PrintedLines.Of(card).Where(l => l.Number > 0 && !UncounterableSibling.Is(card, l)
-            && !OwnSpellCostInAGameTests.PlaysCost(card, l))];
+            && !OwnSpellCostInAGameTests.PlaysCost(card, l) && !AlternativeCastPriceInAGameTests.PlaysPrice(card, l))];
     }
 
     private static CardEntity Row(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;

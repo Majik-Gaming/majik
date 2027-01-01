@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SplinterHamatoYoshi", "name": "Splinter, Hamato Yoshi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Mutant", "Ninja", "Rat"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{B}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Creature"},
+          "words": "return an unblocked attacker you control to its owner's hand"
+        }],
+        "keyword": "Sneak"
+      }},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Ninja"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MichelangelosTechnique", "name": "Michelangelo's Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{3}{G}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "return an unblocked attacker you control to its owner's hand"
+      }],
+      "keyword": "Sneak"
+    }}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 8, "keep": 2, "remainder": "RandomBottom",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Type", "value": "Creature"},
+      "take": "Capped", "totalManaValue": 6
+    }}
+  }]}
+}

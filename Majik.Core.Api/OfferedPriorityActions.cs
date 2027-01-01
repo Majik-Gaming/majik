@@ -76,7 +76,8 @@ public static class OfferedPriorityActions
                 ZonePermissionId = option.ZonePermissionId,
                 PermissionLife = option.PermissionLife,
                 PricedPermission = option.PricedPermission,
-                PermissionOfferId = option.HasOptionalPrice || option.Kind is CastOptions.SpectacleKind or CastOptions.EvokeKind
+                PermissionOfferId = option.HasOptionalPrice || option.Kind == CastOptions.EvokeKind
+                    || option.Alternative is PrintedAlternativeCost price && TurnCastPrice.Of(price.Spec.Keyword) is not null
                     || option.ZonePermissionId is not null && option.Alternative is not FaceDownCastCost
                     ? option.Id : null,
             });
