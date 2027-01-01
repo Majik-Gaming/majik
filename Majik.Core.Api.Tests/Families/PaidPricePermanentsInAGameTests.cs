@@ -493,6 +493,78 @@ public sealed class PaidPricePermanentsInAGameTests
         Assert.Equal(ZoneType.Exile, colossus.Zone);
     }
 
+    // The haste and the draw are the permanent's abilities; the end step was set up by the spell (CR 603.7d, 613.1f).
+    [Theory]
+    [InlineData("Mardu Scout", "dash", "1R", ZoneType.Hand, 2)]
+    [InlineData("Mardu Scout", "dash", "1R", ZoneType.Hand, 4)]
+    [InlineData("Plasma Jockey", "blitz", "2R", ZoneType.Graveyard, 2)]
+    [InlineData("Plasma Jockey", "blitz", "2R", ZoneType.Graveyard, 4)]
+    public async Task APaidCreatureThatLostItsAbilities_HasNoHasteOrDraw_AndStillGoesAtTheEndStep(
+        string name, string id, string mana, ZoneType ends, int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var card = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, mana);
+        await Cast(game, you, card, id);
+        var elk = game.Place(you, "Kenrith's Transformation", ZoneType.Hand);
+        game.AddMana(you, "1G");
+        Assert.True(await game.CastAsync(you, elk, card));
+        await game.ResolveAsync();
+        Assert.False(HasHaste((Creature)card));
+        var hand = you.Zones.Hand.GetCards().Count();
+
+        await EndStep(game);
+
+        Assert.Equal(ends, card.Zone);
+        Assert.Equal(ends == ZoneType.Hand ? hand + 1 : hand, you.Zones.Hand.GetCards().Count());
+    }
+
+    // CR 702.185a: only a warped permanent is exiled, so a countered warp spell leaves nothing to cast later.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Warp_Countered_GoesToTheGraveyard_WithNoPermission(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var colossus = game.Place(you, "Bygone Colossus", ZoneType.Hand);
+        var counter = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+        game.AddMana(you, "3");
+        Assert.True(await game.ActAsync(you, Assert.Single(Offers(game, you, colossus), cast => cast.PermissionOfferId == "warp")));
+        game.AddMana(game.Bob, "UU");
+
+        Assert.True(await game.CastAsync(game.Bob, counter, game.Services.Stack.Top!));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, colossus.Zone);
+        await EndStep(game);
+        game.SetTurn(you, turn: 3);
+        game.AddMana(you, "9");
+        Assert.Empty(Ids(game, you, colossus));
+    }
+
+    // CR 513.2: an "at the beginning of the next end step" ability made during an end step waits for the next one.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APricePaidAfterTheEndStepBegan_WaitsForTheNextTurnsEndStep(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var colossus = game.Place(you, "Bygone Colossus", ZoneType.Hand);
+        game.Place(you, "Shimmer Myr");
+        await EndStep(game);
+        game.AddMana(you, "3");
+
+        await Cast(game, you, colossus, "warp");
+
+        Assert.Equal(ZoneType.Battlefield, colossus.Zone);
+        game.SetTurn(game.Bob, turn: 2);
+        await EndStep(game);
+        Assert.Equal(ZoneType.Exile, colossus.Zone);
+    }
+
     private static void CopyWhenCast(TestGame game, ICard card)
     {
         var copied = false;
