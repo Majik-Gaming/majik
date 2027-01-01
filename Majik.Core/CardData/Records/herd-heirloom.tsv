@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herd Heirloom	hash	7f080f34e9553b31	
+Herd Heirloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact
+Herd Heirloom	1	family:pay-and-tap-for-mana(;any color;tap;;cast a creature spell)	{T}: Add one mana of any color. Spend this mana only to cast a creature spell.
+Herd Heirloom	2	family:simple-activation(turn-change;{T}: Until end of turn%2C target creature you control with power 4 or greater gains trample and "Whenever this creature deals combat damage to a player%2C draw a card.")	{T}: Until end of turn, target creature you control with power 4 or greater gains trample and "Whenever this creature deals combat damage to a player, draw a card."

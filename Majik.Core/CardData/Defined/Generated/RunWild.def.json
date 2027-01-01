@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RunWild", "name": "Run Wild",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Trample"}],
+          "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{G}"}],
+            "effect": {"$type": "Regenerate", "who": "ThisObject"}
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

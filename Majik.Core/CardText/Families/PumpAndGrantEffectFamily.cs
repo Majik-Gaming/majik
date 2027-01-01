@@ -32,6 +32,8 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 
     public EffectDef.Sequence? Read(Phrase phrase, IGrammar grammar)
     {
+        if (phrase.Text.Contains('"', StringComparison.Ordinal))
+            return QuotedTurnChange.Read(phrase, grammar, joined: true) as EffectDef.Sequence;
         if (phrase.Text.EndsWith(AndAttack, StringComparison.Ordinal))
             return grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = phrase.Text[..^AndAttack.Length] })
                 is { } pump && CanAppendPermission(pump)
@@ -77,6 +79,10 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 
     public string Render(EffectDef.Sequence node, IRenderer renderer)
     {
+        if (node.Steps is [.., EffectDef.GrantQuotedThisTurn given])
+            return QuotedTurnChange.Render(node.Steps.AsEnumerable().OfType<EffectDef.ModifyPt>().SingleOrDefault(),
+                [.. node.Steps.AsEnumerable().OfType<EffectDef.GrantKeywords>().SelectMany(grant => grant.Keywords.AsEnumerable())],
+                given, renderer);
         if (node.Steps is [EffectDef.ModifyPt pump, EffectDef.AttackAsThoughNoDefender permission]
             && CanAppendPermission(pump) && pump.Who == permission.Who)
             return renderer.Render(NodeKind.Effect, pump) + AndAttack;

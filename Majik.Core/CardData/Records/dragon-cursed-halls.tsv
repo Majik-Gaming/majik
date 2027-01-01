@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon-Cursed Halls	hash	b6b67cb8d27f8d64	
+Dragon-Cursed Halls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dragon-Cursed Halls	1	family:tap-for-mana(C)	{T}: Add {C}.
+Dragon-Cursed Halls	2	family:simple-activation(turn-change;{1}%2C {T}: Until end of turn%2C target creature gains "Whenever this creature deals combat damage to a player%2C create a Treasure token.")	{1}, {T}: Until end of turn, target creature gains "Whenever this creature deals combat damage to a player, create a Treasure token."

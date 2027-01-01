@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunter's Prowess	hash	0e742a8595909015	
+Hunter's Prowess	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Hunter's Prowess	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +3/+3 and gains trample and "Whenever this creature deals combat damage to a player%2C draw that many cards.")	Until end of turn, target creature gets +3/+3 and gains trample and "Whenever this creature deals combat damage to a player, draw that many cards."

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Showstopper	hash	cf6f438996aacf4c	
+Showstopper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Instant
+Showstopper	1	family:spell-instruction(turn-change;until end of turn%2C creatures you control gain "When this creature dies%2C it deals 2 damage to target creature an opponent controls.")	Until end of turn, creatures you control gain "When this creature dies, it deals 2 damage to target creature an opponent controls."

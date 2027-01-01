@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "VerdantRebirth", "name": "Verdant Rebirth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+            "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

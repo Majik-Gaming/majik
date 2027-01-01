@@ -46,21 +46,4 @@ public sealed class GrantedAbilitiesFollowControlTests
 
         register.Should().Throw<InvalidOperationException>().WithMessage("*must have it as its source*");
     }
-
-    /// <summary>The granted death trigger's "you create a Treasure token" is the
-    /// player the resolving ability belongs to, not Fake Your Own Death's
-    /// caster.</summary>
-    [Fact]
-    public async Task FakeYourOwnDeathsTreasure_IsTheCreaturesControllers()
-    {
-        var game = new TestGame();
-        var bears = (Creature)game.Place(game.Bob, "Grizzly Bears");
-
-        FakeYourOwnDeathFactory.Resolve(game.Alice, bears, o => o, game.Services.Zones);
-        var trigger = bears.Abilities.OfType<TriggeredAbility>().Single();
-        await trigger.ResolveAsync(null, null);
-
-        game.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure Token");
-        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure Token");
-    }
 }

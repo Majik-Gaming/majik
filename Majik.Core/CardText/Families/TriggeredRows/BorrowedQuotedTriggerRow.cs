@@ -28,7 +28,7 @@ internal sealed class BorrowedQuotedTriggerRow : TriggerInstructionRow
         targets is [var target] && target == OpponentCreature;
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Instructions
-        { Steps: [EffectDef.GainControl, EffectDef.Untap, EffectDef.GrantKeywords, EffectDef.GrantTriggeredThisTurn] };
+        { Steps: [EffectDef.GainControl, EffectDef.Untap, EffectDef.GrantKeywords, EffectDef.GrantQuotedThisTurn] };
 
     internal override bool Matches(EffectDef effect) => QuoteOf(effect) is not null;
 
@@ -43,7 +43,7 @@ internal sealed class BorrowedQuotedTriggerRow : TriggerInstructionRow
             return null;
 
         return new EffectDef.Instructions(Seq.Of<EffectDef>(Control, Untap, Keywords,
-            new EffectDef.GrantTriggeredThisTurn(ability, Chosen)))
+            new EffectDef.GrantQuotedThisTurn(ability, Chosen)))
         {
             Joins = Seq.Of(EffectDef.StepJoin.Sentence, EffectDef.StepJoin.Sentence, EffectDef.StepJoin.CommaAnd),
         };
@@ -57,7 +57,7 @@ internal sealed class BorrowedQuotedTriggerRow : TriggerInstructionRow
     private static TriggeredAbilityDef? QuoteOf(EffectDef effect) =>
         effect is EffectDef.Instructions
         {
-            Steps: [var control, var untap, var keywords, EffectDef.GrantTriggeredThisTurn { Target: var target, Ability: var ability }],
+            Steps: [var control, var untap, var keywords, EffectDef.GrantQuotedThisTurn { Who: var target, Ability: TriggeredAbilityDef ability }],
             Joins: [EffectDef.StepJoin.Sentence, EffectDef.StepJoin.Sentence, EffectDef.StepJoin.CommaAnd],
             Subjects.Count: 0,
         } && control == Control && untap == Untap && keywords == Keywords && target == Chosen && IsReward(ability) ? ability : null;

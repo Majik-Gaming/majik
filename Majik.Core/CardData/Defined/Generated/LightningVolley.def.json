@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LightningVolley", "name": "Lightning Volley",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantQuotedThisTurn",
+      "ability": {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "durationFirst": true
+    }}
+  }]}
+}

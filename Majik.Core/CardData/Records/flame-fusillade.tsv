@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flame Fusillade	hash	80330e3fafcd43a8	
+Flame Fusillade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Flame Fusillade	1	family:spell-instruction(turn-change;until end of turn%2C permanents you control gain "{T}: This permanent deals 1 damage to any target.")	Until end of turn, permanents you control gain "{T}: This permanent deals 1 damage to any target."

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Filth	hash	18b5247f3003925f	
+Rain of Filth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Rain of Filth	1	family:spell-instruction(turn-change;until end of turn%2C lands you control gain "Sacrifice this land: Add {B}.")	Until end of turn, lands you control gain "Sacrifice this land: Add {B}."

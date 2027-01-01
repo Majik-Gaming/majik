@@ -1,0 +1,4 @@
+card	line	proved by	text
+Divergent Growth	hash	f9b6eedd37cd6acb	
+Divergent Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Divergent Growth	1	family:spell-instruction(turn-change;until end of turn%2C lands you control gain "{T}: Add one mana of any color.")	Until end of turn, lands you control gain "{T}: Add one mana of any color."

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Verdant Rebirth	hash	8f9638f1c007b9a0	
+Verdant Rebirth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Verdant Rebirth	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains "When this creature dies%2C return it to its owner's hand.")	Until end of turn, target creature gains "When this creature dies, return it to its owner's hand."
+Verdant Rebirth	2	family:draw-cards(1)	Draw a card.

@@ -1164,7 +1164,8 @@ public sealed partial class CharacteristicsInAGameTests
         var castText = printed.IsPermanent
             ? string.Join('\n', text.Split('\n').Where(line => !line.Contains(": ", StringComparison.Ordinal)))
             : text;
-        return LegacySpellTarget(castText) is { } legacy
+        // What a spell only quotes is an ability it gives, which asks the spell for no target (CR 113.1a).
+        return LegacySpellTarget(System.Text.RegularExpressions.Regex.Replace(castText, "\"[^\"]*\"", "")) is { } legacy
             ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;
     }

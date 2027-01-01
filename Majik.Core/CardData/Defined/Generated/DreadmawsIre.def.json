@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "DreadmawsIre", "name": "Dreadmaw's Ire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Trample"}],
+          "duration": "UntilEndOfTurnDuration", "durationFirst": true
+        },
+        {"$type": "GrantQuotedThisTurn",
+          "ability": {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+            "targets": [{
+              "description": "target artifact that player controls",
+              "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Artifact"}
+            }]
+          },
+          "who": {"$type": "Target", "slot": 0},
+          "durationFirst": true
+        }
+      ]},
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}
