@@ -21,7 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The cards that create a Role or incubate, where the board changes around the ability: another controller, a
 /// host that is a creature for one turn only, a spell that targets several things, and what the bots choose and pay.</summary>
 [OwnCardRows("Control changes, hosts that stop being creatures, what a cast spell targets and the bots' choices, which no printed-line game checks.")]
-public sealed class RoleAndIncubateCardsInAGameTests
+public sealed partial class RoleAndIncubateCardsInAGameTests
 {
     private static List<Permanent> Tokens(TestGame game, Func<Permanent, bool> which) => game.Players
         .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().Where(p => p.IsToken && which(p)).ToList();

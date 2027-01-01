@@ -31,6 +31,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             && (printedEffect is EffectDef.CreateRole
                 || printedEffect is EffectDef.Instructions bound && InstructionWorth.JudgesBoundTarget(bound)))
             effect = printedEffect;
+        else if (RoleOfItsOwn(game, request) is { } role) effect = role;
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
@@ -63,6 +64,22 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         if (request.MinTargets == 0 && bestValue <= (effect is EffectDef.Instructions optional
                 ? SequenceWorth.Of(optional, game, null, null) : 0)) return [];
         return best is null || bestValue == 0 && effect is EffectDef.Regenerate or EffectDef.RestrictCombat ? null : [best];
+    }
+
+    // A target that only the Role names is chosen for the Role, whatever the other instructions do (CR 601.2c).
+    private static EffectDef.CreateRole? RoleOfItsOwn(GameContext game, TargetRequest request)
+    {
+        if (request.LegalCandidates is not [Permanent, ..]) return null;
+        var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
+        if (effect is not EffectDef.Instructions joined) return null;
+        EffectDef.CreateRole? found = null;
+        foreach (var step in joined.Steps)
+        {
+            if (step is EffectDef.CreateRole { Host: Affected.Target { Distributive: false } target } role && target.Slot == slot)
+                found = role;
+            else if (JoinedTargets.Slot(step) == slot) return null;
+        }
+        return found;
     }
 
     private static IReadOnlyList<object>? PickOptionalCounterBesideHandReveal(GameContext game, Player self, TargetRequest request)

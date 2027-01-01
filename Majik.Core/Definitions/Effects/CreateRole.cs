@@ -36,6 +36,12 @@ public abstract partial record EffectDef
 
         internal override bool HasInstructionValue => true;
 
+        // CR 303.4i: no creature, no Role. One that helps is of use only on a creature of the caster's.
+        internal override Func<SpellEmptinessProbe, bool> WouldChangeSpell => probe =>
+            (Role == PredefinedToken.CursedRole ? probe.Ctx.AllPlayers : [probe.Caster]).Any(player =>
+                player.Zones.Battlefield.CardsView.Any(card =>
+                    card is Permanent { IsPresentOnBattlefield: true } creature && creature.IsEffectivelyCreature()));
+
         internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Attach(this);
 
         internal override ValueTask Resolve(EffectContext context)
@@ -56,6 +62,8 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(GameContext game, object candidate)
         {
             if (candidate is not Permanent creature || !creature.IsEffectivelyCreature()) return null;
+            // A Role of the same player that waits on the stack arrives later and replaces this one (CR 303.7a, 704.5z).
+            if (Players.Agents.RoleAndIncubatorPolicy.AwaitsARole(game, creature)) return 0;
             var mine = ReferenceEquals(creature.Controller, game.Self);
             var gain = Worth(Role.TokenName, creature);
             // The controller keeps one Role on a creature: the one already there goes (CR 704.5z).

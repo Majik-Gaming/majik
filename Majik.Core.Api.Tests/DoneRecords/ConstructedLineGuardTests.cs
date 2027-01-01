@@ -121,6 +121,23 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         }));
     }
 
+    /// <summary>CR 601.2c: two targets of one spell are compared in printed order, so a swapped pair is a difference.</summary>
+    [Theory]
+    [InlineData("Shatter the Oath")]
+    [InlineData("Eriette's Whisper")]
+    public void ASpellWithItsTwoTargetsSwappedIsFound(string name)
+    {
+        var printed = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!).Card!.Definition.Faces[0].Spell!;
+        var installed = printed.ToSpellDefinition(card: null, name, "{W}");
+
+        Assert.Equal(2, installed.TargetRequests.Count);
+        Assert.Null(ConstructedLines.SpellDifference(printed, installed));
+        Assert.NotNull(ConstructedLines.SpellDifference(printed, installed with
+        {
+            TargetRequests = [installed.TargetRequests[1], installed.TargetRequests[0]],
+        }));
+    }
+
     private static bool SameRecord(CardRecord? left, CardRecord right)
     {
         if (left is null || left.TextHash != right.TextHash || left.Lines.Count != right.Lines.Count) return false;
