@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BanishingKnack", "name": "Banishing Knack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GrantQuotedThisTurn",
+        "ability": {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target nonland permanent",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+              "AnyObject"
+            ]}}
+          }]
+        },
+        "who": {"$type": "Target", "slot": 0},
+        "durationFirst": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

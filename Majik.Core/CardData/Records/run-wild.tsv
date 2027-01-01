@@ -1,0 +1,4 @@
+card	line	proved by	text
+Run Wild	hash	866cc34bf1cd0158	
+Run Wild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Run Wild	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains trample and "{G}: Regenerate this creature.")	Until end of turn, target creature gains trample and "{G}: Regenerate this creature."

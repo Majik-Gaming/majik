@@ -152,17 +152,26 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     /// such an ability give the token its own, and are not a grant.</summary>
     private static readonly Dictionary<string, string> Granting = new(StringComparer.Ordinal)
     {
+        ["Abnormal Endurance"] = "QuotedForATurnInAGameTests",
         ["Agent of the Iron Throne"] = "QuotedGrantLifecycleTests",
+        ["Demonic Gifts"] = "QuotedForATurnInAGameTests",
         ["Eternal Thirst"] = "AttachedGrantedDeathTriggerTests",
         ["Expedition Diviner"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Fake Your Own Death"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
+        ["Feign Death"] = "QuotedForATurnInAGameTests",
         ["Infernal Scarring"] = "AttachedGrantedTriggerInAGameTests",
+        ["Infuse with Vitality"] = "QuotedForATurnInAGameTests",
         ["Malakir Rebirth"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Oculus Whelp"] = "QuotedGrantLifecycleTests",
+        ["Pain 101"] = "QuotedForATurnInAGameTests",
         ["Relic Vial"] = "QuotedGrantLifecycleTests",
+        ["Return to Action"] = "QuotedForATurnInAGameTests",
+        ["Showstopper"] = "QuotedForATurnInAGameTests",
+        ["Supernatural Stamina"] = "QuotedForATurnInAGameTests",
         ["Thornbite Staff"] = "QuotedGrantLifecycleTests",
         ["Treacherous Werewolf"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Undying Malice"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
+        ["Verdant Rebirth"] = "QuotedForATurnInAGameTests",
     };
 
     // Blitz (CR 702.152a): the card's own ability, which its cast turns on; not a layer 6 grant.

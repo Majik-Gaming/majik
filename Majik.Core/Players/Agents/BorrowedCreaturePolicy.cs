@@ -63,11 +63,14 @@ public static class BorrowedCreaturePolicy
     {
         if (effect is not EffectDef.Sequence sequence || effect.DescribeBorrowedTarget() is not { } slot) return false;
         foreach (var step in sequence.Steps)
-            if (step is EffectDef.GrantTriggeredThisTurn
+            if (step is EffectDef.GrantQuotedThisTurn
                 {
-                    Target.Slot: var target,
-                    Ability.When: TriggerDef.CombatDamageSelf,
-                    Ability.Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Token: var token },
+                    Who: Affected.Target { Slot: var target },
+                    Ability: TriggeredAbilityDef
+                    {
+                        When: TriggerDef.CombatDamageSelf,
+                        Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Token: var token },
+                    },
                 } && target == slot && token == PredefinedToken.Treasure)
                 return true;
         return false;

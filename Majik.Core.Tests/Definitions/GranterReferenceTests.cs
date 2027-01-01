@@ -249,7 +249,7 @@ public sealed class GranterReferenceTests
                     new EffectDef.Draw(new QuantityDef.Fixed(1)))))).Build();
 
         var build = () => DefinitionBuild.Build(printed, table.Alice);
-        var grant = () => new EffectDef.GrantTriggeredThisTurn(CounterOnGranter());
+        var grant = () => new EffectDef.GrantQuotedThisTurn(CounterOnGranter(), new Affected.ThisObject());
         var token = () => new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green,
             Seq.Of(CardSubtype.Squirrel), default) { Abilities = Seq.Of<FrameDef>(CounterOnGranter()) };
         var dealer = () => new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(1),

@@ -6,8 +6,8 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
 /// <summary>"Permanents you control gain hexproof and indestructible until end of turn.", "Until end of turn, up to two
 /// target creatures each get +2/+0.": a change of <see cref="TurnChangeRows"/> about one group or one slot of targets,
-/// fixed as the spell resolves (CR 608.2b, 611.2c, 613.1f, 613.4c, 514.2). The effect readers read the words; this row only
-/// claims them, and either place of "until end of turn".</summary>
+/// fixed as the spell resolves (CR 608.2b, 611.2c, 613.1f, 613.4c, 514.2), a quoted ability among them. The effect readers
+/// read the words; this row only claims them, and either place of "until end of turn".</summary>
 internal sealed class TurnChangeSpellRow : SpellInstructionRow
 {
     private const string Lasts = "until end of turn";
@@ -20,23 +20,32 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     internal override string Id => "turn-change";
 
     // What the row can't accept: "another target" says which object is excluded and a spell has none, opponents' groups,
-    // quoted abilities, unbound X sizes, and the other things that are gained.
+    // unbound X sizes, and the other things that are gained. The words of a quoted ability are its own reader's.
     private static readonly string[] Refused =
-        ["nother ", "opponent", "\"", "gain control", " base power"];
+        ["nother ", "opponent", "gain control", " base power"];
 
     // Every family is asked about every line, so a paragraph the row can't accept is turned down before it is read: it is
     // one sentence that ends or starts with the duration.
     internal override bool Candidate(string paragraph)
     {
         var sentence = paragraph.AsSpan().TrimEnd('.');
-        if (sentence.Contains(". ", StringComparison.Ordinal)
+        // What stands before the quote and after it.
+        var outside = sentence;
+        var quote = sentence.IndexOf('"');
+        if (quote >= 0)
+        {
+            var close = sentence.LastIndexOf('"');
+            outside = close > quote ? string.Concat(sentence[..quote], sentence[(close + 1)..]) : sentence;
+        }
+
+        if (outside.Contains(". ", StringComparison.Ordinal)
             || !sentence.EndsWith(" " + Lasts, StringComparison.Ordinal)
             && !sentence.StartsWith("Until end of turn, ", StringComparison.Ordinal)
             && !CountedTurnChangeFamily.Candidate(sentence)
             || !paragraph.Contains(" get", StringComparison.Ordinal) && !paragraph.Contains(" gain", StringComparison.Ordinal))
             return false;
         foreach (var words in Refused)
-            if (sentence.Contains(words, StringComparison.Ordinal)) return false;
+            if (outside.Contains(words, StringComparison.Ordinal)) return false;
         return true;
     }
 

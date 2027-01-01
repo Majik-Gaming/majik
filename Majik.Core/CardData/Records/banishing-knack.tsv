@@ -1,0 +1,4 @@
+card	line	proved by	text
+Banishing Knack	hash	9e7cfff1b419fbe5	
+Banishing Knack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Banishing Knack	1	family:spell-instruction(turn-change;until end of turn%2C target creature gains "{T}: Return target nonland permanent to its owner's hand.")	Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."

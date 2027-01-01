@@ -115,6 +115,8 @@ public sealed class BotLifeLossGuardTests
         // Offered ("you may"), so judged when asked; a gift to the opponent it was promised to; a draw, and no other.
         "OptionalDiscardDraw", "OptionalBehold", "GivePromisedCardGift", "DiscardThenDraw", "Conditional",
         "PayAnyColoredManaForReflexiveDamage",
+        // It gives an ability: resolving it carries out none of that ability's instructions (CR 113.2c).
+        "GrantQuotedThisTurn",
     ];
 
     private static bool CarriesInstructions(Type type) =>

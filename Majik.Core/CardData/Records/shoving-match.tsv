@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shoving Match	hash	a8b396a1613a0ea0	
+Shoving Match	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Shoving Match	1	family:spell-instruction(turn-change;until end of turn%2C all creatures gain "{T}: Tap target creature.")	Until end of turn, all creatures gain "{T}: Tap target creature."

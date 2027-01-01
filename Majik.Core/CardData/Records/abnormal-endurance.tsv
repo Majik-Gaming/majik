@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abnormal Endurance	hash	a41532b24875e56a	
+Abnormal Endurance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Abnormal Endurance	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +2/+0 and gains "When this creature dies%2C return it to the battlefield tapped under its owner's control.")	Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to the battlefield tapped under its owner's control."
