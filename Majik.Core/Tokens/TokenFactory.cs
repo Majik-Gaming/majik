@@ -603,8 +603,10 @@ public static class TokenFactory
                 gift?.Invoke(entrant, reference);
             };
         }
-        await entry.Zones.PutNewObjectOntoBattlefieldAsync(entry.Token, spell.Controller, ctx, ZoneType.Stack, false,
-            attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: stamp).ConfigureAwait(false);
+        var sneaked = spell.Program?.Alternative.TurnKeyword == Costs.AlternativePriceKeyword.Sneak;
+        await entry.Zones.PutNewObjectOntoBattlefieldAsync(entry.Token, spell.Controller, ctx, ZoneType.Stack, sneaked,
+            attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: stamp,
+            onSettledEntry: sneaked ? Combat.EntersAttacking.PaidAttackerEntry(spell) : null).ConfigureAwait(false);
     }
 
     internal sealed record PreparedCopy(Permanent Token, Player Controller, ZoneService Zones, Action Abandon) : IDisposable

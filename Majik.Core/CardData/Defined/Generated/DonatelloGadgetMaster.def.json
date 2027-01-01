@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DonatelloGadgetMaster", "name": "Donatello, Gadget Master",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Mutant", "Ninja", "Turtle"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{U}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Creature"},
+          "words": "return an unblocked attacker you control to its owner's hand"
+        }],
+        "keyword": "Sneak"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Donatello"},
+        "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{
+          "description": "target artifact you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

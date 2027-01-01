@@ -1,0 +1,5 @@
+card	line	proved by	text
+Donatello, Gadget Master	hash	a18f949ef8c4208a	
+Donatello, Gadget Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Mutant Ninja Turtle 3/2
+Donatello, Gadget Master	1	family:alternative-cast-price(Sneak {1}{U})	Sneak {1}{U}
+Donatello, Gadget Master	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a token that's a copy of target artifact you control.)	Whenever Donatello deals combat damage to a player, create a token that's a copy of target artifact you control.

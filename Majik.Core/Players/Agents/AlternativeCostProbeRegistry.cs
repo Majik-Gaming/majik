@@ -114,6 +114,6 @@ public sealed class AlternativeCostProbeRegistry : IAlternativeCostProbe
             .Register(new SuspendAltCostProbe(SuspendAltCostProbe.DefaultLookup))
             .Register(new DiscardedThisTurnAltCostProbe(DiscardedThisTurnAltCostProbe.DefaultLookup))
             .Register(new MiracleAltCostProbe())
-            .Register(new SpectacleAltCostProbe());
+            .Register(new TurnCastPriceProbe());
     }
 }

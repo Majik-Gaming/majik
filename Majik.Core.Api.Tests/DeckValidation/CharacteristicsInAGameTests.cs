@@ -13,6 +13,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -481,9 +482,10 @@ public sealed partial class CharacteristicsInAGameTests
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
-    // The card can be listed for its Adventure or its suspend special action alone (CR 716.3, 721.3, 702.62a).
+    // The card can be listed for another way to cast or a special action (CR 118.9, 716.3, 721.3, 702.62a).
     private static bool IsOffered(PromptDto p, ICard card, Printed printed) =>
         printed.Inset is null && !string.IsNullOrEmpty(printed.ManaCost) && card is not Card { PrintedSuspend: not null }
+            && TurnCastPrice.On(card) is null
         ? p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true
         : p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId && o.Kind == "Normal") == true;
 

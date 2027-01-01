@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FootNinjas", "name": "Foot Ninjas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W/B}{W/B}", "types": ["Creature"], "subtypes": ["Human", "Ninja"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{3}{W/B}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Creature"},
+          "words": "return an unblocked attacker you control to its owner's hand"
+        }],
+        "keyword": "Sneak"
+      }},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 3}}
+    ]
+  }]}
+}

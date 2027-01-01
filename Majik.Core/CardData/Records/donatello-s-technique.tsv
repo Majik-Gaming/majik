@@ -1,0 +1,5 @@
+card	line	proved by	text
+Donatello's Technique	hash	2b8e87933766c32e	
+Donatello's Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Donatello's Technique	1	family:alternative-cast-price(Sneak {U})	Sneak {U}
+Donatello's Technique	2	family:draw-cards(2)	Draw two cards.

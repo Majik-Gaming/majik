@@ -164,12 +164,6 @@ internal sealed class ProposeTheSpell : ICastStage
             return $"Cannot cast {card.Name}: {printed.Description} is not allowed on this turn (CR 118.9).";
         }
 
-        // CR 702.115a — surge: another spell was cast this turn.
-        if (alternativeCost is SurgeAlternativeCost surge && !surge.IsLegalInContext(caster))
-        {
-            return $"Cannot cast {card.Name} via surge: caster has not cast another spell this turn (CR 702.115a).";
-        }
-
         // CR 601.2a / 117.6 / 113.6 — the zone it is cast from (Hogaak,
         // Drannith Magistrate, Grafdigger's Cage).
         if (Majik.Core.Rules.ActionValidator.WhyCantCastFrom(card, caster, card.Zone) is { } zone)
@@ -195,13 +189,20 @@ internal sealed class ProposeTheSpell : ICastStage
     private static string? WhyNotAtThisTime(CastProposal proposal, GameContext ctx, bool stackIsEmpty)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
+        if (proposal.Alternative is PrintedAlternativeCost price
+            && TurnCastPrice.Of(price.Spec.Keyword) is { Window: not null } timed
+            && (!proposal.WithPriority || !timed.WindowIsOpen(ctx, caster)))
+            return $"{timed.Kind} is available only during your declare blockers step with priority.";
+
         if (ctx.CurrentPhase is not { } step) return null;
 
         // CR 709.3a, 716.3b — a face cast made outside a resolving effect keeps its own timing.
         if (proposal.WithPriority || proposal is { Alternative: IFaceCastCost, WhileResolving: false })
         {
             var sorcerySpeed = step.IsMain() && ReferenceEquals(ctx.ActivePlayer, caster) && stackIsEmpty;
-            if (Majik.Core.Rules.ActionValidator.WhyCantCastNow(card, caster, sorcerySpeed, step) is { } now)
+            var instantPermission = proposal.Alternative is PrintedAlternativeCost priced
+                && TurnCastPrice.Of(priced.Spec.Keyword) is { Window: not null } row && row.WindowIsOpen(ctx, caster);
+            if (Majik.Core.Rules.ActionValidator.WhyCantCastNow(card, caster, sorcerySpeed, step, instantPermission) is { } now)
             {
                 return $"Cannot cast {card.Name}: {now}";
             }

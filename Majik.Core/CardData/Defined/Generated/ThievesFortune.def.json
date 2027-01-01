@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ThievesFortune", "name": "Thieves' Fortune",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant", "Kindred"], "subtypes": ["Rogue"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{U}", "life": 0, "parts": [], "keyword": "Prowl"
+    }}],
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 4, "destinations": ["Hand"],
+      "remainder": "ChosenBottom"
+    }}
+  }]}
+}

@@ -66,6 +66,8 @@ public static class UnimplementedCards
         ["White Orchid Phantom"] = new(4731, "When this creature enters, destroy up to one target nonbasic land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
         // CR 702.133a — the legacy factory does not offer its jump-start cast.
         ["Risk Factor"] = new(CastKeywordsNeverOffered, "Jump-start"),
+        // CR 702.117a — the legacy factory offers surge, but does not grant the paid entry bonus.
+        ["Reckless Bushwhacker"] = new(CastKeywordsNeverOffered, "When this creature enters, if its surge cost was paid, other creatures you control get +1/+0 and gain haste until end of turn."),
         // #4878 — text that depends on having escaped (CR 702.138c-d), beyond a fixed number of +1/+1 counters.
         ["Pharika's Spawn"] = new(4878, "When it enters this way, each opponent sacrifices a non-Gorgon creature of their choice."),
         // #4873 — an escape cost other than "exile N other cards" (CR 702.138a) is never offered. Refused, not
@@ -251,7 +253,6 @@ public static class UnimplementedCards
         ["Impending"] = 4167,
         ["Replicate"] = 4168,
         ["Plot"] = 3606,
-        ["Sneak"] = 4447,
         ["Splice"] = SpliceNeverOffered,
         // #4859 — alternative costs and casts from another zone.
         ["Aftermath"] = CastKeywordsNeverOffered,
@@ -263,15 +264,12 @@ public static class UnimplementedCards
         ["Disturb"] = CastKeywordsNeverOffered,
         ["Emerge"] = CastKeywordsNeverOffered,
         ["Foretell"] = CastKeywordsNeverOffered,
-        ["Freerunning"] = CastKeywordsNeverOffered,
         ["Megamorph"] = CastKeywordsNeverOffered,
         ["Miracle"] = CastKeywordsNeverOffered,
         ["Morph"] = CastKeywordsNeverOffered,
         ["Mutate"] = CastKeywordsNeverOffered,
         ["Overload"] = CastKeywordsNeverOffered,
         ["Prototype"] = CastKeywordsNeverOffered,
-        ["Prowl"] = CastKeywordsNeverOffered,
-        ["Surge"] = CastKeywordsNeverOffered,
         ["Web-slinging"] = CastKeywordsNeverOffered,
         // #4859 — optional additional costs.
         ["Bargain"] = CastKeywordsNeverOffered,
