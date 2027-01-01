@@ -20,7 +20,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
     private const string Fixture = "Rider Fixture";
     private const string Picked = "picked";
     private const string Controller = "controller";
-    private const string Power = "power";
+    private const string Counted = "counted";
     private const string Before = "before";
 
     public override string PartitionOf(LineReading node) => TargetControllerSpellFamily.PartitionOf(node);
@@ -57,8 +57,9 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         {
             var controller = picked.Controller!;
             scene.Facts[Picked] = picked;
-            scene.Facts[Controller] = controller;
-            scene.Facts[Power] = picked is Creature creature ? creature.GetEffectivePower() : 0;
+            var debt = TargetControllerSpellGame.Owed(Words(node));
+            scene.Facts[Controller] = debt.ForCaster ? you : controller;
+            scene.Facts[Counted] = debt.AmountOf(picked);
             if (Words(node).Contains("may search", StringComparison.Ordinal))
                 TargetControllerSpellGame.Searches(game, controller);
         }
@@ -75,7 +76,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         picked!.Zone.Should().Be(words.StartsWith("destroy", StringComparison.OrdinalIgnoreCase)
             ? ZoneType.Graveyard : ZoneType.Exile);
         TargetControllerSpellGame.Paid(scene.Game, (TargetControllerSpellGame.Before)scene.Facts[Before]!,
-            TargetControllerSpellGame.Owed(words), (Player)scene.Facts[Controller]!, (int)scene.Facts[Power]!);
+            TargetControllerSpellGame.Owed(words), (Player)scene.Facts[Controller]!, (int)scene.Facts[Counted]!);
     }
 
     /// <summary>The other verb, the other number or way of the second instruction, and a token of another size, colour or

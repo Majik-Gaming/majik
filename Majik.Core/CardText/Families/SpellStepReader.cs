@@ -62,10 +62,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (words.Text.Contains(" you control", StringComparison.Ordinal)
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (shieldsTurn && ReadBesideShield(words, grammar) is { } beside) return beside;
-        if (readsPaidCreature && words.Text.StartsWith("you draw cards equal to ", StringComparison.Ordinal)
-            && grammar.Read<EffectDef.Draw>(NodeKind.Effect, words with
-                { Text = words.Text["you ".Length..], ReadsPaidCreature = true }) is { Count: QuantityDef.SacrificedPower } paidDraw)
-            return paidDraw with { NamesYou = true };
+        if (readsPaidCreature && words.Text.StartsWith("draw cards equal to ", StringComparison.Ordinal)
+            && grammar.Read<EffectDef.Draw>(NodeKind.Effect, words with { ReadsPaidCreature = true })
+                is { Count: QuantityDef.SacrificedPower } paidDraw) return paidDraw;
         if (CountedAmountRow.ReadCounted(words with { ReadsPaidCreature = readsPaidCreature }, grammar) is { } countedLife)
             return countedLife;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;

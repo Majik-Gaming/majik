@@ -86,6 +86,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? (optional && words.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
                 ? TriggerProduct.ReadExposed(body, session, trigger) : null)
             ?? on?.ReadSourceInstruction(words)
+            ?? (optional ? CountedAmountRow.ReadCounted(body, session) : null)
             ?? TriggerProduct.ReadOwnWords(body, session)
             ?? session.Read<EffectDef>(NodeKind.Effect, body)
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })

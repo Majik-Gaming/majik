@@ -60,7 +60,7 @@ public abstract partial record QuantityDef
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
                 TurnFact.YourLifeLost or TurnFact.RecipientsLifeLost => you.LifeLostThisTurn,
-                TurnFact.AllLifeLost => game.Players.Sum(p => p.LifeLostThisTurn),
+                TurnFact.AllLifeLost => game.PlayersAsSetUp.Sum(p => p.LifeLostThisTurn),
                 TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
                     cast => cast.Caster == you.Id && cast.Spell != source && (cast.Colors & OtherColor) != 0),

@@ -20,6 +20,10 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
+    private const string GreenDevotion = "your devotion to green";
+    private const string GreatestToughness = "the greatest toughness among other creatures you control";
+    private const string PermanentColors = "the number of colors among permanents you control";
+
     private readonly string _verb;
     private readonly Match _noun;
     private readonly string _special;
@@ -36,6 +40,10 @@ internal sealed partial class CountedWords
         const string greatestPower = "draw cards equal to the greatest power among creatures you control";
         if (string.Equals(instruction, greatestPower, StringComparison.OrdinalIgnoreCase))
             return new("draw cards", Match.Empty, "greatest power among creatures you control");
+        const string gain = "you gain life equal to ";
+        if (instruction.StartsWith(gain, StringComparison.OrdinalIgnoreCase)
+            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or PermanentColors)
+            return new("you gain life", Match.Empty, instruction[gain.Length..]);
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var nounWords = sentence.Groups["noun"].Value;
@@ -79,6 +87,36 @@ internal sealed partial class CountedWords
     internal void Arrange(TestGame game)
     {
         _plus?.Arrange(game);
+        if (_special == GreenDevotion)
+        {
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                game.Place(game.Players[i], "Kalonian Tusker");
+                if (i % 2 == 1) game.Place(game.Players[i], "Llanowar Elves");
+            }
+            return;
+        }
+        if (_special == GreatestToughness)
+        {
+            foreach (var seat in game.Players)
+            {
+                game.Place(seat, "Ornithopter");
+                game.Place(seat, "Grizzly Bears");
+                game.Place(seat, "Giant Spider");
+            }
+            return;
+        }
+        if (_special == PermanentColors)
+        {
+            foreach (var seat in game.Players)
+            {
+                game.Place(seat, "Kalonian Tusker");
+                game.Place(seat, "Llanowar Elves");
+                game.Place(seat, "Walking Corpse");
+                game.Place(seat, "Ornithopter");
+            }
+            return;
+        }
         if (_special == "opponents you have") return;
         if (_special == "creature that died this turn")
         {
@@ -191,6 +229,14 @@ internal sealed partial class CountedWords
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
+        var mine = permanents.Where(p => p.Controller == you && excluded?.Contains(p) != true);
+        if (_special == GreenDevotion)
+            return mine.Sum(p => p.CopiableManaCost.Green);
+        if (_special == GreatestToughness)
+            return mine.Where(p => p.IsEffectivelyCreature() && !ReferenceEquals(p, source))
+                .Select(p => p.GetEffectiveToughness()).DefaultIfEmpty(0).Max();
+        if (_special == PermanentColors)
+            return mine.SelectMany(p => p.GetEffectiveColors()).Distinct().Count();
         if (_special == "opponents you have") return game.Players.Count(seat => seat.IsInGame && game.Game.AreOpponents(you.Id, seat.Id));
         if (_special == "creature that died this turn") return game.Services.TurnState.CreaturesDiedThisTurn;
         if (_special == "greatest power among creatures you control")

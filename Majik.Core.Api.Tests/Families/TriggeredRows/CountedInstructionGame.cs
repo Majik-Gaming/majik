@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -14,6 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// (<see cref="CountedAmountEffectGame"/>).</summary>
 internal sealed class CountedInstructionGame : TriggerInstructionGame
 {
+    private const string TheirLoss = "each opponent loses life equal to the life they lost this turn";
+
     internal override string Id => "counted";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
@@ -29,6 +32,18 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == TheirLoss)
+        {
+            using var scope = game.Game.EnterScope();
+            for (var i = 0; i < game.Players.Count; i++)
+                Fx.LoseLife(game.Players[i], i + 1);
+            return;
+        }
+        if (!Words.Contains(words, StringComparer.Ordinal) && CountedWords.Of(words) is { } count)
+        {
+            count.Arrange(game);
+            return;
+        }
         var seats = game.Players.ToList();
         foreach (var seat in seats)
         {
@@ -47,6 +62,25 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == TheirLoss)
+        {
+            var beforeLoss = game.Players.Select(p => (Player: p, p.LifeTotal, p.LifeLostThisTurn)).ToArray();
+            return times =>
+            {
+                foreach (var (player, life, lost) in beforeLoss)
+                    Assert.Equal(life - (player == you ? 0 : lost * ((1 << times) - 1)), player.LifeTotal);
+            };
+        }
+        if (!Words.Contains(words, StringComparer.Ordinal) && CountedWords.Of(words) is { } count)
+        {
+            var beforeCount = game.Players.Select(p => (Player: p, p.LifeTotal)).ToArray();
+            return times =>
+            {
+                var (_, gain, other) = count.Does(count.Count(game, you, source));
+                foreach (var (seat, life) in beforeCount)
+                    Assert.Equal(life + times * (seat == you ? gain : other), seat.LifeTotal);
+            };
+        }
         var mine = game.Players.ToList().IndexOf(you) + 1;
         var before = game.Players.Select(seat => (seat, Hand: seat.Zones.Hand.GetCards().Count(), seat.LifeTotal)).ToArray();
         return times =>

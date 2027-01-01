@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -142,7 +144,23 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
 
     private protected override bool Accepts(SpellDef spell) =>
         spell is { Targets: [{ Min: 1, Max: 1 }], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
-        && Removes(then.First) && PartitionOfRider(then.Rider) is not null;
+        && Removes(then.First) && PartitionOfRider(then.Rider) is not null
+        && AcceptsAmount(CountedAmountRow.AmountOf(then.Rider), spell.Targets[0]);
+
+    private static bool AcceptsAmount(QuantityDef? amount, TargetSpec target) => amount switch
+    {
+        QuantityDef.TargetPower or QuantityDef.BodyArithmetic =>
+            target.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CreatureBody(zone.Filter),
+        _ => true,
+    };
+
+    private static bool CreatureBody(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
+        ObjectFilter.And(var left, var right) => CreatureBody(left) || CreatureBody(right),
+        ObjectFilter.Or(var left, var right) => CreatureBody(left) && CreatureBody(right),
+        _ => false,
+    };
 
     private protected override string PartitionOfFrame(SpellDef spell) =>
         PartitionOfRider(((EffectDef.ThenForTargetController)spell.Effect).Rider)!;
