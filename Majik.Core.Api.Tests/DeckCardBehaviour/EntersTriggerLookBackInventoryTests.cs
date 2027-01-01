@@ -164,7 +164,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     {
         var text = new EmbeddedCardRepository().GetByName(name)?.OracleText ?? "";
         return GoadsWhileControlled(name, text)
-            || Regex.IsMatch(SelfAsTilde(name, text), @"gain control of [^.]+ for as long as you control (?:~|this creature)\.")
+            || Regex.IsMatch(SelfAsTilde(name, text), @"gain control of [^.]+ for as long as (?:you control (?:~|this creature)|(?:~|this creature) remains on the battlefield)\.")
             || Regex.IsMatch(SelfAsTilde(name, text), @"until\s+(?:~|this\s+[a-z]+)\s+leaves\s+the\s+battlefield", RegexOptions.IgnoreCase);
     }
 
