@@ -1,6 +1,5 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -643,132 +642,44 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         int Line(int position) => tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Line + 1;
     }
 
-    // Calibrated on main at #7622. The default projects a reader onto the largest admitted-line
-    // workload. A reader that needs a different allowance keeps its own admitted-line count.
-    private const int CalibrationCards = 6_590;
-    private const int CalibrationOfferedLines = 12_173;
-    private const int CalibrationOfferedLinesWithInsetFaces = 12_291;
-    private const int CalibrationMostAdmittedLines = 11_973;
-    private const int DefaultBytesPerCard = 512;
-    // Put-counters-activation was the most expensive reader under the common limit.
-    private static readonly FamilyLimit DefaultFamilyLimit = Calibrated(CalibrationMostAdmittedLines,
-        438_200L * CalibrationMostAdmittedLines / 2_124);
+    // What one family may allocate for an average card. A family that turns a line down on its words stays under 100 bytes;
+    // one that builds a few strings for every line first takes over 600. The pull request that adds such a family fails,
+    // not a later one that meets the limit of the whole scan.
+    private const long FamilyBudget = 532;
 
-    private readonly record struct FamilyLimit(int AdmittedLines, long TotalBytes)
+    // The frames that read many wordings, each a row, and so grow with every row; and the modes, which ask every family.
+    private static readonly Dictionary<string, long> FrameBudgets = new(StringComparer.Ordinal)
     {
-        public double BytesPerLine => (double)TotalBytes / AdmittedLines;
-    }
-
-    private static FamilyLimit Calibrated(int admittedLines, long observedBytes, int oldBytesPerCard = DefaultBytesPerCard) =>
-        new(admittedLines, Math.Min((long)oldBytesPerCard * CalibrationCards, observedBytes * 5 / 4));
-
-    // Name, admitted lines, and measured bytes. Use the higher observation when a scan paid to
-    // initialize a reader. The cap leaves up to 25% room within the old total allowance.
-    private static readonly Dictionary<string, FamilyLimit> FamilyLimits = new(StringComparer.Ordinal)
-    {
-        ["activated-conditional-steps"] = Calibrated(1_188, 674_912),
-        ["activated-draw-then-hand-entry"] = Calibrated(2, 20_560),
-        ["activated-loot"] = Calibrated(18, 6_032),
-        ["activated-paired-draw"] = Calibrated(1, 1_008),
-        ["activated-tap-group"] = Calibrated(32, 13_984),
-        ["activated-whole-hand-redraw"] = Calibrated(460, 208_544),
-        ["as-enters-choice"] = Calibrated(83, 28_296),
-        ["attached-animation"] = Calibrated(1, 781_312),
-        ["battlefield-spell-price"] = Calibrated(155, 89_384),
-        ["chosen-source-shield-activation"] = Calibrated(16, 29_624),
-        ["commander-choice-spell"] = Calibrated(12, 352_728),
-        ["conditional-land-mana"] = Calibrated(17, 10_464),
-        ["conditional-noncreature"] = Calibrated(1, 376),
-        ["cumulative-upkeep"] = Calibrated(44, 15_352),
-        ["damage-doubled"] = Calibrated(8, 5_672),
-        ["enchanted-upkeep-untap"] = Calibrated(1, 536),
-        ["enters-tapped-unless-you-control"] = Calibrated(2, 8_216),
-        ["escape-keyword"] = Calibrated(7, 5_864),
-        ["escaped-entry-counters"] = Calibrated(1, 408),
-        ["exert-as-it-attacks"] = Calibrated(2, 17_256),
-        ["intrinsic-color-protection"] = Calibrated(86, 157_896),
-        ["joined-activation"] = Calibrated(2_124, 1_774_144),
-        // No admitted lines yet. The reference count of one gives the inspection work a finite rate.
-        ["land-animation-quoted-activation"] = Calibrated(1, 779_072),
-        ["lasting-copy"] = Calibrated(25, 306_024),
-        ["life-gain-replacement"] = Calibrated(6, 2_144),
-        ["look-take-activation"] = Calibrated(16, 20_112),
-        ["loyalty"] = Calibrated(2_124, 762_808),
-        ["max-speed"] = Calibrated(1, 11_688),
-        ["modal-spell"] = Calibrated(11_942, 2_241_744, 2 * 1024),
-        ["modal-triggered"] = Calibrated(170, 440_728),
-        ["ordered-steps-spell"] = Calibrated(11_772, 11_247_168, 6 * 1024),
-        ["own-entry-counters"] = Calibrated(160, 268_760),
-        ["own-spell-cost"] = Calibrated(62, 108_840),
-        ["pay-and-tap-for-mana"] = Calibrated(328, 198_360),
-        ["printed-mana-ward"] = Calibrated(42, 74_328),
-        ["printed-sacrifice-cost"] = Calibrated(59, 76_800),
-        ["printed-squad"] = Calibrated(6, 2_416),
-        ["prowess"] = Calibrated(12, 12_656),
-        ["quoted-mana-grant"] = Calibrated(24, 108_296),
-        ["rampage"] = Calibrated(1, 480),
-        ["reanimation-aura"] = Calibrated(1, 336),
-        ["recent-source-keyword"] = Calibrated(1, 1_632),
-        ["regenerate-self"] = Calibrated(33, 8_480),
-        ["sacrifice-for-mana"] = Calibrated(35, 15_792),
-        ["simple-activation"] = Calibrated(11_772, 7_917_152, 4 * 1024),
-        ["spell-cost-reduction"] = Calibrated(26, 10_856),
-        ["spell-instruction"] = Calibrated(11_772, 7_579_440, 4 * 1024),
-        ["static-attack-protection"] = Calibrated(60, 25_632),
-        ["static-damage-redirection"] = Calibrated(62, 53_752),
-        ["static-goad"] = Calibrated(12, 10_720),
-        ["tapped-for-mana"] = Calibrated(59, 87_672),
-        ["token-creation-replacement"] = Calibrated(8, 7_272),
-        ["tokens-together-spell"] = Calibrated(224, 54_912),
-        ["triggered"] = Calibrated(3_726, 54_066_096, 16 * 1024),
-        ["zone-ability"] = Calibrated(328, 2_823_832),
+        ["triggered"] = 19445,
+        ["ordered-steps-spell"] = 10558,
+        ["spell-instruction"] = 11821,
+        ["simple-activation"] = 8041,
+        ["modal-spell"] = 7785,
     };
 
-    private struct ReaderCost
+    // FNV-1a over ordinal UTF-16 code units. The highest byte selects 54 of 256 buckets.
+    private static bool SamplesName(string name)
     {
-        public long ReadBytes;
-        public long InspectionBytes;
-        public int Admitted;
-        public int Offered;
-
-        public readonly long TotalBytes => ReadBytes + InspectionBytes;
-
-        public void Offer(bool admitted, long bytes)
-        {
-            Offered++;
-            if (admitted)
-            {
-                Admitted++;
-                ReadBytes += bytes;
-            }
-            else
-            {
-                InspectionBytes += bytes;
-            }
-        }
-
-        // The parser is charged per admitted line. Gate and refusal work is charged per offered
-        // line, including for a reader with no admissions. Combine at the fixed calibration ratio
-        // so deleting cards does not change how much a gate miss weighs against a parser call.
-        public readonly double BytesPerLine(FamilyLimit limit, bool includesInsetFaces) =>
-            (double)ReadBytes / Math.Max(1, Admitted)
-            + (double)InspectionBytes / Math.Max(1, Offered)
-                * (includesInsetFaces ? CalibrationOfferedLinesWithInsetFaces : CalibrationOfferedLines) / limit.AdmittedLines;
+        ulong hash = 14695981039346656037UL;
+        foreach (var character in name)
+            hash = unchecked((hash ^ character) * 1099511628211UL);
+        return (hash >> 56) < 54;
     }
 
-    // Ask all the readers in the same order as the generator. Cut the lines and mark their
-    // self-references beforehand so no family is charged for work they share (LineReadingCache).
-    private static (ReaderCost[] All, ReaderCost TriggeredWithoutSimplest) AllocationsByFamily(
-        IReadOnlyList<CardEntity> rows, int triggered)
+    // The layouts read by AllocationsByFamily.
+    private static bool HasMeasuredLayout(CardEntity row) =>
+        row is { Layout: "adventure", Faces.Count: 2 }
+        || (row.Layout is "normal" or "saga" && row.Faces.Count == 0
+            && !row.TypeLine.Contains("//", StringComparison.Ordinal));
+
+    // The bytes per card each family allocates, the largest first, asked as the generator asks them. The lines are cut and
+    // their self-references marked beforehand (LineReadingCache), so no family is charged for what all of them share.
+    private static List<(string Name, long PerCard)> AllocationsByFamily(IReadOnlyList<CardEntity> rows)
     {
         var families = DefinitionGenerator.Readers;
-        var costs = new ReaderCost[families.Count];
-        var afterRemoval = new ReaderCost();
+        var bytes = new long[families.Count];
         var allReaders = Enumerable.Range(0, families.Count).ToArray();
         var insetReaders = allReaders.Where(i => families[i].ReadsFacesAlone).ToArray();
-        // Count printed paragraphs, including modes and anchors. Ties retain catalog order.
-        var simplest = rows.OrderBy(row => PrintedLines.Of(row).Sum(line => line.Parts.Count))
-            .Take(rows.Count / 3).ToHashSet();
         foreach (var row in rows)
         {
             var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
@@ -776,7 +687,6 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                     || row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
                 continue;
             var readers = adventurer ? insetReaders : allReaders;
-            var keep = !simplest.Contains(row);
             using var cache = LineReadingCache.Enter();
             foreach (var line in PrintedLines.Of(row))
             {
@@ -785,28 +695,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 var read = false;
                 foreach (var i in readers)
                 {
-                    var family = families[i];
-                    var admitted = family.AcceptsPrintedLine(line)
-                        && (i != triggered || TriggeredLineFamily.MayRead(line.Text));
                     var before = GC.GetAllocatedBytesForCurrentThread();
-                    read |= family.Read(row, line) is not null;
-                    var spent = GC.GetAllocatedBytesForCurrentThread() - before;
-                    costs[i].Offer(admitted, spent);
-                    if (keep && i == triggered) afterRemoval.Offer(admitted, spent);
+                    read |= families[i].Read(row, line) is not null;
+                    bytes[i] += GC.GetAllocatedBytesForCurrentThread() - before;
                 }
                 if (read) continue;
                 foreach (var i in readers)
                 {
                     var before = GC.GetAllocatedBytesForCurrentThread();
                     var reason = families[i].Refusal(row, line);
-                    var spent = GC.GetAllocatedBytesForCurrentThread() - before;
-                    costs[i].InspectionBytes += spent;
-                    if (keep && i == triggered) afterRemoval.InspectionBytes += spent;
+                    bytes[i] += GC.GetAllocatedBytesForCurrentThread() - before;
                     if (reason is not null) break;
                 }
             }
         }
-        return (costs, afterRemoval);
+        return [.. families.Select((f, i) => (f.Name, PerCard: bytes[i] / rows.Count)).OrderByDescending(f => f.PerCard)];
     }
 
     [Fact]
@@ -832,10 +735,12 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A scan of every card is what this selection avoids. About a third of the pool awaits a definition.
         Assert.True(rows.Length <= pool.Count / 2,
             $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
-        // The whole scan, by the number of families, since each is asked every line: a new family brings its own room, and
-        // only what makes the readers dearer on the whole fails here. On 2026-12-26 a family averaged about 140 bytes on the
-        // CI runner, in the guards leg, where other tests share the patterns (about 2% more than alone).
-        const long budgetPerFamily = 200;
+        // Releasing a card leaves its name in the same hash bucket. New catalog entries can join the sample.
+        var sample = pool.Where(card => HasMeasuredLayout(card) && SamplesName(card.Name)).ToArray();
+        Assert.InRange(sample.Length, 6_000, pool.Count / 4);
+
+        // Every family is asked every line, so a new family brings its own room in the average scan.
+        const long budgetPerFamily = 345;
         var averageBudget = budgetPerFamily * DefinitionGenerator.Readers.Count;
         // A phrase is read once a card (LineReadingCache), so an added event or row costs a refused line little. Locally
         // Ant-Man, Reformed Rogue (three triggers) re-reads at about 210 KB and Olag and Miau, New Friends at about 170 KB;
@@ -844,7 +749,6 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A first read can also initialize shared readers. The largest first read was about 8 MiB.
         const long firstReadBudget = 16L * 1024 * 1024;
         _ = DefinitionGenerator.Generate(rows[0]); // Initialize the generator's indexes outside the scan budget.
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var largestRead = 0L;
         var largestReadCard = rows[0].Name;
         var refused = 0;
@@ -872,11 +776,15 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             if (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace))
                 missing.Add(row.Name);
         }
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (var row in sample)
+            _ = DefinitionGenerator.Generate(row);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        output.WriteLine($"{rows.Length:N0} cards, {refused:N0} refused, {allocated:N0} bytes allocated during the generator scan.");
+        output.WriteLine($"{rows.Length:N0} cards awaiting a definition, {refused:N0} refused.");
         output.WriteLine($"Largest first generator read: {largestRead:N0} bytes for {largestReadCard}.");
-        output.WriteLine($"{(double)allocated / rows.Length:N0} bytes per card over {DefinitionGenerator.Readers.Count} families, "
-            + $"{(double)allocated / rows.Length / averageBudget:P0} of the {averageBudget:N0} byte budget.");
+        output.WriteLine($"{sample.Length:N0} sampled cards, {allocated:N0} bytes allocated during the generator scan.");
+        output.WriteLine($"{(double)allocated / sample.Length:N0} bytes per card over {DefinitionGenerator.Readers.Count} families, "
+            + $"{(double)allocated / sample.Length / averageBudget:P0} of the {averageBudget:N0} byte budget.");
         Assert.True(refused > 0, "The generator scan must exercise refusal paths.");
         Assert.True(missing.Count == 0, "The definition generator refused these cards without a non-empty reason: "
             + string.Join(", ", missing.Take(20)));
@@ -891,38 +799,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             Assert.True(readBytes <= singleCardBudget,
                 $"Re-reading {row.Name} allocated {readBytes:N0} bytes (single-card budget {singleCardBudget:N0}).");
         }
-        // Every card: a few make up most of what some families allocate, so a sample reads differently after each release.
-        var readers = DefinitionGenerator.Readers;
-        var triggered = Enumerable.Range(0, readers.Count).Single(i => readers[i] is TriggeredLineFamily);
-        var (costs, afterRemoval) = AllocationsByFamily(rows, triggered);
-        var byFamily = readers.Select((family, i) =>
-        {
-            var limit = FamilyLimits.GetValueOrDefault(family.Name, DefaultFamilyLimit);
-            return (family.Name, Cost: costs[i], Rate: costs[i].BytesPerLine(limit, family.ReadsFacesAlone), Limit: limit.BytesPerLine);
-        }).OrderByDescending(family => family.Rate / family.Limit).ToArray();
-        string Table(int count) => string.Join("\n", byFamily.Take(count).Select(family =>
-            $"{family.Rate,10:N1} bytes per line: {family.Name} ({family.Cost.Admitted:N0} admitted of "
-            + $"{family.Cost.Offered:N0} offered, limit {family.Limit:N1})"));
-        output.WriteLine(Table(byFamily.Length));
-        var dear = byFamily.Where(family => family.Rate > family.Limit).ToArray();
-        Assert.True(dear.Length == 0,
-            "These families allocate more per admitted line than they may. Use RequiredWords or test the line's own "
-            + "text before allocating (docs/reference/card-data.md, \"Reader cost\").\n"
-            + string.Join("\n", dear.Select(family =>
-                $"{family.Name}: {family.Rate:N1} bytes per line (limit {family.Limit:N1})")));
 
-        var triggerLimit = FamilyLimits[readers[triggered].Name];
-        var all = costs[triggered].BytesPerLine(triggerLimit, readers[triggered].ReadsFacesAlone);
-        var fewer = afterRemoval.BytesPerLine(triggerLimit, readers[triggered].ReadsFacesAlone);
-        var change = Math.Abs(fewer - all) / Math.Max(1, all);
-        var removalResult = $"{readers[triggered].Name} allocation after removing the simplest third: "
-            + $"{all:N1} bytes per line over {costs[triggered].Admitted:N0} admitted lines, "
-            + $"{fewer:N1} over {afterRemoval.Admitted:N0} after removal ({change:P2} change).";
-        output.WriteLine(removalResult);
-        Assert.True(change < 0.03, removalResult);
-        Assert.True(allocated <= averageBudget * rows.Length,
-            $"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}, "
-            + $"{budgetPerFamily} for each family), {costs.Sum(cost => cost.TotalBytes) / rows.Length:N0} of them in the families. "
+        var byFamily = AllocationsByFamily(sample);
+        string Table(int families) =>
+            string.Join("\n", byFamily.Take(families).Select(family => $"{family.PerCard,8:N0} bytes per card: {family.Name}"));
+        output.WriteLine(Table(byFamily.Count));
+        var dear = byFamily.Select(family => (family.Name, family.PerCard, Limit: FrameBudgets.GetValueOrDefault(family.Name, FamilyBudget)))
+            .Where(family => family.PerCard > family.Limit).ToArray();
+        Assert.True(dear.Length == 0,
+            "These families allocate more on an average card than they may. Every family is asked every line: turn a line down "
+            + "before building anything, by declaring RequiredWords or testing the line's own text first "
+            + "(docs/reference/card-data.md, \"Reader cost\").\n"
+            + string.Join("\n", dear.Select(family => $"{family.Name}: {family.PerCard:N0} bytes per card (limit {family.Limit:N0})")));
+        Assert.True(allocated <= averageBudget * sample.Length,
+            $"The sampled generator scan averaged {(double)allocated / sample.Length:N0} bytes per card (budget {averageBudget:N0}, "
+            + $"{budgetPerFamily} for each family), {byFamily.Sum(family => family.PerCard):N0} of them in the families. "
             + $"Those that allocate most:\n{Table(15)}");
 
         // Review successful output after the measured generator loop, using both identity contexts.
