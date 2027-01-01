@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScoutingHawk", "name": "Scouting Hawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Basic"},
+            {"$type": "HasCardSubtype", "subtype": "Plains"}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        },
+        "if": "AnOpponentControlsMoreLands", "word": "Keen Sight"
+      }
+    ]
+  }]}
+}

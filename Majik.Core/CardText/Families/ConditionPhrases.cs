@@ -29,6 +29,7 @@ internal static class ConditionPhrases
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition
             && (intervening || !NeedsIntervening(condition, asActivationRestriction))
+            && (intervening || asStep || !AsksAtAMoment(condition))
             && (asStaticBonus || !NeedsStaticBonus(condition))
             && (onAttack || !condition.AsksTheAttack)
             && (withEventObject || !condition.AsksTheEventObject)
@@ -61,6 +62,14 @@ internal static class ConditionPhrases
 
     internal static string PrintWhile(ConditionDef? condition, IRenderer renderer) => condition is null ? ""
         : While + SliceInfo.Lower(renderer.Render(NodeKind.Condition, condition));
+
+    // No filter says them, so no continuous effect or activation restriction can ask them (CR 602.5b, 611.3a).
+    private static bool AsksAtAMoment(ConditionDef condition) => condition switch
+    {
+        ConditionDef.AnOpponentControlsMoreLands or ConditionDef.YouControlDifferentPowers => true,
+        ConditionDef.Joined(var left, var right, _, _) => AsksAtAMoment(left) || AsksAtAMoment(right),
+        _ => false,
+    };
 
     // These new conditions have proof in static bonuses. Each other frame needs its own games (CR 602.5b, 603.4, 611.3a).
     private static bool NeedsStaticBonus(ConditionDef condition) => condition switch

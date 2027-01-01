@@ -18,6 +18,7 @@ internal sealed class SearchInstructionGame : TriggerInstructionGame
         "you may search your library for a card, put it into your graveyard, then shuffle",
         "search your library for a legendary creature card, reveal it, put it into your hand, then shuffle",
         "search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle",
+        "search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>

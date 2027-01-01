@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gwaihir, Greatest of the Eagles	hash	65ee480f3cf449e5	
+Gwaihir, Greatest of the Eagles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Bird Noble 5/5
+Gwaihir, Greatest of the Eagles	1	family:combat-keyword(flying)	Flying
+Gwaihir, Greatest of the Eagles	2	family:triggered(attacks;Whenever ~ attacks^ target attacking creature gains flying until end of turn.)	Whenever Gwaihir attacks, target attacking creature gains flying until end of turn.
+Gwaihir, Greatest of the Eagles	3	family:triggered(watched-event;At the beginning of each end step^ if you gained 3 or more life this turn^ create a 3/3 white Bird creature token with flying and "Whenever this token attacks^ target attacking creature gains flying until end of turn.")	At the beginning of each end step, if you gained 3 or more life this turn, create a 3/3 white Bird creature token with flying and "Whenever this token attacks, target attacking creature gains flying until end of turn."

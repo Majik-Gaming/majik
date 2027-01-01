@@ -142,13 +142,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         //    memo to avoid spinning on a rejected land.
         if (sorceryWindow && PickLandDrop(ctx) is { } landDrop)
         {
-            // A creature that counts the hand is cast before the land leaves it, when it would not live after (CR 704.5f).
+            // A creature the land drop would spoil is cast while the land is still in hand (CR 603.4, 704.5f), also
+            // before a dearer card, which can wait for the land.
             if (LandPlayPreference.CardIn(landDrop) is { } leaving && !groupTapWindow
                 && ctx.Self.Zones.Hand.CardsView.Any(card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)))
             {
                 var proposed = (_lastProposed, _lastProposedAlternative);
-                if (PickHighestPriorityCast(ctx, sorceryWindow) is { } first
-                    && EntrySizePolicy.NeedsTheLandInHand(first.Card, leaving, ctx.Self)
+                if (PickHighestPriorityCast(ctx, sorceryWindow,
+                        only: card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)) is { } first
                     && !BotLifePolicy.Refuses(first, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
                 {
                     _aim = TargetChoice.CommittedAim(ctx, first, activation: false);
@@ -257,7 +258,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// the highest-priority bid, and return the corresponding CastSpell
     /// action. Returns null when no spell is affordable.</summary>
     private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false,
-        bool groupTapOnly = false)
+        bool groupTapOnly = false, Func<ICard, bool>? only = null)
     {
         var hand = ctx.Self.Zones.Hand.GetCards();
         var graveyard = ctx.Self.Zones.Graveyard.GetCards();
@@ -298,6 +299,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             pool.Add(topCast);
         }
+
+        if (only is not null) pool = [.. pool.Where(only)];
 
         var bids = new List<(ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority)>();
         foreach (var card in pool)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunspire Gatekeepers	hash	5ce19075028a302d	
+Sunspire Gatekeepers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/4
+Sunspire Gatekeepers	1	family:triggered(watched-event;When ~ enters^ if you control two or more Gates^ create a 2/2 white Knight creature token with vigilance.)	When this creature enters, if you control two or more Gates, create a 2/2 white Knight creature token with vigilance.

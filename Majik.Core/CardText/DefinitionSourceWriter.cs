@@ -142,6 +142,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 $"new ConditionDef.TargetIs({DefinitionLiterals.Number(target.Slot)}, {what})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.LandEnteredUnderYourControl => "new ConditionDef.LandEnteredUnderYourControl()",
+            ConditionDef.AnOpponentControlsMoreLands => "new ConditionDef.AnOpponentControlsMoreLands()",
+            ConditionDef.YouControlDifferentPowers => "new ConditionDef.YouControlDifferentPowers()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
@@ -160,7 +162,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YourTurn => "new ConditionDef.YourTurn()",
             ConditionDef.CountAtLeast bound when bound.Count.SourceIn(this) is { } quantity =>
                 $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})"
-                + (bound.Negated ? " { Negated = true }" : ""),
+                + (bound.Negated ? " { Negated = true }" : "")
+                + (bound.OtherWording ? " { OtherWording = true }" : ""),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"

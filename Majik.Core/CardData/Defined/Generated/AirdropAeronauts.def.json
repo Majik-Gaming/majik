@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AirdropAeronauts", "name": "Airdrop Aeronauts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Scout"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 5},
+        "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+        "word": "Revolt"
+      }
+    ]
+  }]}
+}

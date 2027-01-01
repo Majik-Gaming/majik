@@ -41,7 +41,7 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
             Zones: SearchZones.Library, ShareALandType: false, UntapFoundIf: null,
             ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false, Reveal: null,
             To: FoundLandsGo.IntoYourHand or FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped or FoundLandsGo.IntoYourGraveyard,
-        } && search is { Count: 1, UpTo: false } or { Count: 2, UpTo: true }
+        } && search is { Count: 1, UpTo: false } or { Count: 2 or 3, UpTo: true }
           && (LandQuality.IsSingleLand(search.Finds)
               || (search.To is FoundLandsGo.IntoYourHand or FoundLandsGo.IntoYourGraveyard || LibrarySearchQuality.GuaranteesPermanent(search.Finds))
               // A list of land types is the land families' words.

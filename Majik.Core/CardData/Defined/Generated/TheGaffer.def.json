@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TheGaffer", "name": "The Gaffer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Halfling", "Peasant"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 3, "otherWording": true}
+    }]
+  }]}
+}

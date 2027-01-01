@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GriffinAerie", "name": "Griffin Aerie",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["White"],
+        "subtypes": ["Griffin"], "keywords": ["Flying"]
+      },
+      "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 3, "otherWording": true}
+    }]
+  }]}
+}

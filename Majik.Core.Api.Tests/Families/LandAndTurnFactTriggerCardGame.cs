@@ -64,8 +64,10 @@ internal static class LandAndTurnFactTriggerCardGame
                 EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens or EffectDef.ReturnFromGraveyard
                     or EffectDef.PutCounters)
                 => () => UntappedEntry(game, table, enter, basicType(), printed),
-            (TriggerDef.YourStep { Step: StepStateType.End }, ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn },
-                EffectDef.LoseLife { Amount: QuantityDef.Fixed amount }) => () => EndStep(game, table, put, amount.Value, null),
+            (TriggerDef.YourStep { Step: StepStateType.End },
+                ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn, Minimum: var life },
+                EffectDef.LoseLife { Amount: QuantityDef.Fixed amount })
+                => () => EndStep(game, table, put, amount.Value, null, life),
             (TriggerDef.YourStep { Step: StepStateType.End },
                 ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn, Minimum: var life },
                 EffectDef.Draw { Count: QuantityDef.Fixed draw }) => () => EndStepDraw(game, table, put, life, draw.Value, false),
@@ -124,11 +126,12 @@ internal static class LandAndTurnFactTriggerCardGame
         CheckTokens(game, table, tokens, doubled);
     }
 
-    private static async Task EndStep(TestGame game, Table table, Func<Permanent> put, int opponentLoss, EffectDef.CreateCreatureTokens? tokens)
+    private static async Task EndStep(TestGame game, Table table, Func<Permanent> put, int opponentLoss,
+        EffectDef.CreateCreatureTokens? tokens, int life = 1)
     {
         var source = put();
         game.SetTurn(table.You);
-        table.You.GainLife(2);
+        table.You.GainLife(Math.Max(life, 2));
         if (tokens is not null) table.You.LoseLife(1);
         var others = game.Players.Where(seat => seat != table.You).ToDictionary(seat => seat, seat => seat.LifeTotal);
         await game.BeginStepAsync(StepStateType.End);

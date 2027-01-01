@@ -1,0 +1,6 @@
+card	line	proved by	text
+Valkyrie Harbinger	hash	2f736cc92b88c22b	
+Valkyrie Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel Cleric 4/5
+Valkyrie Harbinger	1	family:combat-keyword(flying)	Flying
+Valkyrie Harbinger	2	family:combat-keyword(lifelink)	Lifelink
+Valkyrie Harbinger	3	family:triggered(watched-event;At the beginning of each end step^ if you gained 4 or more life this turn^ create a 4/4 white Angel creature token with flying and vigilance.)	At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.

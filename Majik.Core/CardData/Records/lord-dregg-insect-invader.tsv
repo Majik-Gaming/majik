@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lord Dregg, Insect Invader	hash	5731e8a52f8608e4	
+Lord Dregg, Insect Invader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Insect Warrior 3/2
+Lord Dregg, Insect Invader	1	family:combat-keyword(flying)	Flying
+Lord Dregg, Insect Invader	2	family:triggered(watched-event;Disappear — At the beginning of your end step^ if a permanent left the battlefield under your control this turn^ create a 1/1 black Insect Warrior creature token with flying.)	Disappear — At the beginning of your end step, if a permanent left the battlefield under your control this turn, create a 1/1 black Insect Warrior creature token with flying.
+Lord Dregg, Insect Invader	3	family:simple-activation(draw;{3}{G}%2C Sacrifice a token: Draw a card.)	{3}{G}, Sacrifice a token: Draw a card.

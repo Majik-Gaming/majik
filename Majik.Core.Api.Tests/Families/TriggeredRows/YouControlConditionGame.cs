@@ -10,12 +10,14 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
     private const string Source = "Fixture Source";
     internal const string NoUntappedLands = "you control no untapped lands";
     internal const string ExactlyOneCreature = "you control exactly one creature";
+    internal const string TwoTappedCreatures = "you control two or more tapped creatures";
 
     internal override string Id => "you-control";
 
     internal override IReadOnlyList<string> Texts =>
         ["you control an artifact", "you control another artifact", "you control three or more artifacts",
-            "you control another creature", "you control no other creatures", NoUntappedLands, ExactlyOneCreature];
+            "you control another creature", "you control no other creatures", NoUntappedLands, ExactlyOneCreature,
+            TwoTappedCreatures];
 
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
@@ -24,6 +26,18 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
             Remove(game, you, card => card.Name == "Fixture Land");
             var land = Put(game, you, Core.Definitions.CardDefinition.Land("Fixture Land").Build());
             if (met) land.Tap();
+            return;
+        }
+        if (text == TwoTappedCreatures)
+        {
+            // Two creatures either way: both tapped, or one of them.
+            const string sentry = "Fixture Sentry";
+            Remove(game, you, card => card.Name == sentry);
+            for (var i = 0; i < 2; i++)
+            {
+                var creature = Put(game, you, Creature(1, sentry));
+                if (met || i == 0) creature.Tap();
+            }
             return;
         }
         if (text == ExactlyOneCreature)

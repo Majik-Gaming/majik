@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Accord	hash	08977476097a2783	
+Angelic Accord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Angelic Accord	1	family:triggered(watched-event;At the beginning of each end step^ if you gained 4 or more life this turn^ create a 4/4 white Angel creature token with flying.)	At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying.

@@ -309,7 +309,6 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
 
     // Each is a different event, a condition, a choice or a count these games do not play.
     [Theory]
-    [InlineData("When this creature enters, if you control an artifact, create three 1/1 red Goblin creature tokens.")]
     [InlineData("Raid — When this creature enters, create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, you may create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create eleven 1/1 red Goblin creature tokens.")]

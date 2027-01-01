@@ -1,0 +1,5 @@
+card	line	proved by	text
+Insectoid Exterminator	hash	5255577f98fe1cb6	
+Insectoid Exterminator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect Mutant 2/2
+Insectoid Exterminator	1	family:combat-keyword(flying)	Flying
+Insectoid Exterminator	2	family:triggered(watched-event;Disappear — At the beginning of your end step^ if a permanent left the battlefield under your control this turn^ scry 1.)	Disappear — At the beginning of your end step, if a permanent left the battlefield under your control this turn, scry 1.

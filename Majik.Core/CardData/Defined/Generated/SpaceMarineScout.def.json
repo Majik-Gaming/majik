@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SpaceMarineScout", "name": "Space Marine Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Astartes", "Scout"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Plains"},
+          "to": "OntoTheBattlefieldTapped"
+        },
+        "if": "AnOpponentControlsMoreLands", "optional": true, "word": "Concealed Position"
+      }
+    ]
+  }]}
+}

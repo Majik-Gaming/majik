@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hidden Stockpile	hash	a214ca2c9764809a	
+Hidden Stockpile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Enchantment
+Hidden Stockpile	1	family:triggered(watched-event;Revolt — At the beginning of your end step^ if a permanent left the battlefield under your control this turn^ create a 1/1 colorless Servo artifact creature token.)	Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, create a 1/1 colorless Servo artifact creature token.
+Hidden Stockpile	2	family:simple-activation(scry;{1}%2C Sacrifice a creature: Scry 1.)	{1}, Sacrifice a creature: Scry 1.

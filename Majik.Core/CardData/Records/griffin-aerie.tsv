@@ -1,0 +1,4 @@
+card	line	proved by	text
+Griffin Aerie	hash	035e94f9e02ad7f8	
+Griffin Aerie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Griffin Aerie	1	family:triggered(watched-event;At the beginning of your end step^ if you gained 3 or more life this turn^ create a 2/2 white Griffin creature token with flying.)	At the beginning of your end step, if you gained 3 or more life this turn, create a 2/2 white Griffin creature token with flying.
