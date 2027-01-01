@@ -651,6 +651,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return TriggeredLineGames.PlayCycling(game, you, game.Bob, words, cycler, sourceLeaves);
         }
 
+        if (WhereXEffectGame.ReadsColors(words))
+        {
+            var converging = CardDefinition.Creature("Fixture Source", "{W}{U}{B}", 3, 8);
+            if (frame is not null) converging.WithAbility(frame);
+            var colored = (Card)DefinitionBuild.Build(converging.Build(), you);
+            return TriggeredLineGames.Play(game, you, game.Bob, words, null, null, sourceLeaves,
+                castEntry: () => WhereXEffectGame.Cast(game, you, colored));
+        }
+
         if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
         if (words.Own is ConditionalStepEffectGame && frame is not null) ConditionalStepEffectGame.CheckCondition(words, frame);
         var card = SourceCard(you, words, frame);
@@ -718,6 +727,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 && frame.Effect is (EffectDef.KeywordAction { Action: KeywordActionKind.Tempt } or EffectDef.Draw))
                 damageCondition = condition;
             if (condition == NoRingBearerConditionGame.Text && on is WatchedEntryRow)
+                damageCondition = condition;
+            if (frame.When is TriggerDef.EachPlayerStep && TriggeredIfWitness.IsFact(condition))
                 damageCondition = condition;
             if (frame.If is ConditionDef.SourceSuspected or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer)
                 words = words[(comma + 2)..];
@@ -1245,6 +1256,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                                 (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null,
                                 TriggeredLineFamily.Frame(lines[i].Reading)?.If as ConditionDef.SourceWasKicked));
                     }
+                    else if (WhereXEffectGame.ReadsColors(words) && at.Variant != Variant.Copy)
+                    {
+                        var cast = (Card)game.Game.CreateCard(at.You, card);
+                        await TriggeredLineGames.Play(game, at.You, at.Foe, words, null, null,
+                            castEntry: () => WhereXEffectGame.Cast(game, at.You, cast));
+                    }
                     else if ((words.VariableTokenBatch is { Amount: null } || words.Together?.Creation.ReadsAnnouncedX == true)
                         && at.Variant != Variant.Copy)
                     {
@@ -1256,6 +1273,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     }
                     else
                     {
+                        if (WhereXEffectGame.ReadsColors(words)) WhereXEffectGame.Uncast(game);
                         var triggerSource = words.EntersItself ? null
                             : enchant == "creature an opponent controls" ? TriggeredLineProofTests.Entry(game, at, card)
                             : at.Put(card);

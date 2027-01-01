@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ticket Tortoise	hash	171908aeee0ac8ab	
+Ticket Tortoise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Turtle 3/1
+Ticket Tortoise	1	family:combat-keyword(defender)	Defender
+Ticket Tortoise	2	family:triggered(watched-event;When ~ enters^ if an opponent controls more lands than you^ you create a Treasure token.)	When this creature enters, if an opponent controls more lands than you, you create a Treasure token.

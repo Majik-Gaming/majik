@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Herbalists	hash	4a6abf1a11e52661	
+Hidden Herbalists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 2/2
+Hidden Herbalists	1	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ add {G}{G}.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, add {G}{G}.

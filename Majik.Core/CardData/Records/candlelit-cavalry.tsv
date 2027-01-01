@@ -1,0 +1,4 @@
+card	line	proved by	text
+Candlelit Cavalry	hash	ec2e76dc369b7d62	
+Candlelit Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human Knight 5/5
+Candlelit Cavalry	1	family:triggered(watched-event;Coven — At the beginning of combat on your turn^ if you control three or more creatures with different powers^ ~ gains trample until end of turn.)	Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains trample until end of turn.

@@ -75,7 +75,7 @@ public abstract partial record Affected
 
         /// <summary>Whether the group of a spell <paramref name="caster"/> would cast now has any permanent, at this
         /// <paramref name="x"/>.</summary>
-        internal bool PicksAny(Players.Player caster, int x)
+        internal bool PicksAny(Players.Player caster, int x, Func<Permanent, bool>? also = null)
         {
             if (OfDefendingPlayer) return false;
             var scope = new LiveScope(null, caster, null);
@@ -83,7 +83,7 @@ public abstract partial record Affected
             foreach (var player in scope.Players)
                 foreach (var card in player.Zones.Battlefield.CardsView)
                     if (card is Permanent permanent && LiveDefinition.Picks(Filter, scope, permanent)
-                        && (ManaValue is null || Within(permanent, bound)))
+                        && (ManaValue is null || Within(permanent, bound)) && (also is null || also(permanent)))
                         return true;
             return false;
         }

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BakisCurse", "name": "Baki's Curse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "perAttached": "Aura", "printedSource": "Baki's Curse"
+    }}
+  }]}
+}

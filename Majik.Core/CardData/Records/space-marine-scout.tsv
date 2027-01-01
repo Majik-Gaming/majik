@@ -1,0 +1,5 @@
+card	line	proved by	text
+Space Marine Scout	hash	a7c5b23e07187919	
+Space Marine Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Astartes Scout 2/1
+Space Marine Scout	1	family:combat-keyword(first strike;vigilance)	First strike, vigilance
+Space Marine Scout	2	family:triggered(watched-event;Concealed Position — When ~ enters^ if an opponent controls more lands than you^ you may search your library for a Plains card^ put it onto the battlefield tapped^ then shuffle.)	Concealed Position — When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.

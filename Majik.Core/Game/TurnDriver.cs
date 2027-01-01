@@ -287,6 +287,7 @@ public sealed class TurnDriver
         var wentToGraveyard = e.ToZone == ZoneType.Graveyard;
         if (wentToGraveyard && e.ArrivedCard is Card arrived and not Permanent { IsToken: true })
             TurnState.RecordGraveyardArrival(arrived.Ref, e.FromZone);
+        if (wentToGraveyard && e.LkiHasType(CardType.Artifact)) TurnState.RecordArtifactPutIntoGraveyard();
 
         if (e.LkiHasType(CardType.Creature))
         {

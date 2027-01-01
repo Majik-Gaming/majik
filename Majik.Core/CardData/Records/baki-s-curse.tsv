@@ -1,0 +1,4 @@
+card	line	proved by	text
+Baki's Curse	hash	6547030a72129c93	
+Baki's Curse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Baki's Curse	1	family:spell-instruction(damage;Baki's Curse deals 2 damage to each creature for each Aura attached to that creature)	Baki's Curse deals 2 damage to each creature for each Aura attached to that creature.

@@ -10,7 +10,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.YouControlAtLeast>
 {
-    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>[A-Za-z]+s)$")]
+    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>(?:tapped )?[A-Za-z]+s)$")]
     private static partial Regex Printed();
 
     public string Id => "condition.you-control-at-least";

@@ -1,0 +1,23 @@
+# Sweeps that hit a chosen player's creatures, deal two amounts at once or count their damage now work.
+Baki's Curse
+Brigid, Hero of Kinsbaile
+Calamitous Cave-In
+Chandra's Fury
+Corpse Explosion
+Corpse Lunge
+Fanatic of Mogis
+Hail Storm
+Hobbit's Sting
+Kaervek's Hex
+Kaleidoscorch
+Radiant Epicure
+Radiant Flames
+Radiating Lightning
+Seismic Wave
+Simoon
+Sinuous Benthisaur
+Skyreaping
+Slash of Light
+Structural Assault
+Tropical Storm
+War Report

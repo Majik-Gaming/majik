@@ -11,9 +11,13 @@ internal static class SharedQuantityWords
     private const string Devotion = "your devotion to ";
     internal const string Greatest = "the greatest power among ";
 
+    // Converge (CR 106.1, 601.2h): the colors of mana really spent.
+    internal const string ColorsSpent = "the number of colors of mana spent to cast this spell";
+
     internal static QuantityDef? Read(string words)
     {
         if (words == QuantityDef.Speed.Words) return new QuantityDef.Speed();
+        if (words == ColorsSpent) return new QuantityDef.CastManaSpent.Colors();
         if (words.StartsWith(Devotion, StringComparison.Ordinal)
             && Enum.TryParse<ManaColor>(words.AsSpan(Devotion.Length), ignoreCase: true, out var color)
             && color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)

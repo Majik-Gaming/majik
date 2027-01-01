@@ -258,6 +258,38 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
+    /// <summary>CR 603.4, 702.155a: a return behind an intervening "if". The Rallier's own Bears die first, and the
+    /// Choir's controller has creatures with three different powers.</summary>
+    [Theory]
+    [InlineData("Renegade Rallier")]
+    [InlineData("Redemption Choir")]
+    public async Task AConditionedReturnAsksTheSagaForItsChapter(string route)
+    {
+        var table = Table(new Seat(Hand: [route, "Lightning Bolt"], Graveyard: [Founding], Battlefield:
+            ["Memnite", "Grizzly Bears", "Hill Giant", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest", "Mountain"]));
+        table.ModeAnswer = 1;
+        var saga = table.In(table.Alice, ZoneType.Graveyard, Founding);
+        var bears = table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        Func<GameCommand?> returns = () =>
+        {
+            table.PreferTargets.Clear();
+            table.PreferTargets.Add(saga.InstanceId);
+            return Cast(table, route);
+        };
+        Func<GameCommand?> kill = () =>
+        {
+            table.PreferTargets.Add(bears.InstanceId);
+            return Cast(table, "Lightning Bolt");
+        };
+
+        await table.RunAsync(route == "Renegade Rallier" ? table.InMain(kill, returns) : table.InMain(returns));
+
+        table.Problems.Should().BeEmpty();
+        var returned = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.SagaState is not null)
+            .Should().ContainSingle(route).Subject;
+        returned.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

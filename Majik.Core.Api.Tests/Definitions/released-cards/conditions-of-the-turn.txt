@@ -1,0 +1,52 @@
+# Abilities that trigger only if something happened or holds: a permanent left, life was gained, an opponent has more lands, and more.
+Airdrop Aeronauts
+Angelic Accord
+Bat Whisperer
+Candlegrove Witch
+Candlelit Cavalry
+Contortionist Troupe
+Countless Gears Renegade
+Dawnhart Wardens
+Deadeye Harpooner
+Duelcraft Trainer
+Dwynen's Elite
+Emissary of the Sleepless
+Flight-Deck Coordinator
+Foot Mystic
+Frontline War-Rager
+Griffin Aerie
+Gwaihir, Greatest of the Eagles
+Hidden Herbalists
+Hidden Stockpile
+Indulging Patrician
+Insectoid Exterminator
+Knight of the White Orchid
+Land Tax
+Lord Dregg, Insect Invader
+Loyal Warhound
+Mardu Hordechief
+Michelangelo, Game Master
+Narnam Renegade
+Nightsquad Commando
+Redemption Choir
+Renegade Rallier
+Ritual Guardian
+Scouting Hawk
+Seedguide Ash
+Shortcut to Mushrooms
+Sigarda, Champion of Light
+Silkweaver Elite
+Solemn Recruit
+Space Marine Scout
+Stalwart Pathlighter
+Sunspire Gatekeepers
+Sunstar Expansionist
+Supply Caravan
+The Gaffer
+Ticket Tortoise
+Valkyrie Harbinger
+Vaultguard Trooper
+Vengeful Rebel
+Vrock
+Wakedancer
+Wingmate Roc

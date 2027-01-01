@@ -22,13 +22,13 @@ namespace Majik.Core.CardData.Factories;
 /// loaded from <c>Majik.Core/CardData/Cards/cackling-slasher.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 /// <see cref="CardDefinitionFactory"/> — same data-driven identity pattern as
-/// <see cref="NarnamRenegadeFactory"/>. The Deathtouch marker and the
+/// <c>Narnam Renegade</c>. The Deathtouch marker and the
 /// conditional enters-with-counter replacement are wired in code below.
 ///
 /// ## Implemented (v1)
 /// - {3}{B} 3/3 Creature — Human Assassin, black, owner / controller stamped.
 /// - <b>Deathtouch (CR 702.2)</b> — attached as a <see cref="KeywordAbility"/>
-///   marker, same shape as <see cref="NarnamRenegadeFactory"/> /
+///   marker, same shape as <c>Narnam Renegade</c> /
 ///   <see cref="DeadlyRecluseFactory"/>. CombatAbilities consumes the marker
 ///   for lethal-damage determination.
 /// - <b>Enters-with-counter (CR 614.1d)</b> — wired through the reusable
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the moment the creature would enter, it enters with one +1/+1 counter
 ///   (a 4/4); otherwise a vanilla 3/3.
 ///
-/// This differs from <see cref="NarnamRenegadeFactory"/> (Revolt) only in the
+/// This differs from <c>Narnam Renegade</c> (Revolt) only in the
 /// gating predicate: Narnam Renegade asks "did a permanent leave YOUR control
 /// this turn?" (controller-scoped revolt, CR 702.104a) whereas Cackling Slasher
 /// asks the unscoped "did ANY creature die this turn?" (CR 700.4).

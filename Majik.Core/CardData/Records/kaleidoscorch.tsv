@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kaleidoscorch	hash	974d99f20f8669ba	
+Kaleidoscorch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Kaleidoscorch	1	family:spell-instruction(damage;converge — Kaleidoscorch deals X damage to any target%2C where X is the number of colors of mana spent to cast this spell)	Converge — Kaleidoscorch deals X damage to any target, where X is the number of colors of mana spent to cast this spell.
+Kaleidoscorch	2	family:flashback-keyword({4}{R})	Flashback {4}{R}

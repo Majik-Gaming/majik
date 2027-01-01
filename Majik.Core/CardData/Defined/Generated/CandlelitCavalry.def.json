@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CandlelitCavalry", "name": "Candlelit Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Trample"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "if": "YouControlDifferentPowers", "word": "Coven"
+    }]
+  }]}
+}

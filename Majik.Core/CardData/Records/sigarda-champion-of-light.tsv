@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sigarda, Champion of Light	hash	700469ef597dab15	
+Sigarda, Champion of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W}{W} Legendary Creature — Angel 4/4
+Sigarda, Champion of Light	1	family:combat-keyword(flying;trample)	Flying, trample
+Sigarda, Champion of Light	2	family:static-bonus(of Humans_you_control +1/+1)	Humans you control get +1/+1.
+Sigarda, Champion of Light	3	family:triggered(watched-event;Coven — Whenever ~ attacks^ if you control three or more creatures with different powers^ look at the top five cards of your library. You may reveal a Human creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	Coven — Whenever Sigarda attacks, if you control three or more creatures with different powers, look at the top five cards of your library. You may reveal a Human creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

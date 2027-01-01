@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FootMystic", "name": "Foot Mystic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Ninja", "Warlock"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Ninja"], "keywords": []
+        },
+        "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+        "word": "Disappear"
+      }
+    ]
+  }]}
+}

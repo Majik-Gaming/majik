@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Rules;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
@@ -27,7 +28,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood, Untaps }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood, Untaps, Upkeep }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -56,6 +57,7 @@ public sealed class LibraryRevealInAGameTests
         ["Kolaghan Warmonger"] = new(How.Attacks, ["Shock", "Forest", "Island", "Mountain", "Swamp", "Grizzly Bears",
             "Shivan Dragon", "Dragon Whelp"], ["Shivan Dragon"], ZoneType.Hand),
         ["Krosan Tusker"] = Search(How.Cycles, "Forest"),
+        ["Land Tax"] = Search(How.Upkeep, "Forest", "Plains", "Island"),
         ["Pain Seer"] = Search(How.Untaps, "Grizzly Bears"),
         ["Pilgrim's Eye"] = Search(How.Enters, "Forest"),
         ["Radioactive Spider"] = Search(How.Activates, "Masked Meower"),
@@ -165,18 +167,22 @@ public sealed class LibraryRevealInAGameTests
     [InlineData("Tribute Mage")]
     [InlineData("Trinket Mage")]
     [InlineData("Goblin Matron")]
+    [InlineData("Land Tax")]
     public async Task ASearch_ThatFindsNothing_RevealsNothing_AndAsks(string card)
     {
         var row = Rows[card];
         using var game = Table(row.Top, 2, Mana);
         game.Script(game.Alice).QueueLibraryPick(_ => null);
         var shown = game.Record<CardRevealedEvent>();
+        var shuffles = game.Record<LibraryShuffledEvent>();
 
         await UseAsync(game, card, row.How);
 
         game.Script(game.Alice).LibraryPicksSeen.Should().NotBeEmpty("the player is asked");
         shown.Should().BeEmpty();
         game.Alice.Zones.Library.GetCards().Should().Contain(c => c.Name == row.Top[0]);
+        // CR 701.23b, 701.24a: the search happened, so the library is shuffled all the same.
+        shuffles.Should().ContainSingle();
     }
 
     /// <summary>Wrong beyond the reveal, so no deck may play them until the rest is built.</summary>
@@ -268,6 +274,14 @@ public sealed class LibraryRevealInAGameTests
                 (await game.ActivateAsync(alice, held.Abilities.OfType<ActivatedAbility>()
                     .Single(a => ActivationZone.WorksFrom(a, ZoneType.Hand))))
                     .Should().BeTrue();
+                break;
+            case How.Upkeep:
+                // Its trigger asks for an opponent with more lands than the one Plains (CR 603.4).
+                game.Place(alice, name);
+                game.Place(game.Bob, "Mountain");
+                game.Place(game.Bob, "Mountain");
+                game.SetTurn(alice, StepStateType.Untap, 2);
+                await game.BeginStepAsync(StepStateType.Upkeep);
                 break;
             case How.Dies:
                 game.Leave(game.Place(alice, name), ZoneType.Graveyard);

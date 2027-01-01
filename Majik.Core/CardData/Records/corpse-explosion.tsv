@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corpse Explosion	hash	ae06df263d652635	
+Corpse Explosion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Sorcery
+Corpse Explosion	1	family:printed-sacrifice-cost(exile a creature card from your graveyard)	As an additional cost to cast this spell, exile a creature card from your graveyard.
+Corpse Explosion	2	family:spell-instruction(damage;Corpse Explosion deals damage equal to the exiled card's power to each creature and each planeswalker)	Corpse Explosion deals damage equal to the exiled card's power to each creature and each planeswalker.

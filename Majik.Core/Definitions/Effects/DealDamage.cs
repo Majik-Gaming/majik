@@ -60,6 +60,7 @@ public abstract partial record EffectDef
         }
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+        internal override int? DamageSentenceSlot => (Recipient as Affected.ControlledByTarget)?.Slot;
         internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
             Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount
             && (Recipient is Affected.TriggeringPermanentController && player == namedController
@@ -69,7 +70,8 @@ public abstract partial record EffectDef
         internal override int LifeTakenFromTappedHostsController =>
             Recipient is Affected.TriggeringPermanentController && Amount is QuantityDef.Fixed { Value: var dealt } ? dealt : 0;
 
-        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
+        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null
+            || SweepForecast.NamesAPlayersGroup(this);
 
         internal override int ControllerLifeThreat =>
             Players == DamagedPlayers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
@@ -92,7 +94,7 @@ public abstract partial record EffectDef
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
                 or Affected.TriggeringPlayer or Affected.ChosenPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
-                or Affected.TriggeringPermanent
+                or Affected.TriggeringPermanent or Affected.ControlledByTarget
                 ? Recipient
                 : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the effect or firing.",
                     nameof(Recipient));
@@ -145,6 +147,20 @@ public abstract partial record EffectDef
         /// creature's controller before either portion is modified (CR 120.4a).</summary>
         internal bool TrampleExcessToController { get; init; }
 
+        /// <summary>"... for each Aura attached to that creature": each permanent is dealt the amount once for each such
+        /// permanent attached to it as the damage is dealt (CR 608.2h); one with none is dealt nothing (CR 120.8).</summary>
+        public CardSubtype? PerAttached { get; init; }
+
+        /// <summary>What <paramref name="permanent"/> is dealt of <paramref name="amount"/>.</summary>
+        internal int AmountTo(Permanent permanent, int amount)
+        {
+            if (PerAttached is not { } kind) return amount;
+            var attached = 0;
+            foreach (var other in permanent.Attachments)
+                if (CurrentCharacteristics.HasSubtype(other, kind)) attached++;
+            return amount * attached;
+        }
+
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
 
@@ -180,14 +196,15 @@ public abstract partial record EffectDef
         }
 
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
-        public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController
+        public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController && PerAttached is null
             && Players == DamagedPlayers.None && Recipient is { } who and not Affected.Each { OfDefendingPlayer: true }
             ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value, CantBePrevented: CantBePrevented)
             : null;
 
         // CR 120.8: X = 0 deals no damage, whatever the recipient.
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell => Recipient is Affected.Each group
-            ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None || group.PicksAny(probe.Caster, probe.X ?? 0))
+            ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None
+                || group.PicksAny(probe.Caster, probe.X ?? 0, permanent => AmountTo(permanent, 1) > 0))
             : ReadsAnnouncedX ? Amount.AboveZero : null;
 
         internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
@@ -236,13 +253,16 @@ public abstract partial record EffectDef
                 || !allowSeveralTargets && Recipient is Affected.Target { Distributive: true }
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.ChosenPlayer
                     or Affected.TriggeringPermanentController
-                    or Affected.AttackedByIt or Affected.Target or Affected.TriggeringPermanent)) return null;
+                    or Affected.AttackedByIt or Affected.Target or Affected.TriggeringPermanent
+                    or Affected.ControlledByTarget)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);
             if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
             if (Wording != GroupWording.Usual) members.Add($"Wording = GroupWording.{Wording}");
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
+            if (PerAttached is { } kind)
+                members.Add(writer.Using("Majik.Core.Cards.Types", $"PerAttached = CardSubtype.{kind}"));
             if (CantBePrevented) members.Add("CantBePrevented = true");
             var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
@@ -302,6 +322,8 @@ public abstract partial record EffectDef
             {
                 foreach (var recipient in Recipient.Resolve(context))
                 {
+                    var dealt = recipient is Permanent hit ? AmountTo(hit, amount) : amount;
+                    if (dealt <= 0) continue;
                     if (TrampleExcessToController && dealer.Card is Permanent source
                         && recipient is Permanent { Controller: { } controller } creature
                         && creature.IsEffectivelyCreature() && CombatAbilities.HasTrample(source))
@@ -312,12 +334,12 @@ public abstract partial record EffectDef
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Loyalty));
                         if (creature.IsBattle)
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Defense));
-                        var toCreature = Math.Min(amount, threshold);
+                        var toCreature = Math.Min(dealt, threshold);
                         if (toCreature > 0) damage.Add(new(creature, toCreature, source, dealer.Object));
-                        if (toCreature < amount) damage.Add(new(controller, amount - toCreature, source, dealer.Object));
+                        if (toCreature < dealt) damage.Add(new(controller, dealt - toCreature, source, dealer.Object));
                     }
                     else
-                        damage.Add(new(recipient, amount, dealer.Card, dealer.Object) { CantBePrevented = CantBePrevented });
+                        damage.Add(new(recipient, dealt, dealer.Card, dealer.Object) { CantBePrevented = CantBePrevented });
                 }
             }
             // CR 109.5, 508.5: one named player, who is dealt nothing once they have left the game (CR 800.4a).

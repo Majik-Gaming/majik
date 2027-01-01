@@ -1,0 +1,5 @@
+card	line	proved by	text
+Emissary of the Sleepless	hash	8433cf2151b8420a	
+Emissary of the Sleepless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 2/4
+Emissary of the Sleepless	1	family:combat-keyword(flying)	Flying
+Emissary of the Sleepless	2	family:triggered(watched-event;When ~ enters^ if a creature died this turn^ create a 1/1 white Spirit creature token with flying.)	When this creature enters, if a creature died this turn, create a 1/1 white Spirit creature token with flying.

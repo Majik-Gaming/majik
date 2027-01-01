@@ -7,7 +7,9 @@ namespace Majik.Core.CardText.Families;
 internal sealed partial class DamageRow
 {
     private const string Domain = "domain — ";
+    private const string Converge = "converge — ";
     private const string Damage = "damage";
+    internal const string ExiledPower = " equal to the exiled card's power";
     private const string Gain = " and you gain X life";
 
     private static bool IsCountedDamageText(ReadOnlySpan<char> text) =>
@@ -19,14 +21,17 @@ internal sealed partial class DamageRow
     private static EffectDef? ReadCounted(Phrase phrase, Grammar.Session session, bool readsObjectAmount = false)
     {
         var domain = phrase.Text.StartsWith(Domain, StringComparison.OrdinalIgnoreCase);
-        if (domain) phrase = phrase with { Text = phrase.Text[Domain.Length..] };
+        var converge = !domain && phrase.Text.StartsWith(Converge, StringComparison.OrdinalIgnoreCase);
+        var label = domain ? Domain.Length : converge ? Converge.Length : 0;
+        if (label > 0) phrase = phrase with { Text = phrase.Text[label..] };
         var defined = CountedSentence.ReadWhereX(phrase, session);
         var slot = defined is { } x ? (x.Head, x.Amount, CountedSentence.Placement.DefinedX)
-            : CountedSentence.ReadEqualTo(phrase, session, " " + Damage, readsObjectAmount)
+            : (readsObjectAmount ? ReadExiledPower(phrase) : null) ?? CountedSentence.ReadEqualTo(phrase, session, " " + Damage, readsObjectAmount)
                 ?? ReadDamageForEach(phrase, session);
         if (slot is not { } filled || (!CountQuantityFamily.IsCounted(filled.Amount)
-                && !(readsObjectAmount && filled.Amount is QuantityDef.SacrificedPower))
-            || domain && filled.Amount.AsCounted?.Expression is not Quantity.BasicLandTypesOf) return null;
+                && !(readsObjectAmount && filled.Amount is QuantityDef.SacrificedPower or QuantityDef.ExiledCardPower))
+            || domain && filled.Amount.AsCounted?.Expression is not Quantity.BasicLandTypesOf
+            || converge && filled.Amount is not QuantityDef.CastManaSpent.Colors) return null;
 
         var (body, amount, place) = filled;
         var drain = place == CountedSentence.Placement.DefinedX && body.EndsWith(Gain, StringComparison.Ordinal);
@@ -50,15 +55,24 @@ internal sealed partial class DamageRow
         var result = new EffectDef.WhereX(amount, drain
             ? new EffectDef.Instructions(Seq.Of<EffectDef>(hit, new EffectDef.GainLife(QuantityDef.AnnouncedX)))
                 { Joins = Seq.Of(EffectDef.StepJoin.And) }
-            : hit) { AmountPlacement = place, Domain = domain };
+            : hit) { AmountPlacement = place, Domain = domain, Converge = converge };
 
         var printed = RenderCounted(result, hit, trial);
         if (printed is null) return null;
-        if (domain) printed = printed[Domain.Length..];
+        if (label > 0) printed = printed[label..];
         if (phrase.Text.StartsWith(Have, StringComparison.Ordinal)) printed = OptionalDamageWords(printed);
         if (phrase.Text != printed) return null;
         for (var i = session.Targets.Count; i < trial.Targets.Count; i++) session.DeclareTarget(trial.Targets[i]);
         return result;
+    }
+
+    // "The exiled card" is the one a spell's own cost exiles; the spell family holds the words to that cost.
+    private static (string Body, QuantityDef Amount, CountedSentence.Placement Position)? ReadExiledPower(Phrase phrase)
+    {
+        var at = phrase.Text.IndexOf(ExiledPower + " to ", StringComparison.Ordinal);
+        if (at < 0) return null;
+        return (phrase.Text.Remove(at, ExiledPower.Length), new QuantityDef.ExiledCardPower(),
+            CountedSentence.Placement.EqualToBeforeRecipient);
     }
 
     private static (string Body, QuantityDef Amount, CountedSentence.Placement Position)? ReadDamageForEach(
@@ -97,7 +111,7 @@ internal sealed partial class DamageRow
 
     internal static string? RenderCounted(EffectDef.WhereX bound, EffectDef.DealDamage hit, IRenderer renderer)
     {
-        var recipient = RecipientWords(hit, renderer);
+        var recipient = RecipientWords(hit, renderer, counted: true);
         if (recipient is null || hit.PrintedSource is null || bound.AmountPlacement is not { } place) return null;
         var to = " to " + recipient;
         var number = place switch
@@ -108,6 +122,9 @@ internal sealed partial class DamageRow
             _ => "",
         };
         var body = hit.PrintedSource + Deals + number + Damage + to + (bound.Then is EffectDef.Instructions ? Gain : "");
-        return (bound.Domain ? Domain : "") + CountedSentence.Insert(body, bound.Amount, place, renderer, followingVerb: to);
+        if (bound.Amount is QuantityDef.ExiledCardPower)
+            return place == CountedSentence.Placement.EqualToBeforeRecipient
+                ? hit.PrintedSource + Deals + Damage + ExiledPower + to : null;
+        return (bound.Domain ? Domain : bound.Converge ? Converge : "") + CountedSentence.Insert(body, bound.Amount, place, renderer, followingVerb: to);
     }
 }

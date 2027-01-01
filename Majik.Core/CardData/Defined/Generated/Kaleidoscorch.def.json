@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Kaleidoscorch", "name": "Kaleidoscorch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{4}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "WhereX", "amount": "CastManaSpent.Colors",
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Kaleidoscorch"
+        },
+        "amountPlacement": "DefinedX", "converge": true
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

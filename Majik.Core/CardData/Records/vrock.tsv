@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vrock	hash	6f9d34ae714f97cc	
+Vrock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Bird Demon 3/3
+Vrock	1	family:combat-keyword(flying)	Flying
+Vrock	2	family:triggered(watched-event;Toxic Spores — At the beginning of your end step^ if a permanent you controlled left the battlefield this turn^ each opponent loses 3 life.)	Toxic Spores — At the beginning of your end step, if a permanent you controlled left the battlefield this turn, each opponent loses 3 life.

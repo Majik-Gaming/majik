@@ -1,0 +1,5 @@
+card	line	proved by	text
+Airdrop Aeronauts	hash	c110ba545c079c07	
+Airdrop Aeronauts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Dwarf Scout 4/3
+Airdrop Aeronauts	1	family:combat-keyword(flying)	Flying
+Airdrop Aeronauts	2	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ you gain 5 life.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, you gain 5 life.

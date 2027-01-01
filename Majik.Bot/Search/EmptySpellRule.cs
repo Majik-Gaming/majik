@@ -246,6 +246,9 @@ internal static class EmptySpellRule
             if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
             if (effect is EffectDef.TokensForExiledCreatures { ExileStep.Who: Affected.Target targetSlot })
                 return Target(targetSlot.Slot, TargetEffect.OfSlot(effect, targetSlot.Slot)!.Value);
+            // Two amounts of one sentence are aimed by the target they name first: with only the bot itself to name, no cast.
+            if (effect is EffectDef.DealDamageTogether && effect.DamageSentenceSlot is { } aimed
+                && TargetEffect.OfSlot(effect, aimed) is { } harm) return Target(aimed, harm);
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>

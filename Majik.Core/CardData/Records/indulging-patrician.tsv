@@ -1,0 +1,6 @@
+card	line	proved by	text
+Indulging Patrician	hash	1613790ca2d5bca3	
+Indulging Patrician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Vampire Noble 1/4
+Indulging Patrician	1	family:combat-keyword(flying)	Flying
+Indulging Patrician	2	family:combat-keyword(lifelink)	Lifelink
+Indulging Patrician	3	family:triggered(watched-event;At the beginning of your end step^ if you gained 3 or more life this turn^ each opponent loses 3 life.)	At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3 life.

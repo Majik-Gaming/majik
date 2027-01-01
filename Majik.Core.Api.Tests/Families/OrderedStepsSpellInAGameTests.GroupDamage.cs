@@ -19,6 +19,38 @@ public sealed partial class OrderedStepsSpellInAGameTests
         + @"(?<scry> Scry 1\.)?(?<blood> Create a Blood token\.)?$")]
     private static partial Regex GroupDamageAmongSteps();
 
+    [GeneratedRegex(@"^Destroy all artifacts, then [^.]+? deals damage to each creature equal to the number of artifacts "
+        + @"that were put into graveyards from the battlefield this turn\.$")]
+    private static partial Regex ArtifactSweep();
+
+    // CR 608.2c, 608.2h: what was destroyed a moment ago is counted, and so is what went earlier this turn; an exiled
+    // artifact went to no graveyard.
+    private static async Task CountsTheArtifactsItDestroyed(string name, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var creatures = game.Players.Select(seat =>
+        {
+            game.Place(seat, "Ornithopter");
+            return (Permanent)game.Place(seat, Definitions.DefinitionBuild.Build(
+                Definitions.CardDefinition.Creature("Fixture Survivor", "", 1, 100).Build(), seat));
+        }).ToArray();
+        game.Leave((Permanent)game.Place(game.Bob, "Manalith"), ZoneType.Graveyard);
+        game.Leave((Permanent)game.Place(game.Bob, "Manalith"), ZoneType.Exile);
+        var hits = game.Record<DamageDealtEvent>();
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var card = await ScenarioKit.Cast(game, you, name, FaceCast.PoolMana(row.ManaCost));
+
+        await game.ResolveAsync();
+
+        // One Ornithopter a seat, and the artifact that went earlier.
+        Assert.Equal(creatures.Length, hits.Count);
+        Assert.All(creatures, creature => Assert.Equal(game.Players.Count + 1,
+            Assert.Single(hits, dealt => ReferenceEquals(dealt.TargetCard, creature)).Amount));
+        Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+    }
+
     // CR 608.2c, 120.4: what the sentence before destroyed is gone before the group is read, and the group is hit at once.
     private static async Task DealsGroupDamageAmongItsSteps(string name, int seats, Match words)
     {

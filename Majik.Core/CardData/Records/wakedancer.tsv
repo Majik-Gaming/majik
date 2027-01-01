@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wakedancer	hash	262d2387cc028640	
+Wakedancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Shaman 2/2
+Wakedancer	1	family:triggered(watched-event;Morbid — When ~ enters^ if a creature died this turn^ create a 2/2 black Zombie creature token.)	Morbid — When this creature enters, if a creature died this turn, create a 2/2 black Zombie creature token.

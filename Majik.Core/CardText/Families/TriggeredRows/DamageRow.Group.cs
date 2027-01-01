@@ -25,7 +25,7 @@ internal sealed partial class DamageRow
     private static bool IsFixedGroup(EffectDef effect) => effect is EffectDef.DealDamage
     {
         Amount: QuantityDef.Fixed { Value: > 0 }, PrintedSource.Length: > 0, Dealer: null,
-        TrampleExcessToController: false, Recipient: Affected.Each group,
+        TrampleExcessToController: false, Recipient: Affected.Each group, PerAttached: null,
         Players: DamagedPlayers.None or DamagedPlayers.Each or DamagedPlayers.Opponents,
     } damage && damage.PrintedSource != SelfReference.Mark
         && GroupWords(group, damage) is not null;
@@ -37,6 +37,25 @@ internal sealed partial class DamageRow
         Recipient: Affected.Each { OfDefendingPlayer: false } group,
     } damage && damage.Amount == QuantityDef.AnnouncedX && damage.PrintedSource != SelfReference.Mark
         && GroupWords(group, damage) is not null;
+
+    private const string ForEachAura = " for each Aura attached to that creature";
+
+    // "... to each creature for each Aura attached to that creature": the number is dealt once per Aura.
+    private static bool IsPerAttached(EffectDef effect) => effect is EffectDef.DealDamage
+    {
+        Amount: QuantityDef.Fixed { Value: > 0 }, PrintedSource.Length: > 0, Dealer: null,
+        TrampleExcessToController: false, Players: DamagedPlayers.None,
+        PerAttached: Cards.Types.CardSubtype.Aura,
+        Recipient: Affected.Each { OfDefendingPlayer: false, Filter: Targeting.ZoneSelector { Filter: var filter } },
+    } && filter == Targeting.ObjectFilter.Is(Cards.Types.CardType.Creature);
+
+    private static EffectDef.DealDamage? ReadPerAttached(Phrase phrase, Grammar.Session session)
+    {
+        if (!phrase.Text.EndsWith(ForEachAura, StringComparison.Ordinal)
+            || ReadDamage(phrase with { Text = phrase.Text[..^ForEachAura.Length] }, session) is not { } damage) return null;
+        var read = damage with { PerAttached = Cards.Types.CardSubtype.Aura };
+        return IsPerAttached(read) ? read : null;
+    }
 
     // The printed words of the group and its players, in the order the line says them.
     internal static string? GroupWords(Affected.Each group, EffectDef.DealDamage damage, bool splitTypes = true)
@@ -72,6 +91,8 @@ internal sealed partial class DamageRow
         if (!IsGroupDamageText(text)) return null;
         if (!text.StartsWith("this ", StringComparison.Ordinal) && !text.StartsWith("it ", StringComparison.Ordinal))
             text = SliceInfo.Sentence(text);
-        return ReadDamage(phrase with { Text = text }, session) is { } damage && MatchesJoined(damage, host) ? damage : null;
+        var step = phrase with { Text = text };
+        var read = IsCountedDamageText(text) ? ReadCounted(step, session) : ReadDamage(step, session);
+        return read is not null && MatchesJoined(read, host) ? read : null;
     }
 }

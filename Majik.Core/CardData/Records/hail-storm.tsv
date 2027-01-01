@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hail Storm	hash	d7674908a874bcd4	
+Hail Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Instant
+Hail Storm	1	family:spell-instruction(damage;Hail Storm deals 2 damage to each attacking creature and 1 damage to you and each creature you control)	Hail Storm deals 2 damage to each attacking creature and 1 damage to you and each creature you control.

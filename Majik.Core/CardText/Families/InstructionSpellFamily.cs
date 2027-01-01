@@ -45,6 +45,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
             if (text.Contains(ObjectAmountWords.SacrificedCreaturePower, StringComparison.Ordinal)
                 && (AdditionalCostSentence.Find(card.OracleText) is not { } cost
                     || !ObjectAmountCosts.PaysOneCreature(CastCostRows.ReadRequired(cost)))) return null;
+            // "The exiled card" is the creature card a separate cost paragraph exiles, and no other (CR 118.8, 608.2h).
+            if (text.Contains(DamageRow.ExiledPower, StringComparison.Ordinal)
+                && (AdditionalCostSentence.Find(card.OracleText) is not { } exile
+                    || CastCostRows.ReadRequired(exile) is not [CostDef.ExileGraveyardCards
+                        { Count: 1, Type: Cards.Types.CardType.Creature, OrType: null, Other: false }])) return null;
             return alone;
         }
         if (printed.Number != 2 || printed.Face is not null || !text.Contains(" instead", StringComparison.Ordinal)

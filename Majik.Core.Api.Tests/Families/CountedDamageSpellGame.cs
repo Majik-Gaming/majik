@@ -25,9 +25,24 @@ internal sealed class CountedDamageSpellGame : BoardSpellGame
         Name + " deals X damage to target creature and you gain X life",
     ];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    // Converge counts the colors really spent (CR 106.1, 601.2h), so the fixture pays with three.
+    private protected override string FixtureMana(string words) =>
+        words.Contains(CountedBoostWords.ColorsSpent, StringComparison.Ordinal) ? "WUB" : base.FixtureMana(words);
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        Arrange(game, casters, foe, words, FixtureMana(words).Count(pip => "WUBRG".Contains(pip)));
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardData.CardEntity card, string words) =>
+        Arrange(game, casters, foe, words, "WUBRG".Count(pip => (card.ManaCost ?? "").Contains(pip)));
+
+    private Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, int colors)
     {
-        var printed = CountDamageWords.Read(words) ?? throw new InvalidOperationException($"No damage game for '{words}'.");
+        var read = CountDamageWords.Read(words);
+        // "For each Aura attached to that creature" is counted on each recipient, not once.
+        if (SentenceDamageWords.Read(words) is { } sentence && (sentence.PerAura || read is null))
+            return sentence.Arrange(game, casters, foe, FixtureX);
+        var printed = read ?? throw new InvalidOperationException($"No damage game for '{words}'.");
         printed.Count.Arrange(game);
         printed.ArrangeGroup(game, casters[0]);
         // A planeswalker remains legal for a copy controlled by the original opponent (CR 707.10c).
@@ -36,7 +51,7 @@ internal sealed class CountedDamageSpellGame : BoardSpellGame
         var hits = game.Record<DamageDealtEvent>();
         var life = casters.Distinct().ToDictionary(seat => seat, seat => seat.LifeTotal);
         var recipients = casters.Select(seat => printed.Recipients(game, seat, target).ToArray()).ToArray();
-        var paidPower = printed.Count.Noun == "the sacrificed creature's power";
+        var paidPower = printed.Count.Noun is "the sacrificed creature's power" or CountedBoostWords.ExiledPower;
 
         string Expected()
         {
@@ -44,9 +59,13 @@ internal sealed class CountedDamageSpellGame : BoardSpellGame
             {
                 // The copier is in its controller's graveyard by the time the copy resolves (CR 608.2n).
                 var copier = i == 1 && printed.Count.Noun == "instant and sorcery cards in your graveyard" ? 1 : 0;
-                return (Seat: seat, Amount: printed.Amount(game, seat) + copier);
+                // CR 707.10: a copy had no mana spent on it.
+                var amount = printed.Count.Noun == CountedBoostWords.ColorsSpent ? i == 0 ? colors : 0
+                    : printed.Amount(game, seat) + copier;
+                return (Seat: seat, Amount: amount);
             }).ToArray();
-            var dealt = expected.SelectMany((entry, i) => recipients[i]
+            // CR 120.8: no damage is no event.
+            var dealt = expected.SelectMany((entry, i) => recipients[i].Where(_ => entry.Amount > 0)
                 .Select(recipient => CountDamageWords.Receipt(recipient, entry.Amount)));
             return Summarize(dealt, life.Keys.Select(seat => printed.Gain ? expected.Where(x => x.Seat == seat).Sum(x => x.Amount) : 0));
         }
