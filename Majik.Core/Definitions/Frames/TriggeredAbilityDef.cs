@@ -660,6 +660,9 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal override PaymentSight PaymentSight =>
         When is TriggerDef.BecomesTapped ? PaymentSight.TapTrigger : PaymentSight.Nothing;
 
+    internal override bool CanCopyAsException => !NamesGranter && FunctionsIn == Zones.ZoneType.Battlefield
+        && When is not TriggerDef.Reflexive && !Reads.Any() && Sets is null;
+
     public TriggeredAbilityDef(TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default)
     {
         ArgumentNullException.ThrowIfNull(when);

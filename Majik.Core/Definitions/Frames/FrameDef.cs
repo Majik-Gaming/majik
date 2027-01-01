@@ -25,6 +25,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
     /// <summary>The C# expression for an ability a token is created with (CR 111.3).</summary>
     internal virtual string? TokenAbilitySourceIn(CardText.DefinitionSourceWriter writer) => null;
 
+    /// <summary>Whether this frame can bind independently as an ability added by a copy exception (CR 707.9a).</summary>
+    internal virtual bool CanCopyAsException => false;
+
     /// <summary>Make the runtime ability on the card being built.</summary>
     internal abstract void Materialize(FrameBuildContext context);
 

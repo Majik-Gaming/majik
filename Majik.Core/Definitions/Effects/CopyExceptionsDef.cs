@@ -60,7 +60,7 @@ internal sealed record CopyExceptionsDef(
         ? throw new ArgumentException("A set color is one of the five colors. An empty set is colorless.", nameof(SetColors))
         : SetColors;
 
-    public Seq<FrameDef> AddAbilities { get; } = AddAbilities.All(QuotedAbility.CanCopy)
+    public Seq<FrameDef> AddAbilities { get; } = AddAbilities.All(frame => frame.CanCopyAsException)
         ? AddAbilities : throw new ArgumentException("Copy exceptions require independent abilities.", nameof(AddAbilities));
 
     public Seq<string> AddKeywords { get; } = Check(AddKeywords,

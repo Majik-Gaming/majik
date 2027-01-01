@@ -4,12 +4,12 @@ using Majik.Core.Counters;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
-using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -172,15 +172,12 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                 result = result.WithExtraCounter(own, 1);
             foreach (var (counter, amount) in DonorCounters)
                 result = result.WithExtraCounter(counter, amount);
+            if (entry.Card is not Permanent entrant || EntryCounters.EnteringController(entry, entrant) is not { } controller)
+                return result;
             foreach (var rider in Line.EntryCounters)
             {
                 if (!rider.Matches(entry)) continue;
-                var amount = rider.Amount switch
-                {
-                    QuantityDef.Fixed fixedAmount => fixedAmount.Value,
-                    QuantityDef.X => entry.CastX ?? 0,
-                    _ => throw new InvalidOperationException("Unsupported copy-entry counter amount."),
-                };
+                var amount = rider.Amount.OnEntry(entry, entrant, controller);
                 result = result.WithExtraCounter(rider.Counter, amount);
             }
             return result;
