@@ -36,6 +36,10 @@ public static class AimedByXPolicy
             var requests = definition.TargetRequests;
             if (requests is [var comparisonSlot] && ComparisonCastX.Applies(definition))
             {
+                // The effect has already offered the cast at its own price (CR 107.3b, 608.2g).
+                if ((fixedX ?? cast?.FixedX) is { } announced)
+                    return Fits(game, card, requests, definition.Effect, announced) ? announced : null;
+
                 var caster = game.Self;
                 var proposal = new CastProposal
                 {
@@ -45,9 +49,11 @@ public static class AimedByXPolicy
                 };
                 var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
                 var effect = TargetEffect.OfSlot(definition.Effect, 0) ?? TargetEffect.OfSpell(card, comparisonSlot, 0, 1);
-                var values = ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null), fixedX ?? cast?.FixedX,
+                var values = ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
                     worthwhile: target => Worthwhile(target, comparisonSlot, effect, definition.Effect, game), forBot: true);
-                return values.IsEmpty ? null : values[0].Min;
+                if (values.IsEmpty) return null;
+                // Keep the largest payable threshold when the target must meet a lower bound.
+                return comparisonSlot.XComparison is { AtLeast: true } ? values[^1].Max : values[0].Min;
             }
             if (requests is [{ CountIsX: true, Filter.ReadsAnnouncedX: false,
                     DistinctFromRequest: null, ControlledByRequest: null } exact])

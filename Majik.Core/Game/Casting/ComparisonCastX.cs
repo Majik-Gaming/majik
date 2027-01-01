@@ -97,8 +97,7 @@ internal static class ComparisonCastX
             return Fits(requests);
 
             bool Fits(IReadOnlyList<TargetRequest?> layout) => TargetFeasibility.HasLegalTargets(
-                Array.ConvertAll(layout.ToArray(), request => request ?? EmptySlot),
-                game, card, sourceIsSpell: true, announcedX: x);
+                layout, game, card, sourceIsSpell: true, announcedX: x);
         }
 
         IReadOnlyList<TargetXOptions.Range> AllBreaks()
@@ -120,6 +119,4 @@ internal static class ComparisonCastX
                 .Select(i => new TargetXOptions.Range((int)points[i], (int)(points[i + 1] - 1))).ToArray();
         }
     }
-
-    private static readonly TargetRequest EmptySlot = new("", 0, 0, []);
 }

@@ -1,3 +1,4 @@
+# Choose a payable X that works for the target's mana value, power or toughness.
 Deepfire Elemental
 Disembowel
 Gang Up

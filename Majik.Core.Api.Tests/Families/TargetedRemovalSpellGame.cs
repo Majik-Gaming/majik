@@ -262,7 +262,7 @@ internal static class TargetedRemovalSpellGame
 
     internal static bool AnnouncesExactCount(string words) => words.StartsWith("X target ", StringComparison.Ordinal);
 
-    private static void Pay(TestGame game, Player caster, CardEntity row, string words, int count, string additional = "",
+    internal static void Pay(TestGame game, Player caster, CardEntity row, string words, int count, string additional = "",
         int? fullPool = null)
     {
         var cost = row.ManaCost;

@@ -314,7 +314,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
         var others = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())
             .Where(p => !targets.Contains(p)).ToList();
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        TargetedRemovalSpellGame.Pay(game, you, row, words, targets.Count, fullPool: named.Count);
         game.Script(you).QueueTargets([.. targets]);
 
         (await game.CastAsync(you, card)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
