@@ -36,13 +36,17 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     private const string Wolf = "Whenever a Wolf or Werewolf you control becomes the target of an instant or sorcery spell";
     private const string Countered =
         "Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls";
+    private const string CounteredByAnything =
+        "Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell or ability an opponent controls";
+    private const string YourPermanent =
+        "Whenever a permanent you control becomes the target of a spell or ability an opponent controls";
     private const string YourCreatureBySpell = "Whenever a creature you control becomes the target of a spell";
     private const string YourCreatureByInstant = "Whenever a creature you control becomes the target of an instant or sorcery spell";
 
     private static readonly string[] Watched =
     [
         AnyCreature, Another, Cleric, CreatureOrWalker, YouAndYours, YourAbility, YourCreature, Wolf, Countered,
-        YourCreatureBySpell, YourCreatureByInstant,
+        CounteredByAnything, YourPermanent, YourCreatureBySpell, YourCreatureByInstant,
     ];
 
     /// <summary>The permanent the watched heads' spell or ability is aimed at, which is never the source.</summary>
@@ -54,8 +58,8 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
 
     /// <summary>The permanent the waiting firing names (CR 603.2).</summary>
     internal static Permanent Named(TestGame game, Permanent source) => Assert.IsAssignableFrom<Permanent>(
-        Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>(), firing => firing.Source == source)
-            .TriggeringObject?.Card);
+        Assert.Single(game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed).OfType<TriggeredAbility>()
+            .Where(firing => firing.Source == source).Distinct()).TriggeringObject?.Card);
 
     internal override bool PlaysPrintedHead(string head) =>
         base.PlaysPrintedHead(head) || Watched.Contains(head, StringComparer.Ordinal);
@@ -100,7 +104,7 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
         if (head == Cleric) definition.WithSubtypes(CardSubtype.Cleric);
         if (head == Wolf) definition.WithSubtypes(CardSubtype.Wolf);
         var witness = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you));
-        if (head == Countered) witness.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        if (head is Countered or CounteredByAnything) witness.Counters.Add(CounterType.PlusOnePlusOne, 1);
 
         if (head == YourAbility)
         {

@@ -24,7 +24,7 @@ internal sealed class TappedTokenAfterTargetInstructionGame : TriggerInstruction
         return times =>
         {
             var tokens = Permanents(game).Where(permanent => !before.Contains(permanent)).ToArray();
-            Assert.Equal(times, tokens.Length);
+            Assert.Equal(times * TokenAndCounterMultiplier(you), tokens.Length);
             Assert.All(tokens, token =>
             {
                 Assert.True(token.IsToken && token.IsTapped);

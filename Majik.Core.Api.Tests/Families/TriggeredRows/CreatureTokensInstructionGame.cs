@@ -224,6 +224,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
+        // CR 614.1c: the replacement scenario's Thalia has an opponent's creatures enter tapped.
+        var tappedByThalia = game.Players.Any(seat => seat != you
+            && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
         var expected = token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
         return times =>
         {
@@ -246,7 +249,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     Assert.True(Majik.Core.Combat.CombatAbilities.HasHaste(card));
                     Assert.DoesNotContain("Haste", card.TokenDefinition?.Keywords ?? []);
                 }
-                Assert.Equal(token.Tapped, card.IsTapped);
+                Assert.Equal(token.Tapped || tappedByThalia, card.IsTapped);
             });
         };
     }

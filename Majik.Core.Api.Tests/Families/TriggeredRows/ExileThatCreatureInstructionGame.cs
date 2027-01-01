@@ -64,8 +64,8 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var named = game.Services.Stack.GetAll().OfType<TriggeredAbility>()
-            .Where(firing => firing.Source == source)
+        var named = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed).OfType<TriggeredAbility>()
+            .Where(firing => firing.Source == source).Distinct()
             .Select(firing => Assert.IsAssignableFrom<Permanent>(firing.TriggeringObject?.Card)).ToArray();
         Assert.All(named, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
         var moves = game.Record<CardMovedEvent>();
