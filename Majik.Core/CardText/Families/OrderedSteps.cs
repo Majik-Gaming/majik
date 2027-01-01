@@ -46,6 +46,8 @@ internal static partial class OrderedSteps
         or EffectDef.MayPutFromHand
             { MaximumCount: null, StampsEntry: false, EntersTappedAndAttacking: false, AdditionalCounters.Count: 0, HasteDuration: null };
 
+    private static readonly EffectDef.StepJoin[] Joins = Enum.GetValues<EffectDef.StepJoin>();
+
     private static string Words(EffectDef.StepJoin join) => join switch
     {
         EffectDef.StepJoin.And => " and ",
@@ -58,17 +60,14 @@ internal static partial class OrderedSteps
         _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
     };
 
-    // The quote owns its final stop, so a join after it is just the following space.
-    private static EffectDef.StepJoin JoinOf(ReadOnlySpan<char> words) => words switch
+    private static EffectDef.StepJoin JoinOf(ReadOnlySpan<char> words)
     {
-        " and " => EffectDef.StepJoin.And,
-        ", then " => EffectDef.StepJoin.CommaThen,
-        ". " or " " => EffectDef.StepJoin.Sentence,
-        ". Then " => EffectDef.StepJoin.SentenceThen,
-        ", " => EffectDef.StepJoin.Comma,
-        ", and " => EffectDef.StepJoin.CommaAnd,
-        _ => throw new ArgumentOutOfRangeException(nameof(words)),
-    };
+        // The quote owns its final stop, so a join after it is just the following space.
+        if (words.SequenceEqual(" ")) return EffectDef.StepJoin.Sentence;
+        foreach (var join in Joins)
+            if (words.SequenceEqual(Words(join))) return join;
+        throw new ArgumentOutOfRangeException(nameof(words));
+    }
 
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null

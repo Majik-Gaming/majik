@@ -100,6 +100,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
         || ReadsChapters && LineText.IsChapter(printed)
         || ReadsStationSections && LineText.IsUnderStationSymbol(printed);
 
+    /// <summary>Whether an occurrence from the card reaches the family's printed-line reader.</summary>
+    internal bool AcceptsPrintedLine(PrintedLine printed) => HasRequiredWords(printed.Text) && ReadsScope(printed);
+
     public string Id => $"line.{_name}";
 
     public NodeKind Kind => NodeKind.Ability;
