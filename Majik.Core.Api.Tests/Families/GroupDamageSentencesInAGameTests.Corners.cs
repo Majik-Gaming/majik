@@ -2,10 +2,14 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -238,6 +242,76 @@ public sealed partial class GroupDamageSentencesInAGameTests
 
         Assert.Equal(lands, game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsTapped));
         Assert.Equal(lands == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, drake.Zone);
+    }
+
+    /// <summary>CR 122.1c: a shield counter prevents the damage, though no replacement is registered for it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotDoesNotTakeACreatureWithAShieldCounterForDestroyed(bool client)
+    {
+        static void Shielded(TestGame game, Permanent creature) => CountersService.Add(creature, CounterType.Shield);
+
+        Assert.Equal((0, ZoneType.Battlefield), await SpidersLandsForADrake(client, Shielded));
+        Assert.Equal("Bob", await AttackedByTheGiant(client, Shielded));
+    }
+
+    /// <summary>CR 615.12, 702.16e: protection does not stop damage that can't be prevented.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotCountsAProtectedCreatureWhenDamageCantBePrevented(bool client)
+    {
+        static void Protected(TestGame game, Permanent creature)
+        {
+            creature.AddAbility(new ProtectionAbility("green"));
+            creature.AddAbility(new ProtectionAbility("red"));
+        }
+
+        static void Unpreventable(TestGame game, Permanent creature)
+        {
+            Protected(game, creature);
+            DamageFunnel.DamageCantBePreventedThisTurn(game.Services.Replacements);
+        }
+
+        Assert.Equal((0, ZoneType.Battlefield), await SpidersLandsForADrake(client, Protected));
+        Assert.Equal((4, ZoneType.Graveyard), await SpidersLandsForADrake(client, Unpreventable));
+        Assert.Equal("Bob", await AttackedByTheGiant(client, Protected));
+        Assert.Equal("Carol", await AttackedByTheGiant(client, Unpreventable));
+    }
+
+    // How many lands a bot taps for Silklash Spider's X against one Wind Drake, and where the Drake is then. The lands
+    // pay for one activation.
+    private static async Task<(int Lands, ZoneType Drake)> SpidersLandsForADrake(bool client, Action<TestGame, Permanent> change)
+    {
+        using var game = Table(4);
+        game.Place(game.Alice, "Silklash Spider");
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest");
+        var drake = (Permanent)game.Place(game.Bob, "Wind Drake");
+        change(game, drake);
+        Seat(game, client);
+
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        return (game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsTapped), drake.Zone);
+    }
+
+    // Whom a bot attacks with Swathcutter Giant: Carol for the two creatures its sweep takes, else Bob, the bigger threat.
+    private static async Task<string> AttackedByTheGiant(bool client, Action<TestGame, Permanent> change)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var giant = (Permanent)Generated(game, "Swathcutter Giant", game.Alice, ZoneType.Battlefield);
+        giant.HasSummoningSickness = false;
+        ((Permanent)game.Place(game.Bob, "Shivan Dragon")).Tap();
+        Seat(game, client);
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        for (var i = 0; i < 2; i++) change(game, (Permanent)game.Place(game.Carol, "Llanowar Elves"));
+        var bot = client ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 173))
+            : new HeuristicBotAgent();
+
+        var plan = await bot.DeclareAttackersAsync(game.Context(game.Alice), [giant]);
+
+        return ((Player)Assert.Single(plan.Attackers).DefendingPlayerOrPlaneswalker).Name;
     }
 
     [Theory]

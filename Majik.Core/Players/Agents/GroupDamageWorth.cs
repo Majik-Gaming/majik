@@ -57,12 +57,14 @@ internal static class GroupDamageWorth
             || IsWaiting(game, source, frame)) return default;
         var info = DamageSourceInfo.Of(source);
         var replacements = game.Self.Game?.Services.Replacements;
-        var changed = replacements?.Has<DamageIntent>() == true;
+        var changed = MayChange(replacements, game.Self);
         var lost = new List<(int Needs, int Value)>();
         foreach (var permanent in ((Affected.Each)damage.Recipient!).Foreseen(ability, game))
         {
-            if (SacrificeSituation.IsDoomed(permanent) || !changed && Protection.IsProtectedFrom(permanent, source)
-                || Needed(permanent, info.Deathtouch) is not { } needs) continue;
+            if (SacrificeSituation.IsDoomed(permanent) || Needed(permanent, info.Deathtouch) is not { } needs
+                || !changed && Protection.IsProtectedFrom(permanent, source)
+                    && (DamageFunnel.IntentFor(permanent, needs, source, combat: false, info) is not { } hit
+                        || replacements?.CantBePrevented(hit) != true)) continue;
             if (changed) needs = Announced(permanent, needs);
             if (needs > largest) continue;
             var worth = Loss(permanent);
@@ -169,13 +171,13 @@ internal static class GroupDamageWorth
         var amount = ((QuantityDef.Fixed)damage.Amount).Value;
         var deathtouch = Combat.CombatAbilities.HasDeathtouch(source);
         var replacements = actor.Game?.Services.Replacements;
-        var preview = replacements?.Has<DamageIntent>() == true ? replacements.PreviewDamageSequence(greatest: false) : null;
+        var preview = MayChange(replacements, actor) ? replacements!.PreviewDamageSequence(greatest: false) : null;
         var value = 0;
         foreach (var card in defender.Zones.Battlefield.CardsView)
             if (card is Permanent permanent && !SacrificeSituation.IsDoomed(permanent)
                 && group.Includes(permanent, source.Controller!, source, defender)
                 && DamageFunnel.IntentFor(permanent, amount, source, combat: false) is { } hit
-                && (preview is not null || !Protection.IsProtectedFrom(permanent, source))
+                && (preview is not null || !ProtectionStops(hit, permanent, source, replacements))
                 && (preview is null ? hit : preview(hit)) is { Amount: > 0 } dealt
                 && Fells(permanent, dealt.Amount, deathtouch))
                 value += Loss(permanent);
@@ -192,9 +194,7 @@ internal static class GroupDamageWorth
         var dealer = source is Permanent { IsPresentOnBattlefield: true, Controller: { } holder } ? holder : you;
         var info = DamageSourceInfo.Of(source) with { Controller = dealer };
         var replacements = you.Game?.Services.Replacements;
-        var preview = replacements is not null
-            && (replacements.Has<DamageIntent>() || StandingDamageForecast.HasShieldCounters(you))
-            ? replacements.PreviewProposedDamageSequence(greatest: false) : null;
+        var preview = MayChange(replacements, you) ? replacements!.PreviewProposedDamageSequence(greatest: false) : null;
         var hits = new Dictionary<object, int>();
         foreach (var permanent in board)
             if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent)) Add(permanent);
@@ -227,8 +227,7 @@ internal static class GroupDamageWorth
         void Add(object target)
         {
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
-            if (preview is null && Protection.IsProtectedFrom(target, source)
-                && replacements?.CantBePrevented(hit) != true) return;
+            if (preview is null && ProtectionStops(hit, target, source, replacements)) return;
             var result = preview is null ? hit : preview(hit, null, 0);
             if (result is { Amount: > 0, Target: { } reached })
                 hits[reached] = hits.GetValueOrDefault(reached) + result.Amount;
@@ -274,6 +273,14 @@ internal static class GroupDamageWorth
             return felled ? 0 : sign * worth;
         }
     }
+
+    // Whether the damage must be previewed: a shield counter is no registered replacement (CR 122.1c).
+    private static bool MayChange(ReplacementBus? replacements, Player seat) => replacements is not null
+        && (replacements.Has<DamageIntent>() || StandingDamageForecast.HasShieldCounters(seat));
+
+    // CR 615.12, 702.16e. Asked only without a preview, which sees both.
+    private static bool ProtectionStops(DamageIntent hit, object target, ICard source, ReplacementBus? replacements) =>
+        Protection.IsProtectedFrom(target, source) && replacements?.CantBePrevented(hit) != true;
 
     private static bool Fells(Permanent permanent, int amount, bool deathtouch) =>
         TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)
