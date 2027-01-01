@@ -1,0 +1,149 @@
+using Majik.Bot;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class CardsByNameInAGameTests
+{
+    [Fact]
+    public async Task BothNamedSpellsGetCastInASeededFourBotGame()
+    {
+        const int seed = 181;
+        const string draw = "Accumulated Knowledge";
+        const string search = "Squadron Hawk";
+        var deck = new TestSeat(Deck: Enumerable.Repeat("Wastes", 13).ToArray());
+        using var game = new TestGame(deck, deck, deck, seed, dave: deck, playersGame: true);
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var seat = game.Players[i];
+            game.SetAgent(seat, i % 2 == 0
+                ? BotSeat.Create(seat, "Default", seed + i, "heuristic")
+                : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe()));
+        }
+
+        var drawSpell = game.Place(game.Alice, draw, ZoneType.Hand);
+        var searchSpell = game.Place(game.Bob, search, ZoneType.Hand);
+        game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Plains");
+        game.Place(game.Bob, "Plains");
+        game.Place(game.Bob, "Hill Giant");
+        game.Place(game.Carol, draw, ZoneType.Graveyard);
+        game.Place(game.Bob, search, ZoneType.Library);
+        var casts = game.Record<SpellCastEvent>();
+        var reveals = game.Record<CardRevealedEvent>();
+
+        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 40).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(4, result.Standing.Rows.Count);
+        Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, drawSpell));
+        Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, searchSpell));
+        Assert.Contains(reveals, show => show.Player == game.Bob && show.Card.Name == search);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCountPublicGraveyardsBeforeDrawingTheirLibraryDown(bool clientBot)
+    {
+        const string name = "Accumulated Knowledge";
+        using var table = TestGame.AtLeastSeats(4);
+        using var game = new TestGame(seed: 173);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 173, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        game.Place(you, "Grizzly Bears");
+        game.Place(opponent, "Hill Giant");
+        game.Place(opponent, name, ZoneType.Graveyard);
+        game.Place(you, name, ZoneType.Graveyard);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "1U");
+        for (var i = 0; i < 2; i++) game.Place(you, "Island", ZoneType.Library);
+
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+
+        for (var i = 0; i < 3; i++) game.Place(you, "Forest", ZoneType.Library);
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, cast.Card);
+        var draws = game.Record<CardDrawnEvent>();
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+        Assert.Equal(3, draws.Count(draw => draw.Player == you));
+        Assert.Equal(2, you.Zones.Library.Count);
+        Assert.True(you.IsInGame);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimCountedDamageAtTheOpposingCreatureItCanKill(bool clientBot)
+    {
+        const string name = "Flame Burst";
+        using var table = TestGame.AtLeastSeats(4);
+        using var game = new TestGame(seed: 191);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 191, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        var friendly = game.Place(you, "Grizzly Bears");
+        var enemy = game.Place(opponent, "Spined Wurm");
+        game.Place(you, name, ZoneType.Graveyard);
+        game.Place(opponent, name, ZoneType.Graveyard);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "1R");
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        var pending = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Same(enemy, Assert.Single(pending.ChosenTargets));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, enemy.Zone);
+        Assert.Equal(ZoneType.Battlefield, friendly.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCastTheSearchAndTakeUsefulCardsFromTheirOwnLibrary(bool clientBot)
+    {
+        const string name = "Squadron Hawk";
+        using var table = TestGame.AtLeastSeats(4);
+        using var game = new TestGame(seed: 179);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 179, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        game.Place(you, "Grizzly Bears");
+        game.Place(opponent, "Walking Corpse");
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.Place(you, "Plains", ZoneType.Library);
+        game.Place(you, name, ZoneType.Library);
+        game.Place(you, name, ZoneType.Library);
+        var hidden = game.Place(opponent, name, ZoneType.Library);
+        game.SetTurn(you);
+        game.AddMana(you, "1W");
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, spell.Zone);
+        Assert.Equal(2, you.Zones.Hand.GetCards().Count(card => card.Name == name));
+        Assert.Contains(hidden, opponent.Zones.Library.GetCards());
+    }
+}

@@ -24,10 +24,13 @@ public sealed class CountedDamageAllocationTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(100)]
-    public async Task CountAndFixedDamageLeaveTheSamePosition(int count)
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(100, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(100, true)]
+    public async Task CountAndFixedDamageLeaveTheSamePosition(int count, bool named)
     {
         var fixedDamage = await Resolve(counted: false);
         var observed = await Resolve(counted: true);
@@ -46,7 +49,8 @@ public sealed class CountedDamageAllocationTests(ITestOutputHelper output)
                 using var game = new TestGame(carol: new(), dave: new(), seed: 1993);
                 var you = game.Alice;
                 for (var n = 0; n < count; n++) game.Place(you, "Ornithopter", ZoneType.Graveyard);
-                QuantityDef amount = new QuantityDef.InView(Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)));
+                var filter = named ? ObjectFilter.OwnedByYou & ObjectFilter.Named("Ornithopter") : ObjectFilter.OwnedByYou;
+                QuantityDef amount = new QuantityDef.InView(Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, filter)));
                 var reads = 0;
                 if (counted && pass == 0) amount = new ObservedAmount(amount, () => reads++);
                 var hit = new EffectDef.DealDamage(DamagedPlayers.Opponents, counted ? QuantityDef.AnnouncedX : QuantityDef.Of(count));

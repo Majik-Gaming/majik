@@ -14,16 +14,21 @@ public abstract partial record QuantityDef
     {
         internal bool SpellsOutOffset { get; init; }
 
-        internal bool CountsNamedGraveyardCards => Expression is Quantity.CountOf
+        internal bool CountsNamedGraveyardCards => NamesInGraveyard(Expression);
+
+        private static bool NamesInGraveyard(Quantity amount) => amount switch
         {
-            Selector: ZoneSelector { Zone: ZoneType.Graveyard, Filter: ObjectFilter.HasName
-                or ObjectFilter.And(ObjectFilter.OwnedByTheController, ObjectFilter.HasName) },
+            Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard,
+                Filter: ObjectFilter.HasName or ObjectFilter.And(_, ObjectFilter.HasName) } } => true,
+            Quantity.Sum(var first, var second) => NamesInGraveyard(first) || NamesInGraveyard(second),
+            _ => false,
         };
 
         internal override Game.DamageDivisionSpec DivideAtAnnouncement(int targetSlot) => new(0, targetSlot) { AnnouncementAmount = Expression };
 
         internal override int Evaluate(EffectContext context)
         {
+            if (!CountsNamedGraveyardCards) return LiveDefinition.Evaluate(Expression, context.PermanentScope);
             var spell = context.Resolution.ResolvingSpellCopy?.Card
                 ?? (context.SourceCard is { Zone: ZoneType.Stack } source ? source : null);
             return LiveDefinition.Evaluate(Expression, context.PermanentScope with
@@ -40,7 +45,7 @@ public abstract partial record QuantityDef
 
         internal override int ForCast(Players.Player you, Cards.Card spell) =>
             LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects)
-                { ProposedSpell = spell, CountingSpell = Cards.CardNames.Current(spell) });
+                { ProposedSpell = spell, CountingSpell = CountsNamedGraveyardCards ? Cards.CardNames.Current(spell) : default });
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 

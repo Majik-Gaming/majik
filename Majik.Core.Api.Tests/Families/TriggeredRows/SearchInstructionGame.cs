@@ -19,6 +19,10 @@ internal sealed class SearchInstructionGame : TriggerInstructionGame
         "search your library for a legendary creature card, reveal it, put it into your hand, then shuffle",
         "search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle",
         "search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle",
+        "you may search your library for a card named Grizzly Bears, reveal that card, put it into your hand, then shuffle",
+        "search your library for up to three cards named Grizzly Bears, reveal them, put them into your hand, then shuffle",
+        "search your library for any number of cards named Grizzly Bears, reveal them, put them into your hand, then shuffle",
+        "search your library for a card named Grizzly Bears or Hill Giant, put it onto the battlefield tapped, then shuffle",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>

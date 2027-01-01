@@ -52,6 +52,9 @@ internal static class AmountForecast
             return GraveyardExileCostPolicy.LeastValuableFirst(you.Zones.Graveyard.GetCards()
                     .Where(card => !ReferenceEquals(card, spell) && CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature)))
                 is [var first, ..] ? Math.Max(0, Costs.PaidObjectView.PowerOf((Card)first)) : 0;
+        if (amount is QuantityDef.InView { CountsNamedGraveyardCards: true, CanReadForPlayer: true } named
+            && spell is not null && !sacrificesSource)
+            return named.ForCast(you, spell);
         if (amount is QuantityDef.InView { Expression: Quantity.Sum sum } both)
             return For(both with { Expression = sum.A }, you, spell, source, sacrificesSource)
                 + For(both with { Expression = sum.B }, you, spell, source, sacrificesSource);

@@ -15,6 +15,6 @@ internal sealed class SourceOnBattlefieldConditionGame : TriggerConditionGame
         var source = you.Zones.Battlefield.CardsView.Concat(you.Zones.Exile.CardsView)
             .OfType<Permanent>().Single(card => card.Name == "Fixture Source");
         if (met && source.Zone == ZoneType.Exile) game.MoveOntoBattlefield(you, source);
-        if (!met && source.Zone == ZoneType.Battlefield) game.Leave(source, ZoneType.Exile);
+        if (!met && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
     }
 }

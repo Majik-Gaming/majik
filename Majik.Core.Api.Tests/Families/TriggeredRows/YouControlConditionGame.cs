@@ -11,16 +11,24 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
     internal const string NoUntappedLands = "you control no untapped lands";
     internal const string ExactlyOneCreature = "you control exactly one creature";
     internal const string TwoTappedCreatures = "you control two or more tapped creatures";
+    private const string NamedCreature = "you control another creature named Fixture Named Creature";
 
     internal override string Id => "you-control";
 
     internal override IReadOnlyList<string> Texts =>
         ["you control an artifact", "you control another artifact", "you control three or more artifacts",
             "you control another creature", "you control no other creatures", NoUntappedLands, ExactlyOneCreature,
-            TwoTappedCreatures];
+            TwoTappedCreatures, NamedCreature];
 
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
+        if (text == NamedCreature)
+        {
+            const string name = "Fixture Named Creature";
+            Remove(game, you, card => card.Name is name or "Fixture Named Creature Lookalike");
+            Put(game, you, Creature(1, met ? name : "Fixture Named Creature Lookalike"));
+            return;
+        }
         if (text == NoUntappedLands)
         {
             Remove(game, you, card => card.Name == "Fixture Land");

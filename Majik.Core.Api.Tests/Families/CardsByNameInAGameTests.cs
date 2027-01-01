@@ -1,10 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Spell = Majik.Core.Spells.Spell;
@@ -15,7 +18,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class CardsByNameInAGameTests
+public sealed partial class CardsByNameInAGameTests
 {
     [Theory]
     [InlineData(2, 0, false, 1)]
@@ -38,8 +41,7 @@ public sealed class CardsByNameInAGameTests
     private static async Task PlayNamedDraw(string name, int seats, int copies, bool exileInResponse, int draws,
         bool useGenerated)
     {
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
+        using var game = Table.New(atLeast: seats);
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         var definition = NamedCardFactory.DeclaredDefinitionOf(name);
         if (useGenerated)
@@ -80,6 +82,29 @@ public sealed class CardsByNameInAGameTests
 
         Assert.Equal(top.Take(draws), you.Zones.Hand.GetCards());
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
+    }
+
+    [Fact]
+    public async Task ACardThatMatchesBothSplitNamesCountsAsOneCard()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var split = game.Place(game.Bob, "Fire // Ice", ZoneType.Graveyard);
+        var top = game.Place(you, "Island", ZoneType.Library);
+        var other = game.Place(you, "Forest", ZoneType.Library);
+        var count = Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Named("Fire") | ObjectFilter.Named("Ice")));
+        var spell = game.Place(you, DefinitionBuild.Build(CardDefinition.Instant("Fixture Split Count", "{U}")
+            .Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.InView(count))).Build(), you), ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "{U}");
+
+        Assert.True(CardNames.Has(split, "Fire"));
+        Assert.True(CardNames.Has(split, "Ice"));
+        Assert.True(await game.CastAsync(you, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(top, Assert.Single(you.Zones.Hand.GetCards()));
+        Assert.Equal(other, Assert.Single(you.Zones.Library.GetCards()));
     }
 
     [Theory]
@@ -202,19 +227,19 @@ public sealed class CardsByNameInAGameTests
 
     [Theory]
     [Validates("Muscle Burst", 1)]
-    [Validates("Diligent Farmhand", 2)]
     [InlineData(2, false, 5)]
     [InlineData(4, true, 4)]
-    public async Task FarmhandAddsOneOnlyToTheNamedSpellsCountWhileInTheGraveyard(int seats, bool exiled, int boost)
+    public Task FarmhandAddsOneOnlyToTheNamedSpellsCountWhileInTheGraveyard(int seats, bool exiled, int boost) =>
+        CountContribution("Diligent Farmhand", "Muscle Burst", "Muscle Burst", seats, exiled, boost);
+
+    internal static async Task CountContribution(string contributor, string name, string countedName, int seats, bool exiled, int boost)
     {
-        const string name = "Muscle Burst";
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
+        using var game = Table.New(atLeast: seats);
         var you = game.Alice;
         var opponent = game.Players[^1];
         var target = (Permanent)game.Place(you, "Grizzly Bears");
-        game.Place(you, name, ZoneType.Graveyard);
-        var farmhand = game.Place(opponent, "Diligent Farmhand", ZoneType.Graveyard);
+        game.Place(you, countedName, ZoneType.Graveyard);
+        var farmhand = game.Place(opponent, contributor, ZoneType.Graveyard);
         var spell = game.Place(you, name, ZoneType.Hand);
         var definition = NamedCardFactory.DeclaredDefinitionOf(name)!;
         var fixture = DefinitionBuild.Build(CardDefinition.Instant("Fixture Different Spell", "{G}")
@@ -226,7 +251,7 @@ public sealed class CardsByNameInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(6, target.GetEffectivePower());
-        Assert.False(CardNames.Has(farmhand, name));
+        Assert.False(CardNames.Has(farmhand, countedName));
         Assert.True(await game.CastAsync(you, spell, target));
         if (exiled)
             await game.Services.Zones.MoveCardAsync(farmhand, ZoneType.Graveyard, ZoneType.Exile,

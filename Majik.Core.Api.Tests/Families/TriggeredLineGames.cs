@@ -1116,6 +1116,8 @@ internal static partial class TriggeredLineGames
             return;
         }
         EventCounterGames.ArrangeGroup(game, you, words);
+        if ((words.Power != 0 || words.Toughness != 0) && NamedPermanentWitnesses.Name(words.Subject) is { } exact)
+            NamedPermanentWitnesses.Put(game, you, exact);
         var board = Board.Of(game, you, foe);
         if (words.Subject.Contains("that entered this turn", StringComparison.Ordinal)
             || words.Subject.Contains("that entered the battlefield this turn", StringComparison.Ordinal))

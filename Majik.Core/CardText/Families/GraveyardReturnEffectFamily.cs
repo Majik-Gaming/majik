@@ -86,7 +86,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         var suspect = phrase.Text.EndsWith(SuspectIt, StringComparison.Ordinal);
         var printed = suspect ? phrase.Text[..^SuspectIt.Length] : phrase.Text;
         var text = SliceInfo.Lower(printed);
-        if (text.Contains(NamedQualityWords.Named, StringComparison.Ordinal) && ReadNamedReturn(text) is { } named)
+        if (!suspect && text.Contains(NamedQualityWords.Named, StringComparison.Ordinal) && ReadNamedReturn(text) is { } named)
             return named;
         if (phrase.Referent == Referent.DepartedSource && ReadOwnReturn(text) is { } own)
             return new(new Affected.DepartedSource(), own);

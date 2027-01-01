@@ -1,0 +1,5 @@
+card	line	proved by	text
+Genasi Enforcers	hash	58cf74dbcd87ab1c	
+Genasi Enforcers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Shaman 1/3
+Genasi Enforcers	1	family:triggered-keyword(Myriad)	Myriad
+Genasi Enforcers	2	family:simple-activation(turn-change;{1}{R}: Creatures you control named Genasi Enforcers get +1/+0 until end of turn.)	{1}{R}: Creatures you control named Genasi Enforcers get +1/+0 until end of turn.

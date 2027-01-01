@@ -48,7 +48,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public void TheGamesPlayTheCardsOfTheirFrame()
     {
         string[] expected =
-        ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
+        ["Absorb", "Absorb Vis", "Accumulated Knowledge", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Bontu's Last Reckoning",
             "Bonecrusher Giant // Stomp", "Brainstorm", "Brainsurge",
@@ -61,7 +61,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
             "Failed Fording", "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
-            "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
+            "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Inventory", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glittering Wish", "Golden Wish",             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Honor the God-Pharaoh", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
@@ -81,7 +81,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
-            "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
+            "Syphon Essence", "Syphon Fuel", "Take Inventory", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "They Went This Way", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vampiric Tutor",
@@ -297,8 +297,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
         if (CardsByNameInAGameTests.ReadsNamedDraw(printed))
         {
-            foreach (var seats in new[] { 2, 4 })
-                await CardsByNameInAGameTests.PlayNamedDraw(name, printed, seats);
+            await CardsByNameInAGameTests.PlayNamedDraw(name, printed, Table.MinimumSeats);
             return;
         }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)

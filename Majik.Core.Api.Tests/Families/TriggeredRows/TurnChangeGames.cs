@@ -290,12 +290,20 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         "you may have creatures you control gain haste until end of turn",
         "Klingons and Warriors you control get +2/+0 and gain trample until end of turn",
         "Mice you control get +1/+0 until end of turn",
+        "each creature you control named Fixture Sentry gets +1/+0 until end of turn",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var counted = CountedBoostWords.Of(words);
         counted?.Arrange(game);
+        if (words.IndexOf(" get", StringComparison.Ordinal) is > 0 and var action
+            && NamedPermanentWitnesses.Name(words[..action]) is { } exact)
+        {
+            var (match, others) = NamedPermanentWitnesses.Put(game, you, exact);
+            _board[game] = ([match], others);
+            return;
+        }
         var mine = TurnChangeWords.Put(game, you);
         var klingon = TurnChangeWords.Put(game, you, CardSubtype.Klingon);
         var warrior = TurnChangeWords.Put(game, you, CardSubtype.Warrior);

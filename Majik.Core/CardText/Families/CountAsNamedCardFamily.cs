@@ -12,7 +12,11 @@ public sealed class CountAsNamedCardFamily : WholeLineFamily, IAbilitySourceWrit
     private const string Join = " count it as a card named ";
 
     public CountAsNamedCardFamily() : base(FamilyName, "CR 113.6b", "CR 201.2a", "CR 608.2h") =>
-        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=365155016" };
+        Info = Info with
+        {
+            Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=365155016",
+            Form = ProofForm.PerCardGames,
+        };
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [Join];
 

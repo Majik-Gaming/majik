@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LlanowarSentinel", "name": "Llanowar Sentinel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{G}"},
+        "then": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Llanowar Sentinel"},
+          "to": "OntoTheBattlefield", "saysCard": true
+        }
+      }
+    }]
+  }]}
+}

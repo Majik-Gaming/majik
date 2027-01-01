@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -50,8 +51,14 @@ public sealed class CastCountedReturnSpellProofTests(ITestOutputHelper output)
     private const string Partition = CastCountedReturnSpellGame.Partition;
 
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
-    public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
-        new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{CastCountedReturnSpellGame.Example}", "Instruction Fixture"));
+    public Task Baseline()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Aether Burst")!;
+        var line = PrintedLines.Of(card).Single(printed => printed.Number == 1);
+        var reading = Assert.IsType<LineReading>(new InstructionSpellFamily().Read(card, line));
+        Assert.Equal(Partition, InstructionSpellFamily.PartitionOf(reading));
+        return ProofRunner.For(new InstructionSpellProof()).Baseline(reading);
+    }
 
     [Fact, ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public Task AtFourSeats() => Sweep(Variant.ThreeSeats);
