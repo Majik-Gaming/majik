@@ -14,7 +14,7 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4, T
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
     string? Suffix = null, ImmutableArray<Type> OtherRecords = default, string? RequiredText = null)
 {
-    internal InstructionCandidate? CountedCandidate { get; init; }
+    internal InstructionCandidate? Candidate { get; init; }
 
     internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
     internal ImmutableArray<string> AdditionalSuffixes { get; init; } = [];
@@ -42,7 +42,7 @@ internal static class InstructionRows
 
     private static readonly ImmutableArray<TriggerInstructionRow> Suffixes =
         [.. Rows.Where(row => row.Exposure is { } words && (words.Suffix is not null
-            || !words.AdditionalSuffixes.IsEmpty || !words.NumberedSuffixes.IsEmpty || words.CountedCandidate is not null))];
+            || !words.AdditionalSuffixes.IsEmpty || !words.NumberedSuffixes.IsEmpty || words.Candidate is not null))];
 
     internal static IEnumerable<string> Partitions(InstructionHost host) =>
         Rows.Where(row => HasHost(row, host)).Select(row => row.Id);
@@ -62,7 +62,7 @@ internal static class InstructionRows
             if (Ends(row.Exposure!, instruction)) return true;
             if (host == InstructionHost.Activation && row.Exposure!.Suffix is { } suffix
                 && text.Contains(suffix, StringComparison.Ordinal)) return true;
-            if (row.Exposure!.CountedCandidate?.Invoke(instruction) == true) return true;
+            if (row.Exposure!.Candidate?.Invoke(instruction) == true) return true;
         }
         return false;
     }
@@ -79,7 +79,7 @@ internal static class InstructionRows
             if (Starts(row, text) && TryRead(row)) return null;
         foreach (var row in Suffixes)
             if ((!prefix.Contains(row) || !Starts(row, text)) && (Ends(row.Exposure!, text)
-                || row.Exposure!.CountedCandidate?.Invoke(text) == true) && TryRead(row))
+                || row.Exposure!.Candidate?.Invoke(text) == true) && TryRead(row))
                 return null;
         if (foundTargets is not null)
             for (var i = start; i < foundTargets.Count; i++) grammar.DeclareTarget(foundTargets[i]);

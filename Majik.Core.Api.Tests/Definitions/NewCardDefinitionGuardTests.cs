@@ -93,6 +93,23 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
             renamed.OracleText);
     }
 
+    [Theory]
+    [InlineData("Zz Fixture Sentinel", true)]
+    [InlineData("Zz Fixture Other Sentinel", false)]
+    public void AnAttachmentConditionCanNameItsSourceOutsideThePool(string named, bool generates)
+    {
+        var row = new CardEntity
+        {
+            Name = "Zz Fixture Sentinel", Layout = "normal", TypeLine = "Artifact — Equipment",
+            ManaCost = "{1}{W}",
+            OracleText = "Equipped creature gets +2/+0. It gets an additional +0/+2 and has first strike "
+                + $"as long as an Equipment named {named} is attached to a creature you control.\nEquip {{2}}",
+        };
+        Assert.Null(EmbeddedCardRepository.Shared.GetByName(named));
+        var result = DefinitionGenerator.Generate(row);
+        Assert.True((result.Card is not null) == generates, string.Join("; ", result.Refusals));
+    }
+
     [Fact]
     public void ReaderThatRequiresTheOriginalNameFailsTheCheck()
     {

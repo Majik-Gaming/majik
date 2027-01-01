@@ -23,6 +23,7 @@ internal static partial class CountNoun
     private const string DifferentNames = " with different names";
     private const string AttachedToIt = " attached to it";
     private const string OpposingGraveyards = "your opponents' graveyards";
+    private const string EachGraveyard = "each graveyard";
     internal const string GreatestMana = "the greatest mana value among ";
     private const string TotalMana = "the total mana value of ";
     private const string Number = "the number of ";
@@ -45,9 +46,6 @@ internal static partial class CountNoun
     [GeneratedRegex(@"^(?:(?<noun>(?:other )?[A-Za-z]+(?:(?: and(?:/or)? |, )[a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards|your opponents' graveyards)$")]
     private static partial Regex InGraveyards();
 
-    [GeneratedRegex(@"^cards? named (?<name>[\p{Lu}][\p{L}\p{M}\d'’ -]*) in each graveyard$")]
-    private static partial Regex NamedInEachGraveyard();
-
     [GeneratedRegex(@"^(?<noun>[A-Za-z]+) (?<card>cards?) you own in exile and in your graveyard$")]
     private static partial Regex ExiledAndBuried();
 
@@ -63,13 +61,14 @@ internal static partial class CountNoun
     /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.
     /// <paramref name="asItResolves"/>: the number is taken once as a spell or ability resolves (CR 608.2h), so a group may
     /// ask anything the board says, and "attached to it" is not read (it would need the source as it last was).</summary>
-    internal static Quantity? Read(string words, bool plural, bool asItResolves = false, bool andOr = false)
+    internal static Quantity? Read(string words, bool plural, bool asItResolves = false, bool andOr = false,
+        Majik.Core.CardData.CardEntity? card = null)
     {
         var distinct = plural && words.StartsWith(DifferentlyNamed, StringComparison.Ordinal);
         var noun = distinct ? words[DifferentlyNamed.Length..] : words;
         // "artifact and/or enchantment you control" counts the group of "artifact and enchantment you control": each
         // permanent once, whichever of the two it is (CR 608.2h).
-        var read = Parse(andOr ? noun.Replace(AndOr, And, StringComparison.Ordinal) : noun, plural, asItResolves);
+        var read = Parse(andOr ? noun.Replace(AndOr, And, StringComparison.Ordinal) : noun, plural, asItResolves, card);
         if (distinct)
             read = BattlefieldGroup(read) is { } selected ? Quantity.DistinctNamesAmong(selected) : null;
         return read is not null && Print(read, plural, asItResolves, andOr) == words ? read : null;
@@ -90,17 +89,17 @@ internal static partial class CountNoun
         count is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } ? group : null;
 
     // CR 105.2, 107.1b, 202.3: read the number itself; the consumer applies the sign of a bonus.
-    internal static Quantity? LiveValue(string words)
+    internal static Quantity? LiveValue(string words, Majik.Core.CardData.CardEntity? card = null)
     {
         if (words == Life) return Quantity.YourLife;
         if (words.StartsWith(Number, StringComparison.Ordinal))
-            return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal));
+            return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal), card: card);
         if (words.StartsWith(GreatestMana, StringComparison.Ordinal)
-            && Read(words[GreatestMana.Length..], plural: true) is Quantity.CountOf
+            && Read(words[GreatestMana.Length..], plural: true, card: card) is Quantity.CountOf
                 { Selector: ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard } selector })
             return Quantity.GreatestManaValue(selector);
         return words.StartsWith(TotalMana, StringComparison.Ordinal)
-            && BattlefieldGroup(Read(words[TotalMana.Length..], plural: true)) is { } group
+            && BattlefieldGroup(Read(words[TotalMana.Length..], plural: true, card: card)) is { } group
             ? Quantity.TotalManaValue(group) : null;
     }
 
@@ -108,12 +107,12 @@ internal static partial class CountNoun
 
     private static string ColorWords(bool plural) => plural ? "colors among " : "color among ";
 
-    private static Quantity? Parse(string words, bool plural, bool asItResolves)
+    private static Quantity? Parse(string words, bool plural, bool asItResolves, Majik.Core.CardData.CardEntity? card)
     {
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
         if (words.StartsWith(colors, StringComparison.Ordinal))
-            return Battlefield(words[colors.Length..], plural: true, asItResolves)?.Filter is ZoneSelector group
+            return Battlefield(words[colors.Length..], plural: true, asItResolves, card)?.Filter is ZoneSelector group
                 ? Quantity.ColorsAmong(group) : null;
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
             return Quantity.Count(Selector.Permanents(bearer & ObjectFilter.YouControl));
@@ -124,9 +123,8 @@ internal static partial class CountNoun
             return Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null));
         if (ManaValues().Match(words) is { Success: true } values)
             return plural ? Quantity.ManaValuesAmong(Graveyards(values.Groups["where"].Value, null)) : null;
-        if (asItResolves && words.StartsWith(plural ? "cards named " : "card named ", StringComparison.Ordinal)
-            && NamedInEachGraveyard().Match(words) is { Success: true } named)
-            return Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Named(named.Groups["name"].Value)));
+        if (words.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal) && ReadNamedGraveyard(words, plural, card) is { } named)
+            return named;
         if (ExiledAndBuried().Match(words) is { Success: true } both
             && CardNoun(both.Groups["noun"].Value) is { } kind)
         {
@@ -145,15 +143,36 @@ internal static partial class CountNoun
             if (attached.Groups["second"].Success) filter |= Subtype(attached.Groups["second"].Value);
             return Quantity.Count(Selector.Permanents(filter & ObjectFilter.AttachedToSource));
         }
-        return Battlefield(words, plural, asItResolves) is { } battlefield ? Quantity.Count(battlefield.Filter) : null;
+        return Battlefield(words, plural, asItResolves, card) is { } battlefield ? Quantity.Count(battlefield.Filter) : null;
+    }
+
+    private static Quantity? ReadNamedGraveyard(string words, bool plural, Majik.Core.CardData.CardEntity? source)
+    {
+        var separator = words.LastIndexOf(" in ", StringComparison.Ordinal);
+        if (separator < 0) return null;
+        var where = words[(separator + " in ".Length)..];
+        if (where is not ("your graveyard" or "all graveyards" or EachGraveyard)) return null;
+        if (NamedQualityWords.Split(words[..separator], source) is not { } named) return null;
+        var card = plural ? "cards" : "card";
+        ObjectFilter quality = named.Name;
+        if (named.Noun != card)
+        {
+            var ending = " " + card;
+            if (!named.Noun.EndsWith(ending, StringComparison.Ordinal)
+                || CardNoun(named.Noun[..^ending.Length]) is not { } kind) return null;
+            quality = kind & quality;
+        }
+        var selector = Graveyards(where, quality);
+        return where == EachGraveyard ? Quantity.CountInEachGraveyard(selector) : Quantity.Count(selector);
     }
 
     // The group readers a sweep uses (CR 608.2c): "all creatures you control", "each other Rat you control".
-    private static Affected.Each? Battlefield(string words, bool plural, bool asItResolves)
+    private static Affected.Each? Battlefield(string words, bool plural, bool asItResolves,
+        Majik.Core.CardData.CardEntity? card = null)
     {
         // A count of colorless objects has no counted-amount game yet (#4625 U48), so it is not read here.
         if (words.Contains("colorless", StringComparison.Ordinal)) return null;
-        return AffectedGroupFamily.ReadBattlefieldCount(words, singular: !plural, counted: !asItResolves) is { } group
+        return AffectedGroupFamily.ReadBattlefieldCount(words, singular: !plural, counted: !asItResolves, card: card) is { } group
             && Counts(group, asItResolves) ? group : null;
     }
 
@@ -218,15 +237,18 @@ internal static partial class CountNoun
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
             return plural && PrintBattlefield(group, plural, asItResolves) is { } namedGroup
                 ? DifferentlyNamed + namedGroup : null;
-        if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone }) return null;
+        if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone } count) return null;
         switch (zone.Zone)
         {
             case ZoneType.Hand:
                 return zone.Filter == ObjectFilter.OwnedByYou ? HandWords(plural) : null;
             case ZoneType.Graveyard:
-                if (asItResolves && zone.Filter is ObjectFilter.HasName byName)
-                    return $"{(plural ? "cards" : "card")} named {byName.Name} in each graveyard";
                 if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
+                var suffix = count.EachGraveyard ? EachGraveyard : where;
+                if (noun is ObjectFilter.HasName name)
+                    return $"{NamedQualityWords.PrintCard(name, plural)} in {suffix}";
+                if (noun is ObjectFilter.And(var cardKind, ObjectFilter.HasName qualified) && CardNounWords(cardKind, andOr) is { } type)
+                    return $"{type} {NamedQualityWords.PrintCard(qualified, plural)} in {suffix}";
                 if (asItResolves && (where == OpposingGraveyards || noun is ObjectFilter.And)) return null;
                 var card = plural ? "cards" : "card";
                 if (noun is null) return $"{card} in {where}";

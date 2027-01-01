@@ -740,10 +740,9 @@ public sealed class BlockTriggersInAGameTests
         attacker.IsTapped.Should().BeTrue("the live game is untouched");
     }
 
-    /// <summary>An unsupported delayed destroy is reported before the copy can run
-    /// with the checked driver (#5533 step 5b).</summary>
+    /// <summary>The registered destruction keeps its original subject in a checked game copy (CR 603.7c).</summary>
     [Fact]
-    public async Task ACopyMadeWhileTheDestroyWaitsForEndOfCombatReportsTheOmission()
+    public async Task ACopyMadeWhileTheDestroyWaitsForEndOfCombatCarriesTheRegistration()
     {
         using var game = NewGame();
         var gorgon = Real(game, game.Alice, "Gorgon Recluse");
@@ -754,25 +753,24 @@ public sealed class BlockTriggersInAGameTests
         AtPriority(game, game.Alice, Damage, () =>
         {
             observed = true;
-            var waiting = Assert.Single(game.Services.Triggers.WaitingOrDelayed, t => ReferenceEquals(t.Source, gorgon));
+            Assert.Single(game.Services.Triggers.WaitingOrDelayed, t => ReferenceEquals(t.Source, gorgon));
             var copy = SandboxGame.From(game.Players, new GameRandom(1),
                 _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack);
 
-            copy.State.OccurrenceIssues.Should().Equal(
-                new TriggerOccurrenceIssue(TriggerOccurrenceLocation.DelayedRegistration, 0, waiting.Id,
-                    null, StackCopyReason.UnsupportedTrigger));
-            Assert.Throws<IncompleteStackCopyException>(() => _ = copy.Driver);
-            copy.Game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
+            copy.State.IsComplete.Should().BeTrue();
+            copy.State.OccurrenceIssues.Should().BeEmpty();
             var local = (Permanent)copy.State.CopyOf(blocker);
+            var waiting = Assert.IsType<DelayedTriggeredAbility>(Assert.Single(copy.Game.Services.Triggers.WaitingOrDelayed));
+            waiting.About.Names(local).Should().BeTrue();
             Task.Run(async () =>
             {
-                using (copy.UncheckedDriver.Open())
+                using (copy.Driver.Open())
                 {
-                    copy.UncheckedDriver.BeginStep(EndOfCombat);
-                    await copy.UncheckedDriver.PriorityRoundAsync();
+                    copy.Driver.BeginStep(EndOfCombat);
+                    await copy.Driver.PriorityRoundAsync();
                 }
             }).GetAwaiter().GetResult();
-            local.Zone.Should().Be(ZoneType.Battlefield);
+            local.Zone.Should().Be(ZoneType.Graveyard);
             blocker.Zone.Should().Be(ZoneType.Battlefield, "the live game is untouched");
         });
 

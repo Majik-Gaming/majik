@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elvish Clancaller	hash	47f7932ac05f1069	
+Elvish Clancaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Elf Druid 1/1
+Elvish Clancaller	1	family:static-bonus(group-pt-other Elf +1/+1)	Other Elves you control get +1/+1.
+Elvish Clancaller	2	family:simple-activation(search-library;{4}{G}{G}%2C {T}: Search your library for a card named Elvish Clancaller%2C put it onto the battlefield%2C then shuffle.)	{4}{G}{G}, {T}: Search your library for a card named Elvish Clancaller, put it onto the battlefield, then shuffle.

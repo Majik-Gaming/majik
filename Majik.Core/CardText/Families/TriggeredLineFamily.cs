@@ -432,7 +432,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var linked = KickerSource(frame)?.LinkedCardName;
-        var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
+        var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked)
+        {
+            NamedSource = NamedQualityWords.SourceFor(bare, card),
+        };
         return Reread(reading, card) is not null ? reading : null;
     }
 
@@ -483,6 +486,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
         var printed = self is null ? line : Named(line, self);
         var host = HostFor(printed, self, reading.Rest, card);
+        if (reading.NamedSource is { } name)
+            host = new() { Name = name, TypeLine = host.TypeLine, OracleText = host.OracleText, ManaCost = host.ManaCost };
         return FrameOf(printed, host) is { } frame
             && KickerSource(frame)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)

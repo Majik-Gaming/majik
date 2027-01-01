@@ -12,9 +12,28 @@ public abstract partial record QuantityDef
     /// <summary>A quantity from the current characteristics, read as the instruction resolves (CR 608.2h).</summary>
     internal sealed record InView(Quantity Expression) : QuantityDef
     {
+        internal bool SpellsOutOffset { get; init; }
+
+        internal bool CountsNamedGraveyardCards => NamesInGraveyard(Expression);
+
+        private static bool NamesInGraveyard(Quantity amount) => amount switch
+        {
+            Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard,
+                Filter: ObjectFilter.HasName or ObjectFilter.And(_, ObjectFilter.HasName) } } => true,
+            Quantity.Sum(var first, var second) => NamesInGraveyard(first) || NamesInGraveyard(second),
+            _ => false,
+        };
+
         internal override Game.DamageDivisionSpec DivideAtAnnouncement(int targetSlot) => new(0, targetSlot) { AnnouncementAmount = Expression };
 
-        internal override int Evaluate(EffectContext context) => LiveDefinition.Evaluate(Expression, context.PermanentScope);
+        internal override int Evaluate(EffectContext context)
+        {
+            if (!CountsNamedGraveyardCards) return LiveDefinition.Evaluate(Expression, context.PermanentScope);
+            var spell = context.Resolution.ResolvingSpellCopy?.Card
+                ?? (context.SourceCard is { Zone: ZoneType.Stack } source ? source : null);
+            return LiveDefinition.Evaluate(Expression, context.PermanentScope with
+                { CountingSpell = spell is null ? default : Cards.CardNames.Current(spell) });
+        }
 
         internal override int OnEntry(ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
             LiveDefinition.Evaluate(Expression, new LiveScope(source, you, source.ActiveEffects));
@@ -25,7 +44,8 @@ public abstract partial record QuantityDef
             LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects));
 
         internal override int ForCast(Players.Player you, Cards.Card spell) =>
-            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects) { ProposedSpell = spell });
+            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects)
+                { ProposedSpell = spell, CountingSpell = CountsNamedGraveyardCards ? Cards.CardNames.Current(spell) : default });
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
@@ -37,7 +57,7 @@ public abstract partial record QuantityDef
                 GreatestWords(greatest.Toughness ? SharedQuantityWords.GreatestToughness : SharedQuantityWords.Greatest, selector),
             Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } selector } =>
                 GreatestWords(CountNoun.GreatestMana, selector),
-            _ => null,
+            _ => CountQuantityFamily.PrintOffset(Expression, SpellsOutOffset),
         };
 
         private static string? GreatestWords(string prefix, ZoneSelector selector) =>
@@ -55,7 +75,8 @@ public abstract partial record QuantityDef
                 SourceOf(greatest.Toughness ? "GreatestToughness" : "GreatestPower", zone, writer),
             Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => SourceOf("GreatestManaValue", zone, writer),
             _ => CardText.Families.QuantitySource.Write(Expression, writer) is { } counted
-                ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView({counted})") : null,
+                ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView({counted})"
+                    + (SpellsOutOffset ? " { SpellsOutOffset = true }" : "")) : null,
         };
 
         private static string? SourceOf(string method, ZoneSelector zone, DefinitionSourceWriter writer) =>

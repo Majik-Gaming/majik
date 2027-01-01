@@ -93,6 +93,9 @@ public abstract record Quantity
     /// <summary>The number of objects <paramref name="selector"/> picks out.</summary>
     public static Quantity Count(Selector selector) => new CountOf(RequireViewSelector(selector));
 
+    internal static Quantity CountInEachGraveyard(Selector selector) =>
+        new CountOf(RequireViewSelector(selector)) { EachGraveyard = true };
+
     /// <summary>The greatest power of a creature the selector picks (CR 107.1b, 107.2, 208.3).</summary>
     public static Quantity GreatestPower(Selector selector) => new GreatestPowerOf(RequireViewSelector(selector));
 
@@ -178,6 +181,9 @@ public abstract record Quantity
 
     internal sealed record CountOf(Selector Selector) : Quantity
     {
+        // "Each graveyard" and "all graveyards" count the same objects (CR 608.2h).
+        internal bool EachGraveyard { get; init; }
+
         internal ZoneSelector? PublicHiddenCount => Selector is ZoneSelector
         {
             Zone: Zones.ZoneType.Hand or Zones.ZoneType.Library,

@@ -58,7 +58,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
             || PrintedLines.Of(card) is not [_, var first, _]) return null;
         var words = first.Text.TrimEnd('.') + ConditionedSpellRow.BasisSeparator + printed.Text.TrimEnd('.');
         return new ConditionedSpellRow().ReadSpell(words, card) is { } read
-            ? new LineReading(Name, $"{ConditionedSpellRow.Name};{words}", read.Self) : null;
+            ? new LineReading(Name, $"{ConditionedSpellRow.Name};{words}", read.Self)
+                { NamedSource = NamedQualityWords.SourceFor(words, card) } : null;
     }
 
     protected override string? PrintLine(LineReading reading)

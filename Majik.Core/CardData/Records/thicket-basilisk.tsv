@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thicket Basilisk	hash	6f44e5516a80535f	
+Thicket Basilisk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Basilisk 2/4
+Thicket Basilisk	1	family:triggered(delayed-combat-action;Whenever ~ blocks or becomes blocked by a non-Wall creature^ destroy that creature at end of combat.)	Whenever this creature blocks or becomes blocked by a non-Wall creature, destroy that creature at end of combat.

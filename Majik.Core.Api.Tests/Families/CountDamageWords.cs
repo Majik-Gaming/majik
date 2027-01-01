@@ -12,14 +12,15 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Independent expectations from the printed amount and recipient in the counted-damage card games.</summary>
 internal sealed partial record CountDamageWords(string Recipient, CountedBoostWords Count, bool Gain, bool Optional, int Multiplier)
 {
-    [GeneratedRegex(@"\A(?<optional>you may have )?.+? deals? (?:(?:X damage to (?<to>[^,]+?)(?<gain> and you gain X life)?, where X is|damage to (?<to>.+?) equal to) the number of (?<noun>[^.]+)|damage equal to the number of (?<noun>[^.]+?) to (?<to>[^.]+)|damage equal to (?<noun>(?:the sacrificed creature|the exiled card|that creature)\x27s power) to (?<to>[^.]+)|damage to (?<to>.+?) equal to (?<noun>the sacrificed creature\x27s power|your devotion to (?:white|blue|black|red|green)|the greatest mana value among permanents you control)|(?<multiplier>[1-9][0-9]*) damage to (?<to>[^.]+?) for each (?<each>[^.]+))\.?\z")]
+    [GeneratedRegex(@"\A(?<optional>you may have )?.+? deals? (?:(?:X damage to (?<to>[^,]+?)(?<gain> and you gain X life)?, where X is|damage to (?<to>.+?) equal to) (?:(?<offset>(?:one|two|three|[1-3]) plus the number of )|the number of )(?<noun>[^.]+)|damage equal to the number of (?<noun>[^.]+?) to (?<to>[^.]+)|damage equal to (?<noun>(?:the sacrificed creature|the exiled card|that creature)\x27s power) to (?<to>[^.]+)|damage to (?<to>.+?) equal to (?<noun>the sacrificed creature\x27s power|your devotion to (?:white|blue|black|red|green)|the greatest mana value among permanents you control)|(?<multiplier>[1-9][0-9]*) damage to (?<to>[^.]+?) for each (?<each>[^.]+))\.?\z")]
     private static partial Regex Printed();
 
     internal static CountDamageWords? Read(string words)
     {
         var printed = Printed().Match(words);
         if (!printed.Success) return null;
-        var noun = printed.Groups["each"].Success ? printed.Groups["each"].Value : printed.Groups["noun"].Value;
+        var noun = printed.Groups["each"].Success ? printed.Groups["each"].Value
+            : printed.Groups["offset"].Value + printed.Groups["noun"].Value;
         return new(printed.Groups["to"].Value, new CountedBoostWords("", noun),
             printed.Groups["gain"].Success, printed.Groups["optional"].Success,
             printed.Groups["multiplier"] is { Success: true } factor

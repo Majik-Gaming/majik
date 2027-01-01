@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DiligentFarmhand", "name": "Diligent Farmhand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "saysCard": true
+        }
+      },
+      {"$type": "CountAsNamedCardDef", "spell": "Muscle Burst", "countedName": "Muscle Burst"}
+    ]
+  }]}
+}

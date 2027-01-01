@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	cast-counted-return	Baseline	passed	CastCountedReturnSpellProofTests.Baseline	-
+spell-instruction	cast-counted-return	ControlChange	passed	CastCountedReturnSpellProofTests.AnotherController	-
+spell-instruction	cast-counted-return	LastKnownInformation	passed	CastCountedReturnSpellProofTests.TargetsAndCeilingAreKeptAfterGraveyardChanges	-
+spell-instruction	cast-counted-return	ThreeSeats	passed	CastCountedReturnSpellProofTests.AtFourSeats	-
+spell-instruction	cast-counted-return	Replacement	passed	CastCountedReturnSpellProofTests.WithGraveyardReplacement	-
+spell-instruction	cast-counted-return	Copy	passed	CastCountedReturnSpellProofTests.CopyKeepsTheTargets	-

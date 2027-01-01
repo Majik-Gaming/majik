@@ -21,7 +21,7 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
     private static async Task<(string Trace, GateGameResult Result)> Play(BotPlayGame game, bool record)
     {
         var trace = new StringBuilder();
-        var result = await BotPlayRunner.PlayAsync(game, record, facade => facade.EventBus.SubscribeAll(e =>
+        var result = await BotPlayRunner.PlayAsync(game, BotPlayRunner.ShortGameTurns, record, facade => facade.EventBus.SubscribeAll(e =>
             trace.AppendLine(e switch
             {
                 CardMovedEvent m => $"moved {m.Card.InstanceId} {m.Card.Name} {m.FromZone} {m.ToZone}",

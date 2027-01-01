@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "WingsOfHubris", "name": "Wings of Hubris",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this Equipment"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "RestrictCombat",
+            "who": {"$type": "AttachedHost", "attachment": "Equipped"},
+            "restrictions": ["CannotBeBlocked"]
+          }},
+          {
+            "effect": {"$type": "DelayedObjectAction", "action": "Sacrifice", "timing": "NextEndStep",
+              "subjects": [{"$type": "AttachedHost", "attachment": "Equipped"}]
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]}
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

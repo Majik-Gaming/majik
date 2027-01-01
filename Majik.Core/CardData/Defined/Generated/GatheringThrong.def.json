@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GatheringThrong", "name": "Gathering Throng",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Gathering Throng"},
+        "to": "IntoYourHand", "count": 2147483647, "upTo": true
+      },
+      "optional": true
+    }]
+  }]}
+}
