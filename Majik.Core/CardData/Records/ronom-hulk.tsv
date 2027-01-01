@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ronom Hulk	hash	71a0f29e7a679dce	
+Ronom Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 5/6
+Ronom Hulk	1	family:intrinsic-color-protection(snow)	Protection from snow
+Ronom Hulk	2	family:cumulative-upkeep( {1})	Cumulative upkeep {1}

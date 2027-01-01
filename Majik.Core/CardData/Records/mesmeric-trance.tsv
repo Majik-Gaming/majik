@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mesmeric Trance	hash	89df5146bebefb03	
+Mesmeric Trance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment
+Mesmeric Trance	1	family:cumulative-upkeep( {1})	Cumulative upkeep {1}
+Mesmeric Trance	2	family:simple-activation(draw;{U}%2C Discard a card: Draw a card.)	{U}, Discard a card: Draw a card.
