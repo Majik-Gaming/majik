@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreadmaw's Ire	hash	d190f2ea13d8f27d	
+Dreadmaw's Ire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Dreadmaw's Ire	1	family:spell-instruction(turn-change;until end of turn%2C target attacking creature gets +2/+2 and gains trample and "Whenever this creature deals combat damage to a player%2C destroy target artifact that player controls.")	Until end of turn, target attacking creature gets +2/+2 and gains trample and "Whenever this creature deals combat damage to a player, destroy target artifact that player controls."
