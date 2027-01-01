@@ -37,8 +37,8 @@ internal static class EngineTargetRanking
         // CR 601.2c: a spell may harm one target and help its caster or another target beside it. What the instruction does
         // to this slot decides its side, not what the whole spell is for.
         var (instruction, slot) = TargetEffect.InstructionOf(request.Effect ?? EffectBeingCast(ctx), request, request.RequirementIndex);
-        if (instruction is Definitions.EffectDef.Sequence
-            && TargetEffect.OfSlot(instruction, slot) is { Polarity: not TargetPolarity.Unknown } said)
+        if ((instruction is Definitions.EffectDef.WhereX counted ? counted.Then : instruction) is Definitions.EffectDef.Sequence steps
+            && TargetEffect.OfSlot(steps, slot) is { Polarity: not TargetPolarity.Unknown } said)
             preferSelf = said.Polarity == TargetPolarity.Beneficial;
 
         // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.

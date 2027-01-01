@@ -186,4 +186,66 @@ public sealed partial class CardsByNameInAGameTests
         Assert.Equal(2, you.Zones.Hand.GetCards().Count(card => card.Name == name));
         Assert.Contains(hidden, opponent.Zones.Library.GetCards());
     }
+
+    [Theory]
+    [InlineData(false, "Feast of Flesh", "B")]
+    [InlineData(true, "Feast of Flesh", "B")]
+    [InlineData(false, "Tendrils of Corruption", "3B")]
+    [InlineData(true, "Tendrils of Corruption", "3B")]
+    public async Task BothBotsDrainAnOpposingCreatureEvenWhenItSurvivesAndNeverTheirOwn(bool clientBot, string name, string mana)
+    {
+        foreach (var hasTarget in new[] { true, false })
+        {
+            using var game = new TestGame(carol: new(), dave: new(), seed: 197);
+            var you = game.Alice;
+            IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 197, "heuristic")
+                : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+            game.SetAgent(you, bot);
+            game.Place(you, "Grizzly Bears");
+            game.Place(you, "Swamp");
+            var enemy = hasTarget ? game.Place(game.Carol, "Craw Wurm") : null;
+            var spell = game.Place(you, name, ZoneType.Hand);
+            game.SetTurn(you);
+            game.AddMana(you, mana);
+
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            if (enemy is null)
+            {
+                Assert.IsType<PriorityAction.PassAction>(action);
+                continue;
+            }
+            var cast = Assert.IsType<PriorityAction.CastSpell>(action);
+            Assert.Same(spell, cast.Card);
+            Assert.True(await game.ActAsync(you, cast));
+            Assert.Same(enemy, Assert.Single(Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).ChosenTargets));
+            await game.ResolveAsync();
+            Assert.Equal(21, you.LifeTotal);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, "Elvish Clancaller", "4GG", "Elvish Clancaller")]
+    [InlineData(true, "Elvish Clancaller", "4GG", "Elvish Clancaller")]
+    [InlineData(false, "Bogbrew Witch", "2", "Bubbling Cauldron")]
+    [InlineData(true, "Bogbrew Witch", "2", "Bubbling Cauldron")]
+    [InlineData(false, "Renowned Weaponsmith", "U", "Vial of Dragonfire")]
+    [InlineData(true, "Renowned Weaponsmith", "U", "Vial of Dragonfire")]
+    public async Task BothBotsStopPayingForASearchOnceTheirDeckHoldsNoCardOfThatName(
+        bool clientBot, string name, string mana, string sought)
+    {
+        using var game = new TestGame(alice: new(Deck: [sought, "Wastes", "Wastes", "Wastes"]), seed: 199);
+        var you = game.Alice;
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 199, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        ((Permanent)game.Place(you, name)).ClearSummoningSickness();
+        game.SetTurn(game.Bob, StepStateType.End);
+        game.AddMana(you, mana);
+
+        Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+
+        var last = you.Zones.Library.GetCards().Single(card => card.Name == sought);
+        game.Services.Zones.MoveCard(last, ZoneType.Library, ZoneType.Graveyard);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+    }
 }
