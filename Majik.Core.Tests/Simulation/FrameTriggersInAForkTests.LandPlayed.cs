@@ -7,9 +7,9 @@ namespace Majik.Core.Tests.Simulation;
 
 public sealed partial class FrameTriggersInAForkTests
 {
-    private sealed class AnotherLandPlayedCase : ForkCase
+    private sealed class LandPlayedCase : ForkCase
     {
-        internal override Shape Shape => new(new TriggerDef.AnotherLandPlayed(),
+        internal override Shape Shape => new(new TriggerDef.LandPlayed(TriggerPlayer.You) { Another = true, SaysWhen = true },
             new EffectDef.SacrificeSource(new Affected.ThisObject("this creature")), async (game, _) =>
             {
                 game.SetTurn(game.Alice);

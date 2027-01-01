@@ -161,7 +161,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou, OpponentAttacks, LoneAttacker,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, DefenderDies, OpponentArtifactDies, PlayerTakesDamage, Unmeasured, RaidEntry,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, DefenderDies, OpponentArtifactDies, PlayerTakesDamage, Unmeasured, RaidEntry, OpponentPlaysLand,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -347,6 +347,7 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
             return Drive.DragonEntersWithBattlefieldSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
+        if (line.StartsWith("Whenever an opponent plays a land, ", StringComparison.Ordinal)) return Drive.OpponentPlaysLand;
         return Drive.Unmeasured;
     }
 
@@ -634,6 +635,17 @@ public sealed class TriggeredMayInventoryTests
                 if (cast || p.LegalActions?.CastableCardIds.Contains(spell.InstanceId) != true) return null;
                 cast = true;
                 return LiveTable.Cast(spell);
+            }, firstPlayerSlot: 1);
+        }
+        else if (drive == Drive.OpponentPlaysLand)
+        {
+            var land = t.In(t.Bob, ZoneType.Hand, "Island");
+            var played = false;
+            await t.RunAsync(_ => null, p =>
+            {
+                if (played || p.LegalActions?.PlayableLandIds.Contains(land.InstanceId) != true) return null;
+                played = true;
+                return new PlayLandCommand(land.InstanceId);
             }, firstPlayerSlot: 1);
         }
         else if (drive is Drive.OpponentAttacks or Drive.PlayerTakesDamage)

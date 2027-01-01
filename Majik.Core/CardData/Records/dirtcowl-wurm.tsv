@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dirtcowl Wurm	hash	234ef8a5320fa67a	
+Dirtcowl Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Wurm 3/4
+Dirtcowl Wurm	1	family:triggered(watched-event;Whenever an opponent plays a land^ put a +1/+1 counter on ~.)	Whenever an opponent plays a land, put a +1/+1 counter on this creature.

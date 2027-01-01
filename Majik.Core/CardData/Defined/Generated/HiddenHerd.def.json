@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HiddenHerd", "name": "Hidden Herd",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "LandPlayed", "who": "AnOpponent", "nonbasic": true, "saysWhen": true},
+      "effect": {"$type": "BecomeForm", "printedReference": "it", "power": 3, "subtypes": ["Beast"],
+        "toughness": 3, "type": "Creature"
+      },
+      "if": {"$type": "SourceCardType",
+        "source": {"printedReference": "this permanent"},
+        "type": "Enchantment"
+      }
+    }]
+  }]}
+}

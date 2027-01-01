@@ -470,7 +470,7 @@ internal static class TriggerProduct
             return Referent.EnchantedCreature;
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
                 or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
-                or ConditionDef.SourceSuspected)
+                or ConditionDef.SourceCardType or ConditionDef.SourceSuspected)
             && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
             && Asks(on, trigger, condition))
             return Referent.Source;

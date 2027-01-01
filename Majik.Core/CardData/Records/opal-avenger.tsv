@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Avenger	hash	e45cb90ad8158401	
+Opal Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Opal Avenger	1	family:triggered(lasting-form;When you have 10 or less life^ if ~ is an enchantment^ it becomes a 3/5 Soldier creature.)	When you have 10 or less life, if this permanent is an enchantment, it becomes a 3/5 Soldier creature.

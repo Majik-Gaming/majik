@@ -43,9 +43,10 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,
             new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
-                joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal)));
+                joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal),
+                shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal)));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
-        return instructions?.Steps.Count(step => step is EffectDef.DivideDamage) > 1 ? null : instructions;
+        return instructions?.Steps.Count(step => step is EffectDef.DividedAmongTargets) > 1 ? null : instructions;
     }
 
     private protected override bool Accepts(SpellDef spell)
@@ -81,7 +82,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },
                  EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 1 }, Count: QuantityDef.X, CountedByDrawer: false }]);
         // The division and exact pair of tap targets are separate groups (CR 115.3, 601.2c–d).
-        if (EffectDef.DivideDamage.In(steps) is { } division)
+        if (EffectDef.DividedAmongTargets.In(steps) is { } division)
             return spell.Targets.Count == 2 && steps.Steps.Count(step => step is EffectDef.Tap) == 1
                 && steps.Steps.All(step => step == division || OrderedSteps.Independent(step)
                     || step is EffectDef.Tap { Who: Affected.Target { Slot: var slot, Distributive: true } }

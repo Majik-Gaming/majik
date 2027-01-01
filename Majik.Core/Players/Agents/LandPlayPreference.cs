@@ -91,7 +91,7 @@ public static class LandPlayPreference
         var abilities = permanent.Abilities;
         for (var i = 0; i < abilities.Count; i++)
             if (abilities[i] is TriggeredAbility
-                { Definition: { Optional: false, When: TriggerDef.AnotherLandPlayed, If: null, Effect: EffectDef.SacrificeSource } }) return true;
+                { Definition: { Optional: false, When: TriggerDef.LandPlayed { Who: TriggerPlayer.You, Another: true }, If: null, Effect: EffectDef.SacrificeSource } }) return true;
         return false;
     }
 

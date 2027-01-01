@@ -175,6 +175,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>Whether this instruction reads the colors of the spell whose cast caused its firing, which are kept with
+    /// that spell as it leaves the stack (CR 608.2h).</summary>
+    internal virtual bool ReadsCastSpellColors => false;
+
     /// <summary>Whether this instruction names the exact spell whose cast caused its firing, to copy or counter it
     /// (CR 608.2h, 707.10, 701.6a).</summary>
     internal virtual bool NamesTriggeringCast => false;
@@ -310,6 +314,10 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>Whether this instruction registers prevention through cleanup, including as an ordered step.</summary>
     internal virtual bool IncludesTurnDamagePrevention() => false;
+
+    /// <summary>Whether a bot that joins this to a turn-long shield still waits for the damage: this is not worth the shield
+    /// on its own.</summary>
+    internal virtual bool WaitsForTurnDamage => false;
 
     /// <summary>The counted damage dealt to the target in <paramref name="slot"/>: this instruction, or one of its ordered steps.</summary>
     internal virtual WhereX? CountedDamageAt(int slot) => null;

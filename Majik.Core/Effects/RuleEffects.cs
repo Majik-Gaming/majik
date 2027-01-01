@@ -393,6 +393,16 @@ public static class RuleEffects
         }
     }
 
+    /// <summary>CR 611.2c, 613.1f, 613.11. The same restriction given to <paramref name="bearer"/> by a resolving effect:
+    /// a rule there for as long as it has the ability that effect gave it, which <paramref name="marker"/> stands for.</summary>
+    internal static DefinedEffect Granted(StaticAttackRule rule, Permanent bearer, Abilities.IAbility marker) =>
+        new(new ContinuousEffectDef(rule.Definition.Affects, rule.Definition.Parts, DurationDef.Indefinite), Layer.Rules, bearer,
+            whileOnBattlefield: true)
+        {
+            Rule = SelectorBinding,
+            RequiredAbility = (bearer, marker),
+        };
+
     /// <summary>
     /// CR 508.1c, 509.1b, 604.1, 611.3a, 613.11 — "[the selected creatures] can't attack, can't block, can't be blocked",
     /// one static ability of the source with one rule for each clause, sharing a marker and a live selector. A condition is

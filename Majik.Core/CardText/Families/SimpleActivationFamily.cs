@@ -47,7 +47,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
             new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),
             new(Scenario.Replacement, "CR 613.1d, 614.1: a gained type is a continuous effect.", "gain-type"),
-            new(Scenario.Replacement, "CR 613.1d, 614.1: an animation is a continuous effect.", "animate-permanent")],
+            new(Scenario.Replacement, "CR 613.1d, 614.1: an animation is a continuous effect.", "animate-permanent"),
+            new(Scenario.Replacement, "CR 613.1d, 614.1: a new form is a continuous effect.", "become-form")],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line)
@@ -156,8 +157,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var paysX = frame.Costs.Any(PaysTokenBatchX);
         var sweepsByX = frame.Effect is EffectDef.DealDamage { Recipient: Affected.Each, Amount: var dealt }
             && dealt == QuantityDef.AnnouncedX;
+        var shieldsByX = frame.Effect is EffectDef.PreventDamage { Amount: var pool } && pool == QuantityDef.AnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
-        if (frame.Effect is EffectDef.LookAssignments || sweepsByX ? paysX != frame.Effect.ReadsAnnouncedX : paysX) return null;
+        if (frame.Effect is EffectDef.LookAssignments || sweepsByX ? paysX != frame.Effect.ReadsAnnouncedX : paysX != shieldsByX)
+            return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).

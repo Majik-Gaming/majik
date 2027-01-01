@@ -1199,7 +1199,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     /// <summary>CR 608.2b (#4601) — this ability's targets still legal, per
     /// slot, as the objects they are now, and whether it resolves at all.</summary>
-    private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
+    internal (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         TargetEvaluator.Recheck(EffectiveTargetRequests, _held, game,
             TargetChooser.ForTrigger(this), DamageDivision?.TargetSlotIndex);
 

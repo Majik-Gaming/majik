@@ -27,8 +27,13 @@ internal sealed partial class KickedSpellGame
     private const string UnstableDamage = "damage can't be prevented this turn. If this spell was kicked, it deals 5 damage to target player or planeswalker";
     private const string UnpreventableInstead = "~ deals 3 damage to any target. If this spell was kicked, instead it deals 10 damage to that permanent or player and the damage can't be prevented";
 
+    // CR 615.7, 702.33e: the kicked number of damage takes the place of the first one.
+    private const string ShieldInstead = "prevent the next 2 damage that would be dealt to any target this turn. If this spell was kicked, prevent the next 4 damage that would be dealt to that permanent or player this turn instead";
+    private const string SharedShieldInstead = "prevent the next 3 damage that would be dealt this turn to any number of targets, divided as you choose. If this spell was kicked, prevent the next 6 damage this way instead";
+
     private static bool HasAdditionalBoard(string words) =>
-        words is DrawThenDiscard or ScryThenLand or DrawBeforeDamage or DividedDamage or ReturnPair or ShieldPair or UnstableDamage or UnpreventableInstead;
+        words is DrawThenDiscard or ScryThenLand or DrawBeforeDamage or DividedDamage or ReturnPair or ShieldPair or UnstableDamage or UnpreventableInstead
+            or ShieldInstead or SharedShieldInstead;
 
     private static async Task CastAdditional(TestGame game, Table table, Card spell, string words, bool kicked,
         bool restInPeace, bool countered, Scene? scene, bool omitLine, bool withoutPrevention)
@@ -55,6 +60,8 @@ internal sealed partial class KickedSpellGame
             DrawThenDiscard or UnstableDamage when announced => [board.Foe],
             UnpreventableInstead => [board.Foe],
             DividedDamage when announced => [board.Creature, board.Foe],
+            SharedShieldInstead => [board.Creature, board.Foe],
+            ShieldInstead => [board.Creature],
             DrawBeforeDamage or DividedDamage => [board.Creature],
             ReturnPair or ShieldPair => announced ? [board.Creature, board.Second] : [board.Creature],
             _ => [],
@@ -71,6 +78,7 @@ internal sealed partial class KickedSpellGame
             }
             else if (targets.Length > 0) game.Script(caster).QueueTargets(targets);
             if (words == DividedDamage && announced) game.Script(caster).QueueDamageDivision(6, 4);
+            if (words == SharedShieldInstead) game.Script(caster).QueueDamageDivision(announced ? 4 : 2, announced ? 2 : 1);
             Assert.True(await CastIt(game, caster, owner, spell, announced), spell.Name);
         }
 
@@ -132,6 +140,8 @@ internal sealed partial class KickedSpellGame
                 }
                 if (words == DividedDamage)
                     Assert.Equal(4 * named, damage.Where(item => item.TargetPlayer == player).Sum(item => item.Amount));
+                if (words == SharedShieldInstead)
+                    Assert.Equal(omitLine ? 0 : forms.Count(board => board.Foe == player) * (kicked ? 2 : 1), Prevented(player));
                 if (prevention is not null)
                 {
                     var (life, shield) = prevention[player];
@@ -150,6 +160,12 @@ internal sealed partial class KickedSpellGame
             }
         });
         return;
+
+        int Prevented(object recipient)
+        {
+            using var scope = game.Game.EnterScope();
+            return DamageShieldWords.Prevented(game, recipient, combat: false);
+        }
 
         AdditionalBoard BoardFor(Player seat)
         {
@@ -192,6 +208,9 @@ internal sealed partial class KickedSpellGame
                     Assert.Equal(kicked ? 0 : 1, Hit(board.Second, combat: true));
                     Assert.Equal(1, Hit(board.Creature, combat: false));
                     Assert.Equal(1, Hit(board.Second, combat: false));
+                    break;
+                case ShieldInstead or SharedShieldInstead:
+                    Assert.Equal(plays ? kick ? 4 : 2 : 0, Prevented(board.Creature));
                     break;
                 case DividedDamage:
                     Assert.Equal(plays ? kick ? 6 : 5 : 0,
