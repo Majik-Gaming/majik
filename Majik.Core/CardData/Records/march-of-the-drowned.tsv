@@ -1,0 +1,4 @@
+card	line	proved by	text
+March of the Drowned	hash	e3754c2874d0a33d	
+March of the Drowned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+March of the Drowned	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;graveyard-return-spell~Return target creature card from your graveyard to your hand|graveyard-return-spell~Return two target Pirate cards from your graveyard to your hand)	Choose one — • Return target creature card from your graveyard to your hand. • Return two target Pirate cards from your graveyard to your hand.

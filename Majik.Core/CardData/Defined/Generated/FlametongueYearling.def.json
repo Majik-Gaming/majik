@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FlametongueYearling", "name": "Flametongue Yearling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}", "repeatable": true},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CastCount", "fact": "Kicks", "linkedCardName": "Flametongue Yearling"},
+          "multiplier": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

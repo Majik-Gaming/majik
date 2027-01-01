@@ -243,7 +243,8 @@ internal static class EngineTargetRanking
             ICard card => card.Controller,
             Player player => player,
             _ => null,
-        }));
+        }))
+        .ThenByDescending(c => !preferSelf && c is Permanent land ? ModeJudge.ExtraMana(land) : 0);
     }
 
     private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)

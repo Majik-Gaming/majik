@@ -24,10 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class EscapeKeywordGames
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
-    {
-        ["Sentinel's Eyes"] = "#4895: the card is refused until its text as an Aura is proved in a game.",
-    };
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static TheoryData<string> Cards() => FamilyRegistry.LineFamily(EscapeKeywordFamily.FamilyName).Cards();
 

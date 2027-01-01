@@ -111,6 +111,9 @@ internal static class ClientTargetRanking
             // A count that must be filled takes the least of the bot's own (CR 601.2c), a tapped one first.
             .ThenBy(s => request.MinTargets > 1 && s.score == -100 && s.candidate is Permanent own
                 ? SacrificeTradePolicy.GiveUpValue(own) * 2 - (own.IsTapped ? 1 : 0) : 0)
+            // Lands score alike: a harm takes the one that gives more mana, as the choice of the mode counted on.
+            .ThenByDescending(s => effect.Polarity == TargetPolarity.Harmful && s.score != -100 && s.candidate is Permanent land
+                ? ModeJudge.ExtraMana(land) : 0)
             .ToList();
 
         // When the effect is known, an optional target is taken only if it
