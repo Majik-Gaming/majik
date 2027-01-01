@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "b7b8ce698b975b4269a9b0494ba1479c2a5a5f30",
-    "measured": "2027-01-01T05:44Z",
+    "revision": "4f98ae12e27b27bd3895cf60c8e9316853bf1767",
+    "measured": "2027-01-01T06:08Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1038,
-  "beingChecked": {"revision":"b7b8ce698b975b4269a9b0494ba1479c2a5a5f30","measured":"2027-01-01T05:44Z","count":24,"names":["Cloud Cover","Cowardice","Crystallization","Daru Spiritualist","Fey Steed","Flametongue Yearling","Ghoulcaller's Chant","Gravpack Monoist","Horobi, Death's Wail","Leyline of Combustion","Loki, God of Mischief","MACO Strike Team","March of the Drowned","Pawpatch Recruit","Phoenix of Ash","Restrain","Rith's Charm","Sentinel's Eyes","Shapers' Sanctuary","Silverfur Partisan","Spinal Graft","Swarm Shambler","Venerated Rotpriest","Wild Defiance"],"currentDeckCount":0}
+  "beingChecked": {"revision":"4f98ae12e27b27bd3895cf60c8e9316853bf1767","measured":"2027-01-01T06:08Z","count":58,"names":["Airdrop Aeronauts","Angelic Accord","Bat Whisperer","Candlegrove Witch","Candlelit Cavalry","Contortionist Troupe","Countless Gears Renegade","Dawnhart Wardens","Deadeye Harpooner","Duelcraft Trainer","Dwynen's Elite","Emissary of the Sleepless","Flametongue Yearling","Flight-Deck Coordinator","Foot Mystic","Frontline War-Rager","Ghoulcaller's Chant","Griffin Aerie","Gwaihir, Greatest of the Eagles","Hidden Herbalists","Hidden Stockpile","Indulging Patrician","Insectoid Exterminator","Knight of the White Orchid","Land Tax","Lord Dregg, Insect Invader","Loyal Warhound","March of the Drowned","Mardu Hordechief","Michelangelo, Game Master","Narnam Renegade","Nightsquad Commando","Phoenix of Ash","Redemption Choir","Renegade Rallier","Restrain","Rith's Charm","Ritual Guardian","Scouting Hawk","Seedguide Ash","Sentinel's Eyes","Shortcut to Mushrooms","Sigarda, Champion of Light","Silkweaver Elite","Solemn Recruit","Space Marine Scout","Stalwart Pathlighter","Sunspire Gatekeepers","Sunstar Expansionist","Supply Caravan","The Gaffer","Ticket Tortoise","Valkyrie Harbinger","Vaultguard Trooper","Vengeful Rebel","Vrock","Wakedancer","Wingmate Roc"],"currentDeckCount":0}
 }
