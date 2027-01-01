@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dapper Shieldmate	hash	938ee3268ba18d85	
+Dapper Shieldmate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/2
+Dapper Shieldmate	1	family:own-entry-counters(;;;;a;shield;it;)	This creature enters with a shield counter on it.
+Dapper Shieldmate	2	family:conditional-self-static(during;+2/+0;;during your turn;)	During your turn, this creature gets +2/+0.

@@ -116,7 +116,7 @@ public static class SacrificeSituation
         bool Takes(Match match, out bool destroys)
         {
             destroys = match.Groups["how"].Value.Equals("destroy", StringComparison.OrdinalIgnoreCase);
-            return !(destroys && indestructible) && SacrificeGain.IsOfKind(permanent, match.Groups["what"].Value);
+            return !(destroys && ShieldCounter.SurvivesDestroy(permanent)) && SacrificeGain.IsOfKind(permanent, match.Groups["what"].Value);
         }
 
         if (Sweeper.Match(text) is { Success: true } sweeper && Takes(sweeper, out var sweeps))
@@ -152,17 +152,17 @@ public static class SacrificeSituation
         hits.Deadly || hits.Amount >= creature.GetEffectiveToughness() - creature.MarkedDamage;
 
     /// <summary>What <paramref name="dealers"/> deal to <paramref name="victim"/> in this combat once every shield and
-    /// replacement on the table has applied, one hit after the other (CR 510.2, 615.1, 616.1), and whether damage from a
+    /// replacement on the table has applied, one strike step after the other (CR 510.2, 615.1, 616.1), and whether damage from a
     /// source with deathtouch is among it.</summary>
     internal static (int Amount, bool Deadly) CombatHits(Permanent victim, IReadOnlyList<Permanent> dealers)
     {
-        var preview = victim.Controller?.Game?.Services.Replacements.PreviewDamageSequence(greatest: false);
+        var preview = victim.Controller?.Game?.Services.Replacements.PreviewProposedDamageSequence(greatest: false);
         var (total, deadly) = (0, false);
         var combat = victim.Controller?.Game?.Combat;
         var early = combat?.DamageStep is CombatState.DamageProgress.Starting or CombatState.DamageProgress.FirstStrike;
         if (early)
             foreach (var dealer in dealers)
-                if (CombatAbilities.HasFirstOrDoubleStrike(dealer)) Add(dealer);
+                if (CombatAbilities.HasFirstOrDoubleStrike(dealer)) Add(dealer, strikeStep: 1);
 
         foreach (var dealer in dealers)
         {
@@ -172,15 +172,15 @@ public static class SacrificeSituation
             if (early && dealers.Count == 1 && CombatAbilities.HasFirstOrDoubleStrike(victim)
                 && !CombatAbilities.HasIndestructible(dealer) && Fighting(combat!, dealer).Count == 1
                 && FirstStrikeRemoves(dealer)) continue;
-            Add(dealer);
+            Add(dealer, strikeStep: 2);
         }
         return (total, deadly);
 
-        void Add(Permanent dealer)
+        void Add(Permanent dealer, int strikeStep)
         {
             var amount = dealer.CombatDamagePower();
             if (amount > 0 && preview is not null && DamageFunnel.IntentFor(victim, amount, dealer, combat: true) is { } hit)
-                amount = preview(hit) is { } result && result.Target == victim ? result.Amount : 0;
+                amount = preview(hit, null, strikeStep) is { } result && result.Target == victim ? result.Amount : 0;
             if (amount <= 0) return;
             total += amount;
             deadly |= CombatAbilities.HasDeathtouch(dealer);

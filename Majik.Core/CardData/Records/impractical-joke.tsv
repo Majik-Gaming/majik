@@ -1,0 +1,4 @@
+card	line	proved by	text
+Impractical Joke	hash	927ea5567cbfba65	
+Impractical Joke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Impractical Joke	1	family:ordered-steps-spell(damage can't be prevented this turn. Impractical Joke deals 3 damage to up to one target creature or planeswalker)	Damage can't be prevented this turn. Impractical Joke deals 3 damage to up to one target creature or planeswalker.

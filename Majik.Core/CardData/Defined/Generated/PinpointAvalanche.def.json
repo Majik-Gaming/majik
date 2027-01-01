@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PinpointAvalanche", "name": "Pinpoint Avalanche",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "cantBePrevented": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

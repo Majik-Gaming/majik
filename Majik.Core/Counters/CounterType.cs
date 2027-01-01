@@ -171,6 +171,9 @@ public sealed record CounterType(string Name)
     /// </summary>
     public static readonly CounterType Stun = new("Stun");
 
+    /// <summary>CR 122.1c. One or more shield counters protect a permanent from damage and destruction by effects.</summary>
+    public static readonly CounterType Shield = new("Shield");
+
     /// <summary>
     /// CR 122 / CR 603.8 — Page counters. Card-specific marker used by
     /// Mazemind Tome (Core Set 2021). Each of Mazemind Tome's two activated

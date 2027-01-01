@@ -1,0 +1,6 @@
+card	line	proved by	text
+Singer of Swift Rivers	hash	7e438a15204de2f3	
+Singer of Swift Rivers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Merfolk Shaman 3/2
+Singer of Swift Rivers	1	family:flash(this)	Flash
+Singer of Swift Rivers	2	family:put-counters-on-target(enters-filtered;shield;1;another target creature you control)	When this creature enters, put a shield counter on another target creature you control.
+Singer of Swift Rivers	3	family:flash-permission(Merfolk)	You may cast Merfolk spells as though they had flash.

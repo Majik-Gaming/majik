@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -10,7 +11,8 @@ internal sealed partial class PutCountersOnTargetDepartureCase : DepartureCase.L
     private static partial Regex Line();
 
     internal override DepartureFirings? Match(string face, string line) =>
-        line.StartsWith("When", StringComparison.Ordinal) && Line().Match(line) is { Success: true } match
+        line.StartsWith("When", StringComparison.Ordinal)
+        && Line().Match(LineSplitter.WithoutReminderText(line)) is { Success: true } match
         && DepartureText.NamesSelf(face, match.Groups["self"].Value)
             ? DepartureFirings.Dies : null;
 }

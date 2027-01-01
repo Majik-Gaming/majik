@@ -2,8 +2,11 @@ using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Services;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -229,6 +232,61 @@ public sealed class DamageRedirectBotsInAGameTests
 
         Assert.Equal(monolith ? 17 : 2, game.Alice.LifeTotal);
         Assert.Equal(monolith ? 0 : 3, body.MarkedDamage);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task TheBotSeesWhetherRedirectedCombatDamageReachesAShieldedCreature(bool client, bool unpreventable)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat);
+        var host = (Permanent)game.Place(game.Alice, "Palisade Giant");
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        CountersService.Add(host, CounterType.Shield);
+        var chump = (Permanent)game.Place(game.Alice, "Memnite");
+        if (unpreventable)
+        {
+            // With six damage already marked, the redirected hit will kill the Giant if it isn't blocked.
+            CountersService.Remove(host, CounterType.Shield);
+            Assert.Equal(6, DamageFunnel.Deal(host, 6, attacker));
+            CountersService.Add(host, CounterType.Shield);
+            DamageFunnel.DamageCantBePreventedThisTurn(game.Services.Replacements);
+        }
+        game.Alice.SetLifeTotal(2);
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, game.Alice, attacker);
+
+        var preview = StandingDamageForecast.Preview(game.Alice, static _ => false)!;
+        var hit = preview(attacker, game.Alice, 3, attacker, null, wasBlocked: false, strikeStep: 2);
+        Assert.Equal(unpreventable ? 3 : 0, hit.Amount);
+        if (unpreventable) Assert.Same(host, hit.Target);
+
+        // Two hits in one strike see the same shield. A later strike sees it spent.
+        Assert.Equal(hit.Amount, preview(attacker, game.Alice, 3, attacker, null, wasBlocked: false, strikeStep: 2).Amount);
+        var next = preview(attacker, game.Alice, 3, attacker, null, wasBlocked: false, strikeStep: 3);
+        Assert.Equal(3, next.Amount);
+        Assert.Same(host, next.Target);
+        Assert.Equal(1, host.Counters.Count(CounterType.Shield));
+        var plan = await Bot(game.Alice, client).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [chump]);
+        if (unpreventable) Assert.Same(chump, Assert.Single(plan.Blockers).Blocker);
+        else Assert.Empty(plan.Blockers);
+
+        // Play the unblocked attack to check the forecast even when the bot would choose to block.
+        LiveAttack.End(game.Bob);
+        attacker.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(BlockPlan.None);
+        var hits = game.Record<CombatDamageDealtEvent>();
+        var spent = game.Record<CountersRemovedEvent>();
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(2, game.Alice.LifeTotal);
+        Assert.Equal(unpreventable ? 3 : 0, hits.Where(e => e.TargetCard == host).Sum(e => e.Amount));
+        Assert.Single(spent, entry => entry.Target == host && entry.CounterType == CounterType.Shield);
+        Assert.Equal(unpreventable ? ZoneType.Graveyard : ZoneType.Battlefield, host.Zone);
     }
 
     public static TheoryData<bool, int, int> Seeds()

@@ -235,7 +235,7 @@ internal static class BlockCombatEval
         return (unblockedDamage, attackersKilledPower, blockersKilledPower);
     }
 
-    internal sealed record DamageProjection(Func<Permanent, Permanent, int, int> Replace,
+    internal sealed record DamageProjection(Func<Permanent, Permanent, int, bool, int> Replace,
         Action<Permanent, int, bool> RecordHit);
 
     /// <summary>Project both damage steps with one assignment budget per
@@ -413,9 +413,10 @@ internal static class BlockCombatEval
                     (object? Target, int Amount) hit = (recipient, damage);
                     if (forecastsDealt && damage > 0)
                     {
-                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage))
-                            : blockersByAttacker.Contains(source) ? standing!(source, recipient, damage, source, recipient)
-                            : standing!(source, recipient, damage, recipient, source);
+                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage, first))
+                            : blockersByAttacker.Contains(source)
+                                ? standing!(source, recipient, damage, source, recipient, strikeStep: first ? 1 : 2)
+                            : standing!(source, recipient, damage, recipient, source, strikeStep: first ? 1 : 2);
                         RecordCreature(hit);
                         if (hit is { Target: Player player, Amount: > 0 } && player == defenderForTriggers)
                         {
@@ -438,7 +439,7 @@ internal static class BlockCombatEval
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
                         var hit = standing is not null && defender is not null
                             ? standing(source, defender, power, source, null,
-                                blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true) : (defender, power);
+                                blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true, first ? 1 : 2) : (defender, power);
                         if (standing is not null) RecordCreature(hit);
                         if (watched || recordDamage is not null) RecordArrival(source, hit);
                         if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),
