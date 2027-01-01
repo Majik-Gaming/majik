@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FanaticOfMogis", "name": "Fanatic of Mogis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Shaman"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "DevotionCount", "color": "Red"},
+        "then": {"$type": "DealDamage", "amount": "X", "players": "Opponents", "printedSource": "it"},
+        "amountPlacement": "EqualToAfterInstruction"
+      }
+    }]
+  }]}
+}

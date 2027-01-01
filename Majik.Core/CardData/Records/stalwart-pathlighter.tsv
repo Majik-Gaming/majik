@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalwart Pathlighter	hash	3173267049a40b68	
+Stalwart Pathlighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/1
+Stalwart Pathlighter	1	family:combat-keyword(vigilance)	Vigilance
+Stalwart Pathlighter	2	family:triggered(watched-event;Coven — At the beginning of combat on your turn^ if you control three or more creatures with different powers^ creatures you control gain indestructible until end of turn.)	Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control gain indestructible until end of turn.

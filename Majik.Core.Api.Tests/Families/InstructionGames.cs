@@ -37,7 +37,9 @@ internal sealed partial record InstructionGame(string Words)
 
     internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase)
-        || TopOrderObserver.TargetsPlayer(Words);
+        || TopOrderObserver.TargetsPlayer(Words)
+        || Words.Contains(" damage to each ", StringComparison.Ordinal)
+        && Words.EndsWith(" target player controls", StringComparison.Ordinal);
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase)
         || TopOrderObserver.TargetsOpponent(Words);
     internal LibraryMoveObserver? LibraryMove => LibraryMoveObserver.Read(Words);

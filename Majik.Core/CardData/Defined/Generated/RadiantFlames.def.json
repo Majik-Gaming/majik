@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RadiantFlames", "name": "Radiant Flames",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "WhereX", "amount": "CastManaSpent.Colors",
+      "then": {"$type": "DealDamage", "amount": "X",
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "printedSource": "Radiant Flames"
+      },
+      "amountPlacement": "DefinedX", "converge": true
+    }}
+  }]}
+}

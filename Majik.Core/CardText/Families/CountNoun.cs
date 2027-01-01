@@ -30,6 +30,7 @@ internal static partial class CountNoun
     private const string And = " and ";
     private const string AndOr = " and/or ";
     private const string YouControl = " you control";
+    internal const string PlusTheNumberOf = " plus the number of ";
     private const string OtherBearers = "other creatures you control with ";
     private const string OtherBearer = "other creature you control with ";
     private const string AnotherBearer = "another creature with ";
@@ -200,6 +201,9 @@ internal static partial class CountNoun
             && exiled == buried && exiled is ObjectFilter.And(ObjectFilter.OwnedByTheController, var kind)
             && CardNounWords(kind, andOr) is { } owned)
             return $"{owned} {(plural ? "cards" : "card")} you own in exile and in your graveyard";
+        if (plural && asItResolves && quantity is Quantity.Sum(Quantity.CountOf left, Quantity.CountOf right)
+            && Print(left, plural, asItResolves) is { } one && Print(right, plural, asItResolves) is { } other)
+            return one + PlusTheNumberOf + other;
         if (quantity is Quantity.CardTypesOf or Quantity.ManaValuesOf && ConditionDef.GraveyardCount.CardsOf(quantity) is { } among)
         {
             var distinct = quantity is Quantity.CardTypesOf ? (plural ? "card types" : "card type") : "mana values";

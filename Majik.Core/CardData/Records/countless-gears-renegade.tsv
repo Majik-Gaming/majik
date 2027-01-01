@@ -1,0 +1,4 @@
+card	line	proved by	text
+Countless Gears Renegade	hash	f4ff16d104108ca0	
+Countless Gears Renegade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Artificer 2/2
+Countless Gears Renegade	1	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ create a 1/1 colorless Servo artifact creature token.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, create a 1/1 colorless Servo artifact creature token.

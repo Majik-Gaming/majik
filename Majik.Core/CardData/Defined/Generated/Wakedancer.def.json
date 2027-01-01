@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Wakedancer", "name": "Wakedancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie"], "keywords": []
+      },
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+        "minimum": 1
+      },
+      "word": "Morbid"
+    }]
+  }]}
+}

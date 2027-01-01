@@ -1,5 +1,5 @@
 card	line	proved by	text
 Shortcut to Mushrooms	hash	73ea9ab6bc6e21a9	
 Shortcut to Mushrooms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
-Shortcut to Mushrooms	1	RingPartialCardGames.ShortcutTemptsFromItsOwnEntry	When this enchantment enters, the Ring tempts you.
-Shortcut to Mushrooms	2	-	At the beginning of your end step, if a permanent you controlled left the battlefield this turn, put a +1/+1 counter on target creature you control.
+Shortcut to Mushrooms	1	RingPartialCardGames.ShortcutTemptsFromItsOwnEntry, family:triggered(watched-event;When ~ enters^ the Ring tempts you.)	When this enchantment enters, the Ring tempts you.
+Shortcut to Mushrooms	2	family:triggered(watched-event;At the beginning of your end step^ if a permanent you controlled left the battlefield this turn^ put a +1/+1 counter on target creature you control.)	At the beginning of your end step, if a permanent you controlled left the battlefield this turn, put a +1/+1 counter on target creature you control.

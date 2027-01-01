@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VaultguardTrooper", "name": "Vaultguard Trooper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Kavu", "Soldier"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "DiscardThenDrawThatMany", "selection": "OptionalWholeHand", "drawCount": 2},
+      "if": {"$type": "YouControlAtLeast", "count": 2,
+        "filter": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsTappedNow"]}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seismic Wave	hash	4eb3c52e15f67a0a	
+Seismic Wave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Seismic Wave	1	family:spell-instruction(damage;Seismic Wave deals 2 damage to any target and 1 damage to each nonartifact creature target opponent controls)	Seismic Wave deals 2 damage to any target and 1 damage to each nonartifact creature target opponent controls.

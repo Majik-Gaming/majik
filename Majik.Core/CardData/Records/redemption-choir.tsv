@@ -1,0 +1,5 @@
+card	line	proved by	text
+Redemption Choir	hash	6d8d5e6b77e05a07	
+Redemption Choir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Vampire Cleric 3/3
+Redemption Choir	1	family:combat-keyword(lifelink)	Lifelink
+Redemption Choir	2	family:triggered(watched-event;Coven — Whenever ~ enters or attacks^ if you control three or more creatures with different powers^ return target permanent card with mana value 3 or less from your graveyard to the battlefield.)	Coven — Whenever this creature enters or attacks, if you control three or more creatures with different powers, return target permanent card with mana value 3 or less from your graveyard to the battlefield.

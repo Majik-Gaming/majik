@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Simoon", "name": "Simoon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "ControlledByTarget",
+          "group": {
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "slot": 0
+        },
+        "printedSource": "Simoon"
+      },
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

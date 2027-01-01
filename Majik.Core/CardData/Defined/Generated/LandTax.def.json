@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LandTax", "name": "Land Tax",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "IntoYourHand", "count": 3, "upTo": true
+      },
+      "if": "AnOpponentControlsMoreLands", "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fanatic of Mogis	hash	0d2d82fd3e6b59c9	
+Fanatic of Mogis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur Shaman 4/2
+Fanatic of Mogis	1	family:triggered(watched-event;When ~ enters^ it deals damage to each opponent equal to your devotion to red.)	When this creature enters, it deals damage to each opponent equal to your devotion to red.

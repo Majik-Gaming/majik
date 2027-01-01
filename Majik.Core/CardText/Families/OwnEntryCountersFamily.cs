@@ -174,7 +174,6 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         QuantityDef.TurnFact? fact = words switch
         {
             "a creature died this turn" => QuantityDef.TurnFact.CreatureDeaths,
-            "a permanent left the battlefield under your control this turn" => QuantityDef.TurnFact.Departures,
             "an opponent lost life this turn" => QuantityDef.TurnFact.OpponentLifeLost,
             _ => null,
         };

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contortionist Troupe	hash	a0fe3f00ba488143	
+Contortionist Troupe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Creature — Human 0/0
+Contortionist Troupe	1	family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Contortionist Troupe	2	family:triggered(watched-event;Coven — At the beginning of your end step^ if you control three or more creatures with different powers^ put a +1/+1 counter on target creature you control.)	Coven — At the beginning of your end step, if you control three or more creatures with different powers, put a +1/+1 counter on target creature you control.

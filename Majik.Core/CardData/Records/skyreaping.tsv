@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyreaping	hash	8abd19e756f3c883	
+Skyreaping	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Skyreaping	1	family:spell-instruction(damage;Skyreaping deals damage to each creature with flying equal to your devotion to green)	Skyreaping deals damage to each creature with flying equal to your devotion to green.

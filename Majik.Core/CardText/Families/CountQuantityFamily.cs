@@ -42,6 +42,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         new(QuantityDef.TurnFact.CardsDrawn),
         new(QuantityDef.TurnFact.CardsDiscarded),
         new(QuantityDef.TurnFact.InstantOrSorcerySpellsCast),
+        new(QuantityDef.TurnFact.ArtifactsPutIntoGraveyards),
     ];
 
     [GeneratedRegex(@"^[1-9][0-9]?$")]
@@ -88,6 +89,13 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (noun == Opponents.CountedNoun(plural)) return Opponents;
         foreach (var turn in CountedTurnFacts)
             if (turn.CountedNoun(plural) == noun) return turn;
+        // "[Caves you control] plus the number of [Cave cards in your graveyard]": two counts, added (CR 608.2h).
+        var plus = plural ? noun.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal) : -1;
+        if (plus > 0)
+            return CountNoun.Read(noun[..plus], plural, asItResolves: true) is Quantity.CountOf first
+                && CountNoun.Read(noun[(plus + CountNoun.PlusTheNumberOf.Length)..], plural, asItResolves: true)
+                    is Quantity.CountOf second
+                ? new QuantityDef.InView(new Quantity.Sum(first, second)) : null;
         var counted = CountNoun.Read(noun, plural, asItResolves: true);
         return counted == Quantity.YourParty ? Party : counted is not null ? new QuantityDef.InView(counted) : null;
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadeye Harpooner	hash	6677741540c9e9bb	
+Deadeye Harpooner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Warrior 2/2
+Deadeye Harpooner	1	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ destroy target tapped creature an opponent controls.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, destroy target tapped creature an opponent controls.

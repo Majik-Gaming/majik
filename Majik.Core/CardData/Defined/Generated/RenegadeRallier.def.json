@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "RenegadeRallier", "name": "Renegade Rallier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target permanent card with mana value 2 or less from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Battle"},
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"},
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]},
+              {"$type": "CardManaValue", "atMost": 2}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }],
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+      "word": "Revolt"
+    }]
+  }]}
+}

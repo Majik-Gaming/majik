@@ -1,0 +1,4 @@
+card	line	proved by	text
+Michelangelo, Game Master	hash	3944ad23721934b4	
+Michelangelo, Game Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Mutant Ninja Turtle 3/3
+Michelangelo, Game Master	1	family:triggered(watched-event;Disappear — At the beginning of your end step^ if a permanent left the battlefield under your control this turn^ put a +1/+1 counter on ~.)	Disappear — At the beginning of your end step, if a permanent left the battlefield under your control this turn, put a +1/+1 counter on Michelangelo.

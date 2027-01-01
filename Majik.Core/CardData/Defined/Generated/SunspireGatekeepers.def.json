@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SunspireGatekeepers", "name": "Sunspire Gatekeepers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["White"],
+        "subtypes": ["Knight"], "keywords": ["Vigilance"]
+      },
+      "if": {"$type": "YouControlAtLeast", "count": 2,
+        "filter": {"$type": "HasCardSubtype", "subtype": "Gate"}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silkweaver Elite	hash	ef4bf129cdf518a7	
+Silkweaver Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Archer 2/2
+Silkweaver Elite	1	family:combat-keyword(reach)	Reach
+Silkweaver Elite	2	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ draw a card.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, draw a card.

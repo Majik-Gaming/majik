@@ -14,7 +14,7 @@ namespace Majik.Core.Tests.Helpers;
 /// async <c>ResolveAsync</c> path with a live <see cref="GameContext"/>, so the
 /// effect reads "each opponent" from <c>rc.Game.AllPlayers</c> exactly as it
 /// does in a real match (instead of from a captured resolver). Mirrors the
-/// per-test helpers in <c>KnightOfTheWhiteOrchidFactoryTests</c> /
+/// per-test helper in
 /// <c>GrayMerchantOfAsphodelFactoryTests</c>.
 /// </summary>
 public static class ContextResolve

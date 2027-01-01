@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// from <c>Majik.Core/CardData/Cards/servant-of-the-scale.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 /// <see cref="CardDefinitionFactory"/> — same data-driven identity pattern as
-/// <see cref="NarnamRenegadeFactory"/>. The enters-with-counter replacement and
+/// <c>Narnam Renegade</c>. The enters-with-counter replacement and
 /// the dies-move-counters trigger are wired in code below.
 ///
 /// ## Implemented (v1)
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   battlefield.
 /// - <b>Enters-with-counter (CR 614.1d / CR 122.1g)</b> — wired through the
 ///   reusable <see cref="EntersWithCountersReplacement"/> with a FIXED amount
-///   of one (no condition — same shape as <see cref="NarnamRenegadeFactory"/>'s
+///   of one (no condition — same shape as <c>Narnam Renegade</c>'s
 ///   revolt replacement but unconditional, since Servant always enters with the
 ///   counter). Registered only when a <see cref="ReplacementBus"/> is supplied
 ///   so <see cref="Services.ZoneService"/> places the counter on landing and

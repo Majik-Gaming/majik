@@ -14,6 +14,7 @@ public abstract partial record QuantityDef
     {
         CreatureDeaths, YourCreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
         Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost, CreatureSpellsCast, HistoricSpellsCast,
+        ArtifactsPutIntoGraveyards,
     }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
@@ -34,6 +35,7 @@ public abstract partial record QuantityDef
             return Fact switch
             {
                 TurnFact.CreatureDeaths => turn.CreaturesDiedThisTurn,
+                TurnFact.ArtifactsPutIntoGraveyards => turn.ArtifactsPutIntoGraveyardsThisTurn,
                 TurnFact.YourCreatureDeaths => turn.CreaturesDiedByController(you),
                 TurnFact.Attackers => turn.DistinctCreaturesDeclaredAsAttackers(),
                 TurnFact.YourAttackers => turn.CreaturesDeclaredAsAttackersBy(you),
@@ -58,6 +60,9 @@ public abstract partial record QuantityDef
         internal override string? CountedNoun(bool plural) => Fact switch
         {
             TurnFact.CreatureDeaths => plural ? "creatures that died this turn" : "creature that died this turn",
+            TurnFact.ArtifactsPutIntoGraveyards => plural
+                ? "artifacts that were put into graveyards from the battlefield this turn"
+                : "artifact that was put into a graveyard from the battlefield this turn",
             TurnFact.OtherSpellsCast => plural ? "other spells cast this turn" : "other spell cast this turn",
             TurnFact.Attackers => plural ? "creatures that attacked this turn" : "creature that attacked this turn",
             TurnFact.YourAttackers => plural ? "creatures you attacked with this turn" : "creature you attacked with this turn",

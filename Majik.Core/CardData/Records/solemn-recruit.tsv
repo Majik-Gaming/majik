@@ -1,0 +1,5 @@
+card	line	proved by	text
+Solemn Recruit	hash	feecc38fa5eed2e1	
+Solemn Recruit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Dwarf Warrior 2/2
+Solemn Recruit	1	family:combat-keyword(double strike)	Double strike
+Solemn Recruit	2	family:triggered(watched-event;Revolt — At the beginning of your end step^ if a permanent left the battlefield under your control this turn^ put a +1/+1 counter on ~.)	Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, put a +1/+1 counter on this creature.

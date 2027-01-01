@@ -46,6 +46,8 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Silent Sentinel"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Squall, SeeD Mercenary"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Sun Titan"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Redemption Choir"] = nameof(ReadAheadEntryInAGameTests.AConditionedReturnAsksTheSagaForItsChapter),
+        ["Renegade Rallier"] = nameof(ReadAheadEntryInAGameTests.AConditionedReturnAsksTheSagaForItsChapter),
         ["Sun-Blessed Healer"] = nameof(ReadAheadEntryInAGameTests.KickedSunBlessedHealer_ReturnsASagaAndAsksForItsChapter),
         ["Broodcaller Scourge"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Chaos Warp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

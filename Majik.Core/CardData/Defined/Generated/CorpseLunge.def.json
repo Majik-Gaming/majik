@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CorpseLunge", "name": "Corpse Lunge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1,
+      "type": "Creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "WhereX", "amount": "ExiledCardPower",
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Corpse Lunge"
+        },
+        "amountPlacement": "EqualToBeforeRecipient"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

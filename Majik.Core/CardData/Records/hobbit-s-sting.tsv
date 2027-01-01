@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hobbit's Sting	hash	7efe9e5f5e53436b	
+Hobbit's Sting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Hobbit's Sting	1	family:spell-instruction(damage;Hobbit's Sting deals X damage to target creature%2C where X is the number of creatures you control plus the number of Foods you control)	Hobbit's Sting deals X damage to target creature, where X is the number of creatures you control plus the number of Foods you control.

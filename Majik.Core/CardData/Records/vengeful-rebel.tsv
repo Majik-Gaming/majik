@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vengeful Rebel	hash	7ac19a92a77fb07b	
+Vengeful Rebel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Aetherborn Warrior 3/2
+Vengeful Rebel	1	family:triggered(watched-event;Revolt — When ~ enters^ if a permanent left the battlefield under your control this turn^ target creature an opponent controls gets -3/-3 until end of turn.)	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, target creature an opponent controls gets -3/-3 until end of turn.

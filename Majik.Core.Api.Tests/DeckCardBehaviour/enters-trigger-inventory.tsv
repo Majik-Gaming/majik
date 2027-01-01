@@ -100,7 +100,7 @@ Dwarven Hammer	source-attachment
 Dwarven Mattock	source-attachment
 Dwarven Priest	differs
 Dwarven Shortsword	source-attachment
-Dwynen's Elite	no-effect
+Dwynen's Elite	unmeasured
 Earth King's Lieutenant	no-effect
 Earth Kingdom Jailer	duration
 Earth-Origin Yak	no-effect
@@ -108,6 +108,7 @@ Earthshaker Dreadmaw	no-effect
 Earthshaker Khenra	no-effect
 Elven Bow	source-attachment
 Emergency Holographic Crew	no-effect
+Emissary of the Sleepless	unmeasured
 Ethersworn Shieldmage	no-effect
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
@@ -116,6 +117,7 @@ Fairgrounds Warden	duration
 Faith Unbroken	duration
 Falcon's Wing Harness	source-attachment
 Famished Foragers	no-effect
+Fanatic of Mogis	lost
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
 Federation Probe	no-effect
@@ -197,7 +199,7 @@ Kitesail Freebooter	duration
 Kitsune Dawnblade	no-effect
 Knight of Autumn	no-effect
 Knight of Old Benalia	no-effect
-Knight of the White Orchid	no-effect
+Knight of the White Orchid	unmeasured
 Kor Hookmaster	no-effect
 Kor Outfitter	no-effect
 Krang, Master Mind	unmeasured
@@ -214,6 +216,7 @@ Leyline Binding	duration
 Liminal Hold	duration
 Locked in the Cemetery	unmeasured
 Loxodon Sergeant	no-effect
+Loyal Warhound	unmeasured
 Lys Alana Informant	no-effect
 Makeshift Binding	duration
 Malamet Scythe	source-attachment
@@ -242,6 +245,7 @@ Network Disruptor	no-effect
 Neurok Invisimancer	no-effect
 Niblis of the Mist	no-effect
 Nightshade Assassin	no-effect
+Nightsquad Commando	unmeasured
 Northern Air Temple	lost
 Nova Hellkite	no-effect
 Nylea's Huntmaster	no-effect
@@ -297,6 +301,7 @@ Shuttle Crew	unmeasured
 Silkwrap	duration
 Silver Drake	unmeasured
 Sinister Cryologist	no-effect
+Sinuous Benthisaur	no-effect
 Skyclave Pick-Axe	source-attachment
 Slayer of the Wicked	unmeasured
 Snapcaster Mage	no-effect
@@ -326,8 +331,11 @@ Summit Intimidator	no-effect
 Suncleanser	no-effect
 Sundering Titan	differs
 Sunspine Lynx	no-effect
+Sunspire Gatekeepers	unmeasured
+Sunstar Expansionist	unmeasured
 Super Speed	no-effect
 Super Villain Lockup	duration
+Supply Caravan	unmeasured
 Supply Drop	no-effect
 Suspension Field	duration
 Swift Warden	no-effect
@@ -347,6 +355,7 @@ Thunder Lasso	source-attachment
 Thundercloud Shaman	no-effect
 Thundering Ceratok	no-effect
 Thundermaw Hellkite	no-effect
+Ticket Tortoise	unmeasured
 Tidebinder Mage	no-effect
 Tishana's Tidebinder	no-effect
 Tishana, Voice of Thunder	differs

@@ -61,6 +61,9 @@ internal sealed record PaymentPreference(PaymentMeasure Measure, ManaColor? Colo
         {
             if (face.Abilities[i] is Layers.AbilityDef.Keyword { Name: "Sunburst" }) return new(PaymentMeasure.Colors);
             if (face.Abilities[i] is OwnEntryCountersDef { PaymentWish: { } wish }) return wish;
+            // A permanent's own entry reads what its spell was paid with (CR 106.1, 601.2h): converge.
+            if (face.Abilities[i] is TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect.PaymentWish: { } entering })
+                return entering;
         }
 
         return face.Spell?.Effect.PaymentWish;

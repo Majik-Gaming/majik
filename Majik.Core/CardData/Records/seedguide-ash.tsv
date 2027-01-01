@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seedguide Ash	hash	2118c5109708f185	
+Seedguide Ash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Treefolk Druid 4/4
+Seedguide Ash	1	family:triggered(watched-event;When ~ dies^ you may search your library for up to three Forest cards^ put them onto the battlefield tapped^ then shuffle.)	When this creature dies, you may search your library for up to three Forest cards, put them onto the battlefield tapped, then shuffle.

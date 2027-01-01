@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Vrock", "name": "Vrock",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Bird", "Demon"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 3},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "Departures"},
+          "minimum": 1, "otherWording": true
+        },
+        "word": "Toxic Spores"
+      }
+    ]
+  }]}
+}

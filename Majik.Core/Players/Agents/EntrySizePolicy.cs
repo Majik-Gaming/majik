@@ -13,7 +13,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>The bots' question about a creature whose own text counts its size: the size it would have as it enters
+/// <summary>The bots' questions about a creature as it would enter. For one whose own text counts its size: the size it would have
 /// (CR 604.3, 614.12), with itself on the battlefield and gone from the zone it leaves. In hand Plague Rats is 0/0 and
 /// Death's Shadow 13/13; neither is what it enters with. Not a rule of the game: a cast that is held stays legal.</summary>
 internal static class EntrySizePolicy
@@ -44,11 +44,23 @@ internal static class EntrySizePolicy
         return SizeAsItEnters(card, self) is { Toughness: <= 0 };
     }
 
-    /// <summary>Whether <paramref name="card"/> enters alive now and would enter with toughness 0 or less once
-    /// <paramref name="land"/> has left the hand its size counts: it is cast first, and the land waits.</summary>
+    /// <summary>Whether <paramref name="card"/> is cast first and <paramref name="land"/> waits in the hand: it enters alive
+    /// now and would not once the land has left the hand its size counts, or its entry asks for an opponent with more
+    /// lands and the land would leave none.</summary>
     internal static bool NeedsTheLandInHand(ICard card, ICard land, Player self) =>
-        land.Zone == ZoneType.Hand && ToughnessPerCardInHand(card) is > 0 and var share
-        && SizeAsItEnters(card, self) is { Toughness: > 0 and var toughness } && toughness <= share;
+        land.Zone == ZoneType.Hand && (EntryAsksBeforeTheLand(card, self)
+            || ToughnessPerCardInHand(card) is > 0 and var share
+            && SizeAsItEnters(card, self) is { Toughness: > 0 and var toughness } && toughness <= share);
+
+    // CR 603.4: the entry asks as the creature enters and again as the ability resolves.
+    private static bool EntryAsksBeforeTheLand(ICard card, Player self)
+    {
+        if (card is not Permanent { IsFaceDown: false, Definition.Faces: [var face, ..] }) return false;
+        for (var i = 0; i < face.Abilities.Count; i++)
+            if (face.Abilities[i] is TriggeredAbilityDef { When: TriggerDef.EntersSelf, If: ConditionDef.AnOpponentControlsMoreLands })
+                return ConditionDef.AnOpponentControlsMoreLands.Of(self) && !ConditionDef.AnOpponentControlsMoreLands.Of(self, 1);
+        return false;
+    }
 
     /// <summary>Whether playing <paramref name="land"/> from the hand would end a creature of <paramref name="self"/> whose size
     /// counts that hand (CR 604.3, 704.5f-g). The board is read as it is with the land on it.</summary>

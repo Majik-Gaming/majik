@@ -17,6 +17,11 @@ internal static class CastManaDrawPolicy
             && game.SpellDefinitions?.Invoke(card, request.Context.Payer) is { } definition
             && CastManaDrawForecast.Reads(definition.Effect))
             cap = Cap(game, request.Context.Payer, card, definition);
+        // A "converge" sweep takes the colors that trade best, which is not always the most of them.
+        if (wish.Measure == PaymentMeasure.Colors && request.Source is Card converged
+            && game.SpellDefinitions?.Invoke(converged, request.Context.Payer) is { } sweep
+            && SweepForecast.ColorsWanted(sweep, game, converged) is { } colors)
+            cap = colors;
         // With no Treasure mana to spend, the bot pays as for any other spell.
         if (wish.Measure == PaymentMeasure.Treasure && (request.Proposal is not { } plan || wish.Count(plan) == 0)) return null;
         return request.PreferredAnswer(wish, cap);

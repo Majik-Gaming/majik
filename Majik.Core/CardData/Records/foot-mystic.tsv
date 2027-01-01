@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foot Mystic	hash	c5c60b4588f3eba3	
+Foot Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Ninja Warlock 2/4
+Foot Mystic	1	family:combat-keyword(lifelink)	Lifelink
+Foot Mystic	2	family:triggered(watched-event;Disappear — When ~ enters^ if a permanent left the battlefield under your control this turn^ create a 1/1 black Ninja creature token.)	Disappear — When this creature enters, if a permanent left the battlefield under your control this turn, create a 1/1 black Ninja creature token.

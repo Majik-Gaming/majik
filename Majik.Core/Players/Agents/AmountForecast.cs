@@ -47,6 +47,14 @@ internal static class AmountForecast
             return checked(For(scaled.Inner, you, spell, source, sacrificesSource) * scaled.Multiplier);
         if (amount is QuantityDef.Negated negated)
             return checked(-For(negated.Inner, you, spell, source, sacrificesSource));
+        // The card the spell's cost would exile is the one a bot gives up first (CR 601.2h).
+        if (amount is QuantityDef.ExiledCardPower)
+            return GraveyardExileCostPolicy.LeastValuableFirst(you.Zones.Graveyard.GetCards()
+                    .Where(card => !ReferenceEquals(card, spell) && CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature)))
+                is [var first, ..] ? Math.Max(0, Costs.PaidObjectView.PowerOf((Card)first)) : 0;
+        if (amount is QuantityDef.InView { Expression: Quantity.Sum sum } both)
+            return For(both with { Expression = sum.A }, you, spell, source, sacrificesSource)
+                + For(both with { Expression = sum.B }, you, spell, source, sacrificesSource);
         if (amount is not QuantityDef.InView view)
             return amount.CanReadForPlayer && !sacrificesSource ? amount.For(you) : null;
 

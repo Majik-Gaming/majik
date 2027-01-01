@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flight-Deck Coordinator	hash	865be66f26d95e0d	
+Flight-Deck Coordinator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/3
+Flight-Deck Coordinator	1	family:triggered(watched-event;At the beginning of your end step^ if you control two or more tapped creatures^ you gain 2 life.)	At the beginning of your end step, if you control two or more tapped creatures, you gain 2 life.

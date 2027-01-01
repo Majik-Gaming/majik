@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RadiantEpicure", "name": "Radiant Epicure",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Wizard"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX", "amount": "CastManaSpent.Colors",
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": "X"}},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]}
+      },
+      "word": "Converge"
+    }]
+  }]}
+}

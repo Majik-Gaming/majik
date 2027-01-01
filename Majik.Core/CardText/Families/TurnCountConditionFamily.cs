@@ -30,11 +30,13 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         ("You've cast a creature spell this turn", QuantityDef.TurnFact.CreatureSpellsCast),
         ("You've cast a historic spell this turn", QuantityDef.TurnFact.HistoricSpellsCast),
         ("You've cast an instant or sorcery spell this turn", QuantityDef.TurnFact.InstantOrSorcerySpellsCast),
-        // Read of an instruction only: the other places that print it have their own readers.
-        ("A permanent left the battlefield under your control this turn", QuantityDef.TurnFact.Departures),
+        (Departed, QuantityDef.TurnFact.Departures),
     ];
 
-    [GeneratedRegex(@"\AYou've gained (?<minimum>[1-9][0-9]*) or more life this turn\z")]
+    private const string Departed = "A permanent left the battlefield under your control this turn";
+    private const string DepartedOtherWords = "A permanent you controlled left the battlefield this turn";
+
+    [GeneratedRegex(@"\AYou(?<contracted>'ve)? gained (?<minimum>[1-9][0-9]*) or more life this turn\z")]
     private static partial Regex LifeThreshold();
 
     public string Id => "condition.turn-count";
@@ -60,8 +62,9 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         if (!text.EndsWith(" this turn", StringComparison.Ordinal)) return null;
         if (text == NoCasts) return new(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1) { Negated = true };
         foreach (var (words, fact) in Events)
-            if (text == words && (fact != QuantityDef.TurnFact.Departures || phrase.AsStep))
-                return new(new QuantityDef.TurnCount(fact), 1);
+            if (text == words) return new(new QuantityDef.TurnCount(fact), 1);
+        if (text == DepartedOtherWords)
+            return new(new QuantityDef.TurnCount(QuantityDef.TurnFact.Departures), 1) { OtherWording = true };
         if (text == "You gained life this turn") return new(new QuantityDef.LifeGainedThisTurn(), 1);
         foreach (var (verb, noun, fact) in Thresholds)
         {
@@ -73,7 +76,9 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         }
         return LifeThreshold().Match(text) is { Success: true } match
             && int.TryParse(match.Groups["minimum"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
-            && minimum > 1 ? new(new QuantityDef.LifeGainedThisTurn(), minimum) : null;
+            && minimum > 1
+            ? new(new QuantityDef.LifeGainedThisTurn(), minimum) { OtherWording = !match.Groups["contracted"].Success }
+            : null;
     }
 
     public string Render(ConditionDef.CountAtLeast node, IRenderer renderer)
@@ -83,7 +88,10 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
             return Control + KeywordActionLineFamily.Words[node.Minimum] + More + controlled;
         if (node is { Negated: false, Count: QuantityDef.LifeGainedThisTurn })
             return node.Minimum == 1 ? "You gained life this turn"
-                : $"You've gained {DefinitionLiterals.Number(node.Minimum)} or more life this turn";
+                : $"You{(node.OtherWording ? "" : "'ve")} gained {DefinitionLiterals.Number(node.Minimum)} or more life this turn";
+        if (node is { Negated: false, Minimum: 1, OtherWording: true,
+                Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.Departures } })
+            return DepartedOtherWords;
         foreach (var (words, fact) in Events)
             if (node is { Count: QuantityDef.TurnCount turn, Minimum: 1 } && turn == new QuantityDef.TurnCount(fact))
             {

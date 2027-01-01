@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Independent expectations from the printed amount and recipient in the counted-damage card games.</summary>
 internal sealed partial record CountDamageWords(string Recipient, CountedBoostWords Count, bool Gain, bool Optional, int Multiplier)
 {
-    [GeneratedRegex(@"\A(?<optional>you may have )?.+? deals? (?:(?:X damage to (?<to>[^,]+?)(?<gain> and you gain X life)?, where X is|damage to (?<to>.+?) equal to) the number of (?<noun>[^.]+)|damage equal to the number of (?<noun>[^.]+?) to (?<to>[^.]+)|damage equal to (?<noun>the sacrificed creature\x27s power) to (?<to>[^.]+)|damage to (?<to>.+?) equal to (?<noun>the sacrificed creature\x27s power)|(?<multiplier>[1-9][0-9]*) damage to (?<to>[^.]+?) for each (?<each>[^.]+))\.?\z")]
+    [GeneratedRegex(@"\A(?<optional>you may have )?.+? deals? (?:(?:X damage to (?<to>[^,]+?)(?<gain> and you gain X life)?, where X is|damage to (?<to>.+?) equal to) the number of (?<noun>[^.]+)|damage equal to the number of (?<noun>[^.]+?) to (?<to>[^.]+)|damage equal to (?<noun>the (?:sacrificed creature|exiled card)\x27s power) to (?<to>[^.]+)|damage to (?<to>.+?) equal to (?<noun>the sacrificed creature\x27s power|your devotion to (?:white|blue|black|red|green))|(?<multiplier>[1-9][0-9]*) damage to (?<to>[^.]+?) for each (?<each>[^.]+))\.?\z")]
     private static partial Regex Printed();
 
     internal static CountDamageWords? Read(string words)
@@ -56,6 +56,9 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
         var board = game.Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Permanent>();
         return Recipient switch
         {
+            "each creature" => board.Where(p => p.IsEffectivelyCreature()),
+            "each creature with flying" => board.Where(p => p.IsEffectivelyCreature() && p.HasEffectiveKeyword("Flying")),
+            "each creature and each planeswalker" => board.Where(p => p.IsEffectivelyCreature() || p.HasType(CardType.Planeswalker)),
             "each non-Giant creature" => board.Where(p => p.IsEffectivelyCreature() && !p.HasSubtype(CardSubtype.Giant)),
             "each other creature without flying and each player" => [.. board.Where(p => p != source
                 && p.IsEffectivelyCreature() && !p.HasEffectiveKeyword("Flying")), .. game.Players.Where(p => p.IsInGame)],
@@ -74,6 +77,12 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
         if (Aims || Recipient is "each opponent" or "you" or "defending player") return;
         foreach (var seat in game.Players)
         {
+            if (Recipient is "each creature" or "each creature with flying" or "each creature and each planeswalker")
+            {
+                ArrangeSurvivors(game, seat);
+                continue;
+            }
+
             game.Place(seat, "Grizzly Bears");
             game.Place(seat, "Mountain");
             if (Recipient.Contains("planeswalker", StringComparison.Ordinal)) game.Place(seat, "Chandra Nalaar");
@@ -81,6 +90,21 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
             else game.Place(seat, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature("Fixture Giant", "", 4, 4).WithSubtype(CardSubtype.Giant).Build(), seat));
         }
+    }
+
+    // A copy resolves first (CR 608.2n), and the original still finds everything it hurt.
+    private void ArrangeSurvivors(TestGame game, Player seat)
+    {
+        foreach (var builder in new[]
+        {
+            CardDefinition.Creature("Fixture Walking Witness", "", 1, 100),
+            CardDefinition.Creature("Fixture Flying Witness", "", 1, 100).WithKeyword("Flying"),
+        })
+            game.Place(seat, DefinitionBuild.Build(builder.Build(), seat));
+        if (!Recipient.Contains("planeswalker", StringComparison.Ordinal)) return;
+        var walker = (Permanent)game.Place(seat,
+            DefinitionBuild.Build(CardDefinition.Planeswalker("Fixture Walker Witness", "", 100).Build(), seat));
+        if (walker.Counters.Count(Counters.CounterType.Loyalty) == 0) walker.Counters.Add(Counters.CounterType.Loyalty, 100);
     }
 
     internal static string Receipt(object recipient, int amount) => $"{recipient switch
