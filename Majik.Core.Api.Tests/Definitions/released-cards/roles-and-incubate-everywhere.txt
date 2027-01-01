@@ -1,6 +1,8 @@
 # Spells and abilities create attached Roles and Incubators.
+Abandon Attachments
 Become Brutes
 Bloated Processor
+Charming Scoundrel
 Chrome Host Seedshark
 Compleated Huntmaster
 Cut In
@@ -9,6 +11,7 @@ Eriette's Whisper
 Essence of Orthodoxy
 Furnace Gremlin
 Glistening Dawn
+Incinerating Blast
 Living Lectern
 Merciless Repurposing
 Monstrous Rage

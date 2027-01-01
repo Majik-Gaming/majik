@@ -23,6 +23,7 @@ public sealed class DiscardThenDrawSpellFamily : WholeLineFamily, IAbilitySource
     {
         if (card is not { Faces.Count: 0, Layout: null or "normal" }) return null;
         var optional = text.StartsWith(YouMay, StringComparison.Ordinal);
+        // The mandatory form owns only a spell's one line, as it did; the optional one is also read beside another line.
         if (optional ? !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
             : !LineText.IsInstantOrSorcery(card)) return null;
         if (optional) text = SliceInfo.Sentence(text[YouMay.Length..]);

@@ -44,7 +44,8 @@ public sealed class DiscardThenDrawSpellInAGameTests
         new DiscardThenDrawSpellInAGameTests().EveryCard_ItsCasterChoosesTheDiscard_ThenDrawsTwo(name));
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Card, "Witch's Mark"]);
+    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should()
+        .BeEquivalentTo(["Abandon Attachments", Card, "Incinerating Blast", "Witch's Mark"]);
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
@@ -55,6 +56,12 @@ public sealed class DiscardThenDrawSpellInAGameTests
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats, decline: true);
+            return;
+        }
+        if (name is "Abandon Attachments" or "Incinerating Blast")
+        {
+            await PlaysTheOptionalDiscard(name, 2);
+            await PlaysTheOptionalDiscard(name, 4);
             return;
         }
         using var game = NewGame(Table.MinimumSeats);
@@ -274,6 +281,73 @@ public sealed class DiscardThenDrawSpellInAGameTests
         table.Alice.HasLost.Should().BeTrue();
         discards.Should().Be(0);
         table.BobHadATurn.Should().BeTrue();
+    }
+
+    /// <summary>"You may discard a card. If you do, draw ..." (CR 118.12, 608.2c), alone or after damage to a creature:
+    /// each side of a hybrid symbol pays (CR 107.4e), and the discard is the caster's to refuse.</summary>
+    internal static async Task PlaysTheOptionalDiscard(string name, int seats)
+    {
+        var lines = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Where(line => line.Number > 0)
+            .Select(line => line.Text).ToArray();
+        var damages = lines.Length == 2;
+        if (damages) lines[0].Should().EndWith(" deals 6 damage to target creature.");
+        var drawn = lines[^1] == "You may discard a card. If you do, draw two cards." ? 2 : 1;
+        lines[^1].Should().Be($"You may discard a card. If you do, draw {(drawn == 2 ? "two cards" : "a card")}.");
+        string[] payments = damages ? ["{4}{R}"] : ["{1}{U}", "{1}{R}"];
+        foreach (var mana in payments)
+        foreach (var discards in new bool?[] { true, false, null })
+        {
+            using var game = NewGame(seats);
+            var card = Held(game, game.Alice, name);
+            // With no other card there is nothing to discard and nothing to ask.
+            var kept = discards is null ? null : Held(game, game.Alice, "Memnite");
+            var chosen = discards is null ? null : Held(game, game.Alice, "Grizzly Bears");
+            var others = game.Players.Skip(1).Select(player => Held(game, player, "Memnite")).ToList();
+            var wall = damages ? (Permanent)game.Place(game.Bob, "Wall of Stone") : null;
+            if (discards is { } answer) game.Script(game.Alice).QueueYesNo(answer);
+            if (discards == true) game.Script(game.Alice).QueueChoice(_ => [chosen!]);
+            var seen = game.Record<DiscardedEvent>();
+            var library = game.Alice.Zones.Library.Count;
+            game.AddMana(game.Alice, mana);
+
+            (await game.CastAsync(game.Alice, card, wall is null ? [] : [wall])).Should().BeTrue($"{name} is cast for {mana}");
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue("the whole printed cost was paid");
+            seen.Should().BeEmpty("the discard is chosen as the spell resolves");
+            await game.ResolveAsync();
+
+            var cards = discards == true ? drawn : 0;
+            seen.Select(discard => discard.Card).Should().Equal(discards == true ? [chosen!] : []);
+            game.Alice.Zones.Library.Count.Should().Be(library - cards);
+            game.Alice.Zones.Hand.Count.Should().Be((discards switch { true => 1, false => 2, null => 0 }) + cards);
+            if (discards == true) chosen!.Zone.Should().Be(ZoneType.Graveyard);
+            if (kept is not null) kept.Zone.Should().Be(ZoneType.Hand);
+            others.Should().OnlyContain(other => other.Zone == ZoneType.Hand);
+            card.Zone.Should().Be(ZoneType.Graveyard);
+            wall?.MarkedDamage.Should().Be(6);
+        }
+        if (damages) await TheOnlyTargetIsGone(name, seats);
+    }
+
+    // CR 608.2b: with its only target illegal the spell doesn't resolve, so nothing is discarded or drawn.
+    private static async Task TheOnlyTargetIsGone(string name, int seats)
+    {
+        using var game = NewGame(seats);
+        var card = Held(game, game.Alice, name);
+        var held = Held(game, game.Alice, "Memnite");
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var seen = game.Record<DiscardedEvent>();
+        var library = game.Alice.Zones.Library.Count;
+        game.Script(game.Alice).QueueYesNo(true);
+        game.AddMana(game.Alice, "{4}{R}");
+
+        (await game.CastAsync(game.Alice, card, wall)).Should().BeTrue();
+        game.Leave(wall, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        seen.Should().BeEmpty();
+        held.Zone.Should().Be(ZoneType.Hand);
+        game.Alice.Zones.Library.Count.Should().Be(library);
+        card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     private static TestGame NewGame(int seats = 2)

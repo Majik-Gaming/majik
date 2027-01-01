@@ -64,6 +64,10 @@ public sealed partial class SpellParagraphsInAGameTests
         && damage.EndsWith(" damage to target creature.", StringComparison.Ordinal)
         && role.Contains(" Role token attached to ", StringComparison.Ordinal);
 
+    internal static bool DamagesThenMayDiscard(string name) => Composes(name)
+        && Lines(name).Select(line => line.Text).ToArray() is [var damage, "You may discard a card. If you do, draw a card."]
+        && damage.EndsWith(" damage to target creature.", StringComparison.Ordinal);
+
     internal static bool DestroysThenShrinks(string name) => Lines(name).Select(line => line.Text).ToArray() is [DestroyCreature, ShrinkAll];
 
     internal static bool CreatesQuotedLandfallTokenAfterDamage(string name) => Composes(name) && LandfallAfterDamage(name) is not null;
@@ -113,6 +117,11 @@ public sealed partial class SpellParagraphsInAGameTests
         if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, seats);
+            return;
+        }
+        if (DamagesThenMayDiscard(name))
+        {
+            await DiscardThenDrawSpellInAGameTests.PlaysTheOptionalDiscard(name, seats);
             return;
         }
         var lines = Lines(name).Select(line => line.Text).ToList();

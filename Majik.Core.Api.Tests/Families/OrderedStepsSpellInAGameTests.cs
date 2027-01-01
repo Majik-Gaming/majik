@@ -270,8 +270,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
-        if (printed.Contains(" Role token attached to ", StringComparison.Ordinal)
-            || printed.EndsWith(". Incubate 3.", StringComparison.Ordinal))
+        if (MakesARoleOrAnIncubator(printed))
         {
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
             return;
@@ -497,6 +496,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    private static bool MakesARoleOrAnIncubator(string printed) =>
+        printed.Contains(" Role token attached to ", StringComparison.Ordinal)
+        || printed.EndsWith(". Incubate 3.", StringComparison.Ordinal);
+
     private static (string Immediate, string Words, TriggeredCreatureToken Token)? DelayedTokenStep(string printed)
     {
         var join = printed.IndexOf(". Create ", StringComparison.Ordinal);
@@ -538,6 +541,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                // Each such line names its own targets and checks its own tokens, so it is played by its card's name.
+                if (MakesARoleOrAnIncubator(printed.Text))
+                {
+                    await RoleAndIncubateInstructionInAGameTests.PlaySpell(row.Name, seats);
+                    continue;
+                }
                 if (TopTakeObserver.Match(printed.Text) is { Success: true, Index: 0 } look)
                 {
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);

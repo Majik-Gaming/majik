@@ -7,7 +7,6 @@ public static partial class PartialTemplateBinds
     private static readonly string[] Unimplemented =
     [
         @"Aang's Journey",
-        @"Abandon Attachments",
         @"Absorb Identity",
         @"Abstruse Appropriation",
         @"Abstruse Interference",
@@ -695,7 +694,6 @@ public static partial class PartialTemplateBinds
         @"In Thrall to the Pit",
         @"Incendiary Command",
         @"Incendiary Flow",
-        @"Incinerating Blast",
         @"Incite War",
         @"Increasing Ambition",
         @"Increasing Devotion",

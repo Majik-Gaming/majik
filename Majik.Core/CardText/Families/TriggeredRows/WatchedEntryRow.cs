@@ -50,7 +50,9 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         _ => false,
     };
 
-    private static bool NamesCreature(ObjectFilter filter) => filter switch
+    /// <summary>Whether only a creature can be what the words name. An Incubator enters as a noncreature artifact
+    /// (CR 111.10i), so such an entry never sees one.</summary>
+    internal static bool NamesCreature(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: CardType.Creature } => true,
         ObjectFilter.HasCardSubtype subtype => SubtypeClasses.PermanentType(subtype.Subtype) == CardType.Creature,

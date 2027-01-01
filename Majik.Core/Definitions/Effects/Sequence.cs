@@ -269,7 +269,7 @@ public abstract partial record EffectDef
                     && joined.Subjects[index + 1] == StepSubject.It && Steps[index + 1] is CreateRole role
                     && JoinedTargets.Slot(back) == JoinedTargets.Slot(role))
                 {
-                    // CR 400.7e: "it" is the specific object the preceding instruction put onto the battlefield.
+                    // CR 400.7j: "it" is the specific object the preceding instruction put onto the battlefield.
                     who = null;
                     var resolving = context;
                     await back.ThenOnEntrant(resolving, host => role.Attach(resolving, host)).ConfigureAwait(false);

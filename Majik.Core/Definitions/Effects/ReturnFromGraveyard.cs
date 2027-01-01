@@ -171,7 +171,7 @@ public abstract partial record EffectDef
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
             : zones.MoveCardsToAsync(moves, context.Resolution);
     }
-    // CR 400.7e. The move reports the incarnation this spell returned, if it actually entered.
+    // CR 400.7j. The move reports the incarnation this spell returned, if it actually entered.
     private static async ValueTask FollowEntrant(ZoneService zones, EffectContext context, List<ZoneMove> moves,
         bool suspect, Func<Permanent, ValueTask>? onEntrant)
     {

@@ -64,7 +64,53 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         foreach (var seats in new[] { 2, 4 })
         {
             await PlaySpell(name, seats);
-            if (name == "Witch's Mark") await PlaySpell(name, seats, decline: true);
+            if (name is "Twisted Fealty" or "Witch's Mark") await PlaySpell(name, seats, decline: true);
+        }
+    }
+
+    // CR 700.2a, 111.10q: each choice of the entering creature, and the drain when the Wicked Role leaves the battlefield.
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Charming Scoundrel")]
+    public async Task EachChoiceOfTheEnteringCreature(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var choice in new[] { 0, 1, 2 })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame(playersGame: true);
+            Table.Count();
+            game.SetTurn(game.Alice);
+            var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            var theirs = (Permanent)game.Place(game.Bob, "Hill Giant");
+            var held = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+            var next = game.Place(game.Alice, "Forest", ZoneType.Library);
+            var source = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            game.Script(game.Alice).QueueMode(choice);
+            if (choice == 0) game.Script(game.Alice).QueueFromHand(held);
+            if (choice == 2) game.Script(game.Alice).QueueTargets([host]);
+            game.AddMana(game.Alice, "{1}{R}");
+
+            Assert.True(await game.CastAsync(game.Alice, source));
+            await game.ResolveAsync();
+
+            Assert.Equal(ZoneType.Battlefield, source.Zone);
+            Assert.True(source.HasEffectiveKeyword("Haste"));
+            Assert.Equal(choice == 0 ? ZoneType.Graveyard : ZoneType.Hand, held.Zone);
+            Assert.Equal(choice == 0 ? ZoneType.Hand : ZoneType.Library, next.Zone);
+            Assert.Equal(choice == 1 ? 1 : 0, Tokens(game, "Treasure Token").Length);
+            Assert.Equal(choice == 2 ? 1 : 0, Tokens(game, "Wicked").Length);
+            Assert.Equal(choice == 2 ? (3, 3) : (2, 2), (host.GetEffectivePower(), host.GetEffectiveToughness()));
+            Assert.Equal((3, 3), (theirs.GetEffectivePower(), theirs.GetEffectiveToughness()));
+            Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+            if (choice != 2) continue;
+
+            Assert.Same(host, Assert.Single(Tokens(game, "Wicked")).AttachedTo);
+            game.Leave(host, ZoneType.Graveyard);
+            await game.ResolveAsync();
+            Assert.Empty(Tokens(game, "Wicked"));
+            Assert.Equal(20, game.Alice.LifeTotal);
+            Assert.All(game.Players.Skip(1), player => Assert.Equal(19, player.LifeTotal));
         }
     }
 
@@ -112,6 +158,13 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         {
             game.Script(game.Alice).QueueYesNo(!decline);
             if (!decline) game.Script(game.Alice).QueueFromHand(discard);
+        }
+        // CR 601.2c: "up to one" creature for the Role, and none is named.
+        if (name == "Twisted Fealty" && decline)
+        {
+            game.Script(game.Alice).QueueTargets([theirs]);
+            game.Script(game.Alice).QueueTargets([]);
+            (targets, role) = ([], "");
         }
         var moves = game.Record<CardMovedEvent>();
         game.AddMana(game.Alice, mana);
@@ -174,6 +227,7 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
                 Assert.Same(game.Alice, theirs.Controller);
                 Assert.True(theirs.HasEffectiveKeyword("Haste"));
                 Assert.False(theirs.IsTapped);
+                Assert.Equal(decline ? 0 : 1, Tokens(game, "Wicked").Length);
                 break;
             case "Witch's Mark":
                 Assert.Equal(decline ? ZoneType.Hand : ZoneType.Graveyard, discard.Zone);

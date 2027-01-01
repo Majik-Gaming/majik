@@ -43,6 +43,7 @@ public sealed class TargetedDamageLinesInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
         || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name)
+        || SpellParagraphsInAGameTests.DamagesThenMayDiscard(name)
             ? new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, Table.MinimumSeats)
             : TargetedDamageSpellGame.Plays(name, Variant.Plain));
 
@@ -55,6 +56,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
             || SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)
             || SpellParagraphsInAGameTests.DamagesThenCreatesARole(card.Name)
+            || SpellParagraphsInAGameTests.DamagesThenMayDiscard(card.Name)
             || TargetPriceReleaseGames.Covers(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
@@ -233,7 +235,8 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0]))
             // Played paragraph by paragraph in SpellParagraphsInAGameTests, as LineGame says.
             .Concat(SpellParagraphsInAGameTests.Composed.Where(name => SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
-                || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name))));
+                || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name)
+                || SpellParagraphsInAGameTests.DamagesThenMayDiscard(name))));
 
     public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
     {

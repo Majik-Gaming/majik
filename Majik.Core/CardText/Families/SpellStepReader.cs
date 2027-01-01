@@ -12,6 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// can declare its own slot in the paragraph (CR 601.2c). Supported references to an earlier target are read by
 /// <see cref="OrderedSteps"/>.
 /// </summary>
+/// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
+/// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
     bool joinsRole = false) : IStepReader
 {

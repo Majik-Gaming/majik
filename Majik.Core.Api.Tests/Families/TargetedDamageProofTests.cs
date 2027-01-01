@@ -137,7 +137,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     }
 
     private static bool HasSecondPrintedInstruction(string name) => SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
-        || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name);
+        || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name)
+        || SpellParagraphsInAGameTests.DamagesThenMayDiscard(name);
 
     [Theory]
     [InlineData(2)]

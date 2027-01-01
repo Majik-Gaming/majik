@@ -1,14 +1,11 @@
 # Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
 # stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
 # card, the reason
-Abandon Attachments	Play both hybrid mana payments and the choice to discard or decline, with two cards drawn only after a discard, at two and four seats (CR 107.4e, 608.2c). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360861696.
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Call In a Professional	Generation succeeds. CR 122.1c and 615.12 require unpreventable damage to remove a shield counter. Release after the shield counter mechanic and whole-card games. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
-Charming Scoundrel	Play all three choices of its enters ability at two and four seats, including a Wicked Role on a creature you control and its departure trigger (CR 603.3c, 303.7). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360861696.
 Flametongue Yearling	The shared characteristics game needs a legal opposing target for the mandatory entry trigger so it can observe the unkicked creature after resolution (CR 603.3d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Ghoulcaller's Chant	The graveyard-mode game needs two Zombie cards and a case where one target leaves before resolution (CR 608.2b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
-Incinerating Blast	Play the damage followed by optional discard and draw at two and four seats, including when the only target becomes illegal and the entire spell fails to resolve (CR 608.2b, 608.2c). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360861696.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 March of the Drowned	The graveyard-mode game needs two Pirate cards and a case where one target leaves before resolution (CR 608.2b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.

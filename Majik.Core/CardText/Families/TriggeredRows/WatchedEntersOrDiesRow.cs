@@ -11,7 +11,10 @@ internal sealed class WatchedEntersOrDiesRow : WatchedTriggerEventRow<TriggerDef
 
     // A death names a battlefield object for reads of its last known information (CR 608.2h).
     // An instruction cannot change that object after it died (CR 400.7).
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    // CR 111.10i, 603.6a: the entry half sees no Incubator where only a creature is watched; its later death is another event.
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
+        | (trigger is TriggerDef.WatchedEntersOrDies watched && WatchedEntryRow.NamesCreature(watched.What)
+            ? TriggerOffer.NoIncubator : TriggerOffer.None);
 
     internal override IEnumerable<TriggerDef> Examples =>
         [new TriggerDef.WatchedEntersOrDies(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true)];
