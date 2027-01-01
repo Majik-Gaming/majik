@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elektra, Daughter of the Hand	hash	38f7a4848392e53e	
+Elektra, Daughter of the Hand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Ninja Villain 3/3
+Elektra, Daughter of the Hand	1	family:alternative-cast-price(Sneak {1}{B}{B})	Sneak {1}{B}{B}
+Elektra, Daughter of the Hand	2	family:triggered(watched-event;When ~ enters^ destroy target creature an opponent controls with power 3 or less.)	When Elektra enters, destroy target creature an opponent controls with power 3 or less.

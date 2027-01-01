@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SwathcutterGiant", "name": "Swathcutter Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{W}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true, "ofDefendingPlayer": true
+          },
+          "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}

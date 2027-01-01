@@ -11,6 +11,12 @@ internal sealed partial class DamageRow
     private static bool IsExposedDamageText(ReadOnlySpan<char> text) =>
         IsCountedDamageText(text) || IsGroupDamageText(text);
 
+    private const string ThatPlayersCreatures = "each creature that player controls";
+    private const string DefendersGroup = " defending player controls";
+
+    private static Affected.Each ThatPlayers() =>
+        new(new Targeting.TriggeringPlayerPermanentSelector(Cards.Types.CardType.Creature));
+
     private static bool IsGroupDamageText(ReadOnlySpan<char> text) =>
         text.Contains(" damage to each ", StringComparison.Ordinal)
         && text.Contains(Deals, StringComparison.Ordinal);
@@ -22,11 +28,50 @@ internal sealed partial class DamageRow
         TrampleExcessToController: false, Recipient: Affected.Each group,
         Players: DamagedPlayers.None or DamagedPlayers.Each or DamagedPlayers.Opponents,
     } damage && damage.PrintedSource != SelfReference.Mark
-        && GroupDamagePhrase.Print(group, damage.Players, splitTypes: true) is not null;
+        && GroupWords(group, damage) is not null;
 
-    private static EffectDef.DealDamage? ReadGroup(string source, QuantityDef amount, string recipient) =>
-        recipient.StartsWith("each ", StringComparison.Ordinal)
-        && GroupDamagePhrase.Read(recipient) is var (group, players)
-            ? new(group, amount) { Players = players, PrintedSource = source }
+    // An activation that pays {X}: the X announced for it is dealt to the whole group (CR 107.3a, 602.2b).
+    private static bool IsAnnouncedGroup(EffectDef effect) => effect is EffectDef.DealDamage
+    {
+        PrintedSource.Length: > 0, Dealer: null, TrampleExcessToController: false,
+        Recipient: Affected.Each { OfDefendingPlayer: false } group,
+    } damage && damage.Amount == QuantityDef.AnnouncedX && damage.PrintedSource != SelfReference.Mark
+        && GroupWords(group, damage) is not null;
+
+    // The printed words of the group and its players, in the order the line says them.
+    internal static string? GroupWords(Affected.Each group, EffectDef.DealDamage damage, bool splitTypes = true)
+    {
+        if (group.OfDefendingPlayer)
+            return damage is { Players: DamagedPlayers.None, Wording: GroupWording.Usual }
+                && GroupDamagePhrase.Print(new(group.Filter, group.Distributive), DamagedPlayers.None, splitTypes) is { } theirs
+                    ? theirs + DefendersGroup : null;
+        return GroupDamagePhrase.Print(group, damage.Players, splitTypes, damage.Wording,
+            (damage.Amount as QuantityDef.Fixed)?.Value);
+    }
+
+    private static EffectDef.DealDamage? ReadGroup(string source, QuantityDef amount, string recipient)
+    {
+        if (!recipient.StartsWith("each ", StringComparison.Ordinal)) return null;
+        // CR 508.5: the group of the player the creature attacks.
+        if (recipient.EndsWith(DefendersGroup, StringComparison.Ordinal))
+            return GroupDamagePhrase.Read(recipient[..^DefendersGroup.Length]) is var (theirs, others)
+                && others == DamagedPlayers.None
+                    ? new(new Affected.Each(theirs.Filter, theirs.Distributive) { OfDefendingPlayer = true }, amount)
+                        { PrintedSource = source }
+                    : null;
+        return GroupDamagePhrase.ReadWorded(recipient, (amount as QuantityDef.Fixed)?.Value) is var (group, players, wording)
+            ? new(group, amount) { Players = players, PrintedSource = source, Wording = wording }
             : null;
+    }
+
+    // A step after another sentence (CR 608.2c). The split lowered the card's own name; "this Spacecraft" and "it"
+    // keep their spelling.
+    private EffectDef? ReadJoinedGroup(Phrase phrase, Grammar.Session session, InstructionHost host)
+    {
+        var text = phrase.Text;
+        if (!IsGroupDamageText(text)) return null;
+        if (!text.StartsWith("this ", StringComparison.Ordinal) && !text.StartsWith("it ", StringComparison.Ordinal))
+            text = SliceInfo.Sentence(text);
+        return ReadDamage(phrase with { Text = text }, session) is { } damage && MatchesJoined(damage, host) ? damage : null;
+    }
 }

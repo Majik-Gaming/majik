@@ -245,6 +245,30 @@ public static class EntersAttacking
         bool CanMove() => !controller.HasLost && card.Zone == from && TrackedObject.StillNames(card, origin);
     }
 
+    /// <summary>CR 702.190b, 508.4a–d. The paid attacker fixes the defender of the resolving spell.</summary>
+    internal static ValueTask PutAsync(ResolutionContext ctx, ZoneService zones, Spells.Spell spell, AuraEntry? attachment) =>
+        zones.MoveResolvedSpellAsync(spell, ZoneType.Battlefield, ctx, attachment, tapped: true,
+            onSettledEntry: PaidAttackerEntry(spell));
+
+    internal static Action<Permanent, ObjectRef>? PaidAttackerEntry(Spells.Spell spell) =>
+        spell.Program?.Alternative.SneakTarget is { } fixedTarget
+            ? (entrant, reference) =>
+            {
+                if (!TrackedObject.StillNames(entrant, reference) || CombatStatus.Of(entrant) is not { } combat
+                    || !CanJoin(entrant, combat)) return;
+
+                // CR 508.4c. Only the defending side and the target's current object and type matter here.
+                var target = fixedTarget.Permanent is { } permanent
+                    ? (object?)combat.Game.TryGet(permanent)
+                    : combat.Game.Players.FirstOrDefault(player => player.Id == fixedTarget.DefendingPlayer);
+                if (target is null || EntersAttacking.DefendingPlayerOf(target) is not { HasLost: false } defender
+                    || !combat.Game.AreOpponents(entrant.Controller!.Id, defender.Id)
+                    || target is Permanent p && !(fixedTarget.IsBattle ? p.IsBattle
+                        : CurrentCharacteristics.HasType(p, CardType.Planeswalker))) return;
+                if (AttackTarget.From(target) is { } attack) combat.PutAttacking(entrant, attack);
+            }
+            : null;
+
     // The answer for one pending entrant, with its target identity held through commitment.
     private readonly record struct EntryDestination(object Choice, AttackTarget Target);
 

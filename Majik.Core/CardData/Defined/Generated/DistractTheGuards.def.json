@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DistractTheGuards", "name": "Distract the Guards",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{1}{W}", "life": 0, "parts": [], "keyword": "Freerunning"
+    }}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Human", "Rogue"], "keywords": []
+    }}
+  }]}
+}

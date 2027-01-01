@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foot Ninjas	hash	6faec1a82073eacd	
+Foot Ninjas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W/B}{W/B} Creature — Human Ninja 5/5
+Foot Ninjas	1	family:alternative-cast-price(Sneak {3}{W/B})	Sneak {3}{W/B}
+Foot Ninjas	2	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

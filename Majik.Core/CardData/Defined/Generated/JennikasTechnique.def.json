@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "JennikasTechnique", "name": "Jennika's Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{R}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "return an unblocked attacker you control to its owner's hand"
+      }],
+      "keyword": "Sneak"
+    }}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

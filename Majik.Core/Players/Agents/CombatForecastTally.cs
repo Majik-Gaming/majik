@@ -7,6 +7,8 @@ namespace Majik.Core.Players.Agents;
 internal record struct CombatForecastTally(int LifeCost, int DefenderPressure, int SubjectDamage, bool Deathtouch)
 {
     internal int InstructionValue { get; set; }
+    /// <summary>The part of <see cref="InstructionValue"/> that depends on who is attacked, so it chooses the player.</summary>
+    internal int AimValue { get; set; }
 
     /// <summary>What counters take from the attacker's toughness; indestructible doesn't help against it (CR 702.12b, 704.5f).</summary>
     internal int ToughnessLost { get; set; }

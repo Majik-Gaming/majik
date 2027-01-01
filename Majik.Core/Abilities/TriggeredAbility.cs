@@ -1588,6 +1588,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.ReorderLibraryTop { Owner: null, Pick: null } look
             && Players.Agents.BotPolicies.TopSelection.Gain(controller, controller, look) == 0)
             return offered with { Intent = BotIntent.NoBenefit };
+        // Damage to a group also hits its own side, so the board decides whether it gains (CR 603.5).
+        if (frame.Effect is Definitions.EffectDef.DealDamage damage
+            && Players.Agents.GroupDamageWorth.ShapeOf(damage) is not null && Source is ICard dealer
+            && context.Game?.AsSeenBy(controller) is { } seen)
+            return offered with
+            {
+                Intent = Players.Agents.GroupDamageWorth.ForResolution(damage, seen, dealer, context.DefendingPlayer) > 0
+                    ? BotIntent.Removal : BotIntent.NoBenefit,
+            };
         if (frame.Effect is Definitions.EffectDef.KeywordAction action && context.Game is { } game
             && action.Action is Definitions.KeywordActionKind.Goad or Definitions.KeywordActionKind.Suspect)
         {

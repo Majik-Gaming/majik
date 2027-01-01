@@ -530,6 +530,9 @@ public static class DamageFunnel
 
         // What a replacement does in place of damage is part of the event (CR 614.6).
         judged?.DealInstead();
+        var combatPrices = combat && ready.Any(hit => TracksCombatPrice(hit.Recipient))
+            ? ready.Select(hit => hit.Recipient is Player ? Costs.CombatPriceSource.Of(hit.Source, hit.Info) : null).ToArray()
+            : null;
         var lifeChanges = new List<LifeChangedEvent>();
         var dealt = new int[ready.Count];
         // Each instruction has its own recipient totals, even inside another damage scope.
@@ -555,7 +558,8 @@ public static class DamageFunnel
         for (var i = 0; i < ready.Count; i++)
         {
             if (dealt[i] <= 0) continue;
-            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat, ready[i].Info?.Controller, ready[i].Info?.Object);
+            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat, ready[i].Info?.Controller, ready[i].Info?.Object,
+                combatPrices?[i]);
             if (!combat) results[ready[i].Index] = (dealt[i], ready[i].Recipient);
         }
         // CR 120.3 — one damage event per recipient and source.
@@ -596,10 +600,11 @@ public static class DamageFunnel
         WatchedDamageBatch? watched = null;
         if (Open.Value is { } group) group.Observe(target, kinds, source, info, amount, combat, events);
         else ObserveDamage(ref receipt, ref watched, target, kinds, source, info, amount, combat, events);
+        var price = combat && TracksCombatPrice(target) ? Costs.CombatPriceSource.Of(source, info) : null;
         var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
         // #5774 — and before it, so whatever reads the event finds it in the turn's history.
-        if (dealt > 0) Record(source, target, dealt, combat, info?.Controller);
+        if (dealt > 0) Record(source, target, dealt, combat, info?.Controller, combatPrice: price);
         // CR 120.3 — one damage event per funnel call, published here, so a
         // "deals damage" / "is dealt damage" trigger does not depend on which
         // code dealt the damage.
@@ -647,7 +652,8 @@ public static class DamageFunnel
     /// left the battlefield, the object it was (CR 608.2h).
     /// </summary>
     private static void Record(
-        object? source, object target, int dealt, bool combat, Player? controller, ObjectRef? named = null)
+        object? source, object target, int dealt, bool combat, Player? controller, ObjectRef? named = null,
+        Costs.CombatPriceSource? combatPrice = null)
     {
         var card = source as Card;
         var targetPlayer = target as Player;
@@ -663,8 +669,11 @@ public static class DamageFunnel
         {
             UnknownSource = card is null,
             SourceController = controller?.Id,
-        });
+        }, combatPrice);
     }
+
+    private static bool TracksCombatPrice(object recipient) =>
+        recipient is Player player && player.Game?.Services.TurnState.TracksCombatPrices == true;
 
     /// <summary>Builds a player hit without dealing damage or publishing the event.</summary>
     internal static CombatDamageDealtEvent PlayerHit(Permanent attacker, Player target, int dealt, bool firstStrike = false) =>

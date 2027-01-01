@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "OrokuSakiShredderRising", "name": "Oroku Saki, Shredder Rising",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Ninja"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{1}{B}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Creature"},
+          "words": "return an unblocked attacker you control to its owner's hand"
+        }],
+        "keyword": "Sneak"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Oroku Saki"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Extinguisher Battleship	hash	391543c1df63d7a6	
+Extinguisher Battleship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Artifact — Spacecraft 10/10
+Extinguisher Battleship	1	family:triggered(watched-event;When ~ enters^ destroy target noncreature permanent. Then ~ deals 4 damage to each creature.)	When this Spacecraft enters, destroy target noncreature permanent. Then this Spacecraft deals 4 damage to each creature.
+Extinguisher Battleship	2	family:station()	Station
+Extinguisher Battleship	3	family:station-symbol(5|10/10|1|family:combat-keyword(flying;trample))	5+ | Flying, trample

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raphael, the Nightwatcher	hash	c68475bd45d930b2	
+Raphael, the Nightwatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Mutant Ninja Turtle 2/3
+Raphael, the Nightwatcher	1	family:alternative-cast-price(Sneak {1}{R}{R})	Sneak {1}{R}{R}
+Raphael, the Nightwatcher	2	family:static-bonus(attacking-creatures-you-control double strike)	Attacking creatures you control have double strike.

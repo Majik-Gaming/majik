@@ -1,0 +1,6 @@
+card	line	proved by	text
+Overwhelming Denial	hash	49b6be8a43f39819	
+Overwhelming Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Overwhelming Denial	1	family:alternative-cast-price(Surge {U}{U})	Surge {U}{U}
+Overwhelming Denial	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Overwhelming Denial	3	family:spell-instruction(counter;counter target spell)	Counter target spell.

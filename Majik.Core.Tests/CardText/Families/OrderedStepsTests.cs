@@ -212,15 +212,19 @@ public sealed class OrderedStepsTests
     }
 
     [Fact]
-    public void OpponentDamageRequiresAJoinedSpellProof()
+    public void ASpellsDrainIsReadAsALaterStepOnlyByItsOwnName()
     {
         const string damage = "Fixture deals 1 damage to each opponent";
         const string joined = "Exile target creature. " + damage + " and you gain 1 life.";
+        // CR 608.2c: no event or instruction has given "it" a source in this spell.
+        const string unnamed = "Exile target creature. It deals 1 damage to each opponent and you gain 1 life.";
         var single = new CardEntity { Name = "Fixture", TypeLine = "Instant", OracleText = damage + "." };
         var combined = new CardEntity { Name = "Fixture", TypeLine = "Instant", OracleText = joined };
+        var pronoun = new CardEntity { Name = "Fixture", TypeLine = "Instant", OracleText = unnamed };
 
         new InstructionSpellFamily().Read(single, single.OracleText!).Should().NotBeNull();
-        new OrderedStepsSpellFamily().Read(combined, joined).Should().BeNull();
+        new OrderedStepsSpellFamily().Read(combined, joined).Should().NotBeNull();
+        new OrderedStepsSpellFamily().Read(pronoun, unnamed).Should().BeNull();
     }
 
     [Fact]

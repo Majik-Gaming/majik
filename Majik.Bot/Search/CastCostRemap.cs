@@ -25,14 +25,14 @@ internal static class CastCostRemap
         IReadOnlyList<Player> players)
     {
         var alternative = action.AlternativeCost;
-        // CR 702.137a — a spectacle cost reads the opponents' life lost this
-        // turn: rebuild it against this game's players.
-        if (alternative is SpectacleAlternativeCost)
+        // CR 601.2b. A turn price belongs to this game and to this cast's object choices.
+        if (alternative is PrintedAlternativeCost { Spec.Keyword: { } keyword }
+            && TurnCastPrice.Of(keyword) is not null)
         {
-            alternative = PrintedCastCosts.Spectacle(card, self, players);
+            alternative = TurnCastPrice.For(card, players, self.Game?.Services.TurnState);
             if (alternative is null) return null;
         }
-        if (alternative is EvokeAlternativeCost evoke)
+        else if (alternative is EvokeAlternativeCost evoke)
         {
             if (evoke.PitchColor is { } color && evoke.ExiledCard is { } exiled)
             {
@@ -49,7 +49,7 @@ internal static class CastCostRemap
         // CR 601.2h — a printed alternative cost holds the objects chosen for
         // one cast in one game: each copy of the game gets its own, unchosen
         // but for the card its offer named.
-        if (alternative is PrintedAlternativeCost printed)
+        else if (alternative is PrintedAlternativeCost printed)
         {
             if (printed.NamedCard is { } named)
             {

@@ -30,7 +30,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     private static readonly string[] Unlocked =
     [
         "Araba Mothrider", "Battle-Mad Ronin", "Cursed Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
-        "Kuro's Taken", "Mothrider Samurai", "Nagao, Bound by Honor", "Nezumi Ronin", "Opal-Eye, Konda's Yojimbo", "Ronin Cavekeeper", "Ronin Houndmaster",
+        "Kuro's Taken", "Mothrider Samurai", "Nagao, Bound by Honor", "Nezumi Ronin", "Opal-Eye, Konda's Yojimbo", "Ronin Cavekeeper", "Ronin Cliffrider", "Ronin Houndmaster",
         "Samurai Enforcers", "Silverstorm Samurai", "Sokenzan Spellblade", "Iizuka the Ruthless", "Isao, Enlightened Bushi",
         "Hand of Cruelty", "Hand of Honor", "Indebted Samurai",
         "Konda, Lord of Eiganjo", "Konda's Hatamoto", "Kitsune Dawnblade", "Samurai of the Pale Curtain",

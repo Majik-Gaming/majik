@@ -15,7 +15,7 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !(text.StartsWith("Spectacle {", StringComparison.Ordinal)
+        if (card is null || !(TurnCastPrice.ReadKind(text) is not null
             || text.StartsWith("Evoke—Exile a ", StringComparison.Ordinal)
             || text.Contains(PrintedAlternativeCostParser.Phrase, StringComparison.Ordinal))) return null;
         var words = LineText.Bare(text);
