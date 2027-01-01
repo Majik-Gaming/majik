@@ -8,6 +8,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Random;
@@ -111,6 +112,44 @@ public sealed class SavedGameRecipeTests
         await GameFacade.FromSnapshot(saved, () => GameFacade.Create(Decks(seats)), restored.Watch).WaitAsync(HangGuard.Bound);
 
         Zones(restored.Facade).Should().Equal(Zones(original.Facade));
+        await SameFromHereOn(original, restored, commands: 3 * seats);
+    }
+
+    /// <summary>CR 707.2 — a game saved with a copy of a copy on the battlefield is made again with it,
+    /// the ability each copy added included.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AGameSavedWithACopyOfACopyGoesOnFromThere(int seats)
+    {
+        static GameSetup Decks(int seats)
+        {
+            var repo = EmbeddedCardRepository.Shared;
+            var names = Enumerable.Range(0, 40)
+                .Select(i => (i % 4) switch { 0 => "Phantasmal Image", 1 => "Ornithopter", _ => "Island" }).ToArray();
+            List<ICard> Deck() => names.Select(name => (ICard)DeckCardShellBuilder.Build(repo.GetByName(name)!)).ToList();
+            return new GameSetup(Names.Take(seats).Select(name => new SeatSetup(name, Deck())).ToArray(), repo, new GameOptions());
+        }
+        static List<int> Added(GameFacade game) => game.Seats
+            .SelectMany(seat => seat.Zones.Battlefield.GetCards())
+            .Where(card => card.Name == "Phantasmal Image")
+            .Select(card => CopyEffects.RebindablePrintedAbilities((Permanent)card).OfType<ITriggeredAbility>().Count())
+            .ToList();
+        using var original = new Seated();
+        GameSnapshot saved;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(94)))
+        {
+            original.Take(GameFacade.Create(Decks(seats)));
+            await original.Facade.StartFullGameAsync(0, maxTurns: 40, rng: new GameRandom(5));
+            for (var i = 0; i < 2000 && !Added(original.Facade).Contains(2); i++) await original.Play(1);
+            saved = await original.SaveAtThePrompt();
+        }
+        Added(original.Facade).Should().Contain(2, "an Image that copies an Image adds the ability again");
+
+        using var restored = new Seated();
+        await GameFacade.FromSnapshot(saved, () => GameFacade.Create(Decks(seats)), restored.Watch).WaitAsync(HangGuard.Bound);
+
+        Added(restored.Facade).Should().Equal(Added(original.Facade));
         await SameFromHereOn(original, restored, commands: 3 * seats);
     }
 
@@ -752,6 +791,9 @@ public sealed class SavedGameRecipeTests
                 return new PlayLandCommand(land);
             if (prompt.LegalActions is { CastableCardIds: [var card, ..] })
                 return LiveTable.Cast(seat.Zones.Hand.GetCards().Single(c => c.InstanceId == card));
+            // The newest candidate, so that a copy copies the copy before it.
+            if (prompt.ChoiceView is { Kind: "PickOne", Conflicts: null } && prompt.Candidates is [.., var newest])
+                return new ChoiceCommand("PickOne", [newest.InstanceId]);
             return SnapshotReplayTests.NextCommand(Facade, prompt);
         }
 

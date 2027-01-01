@@ -451,7 +451,7 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
         // Use realistic type lines so RealDeckLoader instantiates the
         // correct typed ICard shell; binders inspect entity.TypeLine /
         // ManaCost when binding abilities.
-        repo.Add("Phantasmal Image", "Creature — Illusion");
+        repo.Add("Phantasmal Image", "Creature — Illusion", power: "0", toughness: "0");
         repo.Add("Living End", "Sorcery");
         repo.Add("Wrenn and Realmbreaker", "Legendary Planeswalker — Wrenn");
         repo.Add("Engineered Explosives", "Artifact");

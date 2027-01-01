@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DominionSaboteur", "name": "Dominion Saboteur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Dominion Saboteur", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Artifact"}, {"type": "Creature"}],
+      "except": {"removeSupertypes": ["Legendary"]},
+      "copyDonorCounters": true
+    }]
+  }]}
+}

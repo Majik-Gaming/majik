@@ -19,6 +19,8 @@ public sealed record ActivatedAbilityDef : FrameDef
 {
     internal override PaymentSight PaymentSight => PaymentSight.Activated;
 
+    internal override bool CanCopyAsException => ActivatedFrom is null && !Reads.Any() && Sets is null;
+
     public ActivatedAbilityDef(Seq<CostDef> costs, Seq<TargetSpec> targets, EffectDef effect, TimingDef timing, string? flavorWord = null)
     {
         if (flavorWord is { Length: 0 }) throw new ArgumentException("A flavor word is a word.", nameof(flavorWord));

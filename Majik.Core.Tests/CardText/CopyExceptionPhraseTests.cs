@@ -24,6 +24,11 @@ public class CopyExceptionPhraseTests
     [InlineData("it isn't legendary")]
     [InlineData("it has flying")]
     [InlineData("it has haste")]
+    [InlineData("it has haste and dethrone")]
+    [InlineData("it's an artifact and it has \"{T}: Add {U}.\"")]
+    [InlineData("it's white")]
+    [InlineData("it's colorless")]
+    [InlineData("it has \"{2}{U}{U}: Draw a card.\"")]
     [InlineData("it's an artifact in addition to its other types")]
     [InlineData("it's an enchantment in addition to its other types")]
     [InlineData("it has flying and it isn't legendary")]
@@ -63,7 +68,7 @@ public class CopyExceptionPhraseTests
     [InlineData("its name is Lazav, Dimir Mastermind")]
     [InlineData("its name is Sarkhan, Soul Aflame and it has this ability")]
     [InlineData("its name is Sarkhan, Soul Aflame, it's legendary in addition to its other types, and it has hexproof and this ability")]
-    [InlineData("it has \"{2}{U}{U}: Draw a card.\"")]
+    [InlineData("it has \"{2}{U}{U}: Draw one half of a card.\"")]
     [InlineData("it has \"This creature's power and toughness are each equal to the number of differently named lands you control plus one.\"")]
     [InlineData("it's a 1/1 white Spirit creature with flying in addition to its other types")]
     [InlineData("it's a 3/3 black Zombie creature in addition to its other types")]
@@ -76,7 +81,7 @@ public class CopyExceptionPhraseTests
     [InlineData("it's a Zombie in addition to its other types")]
     [InlineData("it's legendary in addition to its other types and has haste")]
     [InlineData("it's legendary in addition to its other types and ")]
-    [InlineData("it's a 4/4 Dragon creature with melee in addition to its other types")]
+    [InlineData("it's a 4/4 Dragon creature with melee 2 in addition to its other types")]
     [InlineData("it's a 80/80 Dragon creature in addition to its other types")]
     [InlineData("it's a 4/4 Time Lord creature in addition to its other types")]
     [InlineData("it's a 4/4 Ctan creature in addition to its other types")]
@@ -85,11 +90,21 @@ public class CopyExceptionPhraseTests
     [InlineData("it's not legendary")]
     [InlineData("they're not legendary")]
     [InlineData("it has this ability")]
-    [InlineData("it has haste and dethrone")]
+    [InlineData("it has haste and dethrone 2")]
     [InlineData("it has no mana cost")]
     [InlineData("the token's name is Sarkhan, Soul Aflame")]
     public void AnyWordItDoesNotUnderstand_RefusesThePhrase(string words) =>
         CopyExceptionPhrase.Read(words, Own).Should().BeNull();
+
+    [Fact]
+    public void AHostMayReadAnAbilityKeeperWithoutEmbeddingItsDefinition()
+    {
+        const string words = "it has this ability";
+        var except = CopyExceptionPhrase.Read(words, Own, allowKeeper: true);
+        except.Should().Be(new CopyExceptionsDef(KeepAbility: true));
+        CopyExceptionPhrase.Write(except!, Own).Should().Be(words);
+        except!.AddAbilities.Should().BeEmpty();
+    }
 
     [Fact]
     public void WhatHasNoWords_IsNotWritten()
