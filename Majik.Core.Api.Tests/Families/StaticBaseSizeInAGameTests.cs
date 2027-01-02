@@ -260,9 +260,10 @@ public sealed class StaticBaseSizeInAGameTests
 
         using var faults = EngineDiagnostics.Collect();
         var casts = game.Record<SpellCastEvent>();
-        var end = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 8).WaitAsync(HangGuard.Bound);
+        var end = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 56).WaitAsync(HangGuard.Bound);
         Assert.All(cards, card => Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, card)));
         Assert.Equal(4, end.Standing.Rows.Count);
+        Assert.True(end.Standing.Rows.Count(row => row.Left is null) <= 1, $"The game reached the turn limit at {end.TurnsPlayed} turns.");
         Assert.Empty(faults.Faults);
     }
 }

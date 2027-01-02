@@ -107,6 +107,7 @@ internal static partial class WatchedCreatureFixtures
         if (kind.Success && Enum.TryParse<CardSubtype>(kind.Groups[1].Value, out var subtype))
             core = core with { Type = subtype, Token = words.Contains(" token", StringComparison.Ordinal) };
 
+        if (PrintedBaseSize.Of(words) is { } size) return [.. size.Witnesses(core)];
         var witnesses = new List<(Creature, bool)> { (core, true) };
         if (bound.Success) witnesses.Add((core with { Power = outside }, false));
         foreach (var example in examples)

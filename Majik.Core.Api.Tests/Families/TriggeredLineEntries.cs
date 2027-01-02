@@ -66,6 +66,11 @@ internal static partial class TriggeredLineGames
             controller = who;
             rest = rest.Replace(words, "", StringComparison.Ordinal);
         }
+        if (many && rest.StartsWith("other ", StringComparison.Ordinal))
+        {
+            another = true;
+            rest = rest["other ".Length..];
+        }
         return new Entry(orSelf, another, many, controller, rest);
     }
 
@@ -89,11 +94,13 @@ internal static partial class TriggeredLineGames
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
-        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false, CardSubtype? Not = null);
+        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false, CardSubtype? Not = null,
+        PrintedBaseSize? BaseSize = null);
 
     private static Spec ReadNoun(string noun)
     {
-        var words = noun.Split(' ');
+        var size = PrintedBaseSize.Of(noun);
+        var words = (size is null ? noun : PrintedBaseSize.Phrase().Replace(noun, "").Trim()).Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
             token = false, nonBasic = false, planeswalker = false, snow = false;
         CardSubtype? subtype = null, not = null;
@@ -105,7 +112,7 @@ internal static partial class TriggeredLineGames
             var word = words[i];
             switch (word)
             {
-                case "creature": creature = true; break;
+                case "creature" or "creatures": creature = true; break;
                 case "artifact": artifact = true; break;
                 case "enchantment": enchantment = true; break;
                 case "land": land = true; break;
@@ -140,7 +147,7 @@ internal static partial class TriggeredLineGames
             else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
-            permanent, nonBasic, planeswalker, snow, not);
+            permanent, nonBasic, planeswalker, snow, not, size);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -153,11 +160,11 @@ internal static partial class TriggeredLineGames
     {
         var name = $"Fixture Entrant ({label})";
         var cost = spec.Color is { } color ? "{" + Symbol(color) + "}" : spec.Land ? "" : "{2}";
-        var power = spec.PowerAtLeast ?? spec.PowerAtMost ?? 2;
+        var power = spec.BaseSize?.Power ?? spec.PowerAtLeast ?? spec.PowerAtMost ?? 2;
         CardDefinitionBuilder builder;
         if (spec.Creature)
         {
-            builder = CardDefinition.Creature(name, cost, power, 3);
+            builder = CardDefinition.Creature(name, cost, power, spec.BaseSize?.Toughness ?? 3);
             if (spec.Artifact) builder = builder.WithType(CardType.Artifact);
             if (spec.Enchantment) builder = builder.WithType(CardType.Enchantment);
         }
@@ -223,6 +230,11 @@ internal static partial class TriggeredLineGames
             if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
             if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
             if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
+            if (spec.BaseSize is { } size)
+            {
+                misses.Add(("base power one higher", () => Card(spec with { BaseSize = size with { Power = size.Power + 1 } })));
+                misses.Add(("base toughness one higher", () => Card(spec with { BaseSize = size with { Toughness = size.Toughness + 1 } })));
+            }
             if (spec.NonBasic) misses.Add(("a basic land", Basic));
             if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
             if (spec.Token) misses.Add(("a card, not a token", () => Card(spec with { Token = false })));
@@ -239,7 +251,11 @@ internal static partial class TriggeredLineGames
         {
             var fires = entry.Controller switch { "you" => yours, "opponent" => !yours, _ => true };
             foreach (var one in said)
+            {
                 yield return new Candidate("the permanent the words say", yours, fires, one.Token ? Token(one) : Card(one), one.Token);
+                if (entry.OneOrMore && one is { BaseSize: not null, Token: false, NonToken: false })
+                    yield return new Candidate("two matching tokens enter together", yours, fires, Token(one), Token: true);
+            }
             if (entry.Noun is "token" or "tokens")
                 yield return new Candidate("a noncreature token", yours, fires,
                     Token(spec with { Creature = false, Artifact = true }), Token: true);
