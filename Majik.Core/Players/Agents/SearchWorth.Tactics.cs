@@ -216,7 +216,7 @@ internal static partial class SearchWorth
     };
 
     private static PrintedFace? PossiblePrint(string name) =>
-        EmbeddedCardRepository.Shared.GetByName(name) is { } row
+        EmbeddedCardRepository.Shared.GetByName(name) is { Faces.Count: <= 1 } row
             ? SeedFaces.Printed(row.Faces.FirstOrDefault() ?? SeedFaces.RowFace(row)) : null;
 
     private static bool? KnownMatch(ObjectFilter filter, PrintedFace face) => filter switch

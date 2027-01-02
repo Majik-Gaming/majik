@@ -46,7 +46,7 @@ public sealed partial record LandSearchRider
             var destination = PickDestination == FoundLandsGo.TappedBattlefieldThenHand
                 ? (found.Count == 0 ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.IntoYourHand)
                 : PickDestination;
-            var choice = new LibrarySearchPick(destination, found, maximum - found.Count, mayDecline,
+            var choice = new LibrarySearchPick(destination, found.Count == 0 ? [] : found.ToArray(), maximum - found.Count, mayDecline,
                 LegacyChoice ?? SearchWorth.PickPolicy(Definition, PickDestination, Zones));
             var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count),
                     revealReason: null, shown, searchesLibrary, mayDecline, choice)

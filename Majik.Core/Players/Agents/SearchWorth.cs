@@ -64,8 +64,13 @@ internal static partial class SearchWorth
         if (reachable == 0 || search.Count == 0 && search.Amount is null) return 0;
 
         var lands = LandQuality.Is(search.Finds);
-        if (JudgesDestination(search) && lands && !SeatLibrary.MayHoldLand(player, LandQuality.NamedTypes(search.Finds) ?? []))
-            return 0;
+        if (JudgesDestination(search))
+        {
+            if (lands && !SeatLibrary.MayHoldLand(player, LandQuality.NamedTypes(search.Finds) ?? [])) return 0;
+            if (!lands && search.Zones == SearchZones.Library && search.Finds != ObjectFilter.Any
+                && (search.To is FoundLandsGo.IntoYourHand or FoundLandsGo.TopAfterShuffle) && !MayFindCard(player, search.Finds))
+                return 0;
+        }
         var amount = search.Count == EffectDef.SearchForLands.Unbounded ? 1 : Math.Min(reachable, search.Count);
         return search.To switch
         {
@@ -79,6 +84,13 @@ internal static partial class SearchWorth
             FoundLandsGo.OntoTheBattlefieldTapped => 5 * amount,
             _ => CreatureSacrificeActivationPolicy.PointsPerCard * amount,
         };
+    }
+
+    private static bool MayFindCard(Player player, ObjectFilter finds)
+    {
+        var names = SeatLibrary.PossibleLibraryNames(player, out var unidentified);
+        return unidentified || names.Distinct(StringComparer.OrdinalIgnoreCase).Any(name =>
+            PossiblePrint(name) is not { } print || KnownMatch(finds, print) != false);
     }
 
     private static bool WorthExilingLands(Player player, EffectDef.SearchForLands search, ICard? leavingHand)
@@ -108,7 +120,7 @@ internal static partial class SearchWorth
         var colors = ManaTypes.None;
         foreach (var subtype in print.Subtypes)
             if (BasicLandManaColors.Map.TryGetValue(subtype, out var symbol))
-                colors |= ManaCouldProduce.TypesOf(ManaCost.Parse("{" + symbol + "}"));
+                colors |= ManaCouldProduce.TypesOf(ManaCost.Parse(symbol));
         return colors;
     }
 

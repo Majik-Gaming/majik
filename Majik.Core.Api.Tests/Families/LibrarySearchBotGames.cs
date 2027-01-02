@@ -130,6 +130,18 @@ public sealed class LibrarySearchBotGames
         Assert.Contains(moves, move => move.Card.Name == "Mountain" && move.ToZone == ZoneType.Hand);
     }
 
+    [Fact]
+    public async Task QualifiedTutorIsHeldWhenItsDeckCannotHaveAMatch()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Opt", "Island", "Serra Angel"]));
+        var you = game.Alice;
+        var tutor = game.Place(you, "Open the Armory", ZoneType.Hand);
+        game.AddMana(you, "WW");
+
+        var action = await Seat(game, true).ChoosePriorityActionAsync(game.Context(you));
+        Assert.NotSame(tutor, (action as PriorityAction.CastSpell)?.Card);
+    }
+
     public static TheoryData<int, int?, bool, bool> DrawsAfterSearch()
     {
         var cases = new TheoryData<int, int?, bool, bool>();

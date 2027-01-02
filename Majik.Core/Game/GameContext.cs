@@ -152,14 +152,18 @@ public sealed class GameContext
         return view;
     }
 
-    /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
     private object? _libraryPick;
-    public Decisions.LibraryDistributionPick? LibraryDistribution => _libraryPick as Decisions.LibraryDistributionPick;
+    private static readonly Decisions.LibraryDistributionPick BattlefieldSearch = new(false, []) { ToBattlefield = true };
+
+    /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
+    public Decisions.LibraryDistributionPick? LibraryDistribution => _libraryPick as Decisions.LibraryDistributionPick
+        ?? (SearchPick?.Policy == Players.Agents.SearchPickPolicy.Battlefield ? BattlefieldSearch : null);
 
     internal Players.Agents.LibrarySearchPick? SearchPick => _libraryPick as Players.Agents.LibrarySearchPick;
 
     /// <summary>Whether this card pick uses the qualified search priority.</summary>
-    public bool IsQualifiedSearchPick => SearchPick?.Policy == Players.Agents.SearchPickPolicy.Qualified;
+    public bool IsQualifiedSearchPick => SearchPick is { Policy: Players.Agents.SearchPickPolicy.Qualified }
+        or { Policy: Players.Agents.SearchPickPolicy.Destination, Destination: Definitions.FoundLandsGo.IntoYourHand };
 
     internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
     {
