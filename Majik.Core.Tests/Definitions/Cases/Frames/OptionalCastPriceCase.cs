@@ -10,6 +10,9 @@ internal sealed class OptionalCastPriceCase : FrameCase<OptionalCastPriceDef>
 
     protected override Shown<BuiltAbility> Built(OptionalCastPriceDef frame)
     {
+        if (frame.Kind == OptionalPriceKind.Additional)
+            return Shown<BuiltAbility>.Nothing("CR 118.8: the spell resolver binds the optional payment.");
+
         var keyword = frame.Kind.ToString();
         var parameter = OptionalCastPriceFamily.Print(frame)[keyword.Length..].TrimStart().TrimEnd('.');
         return Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), (keyword, parameter)));
