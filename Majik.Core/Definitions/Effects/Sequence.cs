@@ -438,6 +438,9 @@ public abstract partial record EffectDef
         private readonly Seq<StepJoin> _joins;
         private readonly Seq<StepSubject> _subjects;
 
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
+            JoinedRow.IsCounterCastThenTokens(this) ? SourceIn(writer) : null;
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (StepsIn(writer) is not { } steps) return null;

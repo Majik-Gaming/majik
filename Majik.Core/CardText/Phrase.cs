@@ -31,6 +31,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // "Mana spent to cast this spell" refers to the resolving spell's own receipt (CR 601.2h, 707.10).
     internal bool ReadsTokenSpellPayment { get; init; }
 
+    // The outcome of a called flip supplies this token instruction (CR 705.2).
+    internal bool ReadsWinningFlipToken { get; init; }
+
     // One clause in a list of token kinds created by the same instruction.
     internal bool IsTokenListItem { get; init; }
 

@@ -36,6 +36,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             if (targets.Count >= request.MinTargets) return targets;
         }
         if (request.MaxTargets != 1) return null;
+        if (TargetTokenBatchWorth.Pick(game, request) is { } batchAim) return batchAim;
         if (request.MinTargets == 0 && request.CopyRetarget is null
             && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);

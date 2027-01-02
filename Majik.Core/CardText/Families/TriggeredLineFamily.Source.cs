@@ -198,7 +198,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false, SaysWhen: false, NotPutWithThisAbility: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
-            + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
+            + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})")
+            + (t.SaysWhen ? " { SaysWhen = true }" : t.PluralSubject ? " { PluralSubject = true }" : ""),
         TriggerDef.AttachedCreatureHitsAPlayer t => $"new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.{t.Attachment}"
             + (t is { Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer }
                 ? "" : $", DealtDamage.{t.Damage}, TriggerPlayer.{t.Damaged}")

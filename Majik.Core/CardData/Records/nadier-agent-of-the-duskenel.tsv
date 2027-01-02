@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nadier, Agent of the Duskenel	hash	92f3aad9b4f300b3	
+Nadier, Agent of the Duskenel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Legendary Creature — Elf Warrior 3/3
+Nadier, Agent of the Duskenel	1	family:triggered(watched-event;Whenever a token you control leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever a token you control leaves the battlefield, put a +1/+1 counter on Nadier.
+Nadier, Agent of the Duskenel	2	family:triggered(watched-event;When ~ leaves the battlefield^ create a number of 1/1 green Elf Warrior creature tokens equal to its power.)	When Nadier leaves the battlefield, create a number of 1/1 green Elf Warrior creature tokens equal to its power.
+Nadier, Agent of the Duskenel	3	family:partner(this)	Partner

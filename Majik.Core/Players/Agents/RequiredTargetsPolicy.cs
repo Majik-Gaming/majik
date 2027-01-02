@@ -93,6 +93,8 @@ public static class RequiredTargetsPolicy
             return copies > 0;
         // CR 701.14a: what a fight does to each of its two targets depends on the other.
         if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
+        if (slots == 1 && TargetTokenBatchWorth.Worth(effect, spec(0), chooser, ctx) is { } tokenBatch)
+            return tokenBatch;
         if (effect is EffectDef.ThenForTargetController rider && (uint)rider.Slot < (uint)slots
             && LifeGainRiderPolicy.HasWinningTarget(effect, rider.Slot, spec(rider.Slot), chooser, ctx)) return true;
         if (effect is EffectDef.ThenForTargetController loss && (uint)loss.Slot < (uint)slots

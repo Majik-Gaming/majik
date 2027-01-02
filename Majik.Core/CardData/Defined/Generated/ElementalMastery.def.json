@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ElementalMastery", "name": "Elemental Mastery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "CreateCreatureTokens",
+            "count": {"$type": "SourcePower", "printedReference": "this creature"},
+            "power": 1, "toughness": 1, "colors": ["Red"], "subtypes": ["Elemental"], "keywords": ["Haste"],
+            "fate": {"action": "Exile", "timing": "NextEndStep", "reference": "Them"}
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

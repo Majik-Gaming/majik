@@ -1236,6 +1236,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await WatchedAttackPrintedGame.Play(game, at.Put(card), line);
                     continue;
                 }
+                if (EmbeddedCardRepository.Shared.GetByName(card) is { } tokenCard
+                    && TriggeredLineFamily.FrameOn(tokenCard, lines[i].Reading) is { } tokenFrame
+                    && BoundTokenTriggerCardGame.Plan(game, at, tokenCard, tokenFrame) is { } tokenGame)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await tokenGame();
+                    continue;
+                }
                 if (ProductLine(lines[i].Reading) is { } product)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

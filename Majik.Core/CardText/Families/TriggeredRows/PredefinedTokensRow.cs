@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText.Families;
 
@@ -30,14 +31,33 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }
         || effect is EffectDef.CreatePredefinedTokens && TokenBatchCount.IsVariableCreation(effect)
+            && (!NamesDamageRecipient(effect) || HitArtifactCount(effect) is not null)
         || effect is EffectDef.CreatePredefinedTokens { Investigate: false, ExplicitYou: false } tokens
         && QuantityDef.TriggeringEventAmount.IsDamage(tokens.Count) && PredefinedTokensEffectFamily.SupportsCombatDamage(tokens.Token);
 
     internal override bool UsesControllerAlone(EffectDef effect) => MatchesExposed(effect);
 
-    internal override bool Joins(EffectDef effect) => TokenBatchCount.IsVariableCreation(effect) || base.Joins(effect);
+    internal static QuantityDef.ControlledByNamedPlayer? HitArtifactCount(EffectDef effect) =>
+        effect is EffectDef.CreatePredefinedTokens
+        {
+            Count: QuantityDef.Scaled { Multiplier: 1, Inner: QuantityDef.ControlledByNamedPlayer { Who: QuantityDef.CountedPlayer.They } count },
+            CountWording: CountedTokenWording.ForEachAfter, Tapped: false, ExplicitYou: false, Creator: null, Investigate: false,
+        } tokens && tokens.Token == PredefinedToken.Treasure
+            && count.CountedNoun(plural: false) == NamedPlayerCountWords.ArtifactTheyControl ? count : null;
+
+    private static bool NamesDamageRecipient(EffectDef effect) =>
+        effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Scaled
+            { Inner: QuantityDef.ControlledByNamedPlayer { Who: QuantityDef.CountedPlayer.They } } };
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        !NamesDamageRecipient(effect) || HitArtifactCount(effect) is not null && condition is null
+            && trigger is TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: "this Vehicle" };
+
+    internal override bool Joins(EffectDef effect) =>
+        !NamesDamageRecipient(effect) && (TokenBatchCount.IsVariableCreation(effect) || base.Joins(effect));
 
     internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds
+        | (NamesDamageRecipient(effect) ? TriggerOffer.Player : TriggerOffer.None)
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (TokenBatchCount.IsVariableCreation(effect) ? TriggerOffer.NewToken : TriggerOffer.None);
 

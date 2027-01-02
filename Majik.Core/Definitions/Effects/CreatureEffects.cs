@@ -87,6 +87,9 @@ public abstract partial record EffectDef
 
         internal override EffectDef WithResolvedTokenCount(int value) => this with { Count = QuantityDef.Of(value) };
 
+        internal override double ProjectTokenBatch(Players.Player creator, int value, Permanent? leaving) =>
+            Players.Agents.TokenTriggerValue.CountedPoints(this, creator, value, leaving);
+
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
         internal override EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<TargetSpec> targets)

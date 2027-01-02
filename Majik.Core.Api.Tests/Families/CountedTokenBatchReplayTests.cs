@@ -17,14 +17,18 @@ public sealed class CountedTokenBatchReplayTests
 {
     private const int Seed = 661;
 
-    [Fact]
-    public async Task ACountedBatchCanReplayBothReplacementOrdersOrLoseItsController()
+    [Theory]
+    [InlineData("Gather the White Lotus")]
+    [InlineData("Aether Mutation")]
+    public async Task ACountedBatchCanReplayBothReplacementOrdersOrLoseItsController(string name)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
-        var table = Position();
+        var table = Position(name);
         using var live = table.Facade;
         var originalEntries = Entries(live);
-        var spell = table.In(table.Alice, ZoneType.Hand, "Gather the White Lotus");
+        var spell = table.In(table.Alice, ZoneType.Hand, name);
+        var target = name == "Aether Mutation" ? table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears") : null;
+        if (target is not null) table.PreferTargets.Add(target.InstanceId);
         GameSnapshot? snapshot = null;
         PromptDto? choice = null;
         string? originalFingerprint = null;
@@ -43,7 +47,7 @@ public sealed class CountedTokenBatchReplayTests
 
         await table.RunAsync(_ => table.IsMain && spell.Zone == ZoneType.Hand ? LiveTable.Cast(spell) : null);
         Assert.Empty(table.Problems);
-        Assert.NotNull(snapshot);
+        Assert.True(snapshot is not null, $"{spell.Zone}, {target?.Zone}, {originalEntries.Count} token entries");
         Assert.NotNull(choice);
         Assert.NotNull(originalFingerprint);
         Assert.Equal(6, originalEntries.Count);
@@ -52,17 +56,21 @@ public sealed class CountedTokenBatchReplayTests
         {
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
             var prompts = Channel.CreateUnbounded<PromptDto>();
-            using var replay = await Restore(snapshot, prompts);
+            using var replay = await Restore(name, snapshot, prompts);
             var prompt = await Next(prompts);
             Assert.Equal(choice.PlayerId, prompt.PlayerId);
             Assert.Equal(choice.ModeOptions, prompt.ModeOptions);
             var replayEntries = Entries(replay);
             await replay.SubmitAsync(new ChooseModeCommand(order) { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
             prompt = await Next(prompts);
-            Assert.Contains(nameof(ChooseScryCommand), prompt.ExpectedKinds);
-            await replay.SubmitAsync(new ChooseScryCommand([], prompt.ScryView!.Select(card => card.InstanceId).ToArray())
-                { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
-            Assert.Contains(nameof(PassPriorityCommand), (await Next(prompts)).ExpectedKinds);
+            if (target is null)
+            {
+                Assert.Contains(nameof(ChooseScryCommand), prompt.ExpectedKinds);
+                await replay.SubmitAsync(new ChooseScryCommand([], prompt.ScryView!.Select(card => card.InstanceId).ToArray())
+                    { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+                prompt = await Next(prompts);
+            }
+            Assert.Contains(nameof(PassPriorityCommand), prompt.ExpectedKinds);
 
             Assert.Equal(6 - order, replayEntries.Count);
             Assert.NotNull(Assert.Single(replayEntries.Select(move => move.Simultaneous).Distinct()));
@@ -72,7 +80,7 @@ public sealed class CountedTokenBatchReplayTests
 
         using var departureIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var departurePrompts = Channel.CreateUnbounded<PromptDto>();
-        using var departure = await Restore(snapshot, departurePrompts);
+        using var departure = await Restore(name, snapshot, departurePrompts);
         var pending = await Next(departurePrompts);
         var departureEntries = Entries(departure);
         await departure.ConcedeAsync(pending.PlayerId).WaitAsync(HangGuard.Bound);
@@ -82,18 +90,20 @@ public sealed class CountedTokenBatchReplayTests
         Assert.False(live.Alice.HasLost);
     }
 
-    private static LiveTable Position()
+    private static LiveTable Position(string name)
     {
-        var alice = new Seat(Hand: ["Gather the White Lotus"],
-            Battlefield: ["Plains", "Plains", "Forest", "Forest", "Forest", "Parallel Lives", "Peregrin Took"]);
-        var table = LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
+        var returnsCreature = name == "Aether Mutation";
+        var alice = new Seat(Hand: [name], Battlefield: [returnsCreature ? "Island" : "Plains", "Plains",
+            "Forest", "Forest", "Forest", "Parallel Lives", "Peregrin Took"]);
+        var bob = new Seat(Battlefield: returnsCreature ? ["Grizzly Bears"] : []);
+        var table = LiveTable.Create(alice, bob, new Seat(), new Seat());
         table.Seed = Seed;
         table.KeepOpeningHands = true;
         return table;
     }
 
-    private static async Task<GameFacade> Restore(GameSnapshot snapshot, Channel<PromptDto> prompts) =>
-        await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
+    private static async Task<GameFacade> Restore(string name, GameSnapshot snapshot, Channel<PromptDto> prompts) =>
+        await GameFacade.FromSnapshot(snapshot, () => Position(name).Facade,
             facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
 
     private static async Task<PromptDto> Next(Channel<PromptDto> prompts)

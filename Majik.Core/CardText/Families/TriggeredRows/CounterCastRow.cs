@@ -30,7 +30,7 @@ internal sealed class CounterCastRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase switch
         {
-            { Text: Words, HasExactCast: true, AsStep: false } => new EffectDef.CounterTriggeringCast(),
+            { Text: Words, HasExactCast: true } => new EffectDef.CounterTriggeringCast(),
             { Text: UnlessDiscard, HasTargetingSpell: true, AsStep: false } =>
                 new EffectDef.CounterTriggeringCast(TargetingSpell: true, UnlessControllerDiscards: true),
             { Text: Either, HasTargetingEntry: true, AsStep: false } =>

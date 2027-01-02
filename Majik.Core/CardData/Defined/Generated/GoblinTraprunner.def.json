@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GoblinTraprunner", "name": "Goblin Traprunner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "FlipCoins", "flipper": "You", "count": 3, "called": true,
+        "clauses": [{
+          "outcome": "Win",
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Red"], "subtypes": ["Goblin"], "keywords": [], "attackWording": "AfterToken",
+            "tappedAndAttacking": true
+          }
+        }]
+      }
+    }]
+  }]}
+}

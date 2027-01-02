@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "NadierAgentOfTheDuskenel", "name": "Nadier, Agent of the Duskenel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You", "what": "IsAToken", "to": "Leaves"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Nadier"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "Nadier"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "SourcePower", "printedReference": "its"},
+          "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Elf", "Warrior"], "keywords": [],
+          "countWording": "EqualTo"
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

@@ -324,7 +324,6 @@ KozileksPredatorFactory
 KozileksReturnFactory
 KrangMasterMindFactory
 KrenkoMobBossFactory
-KrenkoTinStreetKingpinFactory
 KrosanTuskerFactory
 KroxaTitanFactory
 KutzilsFlankerFactory

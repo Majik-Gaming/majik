@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MonkeyCage", "name": "Monkey Cage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "saysWhen": true
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "SacrificeSource", "object": {"printedReference": "this artifact"}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens",
+            "count": {"$type": "TriggeringPermanentManaValue", "saysCreature": true},
+            "power": 2, "toughness": 2, "colors": ["Green"], "subtypes": ["Monkey"], "keywords": []
+          },
+          "join": "And"
+        }
+      ]}
+    }]
+  }]}
+}

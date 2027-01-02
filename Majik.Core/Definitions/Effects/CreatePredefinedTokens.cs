@@ -84,6 +84,10 @@ public abstract partial record EffectDef
 
         internal override EffectDef WithResolvedTokenCount(int value) => this with { Count = QuantityDef.Of(value) };
 
+        internal override double ProjectTokenBatch(Players.Player creator, int value, Cards.Permanent? leaving) =>
+            Players.Agents.PredefinedTokensWorth.AfterReplacements(this, creator, value,
+                leaving is null ? null : permanent => ReferenceEquals(permanent, leaving));
+
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>

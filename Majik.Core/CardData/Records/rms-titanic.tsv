@@ -1,0 +1,6 @@
+card	line	proved by	text
+RMS Titanic	hash	072cfa4eb0778cd4	
+RMS Titanic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Artifact — Vehicle 7/1
+RMS Titanic	1	family:combat-keyword(flying;trample)	Flying, trample
+RMS Titanic	2	family:triggered(watched-event;When ~ deals combat damage to a player^ sacrifice it and create that many Treasure tokens.)	When RMS Titanic deals combat damage to a player, sacrifice it and create that many Treasure tokens.
+RMS Titanic	3	family:crew(3)	Crew 3

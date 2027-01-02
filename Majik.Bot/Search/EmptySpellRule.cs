@@ -246,6 +246,9 @@ internal static class EmptySpellRule
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.
             if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
+            // The shared required-target rule already priced removal and the batch together.
+            if (effect is EffectDef.ThenForTargetController { ForCaster: true } batch && batch.TargetTokenCount() is not null)
+                return Impact.CouldHelp;
             if (effect is EffectDef.TokensForExiledCreatures { ExileStep.Who: Affected.Target targetSlot })
                 return Target(targetSlot.Slot, TargetEffect.OfSlot(effect, targetSlot.Slot)!.Value);
             // Two amounts of one sentence are aimed by the target they name first: with only the bot itself to name, no cast.

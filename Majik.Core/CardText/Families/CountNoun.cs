@@ -38,6 +38,8 @@ internal static partial class CountNoun
 
     private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
     internal static Quantity CurrentAttackers { get; } = Quantity.Count(Selector.Permanents(AttackingCreature));
+    internal static Quantity CurrentNonFaerieAttackers { get; } =
+        Quantity.Count(Selector.Permanents(AttackingCreature & !ObjectFilter.Is(CardSubtype.Faerie)));
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
     private static readonly Quantity ControlledTokens = Quantity.Count(Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl));
     private static readonly Quantity TappedArtifactsOrCreatures = Quantity.Count(Selector.Permanents(
@@ -113,6 +115,7 @@ internal static partial class CountNoun
     internal static Quantity? ReadTokenCount(string noun, bool plural) => (noun, plural) switch
     {
         ("attacking creatures", true) or ("attacking creature", false) => CurrentAttackers,
+        ("attacking non-Faerie creature", false) => CurrentNonFaerieAttackers,
         ("tokens you control", true) or ("token you control", false) => ControlledTokens,
         ("tapped artifacts and/or creatures you control", true) => TappedArtifactsOrCreatures,
         ("creature you control that's a Wolf or a Werewolf", false) => ControlledWolvesOrWerewolves,
@@ -283,6 +286,8 @@ internal static partial class CountNoun
 
     private static string? PrintBattlefield(ZoneSelector zone, bool plural, bool asItResolves)
     {
+        if (asItResolves && !plural && zone == BattlefieldGroup(CurrentNonFaerieAttackers))
+            return "attacking non-Faerie creature";
         if (asItResolves && zone == Selector.Permanents(AttackingCreature))
             return plural ? "attacking creatures" : "attacking creature";
         if (asItResolves && zone.Filter is ObjectFilter.And(var bearer, ObjectFilter.ControlledByYou)

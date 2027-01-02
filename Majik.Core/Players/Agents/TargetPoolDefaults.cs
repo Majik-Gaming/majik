@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 
@@ -59,12 +60,15 @@ public static class TargetPoolDefaults
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
         if (definition.Modes.Count > 0) return true;
+        var hasTokenBatch = definition.Effect is EffectDef.ThenForTargetController { ForCaster: true } batch
+            && batch.TargetTokenCount() is QuantityDef.TargetSpellManaValue;
         foreach (var pool in CounterPools(definition, ctx))
         {
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
             // #4299 / CR 701.5b: nor does it aim at an uncounterable spell (the counter
             // would change nothing); every bot's choice of what to counter goes through here.
-            if (!pool.OfType<IStackObject>().Any(o => !ReferenceEquals(o.Controller, ctx.Self) && IsCounterable(o))) return false;
+            if (!pool.OfType<IStackObject>().Any(o => !ReferenceEquals(o.Controller, ctx.Self)
+                && (hasTokenBatch || IsCounterable(o)))) return false;
         }
         return true;
     }

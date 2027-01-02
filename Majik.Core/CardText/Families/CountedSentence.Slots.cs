@@ -56,9 +56,9 @@ internal static partial class CountedSentence
         var noun = text[start..end];
         var value = bindsObjectAmount ? ObjectAmountWords.ReadBound(phrase with { Text = noun })
             : readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
-        // "Your devotion to green" says " to " itself, so it is read only where nothing follows it.
+        // An object amount binds its whole wording. Of the other amounts, only devotion includes " to ".
         return (value ?? Amount(phrase, grammar, noun)) is not { } amount
-            || noun.Contains(Recipient, StringComparison.Ordinal) && amount is not QuantityDef.DevotionCount ? null
+            || value is null && noun.Contains(Recipient, StringComparison.Ordinal) && amount is not QuantityDef.DevotionCount ? null
             : (text.Remove(at, end - at), amount, beforeRecipient ? Placement.EqualToBeforeRecipient : Placement.EqualToAfterInstruction);
     }
 

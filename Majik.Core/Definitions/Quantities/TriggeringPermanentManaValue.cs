@@ -11,6 +11,15 @@ public abstract partial record QuantityDef
     /// a transformed permanent (CR 202.3b), X as 0 (CR 202.3e).</summary>
     internal sealed record TriggeringPermanentManaValue : QuantityDef
     {
+        public bool SaysCreature { get; init; }
+
+        internal override string? PrintedObjectAmount => SaysCreature ? ObjectAmountWords.CreatureManaValue : null;
+
+        internal override string? TokenBatchObjectWords => PrintedObjectAmount;
+
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) =>
+            firing.TriggeringObject is { } entered ? CurrentCharacteristics.ManaValue(entered.Card, entered.Object) : null;
+
         internal override TriggerOffer ObjectAmountOffer => TriggerOffer.WatchedEntryOrAttack;
 
         internal override int Evaluate(EffectContext context)
@@ -20,6 +29,6 @@ public abstract partial record QuantityDef
         }
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
-            "new QuantityDef.TriggeringPermanentManaValue()";
+            "new QuantityDef.TriggeringPermanentManaValue()" + (SaysCreature ? " { SaysCreature = true }" : "");
     }
 }

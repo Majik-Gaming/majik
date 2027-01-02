@@ -1,0 +1,393 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
+using Majik.Core.Spells;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal static class BoundTokenTriggerCardGame
+{
+    internal static Func<Task>? Plan(TestGame game, Table table, CardEntity card, TriggeredAbilityDef printed) =>
+        Plan(game, table, printed, () => table.Put(card.Name),
+            () => game.Place(table.Owner, card.Name, ZoneType.Hand));
+
+    internal static Func<Task>? PlanFixture(TestGame game, TriggeredAbilityDef printed, TriggeredAbilityDef? installed)
+    {
+        var table = Table.Of(game);
+        Card Build(ZoneType zone)
+        {
+            const string name = "Fixture Source";
+            var definition = printed.When is TriggerDef.ObjectEnters
+                ? CardDefinition.Artifact(name, "{2}")
+                : CardDefinition.Creature(name, "{2}{R}", 3, 4);
+            if (installed is not null) definition.WithAbility(installed);
+            return game.Place(table.You, (Card)DefinitionBuild.Build(definition.Build(), table.You), zone);
+        }
+
+        return Plan(game, table, printed, () => (Permanent)Build(ZoneType.Battlefield), () => Build(ZoneType.Hand));
+    }
+
+    private static Func<Task>? Plan(TestGame game, Table table, TriggeredAbilityDef printed,
+        Func<Permanent> put, Func<Card> spell) => (printed.When, printed.Effect) switch
+    {
+        (TriggerDef.AttacksSelf, EffectDef.Instructions { Steps: [EffectDef.PutCounters, EffectDef.CreateCreatureTokens tokens] })
+            when tokens.Count is QuantityDef.SourcePower => () => Attack(game, table, put, tokens),
+        (TriggerDef.AttacksSelf, EffectDef.FlipCoins flip)
+            when flip.TokensPerWin() is { } tokens => () => AttackWithFlips(game, table, put, tokens),
+        (TriggerDef.AttacksSelf, EffectDef.CreateCreatureTokens tokens)
+            when CreatureTokenEffectFamily.CountsNonFaerieAttackers(tokens) => () => AttackWithNonFaeries(game, table, put, tokens),
+        (TriggerDef.AttacksSelf, EffectDef.CreateCreatureTokens tokens)
+            when CreatureTokenEffectFamily.IsCountedAttackingBatch(tokens) => () => AttackWithGraveyard(game, table, put, tokens),
+        (TriggerDef.CombatDamageSelf, EffectDef.CreatePredefinedTokens tokens)
+            when PredefinedTokensRow.HitArtifactCount(tokens) is not null => () => HitArtifactController(game, table, put, tokens),
+        (TriggerDef.CombatDamageSelf, EffectDef.Instructions joined)
+            when JoinedRow.IsCombatDamageTokenJoin(joined) => () => CombatHit(game, table, put, joined),
+        (TriggerDef.EntersSelf, EffectDef.CreateCreatureTokens tokens)
+            when tokens.Count is QuantityDef.Scaled { Inner: QuantityDef.CommanderCastCount }
+                => () => EnterAfterCommanderCasts(game, table, spell, tokens),
+        (TriggerDef.ObjectEnters, EffectDef.Instructions { Steps: [EffectDef.SacrificeSource, EffectDef.CreateCreatureTokens tokens] })
+            when tokens.Count is QuantityDef.TriggeringPermanentManaValue { SaysCreature: true }
+                => () => SacrificeForEntry(game, table, put, tokens),
+        (TriggerDef.SpellCast, EffectDef.Instructions { Steps: [EffectDef.CounterTriggeringCast, EffectDef.CreateCreatureTokens tokens] })
+            when tokens.Count is QuantityDef.TriggeringCastManaSpent { SaysCastIt: false }
+                => () => CounterOwnCast(game, table, put, tokens),
+        (TriggerDef.SelfCast, EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCastManaSpent { SaysCastIt: true } } tokens)
+            => () => AtCast(game, table, spell, tokens),
+        (TriggerDef.LeavesSelf, EffectDef.CreateCreatureTokens { Count: QuantityDef.SourcePower } tokens)
+            => () => Leave(game, table, put, tokens),
+        _ => null,
+    };
+
+    private static async Task Attack(TestGame game, Table table, Func<Permanent> put, EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        var power = source.GetEffectivePower();
+        var counters = source.Counters.Count(CounterType.PlusOnePlusOne);
+        game.Place(table.You, "Hardened Scales");
+        game.SetTurn(table.You);
+        source.ClearSummoningSickness();
+        await DefendingPlayerDamageInAGameTests.Declare(game, table.You, (source, table.Foe));
+        await game.ResolveAsync();
+
+        Assert.Equal(counters + 2, source.Counters.Count(CounterType.PlusOnePlusOne));
+        Check(game, table.You, tokens, power + 2, source);
+    }
+
+    private static async Task AttackWithGraveyard(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        game.SetTurn(table.You);
+        source.ClearSummoningSickness();
+        var removed = game.Place(table.You, "Memnite", ZoneType.Graveyard);
+        game.Place(table.You, "Opt", ZoneType.Graveyard);
+        game.Place(table.Foe, "Grizzly Bears", ZoneType.Graveyard);
+        var alternate = table.Bystanders.FirstOrDefault() ?? table.Foe;
+        for (var i = 0; i < 2; i++) game.Script(table.You).QueueChoice(options => [Assert.Single(options, seat => seat == alternate)]);
+
+        await DefendingPlayerDamageInAGameTests.Declare(game, table.You, (source, table.Foe));
+        await DefendingPlayerDamageInAGameTests.Announce(game, table.You);
+        game.Services.Zones.MoveCard(removed, ZoneType.Graveyard, ZoneType.Exile, table.You);
+        game.Place(table.You, "Llanowar Elves", ZoneType.Graveyard);
+        game.Place(table.You, "Elvish Mystic", ZoneType.Graveyard);
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        Check(game, table.You, tokens, 2, source);
+        CheckAttackingBatch(game, moves, alternate, 2);
+    }
+
+    private static async Task AttackWithNonFaeries(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        var cagebreakers = (Permanent)game.Place(table.You, "Kessig Cagebreakers");
+        var faerie = (Permanent)game.Place(table.You, "Faerie Duelist");
+        var departing = (Permanent)game.Place(table.You, "Grizzly Bears");
+        game.Place(table.You, "Memnite", ZoneType.Graveyard);
+        game.SetTurn(table.You);
+        foreach (var attacker in new[] { source, cagebreakers, faerie, departing }) attacker.ClearSummoningSickness();
+
+        game.Script(table.You).QueueTriggerOrder(order => [.. order.OrderBy(trigger => trigger.Source == cagebreakers ? 1 : 0)]);
+        var defender = table.Bystanders.FirstOrDefault() ?? table.Foe;
+        for (var i = 0; i < 4; i++) game.Script(table.You).QueueChoice(options => [Assert.Single(options, seat => seat == defender)]);
+        await DefendingPlayerDamageInAGameTests.Declare(game, table.You,
+            (source, table.Foe), (cagebreakers, table.Foe), (faerie, table.Foe), (departing, table.Foe));
+        await DefendingPlayerDamageInAGameTests.Announce(game, table.You);
+        game.Leave(departing, ZoneType.Exile);
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        var wolf = Assert.Single(moves, move => move.ToZone == ZoneType.Battlefield && move.ArrivedCard.Name == "Wolf Token");
+        Assert.False(Assert.IsType<Attack>(game.Game.Combat!.AttackOf((Permanent)wolf.ArrivedCard)).Declared);
+        var faeries = moves.Where(move => move.ArrivedCard.Name == "Faerie Token").ToArray();
+        CheckAttackingBatch(game, faeries, defender, 3);
+        CheckCreatures(faeries.Select(move => (Permanent)move.ArrivedCard), table.You, tokens, 3);
+    }
+
+    private static async Task AttackWithFlips(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        game.SetTurn(table.You);
+        source.ClearSummoningSickness();
+        game.Services.Replacements.Register(new CoinFlipRulesInAGameTests.Replaces(table.You,
+            flip => flip with { ForcedFace = flip.Index < 2 ? CoinFace.Heads : CoinFace.Tails }));
+        for (var i = 0; i < 3; i++) game.Script(table.You).QueueMode((int)CoinFace.Heads);
+        for (var i = 0; i < 2; i++) game.Script(table.You).QueueChoice(options => [Assert.Single(options, seat => seat == table.Foe)]);
+        var flips = game.Record<CoinFlippedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        await DefendingPlayerDamageInAGameTests.Declare(game, table.You, (source, table.Foe));
+        await game.ResolveAsync();
+
+        Assert.Equal(new bool?[] { true, true, false }, flips.Select(flip => flip.Won));
+        Assert.All(flips, flip => Assert.Same(table.You, flip.Flipper));
+        Check(game, table.You, tokens, 2, source);
+        CheckAttackingBatch(game, moves, table.Foe, 2);
+    }
+
+    private static void CheckAttackingBatch(TestGame game, IEnumerable<CardMovedEvent> moves, Player defender, int count)
+    {
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        Assert.Equal(count, entries.Length);
+        Assert.NotNull(Assert.Single(entries.Select(move => move.Simultaneous).Distinct()));
+        Assert.All(entries, entry =>
+        {
+            var token = (Permanent)entry.ArrivedCard;
+            Assert.True(token.IsTapped);
+            var attack = Assert.IsType<Attack>(game.Game.Combat!.AttackOf(token));
+            Assert.False(attack.Declared);
+            Assert.Equal(AttackTarget.Player(defender), attack.Target);
+        });
+    }
+
+    private static async Task CombatHit(TestGame game, Table table, Func<Permanent> put, EffectDef.Instructions joined)
+    {
+        var source = put();
+        game.SetTurn(table.You);
+        source.ClearSummoningSickness();
+        if (!CurrentCharacteristics.HasType(source, CardType.Creature))
+        {
+            var pilot = game.Place(table.You, "Hill Giant");
+            var crew = Assert.Single(source.EffectiveAbilities.OfType<ActivatedAbility>(),
+                ability => ability.Label?.StartsWith("Crew ", StringComparison.Ordinal) == true);
+            game.Script(table.You).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.ActivateAbility(crew, []));
+            game.Script(table.You).QueueChoice(options => [Assert.Single(options, candidate => candidate == pilot)]);
+        }
+
+        var expected = source.PrintedPowerToughness!.Value.Power;
+        var before = source.Counters.Count(CounterType.PlusOnePlusOne);
+        var moves = game.Record<CardMovedEvent>();
+        var damage = game.Record<CombatDamageDealtEvent>();
+        game.Script(table.You).QueueAttackers(new CombatPlan([new(source, table.Foe)]));
+        await game.RunTurnAsync(table.You);
+
+        Assert.Equal(expected, Assert.Single(damage, hit => hit.SourceCard == source).Amount);
+        if (joined.Steps[0] is EffectDef.CreateCreatureTokens creatures)
+        {
+            Assert.Equal(before + 1, source.Counters.Count(CounterType.PlusOnePlusOne));
+            Check(game, table.You, creatures, expected, source);
+        }
+        else
+        {
+            var predefined = (EffectDef.CreatePredefinedTokens)joined.Steps[1];
+            Assert.False(source.IsPresentOnBattlefield);
+            var arrivals = CheckPredefinedBatch(moves, table.You, predefined, expected);
+            var sacrifice = Assert.Single(moves, move => move.Card == source && move.ToZone == ZoneType.Graveyard);
+            Assert.True(moves.ToList().IndexOf(sacrifice) < moves.ToList().IndexOf(arrivals[0]));
+        }
+    }
+
+    private static CardMovedEvent[] CheckPredefinedBatch(IEnumerable<CardMovedEvent> moves, Player owner,
+        EffectDef.CreatePredefinedTokens tokens, int expected)
+    {
+        var arrivals = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        Assert.Equal(expected, arrivals.Length);
+        Assert.All(arrivals, move =>
+        {
+            Assert.Equal(tokens.Token.TokenName, move.ArrivedCard.Name);
+            Assert.Same(owner, move.ArrivedCard.Owner);
+        });
+        return arrivals;
+    }
+
+    private static async Task HitArtifactController(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreatePredefinedTokens tokens)
+    {
+        var source = put();
+        var removed = game.Place(table.Foe, "Darksteel Citadel");
+        game.Place(table.Foe, "Memnite");
+        game.Place(table.Foe, "Grizzly Bears");
+        game.Place(table.You, "Sol Ring");
+        foreach (var bystander in table.Bystanders) game.Place(bystander, "Sol Ring");
+        game.SetTurn(table.You);
+
+        using (game.Game.EnterScope())
+            Assert.Equal(3, DamageFunnel.Deal(table.Foe, 3, source, combat: true, events: game.Services.EventBus));
+        await DefendingPlayerDamageInAGameTests.Announce(game, table.You);
+        game.Leave(removed, ZoneType.Exile);
+        game.Place(table.Foe, "Sol Ring");
+        game.Place(table.Foe, "Ornithopter");
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        CheckPredefinedBatch(moves, table.You, tokens, 3);
+    }
+
+    private static async Task EnterAfterCommanderCasts(TestGame game, Table table, Func<Card> spell,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        async Task CastCommander(Player seat, Card card, string cost)
+        {
+            game.SetTurn(seat);
+            game.AddMana(seat, cost);
+            Assert.True(await game.CastAsync(seat, card));
+            await game.ResolveAsync();
+        }
+
+        var own = game.Place(table.You, "Isamaru, Hound of Konda", ZoneType.Command);
+        var other = game.Place(table.Foe, "Isamaru, Hound of Konda", ZoneType.Command);
+        game.Game.Commanders.Designate(own, table.You, game.Services.Cards);
+        game.Game.Commanders.Designate(other, table.Foe, game.Services.Cards);
+        await CastCommander(table.Foe, other, "W");
+        await CastCommander(table.You, own, "W");
+        game.Place(table.You, own, ZoneType.Command);
+        await CastCommander(table.You, own, "2W");
+        var handCommander = game.Place(table.You, "Kari Zev, Skyship Raider", ZoneType.Hand);
+        game.Game.Commanders.Designate(handCommander, table.You, game.Services.Cards);
+        await CastCommander(table.You, handCommander, "1R");
+
+        var card = spell();
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, table.You);
+        await game.ResolveAsync();
+        Check(game, table.You, tokens, 2, (Permanent)card);
+    }
+
+    private static async Task SacrificeForEntry(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        await game.EnterAsync(table.Foe, "Darksteel Citadel");
+        await game.ResolveAsync();
+        Assert.True(source.IsPresentOnBattlefield);
+        Check(game, table.You, tokens, 0, source);
+
+        var moves = game.Record<CardMovedEvent>();
+        var entrant = await game.EnterAsync(table.Foe, "Hill Giant");
+        await DefendingPlayerDamageInAGameTests.Announce(game, table.You);
+        game.Leave(entrant, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.False(source.IsPresentOnBattlefield);
+        var sacrifice = Assert.Single(moves, move => move.Card == source && move.ToZone == ZoneType.Graveyard);
+        var batch = moves.Where(move => move.ArrivedCard is Permanent { IsToken: true }
+            && move.ToZone == ZoneType.Battlefield).ToArray();
+        Assert.Equal(4, batch.Length);
+        Assert.True(moves.ToList().IndexOf(sacrifice) < moves.ToList().IndexOf(batch[0]));
+        Assert.NotNull(Assert.Single(batch.Select(move => move.Simultaneous).Distinct()));
+        Check(game, table.You, tokens, 4, source);
+    }
+
+    private static async Task CounterOwnCast(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        game.SetTurn(table.You);
+        var bear = await ScenarioKit.Cast(game, table.You, "Grizzly Bears", "1G");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, bear.Zone);
+        Check(game, table.You, tokens, 0, source);
+
+        var crypt = await ScenarioKit.Cast(game, table.You, "Tormod's Crypt", "");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, crypt.Zone);
+        Check(game, table.You, tokens, 0, source);
+
+        var life = table.Foe.LifeTotal;
+        var shock = await ScenarioKit.Cast(game, table.You, "Shock", "R", table.Foe);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, shock.Zone);
+        Assert.Equal(life, table.Foe.LifeTotal);
+        Check(game, table.You, tokens, 1, source);
+
+        var spell = await ScenarioKit.Cast(game, table.You, "Abrupt Decay", "BG", bear);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.Equal(ZoneType.Graveyard, bear.Zone);
+        Check(game, table.You, tokens, 3, source);
+    }
+
+    private static async Task AtCast(TestGame game, Table table, Func<Card> spell, EffectDef.CreateCreatureTokens tokens)
+    {
+        var card = spell();
+        game.SetTurn(table.You);
+        var tax = game.Place(table.Foe, "Sphere of Resistance");
+        var original = await SelfCastEventGame.CastWithExtraMana(game, table.You, card, "{1}");
+        var paid = ManaCostValue(card) + 1;
+        Assert.Equal(paid, original.ManaSpent.Total);
+        game.Leave(tax, ZoneType.Graveyard);
+        var copying = table.Variant == Variant.Copy;
+        if (copying) await SelfCastEventGame.CopyTrigger(game, table.You);
+        await ScenarioKit.Cast(game, table.Foe, "Counterspell", "UU", original);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+        Check(game, table.You, tokens, paid * (copying ? 2 : 1));
+    }
+
+    private static int ManaCostValue(Card card) => Majik.Core.ValueObjects.ManaCost.Parse(card.ManaCost).TotalValue;
+
+    private static async Task Leave(TestGame game, Table table, Func<Permanent> put, EffectDef.CreateCreatureTokens tokens)
+    {
+        var source = put();
+        var counters = source.Counters.Count(CounterType.PlusOnePlusOne);
+        source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        var power = source.GetEffectivePower();
+        Assert.Equal(counters + 2, source.Counters.Count(CounterType.PlusOnePlusOne));
+        game.Leave(source, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Check(game, table.You, tokens, power, source);
+    }
+
+    private static void Check(TestGame game, Player controller, EffectDef.CreateCreatureTokens printed, int count,
+        Permanent? source = null)
+    {
+        var created = game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+            .Where(card => card.IsToken && card != source).ToArray();
+        CheckCreatures(created, controller, printed, count);
+    }
+
+    private static void CheckCreatures(IEnumerable<Permanent> created, Player controller, EffectDef.CreateCreatureTokens printed, int count)
+    {
+        Assert.Equal(count, created.Count());
+        foreach (var token in created)
+        {
+            Assert.Same(controller, token.Owner);
+            Assert.Same(controller, token.Controller);
+            Assert.Equal(printed.Named ?? string.Join(" ", printed.Subtypes) + " Token", token.Name);
+            Assert.Equal(printed.Subtypes.Order(), token.GetEffectiveSubtypes().Order());
+            Assert.Equal((printed.Power, printed.Toughness), token.PrintedPowerToughness);
+            Assert.Equal(printed.Colors.Order(), token.GetEffectiveColors().Order());
+        }
+    }
+}

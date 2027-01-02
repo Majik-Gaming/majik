@@ -17,12 +17,12 @@ internal static class PredefinedTokensWorth
             ? AfterReplacements(batch, you, count, givesUp) : 0;
 
     internal static int AfterReplacements(EffectDef.CreatePredefinedTokens batch, Player you, int count,
-        Func<Permanent, bool>? givesUp)
+        Func<Permanent, bool>? givesUp, Permanent? leaving = null)
     {
         if (count <= 0) return 0;
         var spec = TokenFactory.PredefinedSpec(batch.Token);
         var actual = TokenTriggerValue.Forecast(new TokenCreationIntent(you, spec, count)
-            { EntersTapped = batch.Tapped }, leaving: null);
+            { EntersTapped = batch.Tapped }, leaving);
         var total = 0;
         for (var i = 0; i < actual.PartCount; i++)
         {

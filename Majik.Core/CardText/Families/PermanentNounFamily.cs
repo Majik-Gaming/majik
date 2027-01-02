@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
@@ -13,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
 {
-    [GeneratedRegex(@"^(?<article>an?|another) (?<status>untapped |tapped )?(?<words>[A-Za-z]+(?: or [A-Za-z]+)*(?: permanent)?|nontoken creature|suspected creature)(?: with (?<keyword>flying|reach|defender|trample|haste|deathtouch|lifelink|vigilance|menace|shadow|fear|intimidate|shroud|hexproof|indestructible|first strike|double strike|infect|wither))?$")]
+    [GeneratedRegex(@"^(?<article>an?|another) (?<status>untapped |tapped )?(?<words>[A-Za-z]+(?: or [A-Za-z]+)*(?: permanent)?|nontoken creature|suspected creature|blue creature)(?: with (?<keyword>flying|reach|defender|trample|haste|deathtouch|lifelink|vigilance|menace|shadow|fear|intimidate|shroud|hexproof|indestructible|first strike|double strike|infect|wither))?$")]
     private static partial Regex Printed();
 
     private static readonly System.Collections.Frozen.FrozenDictionary<string, CardType> Types = new Dictionary<string, CardType>
@@ -74,6 +75,7 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         if (Types.TryGetValue(word, out var type)) return ObjectFilter.Is(type);
         if (word == HistoricNoun.Word + " permanent") return ObjectFilter.Historic;
         if (word == "token") return ObjectFilter.Token;
+        if (word == "blue creature") return ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(ManaColor.Blue);
         if (word == "suspected creature") return ObjectFilter.Is(CardType.Creature) & ObjectFilter.Suspected;
         if (word == "nontoken creature") return ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Token;
         if (word == "nonland permanent") return !ObjectFilter.Is(CardType.Land);
@@ -112,6 +114,8 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         ObjectFilter.IsHistoricObject => [HistoricNoun.Word + " permanent"],
         ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
             => ["nontoken creature"],
+        ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor { Color: ManaColor.Blue } }
+            => ["blue creature"],
         ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.IsSuspected }
             => ["suspected creature"],
         ObjectFilter.Not { A: ObjectFilter.HasCardType { Type: CardType.Land } } => ["nonland permanent"],

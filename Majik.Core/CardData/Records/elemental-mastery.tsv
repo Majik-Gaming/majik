@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elemental Mastery	hash	ada4d72ff8c36002	
+Elemental Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment — Aura
+Elemental Mastery	1	family:enchant-creature(creature)	Enchant creature
+Elemental Mastery	2	family:static-grant(Enchanted creature;;;{T}: Create X 1/1 red Elemental creature tokens with haste%2C where X is this creature's power. Exile them at the beginning of the next end step.)	Enchanted creature has "{T}: Create X 1/1 red Elemental creature tokens with haste, where X is this creature's power. Exile them at the beginning of the next end step."

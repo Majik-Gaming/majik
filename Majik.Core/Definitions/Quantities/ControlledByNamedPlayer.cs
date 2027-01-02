@@ -15,6 +15,7 @@ public abstract partial record QuantityDef
         ThatOpponent,
         AttackedPlayer,
         TurnPlayer,
+        They,
     }
 
     /// <summary>The permanents the player named by the event controls when the instruction is applied (CR 608.2h, 800.4i).</summary>
@@ -30,6 +31,9 @@ public abstract partial record QuantityDef
             return named.Memory.BattlefieldOf(named.Ref) is { } last
                 ? Permanents.Evaluate(new EffectScope(last, sourceObject ?? default, named.Ref), sourceObject ?? default) : 0;
         }
+
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) =>
+            Measure(firing.Source as Permanent, firing.SourceObject, firing.TriggeringPlayer);
 
         internal override string? CountedNoun(bool plural) => NamedPlayerCountWords.Print(this, plural);
 

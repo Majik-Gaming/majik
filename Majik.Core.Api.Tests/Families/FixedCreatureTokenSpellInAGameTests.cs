@@ -294,8 +294,10 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     internal sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         CardType? Extra, string[] Keywords)
     {
-        [GeneratedRegex(@"^Create (a|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact |enchantment |land )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
+        [GeneratedRegex(@"^Create (a|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact |enchantment |land )?creature tokens?(?: with ([a-z][a-z, ]*))?(?: named ([A-Z][A-Za-z' -]*))?\.$")]
         private static partial Regex Sentence();
+
+        private string? Name { get; init; }
 
         internal static PrintedCohort Read(string text)
         {
@@ -308,7 +310,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
                     : [.. match.Groups[4].Value.Split(" and ").Select(color => Enum.Parse<ManaColor>(color, ignoreCase: true))],
                 [.. match.Groups[5].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<CardSubtype>)],
                 match.Groups[6].Success ? Enum.Parse<CardType>(match.Groups[6].Value.Trim(), ignoreCase: true) : null,
-                match.Groups[7].Success ? match.Groups[7].Value.Split([", and ", " and ", ", "], StringSplitOptions.None) : []);
+                match.Groups[7].Success ? match.Groups[7].Value.Split([", and ", " and ", ", "], StringSplitOptions.None) : [])
+            { Name = match.Groups[8].Success ? match.Groups[8].Value : null };
         }
 
         internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)
@@ -318,7 +321,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
             foreach (var token in created)
             {
                 token.IsToken.Should().BeTrue();
-                token.Name.Should().Be($"{string.Join(' ', Subtypes)} Token", "CR 111.4: the line gives no explicit name");
+                token.Name.Should().Be(Name ?? $"{string.Join(' ', Subtypes)} Token", "CR 111.4: use the explicit or default name");
+                token.Supertypes.Should().NotContain(CardSupertype.Legendary);
                 token.Controller.Should().BeSameAs(creator);
                 token.Owner.Should().BeSameAs(creator);
                 CurrentCharacteristics.Types(token).Should().BeEquivalentTo(Extra is { } extra

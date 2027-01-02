@@ -176,6 +176,8 @@ public abstract partial record EffectDef : IDefinitionData
     // CR 608.2h: a joined clause can bind a token count before losing access to the named target.
     internal virtual EffectDef WithResolvedTokenCount(int value) => this;
 
+    internal virtual double ProjectTokenBatch(Players.Player creator, int value, Cards.Permanent? leaving) => 0;
+
     /// <summary>The instruction with a new fixed count of those same tokens (CR 608.2c).</summary>
     internal virtual EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) => null;
 

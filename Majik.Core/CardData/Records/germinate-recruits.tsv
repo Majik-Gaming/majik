@@ -1,0 +1,4 @@
+card	line	proved by	text
+Germinate Recruits	hash	71ca2a1d7eef2d28	
+Germinate Recruits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Germinate Recruits	1	family:spell-instruction(variable-token-batch;create X 2/2 colorless Wizard Soldier creature tokens named Cadet%2C where X is the amount of life you gained this turn)	Create X 2/2 colorless Wizard Soldier creature tokens named Cadet, where X is the amount of life you gained this turn.

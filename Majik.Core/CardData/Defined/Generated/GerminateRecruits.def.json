@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GerminateRecruits", "name": "Germinate Recruits",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "LifeGainedThisTurn", "power": 2,
+      "toughness": 2, "colors": [], "subtypes": ["Wizard", "Soldier"], "keywords": [], "named": "Cadet"
+    }}
+  }]}
+}
