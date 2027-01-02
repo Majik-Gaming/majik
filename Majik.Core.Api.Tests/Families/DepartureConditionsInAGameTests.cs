@@ -10,12 +10,13 @@ using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("initially false conditions and conditions that change before resolution")]
-public sealed class DepartureConditionsInAGameTests
+public sealed class DepartureConditionsInAGameTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData("Angelic Sleuth")]
@@ -71,6 +72,9 @@ public sealed class DepartureConditionsInAGameTests
         await DepartureConditionCardGame.PlayFixture(correct, expected, expected);
         using var mutatedGame = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         await Assert.ThrowsAnyAsync<XunitException>(() => DepartureConditionCardGame.PlayFixture(mutatedGame, expected, mutated));
+
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, original));
+        await new WatchedDeathInAGameTests(output).EveryReadingTriggersOnTheDeathsItsWordsName(reading);
     }
 
     private const string Duskmage = "Promising Duskmage";
