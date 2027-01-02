@@ -54,6 +54,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     private const string Plus = " plus the number of ";
     internal const string ExiledPower = "the exiled card's power";
     private const string TheirTappedPower = "the greatest power among tapped creatures your opponents control";
+    private const string TriggeringSpellKicks = "times that spell was kicked";
     internal const string ColorsSpent = "colors of mana spent to cast this spell";
 
     [GeneratedRegex(@"^cards? named (?<name>.+) in (?<zone>your graveyard|all graveyards|each graveyard)$")]
@@ -66,7 +67,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 
     internal void Arrange(TestGame game)
     {
-        if (IsObjectAmount || Noun == ColorsSpent || FixedAmount(Noun) is not null) return;
+        if (IsObjectAmount || Noun is ColorsSpent or TriggeringSpellKicks || FixedAmount(Noun) is not null) return;
         if (Noun.Split(Plus) is [var first, var second])
         {
             new CountedBoostWords("", first).Arrange(game);
@@ -227,6 +228,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         if ((Noun == "its toughness" || Noun.EndsWith("'s toughness", StringComparison.Ordinal)) && source is not null)
             return Math.Max(0, source.GetEffectiveToughness());
         if (Noun == "its mana value" && target is not null) return target.GetEffectiveManaValue();
+        if (Noun == TriggeringSpellKicks)
+            return Xunit.Assert.Single(game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>()).Kicks.Total;
         if (Noun == "the sacrificed creature's power") return ObjectAmountWitness.PaidPower(game);
         if (Noun == ExiledPower)
         {

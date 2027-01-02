@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -7,6 +8,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -38,6 +41,7 @@ public sealed class KickedCastRewardInAGameTests
     [InlineData("Hallar, the Firefletcher")]
     [InlineData("Roost of Drakes")]
     [InlineData("Rumbling Aftershocks")]
+    [InlineData("Risen Riptide")]
     public async Task TheControllerGetsOnlyThePaidReward(string name)
     {
         foreach (var seats in new[] { 2, 4 })
@@ -46,8 +50,43 @@ public sealed class KickedCastRewardInAGameTests
             if (!accept && name != "Rumbling Aftershocks") continue;
             using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
             var source = (Permanent)game.Place(game.Alice, name);
+            if (name == "Risen Riptide")
+            {
+                Assert.Equal("{2}{U}", source.ManaCost);
+                Assert.Equal((0, 5), (source.GetEffectivePower(), source.GetEffectiveToughness()));
+                Assert.Single(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Abilities);
+            }
             await Play(game, source, kicks, otherCaster ? game.Bob : game.Alice, accept, present: true);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCastRiptideAndTriggerItsBaseSize(bool shipped)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Island", 18)]);
+        using var game = new TestGame(seat, seat, seat, seed: 71, dave: seat);
+        var you = game.Alice;
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped ? BotSeat.Create(player, "Default", 71, "heuristic") : new HeuristicBotAgent());
+        var riptide = (Permanent)game.Place(you, "Risen Riptide", ZoneType.Hand);
+        for (var i = 0; i < 9; i++) game.Place(you, "Island");
+        game.SetTurn(you, turn: 2);
+        var casts = game.Record<SpellCastEvent>();
+        await game.PlayOnAsync(you, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+        Assert.Single(casts, cast => cast.Spell.Card == riptide);
+        Assert.Equal(ZoneType.Battlefield, riptide.Zone);
+
+        var relic = game.Place(you, "Skyclave Relic", ZoneType.Hand);
+        var powers = new List<int>();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(_ => powers.Add(riptide.GetEffectivePower()));
+
+        await game.PlayOnAsync(you, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
+
+        Assert.True(Assert.IsType<StackSpell>(Assert.Single(casts, cast => cast.Spell.Card == relic).Spell).WasKicked);
+        Assert.Contains(5, powers);
+        Assert.Equal(0, riptide.GetEffectivePower());
     }
 
     internal static async Task<bool?> Asked(CardEntity card, string line)
@@ -144,6 +183,12 @@ public sealed class KickedCastRewardInAGameTests
                 var drakes = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
                 Assert.Equal(expected ? 1 : 0, drakes.Length);
                 Assert.All(drakes, CheckDrake);
+                break;
+            case "Risen Riptide":
+                Assert.Equal((expected ? 5 : originalPower, originalToughness),
+                    (source.GetEffectivePower(), source.GetEffectiveToughness()));
+                using (game.Game.EnterScope()) game.Services.Effects.ExpireEndOfTurn();
+                Assert.Equal((originalPower, originalToughness), (source.GetEffectivePower(), source.GetEffectiveToughness()));
                 break;
             case "Rumbling Aftershocks":
                 Assert.Equal(life[foe] - (expected && accept ? kicks : 0), foe.LifeTotal);

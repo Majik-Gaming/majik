@@ -107,7 +107,7 @@ public abstract partial record EffectDef
                     ? amount.Value * Math.Max(1, (Power + (double)Toughness) / 4) : 1;
 
         internal override double? KickedEntryWorth(Game.GameContext game, Permanent entrant) =>
-            this is { Count: QuantityDef.Fixed count, Keywords.Count: > 0, Named: null, BodySize: null, Fate: null }
+            this is { Count: QuantityDef.Fixed count, Keywords.Count: > 0, BodySize: null, Fate: null } && Named is null
                 ? count.Value * Math.Max(0, Power + Toughness) / 5.0 : null;
 
         internal override double OpenHitReward => this is

@@ -41,6 +41,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     public TriggeredCastPower? CastPower { get; init; }
 
+    public (int Power, int Toughness)? BaseSize { get; init; }
+
     /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
         || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal) && Trigger.Contains(" enter", StringComparison.Ordinal);
@@ -68,7 +70,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public TriggeredCreatureToken? Token { get; init; }
 
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
-    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || Dealt is not null
+    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || DamageCountsSourceCounters || Dealt is not null
         || Discards > 0 || Mills > 0 || Looks.Count > 0 || Own is TargetLifeLossEffectGame;
 
     /// <summary>The cards the controller discards, or all they hold when fewer (CR 701.9, 609.3).</summary>
@@ -128,6 +130,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// (CR 107.3m).</summary>
     public (int Amount, string To)? Dealt { get; init; }
     public bool DealsSourcePower { get; init; }
+    public bool DamageCountsSourceCounters { get; init; }
 
     [GeneratedRegex(@"^(?<may>you may have )?(?:~|it) deals? (?<n>\d+|X) damage to "
         + @"(?<to>any target|you|them|that player|defending player|(?:another |up to one )?target .+)$")]
@@ -244,6 +247,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?<counter>put .+? counters? on (?:~|this creature))(?:\. Then |, then )"
         + @"(?:~|this creature|it) deals damage equal to its power to (?<to>any target|target player|target opponent)$")]
     private static partial Regex JoinedPowerDamage();
+
+    [GeneratedRegex(@"^(?<counter>put .+? \+1/\+1 counters? on ~)(?:\. Then |, then )"
+        + @"(?:~|it) deals damage equal to the number of \+1/\+1 counters on it to each opponent$")]
+    private static partial Regex JoinedCounterDamage();
 
     // The source's printed name has already been normalised by the whole-card game (CR 201.5).
     [GeneratedRegex(@"^(?<exile>(?:you may )?exile .+?) until (?:~|it) leaves the battlefield(?<rider>$|\. .+$)")]
@@ -389,6 +396,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 Quote = TurnChangeWords.Quoted(lent.Groups["rest"].Value),
             };
         }
+        if (effect.StartsWith("~ has base power and toughness ", StringComparison.Ordinal)
+            && effect.EndsWith(" until end of turn", StringComparison.Ordinal)
+            && InstructionGame.ReadBaseSize(effect) is { } size)
+            return new(trigger, "~", 0, 0, [], null, 0, []) { BaseSize = size };
         if (InterpretBoost(trigger, effect) is { } boost) return boost;
         // A later instruction can name the entrants. The creation itself is no permanent subject.
         if (effect.StartsWith("create ", StringComparison.Ordinal)
@@ -416,6 +427,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var grant = Of($"{trigger}, it gains {effect[(addsKeyword.Index + addsKeyword.Length)..]}.");
             return putOn with { Keywords = grant.Keywords };
         }
+        if (JoinedCounterDamage().Match(effect) is { Success: true } counts)
+            return Of($"{trigger}, {counts.Groups["counter"].Value}.") with { DamageCountsSourceCounters = true };
         if (JoinedPowerDamage().Match(effect) is { Success: true } power)
             return Of($"{trigger}, {power.Groups["counter"].Value}.") with
             {
@@ -1423,9 +1436,20 @@ internal static partial class TriggeredLineGames
             ReferenceEquals(firing.Source, source)
             && firing is TriggeredAbility { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.SpellCast } });
 
-        // An ordinal mutant can ask for its target during the earlier casts.
+        // A mutant that drops the paid-kicker restriction fires during the plain cast.
+        var requiresKicked = words.Trigger == KickedCastRewardInAGameTests.Head || words.If == TriggeredIfWitness.CastWasKicked;
+        if (requiresKicked)
+        {
+            var miss = CastSpells.Of(KickedCastRewardInAGameTests.Head).Miss!;
+            var mark = game.Services.Triggers.PendingCount;
+            await CastSpells.Cast(game, caster, CastSpells.Hold(game, caster, miss), kicked: miss.Kicked);
+            CastFiringsSince(mark).Should().Be(0, "the same spell cast without kicker does not trigger");
+            await game.ResolveAsync();
+        }
+
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
+        // An ordinal mutant can ask for its target during the earlier casts.
         var ordinal = OrdinalCastGame.IsOrdinal(words.Trigger);
         CastSpells.Spell match;
         if (ordinal)
@@ -1439,7 +1463,9 @@ internal static partial class TriggeredLineGames
         }
         else
         {
-            match = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal)).Match!;
+            var head = requiresKicked ? KickedCastRewardInAGameTests.Head
+                : words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal);
+            match = CastSpells.Of(head).Match!;
         }
 
         if (NoManaSpentConditionGame.IsWording(words.If)) match = match with { Cost = "{0}", Pool = null };
@@ -1456,9 +1482,18 @@ internal static partial class TriggeredLineGames
         var pending = game.Services.Triggers.PendingCount;
         var aimedAt = CastAtTargetGame.IsTargetingHead(words.Trigger)
             ? CastAtTargetGame.Target(game, you, source, words.Trigger) : null;
-        await CastSpells.Cast(game, caster, card, aimedAt);
-        if (ordinal || aimedAt is not null) CastFiringsSince(pending).Should().Be(1, "this is the matching cast");
+        await CastSpells.Cast(game, caster, card, aimedAt, match.Kicked);
+        if (ordinal || aimedAt is not null || match.Kicked is true)
+            CastFiringsSince(pending).Should().Be(1, "this is the matching cast");
         if (aimedAt is not null && words.CopiedCasts is not null) game.Script(you).QueueTargets([]);
+        if (words.DamageCountsSourceCounters)
+        {
+            // CR 608.2c, 608.2h: the new counters count only if the source stays on the battlefield.
+            using (game.Game.EnterScope()) source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+            var doubled = words.Doubler is not null && source.Controller == words.Doubler ? 2 : 1;
+            var existing = source.Counters.Count(CounterType.PlusOnePlusOne);
+            words = words with { Damage = existing + (sourceLeaves ? 0 : words.Counters * doubled) };
+        }
         if (words.DealsSourcePower)
         {
             var doubled = words.Doubler is not null && source.Controller == words.Doubler ? 2 : 1;
@@ -1938,13 +1973,15 @@ internal static partial class TriggeredLineGames
             var counters = words.Counters * doubled * firings;
             // CR 122.1a: a counter on a permanent that is no creature changes no power or toughness.
             var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled * firings : 0;
-            var toughness = was.Toughness + words.Toughness * moment.BoostAmount * firings + fromCounters;
+            var (basePower, baseToughness) = firings > 0 && words.BaseSize is { } size
+                ? size : (was.Power, was.Toughness);
+            var toughness = baseToughness + words.Toughness * moment.BoostAmount * firings + fromCounters;
             if (!after.TryGetValue(permanent, out var now))
             {
                 toughness.Should().BeLessThanOrEqualTo(0, $"{label}: only a toughness of 0 takes it off (CR 704.5f)");
                 continue;
             }
-            now.Power.Should().Be(was.Power + words.Power * moment.BoostAmount * firings + fromCounters, label);
+            now.Power.Should().Be(basePower + words.Power * moment.BoostAmount * firings + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
             var gained = counterGrants is not null && counters > 0 && permanent.IsEffectivelyCreature()
