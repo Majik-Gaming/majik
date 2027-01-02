@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -222,8 +223,15 @@ public sealed class LibraryTutorInAGameTests
         }
 
         Assert.Equal(new[] { second, first }, you.Zones.Library.CardsView.Take(2));
+        foreach (var card in new[] { second, first })
+        {
+            Assert.True(HiddenZoneReveals.KnowsLibraryOrder(card, you));
+            Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, game.Bob));
+        }
         Assert.Equal(new[] { first, second }, reveals.Select(evt => evt.Card));
         Assert.Single(shuffles);
+        await Fx.DrawCardsAsync(you, 2, ResolutionContext.For(you, game.Script(you), game.Context(you), null));
+        Assert.Equal(new[] { second, first }, you.Zones.Hand.CardsView);
     }
 
     [Theory]

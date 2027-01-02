@@ -116,6 +116,50 @@ public sealed class LibrarySearchBotGames
         Assert.Contains(moves, move => move.Card.Name == answer && move.ToZone == ZoneType.Hand);
     }
 
+    [Theory]
+    [InlineData("Grim Tutor", false)]
+    [InlineData("Grim Tutor", true)]
+    [InlineData("Behold the Beyond", false)]
+    [InlineData("Behold the Beyond", true)]
+    [InlineData("Circuitous Route", false)]
+    [InlineData("Circuitous Route", true)]
+    [InlineData("Reshape the Earth", false)]
+    [InlineData("Reshape the Earth", true)]
+    public async Task BotsKeepTheirResourcesWhenTheSearchCannotHelp(string name, bool shipped)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Opt", "Lightning Bolt", "Hill Giant", "Serra Angel"]));
+        var you = game.Alice;
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.Place(you, "Hill Giant");
+        var blocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var banned = name is "Behold the Beyond" or "Grim Tutor";
+        if (banned) game.Services.Effects.Register(RuleEffects.LimitLibrarySearch(blocker, topCards: 0));
+        game.Place(you, "Lightning Bolt", ZoneType.Hand);
+        game.SetTurn(you, turn: 3);
+        game.AddMana(you, banned ? "BBBBBBB" : "GGGGGGGGG");
+
+        var action = await Seat(game, shipped).ChoosePriorityActionAsync(game.Context(you));
+        Assert.NotSame(spell, (action as PriorityAction.CastSpell)?.Card);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RampFindsTheColorTheHandNeeds(bool shipped)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Forest", "Forest", "Forest", "Mountain", "Opt"]));
+        var you = game.Alice;
+        var spell = game.Place(you, "Circuitous Route", ZoneType.Hand);
+        game.Place(you, "Lightning Bolt", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(you, "Forest");
+
+        var action = await Seat(game, shipped).ChoosePriorityActionAsync(game.Context(you));
+        Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+        Assert.Contains(you.Zones.Battlefield.CardsView, card => card.Name == "Mountain");
+    }
+
     [Fact]
     public async Task TutorFindsTheMissingColorBeforeAnAffordableSpell()
     {

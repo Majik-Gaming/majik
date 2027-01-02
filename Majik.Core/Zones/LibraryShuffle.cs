@@ -66,6 +66,9 @@ public static class LibraryShuffle
         else if (found is [var only]) ((Zone)lib).ShufflePuttingOnTop(rng, only);
         else ((Zone)lib).ShufflePuttingOnTop(rng, found);
 
+        // CR 401.4, 701.24b. The searcher knows the chosen order after the shuffle clears earlier looks.
+        if (found is { Count: > 0 }) HiddenZoneReveals.RememberLibraryOrder(found, player);
+
         var bus = EventBusRegistry.Get(player);
         bus?.Publish(new LibraryShuffledEvent(player, reason, countBefore));
     }

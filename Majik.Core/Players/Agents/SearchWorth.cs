@@ -35,9 +35,15 @@ internal static partial class SearchWorth
         _ => false,
     };
 
+    private static bool SeveralToBattlefield(EffectDef.SearchForLands search) =>
+        search is { Searchers: LibrarySearchers.You, Zones: SearchZones.Library, Count: > 1,
+            To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped or FoundLandsGo.TappedBattlefieldThenHand };
+
     internal static SearchPickPolicy PickPolicy(EffectDef.SearchForLands? search, FoundLandsGo destination, SearchZones zones)
     {
         if (search is not null && JudgesDestination(search)) return SearchPickPolicy.Destination;
+        if (search is not null && SeveralToBattlefield(search) && !LandQuality.Is(search.Finds))
+            return SearchPickPolicy.Battlefield;
         if (zones != SearchZones.Library || destination == FoundLandsGo.TappedBattlefieldThenHand)
             return SearchPickPolicy.Qualified;
         if (search is null || LandQuality.Is(search.Finds)) return SearchPickPolicy.Default;
@@ -63,6 +69,7 @@ internal static partial class SearchWorth
         if ((zones & SearchZones.Graveyard) != 0) reachable += player.Zones.Graveyard.Count;
         if (reachable == 0 || search.Count == 0 && search.Amount is null) return 0;
 
+        if (SeveralToBattlefield(search) && !MayFindCard(player, search.Finds)) return 0;
         var lands = LandQuality.Is(search.Finds);
         if (JudgesDestination(search))
         {
@@ -161,11 +168,24 @@ internal static partial class SearchWorth
         if (offered.Count == 0) return true;
         picked = pick.Policy switch
         {
-            SearchPickPolicy.Battlefield => HandEntryPolicy.Best(offered, pick.MayStop),
+            SearchPickPolicy.Battlefield => PickForEntry(game.Self, offered, pick),
             SearchPickPolicy.Qualified => ModeJudge.PickQualifiedSearch(game.Self, offered),
             _ => PickForDestination(game, offered, pick),
         };
         return true;
+    }
+
+    private static ICard? PickForEntry(Player player, IReadOnlyList<ICard> offered, LibrarySearchPick pick)
+    {
+        // The lands have not moved yet. Count earlier choices when fixing the colours of the hand (CR 701.23h).
+        if (offered.All(OutsideCardPolicy.IsLand))
+        {
+            var missing = LandSupply.For(player, pick.Found).MissingColors;
+            if (missing != ManaTypes.None && offered.FirstOrDefault(card => (LandColors(card) & missing) != 0) is { } source)
+                return source;
+        }
+        return pick.Destination == FoundLandsGo.IntoYourHand
+            ? ModeJudge.PickQualifiedSearch(player, offered) : HandEntryPolicy.Best(offered, pick.MayStop);
     }
 
     private static ICard? PickForDestination(GameContext game, IReadOnlyList<ICard> offered, LibrarySearchPick pick)
@@ -274,9 +294,19 @@ internal static partial class SearchWorth
 
 internal sealed class HoldEmptyLibrarySearch() : CastHold(86, 86)
 {
-    internal static bool GainsNothing(EffectDef? effect, GameContext game, ICard card) =>
-        effect is EffectDef.SearchForLands { Zones: SearchZones.Library } search
-        && SearchWorth.Gain(game.Self, search, game, leavingHand: card) == 0;
+    internal static bool GainsNothing(EffectDef? effect, GameContext game, ICard card)
+    {
+        // CR 608.2c. A search ban still leaves the discard or life loss. An independent draw can still help.
+        if (effect is EffectDef.Instructions joined)
+            effect = joined.Steps switch
+            {
+                [EffectDef.PlayersDiscard { Who: Drawers.You, Amount: DiscardAmount.Hand }, var after] => after,
+                [var before, EffectDef.LoseLife { Who: LifeLosers.You }] => before,
+                _ => null,
+            };
+        return effect is EffectDef.SearchForLands { Zones: SearchZones.Library } search
+            && SearchWorth.Gain(game.Self, search, game, leavingHand: card) == 0;
+    }
 
     internal override bool Holds(ref CastHoldQuestion cast) => GainsNothing(cast.Definition?.Effect, cast.Game, cast.Card);
 }
