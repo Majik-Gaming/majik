@@ -15,6 +15,8 @@ internal sealed class MillThenReturnInstructionGame : TriggerInstructionGame
         "mill three cards, then you may return a land card from your graveyard to your hand",
         "mill two cards. Then return a creature or Vehicle card from your graveyard to your hand",
         "mill three cards. Then return a land card from your graveyard to your hand. If you can't, create a Treasure token",
+        "mill three cards, then return a creature or Spacecraft card from your graveyard to your hand",
+        "mill five cards, then return an Aura or Equipment card from your graveyard to your hand",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>

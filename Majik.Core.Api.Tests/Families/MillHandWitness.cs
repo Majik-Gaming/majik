@@ -20,6 +20,7 @@ internal static class MillHandWitness
         var witness = words.Contains("Plains", StringComparison.Ordinal) ? "Plains"
             : words.Contains("noncreature, nonland", StringComparison.Ordinal) ? "Opt"
             : words.Contains("Hero or enchantment", StringComparison.Ordinal) ? "Rancor"
+            : words.Contains("Aura or Equipment", StringComparison.Ordinal) ? "Bonesplitter"
             : words.Contains("artifact", StringComparison.Ordinal) ? "Memnite"
             : words.Contains("land card", StringComparison.Ordinal) ? "Forest"
             : "Grizzly Bears";
@@ -37,7 +38,8 @@ internal static class MillHandWitness
         var count = Count(words);
         var library = you.Zones.Library.CardsView.ToArray();
         var hand = you.Zones.Hand.CardsView.ToArray();
-        var older = you.Zones.Graveyard.CardsView.ToArray();
+        var fromGraveyard = words.Contains(" from your graveyard ", StringComparison.Ordinal);
+        var moves = fromGraveyard ? game.Record<CardMovedEvent>() : null;
         var others = game.Players.Where(seat => seat != you)
             .Select(seat => (seat, seat.Zones.Library.CardsView.Count)).ToArray();
         var draws = game.Record<CardDrawnEvent>();
@@ -48,8 +50,14 @@ internal static class MillHandWitness
             var milled = library.Take(count * times).ToArray();
             var taken = you.Zones.Hand.CardsView.Except(hand).ToArray();
             Assert.Equal(times, taken.Length);
-            var named = words.Contains(" from your graveyard ", StringComparison.Ordinal) ? milled.Concat(older) : milled;
-            Assert.All(taken, card => Assert.Contains(card, named));
+            if (moves is not null)
+            {
+                // An event can put a creature into the graveyard after this watch starts (CR 603.6c).
+                Assert.All(taken, card => Assert.Contains(moves, move => ReferenceEquals(move.ArrivedCard, card)
+                    && move.FromZone == ZoneType.Graveyard && move.ToZone == ZoneType.Hand));
+            }
+            else
+                Assert.All(taken, card => Assert.Contains(card, milled));
             Assert.All(milled.Except(taken), card => Assert.True(card.Zone is ZoneType.Graveyard or ZoneType.Exile));
             foreach (var (seat, cards) in others) Assert.Equal(cards, seat.Zones.Library.CardsView.Count);
         };
