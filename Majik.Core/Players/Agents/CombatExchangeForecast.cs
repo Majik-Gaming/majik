@@ -8,7 +8,29 @@ namespace Majik.Core.Players.Agents;
 internal static class CombatExchangeForecast
 {
     internal readonly record struct Hit(Permanent Source, object Recipient, int Amount, bool FirstStrike);
-    internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths, int BlockLifeCost);
+    internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths, int BlockLifeCost)
+    {
+        internal OpponentThreat.Harm HarmTo(Player player)
+        {
+            var harm = default(OpponentThreat.Harm);
+            foreach (var hit in Hits)
+                if (hit.Recipient == player) harm += OpponentThreat.HarmOf(hit.Source, hit.Amount);
+            return harm;
+        }
+
+        internal bool Kills(Player player) => HarmTo(player).Kills(player) || KillsAsCommander(player);
+
+        /// <summary>CR 704.6c: each commander's combat damage counts on its own.</summary>
+        internal bool KillsAsCommander(Player player)
+        {
+            if (player.Game?.Commanders is not { } commanders) return false;
+            Dictionary<Permanent, int>? dealt = null;
+            foreach (var hit in Hits)
+                if (hit.Recipient == player && commanders.IsCommander(hit.Source))
+                    (dealt ??= [])[hit.Source] = dealt.GetValueOrDefault(hit.Source) + hit.Amount;
+            return dealt?.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value)) == true;
+        }
+    }
 
     internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null,
         AttackChange attackChange = default, bool priceBlocks = false, Permanent? changedCreature = null)
@@ -75,7 +97,7 @@ internal static class CombatExchangeForecast
                 var attacked = state?.IsAttacking(attacker) == true ? state.DefenderOf(attacker) : defending ?? defender;
                 if (attacked is Permanent permanent && dead.Contains(permanent)) attacked = null;
                 var wasBlocked = blocks.Contains(attacker) || state?.IsBlocked(attacker) == true;
-                var spill = !wasBlocked || changes?.GetValueOrDefault(attacker).Trample == true
+                var spill = !wasBlocked || DeclarationChange(attacker).Trample || changes?.GetValueOrDefault(attacker).Trample == true
                     || CombatAbilities.HasTrample(attacker) ? attacked : null;
                 Assign(attacker, blocks[attacker], spill, first, attacking: true, wasBlocked);
             }

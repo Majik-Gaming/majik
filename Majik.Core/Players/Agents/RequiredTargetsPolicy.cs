@@ -54,6 +54,8 @@ public static class RequiredTargetsPolicy
             && BorrowedCreaturePolicy.ControlOf(effect)?.TargetSlot is 0) return true;
         if (PairedDrawPolicy.Worth(ability, ctx) is { } pairedDraw) return pairedDraw;
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } worth) return worth;
+        if (ability is ActivatedAbility activation && EndStepActivationWorth.Best(activation, ctx) is { } endStep)
+            return endStep.Value > 0;
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
             || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,
