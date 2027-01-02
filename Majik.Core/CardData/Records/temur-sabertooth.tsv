@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temur Sabertooth	hash	a58c3e4a763513d9	
+Temur Sabertooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Cat 4/3
+Temur Sabertooth	1	ReturnPriceInAGameTests.TheSabertoothMayReturnAnotherCreatureToGainIndestructible, family:simple-activation(may-pay;{1}{G}: You may return another creature you control to its owner's hand. If you do%2C this creature gains indestructible until end of turn.)	{1}{G}: You may return another creature you control to its owner's hand. If you do, this creature gains indestructible until end of turn.

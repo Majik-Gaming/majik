@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dormant Volcano	hash	0df011ad7ac2465c	
+Dormant Volcano	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dormant Volcano	1	family:enters-tapped(this)	This land enters tapped.
+Dormant Volcano	2	ReturnPriceInAGameTests.TheLandReturnsThePrintedKindAndHasItsPrintedMana, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return an untapped Mountain you control to its owner's hand.)	When this land enters, sacrifice it unless you return an untapped Mountain you control to its owner's hand.
+Dormant Volcano	3	family:tap-for-mana(CR)	{T}: Add {C}{R}.

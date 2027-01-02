@@ -36,7 +36,8 @@ internal sealed class YourCastEventGame : TriggerEventGame
     private const string TargetsSource = "Whenever you cast a spell that targets this creature";
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource or "Whenever you cast a Merfolk spell"
+        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource or "Whenever a player casts a spell"
+            or "Whenever you cast a Merfolk spell"
         || head.StartsWith(BothColors, StringComparison.Ordinal) && Hybrid.ContainsKey(head[BothColors.Length..])
         || base.PlaysPrintedHead(head);
 

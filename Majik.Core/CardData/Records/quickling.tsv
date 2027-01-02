@@ -1,0 +1,6 @@
+card	line	proved by	text
+Quickling	hash	5f6ca603f52390c1	
+Quickling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 2/2
+Quickling	1	family:flash(this)	Flash
+Quickling	2	family:combat-keyword(flying)	Flying
+Quickling	3	ReturnPriceInAGameTests.EntryPaysWithTheCompleteLivePrice, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return another creature you control to its owner's hand.)	When this creature enters, sacrifice it unless you return another creature you control to its owner's hand.

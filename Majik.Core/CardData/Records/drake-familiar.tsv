@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drake Familiar	hash	632033dac5f64c70	
+Drake Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Drake 2/1
+Drake Familiar	1	family:combat-keyword(flying)	Flying
+Drake Familiar	2	ReturnPriceInAGameTests.EntryPaysWithTheCompleteLivePrice, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return an enchantment to its owner's hand.)	When this creature enters, sacrifice it unless you return an enchantment to its owner's hand.
