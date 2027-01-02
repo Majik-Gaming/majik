@@ -18,7 +18,6 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
     [InlineData(4, false)]
     [InlineData(2, true)]
     [InlineData(4, true)]
-    [Trait("ReleaseCohort", "switch-power-and-toughness")]
     public Task TwistedImageSwitchesBeforeDrawingAndRequiresItsTarget(int seats, bool losesTarget) =>
         PlaySwitchThenDraw("Twisted Image", seats, losesTarget);
 

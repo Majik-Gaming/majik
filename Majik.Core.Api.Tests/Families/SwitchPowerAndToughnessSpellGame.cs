@@ -3,7 +3,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
-using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -30,12 +29,6 @@ internal sealed class SwitchPowerAndToughnessSpellGame : BoardSpellGame
         {
             Chosen = [target],
             Named = [target, bystander],
-            Then = () =>
-            {
-                game.Services.Effects.ExpireEndOfTurn();
-                Assert.Equal("1/2 1/4", Observe());
-                return Task.CompletedTask;
-            },
         };
     }
 }

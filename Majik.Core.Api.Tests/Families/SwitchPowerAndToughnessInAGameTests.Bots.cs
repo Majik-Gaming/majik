@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -44,6 +45,7 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
         var spell = game.Place(you, "Twisted Image", ZoneType.Hand);
         var bear = (Permanent)game.Place(you, "Grizzly Bears");
         game.Place(game.Bob, "Horned Turtle");
+        var draws = game.Record<CardDrawnEvent>();
         game.AddMana(you, "U");
         IPlayerAgent bot = client ? BotSeat.Create(you, "Midrange", seed: 7650, strategy: "heuristic") : new HeuristicBotAgent();
         game.SetAgent(you, bot);
@@ -53,7 +55,7 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
         Assert.True(await game.ActAsync(you, action));
         await game.ResolveAsync();
 
-        Assert.Equal(1, you.Zones.Hand.Count);
+        Assert.Same(you, Assert.Single(draws).Player);
         Assert.Equal((2, 2), Pair(bear));
     }
 }
