@@ -62,7 +62,6 @@ public static partial class PartialTemplateBinds
         @"Searing Blood",
         @"Slick Sequence",
         @"Surge of Salvation",
-        @"Voltage Surge",
         @"Wildfire Howl",
         @"Galvanic Blast",
         @"March of Wretched Sorrow",

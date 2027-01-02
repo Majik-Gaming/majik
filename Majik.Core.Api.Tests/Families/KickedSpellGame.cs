@@ -128,6 +128,11 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             await TeamworkInAGameTests.Play(name, seats, variant: variant, restInPeace: restInPeace);
             return;
         }
+        if (PrintsPrice(name, OptionalPriceKind.Additional))
+        {
+            await SingleOptionalPriceInAGameTests.Play(name, seats, variant: variant, restInPeace: restInPeace);
+            return;
+        }
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
         if (variant == Variant.Plain && !restInPeace)
@@ -536,11 +541,14 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private static bool IsBargainSpell(string name) => EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
         LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal) == true;
 
-    private static bool UsesTeamwork(string name) => EmbeddedCardRepository.Shared.GetByName(name) is { } card
-        && OptionalCastPriceFamily.Prints(card, OptionalPriceKind.Teamwork);
+    private static bool UsesTeamwork(string name) => PrintsPrice(name, OptionalPriceKind.Teamwork);
+
+    private static bool PrintsPrice(string name, OptionalPriceKind kind) => EmbeddedCardRepository.Shared.GetByName(name) is { } card
+        && OptionalCastPriceFamily.Prints(card, kind);
 
     internal Task CounteredThenCastAgain(string name) => IsBargainSpell(name)
         ? LinkedCastInAGameTests.PlayBargainSpell(name, Variant.Plain, 2, countered: true)
         : UsesTeamwork(name) ? TeamworkInAGameTests.Play(name, 2, countered: true)
+        : PrintsPrice(name, OptionalPriceKind.Additional) ? SingleOptionalPriceInAGameTests.Play(name, 2, countered: true)
         : Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
 }

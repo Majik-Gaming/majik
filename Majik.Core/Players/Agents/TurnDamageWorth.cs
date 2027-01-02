@@ -56,7 +56,7 @@ internal static class TurnDamageWorth
     private static EffectDef? PublishedEffect(IStackObject item) => item switch
     {
         Spell { Program.Origin.Face.Spell: { } frame } spell =>
-            spell.WasKicked && frame.Kicked is { } kicked ? kicked.Effect : frame.Effect,
+            frame.EffectFor(spell),
         ActivatedAbility { Definition: ActivatedAbilityDef frame } => frame.Effect,
         TriggeredAbility trigger => trigger.DefinedEffect,
         _ => null,

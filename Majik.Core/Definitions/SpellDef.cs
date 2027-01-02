@@ -74,6 +74,9 @@ public sealed record SpellDef : IDefinitionData
 
     public EffectDef Effect { get; }
 
+    internal EffectDef EffectFor(Spells.Spell spell) =>
+        Kicked is { } paid && Costs.LinkedCastChoice.WasPaid(spell, PaidKind) ? paid.Effect : Effect;
+
     /// <summary>The spell the engine casts, for <paramref name="card"/> printed with
     /// <paramref name="printed"/>.</summary>
     internal SpellDefinition ToSpellDefinition(ICard card, PrintedFace printed) =>

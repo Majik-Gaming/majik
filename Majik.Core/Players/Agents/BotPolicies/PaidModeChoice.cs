@@ -52,6 +52,8 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
         var self = game.Self;
         if (payment.Price.Kind == OptionalPriceKind.Teamwork)
             return definition is not null && WorthTeamwork(game, card, alternative, additional, definition, payment);
+        if (payment.Price.Kind == OptionalPriceKind.Additional)
+            return WorthAdditional(game, card, additional, payment);
         var (mana, objects) = (payment.ManaAddedToTotal(self, card)?.CheapestTotal ?? 0, 0);
         foreach (var part in payment.Price.Costs)
         {
@@ -86,6 +88,16 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
         var announced = definition.AsAnnounced(additional, alternative);
         return announced.Effect is EffectDef.Modal both
             && ModeJudge.ForecastWorth(game, self, card, announced, both, null, alternative, additional, null, false) > Math.Max(0, plain);
+    }
+
+    private static bool WorthAdditional(GameContext game, ICard card,
+        IReadOnlyList<IAdditionalCost> additional, OptionalCastPayment payment)
+    {
+        var self = game.Self;
+        var cost = payment.Price.Costs[0] is CostDef.Sacrifice sacrifice
+            ? sacrifice.KickerPaymentPoints(self, 1) / (double)CreatureSacrificeActivationPolicy.PointsPerCard
+            : (payment.ManaAddedToTotal(self, card)?.CheapestTotal ?? 0) * 0.25;
+        return KickedSpellWorth.Gain(game, card, additional) > cost;
     }
 
     // CR 601.2b, 601.2f: the extra mana comes out of the same total as {X}, so buying the card back can leave an X of nothing.

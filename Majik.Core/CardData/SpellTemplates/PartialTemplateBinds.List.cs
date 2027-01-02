@@ -1514,7 +1514,6 @@ public static partial class PartialTemplateBinds
         [@"Surge of Salvation"] = new(4237, @"You and … Prevent all damage that black and/or red sources would deal to creatures you control this turn."),
         [@"Tune the Narrative"] = new(4237, @"You get {E}{E} ."),
         [@"Visions of Beyond"] = new(4232, @"If a graveyard has twenty or more cards in it, draw three cards instead."),
-        [@"Voltage Surge"] = new(4236, @"As an additional cost to cast this spell, you may sacrifice an artifact. … or planeswalker. If this spell's additional cost was paid, ~ deals 4 damage instead."),
         [@"Wildfire Howl"] = new(4232, @"Gift a card ~ deals 2 damage to each creature. … If the gift was promised, instead ~ deals 1 damage to any target and 2 damage to each creature."),
     };
 

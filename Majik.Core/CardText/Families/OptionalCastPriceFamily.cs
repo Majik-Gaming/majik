@@ -15,6 +15,8 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
         "CR 702.27a", "CR 702.42a", "CR 702.120a", "CR 702.166a", "CR 702.194a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360740655" };
 
+    private const string Optional = "As an additional cost to cast this spell, you may ";
+
     private static readonly OptionalCastPriceDef Bargain = new(OptionalPriceKind.Bargain,
         Seq.Of<CostDef>(CastCostRows.BargainSacrifice));
 
@@ -25,7 +27,7 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (text is not ['B' or 'E' or 'T', ..] || card is null) return null;
+        if (text is not ['A' or 'B' or 'E' or 'T', ..] || card is null) return null;
         var words = LineText.Bare(text);
         if (words == "Bargain") return LineText.IsA(card, "Land") ? null : new LineReading(Name, words);
         if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
@@ -45,6 +47,14 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
     private static OptionalCastPriceDef? ReadPrice(string text)
     {
         if (text == "Bargain") return Bargain;
+        if (text.StartsWith(Optional, StringComparison.Ordinal) && text.EndsWith('.'))
+        {
+            var words = text[Optional.Length..^1];
+            var cost = words.StartsWith("pay ", StringComparison.Ordinal) && ManaCostFamily.IsFixedCost(words[4..])
+                ? new CostDef.Mana(words[4..]) : CastCostRows.ReadSingle(words);
+            return cost is CostDef.Mana or CostDef.Sacrifice { Noun: "an artifact", Count: 1 }
+                ? new(OptionalPriceKind.Additional, Seq.Of(cost)) : null;
+        }
         const string teamwork = "Teamwork ";
         if (text.StartsWith(teamwork, StringComparison.Ordinal))
             return int.TryParse(text.AsSpan(teamwork.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var power)
@@ -73,6 +83,8 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
     {
         _ when price == Bargain => "Bargain",
         { Kind: OptionalPriceKind.Teamwork, Costs: [CostDef.TapTotalPower tap] } => $"Teamwork {DefinitionLiterals.Number(tap.Power)}",
+        { Kind: OptionalPriceKind.Additional, Costs: [var cost] } => Optional
+            + (cost is CostDef.Mana extra ? $"pay {extra.Cost}" : CastCostRows.Print(cost)) + ".",
         { Costs: [CostDef.Mana mana] } => $"{price.Kind} {mana.Cost}",
         _ => $"{price.Kind}—{string.Join(", ", price.Costs.Select(cost => CastCostRows.UpperFirst(CastCostRows.Print(cost)!)))}.",
     };

@@ -52,6 +52,7 @@ public sealed partial class OptionalCastPriceInAGameTests
         {
             OptionalPriceKind.Bargain => LinkedCastInAGameTests.PlayBargain(name, seats, playersGame),
             OptionalPriceKind.Teamwork => TeamworkInAGameTests.Play(name, seats, playersGame),
+            OptionalPriceKind.Additional => SingleOptionalPriceInAGameTests.Play(name, seats, playersGame),
             _ => PlayBuyback(name, seats, playersGame),
         };
 

@@ -70,7 +70,7 @@ public sealed record SpellDefinition(
 
     // CR 707.10: a cast copy keeps the layout that the original announced.
     internal SpellDefinition ForAnnouncedSpell(Spell spell) => Announced(
-        PaidKind == OptionalPriceKind.Kicker ? spell.WasKicked : spell.Program?.Paid(PaidKind) == true,
+        LinkedCastChoice.WasPaid(spell, PaidKind),
         OptionalPrice is { } price ? spell.Program?.TimesPaid(price.Kind) ?? 0 : 0);
 
     private SpellDefinition Announced(bool paid, int times)

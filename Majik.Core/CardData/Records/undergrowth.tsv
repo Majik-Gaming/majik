@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undergrowth	hash	98546690480d1fd7	
+Undergrowth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Undergrowth	1	SingleOptionalPriceInAGameTests.OnlyTheOptionalPaymentChangesTheSpell, family:optional-cast-price(As an additional cost to cast this spell^ you may pay {2}{R}.)	As an additional cost to cast this spell, you may pay {2}{R}.
+Undergrowth	2	SingleOptionalPriceInAGameTests.OnlyTheOptionalPaymentChangesTheSpell, family:spell-instruction(kicked;prevent all combat damage that would be dealt this turn. If this spell's additional cost was paid%2C this effect doesn't affect combat damage that would be dealt by red creatures)	Prevent all combat damage that would be dealt this turn. If this spell's additional cost was paid, this effect doesn't affect combat damage that would be dealt by red creatures.

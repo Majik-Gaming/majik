@@ -17,6 +17,9 @@ internal readonly record struct LinkedCastChoice(OptionalPriceKind Kind, int Ind
 
     internal static bool Has(IReadOnlyList<IAdditionalCost>? costs, OptionalPriceKind kind) => Count(costs, kind) > 0;
 
+    internal static bool WasPaid(Spells.Spell spell, OptionalPriceKind kind) =>
+        kind == OptionalPriceKind.Kicker ? spell.WasKicked : spell.Program?.Paid(kind) == true;
+
     internal static int Count(IReadOnlyList<IAdditionalCost>? costs, OptionalPriceKind kind)
     {
         if (costs is not null)

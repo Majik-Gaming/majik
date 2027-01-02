@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardData.SpellTemplates;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -32,7 +33,6 @@ public sealed class AdditionalCostBindingGuardTests
         ["March of Otherworldly Light"] = "#4057: optional cost; template-bound, the option is not on the definition",
         ["March of Reckless Joy"] = "#4057: optional cost; the factory takes it as a cast option",
         ["March of Wretched Sorrow"] = "#4057: optional cost; template-bound, the option is not on the definition",
-        ["Voltage Surge"] = "#4057: optional cost; template-bound, the option is not on the definition",
     };
 
     public static IEnumerable<object[]> Inventory() =>
@@ -92,6 +92,13 @@ public sealed class AdditionalCostBindingGuardTests
 
         if (AdditionalCostSentence.IsOptional(clause))
         {
+            if (definition?.OptionalPrice is { Kind: OptionalPriceKind.Additional } price)
+            {
+                OptionalCastPriceFamily.Print(price).Should().Be($"As an additional cost to cast this spell, {clause}.");
+                definition.AdditionalCostsOrEmpty.Should().BeEmpty();
+                Optional.Should().NotContainKey(name);
+                return;
+            }
             Optional.Should().ContainKey(name, $"'{clause}' is optional; list it with its item");
             return;
         }
