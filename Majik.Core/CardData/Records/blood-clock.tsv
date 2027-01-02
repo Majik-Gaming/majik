@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Clock	hash	cf2de5e568416c2f	
+Blood Clock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Blood Clock	1	ReturnPriceInAGameTests.TheUpkeepPlayerMakesTheChoice, family:triggered(watched-event;At the beginning of each player's upkeep^ that player returns a permanent they control to its owner's hand unless they pay 2 life.)	At the beginning of each player's upkeep, that player returns a permanent they control to its owner's hand unless they pay 2 life.

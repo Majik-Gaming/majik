@@ -144,8 +144,7 @@ internal static class GeneratedDataReview
         (CostDef.ExileSelf { FromYourGraveyard: true } exile, nameof(CostDef.ExileSelf.PrintedReference)) =>
             exile == CostDef.ExileSelf.FromGraveyard,
         (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
-        (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
-            .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {text} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
+        (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => ReturnPermanentsCostFamily.Read(new Phrase($"Return {text} you control to {whose} owner's hand"), resolving: true) is not null),
         (CounterType, nameof(CounterType.Name)) => Counters.Contains(text),
         (PredefinedToken, "Name") => owner.Equals(PredefinedToken.Named(text)),
         (PlayerRef, "Symbol") => text == "DefendingPlayer",

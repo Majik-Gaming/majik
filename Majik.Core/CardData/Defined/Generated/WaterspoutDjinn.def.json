@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WaterspoutDjinn", "name": "Waterspout Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "ReturnPermanents", "count": 1, "noun": "an untapped Island"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

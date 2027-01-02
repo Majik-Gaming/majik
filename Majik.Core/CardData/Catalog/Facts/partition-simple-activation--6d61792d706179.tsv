@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	may-pay	Baseline	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-
+simple-activation	may-pay	ControlChange	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-
+simple-activation	may-pay	LastKnownInformation	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-
+simple-activation	may-pay	ThreeSeats	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-
+simple-activation	may-pay	Replacement	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-
+simple-activation	may-pay	Copy	passed	SimpleActivationProofTests.AReturnPriceIsPaidOnResolutionForThisIncarnation	-

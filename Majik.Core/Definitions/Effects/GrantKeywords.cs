@@ -83,6 +83,12 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
             | (Who is Affected.Target && HelpsRecipient ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
+        internal override int WorthReturningPermanent(Players.Player payer, Cards.Permanent source) =>
+            Who is Affected.ThisObject && source.Controller == payer &&
+            Keywords is [{ Name: var keyword }] && keyword.Equals("indestructible", StringComparison.OrdinalIgnoreCase)
+                && Players.Agents.SacrificeSituation.SavedBy(source, "indestructible")
+                    ? Players.Agents.SacrificeTradePolicy.Value(source) : 0;
+
         internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));
 
         ValueTask IChangesAGroup.Change(EffectContext context, IReadOnlyList<object> group) => Change(context, group);

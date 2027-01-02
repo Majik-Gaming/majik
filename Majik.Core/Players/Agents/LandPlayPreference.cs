@@ -59,16 +59,23 @@ public static class LandPlayPreference
         var player = game.Self;
         var abilities = land.Abilities;
         for (var i = 0; i < abilities.Count; i++)
-            if (abilities[i] is TriggeredAbility
+        {
+            if (abilities[i] is not TriggeredAbility
                 {
                     Definition:
                     {
                         When: TriggerDef.EntersSelf, If: null,
-                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: CostDef.Mana price },
+                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: var price },
                     },
-                } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
-                    ManaSpendContext.None) == ManaAffordability.Impossible)
+                }) continue;
+            if (price is CostDef.Mana mana
+                && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(
+                    ManaCost.Parse(mana.Cost), ManaSpendContext.None) == ManaAffordability.Impossible)
                 return false;
+            if (price is CostDef.ReturnPermanents returned && land is Permanent permanent
+                && !ReturnPricePolicy.SurvivesEntry(permanent, player, returned))
+                return false;
+        }
         var expiring = false;
         for (var i = 0; i < abilities.Count && !expiring; i++)
             expiring = land is Permanent entrant && abilities[i] is TriggeredAbility
@@ -84,6 +91,28 @@ public static class LandPlayPreference
         if (!expiring && replaced is null) return true;
         return FundsSpellThisTurn(game, land, replaced)
             || !expiring && replaced is not null && DevelopsMoreMana(player, land, replaced);
+    }
+
+    // CR 305.1, 605.3. Spend a land's mana first if the entry price can take it tapped.
+    // A price that must take an untapped land has to come first instead.
+    internal static bool NeedsManaBeforeReturn(ICard card, ICard land, Player player)
+    {
+        var abilities = land.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+        {
+            if (abilities[i] is not TriggeredAbility { Definition: { When: TriggerDef.EntersSelf,
+                Effect: EffectDef.MayPay { Otherwise: EffectDef.SacrificeSource,
+                    Price: CostDef.ReturnPermanents { Untapped: false } price } } }
+                || land is not Permanent entrant || card is not Card spell || spell.ManaCostValue.CheapestTotal == 0
+                || CurrentCharacteristics.HasType(card, CardType.Land)) continue;
+            var cost = ReturnPricePolicy.Bind(price, entrant, player);
+            if (cost.EligibleCards(player).FirstOrDefault() is not Permanent { IsTapped: false } leaving) return false;
+            var available = new ManaAvailability(PaymentContext.For(player));
+            var spend = ManaSpendContext.ForProspectiveCast(spell, player);
+            return available.CanPayWithAnySource(spell.ManaCostValue, spend, excludedSource: leaving) == ManaAffordability.Impossible
+                && available.CanPayWithAnySource(spell.ManaCostValue, spend) == ManaAffordability.Payable;
+        }
+        return false;
     }
 
     private static bool LeavesForTheNextLand(Permanent permanent)

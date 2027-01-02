@@ -228,7 +228,6 @@ GlasspoolShoreFactory
 GlenElendraArchmageFactory
 GlimmerlightFactory
 GlimmervoidFactory
-GlintHawkFactory
 GlintHornBuccaneerFactory
 GlintNestCraneFactory
 GlintSleeveSiphonerFactory

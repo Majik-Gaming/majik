@@ -28,6 +28,8 @@ public static class ReturnToHandActivationPolicy
         if (ability.Definition is not ActivatedAbilityDef frame) return true;
         if (frame.Effect is EffectDef.ReturnSelfToOwnersHand)
             return ability.Source is Permanent source && Threatened(ctx, self, source);
+        if (frame.Effect is EffectDef.MayPay { Price: CostDef.ReturnPermanents price, Then: { } benefit })
+            return ability.Source is Permanent card && ReturnPricePolicy.WorthActivating(card, ctx, price, benefit);
         if (frame.Effect is not EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return true;
         // The sacrifice trade accounts for what leaves and supplies the target that makes the payment worthwhile.
         if (ReturnsOwnTarget(frame) && ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return true;

@@ -49,6 +49,7 @@ internal static class EntrySizePolicy
     /// lands and the land would leave none.</summary>
     internal static bool NeedsTheLandInHand(ICard card, ICard land, Player self) =>
         land.Zone == ZoneType.Hand && (EntryAsksBeforeTheLand(card, self)
+            || LandPlayPreference.NeedsManaBeforeReturn(card, land, self)
             || ToughnessPerCardInHand(card) is > 0 and var share
             && SizeAsItEnters(card, self) is { Toughness: > 0 and var toughness } && toughness <= share);
 
