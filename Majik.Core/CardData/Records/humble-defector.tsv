@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humble Defector	hash	32eb97b77c6955a1	
+Humble Defector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rogue 2/1
+Humble Defector	1	family:joined-activation(;{T}: Draw two cards. Target opponent gains control of this creature. Activate only during your turn.)	{T}: Draw two cards. Target opponent gains control of this creature. Activate only during your turn.

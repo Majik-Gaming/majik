@@ -146,12 +146,23 @@ public sealed class JoinedActivationLineGames
         var words = Words(line);
         if (GainControlInstructionGame.Reads(words))
         {
-            var taken = GainControlInstructionGame.PutTarget(game, you, words);
+            var controlTarget = GainControlInstructionGame.TargetsObject(words)
+                ? GainControlInstructionGame.PutTarget(game, you, words) : null;
+            var taken = controlTarget ?? source;
             var observe = GainControlInstructionGame.Observe(game, you, source, words, taken);
-            Assert.True(await payment.ActivateAsync(ability, taken));
+            var draws = words.StartsWith("Draw two cards. ", StringComparison.Ordinal);
+            var first = draws ? game.Place(you, "Mountain", ZoneType.Library) : null;
+            var second = draws ? game.Place(you, "Island", ZoneType.Library) : null;
+            Assert.True(await payment.ActivateAsync(ability, controlTarget,
+                queueTargets: () => GainControlInstructionGame.QueuePlayer(game, you, words)));
             payment.CheckPaid();
             await game.ResolveAsync();
             observe(1);
+            if (first is not null && second is not null)
+            {
+                Assert.Contains(first, you.Zones.Hand.CardsView);
+                Assert.Contains(second, you.Zones.Hand.CardsView);
+            }
             return;
         }
         var permanent = PermanentRiderObservation.Read(words);

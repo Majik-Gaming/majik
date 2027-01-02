@@ -584,7 +584,8 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.GainControl is { } control)
-            _instructionTarget = GainControlInstructionGame.PutTarget(_game, _you, control);
+            _instructionTarget = GainControlInstructionGame.TargetsObject(control)
+                ? GainControlInstructionGame.PutTarget(_game, _you, control) : _source;
         if (_printed.SharedInstruction is { } instruction)
         {
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
@@ -875,6 +876,11 @@ internal sealed partial class SimpleActivationGame
                 Assert.Contains(_instructionTarget, request.LegalCandidates);
                 return [_instructionTarget];
             });
+        else if (_printed.GainControl is { } control)
+        {
+            GainControlInstructionGame.QueuePlayer(_game, _you, control);
+            if (GainControlInstructionGame.TargetsObject(control)) _game.Script(_you).QueueTargets([_instructionTarget!]);
+        }
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);

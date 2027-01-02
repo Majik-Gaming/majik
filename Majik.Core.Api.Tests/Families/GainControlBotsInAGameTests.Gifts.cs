@@ -15,6 +15,29 @@ public sealed partial class GainControlBotsInAGameTests
     [InlineData(true, 2)]
     [InlineData(false, 4)]
     [InlineData(true, 4)]
+    public async Task TheBotActivatesTheTraderToGiveTheRightPermanentToTheRightSeat(bool client, int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var trader = Put(game, game.Alice, "Bazaar Trader");
+        var good = Put(game, game.Alice, "Craw Wurm");
+        var recipient = game.Players[^1];
+        game.SetTurn(game.Alice, turn: 2);
+        var bot = SeatBot(game, client);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+
+        var upkeep = Put(game, game.Alice, "Benthic Djinn");
+        recipient.SetLifeTotal(2);
+        await Activate(game, bot, trader);
+
+        Assert.Same(game.Alice, good.Controller);
+        Assert.Same(recipient, upkeep.Controller);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
     public async Task TheBotKeepsItsGoodCreatureAndGivesAwayALethalUpkeep(bool client, int seats)
     {
         using var game = EnteredThisTurnInAGameTests.NewGame(seats);

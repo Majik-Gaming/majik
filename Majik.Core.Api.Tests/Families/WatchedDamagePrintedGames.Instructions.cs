@@ -42,6 +42,11 @@ public sealed partial class WatchedDamagePrintedGames
             if (lower.Contains("can't be regenerated", StringComparison.Ordinal)) victim.AddRegenerationShield();
             return amount => Assert.Equal(amount > 0 ? ZoneType.Graveyard : ZoneType.Battlefield, victim.Zone);
         }
+        if (lower is "that source's controller gains control of this creature" or "that source's controller gains control of ~")
+        {
+            var controller = dealer.Controller!;
+            return amount => Assert.Same(amount > 0 ? controller : you, source.Controller);
+        }
         if (Regex.Match(lower, @"^(?:that player|that source's controller) sacrifices (a|that many) permanents? of their choice$")
             is { Success: true } given)
         {

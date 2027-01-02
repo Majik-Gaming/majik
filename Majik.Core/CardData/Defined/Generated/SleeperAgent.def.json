@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SleeperAgent", "name": "Sleeper Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Minion"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "recipient": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "You", "printedSource": "this creature"}
+      }
+    ]
+  }]}
+}
