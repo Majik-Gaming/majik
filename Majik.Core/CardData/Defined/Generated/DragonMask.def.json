@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DragonMask", "name": "Dragon Mask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "NextEndStep",
+            "subjects": [{"$type": "Target", "slot": 0}]
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

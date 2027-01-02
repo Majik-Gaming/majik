@@ -6,11 +6,11 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>What a watcher of the declaration changes about one attacker for this combat.</summary>
 internal readonly record struct AttackChange(int Power, int Toughness, bool DoubleStrike = false, bool FirstStrike = false,
-    bool Lifelink = false, bool Indestructible = false, bool Menace = false)
+    bool Lifelink = false, bool Indestructible = false, bool Menace = false, bool Trample = false)
 {
     public static AttackChange operator +(AttackChange a, AttackChange b) => new(a.Power + b.Power, a.Toughness + b.Toughness,
         a.DoubleStrike || b.DoubleStrike, a.FirstStrike || b.FirstStrike, a.Lifelink || b.Lifelink,
-        a.Indestructible || b.Indestructible, a.Menace || b.Menace);
+        a.Indestructible || b.Indestructible, a.Menace || b.Menace, a.Trample || b.Trample);
 }
 
 /// <summary>What one player's untapped creatures can do about the attackers sent there (CR 509.1, 510.1, 510.2).</summary>
