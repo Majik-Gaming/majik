@@ -1,0 +1,5 @@
+card	line	proved by	text
+Imps' Taunt	hash	ed726c5837c2172f	
+Imps' Taunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Imps' Taunt	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Imps' Taunt	2	family:spell-instruction(declaration-requirement;target creature attacks this turn if able)	Target creature attacks this turn if able.

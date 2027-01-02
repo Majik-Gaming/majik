@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ragged Short Spear	hash	d93283df684d3a37	
+Ragged Short Spear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Ragged Short Spear	1	family:triggered(watched-event;When ~ enters^ you may discard a card. If you do^ draw two cards.)	When this Equipment enters, you may discard a card. If you do, draw two cards.
+Ragged Short Spear	2	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Ragged Short Spear	3	family:equip({3})	Equip {3}

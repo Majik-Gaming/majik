@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lightning Spear	hash	bfb2d8885769ccc7	
+Lightning Spear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Lightning Spear	1	family:static-bonus(equipped +1/+0 trample)	Equipped creature gets +1/+0 and has trample.
+Lightning Spear	2	family:targeted-damage-activation(any-target;{2}{R}%2C Sacrifice this Equipment: It deals 3 damage to any target.)	{2}{R}, Sacrifice this Equipment: It deals 3 damage to any target.
+Lightning Spear	3	family:equip({1})	Equip {1}

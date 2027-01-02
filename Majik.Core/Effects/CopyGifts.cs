@@ -145,10 +145,19 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
 
     // CR 111.4, 707.2. A one-face token built from its snapshot has no hidden
     // entry face. When it has no static effects, its copy affects only itself.
-    internal bool IsLocalTokenSnapshot => _ownsTokenBuild && OtherFace is null
-        && Values is { } values && values.Spec.Faces is null or { Definition: { Layout: Layout.Normal, Faces.Count: 1 } }
-        && !_effects.Any(effect => effect.ChangesCharacteristics)
-        && !values.Spec.Values.Abilities.Any(ability => ability.Def is AbilityDef.Static);
+    internal bool IsLocalTokenSnapshot
+    {
+        get
+        {
+            if (!_ownsTokenBuild || OtherFace is not null || Values is not { } values
+                || values.Spec.Faces is not (null or { Definition: { Layout: Layout.Normal, Faces.Count: 1 } })
+                || _effects.Exists(static effect => effect.ChangesCharacteristics))
+                return false;
+            foreach (var ability in values.Spec.Values.Abilities)
+                if (ability.Def is AbilityDef.Static) return false;
+            return true;
+        }
+    }
 
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
         service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;

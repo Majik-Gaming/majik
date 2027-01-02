@@ -20,6 +20,7 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
     {
         var anthem = Measure(40, "Glorious Anthem").ForGrowthBaseline("An anthem over 40 creatures.");
         var group = Measure(40);
+        output.WriteLine($"{group.ObservedBytes} bytes for 40 creatures with Kudo, {anthem} with Glorious Anthem.");
         group.AtMost(anthem * 12 / 10, $"Base type and size for 40 creatures against {anthem:N0} bytes for an anthem.");
         var half = Measure(20).ForGrowthBaseline("Base type and size for 20 creatures.");
         group.AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
