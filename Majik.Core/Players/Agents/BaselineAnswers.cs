@@ -538,6 +538,9 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromPileAsync(
         IPlayerAgent agent, Player chooser, IReadOnlyList<ICard> candidates, string pileLabel, bool optional, BotIntent intent, CancellationToken ct = default)
     {
+        if (intent.HasAny(BotIntent.GraveyardToHand))
+            return BotPolicies.MillHandPolicy.BestReturns(chooser, candidates, 1).FirstOrDefault();
+
         if (intent.HasAny(BotIntent.GiveUpGraveyardCard))
             return GraveyardExileChoicePolicy.Choose(candidates, optional, intent);
 
@@ -559,6 +562,8 @@ public static class BaselineAnswers
     {
         if (ctx?.LibraryDistribution is { ToTimedExile: true } timed && agent.Kind == SeatKind.Bot)
             return BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed);
+        if (ctx?.LibraryDistribution?.FromMill == true && agent.Kind == SeatKind.Bot)
+            return BotPolicies.MillHandPolicy.Pick(ctx, eligible);
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return BotPolicies.TopSelection.Pick(ctx.Self, eligible);
         if (agent.Kind == SeatKind.Bot && BotPolicies.BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blanchwood Prowler	hash	374e9f6e5e49cb10	
+Blanchwood Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elemental 1/1
+Blanchwood Prowler	1	family:triggered(watched-event;When ~ enters^ mill three cards. You may put a land card from among the cards milled this way into your hand. If you don't^ put a +1/+1 counter on ~.)	When this creature enters, mill three cards. You may put a land card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on this creature.

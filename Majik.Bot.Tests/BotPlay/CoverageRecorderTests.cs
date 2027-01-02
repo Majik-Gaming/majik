@@ -37,7 +37,9 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
     private IEnumerable<BotPlayGame> Sample()
     {
         var games = BotPlayRunner.Schedule(cycle.Decks, 7, 1);
-        return games.Where(g => g.Decks.Count == 4).Take(2).Concat(games.Where(g => g.Decks.Count == 2).Take(4));
+        // Each release reshuffles the pool. Sample enough short duels to see
+        // a nonmana activation even when the first few games only offer one.
+        return games.Where(g => g.Decks.Count == 4).Take(2).Concat(games.Where(g => g.Decks.Count == 2).Take(8));
     }
 
     /// <summary>A card that changes zones is one card (CR 400.7 makes a new object, not a new card), and a

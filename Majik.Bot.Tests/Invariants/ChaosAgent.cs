@@ -125,7 +125,9 @@ public sealed class ChaosAgent : Majik.TestSupport.StubAgent, IPlayerAgent
         Task.FromResult(Coin());
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default) =>
-        Task.FromResult(RandomX(ctx, source));
+        // CR 601.2b, 601.2c. The chosen modes can leave only some X values with legal
+        // targets. Use the prompt's payable value when it supplies one.
+        Task.FromResult(ctx.SuggestedActivationX ?? RandomX(ctx, source));
 
     private int RandomX(GameContext ctx, ICard source)
     {

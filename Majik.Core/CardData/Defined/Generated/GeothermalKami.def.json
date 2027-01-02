@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GeothermalKami", "name": "Geothermal Kami",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "ReturnPermanents", "count": 1, "noun": "an enchantment"},
+        "then": {"$type": "GainLife", "amount": 3}
+      }
+    }]
+  }]}
+}

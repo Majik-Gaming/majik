@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rith's Grove	hash	98fb5a4dc75d3f5d	
+Rith's Grove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Lair
+Rith's Grove	1	ReturnPriceInAGameTests.TheLandReturnsThePrintedKindAndHasItsPrintedMana, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return a non-Lair land you control to its owner's hand.)	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
+Rith's Grove	2	family:tap-for-mana(R or G or W)	{T}: Add {R}, {G}, or {W}.

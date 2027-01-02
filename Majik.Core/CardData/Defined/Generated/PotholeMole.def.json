@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PotholeMole", "name": "Pothole Mole",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Mole"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+        {
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+            "to": "Hand",
+            "handChoice": {"kind": {"$type": "Type", "value": "Land"}, "optional": true}
+          },
+          "join": "CommaThen"
+        }
+      ]}
+    }]
+  }]}
+}

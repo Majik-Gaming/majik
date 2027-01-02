@@ -131,6 +131,7 @@ Blistergrub	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When
 Blisterspit Gremlin	1	each opponent	UntapSourceThreeSeatTests.TheTapAbilityDamagesBothOpponents	{1}, {T}: This creature deals 1 damage to each opponent.
 Blockbuster	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{1}{R}, Sacrifice this enchantment: It deals 3 damage to each tapped creature and each player.
 Blood Baron of Vizkopa	2	an opponent	ReleasedPermanentThreeSeatTests.TheThirdSeatsLifeSufficesWhileTheControllerHasThirtyLife	As long as you have 30 or more life and an opponent has 10 or less life, this creature gets +6/+6 and has flying.
+Blood Clock	1	each player	ThreeSeatReturnChoiceTests.TheReturnAppliesOnlyToThePlayerWhoseUpkeepItIs	At the beginning of each player's upkeep, that player returns a permanent they control to its owner's hand unless they pay 2 life.
 Blood-Toll Harpy	2	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPlayersLife	When this creature enters, each player loses 1 life.
 Bloodborn Scoundrels	2	target opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName	When this creature enters, target opponent loses 2 life and you gain 2 life.
 Bloodchief Ascension	1	an opponent	ThreeSeatAnOpponentTests.BloodchiefAscension_CountsTheThirdSeatsLostLife	At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment.
@@ -281,6 +282,7 @@ Cryptic Command	1	an opponent	ThreeSeatAnOpponentControlsTests.CrypticCommand_Ta
 Cult Guildmage	2	target opponent	ThreeSeatPlayerDiscardTests.TheGuildmageCanAimItsDamageAtEitherOpponent	{R}, {T}: This creature deals 1 damage to target opponent or planeswalker.
 Cumber Stone	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Cunning Lethemancer	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFromTheNamedSeats	At the beginning of your upkeep, each player discards a card.
+Curfew	1	each player	ThreeSeatReturnChoiceTests.CurfewReturnsEachPlayersCreature	Each player returns a creature they control to its owner's hand.
 Curiosity	2	an opponent	ThreeSeatAnOpponentTests.Curiosity_DrawsWhenTheCreatureDamagesTheThirdSeat	Whenever enchanted creature deals damage to an opponent, you may draw a card.
 Curious Colossus	1	target opponent	ThreeSeatReleaseRulesTests.TheColossusChangesOnlyCreaturesControlledByTheChosenOpponent	When this creature enters, each creature target opponent controls loses all abilities, becomes a Coward in addition to its other types, and has base power and toughness 1/1.
 Curse of Disturbance	2	each opponent	AttackedPlayerRewardThreeSeatTests.AnAttackingThirdSeatGetsItsOwnToken	Whenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.
@@ -1265,6 +1267,7 @@ Suffocating Fumes	1	an opponent	-	Creatures your opponents control get -1/-1 unt
 Sulfuric Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.
 Sun-Crowned Hunters	1	target opponent	DamageAndUpkeepThreeSeatTests.TheSourceDealsItsPrintedDamageToTheChosenThirdSeat	Enrage — Whenever this creature is dealt damage, it deals 3 damage to target opponent or planeswalker.
 Suncleanser	1	target opponent	ThreeSeatTargetOpponentTests.Suncleanser_TheTargetedOpponentLosesAllCounters	When this creature enters, choose one — • Remove all counters from target creature. It can't have counters put on it for as long as this creature remains on the battlefield. • Target opponent loses all counters. That player can't get counters for as long as this creature remains on the battlefield.
+Sunken Hope	1	each player	ThreeSeatReturnChoiceTests.TheReturnAppliesOnlyToThePlayerWhoseUpkeepItIs	At the beginning of each player's upkeep, that player returns a creature they control to its owner's hand.
 Sunscorch Regent	2	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, put a +1/+1 counter on this creature and you gain 1 life.
 Sunshot Militia	1	each opponent	ThreeSeatEachOpponentTests.TappingPermanentsPaysForTheInstructionAgainstBothOpponents	Tap two untapped artifacts and/or creatures you control: This creature deals 1 damage to each opponent. Activate only as a sorcery.
 Sunspine Lynx	3	each player	ThreeSeatEachPlayerTests.SunspineLynx_DamagesEachPlayerForTheirNonbasicLands	When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.
@@ -1388,11 +1391,13 @@ Ubul Sar Gatekeepers	1	an opponent	ThreeSeatTriggerConditionTests.UbulSarGatekee
 Ulamog, the Ceaseless Hunger	3	defending player	ThreeSeatDefendingPlayerTests.Ulamog_ExilesTwentyOfTheAttackedPlayersCards	Whenever Ulamog attacks, defending player exiles the top twenty cards of their library.
 Ultima Weapon	1	an opponent	AttachedAttackThreeSeatTests.TheEquipmentControllerCanDestroyEitherOpponentsCreature	Whenever equipped creature attacks, destroy target creature an opponent controls.
 Ultimecia, Temporal Threat	1	an opponent	TapGroupThreeSeatTests.EntryTapsTheCreaturesOfBothOpponents	When Ultimecia enters, tap all creatures your opponents control.
+Umbilicus	1	each player	ThreeSeatReturnChoiceTests.TheReturnAppliesOnlyToThePlayerWhoseUpkeepItIs	At the beginning of each player's upkeep, that player may pay 2 life. If they don't, they return a permanent they control to its owner's hand.
 Undercity's Embrace	1	target opponent	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Target opponent sacrifices a creature of their choice. If you control a creature with power 4 or greater, you gain 4 life.
 Undergrowth Stadium	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Underworld Dreams	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this enchantment deals 1 damage to that player.
 Unnerve	1	each opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Each opponent discards two cards.
 Unruly Catapult	2	each opponent	UntapSourceThreeSeatTests.TheTapAbilityDamagesBothOpponents	{T}: This creature deals 1 damage to each opponent.
+Unseal the Necropolis	1	each player	ThreeSeatEachPlayerTests.UnsealTheNecropolisMillsAllThreeSeatsBeforeOnlyItsControllerReturnsCards	Each player mills three cards. Then you return up to two creature cards from your graveyard to your hand.
 Unsettled Mariner	2	an opponent	ThreeSeatAnOpponentTests.UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells	Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 Urborg Mindsucker	1	target opponent	ThreeSeatPlayerDiscardTests.AnActivationDiscardsFromTheNamedSeats	{B}, Sacrifice this creature: Target opponent discards a card at random. Activate only as a sorcery.
 Urza's Guilt	1	each player	JoinedPlayerDiscardThreeSeatTests.DiscardReachesThePrintedSeats	Each player draws two cards, then discards three cards, then loses 4 life.

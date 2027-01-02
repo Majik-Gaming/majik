@@ -17,6 +17,7 @@ internal sealed class SacrificeUnlessRow : TriggerInstructionRow
         { Who: null, Then: null } offer && IsPrice(offer.Price);
 
     private static bool IsPrice(CostDef cost) => ActivationCostRows.IsFixedMana(cost)
+        || cost is CostDef.ReturnPermanents
         || cost is CostDef.Sacrifice sacrifice && ResolutionCostWords.ReadsSacrifice(sacrifice);
 
     internal override TriggerOffer Needs(EffectDef effect) =>

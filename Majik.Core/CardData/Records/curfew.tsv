@@ -1,0 +1,4 @@
+card	line	proved by	text
+Curfew	hash	3561d882537577b9	
+Curfew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Curfew	1	ReturnPriceInAGameTests.CurfewGathersEveryPlayersChoiceBeforeMovingToOwners, family:spell-instruction(each-player-returns;each player returns a creature they control to its owner's hand)	Each player returns a creature they control to its owner's hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eerie Gravestone	hash	43e7cceeaef9911e	
+Eerie Gravestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Eerie Gravestone	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Eerie Gravestone	2	family:simple-activation(mill-then-take;{1}{B}%2C Sacrifice this artifact: Mill four cards. You may put a creature card from among them into your hand.)	{1}{B}, Sacrifice this artifact: Mill four cards. You may put a creature card from among them into your hand.

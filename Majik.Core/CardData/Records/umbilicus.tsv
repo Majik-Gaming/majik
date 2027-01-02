@@ -1,0 +1,4 @@
+card	line	proved by	text
+Umbilicus	hash	3f108c5c77b1ea8c	
+Umbilicus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Umbilicus	1	ReturnPriceInAGameTests.TheUpkeepPlayerMakesTheChoice, family:triggered(watched-event;At the beginning of each player's upkeep^ that player may pay 2 life. If they don't^ they return a permanent they control to its owner's hand.)	At the beginning of each player's upkeep, that player may pay 2 life. If they don't, they return a permanent they control to its owner's hand.

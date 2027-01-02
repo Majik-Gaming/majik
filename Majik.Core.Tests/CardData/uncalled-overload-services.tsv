@@ -174,8 +174,6 @@ Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-
-Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
-Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
@@ -357,7 +355,6 @@ Overlord of the Mistmoors	TriggerManager	Factory:owner/name/args	-	-
 Painful Quandary	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
-Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-

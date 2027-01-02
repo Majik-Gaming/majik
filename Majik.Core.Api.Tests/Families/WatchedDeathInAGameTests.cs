@@ -860,7 +860,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.BecomeForm or EffectDef.DealDamageTogether
-                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower)
+                or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd } or EffectDef.DoubleSourcePower
+                or EffectDef.MayPay { Price: CostDef.ReturnPermanents }
+                or EffectDef.ReturnChosenToOwnersHand { Who: Drawers.TriggeringPlayer })
             && frame.Effect is not EffectDef.Instructions { Steps: [EffectDef.Untap, EffectDef.BecomeForm] }
             && frame.Effect is not EffectDef.InsteadIf { Usually: EffectDef.BecomeForm, Instead: EffectDef.BecomeForm }
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
@@ -893,7 +895,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
         if (frame.When is TriggerDef.ActionCompleted
-            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal))
+            || frame.When is TriggerDef.BecomesTarget && words.StartsWith("~ deals ", StringComparison.Ordinal)
+            || frame.Effect is EffectDef.MayPay { Price: CostDef.ReturnPermanents, Then: EffectDef.RestrictCombat })
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
