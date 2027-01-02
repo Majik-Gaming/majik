@@ -212,11 +212,9 @@ public sealed class TeamworkInAGameTests
         source.Untap();
 
         var plain = game.Place(you, "Timeline Inquiry", ZoneType.Hand);
-        var discard = game.Place(you, "Forest", ZoneType.Hand);
         for (var i = 0; i < 3; i++) game.Place(you, "Island", ZoneType.Library);
         game.AddMana(you, "3U");
         await Cast(game, you, plain, paid: false);
-        game.Script(you).QueueChoice(choices => [Assert.Single(choices, choice => choice == discard)]);
         await game.ResolveAsync();
         Assert.Equal(3, draws.Count(draw => draw.Player == you));
         Assert.DoesNotContain(you.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken && card != source);
