@@ -324,11 +324,11 @@ public static class SacrificeGain
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
             && self.Game is { } game)
         {
-            var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
-            var chooser = new TargetChooser(self, card, SourceIsSpell: true);
             if (typed.Effect.CountedDamage() is not null
                 && ObjectAmountWorth.SacrificeAmount(typed.Effect, fodder) is { } damage)
             {
+                var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
+                var chooser = new TargetChooser(self, card, SourceIsSpell: true);
                 var candidates = TargetEvaluator.Candidates(target, view, chooser)
                     .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
                 return ObjectAmountWorth.Damage(self, card, damage, candidates, out aim);
@@ -338,6 +338,8 @@ public static class SacrificeGain
             if (typed.Effect is EffectDef.PlayersDiscard { Who: Drawers.Target { Slot: 0 }, UnlessKind: null,
                     Amount: DiscardAmount.Fixed or DiscardAmount.PaidPower } discard)
             {
+                var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
+                var chooser = new TargetChooser(self, card, SourceIsSpell: true);
                 var count = Math.Max(0, discard.Quantity?.ForecastOnPayment(fodder) ?? discard.Count);
                 var most = 0;
                 aim = null;

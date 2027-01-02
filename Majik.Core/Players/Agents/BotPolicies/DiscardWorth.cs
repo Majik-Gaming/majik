@@ -50,8 +50,10 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
             if (definition.TargetRequests.Count == 0) return SequenceWorth.Of(joined, game, source, null) <= 0;
             if (definition.TargetRequests is not [var target]) return false;
             var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
-            return !TargetEvaluator.AnyCandidate(target.Spec, TargetEvaluator.Pool(target.Spec, game, chooser), chooser,
-                candidate => SequenceWorth.Of(joined, game, source, candidate) > 0);
+            foreach (var candidate in TargetEvaluator.Pool(target.Spec, game, chooser))
+                if (SequenceWorth.Of(joined, game, source, candidate) > 0
+                    && TargetEvaluator.Admits(target.Spec, candidate, chooser)) return false;
+            return true;
         }
         if (definition.Effect is not EffectDef.PlayersDiscard { UnlessKind: null } discard) return false;
         if (ChooseX(game, source, definition, alternative) is { } x) return x == 0;
