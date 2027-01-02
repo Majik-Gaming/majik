@@ -127,7 +127,8 @@ internal static class DeclaredAttackReadingGame
         if (words.Contains(" tap ", StringComparison.Ordinal) || words.StartsWith("tap ", StringComparison.Ordinal))
             Assert.True(tap.IsTapped);
         else if (sacrifices)
-            Assert.Equal(creatures.Select((was, seat) => was - (game.Players[seat] == foe ? doubled ? 2 : 1 : 0)
+            // What doubles tokens and counters leaves the number sacrificed alone (CR 614.1a).
+            Assert.Equal(creatures.Select((was, seat) => was - (game.Players[seat] == foe ? 1 : 0)
                 - (sourceLeaves && livingSource && game.Players[seat] == you ? 1 : 0)), game.Players.Select(Creatures));
         else if (artifact is not null)
             Assert.Equal(ZoneType.Battlefield, artifact.Zone);
