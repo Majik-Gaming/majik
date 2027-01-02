@@ -245,6 +245,13 @@ internal static class EmptySpellRule
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.
+            if (effect is EffectDef.ReturnChosenToOwnersHand { Who: Drawers.Each } returned)
+                return ReturnPricePolicy.ChosenReturnWorth(returned, Ctx) switch
+                {
+                    > 0 => Impact.CouldHelp,
+                    < 0 => Impact.WrongSide,
+                    _ => Impact.Empty,
+                };
             if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
             // The shared required-target rule already priced removal and the batch together.
             if (effect is EffectDef.ThenForTargetController { ForCaster: true } batch && batch.TargetTokenCount() is not null)

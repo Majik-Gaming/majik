@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Impostor	hash	eff831f9d56c9708	
+Faerie Impostor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Faerie Rogue 2/1
+Faerie Impostor	1	family:combat-keyword(flying)	Flying
+Faerie Impostor	2	ReturnPriceInAGameTests.EntryPaysWithTheCompleteLivePrice, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return another creature you control to its owner's hand.)	When this creature enters, sacrifice it unless you return another creature you control to its owner's hand.

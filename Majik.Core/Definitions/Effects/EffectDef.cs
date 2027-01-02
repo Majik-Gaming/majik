@@ -79,6 +79,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>A public board valuation for this instruction, shared by the bots.</summary>
     internal virtual bool HasInstructionValue => false;
 
+    /// <summary>What this immediate benefit is worth when it would cost a permanent returned to hand (CR 118.12).</summary>
+    internal virtual int WorthReturningPermanent(Players.Player payer, Permanent source) => 0;
+
     /// <summary>Fixed life loss or damage this instruction directs at its controller (CR 109.5, 119.2, 120.3a).</summary>
     internal virtual int ControllerLifeThreat => 0;
     internal virtual Players.Agents.AttachedHostActionWorth.Action? HostAction => null;

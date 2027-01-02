@@ -1,0 +1,25 @@
+# Return prices and untargeted battlefield choices during resolution.
+Biblioplex Kraken
+Blood Clock
+Bull Elephant
+Coral Atoll
+Crosis's Catacombs
+Curfew
+Darigaaz's Caldera
+Dormant Volcano
+Drake Familiar
+Dromar's Cavern
+Everglades
+Faerie Impostor
+Geothermal Kami
+Jungle Basin
+Karoo
+Living Tsunami
+Mana Breach
+Quickling
+Rith's Grove
+Sunken Hope
+Temur Sabertooth
+Treva's Ruins
+Umbilicus
+Waterspout Djinn

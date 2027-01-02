@@ -169,8 +169,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.SacrificeNoun => IsSacrificeNoun(value),
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             // What the cost reader reads back: a count, then a noun in that number.
-            Rule.ReturnNoun => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
-                .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {value} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
+            Rule.ReturnNoun => new[] { "its", "their" }.Any(whose => ReturnPermanentsCostFamily.Read(new Phrase($"Return {value} you control to {whose} owner's hand"), resolving: true) is not null),
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => ScopedSourceReference(literal, value),
             Rule.CounterPlacementSource => value.Length == 0
