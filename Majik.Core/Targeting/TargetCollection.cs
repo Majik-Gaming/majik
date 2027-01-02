@@ -364,12 +364,13 @@ public static class TargetCollection
 
             // CR 601.2f-h. What the targets chosen so far leave payable.
             IReadOnlyDictionary<object, int>? manaOf = null;
-            var chosen = prices is null ? null : collected.ToArray();
+            var chosen = prices is null ? null : new Game.Casting.TargetPricedCost.PromptTargets(collected.ToArray());
             if (chosen is not null && live.Count > 0)
             {
-                manaOf = prices!.Offered(chosen, req, live);
+                manaOf = prices!.Offered(chosen, ref req, live);
                 if (manaOf.Count < live.Count) live = live.Where(manaOf.ContainsKey).ToList();
-                if (req.MaxTargets > 1 && prices.Most(chosen, req, live) is var most && most < Math.Min(req.MaxTargets, live.Count))
+                if (req.MaxTargets > 1 && Math.Max(prices.Most(chosen.Earlier, req, live), chosen.Required?.Count ?? 0) is var most
+                    && most < Math.Min(req.MaxTargets, live.Count))
                 {
                     req = req with { MaxTargets = most };
                     if (most == 0) live = [];
@@ -449,7 +450,7 @@ public static class TargetCollection
                 RefreshCorrection = correctionSlot == index,
                 AnnouncedSlot = index,
                 MayBackOut = throwOnInsufficient,
-                CanPay = chosen is null ? null : picks => prices!.PayableWith([.. chosen, picks]).HasValue,
+                CanPay = chosen is null ? null : picks => prices!.PayableWith([.. chosen.Earlier, picks]).HasValue,
                 Terms = new TargetTerms(spec, who)
                 {
                     PoolUnknown = poolUnknown,

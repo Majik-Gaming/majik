@@ -79,14 +79,41 @@ internal sealed class TargetPricedCost
     internal int? PayableWith(IReadOnlyList<IReadOnlyList<object>> chosen) =>
         Cheapest(chosen) is { Payable: true } best ? best.Total.Mana.CheapestTotal : null;
 
-    /// <summary>The candidates of the next slot that belong to a choice that can be paid, each with its cheapest total.</summary>
-    internal Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next, IReadOnlyList<object> live)
+    internal sealed class PromptTargets(IReadOnlyList<IReadOnlyList<object>> earlier)
     {
+        internal IReadOnlyList<IReadOnlyList<object>> Earlier { get; } = earlier;
+        internal IReadOnlyList<object>? Required { get; set; }
+    }
+
+    /// <summary>The candidates of the next slot that belong to a choice that can be paid, each with its cheapest total.</summary>
+    internal Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next,
+        IReadOnlyList<object> live) => Offered(chosen, next, live, out _, findRequired: false);
+
+    /// <summary>CR 601.2c, 601.2f: an optional slot needs targets when only a choice with targets can be paid for.</summary>
+    internal Dictionary<object, int> Offered(PromptTargets prompt, ref TargetRequest next, IReadOnlyList<object> live)
+    {
+        var offered = Offered(prompt.Earlier, next, live, out var required, findRequired: true);
+        if (required is not null) next = next with { MinTargets = required.Count };
+        prompt.Required = required;
+        return offered;
+    }
+
+    private Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next,
+        IReadOnlyList<object> live, out IReadOnlyList<object>? required, bool findRequired)
+    {
+        required = null;
+        var needsDiscount = findRequired && next.MinTargets == 0 && next.MaxTargets > 0
+            && CanReduce && !PayableWith([.. chosen, []]).HasValue;
         var offered = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
         foreach (var candidate in live)
             foreach (var set in Sets(candidate, chosen, live, Math.Max(1, next.MinTargets), Math.Min(next.MaxTargets, live.Count)))
-                if (PayableWith([.. chosen, set]) is { } price && (!offered.TryGetValue(candidate, out var lowest) || price < lowest))
-                    offered[candidate] = price;
+            {
+                if (PayableWith([.. chosen, set]) is not { } price) continue;
+                if (!offered.TryGetValue(candidate, out var lowest) || price < lowest) offered[candidate] = price;
+                if (needsDiscount && (required is null || set.Count < required.Count)
+                    && ReferenceEquals(Decisions.ChooseTargets.TogetherLegal(set, next.Description, next.SameGraveyard), set))
+                    required = set;
+            }
         return offered;
     }
 
@@ -118,17 +145,25 @@ internal sealed class TargetPricedCost
     }
 
     /// <summary>As many of <paramref name="wanted"/>, the best first, as can be paid together.</summary>
-    internal IReadOnlyList<object> Within(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next,
+    internal IReadOnlyList<object> Within(PromptTargets prompt, TargetRequest next,
         IReadOnlyList<object> live, IReadOnlyList<object> wanted)
     {
-        if (wanted.Count == 0 || PayableWith([.. chosen, wanted]).HasValue) return wanted;
+        var required = prompt.Required;
+        if (wanted.Count == 0) return required ?? wanted;
+        if (Pays(wanted)) return wanted;
         List<object> kept = [];
         foreach (var target in wanted)
         {
             kept.Add(target);
-            if (!PayableWith([.. chosen, Completed(kept, chosen, next, live)]).HasValue) kept.RemoveAt(kept.Count - 1);
+            if (!Pays(Completed(kept, prompt.Earlier, next, live))) kept.RemoveAt(kept.Count - 1);
         }
-        return Completed(kept, chosen, next, live);
+        var completed = Completed(kept, prompt.Earlier, next, live);
+        return required is not null && !Pays(completed) ? required : completed;
+
+        bool Pays(IReadOnlyList<object> picks) =>
+            (required is null || picks.Count >= next.MinTargets
+                && ReferenceEquals(Decisions.ChooseTargets.TogetherLegal(picks, next.Description, next.SameGraveyard), picks))
+            && PayableWith([.. prompt.Earlier, picks]).HasValue;
     }
 
     /// <summary>A player or an object left while the targets were chosen.</summary>
