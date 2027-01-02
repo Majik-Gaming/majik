@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DeathknellKami", "name": "Deathknell Kami",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "DelayedObjectAction", "action": "Sacrifice", "timing": "NextEndStep",
+              "subjects": [{"$type": "ThisObject", "printedReference": "it"}]
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]}
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 1}
+    ]
+  }]}
+}
