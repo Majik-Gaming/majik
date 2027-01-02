@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Quadropod	hash	4b054f8edc3b8cd6	
+Myr Quadropod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Myr 1/4
+Myr Quadropod	1	family:simple-activation(switch-power-and-toughness;{3}: Switch this creature's power and toughness until end of turn.)	{3}: Switch this creature's power and toughness until end of turn.

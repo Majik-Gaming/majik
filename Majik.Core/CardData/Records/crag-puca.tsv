@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crag Puca	hash	25a9f0387cc1b813	
+Crag Puca	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R}{U/R} Creature — Shapeshifter 2/4
+Crag Puca	1	family:simple-activation(switch-power-and-toughness;{U/R}: Switch this creature's power and toughness until end of turn.)	{U/R}: Switch this creature's power and toughness until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aquamoeba	hash	161efd10a2b5d8a3	
+Aquamoeba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental Beast 1/3
+Aquamoeba	1	family:simple-activation(switch-power-and-toughness;Discard a card: Switch this creature's power and toughness until end of turn.)	Discard a card: Switch this creature's power and toughness until end of turn.
