@@ -344,7 +344,9 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                     ct.ThrowIfCancellationRequested();
                     return As<TAnswer, int>(Task.FromResult(share));
                 }
-                var suggested = number.Suggested is { } x && view is not null ? view.WithSuggestedX(() => x) : view;
+                var suggested = number.Suggested is { } x && view is not null
+                    ? view.WithSuggestedX(() => x, number.IsPaymentAmount)
+                    : view;
                 return As<TAnswer, int>(Agent.ChooseXAsync(suggested!, cx.Source!, ct));
             }
 

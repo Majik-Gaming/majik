@@ -624,6 +624,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (printed.Text == CountedTapThenScry)
+                {
+                    foreach (var x in new[] { 0, 2 }) await TapBeforeScry(row.Name, seats, x);
+                    continue;
+                }
                 if (SacrificeThen().Match(printed.Text) is { Success: true } sacrifice)
                 {
                     // A card still refused for another line is played from these words.
