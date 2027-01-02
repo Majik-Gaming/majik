@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Random;
 using Majik.Core.Services;
@@ -48,6 +49,28 @@ public class Zone : IZone
     // A library can project a cast probe. A battlefield can hide phased
     // permanents. The common path has neither and returns the existing list.
     private object? _readOverride;
+
+    // These objects can supply CR 702.145 or 702.179 keywords. The rules
+    // still read effective characteristics, including the current face and losses.
+    private Dictionary<Card, RuleKeyword>? _ruleKeywordCandidates;
+
+    internal bool MaySupplyRuleKeyword(RuleKeyword keywords)
+    {
+        if (_ruleKeywordCandidates is null) return false;
+        foreach (var (card, possible) in _ruleKeywordCandidates)
+            if ((possible & keywords) != 0 && card is Permanent { IsPhasedOut: false }) return true;
+        return false;
+    }
+
+    internal void RefreshRuleKeywordCandidate(Card card)
+    {
+        if (Type != ZoneType.Battlefield || card is not Permanent) return;
+        var possible = card.IntrinsicRuleKeywords();
+        if (possible == RuleKeyword.None) ForgetRuleKeywordCandidate(card);
+        else (_ruleKeywordCandidates ??= new(ReferenceEqualityComparer.Instance))[card] = possible;
+    }
+
+    internal void ForgetRuleKeywordCandidate(Card card) => _ruleKeywordCandidates?.Remove(card);
 
     public ZoneType Type { get; }
     public string Name { get; }

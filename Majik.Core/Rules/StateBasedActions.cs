@@ -105,9 +105,15 @@ public class StateBasedActions
         var seated = buffers.Seated;
         seated.AddRange(players);
         Game.Game? played = null;
+        var allSeatsHaveGames = true;
         foreach (var seat in seated)
         {
-            if (seat.Game is not { } game || buffers.SeenGames.Contains(game)) continue;
+            if (seat.Game is not { } game)
+            {
+                allSeatsHaveGames = false;
+                continue;
+            }
+            if (buffers.SeenGames.Contains(game)) continue;
             buffers.SeenGames.Add(game);
             played = game;
             await game.TakeUpConcessionsAsync(Game.DepartureBoundary.StateCheck, ct).ConfigureAwait(false);
@@ -141,6 +147,8 @@ public class StateBasedActions
                 ctx = new SbaContext(playerList, ordered, _eventBus, _zoneService, _triggerManager, _replacements)
                 {
                     PermanentBuffer = buffers.Permanents,
+                    Effects = allSeatsHaveGames && buffers.SeenGames.Count == 1 && played is { } live
+                        && ReferenceEquals(_zoneService, live.Services.Zones) ? live.Services.Effects : null,
                 };
             else ctx.Reset(playerList, ordered);
 

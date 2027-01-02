@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PardicFirecat", "name": "Pardic Firecat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Cat"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CountAsNamedCardDef", "spell": "Flame Burst", "countedName": "Flame Burst"}
+    ]
+  }]}
+}

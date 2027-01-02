@@ -94,8 +94,10 @@ internal static class DeclarationRequirementPolicy
             ? Candidates(game, source, requests[slot], spell).OfType<Permanent>() : [];
     }
 
+    // CR 508.3a: an attachment's "whenever equipped creature attacks, ... block it" names what it is attached to.
     internal static IReadOnlyList<Permanent> OfSource(Affected attacker, ICard source) =>
-        attacker.FromSource(source) is { } permanent ? [permanent] : [];
+        (attacker is Affected.TriggeringPermanent ? (source as Permanent)?.AttachedTo : attacker.FromSource(source))
+            is { } permanent ? [permanent] : [];
 
     internal static int AttackWorth(GameContext game, Permanent creature, AttackPlayer? directed)
     {
