@@ -32,16 +32,27 @@ public static class WardPricePolicy
         var self = game.Self;
         if (!AnyWarded(request.LegalCandidates, self) && !AnyCounters(game, opponentsOnly: false)) return request;
 
-        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self));
-        var toll = cast is null ? Toll.ForAbility(game)
-            : Toll.ForCast(game, cast.Card, cast.Alternative, cast.Additional, withoutPayingManaCost: false);
-        var reachable = request.LegalCandidates.Where(candidate => !toll.IsOutOfReach(candidate)).ToList();
+        var reachable = Reachable(game, request.LegalCandidates);
         // With only its own left the bot would harm itself instead, unless nothing but its own was dropped.
         return reachable.Count < request.LegalCandidates.Count && reachable.Count >= Math.Max(1, request.MinTargets)
             && (reachable.Count(candidate => !IsOwn(candidate, self)) >= Math.Max(1, request.MinTargets)
                 || request.LegalCandidates.All(candidate => IsOwn(candidate, self) || reachable.Contains(candidate)))
                 ? request.WithCandidates(reachable) with { CandidatesSynthesized = request.CandidatesSynthesized }
                 : request;
+    }
+
+    /// <summary>The candidates whose ward would not counter what is being announced, or all of them when it would for each.
+    /// For an aim that harms none of them, so the bot's own count as well as the others'.</summary>
+    internal static IReadOnlyList<object> WithinReach(GameContext game, IReadOnlyList<object> candidates) =>
+        (AnyWarded(candidates, game.Self) || AnyCounters(game, opponentsOnly: false))
+            && Reachable(game, candidates) is { Count: > 0 } reachable ? reachable : candidates;
+
+    private static List<object> Reachable(GameContext game, IReadOnlyList<object> candidates)
+    {
+        var toll = game.Stack.LatestCastBy(game.Self) is { } cast
+            ? Toll.ForCast(game, cast.Card, cast.Alternative, cast.Additional, withoutPayingManaCost: false)
+            : Toll.ForAbility(game);
+        return candidates.Where(candidate => !toll.IsOutOfReach(candidate)).ToList();
     }
 
     /// <summary>Whether an opponent has a permanent with a ward that asks for mana, or one that counters what aims.</summary>

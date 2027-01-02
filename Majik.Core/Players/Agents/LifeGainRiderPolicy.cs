@@ -92,7 +92,8 @@ internal static class LifeGainRiderPolicy
         if (instruction is EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.TargetPower body }
             && body.Slot == slot)
         {
-            var best = request.LegalCandidates.OfType<Permanent>()
+            // Any creature will do, its own too: one whose ward would counter the spell gives nothing (CR 702.21a).
+            var best = WardPricePolicy.WithinReach(game, request.LegalCandidates).OfType<Permanent>()
                 .MaxBy(target => game.Self.PreviewLifeGain(Math.Max(0, body.ForecastOnTarget(target) ?? 0)));
             return best is null ? null : [best];
         }

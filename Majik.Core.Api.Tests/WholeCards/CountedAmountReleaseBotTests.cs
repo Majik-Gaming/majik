@@ -23,6 +23,7 @@ public sealed class CountedAmountReleaseBotTests
     [Theory]
     [InlineData("Rush of Knowledge", null, 8, false)]
     [InlineData("Rush of Knowledge", "Grizzly Bears", 3, false)]
+    [InlineData("Rush of Knowledge", "Grizzly Bears", 4, true)]
     [InlineData("Rush of Knowledge", "Grizzly Bears", 8, true)]
     [InlineData("One with the Machine", null, 8, false)]
     [InlineData("Traverse Eternity", null, 8, false)]
@@ -66,6 +67,74 @@ public sealed class CountedAmountReleaseBotTests
 
         Assert.Equal(foeCreature, Assert.Single(Assert.IsType<Spell>(Assert.Single(casts, cast => cast.Spell.Card == grace).Spell).ChosenTargets));
         Assert.Equal(13, you.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(5, 1)]
+    [InlineData(6, 2)]
+    public async Task ASecondDrawInTheTurnLeavesACardForTheNextDrawStep(int library, int casts)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            var deck = new TestSeat(Deck: Enumerable.Repeat("Island", library).ToArray());
+            using var game = Table(desktop, deck, deck);
+            var you = game.Alice;
+            game.Place(you, "Grizzly Bears");
+            for (var i = 0; i < 10; i++) game.Place(you, "Island");
+            for (var i = 0; i < 2; i++) game.Place(you, "Rush of Knowledge", ZoneType.Hand);
+            var cast = game.Record<SpellCastEvent>();
+
+            await game.RunTurnAsync(you, 2).WaitAsync(HangGuard.Bound);
+
+            Assert.True(casts == cast.Count, $"{(desktop ? "Desktop" : "Engine")} bot cast {cast.Count} from {library} cards");
+            Assert.True(you.Zones.Library.Count >= 1);
+        }
+    }
+
+    [Theory]
+    [InlineData("Soul's Grace", "Plains", null, 0)]
+    [InlineData("Soul's Grace", "Plains", "Ornithopter", 0)]
+    [InlineData("Soul's Grace", "Plains", "Grizzly Bears", 2)]
+    [InlineData("Pledge of Unity", "Savannah", null, 0)]
+    [InlineData("Pledge of Unity", "Savannah", "Grizzly Bears", 1)]
+    public async Task TheBotHoldsALifeSpellThatWouldGiveNothing(string name, string land, string? creature, int gain)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            var deck = new TestSeat(Deck: Enumerable.Repeat(land, 12).ToArray());
+            using var game = Table(desktop, deck with { Life = 4 }, deck);
+            var you = game.Alice;
+            if (creature is not null) game.Place(you, creature);
+            for (var i = 0; i < 4; i++) game.Place(you, land);
+            var spell = game.Place(you, name, ZoneType.Hand);
+
+            await game.RunTurnAsync(you, 2).WaitAsync(HangGuard.Bound);
+            await game.RunTurnAsync(game.Bob, 3).WaitAsync(HangGuard.Bound);
+
+            Assert.Equal(gain == 0 ? ZoneType.Hand : ZoneType.Graveyard, spell.Zone);
+            Assert.Equal(4 + gain, you.LifeTotal);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, 3)]
+    [InlineData(4, 4)]
+    public async Task TheBotReadsAWardedCreatureOnlyWhenItCanPay(int lands, int gain)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            var deck = new TestSeat(Deck: Enumerable.Repeat("Plains", 12).ToArray());
+            using var game = Table(desktop, deck with { Life = 4 }, deck);
+            var you = game.Alice;
+            game.Place(you, "Hill Giant");
+            game.Place(game.Bob, "Archive Dragon");
+            for (var i = 0; i < lands; i++) game.Place(you, "Plains");
+            game.Place(you, "Soul's Grace", ZoneType.Hand);
+
+            await game.RunTurnAsync(you, 2).WaitAsync(HangGuard.Bound);
+
+            Assert.Equal(4 + gain, you.LifeTotal); // CR 702.21a: the Dragon's ward asks for two more mana.
+        }
     }
 
     [Theory]
