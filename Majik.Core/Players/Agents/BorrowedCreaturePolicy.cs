@@ -54,6 +54,7 @@ public static partial class BorrowedCreaturePolicy
     internal static int ResolutionGain(EffectDef effect, EffectDef.GainControl control, EffectContext context)
     {
         if (control.Duration is DurationDef.Conditional conditional
+            && conditional.Conditions.Any(term => term.Object == DurationObject.Source)
             && (context.CurrentSource is not Permanent { IsPresentOnBattlefield: true } source
                 || conditional.Conditions.Any(term => term is { Object: DurationObject.Source, State: DurationState.ControlledByYou }
                     && source.Controller != context.Controller))) return 0;
@@ -113,7 +114,13 @@ public static partial class BorrowedCreaturePolicy
             || self.Game?.AreOpponents(self.Id, holder.Id) == false) return -100;
         if (!creature.IsPresentOnBattlefield) return 0;
         if (ControlOf(effect) is { Duration: var duration } && duration != DurationDef.UntilEndOfTurn)
-            return 2 * Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
+        {
+            if (duration is DurationDef.Conditional conditional
+                && conditional.Conditions.Any(term => term is { Object: DurationObject.Affected, State: DurationState.Enchanted })
+                && !BoundDuration.IsEnchanted(creature)) return 0;
+            var asset = Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
+            return duration is DurationDef.Conditional ? asset : 2 * asset;
+        }
         var effects = self.Game?.Services.Effects;
         var added = 0;
         // The riders are read only for a permanent that could attack: most candidates of a full table could not.

@@ -89,7 +89,9 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
         }
         else if (words.IndexOf(Conditional, StringComparison.Ordinal) is var start and >= 0)
         {
-            duration = grammar.Read<DurationDef.Conditional>(NodeKind.Duration, phrase with { Text = words[(start + 1)..] });
+            var suffix = words[(start + 1)..];
+            duration = grammar.Read<DurationDef.Conditional>(NodeKind.Duration, phrase with { Text = suffix })
+                ?? ConditionalDurationFamily.ReadAffected(suffix, readsEnchanted: true);
             if (duration is null) return null;
             words = words[..start];
         }
@@ -123,6 +125,9 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
         else
             who = null;
         if (who is null) return null;
+        if (duration is DurationDef.Conditional { Conditions: [{ Object: DurationObject.Affected, State: var state }] }
+            && (who is not Affected.Target { Distributive: false }
+                || state == DurationState.Enchanted && words is not ("target creature" or "that creature"))) return null;
         var control = new EffectDef.GainControl(who) { Duration = duration, Recipient = player.Who, NamesYou = namesYou };
         if (namesYou && earlier is null && who is not Affected.Each) return null;
         if (player.Who is Drawers.Each && !MatchesGroup(control)) return null;
@@ -150,6 +155,9 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
         {
             null => prefix + subject,
             var duration when duration == DurationDef.UntilEndOfTurn => prefix + subject + TurnEnd,
+            DurationDef.Conditional condition when condition.Conditions.Any(term => term.Object == DurationObject.Affected) =>
+                ConditionalDurationFamily.PrintAffected(condition, readsEnchanted: true) is { } held
+                    ? prefix + subject + " " + held : null,
             DurationDef.Conditional condition => prefix + subject + " " + renderer.Render(NodeKind.Duration, condition),
             _ => null,
         };

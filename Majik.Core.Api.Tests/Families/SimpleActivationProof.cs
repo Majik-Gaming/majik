@@ -102,6 +102,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : line.Contains("you control no creatures", StringComparison.Ordinal)
                     ? CardDefinition.Enchantment(name, "{1}")
+                    : line.Contains("gains control of this artifact", StringComparison.Ordinal)
+                        ? CardDefinition.Artifact(name, "{1}")
                     // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
                     : CardDefinition.Creature(name, fixtureMana, 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),

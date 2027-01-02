@@ -1,7 +1,9 @@
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -10,6 +12,24 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class GiveGroupControlInAGameTests
 {
+    internal static Func<int, Task>? OrderedGame(string name, string words)
+    {
+        var games = new GiveGroupControlInAGameTests();
+        if (words.Contains("each gain control of all creatures the other controls", StringComparison.Ordinal))
+            return async seats =>
+            {
+                await games.TradingGroupsWorksWithBothSidesOrAnEmptySide(name, seats, bothSides: true);
+                await games.TradingGroupsWorksWithBothSidesOrAnEmptySide(name, seats, bothSides: false);
+            };
+        if (words.StartsWith("Untap all creatures and gain control of them", StringComparison.Ordinal)
+            || words.StartsWith("Gain control of all artifacts your opponents control until end of turn. Untap them.", StringComparison.Ordinal))
+            return seats => games.PrintedOrderAndPronounsKeepExactlyTheSameGroup(name, seats);
+        if (words.StartsWith("For each opponent, gain control of up to one target creature", StringComparison.Ordinal)
+            && words.Contains("Untap those creatures. They gain haste", StringComparison.Ordinal))
+            return seats => games.OnlyTheSurvivingPicksAreReadiedAndGainHaste(name, seats);
+        return null;
+    }
+
     [Theory]
     [InlineData("Reins of Power", 2, false)]
     [InlineData("Reins of Power", 4, true)]
@@ -19,11 +39,11 @@ public sealed partial class GiveGroupControlInAGameTests
     [Validates("Twist Allegiance", 1)]
     public async Task TradingGroupsWorksWithBothSidesOrAnEmptySide(string name, int seats, bool bothSides)
     {
-        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        using var game = Table.New(atLeast: seats);
         var foe = game.Players[^1];
         var yours = bothSides ? Put(game, game.Alice, "Grizzly Bears") : null;
         var theirs = Put(game, foe, "Craw Wurm");
-        var bystander = seats > 2 ? Put(game, game.Bob, "Llanowar Elves") : null;
+        var bystander = game.Players.Count > 2 ? Put(game, game.Bob, "Llanowar Elves") : null;
         var artifact = Put(game, foe, "Mind Stone");
         var red = name == "Twist Allegiance";
         yours?.Tap();
@@ -76,7 +96,7 @@ public sealed partial class GiveGroupControlInAGameTests
     [Validates("Broadcast Takeover", 1)]
     public async Task PrintedOrderAndPronounsKeepExactlyTheSameGroup(string name, int seats)
     {
-        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        using var game = Table.New(atLeast: seats);
         var beforeControl = name == "Insurrection";
         var foe = game.Players[^1];
         var target = Put(game, foe, beforeControl ? "Grizzly Bears" : "Mind Stone");
@@ -126,7 +146,7 @@ public sealed partial class GiveGroupControlInAGameTests
     [Validates("Molten Primordial", 2)]
     public async Task OnlyTheSurvivingPicksAreReadiedAndGainHaste(string name, int seats)
     {
-        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        using var game = Table.New(atLeast: seats);
         var foe = game.Players[^1];
         var target = Put(game, foe, "Grizzly Bears");
         var other = Put(game, game.Bob, "Grizzly Bears");
@@ -135,11 +155,15 @@ public sealed partial class GiveGroupControlInAGameTests
         other.Tap();
         own.Tap();
         game.SetTurn(game.Alice);
+        var asked = new List<Player>();
         game.Script(game.Alice).OtherTargets = request =>
         {
             Assert.Equal(0, request.MinTargets);
             Assert.Equal(1, request.MaxTargets);
             Assert.DoesNotContain(own, request.LegalCandidates);
+            var controller = Assert.Single(request.LegalCandidates.OfType<Permanent>()
+                .Select(card => card.Controller).Distinct());
+            asked.Add(Assert.IsAssignableFrom<Player>(controller));
             return request.LegalCandidates.Contains(target) ? [target] : [];
         };
         if (name == "Mass Mutiny") await Cast(game, name, "3RR");
@@ -149,6 +173,7 @@ public sealed partial class GiveGroupControlInAGameTests
             await game.ResolveAsync();
         }
 
+        Assert.Equal(game.Players.Skip(1).Where(player => player == game.Bob || player == foe), asked);
         Assert.Same(game.Alice, target.Controller);
         Assert.False(target.IsTapped);
         Assert.True(target.HasEffectiveKeyword("Haste"));

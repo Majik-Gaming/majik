@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bilbo's Burglaring	hash	9ef5ae113b583ddb	
+Bilbo's Burglaring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Bilbo's Burglaring	1	GiveGroupControlInAGameTests.EachOpponentSuppliesTheirOwnOptionalTargetAndPrintedLimits, family:spell-instruction(gain-control;for each opponent%2C gain control of up to one target artifact that player controls)	For each opponent, gain control of up to one target artifact that player controls.

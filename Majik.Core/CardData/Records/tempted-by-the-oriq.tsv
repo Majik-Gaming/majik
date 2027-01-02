@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tempted by the Oriq	hash	f9db356974ddcd45	
+Tempted by the Oriq	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U}{U} Sorcery
+Tempted by the Oriq	1	GiveGroupControlInAGameTests.EachOpponentSuppliesTheirOwnOptionalTargetAndPrintedLimits, family:spell-instruction(gain-control;for each opponent%2C gain control of up to one target creature or planeswalker that player controls with mana value 3 or less)	For each opponent, gain control of up to one target creature or planeswalker that player controls with mana value 3 or less.

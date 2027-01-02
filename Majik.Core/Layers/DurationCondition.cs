@@ -12,6 +12,7 @@ public enum DurationState
     PowerAtMostOther,
     ControlledByNamedPlayer,
     HasCounter,
+    Enchanted,
 }
 
 public readonly record struct DurationCondition(DurationObject Object, DurationState State)

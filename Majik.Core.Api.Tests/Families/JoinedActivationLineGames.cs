@@ -149,19 +149,20 @@ public sealed class JoinedActivationLineGames
             var controlTarget = GainControlInstructionGame.TargetsObject(words)
                 ? GainControlInstructionGame.PutTarget(game, you, words) : null;
             var taken = controlTarget ?? source;
-            var observe = GainControlInstructionGame.Observe(game, you, source, words, taken);
             var draws = words.StartsWith("Draw two cards. ", StringComparison.Ordinal);
-            var first = draws ? game.Place(you, "Mountain", ZoneType.Library) : null;
-            var second = draws ? game.Place(you, "Island", ZoneType.Library) : null;
+            var top = draws ? you.Zones.Library.CardsView.Take(2).ToArray() : [];
+            var handBefore = you.Zones.Hand.CardsView.Count;
+            if (draws) Assert.Equal(2, top.Length);
             Assert.True(await payment.ActivateAsync(ability, controlTarget,
                 queueTargets: () => GainControlInstructionGame.QueuePlayer(game, you, words)));
             payment.CheckPaid();
+            var observe = GainControlInstructionGame.Observe(game, you, source, words, taken);
             await game.ResolveAsync();
             observe(1);
-            if (first is not null && second is not null)
+            if (draws)
             {
-                Assert.Contains(first, you.Zones.Hand.CardsView);
-                Assert.Contains(second, you.Zones.Hand.CardsView);
+                Assert.Equal(handBefore + 2, you.Zones.Hand.CardsView.Count);
+                Assert.All(top, card => Assert.Contains(card, you.Zones.Hand.CardsView));
             }
             return;
         }

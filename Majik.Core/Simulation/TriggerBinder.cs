@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using DamageAllocation = Majik.Core.Game.DamageAllocation;
-using DamageDivisionSpec = Majik.Core.Game.DamageDivisionSpec;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
@@ -127,13 +126,14 @@ internal struct TriggerBinder(
         if (occurrence.Targets is { Slots.Count: > 0 } held && !TryMapTargets(held, out targets)) return null;
 
         IReadOnlyList<DamageAllocation>? division = null;
-        if (occurrence.Division is { } announced && !TryMapDivision(original.DamageDivision, announced, targets, out division))
+        if (occurrence.Division is { } announced && !TryMapDivision(original.DamageDivisionSlot, announced, targets, out division))
             return null;
 
         // HeldTargets can reach game objects. Even an empty holder belongs to this fork.
         occurrence = occurrence with
         {
-            Controller = controller, Firing = firing, Targets = targets ?? new HeldTargets([]), Division = division,
+            Controller = controller, Firing = firing, Targets = targets ?? new HeldTargets([]),
+            Seats = occurrence.Seats?.CopyForFork(), Division = division,
         };
         var shell = program.Materialize(bearer, builtFor, occurrence);
         var registered = occurrence.CopiedAbilityId is null ? rebinder.Held(original.RegisteredOriginal) as TriggeredAbility : null;
@@ -162,13 +162,12 @@ internal struct TriggerBinder(
 
     // CR 601.2d, 603.3d: remap the chosen object at each announced position.
     // The share stays in that position even if that object has since left its zone.
-    private static bool TryMapDivision(DamageDivisionSpec? spec, IReadOnlyList<DamageAllocation> announced,
+    private static bool TryMapDivision(int? targetSlot, IReadOnlyList<DamageAllocation> announced,
         HeldTargets? targets, out IReadOnlyList<DamageAllocation>? mapped)
     {
         mapped = null;
-        if (spec is not { TargetSlotIndex: >= 0 } division || targets is null
-            || division.TargetSlotIndex >= targets.Slots.Count) return false;
-        var slot = targets.Slots[division.TargetSlotIndex];
+        if (targetSlot is not (>= 0) || targets is null || targetSlot.Value >= targets.Slots.Count) return false;
+        var slot = targets.Slots[targetSlot.Value];
         if (slot.Count != announced.Count) return false;
         var shares = new DamageAllocation[announced.Count];
         for (var i = 0; i < shares.Length; i++)

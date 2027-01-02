@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -22,6 +23,12 @@ internal sealed class GainControlSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (words.StartsWith("for each opponent, ", StringComparison.Ordinal)) return EachOpponent(game, casters, words);
+        if (words == "gain control of all permanents you own") return ReturnYourPermanents(game, casters);
+        if (words == "gain control of each noncommander creature with mana value 3 or less")
+            return Noncommanders(game, casters[0], foe);
+        if (words == "gain control of X target creatures and/or planeswalkers")
+            return CreaturesAndPlaneswalkers(game, casters[0], foe);
         if (words.StartsWith("target ", StringComparison.Ordinal)) return Give(game, casters[0], foe, words);
         var lesser = (Permanent)Put(game, foe, "Grizzly Bears");
         var exact = (Permanent)Put(game, foe, "Hill Giant");
@@ -55,6 +62,77 @@ internal sealed class GainControlSpellGame : BoardSpellGame
                 Assert.Same(foe, land.Controller);
                 Assert.Same(foe, picked == lesser ? exact.Controller : lesser.Controller);
                 Assert.Same(foe, greater.Controller);
+                return Task.CompletedTask;
+            },
+        };
+    }
+
+    private static Board EachOpponent(TestGame game, IReadOnlyList<Player> casters, string words)
+    {
+        var name = words.Contains("target artifact", StringComparison.Ordinal) ? "Mind Stone"
+            : words.Contains("target permanent", StringComparison.Ordinal) ? "Forest" : "Grizzly Bears";
+        var picks = game.Players.Where(seat => seat != casters[0]).Select(seat =>
+        {
+            var target = (Permanent)Put(game, seat, name);
+            var other = (Permanent)Put(game, seat, "Craw Wurm");
+            Permanent[] eligible = name == "Forest" ? [target, other] : [target];
+            return (Target: target, Other: other, Seat: seat, Eligible: eligible);
+        }).ToArray();
+        // CR 608.2b, 707.10c: the copy keeps its targets. An opponent's permanent it takes is then
+        // ineligible for the original. A permanent already under the copier's control is still the original's to take.
+        var winners = picks.Select(p => casters[^1] == p.Seat ? casters[0] : casters[^1]).ToArray();
+        return Transfers(game, [.. picks.Select((p, index) => (p.Target, winners[index])),
+            .. picks.Select(p => (p.Other, p.Seat))]) with
+        {
+            Slots = [.. picks.Select(p => new TargetSlot([p.Target], p.Eligible))],
+        };
+    }
+
+    private static Board ReturnYourPermanents(TestGame game, IReadOnlyList<Player> casters)
+    {
+        var seats = game.Players;
+        var swaps = seats.Select((owner, index) =>
+        {
+            var land = (Permanent)Put(game, owner, "Forest");
+            var borrower = seats[(index + 1) % seats.Count];
+            game.Services.Effects.Register(ControlEffects.Gain(land, borrower));
+            return (land, casters.Contains(owner) ? owner : borrower);
+        }).ToArray();
+        return Transfers(game, swaps) with { Slots = [] };
+    }
+
+    private static Board Noncommanders(TestGame game, Player caster, Player foe)
+    {
+        var bear = (Permanent)Put(game, foe, "Grizzly Bears");
+        var elf = (Permanent)Put(game, foe, "Llanowar Elves");
+        var giant = (Permanent)Put(game, foe, "Hill Giant");
+        var land = (Permanent)Put(game, foe, "Forest");
+        var commander = WitchsClinicInAGameTests.PutCommander(game, foe);
+        return Transfers(game, [(bear, caster), (elf, caster), (giant, foe), (land, foe), (commander, foe)])
+            with { Slots = [] };
+    }
+
+    private static Board CreaturesAndPlaneswalkers(TestGame game, Player caster, Player foe)
+    {
+        var walker = (Permanent)Put(game, foe, "Jace Beleren");
+        var bear = (Permanent)Put(game, foe, "Grizzly Bears");
+        var giant = (Permanent)Put(game, foe, "Hill Giant");
+        var unpicked = (Permanent)Put(game, foe, "Llanowar Elves");
+        var artifact = (Permanent)Put(game, foe, "Mind Stone");
+        return Transfers(game, [(walker, caster), (bear, caster), (giant, caster), (unpicked, foe), (artifact, foe)])
+            with { Chosen = [walker, bear, giant], Named = [walker, bear, giant, unpicked] };
+    }
+
+    private static Board Transfers(TestGame game, IReadOnlyList<(Permanent Card, Player Controller)> expected)
+    {
+        var owners = expected.Select(p => p.Card.Owner).ToArray();
+        return new Board(() => string.Join(" ", expected.Select(p => p.Card.Controller!.Id)),
+            string.Join(" ", expected.Select(p => p.Controller.Id)))
+        {
+            Then = () =>
+            {
+                game.Services.Effects.ExpireEndOfTurn();
+                Assert.Equal(owners, expected.Select(p => p.Card.Owner));
                 return Task.CompletedTask;
             },
         };

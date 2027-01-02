@@ -45,7 +45,7 @@ public sealed partial class WatchedDamagePrintedGames
         if (lower is "that source's controller gains control of this creature" or "that source's controller gains control of ~")
         {
             var controller = dealer.Controller!;
-            return amount => Assert.Same(amount > 0 ? controller : you, source.Controller);
+            return amount => Assert.Same(amount > 0 && source.IsPresentOnBattlefield ? controller : you, source.Controller);
         }
         if (Regex.Match(lower, @"^(?:that player|that source's controller) sacrifices (a|that many) permanents? of their choice$")
             is { Success: true } given)

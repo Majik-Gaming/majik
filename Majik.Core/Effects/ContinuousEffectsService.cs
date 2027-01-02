@@ -536,7 +536,8 @@ public sealed partial class ContinuousEffectsService
         EntryBoard = null;
         if (changed == GrantMutation.All || (_grantInputs & changed) != 0)
             SyncAbilityGrants(changed);
-        if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
+        if ((_possibleAscend || _attachmentDurations != 0)
+            && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
             EndFailedDurations();
         CheckStateTriggers();
     }
@@ -767,6 +768,7 @@ public sealed partial class ContinuousEffectsService
     }
     private int _powerDurations;
     private int _counterDurations;
+    private int _attachmentDurations;
     private int _simultaneousDepth;
     internal Action? OnDurationCheckpoint { get; set; }
 
@@ -897,6 +899,7 @@ public sealed partial class ContinuousEffectsService
         _conditionalEffects += change;
         if (duration.ReadsPower) _powerDurations += change;
         if (duration.ReadsCounters) _counterDurations += change;
+        if (duration.ReadsAttachments) _attachmentDurations += change;
     }
 
     public void Register(ContinuousEffect effect) => Register(effect, null);

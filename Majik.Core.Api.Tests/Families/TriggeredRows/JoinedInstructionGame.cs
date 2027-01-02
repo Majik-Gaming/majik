@@ -126,10 +126,10 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys,
         .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage,
-        GainControlInstructionGame.BorrowAndReady];
+        GainControlInstructionGame.BorrowAndReady, GainControlInstructionGame.ShieldAndKeep];
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        words == GainControlInstructionGame.BorrowAndReady
+        words is GainControlInstructionGame.BorrowAndReady or GainControlInstructionGame.ShieldAndKeep
             ? at is SelfEntryEventGame ? ["When this creature enters"] : []
             : base.HeadsFor(at, words);
 

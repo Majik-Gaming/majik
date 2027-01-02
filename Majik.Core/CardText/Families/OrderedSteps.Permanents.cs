@@ -216,9 +216,11 @@ internal static partial class OrderedSteps
             if (subject.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
             if (subject.StartsWith("that artifact ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatArtifact;
         }
-        if (piece.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+        var gain = piece.StartsWith(GainControlRow.YouPrefix, StringComparison.Ordinal)
+            ? GainControlRow.YouPrefix : GainControlRow.Prefix;
+        if (piece.StartsWith(gain, StringComparison.Ordinal))
         {
-            var affected = piece[GainControlRow.Prefix.Length..];
+            var affected = piece[gain.Length..];
             if (affected == "it" || affected.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
             if (affected == "that creature" || affected.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
             if (affected == "that permanent" || affected.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
@@ -240,7 +242,8 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
-        if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+        if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal)
+            || words.StartsWith(GainControlRow.YouPrefix, StringComparison.Ordinal))
             return reader.ReadsEarlierControlTarget
                 ? GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name)
                 : null;

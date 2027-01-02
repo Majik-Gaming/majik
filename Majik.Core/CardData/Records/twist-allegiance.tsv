@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twist Allegiance	hash	5c989b4496066867	
+Twist Allegiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Sorcery
+Twist Allegiance	1	GiveGroupControlInAGameTests.TradingGroupsWorksWithBothSidesOrAnEmptySide, family:ordered-steps-spell(you and target opponent each gain control of all creatures the other controls until end of turn. Untap those creatures. Those creatures gain haste until end of turn)	You and target opponent each gain control of all creatures the other controls until end of turn. Untap those creatures. Those creatures gain haste until end of turn.
