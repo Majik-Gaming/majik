@@ -37,6 +37,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
             return "CR 118.12: the fixed life payment is proved on the completed Ring choice.";
         if (IsSacrifice(words) && at is WatchedDepartureEventGame or OwnerGraveyardDepartureEventGame or SacrificeEventGame)
             return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
+        if (words == AttackReturn && at is FirstAttackEventGame)
+            return "CR 508.3a: the return price is read for an attack of the source without a first-attack condition.";
         return Inner(instruction).Excludes(at, head, instruction);
     }
 
