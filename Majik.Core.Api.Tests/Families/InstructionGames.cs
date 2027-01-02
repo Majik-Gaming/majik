@@ -145,6 +145,10 @@ internal sealed partial record InstructionGame(string Words)
         if (control) noun = noun[..^" you control".Length];
         if (noun.EndsWith(" an opponent controls", StringComparison.Ordinal))
             noun = noun[..^" an opponent controls".Length];
+        if (noun == "creature with flying")
+            return (Permanent)game.Place(control ? you : Opponent(game, you), "Air Elemental");
+        if (noun == "attacking creature")
+            return (Permanent)game.Place(Opponent(game, you), "Hill Giant");
         var power = PowerWords().Match(noun);
         var counter = noun.EndsWith(" with a +1/+1 counter on it", StringComparison.Ordinal);
         if (power.Success) noun = noun[..power.Index];
@@ -170,6 +174,17 @@ internal sealed partial record InstructionGame(string Words)
             return times => Assert.Equal(watch.Expected(times), watch.Seen());
         }
         if (BecomesEnchantment) return WatchBecomeEnchantment(source!);
+        if (chosen is Permanent measured && source is not null && ReadsTargetPower().IsMatch(Words))
+        {
+            var kept = (source.GetEffectivePower(), source.GetEffectiveToughness());
+            var power = measured.GetEffectivePower();
+            return times =>
+            {
+                if (source.IsPresentOnBattlefield)
+                    Assert.Equal(times > 0 ? (power, kept.Item2) : kept,
+                        (source.GetEffectivePower(), source.GetEffectiveToughness()));
+            };
+        }
         if (SetsBaseSize(Words)) return WatchBaseSize(chosen as Permanent ?? source!, Words);
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
         if (RoleWords().Match(Words) is { Success: true } role)

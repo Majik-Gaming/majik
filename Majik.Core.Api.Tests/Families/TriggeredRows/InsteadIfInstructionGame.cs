@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -13,6 +14,8 @@ internal sealed class InsteadIfInstructionGame : TriggerInstructionGame
     private const string CopyInstead = " or more lands, create a token that's a copy of this creature instead";
     private const string Lives = "you gain 2 life. If you control ";
     private const string MoreLives = " or more lands, you gain 5 life instead";
+    private const string ChangeSize = "target creature has base power and toughness ";
+    private readonly PerGame<Permanent> _target = new();
 
     internal override string Id => "instead-if";
 
@@ -27,11 +30,29 @@ internal sealed class InsteadIfInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         for (var i = 0; i < 4; i++) game.Place(you, "Forest");
+        if (words.StartsWith(ChangeSize, StringComparison.Ordinal))
+        {
+            var target = _target[game] = (Permanent)game.Place(you, "Grizzly Bears");
+            for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([target]);
+        }
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var instead = words.Contains(" two or more", StringComparison.Ordinal);
+        if (words.StartsWith(ChangeSize, StringComparison.Ordinal))
+        {
+            var target = _target[game];
+            var at = words.IndexOf(". If ", StringComparison.Ordinal);
+            var usual = InstructionGame.WatchBaseSize(target, words[..at]);
+            var other = InstructionGame.WatchBaseSize(target, words[at..]);
+            return times =>
+            {
+                // Landfall happens first. The same target receives the one size chosen by the land count on resolution.
+                var lands = you.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land));
+                (lands >= 6 ? other : usual)(times);
+            };
+        }
         if (words.StartsWith(Lives, StringComparison.Ordinal))
             return Life(game, seat => seat == you ? instead ? 5 : 2 : 0);
 

@@ -107,6 +107,13 @@ public static class TypeEffects
     internal static DefinedEffect AnimationOfEveryCreatureType(Permanent target, IReadOnlyList<string>? keywords) =>
         Animated(target, EveryCreatureType.Value, keywords, untilEndOfTurn: true, replaceCreatureSubtypes: false);
 
+    private static readonly Lazy<TypeChange> CreatureSubtypesOnly = new(() =>
+        TypeChange.Add(subtypes: CreatureTypes.AllSubtypes));
+
+    // CR 205.3m, 613.1d: granting creature subtypes does not animate the object.
+    internal static DefinedEffect GrantEveryCreatureTypeForTurn(Permanent target) =>
+        OnItself(target, CreatureSubtypesOnly.Value, untilEndOfTurn: true, ObjectTracking.ThisObject);
+
     private static DefinedEffect Animated(Permanent target, TypeChange change, IReadOnlyList<string>? keywords,
         bool untilEndOfTurn, bool replaceCreatureSubtypes)
     {

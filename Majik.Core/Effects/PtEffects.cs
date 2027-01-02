@@ -71,6 +71,12 @@ public static class PtEffects
     public static DefinedEffect AnimatedBasePt(Permanent target, int power, int toughness, bool untilEndOfTurn = true) =>
         Own(target, Set(power, toughness), Layer.PT_SetBase, untilEndOfTurn);
 
+    /// <summary>Sets the printed values in layer 7b, with each omitted value left alone (CR 208.4a, 613.4b).</summary>
+    internal static DefinedEffect AnimatedBasePt(Permanent target, int? power, int? toughness, bool untilEndOfTurn) =>
+        Own(target, new LayerPart.PtSet(new PtFormula(
+            power is { } p ? Quantity.Of(p) : null, toughness is { } t ? Quantity.Of(t) : null)),
+            Layer.PT_SetBase, untilEndOfTurn);
+
     /// <summary>"This gets +p/+t until end of turn" of an animated land (7c).</summary>
     public static DefinedEffect AnimatedPump(Permanent target, int power, int toughness) =>
         Own(target, Modify(power, toughness), Layer.PT_Modify, untilEndOfTurn: true);

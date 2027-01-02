@@ -16,7 +16,7 @@ internal sealed class WatchedEntryRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry
             ? TriggerOffer.Object | (!entry.OrSelf && NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None)
-                | (CreatureOnly(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
+                | (NamesCreature(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
                     ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
                 | (NamesCreature(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
                     ? TriggerOffer.DamageDealer : TriggerOffer.None)

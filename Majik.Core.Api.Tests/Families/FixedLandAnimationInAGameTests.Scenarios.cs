@@ -36,8 +36,7 @@ public sealed partial class FixedLandAnimationInAGameTests
     {
         var refused = CardPlayability.RefusedIn(Lands.Select(land => land.Name), EmbeddedCardRepository.Shared, seats);
         refused.Select(r => r.Name).Should().BeEquivalentTo(
-            ["Restless Vents", "Restless Vinestalk",
-                "Cave of the Frost Dragon", "Restless Fortress"]);
+            ["Restless Vents", "Cave of the Frost Dragon", "Restless Fortress"]);
     }
 
     [Fact]

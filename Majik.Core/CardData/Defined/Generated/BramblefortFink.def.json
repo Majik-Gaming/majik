@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BramblefortFink", "name": "Bramblefort Fink",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Ouphe"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}],
+      "effect": {"$type": "BecomeForm", "printedReference": "This creature",
+        "duration": "UntilEndOfTurnDuration", "power": 10, "saysBaseSize": true, "toughness": 10
+      },
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Planeswalker"},
+          {"$type": "HasCardSubtype", "subtype": "Oko"}
+        ]}}
+      }
+    }]
+  }]}
+}

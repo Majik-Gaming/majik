@@ -1,0 +1,4 @@
+card	line	proved by	text
+Singing Tree	hash	5d300cbdc1025af8	
+Singing Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Plant 0/3
+Singing Tree	1	family:simple-activation(become-form;{T}: Target attacking creature has base power 0 until end of turn.)	{T}: Target attacking creature has base power 0 until end of turn.

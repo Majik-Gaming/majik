@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SkilledAnimator", "name": "Skilled Animator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "BecomeForm", "artifactCreature": true,
+        "duration": {"$type": "Conditional",
+          "conditions": [{"object": "Source", "state": "OnBattlefield"}],
+          "sourceWords": "this creature"
+        },
+        "power": 5, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 5
+      },
+      "targets": [{
+        "description": "target artifact you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exuberant Wolfbear	hash	4a1f79386c58cec9	
+Exuberant Wolfbear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Wolf Bear 4/4
+Exuberant Wolfbear	1	family:triggered(watched-event;Whenever ~ attacks^ you may have the base power and toughness of target Human you control become equal to ~'s power and toughness until end of turn.)	Whenever this creature attacks, you may have the base power and toughness of target Human you control become equal to this creature's power and toughness until end of turn.

@@ -627,6 +627,20 @@ internal sealed partial class SimpleActivationGame
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+            if (instruction.FormTarget == "attacking creature" && _instructionTarget is Permanent attacker)
+            {
+                attacker.ClearSummoningSickness();
+                using var scope = _game.Game.EnterScope();
+                LiveAttack.Declare(InstructionGame.Opponent(_game, _you), _you, attacker);
+            }
+            if (instruction.ChoosesBaseValue)
+                _instructionTarget = _game.Place(InstructionGame.Opponent(_game, _you), "Air Elemental");
+            if (instruction.CountsTowns)
+            {
+                foreach (var town in InstructionGame.TownsInSizeGame) _game.Place(_you, town);
+                _game.Place(_you, "Forest");
+                _game.Place(InstructionGame.Opponent(_game, _you), "Adventurer's Inn");
+            }
         }
         ArrangeSearchOrPlay();
         if (_printed.Counted is { TargetsPlayer: true }) _instructionTarget = InstructionGame.Opponent(_game, _you);
@@ -986,6 +1000,8 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
+            _observeInstruction = WatchGroupSize(types.Words);
         if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
             _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
                 testSourceDuration: true);
@@ -1075,6 +1091,8 @@ internal sealed partial class SimpleActivationGame
             _assignments?.Queue();
         }
         // CR 608.2d: asked as the ability resolves.
+        if (_activated && _printed.SharedInstruction is { ChoosesBaseValue: true })
+            _game.Script(_you).QueueMode(0);
         if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
             _game.Script(_you).QueueChoice(options =>
             {
@@ -1101,6 +1119,22 @@ internal sealed partial class SimpleActivationGame
 
         bool IsOffered() => OfferedPriorityActions.For(_game.Context(_you), _game.Services.Effects)
             .OfType<PriorityAction.ActivateAbility>().Any(action => ReferenceEquals(action.Ability, ability));
+    }
+
+    private Action<int> WatchGroupSize(string words)
+    {
+        var friend = (Permanent)_game.Place(_you, "Hill Giant");
+        var foe = (Permanent)_game.Place(InstructionGame.Opponent(_game, _you), "Grizzly Bears");
+        var sourceSize = InstructionGame.WatchBaseSize(_source, words, AnnouncedX);
+        var friendSize = InstructionGame.WatchBaseSize(friend, words, AnnouncedX);
+        var spared = InstructionGame.WatchBaseSize(foe, words);
+        return times =>
+        {
+            // CR 109.5: the activating player still controls the ability if the source changes hands.
+            sourceSize(ReferenceEquals(_source.Controller, _you) ? times : 0);
+            friendSize(times);
+            spared(0);
+        };
     }
 
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>
