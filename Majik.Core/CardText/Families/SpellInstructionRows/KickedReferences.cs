@@ -22,6 +22,8 @@ internal static partial class KickedReferences
     {
         var source = rider.StartsWith("it deals ", StringComparison.Ordinal);
         var words = source ? face.Name + rider[2..] : rider;
+        if (basis.Effect is EffectDef.ReturnFromGraveyard && words == "put that card onto the battlefield tapped")
+            words = "return that card to the battlefield tapped";
         // The shortened damage sentence omits the same recipient after the new amount.
         if (source && words.EndsWith(" damage", StringComparison.Ordinal)
             && first.LastIndexOf(" damage to ", StringComparison.Ordinal) is var at and >= 0)
@@ -72,6 +74,24 @@ internal static partial class KickedReferences
             words = words.Remove(another, "another ".Length);
         }
         return (words, reusesTargets, sharesGroup, another >= 0, source);
+    }
+
+    // The damage target has its own request, while the amount reads the first instruction's target (CR 601.2c, 608.2b, 608.2h).
+    internal static SpellDef? DamageFromFirstTarget(SpellDef basis, string words, CardEntity face)
+    {
+        const string prefix = "it deals damage equal to that permanent's mana value to ";
+        if (!words.StartsWith(prefix, StringComparison.Ordinal)
+            || basis.Targets is not [var prior] || !RefersTo("that permanent", prior)
+            || basis.Effect is not EffectDef.Destroy { Who: Affected.Target { Slot: 0, Distributive: false } }
+            || OneLineSpell.Read(face.Name + " deals 1 damage to " + words[prefix.Length..], face) is not
+                { Spell: { Targets: [var recipient], Effect: EffectDef.DealDamage { Recipient: Affected.Target target } } })
+            return null;
+
+        var damage = new EffectDef.DealDamage(target with { Slot = 1 }, new QuantityDef.TargetPermanentManaValue(0));
+        return new SpellDef(Seq.Of(prior, recipient), new EffectDef.Instructions(Seq.Of(basis.Effect, damage))
+        {
+            Joins = Seq.Of(EffectDef.StepJoin.Sentence),
+        });
     }
 
     private static bool RefersTo(string reference, TargetSpec target) => reference switch

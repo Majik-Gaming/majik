@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warmind Infantry	hash	a34afb7591df4224	
+Warmind Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Soldier 2/3
+Warmind Infantry	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gets +2/+0 until end of turn.)	Battalion — Whenever this creature and at least two other creatures attack, this creature gets +2/+0 until end of turn.

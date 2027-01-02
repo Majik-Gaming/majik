@@ -10,5 +10,6 @@ internal sealed class SharedInstructionActivation() : ActivationCheck(225, 125)
         GroupDamageActivation.Judges(ability) || InstructionWorth.ActivationGain(ability, game) is null or > 0;
 
     internal override bool Reconsiders(IActivatedAbility ability) =>
-        ability is ActivatedAbility { OnceEachTurn: false, Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn or EffectDef.RedirectDamage } };
+        ability is ActivatedAbility { OnceEachTurn: false, Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn or EffectDef.RedirectDamage } }
+        || EndStepActivationWorth.RepeatsShield(ability) || EndStepActivationWorth.RepeatsCombatBoost(ability);
 }

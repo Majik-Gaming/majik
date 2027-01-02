@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mishra's Helix	hash	961cae6a0a8a5e6d	
+Mishra's Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Mishra's Helix	1	family:simple-activation(tap-target;{X}%2C {T}: Tap X target lands.)	{X}, {T}: Tap X target lands.

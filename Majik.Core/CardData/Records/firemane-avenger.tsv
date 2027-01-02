@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firemane Avenger	hash	66d062ce498a1135	
+Firemane Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Angel 3/3
+Firemane Avenger	1	family:combat-keyword(flying)	Flying
+Firemane Avenger	2	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ deals 3 damage to any target and you gain 3 life.)	Battalion — Whenever this creature and at least two other creatures attack, this creature deals 3 damage to any target and you gain 3 life.

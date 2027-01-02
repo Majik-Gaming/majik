@@ -299,6 +299,9 @@ public sealed record ChooseNumber(Player For, DecisionContext Context, int Min =
     /// <summary>The displayed bounds already include every applicable affordability check.</summary>
     internal bool UseGivenBounds { get; init; }
 
+    /// <summary>The number sizes a payment or its repetitions. The source's announced X is a separate choice.</summary>
+    internal bool IsPaymentAmount { get; init; }
+
     internal Func<int, bool>? CanPayAmount { get; init; }
 
     public override DecisionCheck Check(int answer) =>

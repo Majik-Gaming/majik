@@ -1,0 +1,4 @@
+card	line	proved by	text
+Evangel of Heliod	hash	ee40560ec7f92822	
+Evangel of Heliod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Human Cleric 1/3
+Evangel of Heliod	1	family:triggered(watched-event;When ~ enters^ create a number of 1/1 white Soldier creature tokens equal to your devotion to white.)	When this creature enters, create a number of 1/1 white Soldier creature tokens equal to your devotion to white.

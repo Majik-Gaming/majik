@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BorosMastiff", "name": "Boros Mastiff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Lifelink"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Battalion"
+    }]
+  }]}
+}

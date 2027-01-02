@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "StallForTime", "name": "Stall for Time",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{U}"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+            {
+              "effect": {"$type": "PutCounters",
+                "who": {"$type": "Target", "slot": 0, "distributive": true},
+                "counter": {"name": "Stun"},
+                "count": 1
+              },
+              "join": "Sentence"
+            }
+          ]}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+        ]},
+        "targets": [{
+          "description": "up to two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2
+        }]
+      }
+    }
+  }]}
+}

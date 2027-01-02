@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GregorShrewdMagistrate", "name": "Gregor, Shrewd Magistrate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Skulk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Gregor, Shrewd Magistrate"
+        },
+        "effect": {"$type": "Draw", "count": {"$type": "SourcePower", "printedReference": "its"}}
+      }
+    ]
+  }]}
+}

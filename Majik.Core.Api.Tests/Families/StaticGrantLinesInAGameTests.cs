@@ -25,6 +25,7 @@ using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -110,6 +111,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (parts is { Subject: "Creatures you control", Quote: FirstTargetCounter })
+            {
+                await PlayFirstTargetCounter(name, variant, parts.Subject);
+                continue;
+            }
             if (QuotedLiveGrantGames.Plays(parts))
             {
                 await QuotedLiveGrantGames.PlayCard(name, variant, parts);
@@ -174,6 +180,53 @@ public sealed partial class StaticGrantLinesInAGameTests
             if (card.IsPresentOnBattlefield) game.Leave(card, ZoneType.Graveyard);
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
+        }
+    }
+
+    private const string FirstTargetCounter =
+        SelfBecomesTargetEventGame.Either + ", counter that spell or ability.";
+
+    // CR 109.5, 400.7, 603.2. Each creature remembers its own first targeting event for the turn.
+    private static async Task PlayFirstTargetCounter(string name, Variant variant, string subject)
+    {
+        using var game = Table.New(variant, ScenarioKit.Library);
+        var table = Table.Of(game);
+        var you = table.You;
+        var opponent = game.Players.Last(player => player != you);
+        var first = GroupBearer(game, you, subject);
+        var second = GroupBearer(game, you, subject);
+        var theirs = GroupBearer(game, opponent, subject);
+        var source = table.Arrive(name);
+        var countered = game.Record<SpellCounteredEvent>();
+
+        await Aim(you, first, expected: true);
+        await Aim(opponent, first, expected: false);
+        await Aim(opponent, second, expected: true);
+        await Aim(you, theirs, expected: false);
+        if (source.IsEffectivelyCreature()) await Aim(opponent, source, expected: true);
+
+        game.Leave(first, ZoneType.Exile);
+        game.MoveOntoBattlefield(you, first);
+        await Aim(opponent, first, expected: true);
+
+        game.SetTurn(opponent, turn: 2);
+        var manipulator = (Permanent)game.Place(opponent, "Icy Manipulator");
+        game.AddMana(opponent, "2");
+        var tap = Assert.Single(manipulator.Abilities.OfType<IActivatedAbility>());
+        Assert.True(await game.ActivateAsync(opponent, tap, second));
+        await game.ResolveAsync();
+        Assert.False(second.IsTapped);
+        manipulator.Untap();
+        Assert.True(await game.ActivateAsync(opponent, tap, second));
+        await game.ResolveAsync();
+        Assert.True(second.IsTapped);
+
+        async Task Aim(Player actor, Permanent target, bool expected)
+        {
+            var spell = SelfBecomesTargetEventGame.Hold(game, actor, targetSpec: TargetSpec.Permanent());
+            Assert.True(await game.CastAsync(actor, spell, target));
+            await game.ResolveAsync();
+            Assert.Equal(expected, countered.Any(eventData => eventData.CounteredSpell.Card == spell));
         }
     }
 
@@ -268,7 +321,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             host = second;
         }
 
-        (await Fire(game, table, host, parts.Quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
+        var nonlands = table.You.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => !card.HasType(CardType.Land));
+        (await Fire(game, table, host, parts.Quote)).Should().Be(Expected(parts, nonlands), $"{name}: the quoted trigger does what is printed");
 
         if (host.Zone == ZoneType.Battlefield)
         {
@@ -315,7 +369,7 @@ public sealed partial class StaticGrantLinesInAGameTests
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
-    internal static Outcome Expected(StaticGrantFamily.Parts parts)
+    internal static Outcome Expected(StaticGrantFamily.Parts parts, int nonlands = 0)
     {
         var quote = parts.Quote;
         bool Says(string words) => quote.Contains(words, StringComparison.Ordinal);
@@ -338,10 +392,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         // CR 608.2h: "that many" is the damage just dealt or the life just gained.
         var counters = Says(ThatManyCounters) ? (hits ? CombatDamage(quote) : lifeGain) : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
         return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, counters,
-            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? CombatDamage(quote) : 0)
+            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("lose 1 life") ? 1 : 0) + (linked ? CombatDamage(quote) : 0)
                 // Aimed at "you" as the quote fires (CR 115.4).
                 - (quote.StartsWith(SelfTargetedHead, StringComparison.Ordinal) && Says("deals 2 damage to any target") ? 2 : 0), Says("exile the top card") ? 1 : 0, token,
-            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
+            Says("gains indestructible"), Says("number of nonland permanents you control") ? nonlands
+                : Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
             LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0,
@@ -429,6 +484,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             game.Script(you).QueueYesNo(true);
             DamageFunnel.Deal(foe, 1, bearer, events: game.Services.EventBus);
         }
+        else if (Starts("Whenever this creature attacks alone, "))
+            await Declare(game, you, (bearer, foe));
         else if (Starts("Whenever this creature attacks"))
         {
             if (other is not null)

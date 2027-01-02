@@ -1,0 +1,4 @@
+card	line	proved by	text
+Underworld Hermit	hash	2056b30bd845158e	
+Underworld Hermit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Human Peasant 3/3
+Underworld Hermit	1	family:triggered(watched-event;When ~ enters^ create a number of 1/1 green Squirrel creature tokens equal to your devotion to black.)	When this creature enters, create a number of 1/1 green Squirrel creature tokens equal to your devotion to black.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Durable Handicraft	hash	c9cc1aff9e34842c	
+Durable Handicraft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Durable Handicraft	1	family:triggered(watched-event;Whenever a creature you control enters^ you may pay {1}. If you do^ put a +1/+1 counter on that creature.)	Whenever a creature you control enters, you may pay {1}. If you do, put a +1/+1 counter on that creature.
+Durable Handicraft	2	family:put-counters-activation({5}{G}%2C Sacrifice this enchantment;1;each creature you control)	{5}{G}, Sacrifice this enchantment: Put a +1/+1 counter on each creature you control.

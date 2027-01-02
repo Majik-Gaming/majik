@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Rakalite", "name": "Rakalite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1}},
+        {
+          "effect": {"$type": "DelayedObjectAction", "action": "ReturnToHand", "timing": "NextEndStep",
+            "subjects": [{"$type": "ThisObject", "printedReference": "this artifact"}]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

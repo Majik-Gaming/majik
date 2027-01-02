@@ -1215,6 +1215,49 @@ public class ThreeSeatAnOpponentTests
             opponent.Zones.Battlefield.GetCards().Should().BeEmpty("the tokens are yours");
     }
 
+    [Fact]
+    [ThreeSeatProof("Chittering Witch", 1, An)]
+    public async Task ChitteringWitch_CountsBothOpponents()
+    {
+        _game.Enter(Alice, "Chittering Witch");
+        await _game.ResolveAsync();
+
+        CheckTokenBatch("Rat Token");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Militant Angel", 2, An)]
+    public async Task MilitantAngel_CountsEachAttackedOpponentOnce()
+    {
+        _game.SetTurn(Alice, StepStateType.DeclareAttackers);
+        var attackers = Enumerable.Range(0, 3).Select(_ => (Permanent)_game.Place(Alice, "Grizzly Bears")).ToArray();
+        LiveAttack.Begin(Alice).DeclareAttackers([new(attackers[0], Bob), new(attackers[1], Bob), new(attackers[2], Carol)]);
+        _game.Enter(Alice, "Militant Angel");
+        await _game.ResolveAsync();
+
+        CheckTokenBatch("Knight Token");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Tyranid Invasion", 1, An)]
+    public async Task TyranidInvasion_CountsBothOpponents()
+    {
+        _game.SetTurn(Alice);
+        var invasion = _game.Place(Alice, "Tyranid Invasion", ZoneType.Hand);
+        _game.AddMana(Alice, "3G");
+        (await _game.CastAsync(Alice, invasion)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        CheckTokenBatch("Tyranid Warrior Token");
+    }
+
+    private void CheckTokenBatch(string name)
+    {
+        var tokens = Everyone.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Where(card => card.IsToken);
+        tokens.Should().HaveCount(2).And.OnlyContain(card => card.Controller == Alice && card.Name == name);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

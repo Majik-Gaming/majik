@@ -45,6 +45,7 @@ internal static class AnnounceSquad
                 + $"Current total {subtotal.ToBraceString()}, including any earlier payments.")
                 { View = dry.Game, Source = card }, Max: manual ? null : maximum)
             {
+                IsPaymentAmount = true,
                 UseGivenBounds = true,
                 Suggested = maximum,
                 CanPayAmount = manual ? count => count <= maximum || count <= limit && CanPay(count) : null,

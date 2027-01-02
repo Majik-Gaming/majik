@@ -198,7 +198,7 @@ public abstract partial record EffectDef
                     ? $"deal {DefinitionLiterals.Number(each)} damage to {words}" : null;
             if (Recipient is not Affected.Target || targets is not [var target]) return null;
             if (Amount is QuantityDef.Fixed { Value: var amount }) return $"deal {DefinitionLiterals.Number(amount)} damage to {target.Description}";
-            return Amount is QuantityDef.TriggeringCombatDamage ? $"deal that much damage to {target.Description}" : null;
+            return Amount is QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastKickerCount ? $"deal that much damage to {target.Description}" : null;
         }
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;

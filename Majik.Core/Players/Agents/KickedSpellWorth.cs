@@ -59,6 +59,30 @@ internal static class KickedSpellWorth
         var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
         var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
         var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
+        if (effect is EffectDef.Conditional { Condition: ConditionDef.TargetIs test } conditional
+            && (uint)test.Slot < pools.Count)
+        {
+            pools[test.Slot] = ConditionalTargetPolicy.Passing(game, test, pools[test.Slot]);
+            if (pools[test.Slot].Count < specs[test.Slot].Min) return 0;
+            effect = conditional.Then;
+        }
+        if (effect is EffectDef.Destroy { Who: Affected.Target aimed, OnlyWithManaValue: { Value.Printed: { } max } bound }
+            && (uint)aimed.Slot < pools.Count)
+            return Cards(pools[aimed.Slot].OfType<Permanent>()
+                .Where(target => bound.Admits(target.GetEffectiveManaValue(), max))
+                .Select(target => JoinedTargetWorth.Score(effect, game, target)).DefaultIfEmpty().Max());
+        if (effect is EffectDef.Mill { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Count: QuantityDef.Fixed } mill)
+            return MillWorth.ShareOfLibraries(game, mill);
+        if (specs is [{ Min: 1, Max: 1 }] && TurnChangePolicy.NamedGroup(effect) is { Slot: 0 })
+            return Cards(pools[0].Select(player => TurnChangePolicy.NamedGroupWorth(effect, player, game)).DefaultIfEmpty().Max());
+        if (specs is [{ Min: 1, Max: 1 }] && effect is EffectDef.PhaseOut { Who: Affected.Target { Slot: 0 } })
+            return Cards(pools[0].OfType<Permanent>().Select(one => PhaseOutPolicy.GroupScore(game, [one])).DefaultIfEmpty().Max());
+
+        if (specs is [{ Min: 0 } group] && SequenceWorth.TapParagraph(effect, out var tap, out var payoff))
+            return Cards(SequenceWorth.Untargeted(payoff, game, card) + pools[0].OfType<Permanent>()
+                .Select(candidate => SequenceWorth.TapValue(tap, game, candidate))
+                .Where(value => value > 0).OrderDescending().Take(group.Max).Sum());
+
         if (effect is EffectDef.Instructions joined)
         {
             if (specs.Count == 2 && JoinedTargetWorth.Value(joined, slot => specs[slot], game, chooser) is { } pair)
@@ -80,7 +104,7 @@ internal static class KickedSpellWorth
             if (JoinedTargets.Slot(step) is int slot && (uint)slot < pools.Count
                 && (step.HasInstructionValue || JoinedTargetWorth.SupportsStep(step)))
             {
-                var values = pools[slot].Select(candidate => JoinedTargetWorth.Score(step, game, candidate))
+                var values = pools[slot].Select(candidate => TargetValue(step, candidate))
                     .OrderDescending().Take(specs[slot].Max)
                     .Where((value, index) => index < specs[slot].Min || value > 0);
                 return Cards(values.Sum());
@@ -93,6 +117,20 @@ internal static class KickedSpellWorth
                 return Cards(JoinedTargetWorth.Project(step, game, card, null, null));
             var worth = step.ModeWorth(view);
             return worth != view.Unread ? worth : step is EffectDef.Instructions ordered ? Sum(ordered.Steps, view) : null;
+        }
+
+        // The two forms differ in where the card ends up or in how many are saved, which one target alone does not show.
+        int TargetValue(EffectDef step, object candidate)
+        {
+            var value = JoinedTargetWorth.Score(step, game, candidate);
+            if (value <= 0) return value;
+            // A card returned to the battlefield is not paid for again, a point for each mana.
+            if (step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield } && candidate is ICard back)
+                return value + SacrificeTradePolicy.CardValue(back) / 2;
+            // Alone, against a form that takes the card for good: its owner still has it (CR 400.3). A token is gone (CR 111.7).
+            if (step is EffectDef.ReturnToOwnersHand && step == effect && candidate is Permanent { IsToken: false }) return (value + 1) / 2;
+            return step is EffectDef.GrantKeywords && candidate is Permanent saved && TurnChangePolicy.SavesNow(step, saved, game)
+                ? SacrificeTradePolicy.Value(saved) : value;
         }
 
         double? Sum(IEnumerable<EffectDef> parts, ModeJudge.View view)

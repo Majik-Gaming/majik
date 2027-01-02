@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "Kithkeeper", "name": "Kithkeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "DistinctOf",
+            "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "AnyObject", "ControlledByYou"
+            ]}},
+            "measure": "Color"
+          }},
+          "power": 1, "toughness": 1, "colors": ["Green", "White"], "subtypes": ["Kithkin"], "keywords": []
+        },
+        "word": "Vivid"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 3}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "power": 3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "keywords": [{"name": "Flying"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "NavSquadCommandos", "name": "Nav Squad Commandos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "word": "Battalion"
+    }]
+  }]}
+}

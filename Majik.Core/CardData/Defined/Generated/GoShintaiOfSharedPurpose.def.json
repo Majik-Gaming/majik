@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "GoShintaiOfSharedPurpose", "name": "Go-Shintai of Shared Purpose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Shrine"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "then": {"$type": "CreateCreatureTokens",
+            "count": {"$type": "Scaled",
+              "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+                "$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardSubtype", "subtype": "Shrine"},
+                  "ControlledByYou"
+                ]}
+              }}},
+              "multiplier": 1
+            },
+            "power": 1, "toughness": 1, "colors": [], "subtypes": ["Spirit"], "keywords": [],
+            "countWording": "ForEachAfter"
+          }
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Cannon	hash	d59b7f5bdb148707	
+Mogg Cannon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Mogg Cannon	1	family:joined-activation(;{T}: Target creature you control gets +1/+0 and gains flying until end of turn. Destroy that creature at the beginning of the next end step.)	{T}: Target creature you control gets +1/+0 and gains flying until end of turn. Destroy that creature at the beginning of the next end step.

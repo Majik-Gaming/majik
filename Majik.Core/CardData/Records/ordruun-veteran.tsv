@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ordruun Veteran	hash	5ecab7643cfe4aa5	
+Ordruun Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Minotaur Soldier 3/1
+Ordruun Veteran	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gains double strike until end of turn.)	Battalion — Whenever this creature and at least two other creatures attack, this creature gains double strike until end of turn.

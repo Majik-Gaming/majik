@@ -17,7 +17,7 @@ internal static partial class CountedSentence
     internal static (string Head, QuantityDef Amount)? ReadWhereX(Phrase phrase, IGrammar grammar,
         bool readsObjectAmount = false)
     {
-        var at = phrase.Text.IndexOf(WhereX, StringComparison.Ordinal);
+        var at = IndexOutsideQuotes(phrase.Text, WhereX);
         if (at < 0) return null;
         var noun = phrase.Text[(at + WhereX.Length)..];
         var objectAmount = readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
@@ -28,7 +28,7 @@ internal static partial class CountedSentence
     internal static (string Body, QuantityDef Amount, Placement Position)? ReadForEach(Phrase phrase, IGrammar grammar,
         string? duration = null, string? followingVerb = null, int multiplier = 1)
     {
-        var at = phrase.Text.IndexOf(ForEach, StringComparison.Ordinal);
+        var at = IndexOutsideQuotes(phrase.Text, ForEach);
         if (at < 0) return null;
         var from = at + ForEach.Length;
         var beforeDuration = duration is null ? -1 : phrase.Text.IndexOf(duration, from, StringComparison.Ordinal);
@@ -43,13 +43,13 @@ internal static partial class CountedSentence
 
     // When the amount follows the unit itself, the recipient follows the count. The noun cannot also say " to ".
     internal static (string Body, QuantityDef Amount, Placement Position)? ReadEqualTo(Phrase phrase, IGrammar grammar,
-        string unit, bool readsObjectAmount = false)
+        string? unit, bool readsObjectAmount = false)
     {
         var text = phrase.Text;
-        var at = text.IndexOf(EqualTo, StringComparison.Ordinal);
+        var at = IndexOutsideQuotes(text, EqualTo);
         if (at < 0) return null;
         var start = at + EqualTo.Length;
-        var beforeRecipient = text.AsSpan(0, at).EndsWith(unit, StringComparison.Ordinal);
+        var beforeRecipient = unit is not null && text.AsSpan(0, at).EndsWith(unit, StringComparison.Ordinal);
         var end = beforeRecipient ? text.IndexOf(Recipient, start, StringComparison.Ordinal) : text.Length;
         if (end <= start) return null;
         var noun = text[start..end];
@@ -58,6 +58,21 @@ internal static partial class CountedSentence
         return (value ?? Amount(phrase, grammar, noun)) is not { } amount
             || noun.Contains(Recipient, StringComparison.Ordinal) && amount is not QuantityDef.DevotionCount ? null
             : (text.Remove(at, end - at), amount, beforeRecipient ? Placement.EqualToBeforeRecipient : Placement.EqualToAfterInstruction);
+    }
+
+    internal static int IndexOutsideQuotes(string text, string marker)
+    {
+        var start = 0;
+        while (true)
+        {
+            var found = text.IndexOf(marker, start, StringComparison.Ordinal);
+            if (found < 0) return -1;
+            var quote = text.IndexOf('"', start);
+            if (quote < 0 || found < quote) return found;
+            var close = text.IndexOf('"', quote + 1);
+            if (close < 0) return -1;
+            start = close + 1;
+        }
     }
 
     internal static string Insert(string body, QuantityDef amount, Placement position, IRenderer renderer,

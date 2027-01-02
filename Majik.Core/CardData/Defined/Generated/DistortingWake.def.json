@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DistortingWake", "name": "Distorting Wake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target nonland permanents",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

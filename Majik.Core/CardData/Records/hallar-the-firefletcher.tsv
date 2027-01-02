@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hallar, the Firefletcher	hash	3bf05652dea1c5ef	
+Hallar, the Firefletcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Elf Archer 3/3
+Hallar, the Firefletcher	1	family:combat-keyword(trample)	Trample
+Hallar, the Firefletcher	2	family:triggered(watched-event;Whenever you cast a spell^ if that spell was kicked^ put a +1/+1 counter on ~^ then ~ deals damage equal to the number of +1/+1 counters on it to each opponent.)	Whenever you cast a spell, if that spell was kicked, put a +1/+1 counter on Hallar, then Hallar deals damage equal to the number of +1/+1 counters on it to each opponent.

@@ -29,6 +29,7 @@ public sealed class StaticGroupBotGameTests
         var rat = (Permanent)game.Place(game.Alice, "Typhoid Rats");
         game.Place(game.Alice, "Typhoid Rats");
         SacrificeGain.OfAbility(ability, cost, game.Alice, game.Players, [rat]).Should().Be(4);
+        SacrificeGain.OfAbility(ability, cost, game.Alice, game.Players, [source]).Should().Be(4);
     }
 
     [Theory]

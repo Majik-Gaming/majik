@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Tokens;
 
@@ -10,6 +11,28 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a fixed batch of predefined tokens for both bots from the public board.</summary>
 internal static class PredefinedTokensWorth
 {
+    internal static int Counted(EffectDef.CreatePredefinedTokens batch, Player you, ICard? source,
+        Func<Permanent, bool>? givesUp) =>
+        AmountForecast.ForTokenBatch(batch.Count, you, source, givesUp) is { } count
+            ? AfterReplacements(batch, you, count, givesUp) : 0;
+
+    internal static int AfterReplacements(EffectDef.CreatePredefinedTokens batch, Player you, int count,
+        Func<Permanent, bool>? givesUp)
+    {
+        if (count <= 0) return 0;
+        var spec = TokenFactory.PredefinedSpec(batch.Token);
+        var actual = TokenTriggerValue.Forecast(new TokenCreationIntent(you, spec, count)
+            { EntersTapped = batch.Tapped }, leaving: null);
+        var total = 0;
+        for (var i = 0; i < actual.PartCount; i++)
+        {
+            var part = actual.PartAt(i);
+            total += part.Spec == spec
+                ? Of(batch.Token, part.Count, you.Zones.Library.Count, givesUp) : part.Count;
+        }
+        return total;
+    }
+
     internal static int Of(PredefinedToken token, int count, int library, Func<Permanent, bool>? givesUp)
     {
         if (token == PredefinedToken.Clue)

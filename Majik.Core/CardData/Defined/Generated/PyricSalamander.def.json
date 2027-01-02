@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PyricSalamander", "name": "Pyric Salamander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Salamander"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "DelayedObjectAction", "action": "Sacrifice", "timing": "NextEndStep",
+            "subjects": [{"$type": "ThisObject", "printedReference": "this creature"}]
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

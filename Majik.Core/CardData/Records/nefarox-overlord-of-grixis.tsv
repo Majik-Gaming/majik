@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nefarox, Overlord of Grixis	hash	669df3f777098e31	
+Nefarox, Overlord of Grixis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Legendary Creature — Demon 5/5
+Nefarox, Overlord of Grixis	1	family:combat-keyword(flying)	Flying
+Nefarox, Overlord of Grixis	2	family:exalted(1)	Exalted
+Nefarox, Overlord of Grixis	3	family:triggered(watched-event;Whenever ~ attacks alone^ defending player sacrifices a creature of their choice.)	Whenever Nefarox attacks alone, defending player sacrifices a creature of their choice.

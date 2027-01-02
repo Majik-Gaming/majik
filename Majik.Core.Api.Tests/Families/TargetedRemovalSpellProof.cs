@@ -29,8 +29,11 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = Mana(node), OracleText = Family.TryRender(node) ?? "",
     };
 
-    private static string Mana(LineReading node) =>
-        TargetedRemovalSpellGame.AnnouncesExactCount(TargetedRemovalSpellGame.Parts(node).Words) ? "{X}" : "{0}";
+    private static string Mana(LineReading node)
+    {
+        var words = TargetedRemovalSpellGame.Parts(node).Words;
+        return TargetedRemovalSpellGame.AnnouncesExactCount(words) || TargetedRemovalSpellGame.UsesComparisonX(words) ? "{X}" : "{0}";
+    }
 
     // The bound the games judge by is the reading's own, whatever is played.
     public override void Arrange(LineReading node, Scene scene) => scene.Facts[Original] = node;
@@ -42,12 +45,15 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         game.SetTurn(you);
         var (_, originalWords, _) = TargetedRemovalSpellGame.Parts((LineReading)scene.Facts[Original]!);
         // CR 509.1h: the caster can target their own blocked attacker when the words do not restrict control.
-        await TargetedRemovalSpellGame.Board(game, you, combat: true, casterAttacks: originalWords == "target blocked creature");
+        await TargetedRemovalSpellGame.Board(game, you, combat: true, casterAttacks: originalWords == "target blocked creature",
+            snowLands: originalWords.Contains("snow land", StringComparison.Ordinal));
         var mana = Mana(node);
         var definition = CardDefinition.Instant(Fixture, mana);
         if (mana == "{X}")
         {
-            game.Script(you).QueueX(TargetedRemovalSpellGame.Picks(TargetedRemovalSpellGame.Parts(node).Words));
+            var words = TargetedRemovalSpellGame.Parts(node).Words;
+            game.Script(you).QueueX(TargetedRemovalSpellGame.UsesComparisonX(words)
+                ? TargetedRemovalSpellGame.ComparisonX : TargetedRemovalSpellGame.Picks(words));
             game.AddMana(you, "2");
         }
         var spell = Family.DefineSpell(node)!;

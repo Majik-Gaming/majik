@@ -169,6 +169,9 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             ? LineSplitter.WithoutReminderText(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n')
                 .Single(line => line.Contains("was kicked,", StringComparison.Ordinal))).TrimEnd('.')
             : (string)scene.Facts["words"]!;
+        if (scene?.Facts["printed words"] is string printed
+            && ReplacementOf(char.ToLowerInvariant(printed[0]) + printed[1..]) is not null)
+            words = printed;
         var self = scene is null ? name : (string?)scene.Facts["self"];
         if (self is not null) words = words.Replace(self, "~", StringComparison.Ordinal);
         return words.StartsWith('~') ? words : char.ToLowerInvariant(words[0]) + words[1..];
@@ -266,6 +269,20 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             var card = (Card)at.Place(owner, name, ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile);
             if (card.Zone == ZoneType.Exile) ExilePlayPermission.Grant(card, caster, PermittedCastPrice.ItsManaCost);
             return card;
+        }
+
+        if (ReplacementOf(words) is { } replacement)
+        {
+            await CastReplacement(at, table, PlaceSpell(), replacement, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
+        }
+
+        if (RewardOf(words) is { } reward)
+        {
+            await CastReward(at, table, PlaceSpell(), reward, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
         }
 
         if (HasAdditionalBoard(words))

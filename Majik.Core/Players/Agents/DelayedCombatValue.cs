@@ -68,21 +68,10 @@ internal static class DelayedCombatValue
             played++;
             var actor = request.Defender;
             var forecast = CombatExchangeForecast.Play(actor, request.Attackers, candidate, priceBlocks: true);
-            var harm = new OpponentThreat.Harm(forecast.BlockLifeCost, 0);
-            Dictionary<Permanent, int>? commanders = null;
-            foreach (var hit in forecast.Hits)
-            {
-                if (hit.Recipient != actor) continue;
-                harm += OpponentThreat.HarmOf(hit.Source, hit.Amount);
-                if (actor.Game?.Commanders.IsCommander(hit.Source) == true)
-                {
-                    commanders ??= [];
-                    commanders[hit.Source] = commanders.GetValueOrDefault(hit.Source) + hit.Amount;
-                }
-            }
+            var harm = new OpponentThreat.Harm(forecast.BlockLifeCost, 0) + forecast.HarmTo(actor);
             var exchange = forecast.Departures.Sum(creature =>
                 SacrificeTradePolicy.GiveUpValue(creature) * (creature.Controller == actor ? -1 : 1));
-            return (!harm.Kills(actor) && commanders?.Any(hit => OpponentThreat.CommanderKills(actor, hit.Key, hit.Value)) != true,
+            return (!harm.Kills(actor) && !forecast.KillsAsCommander(actor),
                 exchange - harm.Life - harm.Poison);
         }
     }

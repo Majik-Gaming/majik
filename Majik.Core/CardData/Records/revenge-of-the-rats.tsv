@@ -1,0 +1,5 @@
+card	line	proved by	text
+Revenge of the Rats	hash	a8974560bf3e563d	
+Revenge of the Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Revenge of the Rats	1	family:spell-instruction(variable-token-batch;create a tapped 1/1 black Rat creature token for each creature card in your graveyard)	Create a tapped 1/1 black Rat creature token for each creature card in your graveyard.
+Revenge of the Rats	2	family:flashback-keyword({2}{B}{B})	Flashback {2}{B}{B}

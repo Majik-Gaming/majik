@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SwordOfKaldra", "name": "Sword of Kaldra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Equipment"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 5, "toughness": 5}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Equipped"}
+          },
+          "to": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Exile", "who": {"$type": "TriggeringPermanent",
+          "printedReference": "that creature"
+        }}
+      },
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Gold Saucer	hash	5683967c28c8094a	
+The Gold Saucer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Town
+The Gold Saucer	1	family:tap-for-mana(C)	{T}: Add {C}.
+The Gold Saucer	2	family:simple-activation(flip-coins;{2}%2C {T}: Flip a coin. If you win the flip%2C create a Treasure token.)	{2}, {T}: Flip a coin. If you win the flip, create a Treasure token.
+The Gold Saucer	3	family:simple-activation(draw;{3}%2C {T}%2C Sacrifice two artifacts: Draw a card.)	{3}, {T}, Sacrifice two artifacts: Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Minamo Sightbender	hash	e6fba725aaf22072	
+Minamo Sightbender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/2
+Minamo Sightbender	1	family:combat-restriction-this-turn(activated;{X}+ {T};target creature with power X or less;can't be blocked)	{X}, {T}: Target creature with power X or less can't be blocked this turn.

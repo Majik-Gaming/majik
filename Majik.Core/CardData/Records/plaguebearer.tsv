@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plaguebearer	hash	7829628ab7dbc716	
+Plaguebearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 1/1
+Plaguebearer	1	family:targeted-removal-activation(destroy;{X}{X}{B}: Destroy target nonblack creature with mana value X.)	{X}{X}{B}: Destroy target nonblack creature with mana value X.

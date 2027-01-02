@@ -149,7 +149,10 @@ internal static partial class TargetedRemovalActivationGame
         ActivationCostGame.Stock(source, printed.Costs);
         var fodder = printed.Fodder is { } noun ? ActivationCostGame.Fodder(game, you, noun) : null;
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
-        var mana = ActivationCostGame.Mana(printed.Costs);
+        var comparesX = TargetedRemovalSpellGame.UsesComparisonX(printed.Words);
+        var count = printed.Words.StartsWith("X target ", StringComparison.Ordinal) ? 2 : 1;
+        var x = comparesX ? TargetedRemovalSpellGame.ComparisonX : count > 1 ? count : ActivationCostGame.X;
+        var mana = ActivationCostGame.Mana(printed.Costs, x);
         var chosen = printed.Counted is { } payment
             ? Enumerable.Range(0, payment.Count).Select(i => TapNouns.Fodder(game, you, payment.Noun, i)).ToArray()
             : [];
@@ -158,6 +161,7 @@ internal static partial class TargetedRemovalActivationGame
         named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
         var picked = named.FirstOrDefault(p => !ReferenceEquals(p.Controller, you) && !ReferenceEquals(p, source))
             ?? named.FirstOrDefault(p => !ReferenceEquals(p, source) && !ReferenceEquals(p, fodder)) ?? named[0];
+        var picks = new[] { picked }.Concat(named.Where(p => !ReferenceEquals(p, picked)).Take(count - 1)).ToList();
         // A shield would replace the destruction itself, and nothing would reach the replaced zone.
         if (!replaced) picked.AddRegenerationShield();
         var ability = Ability(source, line);
@@ -165,6 +169,7 @@ internal static partial class TargetedRemovalActivationGame
 
         void Pay()
         {
+            if (comparesX || count > 1) game.Script(you).QueueX(x);
             if (mana.Length > 0) ManaPayment.Add(game, you, ManaPayment.Pay(mana, 0, 0).Units);
             if (fodder is not null) game.Script(you).QueueChoice(_ => [fodder]);
             if (chosen.Length > 0) game.Script(you).QueueChoice(candidates => [.. chosen.Where(candidates.Contains)]);
@@ -175,7 +180,7 @@ internal static partial class TargetedRemovalActivationGame
         {
             game.SetTurn(foe);
             Pay();
-            game.Script(you).QueueTargets([picked]);
+            game.Script(you).QueueTargets([.. picks]);
             (await game.ActivateAsync(you, ability!)).Should().BeFalse($"{line}: not on another player's turn (CR 602.5b)");
             game.Script(you).DiscardQueuedAnswers();
             you.EmptyManaPool();
@@ -187,14 +192,14 @@ internal static partial class TargetedRemovalActivationGame
             && !ReferenceEquals(p, source)).ToList();
         var life = you.LifeTotal;
         Pay();
-        game.Script(you).QueueTargets([picked]);
+        game.Script(you).QueueTargets([.. picks]);
         (await game.ActivateAsync(you, ability!)).Should().BeTrue($"{line} is activated ({source.Name})");
         game.Script(you).DiscardQueuedAnswers();
 
         var asked = game.Script(you).TargetRequestsSeen[^1];
         asked.LegalCandidates.OfType<Permanent>().Select(TargetedRemovalSpellGame.Id).Should()
             .BeEquivalentTo(named.Select(TargetedRemovalSpellGame.Id), $"these are what \"{printed.Words}\" names");
-        asked.MaxTargets.Should().Be(1);
+        asked.MaxTargets.Should().Be(count);
 
         // CR 601.2h: the printed costs, and no other, are paid before anything resolves.
         you.ManaPool.Total.Should().Be(0, line);
@@ -215,7 +220,7 @@ internal static partial class TargetedRemovalActivationGame
         picked.Zone.Should().Be(ZoneType.Battlefield, "nothing has resolved");
         if (twist == Twist.TargetBlinks)
         {
-            await Blinks(game, picked, printed.SacrificesSource ? source : null);
+            await Blinks(game, picked, picks.Skip(1).ToArray(), printed.SacrificesSource ? source : null);
             return;
         }
 
@@ -227,18 +232,22 @@ internal static partial class TargetedRemovalActivationGame
 
         await game.ResolveAsync();
         // It blocked the source when that left, which is what counts for its ability (CR 608.2b, 608.2h).
-        if (replaced && !picked.IsToken) picked.Zone.Should().Be(bin, line);
-        else if (replaced) picked.Zone.Should().NotBe(ZoneType.Battlefield, line);
-        else Removed(picked, printed);
+        foreach (var target in picks)
+        {
+            if (replaced && !target.IsToken) target.Zone.Should().Be(bin, line);
+            else if (replaced) target.Zone.Should().NotBe(ZoneType.Battlefield, line);
+            else if (!ReferenceEquals(target, picked) && !printed.Exiles) target.Zone.Should().Be(ZoneType.Graveyard, line);
+            else Removed(target, printed);
+        }
 
         // Everything else stays, but an Aura that lost what it enchanted (CR 704.5m).
         var paid = new[] { printed.SacrificesSource ? source : null, fodder }.Concat(chosen);
-        before.Where(p => !ReferenceEquals(p, picked) && !paid.Contains(p) && p.Zone != ZoneType.Battlefield
+        before.Where(p => !picks.Contains(p) && !paid.Contains(p) && p.Zone != ZoneType.Battlefield
             && !p.HasSubtype(CardSubtype.Aura)).Select(p => p.Name).Should().BeEmpty(line);
     }
 
     // CR 400.7: what came back is a new object the ability does not remove; a token does not come back (CR 111.8).
-    private static async Task Blinks(TestGame game, Permanent picked, Permanent? sacrificedSource)
+    private static async Task Blinks(TestGame game, Permanent picked, IReadOnlyList<Permanent> survivingTargets, Permanent? sacrificedSource)
     {
         var card = (Card)picked;
         var controller = card.Controller!;
@@ -248,12 +257,12 @@ internal static partial class TargetedRemovalActivationGame
             if (!picked.IsToken) game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield, controller);
         }
 
-        var there = Permanents(game).Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(TargetedRemovalSpellGame.Id).ToList();
+        var there = Permanents(game).Where(p => !survivingTargets.Contains(p) && !p.HasSubtype(CardSubtype.Aura)).Select(TargetedRemovalSpellGame.Id).ToList();
         await game.ResolveAsync();
         // An unrelated death trigger can return the permanent spent on the activation (CR 702.79a).
         Permanents(game).Where(p => !ReferenceEquals(p, sacrificedSource) && !p.HasSubtype(CardSubtype.Aura))
             .Select(TargetedRemovalSpellGame.Id).Should()
-            .BeEquivalentTo(there, "the new object was never the target (CR 400.7)");
+            .BeEquivalentTo(there, "the new object was never the target, and the legal targets resolve (CR 400.7, 608.2b)");
     }
 
     private static IReadOnlyList<Permanent> Permanents(TestGame game) =>

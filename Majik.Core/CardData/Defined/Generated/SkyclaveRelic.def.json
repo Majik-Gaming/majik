@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkyclaveRelic", "name": "Skyclave Relic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "count": 2, "entersTapped": true
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Skyclave Relic"}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

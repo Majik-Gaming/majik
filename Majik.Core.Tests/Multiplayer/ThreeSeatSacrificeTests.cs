@@ -78,6 +78,7 @@ public sealed class ThreeSeatSacrificeTests : IDisposable
     [ThreeSeatCase("Merciless Executioner", 1, Players, "enter", Bear, 2, "1,1,1")]
     [ThreeSeatCase("Michiko Konda, Truth Seeker", 1, An, "bolted", Bear, 2, "0,1,1")]
     [ThreeSeatCase("Molder Slug", 1, Players, "upkeeps", "Mind Stone", 2, "1,1,1")]
+    [ThreeSeatCase("Nefarox, Overlord of Grixis", 3, Defending, "attack-alone", Bear, 2, "0,0,1")]
     [ThreeSeatCase("Perilous Predicament", 1, Each, "cast:4B", "Memnite|Grizzly Bears", 2, "0,2,2")]
     [ThreeSeatCase("Pharika's Libation", 1, Target, "mode-cast:2B", Bear, 2, "0,0,1", 0, ModeArgument = 4)]
     [ThreeSeatCase("Pharika's Libation", 1, Target, "mode-cast:2B", "Glorious Anthem", 2, "0,0,1", 1, ModeArgument = 4)]
@@ -247,6 +248,12 @@ public sealed class ThreeSeatSacrificeTests : IDisposable
                 LiveAttack.Block(blocker, beast);
                 LiveAttack.AnnounceBlocks(combat);
                 break;
+            case "attack-alone":
+                var lone = (Permanent)_game.Place(Alice, card);
+                lone.ClearSummoningSickness();
+                script.QueueAttackers(new CombatPlan([new(lone, Carol)]));
+                await _game.RunTurnAsync(Alice);
+                return;
             default:
                 throw new ArgumentOutOfRangeException(nameof(way), way, card);
         }

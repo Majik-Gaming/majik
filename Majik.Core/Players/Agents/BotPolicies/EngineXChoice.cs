@@ -12,6 +12,7 @@ internal static class EngineXChoice
 {
     internal static int Choose(GameContext ctx, ICard source, IAlternativeCost? alternative)
     {
+        if (ctx.SuggestedPaymentAmount is { } amount) return amount;
         var rules = CoreBotPolicies.XChoiceList.Engine;
         if (ctx.SuggestedActivationX is not null && source is Permanent { IsPresentOnBattlefield: true } permanent)
             foreach (var ability in permanent.Abilities)

@@ -1,9 +1,12 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents.BotPolicies;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Players.Agents;
 
@@ -22,8 +25,15 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
     {
         if (costs is null) return 0;
         var (reward, price, mana) = (0.0, 0.0, 0);
+        var simpleKicker = false;
         foreach (var cost in costs)
         {
+            if (cost is KickerAdditionalCost simple)
+            {
+                simpleKicker = true;
+                mana += simple.KickerCost.CheapestTotal;
+                continue;
+            }
             if (cost is not KickerPayment paid) continue;
             // A permanent's kicker adds one reward. Object costs use the same price estimate as other optional payments.
             reward += 3 * paid.Times;
@@ -31,11 +41,27 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
                 price += part.KickerPaymentPoints(game.Self, paid.Times);
             mana += paid.ManaAddedToTotal(game.Self, null)?.CheapestTotal ?? 0;
         }
-        if (reward == 0) return 0;
-        // A spell's kicked form is compared with its plain one on this board.
-        return KickedSpellWorth.Gain(game, card, costs) is { } cards
+        if (reward == 0 && !simpleKicker) return 0;
+        // The simple mana offer already has a ranking for spells. Include the entry reward for either offer shape.
+        var cardsAdded = (reward > 0 ? KickedSpellWorth.Gain(game, card, costs) : null) ?? EntryGain(game, card, costs);
+        return cardsAdded is { } cards
             ? (cards - mana * 0.25) * CreatureSacrificeActivationPolicy.PointsPerCard - price
-            : reward - mana * 0.25 - price;
+            : reward > 0 ? reward - mana * 0.25 - price : 0;
+    }
+
+    private static double? EntryGain(GameContext game, ICard card, IReadOnlyList<IAdditionalCost> costs)
+    {
+        if (card is not Permanent entrant) return null;
+        var kicks = KickerChoices.Of(costs);
+        double? benefit = null;
+        foreach (var ability in entrant.Abilities)
+        {
+            if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
+                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
+                || !condition.Matches(kicks)) continue;
+            if (frame.Effect.KickedEntryWorth(game, entrant) is { } modeled) benefit = (benefit ?? 0) + modeled;
+        }
+        return benefit;
     }
 
     internal override PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game)
@@ -46,7 +72,7 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
         var best = 0.0;
         foreach (var way in CastOptions.Candidates(game.Self, game))
         {
-            if (way.Card != card || way.Additional?.Any(cost => cost is KickerPayment) != true
+            if (way.Card != card || way.Additional?.Any(cost => cost is KickerPayment or KickerAdditionalCost) != true
                 || alternative != way.Alternative && (alternative is null || !CastCosts.SamePrice(alternative, way.Alternative))) continue;
             var score = Bonus(game, card, way.Additional);
             if (score <= best || !CastJudge.WorthKicking(game, card, way.Additional)

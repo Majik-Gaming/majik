@@ -35,8 +35,8 @@ internal static partial class ActivationCostGame
         .FirstOrDefault(m => m.Success)?.Groups["noun"].Value;
 
     /// <summary>The mana of the costs, X paid as <see cref="X"/>.</summary>
-    internal static string Mana(IReadOnlyList<string> costs) =>
-        string.Concat(costs.Where(c => c.StartsWith('{') && c != "{T}")).Replace("{X}", $"{{{X}}}", StringComparison.Ordinal);
+    internal static string Mana(IReadOnlyList<string> costs, int x = X) =>
+        string.Concat(costs.Where(c => c.StartsWith('{') && c != "{T}")).Replace("{X}", $"{{{x}}}", StringComparison.Ordinal);
 
     internal static Permanent Typed(TestGame game, Player player, CardSubtype subtype)
     {

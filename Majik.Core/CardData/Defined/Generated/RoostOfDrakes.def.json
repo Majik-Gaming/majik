@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "RoostOfDrakes", "name": "Roost of Drakes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{U}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Blue"], "subtypes": ["Drake"], "keywords": ["Flying"]
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Roost of Drakes"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "kickedOnly": true
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Blue"], "subtypes": ["Drake"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

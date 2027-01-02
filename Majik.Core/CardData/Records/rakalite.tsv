@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rakalite	hash	ed0b2c8f163b7ae2	
+Rakalite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Rakalite	1	family:joined-activation(;{2}: Prevent the next 1 damage that would be dealt to any target this turn. Return this artifact to its owner's hand at the beginning of the next end step.)	{2}: Prevent the next 1 damage that would be dealt to any target this turn. Return this artifact to its owner's hand at the beginning of the next end step.

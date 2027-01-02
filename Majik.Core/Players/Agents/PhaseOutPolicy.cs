@@ -144,6 +144,20 @@ public static class PhaseOutPolicy
             && offer.LegalCandidates.OfType<Permanent>().Any(candidate => Score(game, candidate) > 0);
     }
 
+    /// <summary>What phasing out all of <paramref name="group"/>, the creatures of one player, gains the bot. Before its attack
+    /// it also clears the way for its own attackers (CR 509.1a, 702.26b).</summary>
+    internal static int GroupScore(GameContext game, IReadOnlyList<Permanent> group)
+    {
+        var total = group.Sum(permanent => Score(game, permanent));
+        if (game.ActivePlayer != game.Self || game.CurrentPhase != StepStateType.PreCombatMain
+            || group.FirstOrDefault(static permanent => !permanent.IsTapped)?.Controller is not { } blocker || blocker == game.Self
+            || blocker.Zones.Battlefield.CardsView.OfType<Permanent>().Any(other => !other.IsTapped
+                && other.IsEffectivelyCreature() && !group.Contains(other))) return total;
+        return total + game.Self.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(attacker => attacker.IsEffectivelyCreature() && BlockLegality.CanAttack(attacker, out _, attacker.ActiveEffects))
+            .Sum(attacker => Math.Max(0, attacker.CombatDamagePower()));
+    }
+
     private static int Score(GameContext game, Permanent permanent)
     {
         if (permanent.Controller == game.Self)

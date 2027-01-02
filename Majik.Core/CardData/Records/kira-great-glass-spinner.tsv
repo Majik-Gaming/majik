@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kira, Great Glass-Spinner	hash	383ff023fa7f39c7	
+Kira, Great Glass-Spinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Legendary Creature — Spirit 2/2
+Kira, Great Glass-Spinner	1	family:combat-keyword(flying)	Flying
+Kira, Great Glass-Spinner	2	family:static-grant(Creatures you control;;;Whenever this creature becomes the target of a spell or ability for the first time each turn%2C counter that spell or ability.)	Creatures you control have "Whenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability."

@@ -51,18 +51,24 @@ public static class MillAction
     }
 
     /// <summary>CR 616.1. Each affected player may order applicable replacements before the batch commits.</summary>
-    internal static async ValueTask ApplyAllAsync(IReadOnlyList<Player> players, int count, ResolutionContext context)
+    internal static ValueTask ApplyAllAsync(IReadOnlyList<Player> players, int count, ResolutionContext context) =>
+        count <= 0 ? ValueTask.CompletedTask : ApplyBatchAsync(players, count, null, context);
+
+    // Each requested number is fixed before any cards move (CR 608.2h, 701.17).
+    internal static ValueTask ApplyVariableBatchAsync(IReadOnlyList<Player> players,
+        Func<Player, int> countFor, ResolutionContext context) =>
+        ApplyBatchAsync(players, 0, players.Select(countFor).ToArray(), context);
+
+    private static async ValueTask ApplyBatchAsync(IReadOnlyList<Player> players, int count, int[]? counts,
+        ResolutionContext context)
     {
-        if (count <= 0 || players.Count == 0) return;
-        // A detached resolution has no affected-player decision channel.
-        if (context.Controller is null)
-        {
-            ApplyAll(players, count);
-            return;
-        }
-        var (taken, moves) = Prepare(players, count);
-        await ZoneService.MoveCardsOfAsync(context.Controller, moves, context).ConfigureAwait(false);
-        AnnounceAll(players, count, taken);
+        if (players.Count == 0) return;
+        var (taken, moves) = Prepare(players, count, counts);
+        if (context.Controller is { } controller)
+            await ZoneService.MoveCardsOfAsync(controller, moves, context).ConfigureAwait(false);
+        else
+            ZoneService.MoveNonbattlefieldCards(moves);
+        AnnounceAll(players, count, taken, counts);
     }
 
     /// <summary>As <see cref="ApplyAllAsync"/> for one player, for an instruction that goes on to the milled cards
@@ -76,21 +82,25 @@ public static class MillAction
         return Announce(player, count, taken[0]);
     }
 
-    private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count)
+    private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count, int[]? counts = null)
     {
         var taken = new List<ICard>[players.Count];
         var moves = new List<ZoneMove>();
         for (var i = 0; i < players.Count; i++)
         {
-            taken[i] = players[i].Zones.Library.CardsView.Take(count).ToList();
+            taken[i] = players[i].Zones.Library.CardsView.Take(counts?[i] ?? count).ToList();
             foreach (var card in taken[i]) moves.Add(new ZoneMove(card, ZoneType.Graveyard));
         }
         return (taken, moves);
     }
 
-    private static void AnnounceAll(IReadOnlyList<Player> players, int count, List<ICard>[] taken)
+    private static void AnnounceAll(IReadOnlyList<Player> players, int count, List<ICard>[] taken, int[]? counts = null)
     {
-        for (var i = 0; i < players.Count; i++) Announce(players[i], count, taken[i]);
+        for (var i = 0; i < players.Count; i++)
+        {
+            var requested = counts?[i] ?? count;
+            if (requested > 0) Announce(players[i], requested, taken[i]);
+        }
     }
 
     private static IReadOnlyList<ICard> Announce(Player player, int count, List<ICard> taken)

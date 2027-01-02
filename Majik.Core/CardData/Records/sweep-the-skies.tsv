@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sweep the Skies	hash	0594f03fbc5221b1	
+Sweep the Skies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Sweep the Skies	1	family:spell-instruction(variable-token-batch;converge — Create a 1/1 colorless Thopter artifact creature token with flying for each color of mana spent to cast this spell)	Converge — Create a 1/1 colorless Thopter artifact creature token with flying for each color of mana spent to cast this spell.
