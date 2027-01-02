@@ -275,13 +275,36 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.All(creatures, creature => Assert.Equal(4, creature.MarkedDamage));
     }
 
-    // Its search is not read, so the card stays refused; its second line is this sentence.
-    [Fact]
-    public void ForerunnerOfTheEmpiresSecondLineIsRead()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForerunnerOfTheEmpiresMayDamageEachCreatureWhenADinosaurEnters(bool accepts)
     {
-        var result = DefinitionGenerator.GenerateReplacing(
-            EmbeddedCardRepository.Shared.GetByName("Forerunner of the Empire")!);
+        using var game = Table(2);
+        game.SetTurn(game.Bob);
+        var forerunner = Generated(game, "Forerunner of the Empire", game.Alice, ZoneType.Battlefield);
+        var other = Sturdy(game, game.Alice);
+        var hits = game.Record<DamageDealtEvent>();
 
-        Assert.Equal("line 1 is not read whole by any family", Assert.Single(result.Refusals));
+        var witness = CardDefinition.Creature("Fixture Dinosaur", "{6}", 6, 6).WithSubtype(CardSubtype.Dinosaur).Build();
+        var opponentDinosaur = await game.EnterAsync(game.Bob, DefinitionBuild.Build(witness, game.Bob));
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
+
+        game.Script(game.Alice).QueueYesNo(accepts);
+        var dinosaur = await game.EnterAsync(game.Alice, DefinitionBuild.Build(witness, game.Alice));
+        Assert.Same(forerunner, Assert.Single(game.Services.Triggers.WaitingOrDelayed).Source);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        if (!accepts)
+        {
+            Assert.Empty(hits);
+            return;
+        }
+        Assert.Equal(4, hits.Count);
+        Assert.All(hits, hit => Assert.Equal(1, hit.Amount));
+        Assert.Contains(hits, hit => hit.TargetCard == forerunner);
+        Assert.Contains(hits, hit => hit.TargetCard == other);
+        Assert.Contains(hits, hit => hit.TargetCard == dinosaur);
+        Assert.Contains(hits, hit => hit.TargetCard == opponentDinosaur);
     }
 }

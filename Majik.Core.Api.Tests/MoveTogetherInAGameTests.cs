@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests;
 /// first of them is announced, all of them have already moved; replacements still apply to each card.
 /// </summary>
 [Trait("NotAGuard", "plays named cards")]
+[OwnCardRows("Checks that cards from one move have all arrived when the first move event is observed.")]
 public sealed class MoveTogetherInAGameTests
 {
     private static TestGame Table(string[] library, int seats = 2)

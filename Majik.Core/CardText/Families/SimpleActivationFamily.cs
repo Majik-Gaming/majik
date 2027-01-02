@@ -19,7 +19,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
             new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily(),
-            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily(), new TreasureExileActivationFamily()];
+            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily(), new TreasureExileActivationFamily(),
+            new LandSearchActivationFamily()];
 
     private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 

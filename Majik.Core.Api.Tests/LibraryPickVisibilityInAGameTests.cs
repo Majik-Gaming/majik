@@ -156,8 +156,8 @@ public class LibraryPickVisibilityInAGameTests
         Assert.Equal(asked.AliceLibrary, Ids(asked.Prompt.Candidates));
         Assert.Equal(t.Alice.Id, asked.Prompt.SearchedLibraryOf);
         Assert.Equal(1, asked.Prompt.ChoiceView!.Min);
-        var move = Assert.Single(moves.Where(move => move.Searcher.Payload.TryGetProperty("cardId", out var id)
-            && asked.AliceLibrary.Contains(id.GetGuid())));
+        var move = Assert.Single(moves, move => move.Searcher.Payload.TryGetProperty("cardId", out var id)
+            && asked.AliceLibrary.Contains(id.GetGuid()));
         foreach (var redacted in new[] { move.Spectator.Payload, move.Opponent.Payload })
         {
             Assert.True(redacted.GetProperty("hidden").GetBoolean());

@@ -123,6 +123,7 @@ internal static class CastSpells
             ["a nonred"] = (Rite, Trick),
             ["a noncreature or Dragon"] = (Of("{2}{R}", CardType.Creature, CardSubtype.Dragon), Bear),
             ["a blue creature"] = (Of("{1}{U}", CardType.Creature, CardSubtype.Bear), Rite),
+            ["a green creature"] = (Bear, Of("{1}{U}", CardType.Creature, CardSubtype.Bear)),
             ["an artifact or enchantment"] = (Relic, Trick),
             ["a black"] = (Of("{B}", CardType.Instant), Trick),
             ["a white"] = (Of("{W}", CardType.Instant), Trick),

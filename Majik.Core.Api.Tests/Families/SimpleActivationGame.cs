@@ -562,7 +562,7 @@ internal sealed partial class SimpleActivationGame
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
             {
-                _search = new QualifiedLibrarySearchObserver(instruction.Words);
+                _search = new QualifiedLibrarySearchObserver(instruction.Words, AnnouncedX);
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
@@ -897,8 +897,12 @@ internal sealed partial class SimpleActivationGame
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
             var filter = condition.AsFilter();
+            var life = condition is ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You,
+                Measure: ConditionDef.CountMeasure.Life, Comparison: ConditionDef.CountComparison.AtLeast } lifeCount ? lifeCount : null;
+            if (life is not null) _you.SetLifeTotal(life.Count - 1);
             var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
             await CheckRejectedCondition();
+            if (life is not null) _you.SetLifeTotal(life.Count);
             if (condition is ConditionDef.YouControl { Filter: ObjectFilter.ToughnessCompared { AtLeast: true, Value: 4 } })
             {
                 var below = CardDefinition.Creature("Fixture Toughness Three", "", 1, 3).Build();
@@ -949,7 +953,8 @@ internal sealed partial class SimpleActivationGame
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
-            _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
+            _observeInstruction = _topOrder?.Watch() ?? _search?.Watch(_game, _you)
+                ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>

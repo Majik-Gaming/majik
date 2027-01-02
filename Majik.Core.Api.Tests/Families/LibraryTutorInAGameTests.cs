@@ -1,6 +1,8 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -12,6 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class LibraryTutorInAGameTests
 {
     [Theory]
@@ -104,6 +107,45 @@ public sealed class LibraryTutorInAGameTests
         Assert.Equal(accepts ? ZoneType.Hand : ZoneType.Library, two.Zone);
         Assert.Equal(accepts ? 1 : 0, reveals.Count);
         Assert.Single(shuffles);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinSivviOffersOnlyRebelPermanentsAtOrBelowTheAnnouncedX(bool chooseKindred)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var lin = (Permanent)game.Place(you, "Lin Sivvi, Defiant Hero");
+        var kindred = Place(CardDefinition.Enchantment("Fixture Rebel Enchantment", "{3}")
+            .WithType(CardType.Kindred).WithSubtype(CardSubtype.Rebel));
+        var creature = game.Place(you, "Defiant Falcon", ZoneType.Library);
+        var aboveX = game.Place(you, "Ramosian Commander", ZoneType.Library);
+        var nonpermanent = Place(CardDefinition.Instant("Fixture Rebel Instant", "{1}")
+            .WithType(CardType.Kindred).WithSubtype(CardSubtype.Rebel));
+        var nonRebel = game.Place(you, "Grizzly Bears", ZoneType.Library);
+        var chosen = chooseKindred ? kindred : creature;
+
+        game.AddMana(you, "CCC");
+        game.Script(you).QueueX(3);
+        game.Script(you).QueueLibraryPick(cards =>
+        {
+            Assert.Equal(2, cards.Count);
+            Assert.Contains(kindred, cards);
+            Assert.Contains(creature, cards);
+            return chosen;
+        });
+
+        var ability = Assert.Single(lin.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.SearchForLands });
+        Assert.True(await game.ActivateAsync(you, ability));
+        await game.ResolveAsync();
+
+        Assert.Contains(you.Zones.Battlefield.CardsView, card => card.Name == chosen.Name);
+        Assert.All(new[] { aboveX, nonpermanent, nonRebel }, card => Assert.Equal(ZoneType.Library, card.Zone));
+
+        ICard Place(CardDefinitionBuilder builder) =>
+            game.Place(you, DefinitionBuild.Build(builder.Build(), you), ZoneType.Library);
     }
 
     [Theory]
@@ -206,7 +248,8 @@ public sealed class LibraryTutorInAGameTests
         await Cast(game, spell);
 
         var offered = decisions.Entries.Select(entry => entry.Decision).ToArray();
-        if (limit == 0) Assert.Empty(offered.OfType<ChooseOne<ICard>>().Where(choice => choice.Context.Reason == DecisionReason.LibrarySearch));
+        if (limit == 0) Assert.DoesNotContain(offered.OfType<ChooseOne<ICard>>(),
+            choice => choice.Context.Reason == DecisionReason.LibrarySearch);
         else
         {
             var pick = Assert.Single(offered.OfType<ChooseOne<ICard>>(), choice => choice.Context.Reason == DecisionReason.LibrarySearch);

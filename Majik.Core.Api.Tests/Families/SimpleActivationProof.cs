@@ -10,6 +10,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Spell = Majik.Core.Spells.Spell;
 
@@ -321,12 +322,23 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         {
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);
         }
-        else if (partition == SearchInstructionRow.Name)
+        else if (partition == SearchInstructionRow.Name
+            && LandSearchEffectFamily.ReadLibrary(instruction.TrimEnd('.')) is { } search)
         {
-            yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));
-            yield return With(costs + (effect.Contains("onto the battlefield", StringComparison.Ordinal)
-                ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
-                : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
+            var quality = ObjectFilter.Is(search.Finds == ObjectFilter.Is(CardType.Artifact) ? CardType.Creature : CardType.Artifact);
+            var elsewhere = search.To == FoundLandsGo.IntoYourHand ? FoundLandsGo.OntoTheBattlefield : FoundLandsGo.IntoYourHand;
+            var suffix = restriction < 0 ? "" : effect[restriction..];
+            var mutations = new[]
+            {
+                search with { Finds = quality, SecondArticle = false },
+                search with { To = elsewhere, Reveal = null, TopInAnyOrder = false, TheCardOnTop = false },
+                search with { Reveal = search.Reveal == false ? null : false, SaysCard = false },
+            };
+            foreach (var mutation in mutations)
+            {
+                if (LandSearchEffectFamily.Print(mutation) is { } words)
+                    yield return With($"{costs}: {char.ToUpperInvariant(words[0])}{words[1..]}.{suffix}");
+            }
         }
         else if (partition == PutIntoLibraryRow.Partition)
         {

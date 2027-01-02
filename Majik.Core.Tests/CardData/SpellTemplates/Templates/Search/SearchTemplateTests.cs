@@ -38,11 +38,19 @@ public class SearchTemplateTests
     }
 
     [Fact]
-    public void SearchLibraryTemplate_MatchesGenericCreatureSearch()
+    public void SearchLibraryTemplate_MatchesCompleteCreatureSearch()
     {
         new SearchLibraryTemplate().TryBind(
-            Ctx("Search your library for a creature card."))
+            Ctx("Search your library for a creature card, reveal it, put it into your hand, then shuffle."))
             .Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Search your library for a creature card.")]
+    [InlineData("Search your library for a creature card, reveal it, then shuffle.")]
+    public void SearchLibraryTemplate_RefusesIncompleteCreatureSearch(string text)
+    {
+        new SearchLibraryTemplate().TryBind(Ctx(text)).Should().BeNull();
     }
 
     [Fact]

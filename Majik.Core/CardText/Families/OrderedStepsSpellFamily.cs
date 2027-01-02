@@ -44,7 +44,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         var instructions = OrderedSteps.Read(words, grammar,
             new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
                 joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal),
-                shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal)));
+                shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal),
+                discardsBeforeSearch: words.Text.StartsWith("discard your hand. Search your library for ", StringComparison.OrdinalIgnoreCase)));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
         return instructions?.Steps.Count(step => step is EffectDef.DividedAmongTargets) > 1 ? null : instructions;
     }

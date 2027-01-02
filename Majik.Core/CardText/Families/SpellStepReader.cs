@@ -17,7 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
 /// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
-    bool joinsRole = false, bool shieldsTurn = false) : IStepReader
+    bool joinsRole = false, bool shieldsTurn = false, bool discardsBeforeSearch = false) : IStepReader
 {
     private const string UntapAnyNumber = "untap any number of target creatures";
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
@@ -54,7 +54,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         // The ordered family controls which neighbors a search can have.
         if (LandSearchEffectFamily.ReadLibrary(words.Text, words.Card) is { } search) return search;
         if (ShuffleSelfWords.Read(words) is { } shuffled) return shuffled;
-        if (words.Text == "discard your hand") return new EffectDef.PlayersDiscard(new Drawers.You(), 1, Amount: DiscardAmount.Hand);
+        if (discardsBeforeSearch && words.Text == "discard your hand")
+            return new EffectDef.PlayersDiscard(new Drawers.You(), 1, Amount: DiscardAmount.Hand);
         // The grammar is tried apart, so that a step it reads and this one does not take declares no target. No listed
         // step has a claimed verb, so those words are not parsed twice (GeneratedSourceReviewGuardTests).
         if (!NamesAClaimedVerb(words.Text)

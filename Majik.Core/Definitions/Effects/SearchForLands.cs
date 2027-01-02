@@ -131,6 +131,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX || ManaValue?.Value == QuantityDef.AnnouncedX;
 
+        internal override TriggerOffer EventAmountNeeds =>
+            (Amount?.EventAmountOffer ?? TriggerOffer.None) | (ManaValue?.Value.EventAmountOffer ?? TriggerOffer.None);
+
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
 
@@ -181,7 +184,7 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = filter != ObjectFilter.Any,
-                JudgesDestination = Tutors && To is not (FoundLandsGo.IntoYourGraveyard or FoundLandsGo.IntoExile),
+                JudgesDestination = Tutors && To is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.IntoYourGraveyard or FoundLandsGo.IntoExile),
                 ShuffleReason = To switch
                 {
                     FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),

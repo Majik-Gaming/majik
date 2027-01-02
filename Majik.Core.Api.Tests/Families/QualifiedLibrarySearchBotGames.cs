@@ -60,7 +60,7 @@ public sealed class QualifiedLibrarySearchBotGames
         Assert.Single(shuffles, e => e.Player == you);
         if (name is "Demonic Tutor" or "Planar Portal")
         {
-            Assert.Empty(revealed.Where(e => e.Player == you && e.From == ZoneType.Library));
+            Assert.DoesNotContain(revealed, e => e.Player == you && e.From == ZoneType.Library);
             Assert.Equal(name == "Demonic Tutor" ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
             return;
         }

@@ -50,17 +50,19 @@ internal sealed partial class QualifiedLibrarySearchObserver
     private readonly bool _split;
     private readonly string _bound;
     private readonly string _comparison;
+    private readonly int _announcedX;
 
-    internal QualifiedLibrarySearchObserver(string words)
+    internal QualifiedLibrarySearchObserver(string words, int announcedX = 0)
     {
         var printed = Words(words);
         Assert.True(printed.Success, words);
         _quality = Quality(printed);
         _bound = printed.Groups["bound"].Value;
         _comparison = printed.Groups["comparison"].Value;
+        _announcedX = announcedX;
         _each = printed.Groups["each"].Value;
         _names = Names(printed.Groups["name"].Value);
-        _witness = _names.FirstOrDefault() ?? Witness(_quality, _bound, _comparison)
+        _witness = _names.FirstOrDefault() ?? Witness(_quality, _bound, _comparison, announcedX)
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
         _unbounded = printed.Value.Contains("for any number of ", StringComparison.OrdinalIgnoreCase);
         _count = Found(printed);
@@ -126,14 +128,13 @@ internal sealed partial class QualifiedLibrarySearchObserver
     private static string Quality(Match printed) => printed.Groups["alternate"].Success
         ? $"{printed.Groups["quality"].Value} or {printed.Groups["alternate"].Value}" : printed.Groups["quality"].Value;
 
-    private static string? Witness(string quality, string bound, string comparison) =>
-        Witnesses.Value.FirstOrDefault(card => Fits(card, quality) && Admits(card, bound, comparison))?.Name;
+    private static string? Witness(string quality, string bound, string comparison, int announcedX = 0) =>
+        Witnesses.Value.FirstOrDefault(card => Fits(card, quality) && Admits(card, bound, comparison, announcedX))?.Name;
 
-    private static bool Admits(CardEntity card, string bound, string comparison)
+    private static bool Admits(CardEntity card, string bound, string comparison, int announcedX)
     {
         if (bound.Length == 0) return true;
-        // Under X the witness costs nothing, so it fits whatever a game announces.
-        var amount = bound is "X" or "x" ? 0 : int.Parse(bound, System.Globalization.CultureInfo.InvariantCulture);
+        var amount = bound is "X" or "x" ? announcedX : int.Parse(bound, System.Globalization.CultureInfo.InvariantCulture);
         var value = card.Cmc ?? 0;
         return comparison switch
         {
@@ -150,7 +151,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     /// <summary>Whether the named card has every printed quality the search asks for.</summary>
     internal bool Finds(string name) => _names.Length > 0 ? _names.Contains(name, StringComparer.Ordinal)
-        : EmbeddedCardRepository.Shared.GetByName(name) is { } card && Fits(card, _quality) && Admits(card, _bound, _comparison);
+        : EmbeddedCardRepository.Shared.GetByName(name) is { } card && Fits(card, _quality) && Admits(card, _bound, _comparison, _announcedX);
 
     private static bool Describes(CardEntity card, string word)
     {
