@@ -170,7 +170,14 @@ public static class SacrificeGain
                 return cards.Value > self.Zones.Library.Count
                     ? int.MinValue
                     : CreatureSacrificeActivationPolicy.PointsPerCard * cards.Value;
-            if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return self.PreviewLifeGain(gained.Value);
+            if (definition.Effect is EffectDef.GainLife { Who: null or Drawers.You } gain
+                && (gain.Amount.ForecastOnPayment(fodder) ?? gain.Amount.Printed) is { } gained)
+            {
+                var life = self.PreviewLifeGain(Math.Max(0, gained));
+                return self.Game is { } lifeGame && ChosenSourceShieldWorth.LifeAvertsLoss(new GameContext(self, players,
+                    lifeGame.Services.Effects.ActivePlayer ?? self, 0, lifeGame.CurrentStep, lifeGame.Services.Stack), self, life)
+                    ? Win : life;
+            }
             // A point for each card looked at (CR 701.22, 701.25); a mill is worth nothing to a bot that reads no
             // graveyard (CR 701.17).
             if (definition.Effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed looks })

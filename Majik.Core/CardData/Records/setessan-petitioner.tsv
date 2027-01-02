@@ -1,0 +1,4 @@
+card	line	proved by	text
+Setessan Petitioner	hash	ed2c5a7e0e7dd17e	
+Setessan Petitioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Human Druid 2/2
+Setessan Petitioner	1	family:triggered(watched-event;When ~ enters^ you gain life equal to your devotion to green.)	When this creature enters, you gain life equal to your devotion to green.

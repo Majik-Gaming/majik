@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TaintedSigil", "name": "Tainted Sigil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{B}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+      "effect": {"$type": "GainLife", "amount": {"$type": "TurnCount", "fact": "AllLifeLost"}}
+    }]
+  }]}
+}

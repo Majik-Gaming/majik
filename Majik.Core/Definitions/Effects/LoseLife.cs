@@ -42,6 +42,15 @@ public abstract partial record EffectDef
             };
 
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
+        internal override QuantityDef LifeQuantity => Amount;
+        internal override TriggerOffer LifeRecipientNeeds => Who switch
+        {
+            LifeLosers.ThatPlayer => TriggerOffer.Player,
+            LifeLosers.ItsController or LifeLosers.ThatCreaturesController => TriggerOffer.ObjectController,
+            _ => TriggerOffer.None,
+        };
+
+        internal override EffectDef WithFixedLifeQuantity(int value) => new LoseLife(LifeLosers.You, QuantityDef.Of(value));
 
         internal override int LifeTakenFromTappedHostsController =>
             Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && Amount is QuantityDef.Fixed { Value: var lost } ? lost : 0;
@@ -73,7 +82,7 @@ public abstract partial record EffectDef
             && Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && player == namedController ? damage : 0;
 
 
-        internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;
+        internal override bool HasInstructionValue => Amount.CanReadForPlayer;
 
         internal override int ControllerLifeThreat =>
             Who == LifeLosers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
@@ -82,14 +91,16 @@ public abstract partial record EffectDef
             this is { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed lost } ? view.OpponentsLose(lost.Value) : base.ModeWorth(view);
 
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
-            Who == LifeLosers.Target && candidate is Player player && Amount is QuantityDef.Fixed amount
-                ? LifeLossWorth.For(game.Self, player, amount.Value) : null;
+            Who == LifeLosers.Target && candidate is Player player && AmountForecast.For(Amount, game.Self) is { } amount
+                ? LifeLossWorth.For(game.Self, player, Math.Max(0, amount)) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Amount is QuantityDef.Fixed amount ? Who switch
+            Amount is QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost } && Who == LifeLosers.EachOpponent
+                ? ContextOpponents.Of(game.AllPlayers, game.Self).Sum(player => LifeLossWorth.For(game.Self, player, player.LifeLostThisTurn))
+                : AmountForecast.For(Amount, game.Self, source as Card, source as Permanent) is { } amount ? Who switch
             {
-                LifeLosers.EachOpponent => LifeLossWorth.ForOpponents(game, amount.Value),
-                LifeLosers.EachPlayer => LifeLossWorth.ForEveryone(game, amount.Value),
+                LifeLosers.EachOpponent => LifeLossWorth.ForOpponents(game, Math.Max(0, amount)),
+                LifeLosers.EachPlayer => LifeLossWorth.ForEveryone(game, Math.Max(0, amount)),
                 _ => 0,
             } : 0;
 
@@ -158,7 +169,8 @@ public abstract partial record EffectDef
                 _ => false,
             };
             if (!named) return 0;
-            var amount = LifeAmount(probe, Amount);
+            var amount = Amount is QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost }
+                ? player.LifeLostThisTurn : LifeAmount(probe, Amount);
             return Who == LifeLosers.EachPlayer && player.Replacements?.Prohibits(new Effects.LifeLossIntent(player, amount)) == true
                 ? 0 : -amount;
         }
@@ -172,6 +184,12 @@ public abstract partial record EffectDef
                     .Where(player => revealed.Any(card => card.PlayerId == player.Id)).ToArray();
                 Fx.ChangeLifeTogether(context.Controller, players, 0,
                     player => -revealed.First(card => card.PlayerId == player.Id).ManaValue);
+                return ValueTask.CompletedTask;
+            }
+            if (Who == LifeLosers.EachOpponent && Amount is QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost })
+            {
+                var opponents = ContextOpponents.Of(ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller).ToArray();
+                Fx.ChangeLifeTogether(context.Controller, opponents, 0, opponent => -opponent.LifeLostThisTurn);
                 return ValueTask.CompletedTask;
             }
             var amount = Amount.Evaluate(context);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kheru Dreadmaw	hash	4f095f2d7d87da27	
+Kheru Dreadmaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Crocodile 4/4
+Kheru Dreadmaw	1	family:combat-keyword(defender)	Defender
+Kheru Dreadmaw	2	family:simple-activation(counted-gain-life;{1}{G}%2C Sacrifice another creature: You gain life equal to the sacrificed creature's toughness.)	{1}{G}, Sacrifice another creature: You gain life equal to the sacrificed creature's toughness.

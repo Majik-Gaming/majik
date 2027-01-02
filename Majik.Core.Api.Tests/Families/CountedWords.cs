@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -14,11 +15,22 @@ namespace Majik.Core.Api.Tests.Families;
 /// each thing counted, its own number at each seat (CR 109.5), and says what one resolution does (CR 608.2h).</summary>
 internal sealed partial class CountedWords
 {
-    [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
+    [GeneratedRegex(@"^(?<verb>draw a card|target player gains [0-9]+ life|you gain [0-9]+ life|you lose [0-9]+ life|(?:each|target) (?:player|opponent) loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|(?:each|target) (?:player|opponent) loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
     [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black|basic|legendary) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|tokens?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
+
+    private const string YourLifeLost = "the life you've lost this turn";
+    private const string TotalLifeLost = "the total life lost by all players this turn";
+    private const string GreenDevotion = "your devotion to green";
+    private const string GreatestToughness = "the greatest toughness among other creatures you control";
+    private const string GreatestManaValue = "the greatest mana value among creatures you control";
+    private const string Speed = "your speed";
+    internal const string BodyDifference = "the difference between that creature's power and its toughness";
+
+    [GeneratedRegex(@"^(?<verb>draw cards|you gain life|target (?:player|opponent) loses life) equal to (?<amount>.+)$")]
+    private static partial Regex EqualTo();
 
     private readonly string _verb;
     private readonly Match _noun;
@@ -54,6 +66,25 @@ internal sealed partial class CountedWords
 
     private CountedWords(string verb, Match noun, string special = "") => (_verb, _noun, _special) = (verb, noun, special);
 
+    internal bool TargetsPlayer => _verb.StartsWith("target ", StringComparison.Ordinal);
+    internal bool TargetsCreature => _special is "target creature's power" or "target creature's toughness";
+    internal bool ReadsEntrant => _special is BodyDifference or "that creature's power";
+    internal bool LosesLife => _verb.Contains("lose", StringComparison.Ordinal);
+    internal int Body(int power, int toughness) => _special == BodyDifference ? Math.Abs(power - toughness)
+        : Math.Max(0, _special.EndsWith("toughness", StringComparison.Ordinal) ? toughness : power);
+    internal bool ReadsSourceBody => _special is "its power" or "~'s power" or "this creature's power"
+        or "its toughness" or "~'s toughness" or "this creature's toughness";
+    /// <summary>Whether the count is taken before the ability resolves: the instruction itself changes it (life lost by the
+    /// loss, a hand by the draw), or a body is read as it last was. Everything else is counted once it has resolved.</summary>
+    internal bool IsTakenBefore => ReadsSourceBody || ReadsEntrant || TargetsCreature || _special is YourLifeLost or TotalLifeLost
+        || _special.Length == 0 && Zone == ZoneType.Hand || _plus is { IsTakenBefore: true };
+    private CountedBoostWords? Group => _special is CountedBoostWords.PermanentColors or CountedBoostWords.PermanentColor or CountedBoostWords.OtherArtifactColors
+        or "color among other artifacts you control" or CountedBoostWords.GreatestPermanentMana
+        or CountedBoostWords.GreatestHistoricMana or CountedBoostWords.GreatestArtifactMana
+        ? new("", _special) : null;
+    internal bool TargetsOpponent => _verb.StartsWith("target opponent ", StringComparison.Ordinal);
+    internal bool LosesEachPlayer => _verb.StartsWith("each player loses ", StringComparison.Ordinal);
+
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
     internal static CountedWords? Of(string instruction, bool readsTokenCounts = false)
     {
@@ -61,9 +92,25 @@ internal sealed partial class CountedWords
         const string greatestPower = "draw cards equal to the greatest power among creatures you control";
         if (string.Equals(instruction, greatestPower, StringComparison.OrdinalIgnoreCase))
             return new("draw cards", Match.Empty, "greatest power among creatures you control");
+        var equalTo = EqualTo().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
+        if (equalTo.Success)
+        {
+            var amount = equalTo.Groups["amount"].Value;
+            const string numberOf = "the number of ";
+            if (amount.StartsWith(numberOf, StringComparison.Ordinal)) amount = amount[numberOf.Length..];
+            var count = new CountedWords(equalTo.Groups["verb"].Value, Match.Empty, amount);
+            if (count.Group is not null || count.ReadsSourceBody || count.ReadsEntrant || count.TargetsCreature)
+                return count;
+        }
+        const string gain = "you gain life equal to ";
+        if (instruction.StartsWith(gain, StringComparison.OrdinalIgnoreCase)
+            && instruction[gain.Length..] is GreenDevotion or GreatestToughness or GreatestManaValue or Speed or YourLifeLost or TotalLifeLost)
+            return new("you gain life", Match.Empty, instruction[gain.Length..]);
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var nounWords = sentence.Groups["noun"].Value;
+        var special = new CountedWords(sentence.Groups["verb"].Value, Match.Empty, nounWords);
+        if (special.Group is not null) return special;
         if (nounWords.Split(" plus the number of ") is [var first, var second])
         {
             string With(string part) => instruction[..^nounWords.Length] + part;
@@ -114,6 +161,46 @@ internal sealed partial class CountedWords
             new CountedBoostWords("", _special).Arrange(game);
             return;
         }
+        if (_special is YourLifeLost or TotalLifeLost)
+        {
+            using var scope = game.Game.EnterScope();
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                Fx.LoseLife(game.Players[i], i + 2);
+                Fx.GainLife(game.Players[i], 1);
+            }
+            return;
+        }
+        if (_special == GreenDevotion)
+        {
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                game.Place(game.Players[i], "Kalonian Tusker");
+                if (i % 2 == 1) game.Place(game.Players[i], "Llanowar Elves");
+            }
+            return;
+        }
+        if (_special == Speed)
+        {
+            foreach (var seat in game.Players) seat.Speed = 2;
+            return;
+        }
+        if (_special is GreatestToughness or GreatestManaValue)
+        {
+            foreach (var seat in game.Players)
+            {
+                game.Place(seat, "Ornithopter");
+                game.Place(seat, "Grizzly Bears");
+                game.Place(seat, "Giant Spider");
+            }
+            return;
+        }
+        if (Group is { } group)
+        {
+            group.Arrange(game);
+            return;
+        }
+        if (ReadsSourceBody || ReadsEntrant || TargetsCreature) return;
         if (_special == "opponents you have") return;
         if (_special == "your life total") return;
         if (_special is "attacking creatures" or "opponents you attacked this turn")
@@ -297,11 +384,13 @@ internal sealed partial class CountedWords
     /// <summary>The number counted for <paramref name="you"/> as the board stands.</summary>
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
+        if (_special == YourLifeLost) return you.LifeLostThisTurn;
+        if (_special == TotalLifeLost) return game.Game.PlayersAsSetUp.Sum(seat => seat.LifeLostThisTurn);
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
+        var ours = permanents.Where(card => card.Controller == you && excluded?.Contains(card) != true);
         if (_named is not null) return _offset + you.Zones.Graveyard.GetCards().Count(card => card.Name == _named);
         if (_special == "creature in your party")
             return new CountedBoostWords("", _special).Count(game, you);
-        var ours = permanents.Where(card => card.Controller == you && excluded?.Contains(card) != true);
         if (_special == "your life total") return you.LifeTotal;
         if (_special == "attacking creatures")
             return permanents.Count(card => game.Game.Combat?.IsAttacking(card) == true && excluded?.Contains(card) != true);
@@ -322,6 +411,20 @@ internal sealed partial class CountedWords
             var symbol = _special == "your devotion to black" ? 'B' : 'W';
             return ours.Sum(card => (card.ManaCost ?? "").Split('}').Count(cost => cost.Contains(symbol)));
         }
+        if (_special == Speed) return you.Speed;
+        if (_special == GreatestManaValue)
+            return ours.Where(p => p.IsEffectivelyCreature()).Select(p => p.GetEffectiveManaValue()).DefaultIfEmpty(0).Max();
+        if (_special == GreenDevotion)
+            return ours.Sum(p => p.CopiableManaCost.Green);
+        if (_special == GreatestToughness)
+            return ours.Where(p => p.IsEffectivelyCreature() && !ReferenceEquals(p, source))
+                .Select(p => p.GetEffectiveToughness()).DefaultIfEmpty(0).Max();
+        if (Group is { } group) return group.Count(game, you, source as Permanent, excluded: excluded);
+        if (ReadsSourceBody || ReadsEntrant || TargetsCreature)
+        {
+            var body = source as Permanent ?? throw new InvalidOperationException("The count needs a creature.");
+            return Body(body.GetEffectivePower(), body.GetEffectiveToughness());
+        }
         if (_special == "opponents you have") return game.Players.Count(seat => seat.IsInGame && game.Game.AreOpponents(you.Id, seat.Id));
         if (_special == "creature that died this turn") return game.Services.TurnState.CreaturesDiedThisTurn;
         if (_special == "greatest power among creatures you control")
@@ -338,14 +441,23 @@ internal sealed partial class CountedWords
             + (_plus?.Count(game, you, source, excluded) ?? 0);
     }
 
+    internal int LifeChange(TestGame game, Player you, Player seat, Player? target, (int Drawn, int YourLife, int OpponentsLife) change)
+    {
+        if (TargetsPlayer) return seat == target ? change.OpponentsLife : 0;
+        if (seat == you) return change.YourLife;
+        return LosesEachPlayer || game.Game.AreOpponents(you.Id, seat.Id) ? change.OpponentsLife : 0;
+    }
+
     /// <summary>What one resolution does with <paramref name="count"/> counted: the cards "you" draw, the life "you" gain
-    /// or lose, and the life each opponent loses.</summary>
+    /// or lose, and the life another named player gains or loses.</summary>
     internal (int Drawn, int YourLife, int OpponentsLife) Does(int count)
     {
         var each = _verb.Split(' ').Select(word => int.TryParse(word, out var n) ? n : 0).FirstOrDefault(n => n > 0);
         var amount = Math.Max(1, each) * count;
         return _verb.StartsWith("draw", StringComparison.Ordinal) ? (amount, 0, 0)
             : _verb.StartsWith("you gain", StringComparison.Ordinal) ? (0, amount, 0)
-            : _verb.StartsWith("you lose", StringComparison.Ordinal) ? (0, -amount, 0) : (0, 0, -amount);
+            : _verb.StartsWith("you lose", StringComparison.Ordinal) ? (0, -amount, 0)
+            : _verb.StartsWith("target player gains ", StringComparison.Ordinal) ? (0, 0, amount)
+            : LosesEachPlayer ? (0, -amount, -amount) : (0, 0, -amount);
     }
 }

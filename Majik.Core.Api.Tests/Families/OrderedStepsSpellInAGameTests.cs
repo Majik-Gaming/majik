@@ -230,6 +230,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             if (IsLiveLandHold(words) || ObjectClause(words, game, events)) continue;
             // CR 701.6a: countering is none of these events; the games read it from the spell offered.
             if (words.StartsWith("counter target ", StringComparison.OrdinalIgnoreCase)) continue;
+            if (CountedWords.Of(words) is { } counted && counted.Does(1).YourLife > 0)
+            {
+                var gain = counted.Does(counted.Count(game, caster)).YourLife;
+                if (gain > 0) events.Add($"life {caster.Name} +{gain}");
+                continue;
+            }
             if (NamedDraw(words) is not null && namedDraws is { } count)
             {
                 events.AddRange(Enumerable.Repeat($"draw {caster.Name}", count));

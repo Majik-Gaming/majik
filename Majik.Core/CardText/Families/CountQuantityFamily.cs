@@ -74,7 +74,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
                     ? new QuantityDef.TriggeringEventAmount(phrase.EventAmount) : null);
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
         if (QuantityDef.CreaturesBlockingIt.Read(text, phrase.Referent) is { } blocking) return blocking;
-        if (phrase.ReadsTokenBatchAmount && text == "your life total") return new QuantityDef.InView(Quantity.YourLife);
+        if (phrase.ReadsTokenBatchAmount && text == CountNoun.LifeTotalWords) return new QuantityDef.InView(Quantity.YourLife);
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal))
         {

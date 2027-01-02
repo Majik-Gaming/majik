@@ -52,11 +52,18 @@ public abstract partial record QuantityDef
 
         internal override string? CountedNoun(bool plural) => CountNoun.Print(Expression, plural, asItResolves: true, andOr: PrintsAndOr);
 
-        internal override string? CountValueWords =>
-            Expression == Quantity.YourLife ? "your life total"
-            : Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector selector }
-            && CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } words
-                ? SharedQuantityWords.Greatest + words : CountQuantityFamily.PrintOffset(Expression, SpellsOutOffset);
+        internal override string? CountValueWords => Expression switch
+        {
+            Quantity.GreatestPowerOf { Selector: ZoneSelector selector } greatest =>
+                GreatestWords(greatest.Toughness ? SharedQuantityWords.GreatestToughness : SharedQuantityWords.Greatest, selector),
+            Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } selector } =>
+                GreatestWords(CountNoun.GreatestMana, selector),
+            var life when life == Quantity.YourLife => CountNoun.LifeTotalWords,
+            _ => CountQuantityFamily.PrintOffset(Expression, SpellsOutOffset),
+        };
+
+        private static string? GreatestWords(string prefix, ZoneSelector selector) =>
+            CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } noun ? prefix + noun : null;
 
         // Before the cast: the card is still where it is cast from, and is not counted there (CR 601.2a). A count that reads
         // its source is not known yet.
@@ -66,7 +73,8 @@ public abstract partial record QuantityDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Expression switch
         {
-            Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => SourceOf("GreatestPower", zone, writer),
+            Quantity.GreatestPowerOf { Selector: ZoneSelector zone } greatest =>
+                SourceOf(greatest.Toughness ? "GreatestToughness" : "GreatestPower", zone, writer),
             Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => SourceOf("GreatestManaValue", zone, writer),
             _ => CardText.Families.QuantitySource.Write(Expression, writer) is { } counted
                 ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView({counted})"

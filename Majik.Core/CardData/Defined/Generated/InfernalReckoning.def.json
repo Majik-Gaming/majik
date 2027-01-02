@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "InfernalReckoning", "name": "Infernal Reckoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "GainLife", "amount": {"$type": "TargetPower", "slot": 0}},
+        "forCaster": true
+      },
+      "targets": [{
+        "description": "target colorless creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "White"},
+            {"$type": "HasColor", "color": "Blue"},
+            {"$type": "HasColor", "color": "Black"},
+            {"$type": "HasColor", "color": "Red"},
+            {"$type": "HasColor", "color": "Green"}
+          ]}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}
