@@ -32,9 +32,12 @@ public static partial class BorrowedCreaturePolicy
     public static bool WorthCasting(GameContext game, ICard card, SpellDefinition definition)
     {
         if (definition.Effect is not { } effect) return true;
+        if (TradeSlot(effect) is { } swap && (uint)swap < (uint)definition.TargetRequests.Count)
+            return CanTrade(effect, game, card, definition.TargetRequests[swap].Spec);
         if (GiftOf(effect) is { } gift)
             return GiftGain(gift, effect, game, card, definition.TargetRequests.Select(request => request.Spec).ToArray(),
                 spell: true) > 0;
+        if (GroupControlOf(effect) is { } control) return GroupGain(control, effect, game, card) > 0;
         if (ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
             return true;
         var spec = definition.TargetRequests[slot].Spec;
@@ -68,11 +71,13 @@ public static partial class BorrowedCreaturePolicy
             return null;
         var gift = GiftOf(frame.Effect);
         var slot = ControlOf(frame.Effect)?.TargetSlot;
-        if (gift is null && (slot is not { } own || (uint)own >= (uint)frame.Targets.Count)) return null;
+        var group = GroupControlOf(frame.Effect);
+        if (gift is null && group is null && (slot is not { } own || (uint)own >= (uint)frame.Targets.Count)) return null;
         if (SourceActionActivation.IsPending(activation, source, game)) return 0;
 
         var best = gift is { } named
             ? GiftGain(named, frame.Effect, game, source, frame.Targets, spell: false)
+            : group is not null ? GroupGain(group, frame.Effect, game, source)
             : BestTarget(frame.Targets[slot!.Value], game, source, frame.Effect).Value;
         if (best <= 0) return 0;
         foreach (var cost in ability.Costs)
@@ -118,8 +123,9 @@ public static partial class BorrowedCreaturePolicy
             var haste = CombatAbilities.HasHaste(creature);
             var power = 0;
             var instruction = effect is EffectDef.MayPay { Then: { } paid } ? paid : effect;
-            if (instruction.DescribeBorrowedTarget() is { } slot)
-                ReadRiders(instruction, slot, ref untaps, ref haste, ref power);
+            var named = ControlOf(instruction) is { Duration: var ends, Who: var who } && ends == DurationDef.UntilEndOfTurn
+                ? who : null;
+            if (named is not null) ReadRiders(instruction, named, ref untaps, ref haste, ref power);
             if (haste && (!creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0))
                 added = Math.Max(0, creature.CombatDamagePower() + power);
         }
@@ -157,20 +163,23 @@ public static partial class BorrowedCreaturePolicy
     }
 
     // A paragraph can group the borrow and its riders beside a separate instruction and target.
-    private static void ReadRiders(EffectDef effect, int slot, ref bool untaps, ref bool haste, ref int power)
+    private static void ReadRiders(EffectDef effect, Affected who, ref bool untaps, ref bool haste, ref int power)
     {
         if (effect is EffectDef.Sequence sequence)
         {
-            for (var i = 0; i < sequence.Steps.Count; i++) ReadRiders(sequence.Steps[i], slot, ref untaps, ref haste, ref power);
+            for (var i = 0; i < sequence.Steps.Count; i++) ReadRiders(sequence.Steps[i], who, ref untaps, ref haste, ref power);
         }
-        else if (effect is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot)
+        else if (effect is EffectDef.Untap untap && SameSubjects(untap.Who, who))
             untaps = true;
-        else if (TurnChangeRows.Of(effect, anySlot: true) is { Who: Affected.Target changed } change && changed.Slot == slot)
+        else if (TurnChangeRows.Of(effect, anySlot: true) is { } change && SameSubjects(change.Who, who))
         {
             haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);
             power += change.Power;
         }
     }
+
+    private static bool SameSubjects(Affected first, Affected second) => first == second
+        || first is Affected.Target a && second is Affected.Target b && a.Slot == b.Slot;
 
     // CR 702.122a. The Vehicle can become a creature before attackers if its new controller can pay crew.
     private static bool Attacks(Permanent permanent, Player self, Effects.ContinuousEffectsService? effects)

@@ -59,7 +59,7 @@ internal static partial class OrderedSteps
     internal static bool HasPermanentRider(EffectDef.Instructions steps)
     {
         for (var i = 0; i < steps.Subjects.Count; i++)
-            if (IsPermanentRider(steps.Subjects[i])) return true;
+            if (IsPermanentRider(steps.Subjects[i]) || IsGroupRider(steps.Subjects[i])) return true;
         return false;
     }
 
@@ -129,6 +129,7 @@ internal static partial class OrderedSteps
     internal static bool PermanentLayoutFits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets,
         Func<EffectDef, bool> joins)
     {
+        if (joined.Subjects.Any(IsGroupRider)) return GroupLayoutFits(joined, targets, joins);
         if (joined.Steps is [EffectDef.RestrictCombat { Who: Affected.AttachedHost host },
             EffectDef.DelayedObjectAction { Action: TokenFateAction.Sacrifice, Timing: TokenFateTiming.NextEndStep,
                 Subjects: [Affected.AttachedHost same] }] && host == same)

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TemptedByTheOriq", "name": "Tempted by the Oriq",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0, "distributive": true,
+        "noEach": true
+      }},
+      "targets": [{
+        "description": "up to one target creature or planeswalker with mana value 3 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]},
+          {"$type": "PermanentManaValue", "value": 3, "atLeast": false}
+        ]}},
+        "min": 0,
+        "seatBinding": {"eachOpponent": true, "seat": null, "printedSlot": null}
+      }]
+    }
+  }]}
+}

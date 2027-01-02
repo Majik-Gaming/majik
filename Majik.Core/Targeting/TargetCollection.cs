@@ -431,8 +431,8 @@ public static class TargetCollection
                         gift.TargetSlot is { } subject && (uint)subject < (uint)giftRequests.Count
                             && giftRequests[subject] is { } subjectRequest
                             ? Candidates(subjectRequest.Spec, ctx, who, current)
-                            : gift.Who is Definitions.Affected.ThisObject && sourceCard is Permanent permanent ? [permanent] : [],
-                        null);
+                            : BorrowedCreaturePolicy.GiftSubjects(gift, ctx, sourceCard),
+                        null, gift.Who is Definitions.Affected.Each);
                 else if (index == gift.TargetSlot && recipientSlot.Slot < collected.Count
                     && collected[recipientSlot.Slot] is [Player recipientPlayer])
                     promptReq = new ControlGiftTargetRequest(promptReq, [], recipientPlayer);

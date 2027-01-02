@@ -17,6 +17,8 @@ public abstract partial record EffectDef
 
         public DurationDef? Duration { get; init; }
 
+        public bool NamesYou { get; init; }
+
         [DefinitionDerived("The target slot is part of the affected object.")]
         public int? TargetSlot => (Who as Affected.Target)?.Slot;
 
@@ -74,6 +76,7 @@ public abstract partial record EffectDef
                 (_, null) => $" {{ Duration = {duration} }}",
                 _ => $" {{ Duration = {duration}, Recipient = {recipient} }}",
             };
+            if (NamesYou) assignments = assignments.Length == 0 ? " { NamesYou = true }" : assignments[..^2] + ", NamesYou = true }";
             return effect + assignments;
         }
 
@@ -84,20 +87,27 @@ public abstract partial record EffectDef
         private ValueTask Change(EffectContext context, IReadOnlyList<object> group)
         {
             if (group.Count == 0) return ValueTask.CompletedTask;
-            var recipient = Recipient is Drawers.You ? context.Controller
-                : Recipient.Resolve(context) is [var player] ? player : null;
-            if (recipient is null || recipient.HasLost) return ValueTask.CompletedTask;
+            var toOwners = Recipient is Drawers.Each { Group: DamagedPlayers.Each };
+            var trades = Who is Affected.ControlledByTarget { AlsoYou: true };
+            var recipient = trades ? context.Target(Who.TargetSlot!.Value) as Players.Player
+                : Recipient is Drawers.You ? context.Controller
+                : !toOwners && Recipient.Resolve(context) is [var player] ? player : null;
+            if (!toOwners && recipient is not { HasLost: false }) return ValueTask.CompletedTask;
 
             using var change = Affecting.ChangeTogether(group);
+            using var batch = context.Controller.Game?.Services.Effects.TransferTogether(group.Count > 1);
+            // CR 608.2h, 611.2c, 111.2. Resolve each object and its one recipient on the same board.
             foreach (var item in group)
             {
                 if (Affecting.Permanent(item, Who) is not { ActiveEffects: { } effects } permanent) continue;
+                var to = toOwners ? permanent.Owner : trades && permanent.Controller == recipient ? context.Controller : recipient;
+                if (to is not { HasLost: false } beneficiary) continue;
                 if (Duration is null)
-                    effects.Register(ControlEffects.Gain(permanent, recipient), context.Resolution);
+                    effects.Register(ControlEffects.Gain(permanent, beneficiary), context.Resolution);
                 else if (EndsThisTurn)
-                    effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, recipient), context.Resolution);
+                    effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, beneficiary), context.Resolution);
                 else if (Duration is DurationDef.Conditional condition)
-                    effects.Register(ControlEffects.GainWhile(permanent, recipient, context.CurrentSource, condition,
+                    effects.Register(ControlEffects.GainWhile(permanent, beneficiary, context.CurrentSource, condition,
                         context.Controller), context.Resolution);
             }
             return ValueTask.CompletedTask;

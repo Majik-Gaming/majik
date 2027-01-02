@@ -1,4 +1,5 @@
 using Majik.Core.Game;
+using Majik.Core.CardData;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Targeting;
@@ -93,6 +94,12 @@ public static class TargetFeasibility
     private static bool Satisfiable(TargetRequest request, GameContext ctx, TargetChooser who)
     {
         if (request.MinTargets <= 0) return true;
+        if (request.Spec is { EachOpponent: true, OpponentSeat: null } partition)
+        {
+            var occupied = TargetEvaluator.ByController(partition, ctx, who);
+            return ctx.AllPlayers.All(seat => !seat.IsInGame || !ContextOpponents.AreOpposed(who.Controller, seat)
+                || occupied[seat.Id].Any());
+        }
         // An "any other target" request with no pool of its own borrows the
         // earlier request's; the pair check above covers it.
         if (request.DistinctFromRequest.HasValue) return true;

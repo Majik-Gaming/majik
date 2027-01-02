@@ -885,6 +885,7 @@ public sealed partial class ContinuousEffectsService
             {
                 _startingTogether = null;
                 pending.RemoveAll(entry => entry.Effect.TrackedObjectGone() || !entry.Effect.Condition!.CanStart(this, entry.Resolution));
+                using var control = TransferTogether(pending.Count > 1 && pending.Exists(entry => entry.Effect.Control is not null));
                 foreach (var entry in pending) Install(entry.Effect);
             }
         }
@@ -949,7 +950,7 @@ public sealed partial class ContinuousEffectsService
         // CR 613 — log-only surface for the portal action log. Public info
         // (battlefield), no per-viewer masking. Null bus (sim / unit
         // construction) → silently skipped.
-        if (_eventBus is { } bus) bus.Publish(new ContinuousEffectAddedEvent(effect));
+        if (_eventBus is not null) PublishEffect(effect, added: true);
         else EndFailedPowerDurations();
     }
 
@@ -961,6 +962,7 @@ public sealed partial class ContinuousEffectsService
             (_controlDurations ??= []).Add(controlDuration);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
+        IndexControl(effect);
         TrackCopyEffect(effect);
         NotePlayerFactReaders(effect);
         if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
@@ -1011,6 +1013,7 @@ public sealed partial class ContinuousEffectsService
             .ToList();
         EndedSince?.AddRange(theirs);
         using var change = ChangeTogether();
+        using var control = TransferTogether(theirs.Count > 1);
         foreach (var effect in theirs) Unregister(effect);
     }
 
@@ -1029,6 +1032,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
+            ForgetControl(effect);
             UntrackCopyEffect(effect);
             ForgetOrderedTypes(effect);
             if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics--;
@@ -1053,7 +1057,7 @@ public sealed partial class ContinuousEffectsService
             BumpGeneration();
             // Log-only removal surface — only when an effect was actually
             // dropped (no spurious line for unregistering an unknown effect).
-            _eventBus?.Publish(new ContinuousEffectRemovedEvent(effect));
+            PublishEffect(effect, added: false);
         }
         if (_eventBus is null) EndFailedPowerDurations();
     }
@@ -1976,6 +1980,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        IndexControl(effect);
         TrackCopyEffect(effect);
         if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
@@ -2019,6 +2024,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
+            ForgetControl(e);
             ForgetOrderedTypes(e);
             if (StaticCombatPolicy.ReadsDeclaration(e)) _staticCombatCharacteristics--;
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
@@ -2043,12 +2049,13 @@ public sealed partial class ContinuousEffectsService
         UntrackCopyEffects(dropped);
         EndedSince?.AddRange(dropped);
         if (dropped.Count > 0) BumpGeneration();
+        using var control = TransferTogether(dropped.Count > 1 && dropped.Exists(effect => effect is DefinedEffect { Control: not null }));
         foreach (var effect in dropped)
         {
             effect.OnExpired();
             BumpGeneration();
             // Log-only removal surface; these passes do not go through Unregister.
-            _eventBus?.Publish(new ContinuousEffectRemovedEvent(effect));
+            PublishEffect(effect, added: false);
         }
         return dropped.Count;
     }
