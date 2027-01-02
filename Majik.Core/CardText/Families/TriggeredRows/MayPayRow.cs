@@ -15,12 +15,25 @@ internal sealed class MayPayRow : TriggerInstructionRow
     private const string Sacrifice = "sacrifice ";
     private const string Tap = "tap ";
     private const string Blight = "blight ";
+    private const string Return = "return ";
     private const string IfYouDo = ". If you do, ";
     private const string IfYouDont = ". If you don't, ";
 
     internal override string Id => "may-pay";
 
     internal override bool SaysItsOwnMay => true;
+
+    internal override InstructionExposure Exposure { get; } =
+        new(typeof(EffectDef.MayPay), InstructionHost.Activation, ["you may return "], RequiredText: IfYouDo);
+
+    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.MayPay
+    {
+        Price: CostDef.ReturnPermanents,
+        Then: EffectDef.GrantKeywords { Who: Affected.ThisObject, Keywords: [{ Name: "Indestructible" }] },
+    } && Matches(effect);
+
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.MayPay
         { Form: EffectDef.PaymentForm.IfPaid, Who: null } paid
@@ -52,6 +65,12 @@ internal sealed class MayPayRow : TriggerInstructionRow
         var offered = paid.Price;
         // The fixed life payment has a game with the Ring's completed choice (CR 118.12, 701.54d).
         if (offered is CostDef.Life) return trigger is TriggerDef.RingTempts;
+        if (offered is CostDef.ReturnPermanents) return (trigger, paid.Then) switch
+        {
+            (TriggerDef.EntersSelf, EffectDef.GainLife { Who: null or Drawers.You }) => true,
+            (TriggerDef.AttacksSelf, EffectDef.RestrictCombat { Who: Affected.ThisObject }) => true,
+            _ => false,
+        };
         if (paid.Then is EffectDef.AttachSource attach)
             return offered is CostDef.Mana && AttachSourceRow.OffersBearer(trigger, attach);
         // A cast or combat hit can trigger a battlefield source whose controller can sacrifice it
@@ -75,7 +94,10 @@ internal sealed class MayPayRow : TriggerInstructionRow
         then is EffectDef.MayPay or EffectDef.InsteadIf || then.NamesTriggeringCast ? null
             : TriggerProduct.InstructionOf(then)
                 ?? (then is EffectDef.KeywordAction { Action: KeywordActionKind.Endure }
-                    ? InstructionRows.Of(then, [], InstructionHost.Trigger, (TriggerOffer)long.MaxValue) : null);
+                    ? InstructionRows.Of(then, [], InstructionHost.Trigger, (TriggerOffer)long.MaxValue)
+                    : then is EffectDef.GrantKeywords { Who: Affected.ThisObject }
+                        ? InstructionRows.Of(then, [], InstructionHost.Activation, TriggerOffer.Source | TriggerOffer.SourcePermanent)
+                        : null);
 
     private static bool UnpaidPrice(CostDef price, EffectDef? consequence) =>
         price is CostDef.Mana && consequence is EffectDef.KeywordAction
@@ -98,7 +120,8 @@ internal sealed class MayPayRow : TriggerInstructionRow
         var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(rest.Text) })
-            ?? InstructionRows.Read(rest, session, InstructionHost.Trigger, (TriggerOffer)long.MaxValue);
+            ?? InstructionRows.Read(rest, session, InstructionHost.Trigger, (TriggerOffer)long.MaxValue)
+            ?? (price is CostDef.ReturnPermanents ? TurnChangeRows.Read(rest, session) : null);
         return then is null || then.NamesTriggeringCast ? null : new EffectDef.MayPay(price, then);
     }
 
@@ -120,6 +143,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
         && (text.AsSpan(Offer.Length).StartsWith(Pay, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Blight, StringComparison.Ordinal)
+            || text.AsSpan(Offer.Length).StartsWith(Return, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
     internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>

@@ -158,14 +158,20 @@ public static partial class Payment
                 if (sacrifice.Sacrificed is null)
                     return receipt with { Paid = false, Failure = $"Could not {sacrifice.Description}." };
             }
-            else if (deferred is MinusCounterOnCreatureAdditionalCost blight
-                && !await blight.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false))
-                return receipt with { Paid = false, Failure = $"Could not {blight.Description}." };
+            else if (deferred is not null && !await PayOtherResolutionCostAsync(deferred, context).ConfigureAwait(false))
+                return receipt with { Paid = false, Failure = $"Could not {deferred.Description}." };
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
             if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
         }
         return receipt with { PaidObjects = paid.ToImmutable(), SpendTriggers = spendTriggers, CastRiders = castRiders };
     }
+
+    private static ValueTask<bool> PayOtherResolutionCostAsync(ICost cost, PaymentContext context) => cost switch
+    {
+        ReturnPermanentYouControlCost returned => returned.PayOnResolutionAsync(context.Payer, context.Resolution!),
+        MinusCounterOnCreatureAdditionalCost blight => blight.PayOnResolutionAsync(context.Payer, context.Resolution!),
+        _ => throw new InvalidOperationException($"Unknown deferred cost: {cost.Description}."),
+    };
 
     // CR 106.6, 601.2h-i: a nontriggered rider reads the spell this unit pays for before any later cost changes it.
     // The cast applies it only if the whole proposal succeeds. Delayed "when" riders match at their cast event.
@@ -226,7 +232,8 @@ public static partial class Payment
             // CR 701.21 — a cost that announces itself (a sacrifice, life
             // paid) does so on the game's bus.
             if (awaitParts && context.Resolution is not null
-                && part is SacrificeFilteredCost { Resolving: true } or MinusCounterOnCreatureAdditionalCost { Blights: true })
+                && part is SacrificeFilteredCost { Resolving: true } or ReturnPermanentYouControlCost { Resolving: true }
+                    or MinusCounterOnCreatureAdditionalCost { Blights: true })
             {
                 yield return part;
                 RememberObjects(part, index);

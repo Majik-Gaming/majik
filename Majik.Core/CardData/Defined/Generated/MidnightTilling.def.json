@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MidnightTilling", "name": "Midnight Tilling",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "MillThenTake", "count": 4, "what": "PermanentCard", "sameSentence": true,
+      "saysReturn": true
+    }}
+  }]}
+}

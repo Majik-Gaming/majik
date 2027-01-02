@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CorpseChurn", "name": "Corpse Churn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {"kind": {"$type": "Type", "value": "Creature"}, "optional": true}
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

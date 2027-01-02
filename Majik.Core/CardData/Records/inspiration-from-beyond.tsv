@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inspiration from Beyond	hash	34d554d4b97786bd	
+Inspiration from Beyond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Inspiration from Beyond	1	family:spell-instruction(mill-then-return;mill three cards%2C then return an instant or sorcery card from your graveyard to your hand)	Mill three cards, then return an instant or sorcery card from your graveyard to your hand.
+Inspiration from Beyond	2	family:flashback-keyword({5}{U}{U})	Flashback {5}{U}{U}

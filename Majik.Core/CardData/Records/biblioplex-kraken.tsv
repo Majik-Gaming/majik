@@ -1,0 +1,5 @@
+card	line	proved by	text
+Biblioplex Kraken	hash	c4b33065220aa21c	
+Biblioplex Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Kraken 4/5
+Biblioplex Kraken	1	ReturnPriceInAGameTests.TheKrakenScriesAndMayReturnAnotherCreatureWhenItAttacks, family:scry(you;3;this enters)	When this creature enters, scry 3.
+Biblioplex Kraken	2	ReturnPriceInAGameTests.TheKrakenScriesAndMayReturnAnotherCreatureWhenItAttacks, family:triggered(watched-event;Whenever ~ attacks^ you may return another creature you control to its owner's hand. If you do^ ~ can't be blocked this turn.)	Whenever this creature attacks, you may return another creature you control to its owner's hand. If you do, this creature can't be blocked this turn.

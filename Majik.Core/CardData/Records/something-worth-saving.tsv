@@ -1,0 +1,4 @@
+card	line	proved by	text
+Something Worth Saving	hash	9e0f67ec19abab14	
+Something Worth Saving	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Something Worth Saving	1	family:spell-instruction(mill-then-take;mill four cards. You may put a permanent card from among them into your hand. You gain 1 life)	Mill four cards. You may put a permanent card from among them into your hand. You gain 1 life.

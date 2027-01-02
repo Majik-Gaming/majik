@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunken Hope	hash	228adaf8b2b71621	
+Sunken Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment
+Sunken Hope	1	ReturnPriceInAGameTests.TheUpkeepPlayerMakesTheChoice, family:triggered(watched-event;At the beginning of each player's upkeep^ that player returns a creature they control to its owner's hand.)	At the beginning of each player's upkeep, that player returns a creature they control to its owner's hand.

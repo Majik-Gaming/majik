@@ -627,13 +627,17 @@ public sealed class OrderedLibraryPicksInAGameTests
     public async Task BothBotsTakeAMilledCardWithDredgersInsight(bool desktop)
     {
         using var game = New(2);
-        Library(game, game.Alice, "Lightning Bolt", "Grizzly Bears", "Opt", "Forest");
+        var batch = Library(game, game.Alice, "Lightning Bolt", "Grizzly Bears", "Opt", "Forest");
+        var moves = game.Record<CardMovedEvent>();
         game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
 
         game.Enter(game.Alice, Insight);
         await game.ResolveAsync();
 
-        Assert.Single(game.Alice.Zones.Hand.CardsView);
+        // A land can be played immediately after the trigger resolves.
+        var taken = Assert.Single(moves, move => move.FromZone == ZoneType.Graveyard && move.ToZone == ZoneType.Hand);
+        Assert.Same(batch[3], taken.Card);
+        Assert.True(batch[3].IsPresentOnBattlefield);
     }
 
     // ── Four bots ───────────────────────────────────────────────────────

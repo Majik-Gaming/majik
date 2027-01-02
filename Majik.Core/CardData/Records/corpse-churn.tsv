@@ -1,0 +1,4 @@
+card	line	proved by	text
+Corpse Churn	hash	c119dc9fe186098b	
+Corpse Churn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Corpse Churn	1	family:spell-instruction(mill-then-return;mill three cards%2C then you may return a creature card from your graveyard to your hand)	Mill three cards, then you may return a creature card from your graveyard to your hand.
