@@ -87,6 +87,8 @@ internal static class TopSelection
 
     internal static IReadOnlyList<object>? Choose(GameContext? game, ChoiceRequest request)
     {
+        if (request.Intent.HasAny(BotIntent.GraveyardToHand) && request.Chooser is { } chooser)
+            return MillHandPolicy.BestReturns(chooser, request.Candidates.OfType<ICard>().ToArray(), request.Max);
         if (game?.LibraryDistribution?.ChoosesKind == true && request.Kind == ChoiceKind.PickOne)
         {
             var land = OutsideCardPolicy.NeedsLand(game.Self,

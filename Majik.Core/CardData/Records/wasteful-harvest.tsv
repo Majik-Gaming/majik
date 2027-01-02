@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wasteful Harvest	hash	84ceaa1300cf7c8c	
+Wasteful Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Wasteful Harvest	1	family:spell-instruction(mill-then-take;mill five cards. You may put a permanent card from among the cards milled this way into your hand)	Mill five cards. You may put a permanent card from among the cards milled this way into your hand.

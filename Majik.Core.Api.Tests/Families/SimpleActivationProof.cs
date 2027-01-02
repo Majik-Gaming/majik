@@ -258,6 +258,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 yield return With(costs + effect[..target.Index] + altered + effect[(target.Index + target.Length)..]);
             }
         }
+        else if (instruction.TrimEnd('.') == PrintedActivation.ReturnForIndestructible)
+        {
+            yield return With(costs + ": This creature gains indestructible until end of turn.", TurnChangeActivationRow.Partition);
+            yield return With(costs + ": Return this creature to its owner's hand.", SimpleInstructionRows.ReturnSelf);
+        }
         else if (partition == CoinActivationGame.Partition)
         {
             yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));

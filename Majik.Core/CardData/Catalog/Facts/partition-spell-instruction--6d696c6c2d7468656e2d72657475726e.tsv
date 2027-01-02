@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	mill-then-return	Baseline	passed	MillHandSpellProofTests.ReturnBaseline	-
+spell-instruction	mill-then-return	ControlChange	passed	MillHandSpellProofTests.ReturnWithAnotherController	-
+spell-instruction	mill-then-return	LastKnownInformation	passed	MillHandSpellProofTests.ReturnAfterCounterAndRecast	-
+spell-instruction	mill-then-return	ThreeSeats	passed	MillHandSpellProofTests.ReturnAtFourSeats	-
+spell-instruction	mill-then-return	Replacement	passed	MillHandSpellProofTests.ReturnAfterExile	-
+spell-instruction	mill-then-return	Copy	passed	MillHandSpellProofTests.ReturnOnCopy	-

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darigaaz's Caldera	hash	30d2261e2581c1c5	
+Darigaaz's Caldera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Lair
+Darigaaz's Caldera	1	ReturnPriceInAGameTests.TheLandReturnsThePrintedKindAndHasItsPrintedMana, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return a non-Lair land you control to its owner's hand.)	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
+Darigaaz's Caldera	2	family:tap-for-mana(B or R or G)	{T}: Add {B}, {R}, or {G}.

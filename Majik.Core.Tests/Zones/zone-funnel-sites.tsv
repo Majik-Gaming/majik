@@ -21,7 +21,6 @@ hand-add	CardData/Factories/NecropotenceFactory.cs	1
 hand-add	CardData/Factories/OpenTheArmoryFactory.cs	1
 hand-add	CardData/Factories/OvalchaseDaredevilFactory.cs	1
 hand-add	CardData/Factories/OverlordOfTheBalemurkFactory.cs	1
-hand-add	CardData/Factories/PatientNaturalistFactory.cs	1
 hand-add	CardData/Factories/PulseOfMurasaFactory.cs	1
 hand-add	CardData/Factories/RuneScarredDemonFactory.cs	1
 hand-add	CardData/Factories/SeaGateOracleFactory.cs	2
@@ -39,7 +38,6 @@ hand-add	CardData/Factories/WrennAndSixFactory.cs	1
 hand-add	CardData/OracleActivatedAbilityBinder.cs	1
 hand-add	CardData/OracleTriggeredAbilityBinder.cs	1
 hand-add	CardData/SagaBinder.cs	1
-hand-add	CardData/SpellTemplates/Templates/Bespoke/GrappleWithThePastPatternTemplate.cs	1
 hand-add	CardData/SpellTemplates/Templates/Bespoke/SacrificeCostTemplates.cs	1
 hand-add	CardData/SpellTemplates/Templates/Search/SearchSpellFactory.cs	1
 hand-add	Costs/BuybackAdditionalCost.cs	1

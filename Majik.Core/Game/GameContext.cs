@@ -155,7 +155,7 @@ public sealed class GameContext
     private object? _libraryPick;
     private static readonly Decisions.LibraryDistributionPick BattlefieldSearch = new(false, []) { ToBattlefield = true };
 
-    /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
+    /// <summary>How to value candidates at this library or public mill pick. Other views carry no distribution.</summary>
     public Decisions.LibraryDistributionPick? LibraryDistribution => _libraryPick as Decisions.LibraryDistributionPick
         ?? (SearchPick?.Policy == Players.Agents.SearchPickPolicy.Battlefield ? BattlefieldSearch : null);
 
@@ -165,10 +165,16 @@ public sealed class GameContext
     public bool IsQualifiedSearchPick => SearchPick is { Policy: Players.Agents.SearchPickPolicy.Qualified }
         or { Policy: Players.Agents.SearchPickPolicy.Destination, Destination: Definitions.FoundLandsGo.IntoYourHand };
 
-    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
+    /// <summary>The permanent that receives a counter if this mill pick is declined.
+    /// It belongs to this game, while distribution descriptions can be shared.</summary>
+    internal Cards.Permanent? MillCounterInstead { get; private set; }
+
+    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution,
+        Cards.Permanent? millCounterInstead = null)
     {
         var view = (GameContext)MemberwiseClone();
         view._libraryPick = distribution;
+        view.MillCounterInstead = millCounterInstead;
         return view;
     }
 
@@ -176,6 +182,7 @@ public sealed class GameContext
     {
         var view = (GameContext)MemberwiseClone();
         view._libraryPick = pick;
+        view.MillCounterInstead = null;
         return view;
     }
 

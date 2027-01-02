@@ -38,6 +38,9 @@ public enum UnpaidConsequence
 
     /// <summary>The payer blights the number of counters in <see cref="PaymentOffer.AtStake"/>.</summary>
     BlightCreature,
+
+    /// <summary>The payer chooses one of their permanents to return to its owner's hand.</summary>
+    ReturnPermanent,
 }
 
 /// <summary>
@@ -125,6 +128,11 @@ public sealed record PaymentOffer(
         var offer = Make(payer, mana, otherCosts, source, null, UnpaidConsequence.ForgoBenefit, null, intent);
         return offer with { Question = $"{offer.Question} If you do, {instruction}." };
     }
+
+    internal static PaymentOffer ReturnUnless(Player payer, ManaCost mana, ICard? source,
+        IReadOnlyList<ICost>? other, IReadOnlyList<ICard> choices) =>
+        Make(payer, mana, other, source, "or return a permanent you control to its owner's hand",
+            UnpaidConsequence.ReturnPermanent, choices, BotIntent.CostToDecline);
 
     private static PaymentOffer Make(Player payer, ManaCost mana, IReadOnlyList<ICost>? otherCosts, ICard? source,
         string? tail, UnpaidConsequence ifUnpaid, object? atStake, BotIntent intent)

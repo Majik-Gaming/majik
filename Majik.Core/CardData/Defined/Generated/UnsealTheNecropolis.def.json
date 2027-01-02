@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnsealTheNecropolis", "name": "Unseal the Necropolis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 3}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {"kind": {"$type": "Type", "value": "Creature"}, "upTo": 2}
+        },
+        "join": "SentenceThen"
+      }
+    ]}}
+  }]}
+}

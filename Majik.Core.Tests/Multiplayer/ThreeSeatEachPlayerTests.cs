@@ -163,6 +163,27 @@ public class ThreeSeatEachPlayerTests
     }
 
     [Fact]
+    [ThreeSeatProof("Unseal the Necropolis", 1, Each)]
+    public async Task UnsealTheNecropolisMillsAllThreeSeatsBeforeOnlyItsControllerReturnsCards()
+    {
+        foreach (var player in Everyone) GiveLibrary(player, 4, "Grizzly Bears");
+        var returned = Alice.Zones.Library.CardsView.Take(2).ToArray();
+        _game.Script(Alice).QueueChoice(options =>
+        {
+            Assert.All(Everyone, player => Assert.Equal(1, player.Zones.Library.Count));
+            Assert.All(returned, card => Assert.Contains(card, options));
+            Assert.All(options, item => Assert.Same(Alice, Assert.IsAssignableFrom<ICard>(item).Owner));
+            return returned;
+        });
+
+        await CastAsync("Unseal the Necropolis", "2B");
+
+        Assert.Equal(returned, Alice.Zones.Hand.CardsView);
+        Assert.Empty(Bob.Zones.Hand.CardsView);
+        Assert.Empty(Carol.Zones.Hand.CardsView);
+    }
+
+    [Fact]
     [ThreeSeatProof("Slagstorm", 1, Each, 2)]
     public async Task Slagstorm_SecondMode_DamagesEachPlayer()
     {

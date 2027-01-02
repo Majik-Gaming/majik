@@ -1,0 +1,4 @@
+card	line	proved by	text
+Midnight Tilling	hash	a4c246d93ed442f6	
+Midnight Tilling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Midnight Tilling	1	family:spell-instruction(mill-then-take;mill four cards%2C then you may return a permanent card from among them to your hand)	Mill four cards, then you may return a permanent card from among them to your hand.

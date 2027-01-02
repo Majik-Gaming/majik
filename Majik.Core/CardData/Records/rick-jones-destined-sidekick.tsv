@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rick Jones, Destined Sidekick	hash	82b284f0ecd67c6e	
+Rick Jones, Destined Sidekick	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Legendary Creature — Human Advisor 0/3
+Rick Jones, Destined Sidekick	1	family:simple-activation(mill-then-take;{3}%2C {T}: Mill four cards. You may put a Hero or enchantment card from among those cards into your hand.)	{3}, {T}: Mill four cards. You may put a Hero or enchantment card from among those cards into your hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Carrion Cruiser	hash	51862c33223fee02	
+Carrion Cruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Vehicle 3/2
+Carrion Cruiser	1	family:triggered(watched-event;When ~ enters^ mill two cards. Then return a creature or Vehicle card from your graveyard to your hand.)	When this Vehicle enters, mill two cards. Then return a creature or Vehicle card from your graveyard to your hand.
+Carrion Cruiser	2	family:crew(1)	Crew 1

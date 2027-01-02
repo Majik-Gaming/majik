@@ -14,8 +14,19 @@ internal sealed class ReturnChosenRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => false;
 
+    internal override TriggerOffer Needs(EffectDef effect) => NamedPlayerWords.Needs(((EffectDef.ReturnChosenToOwnersHand)effect).Who);
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        ((EffectDef.ReturnChosenToOwnersHand)effect).Who switch
+        {
+            Drawers.TriggeringPlayer => trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true }
+                or TriggerDef.SpellCast { Who: TriggerPlayer.APlayer },
+            null => true,
+            _ => false,
+        };
+
     // CR 603.5: "you may" is chosen as the ability resolves.
-    internal override bool MayBeOptional(EffectDef effect) => true;
+    internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.ReturnChosenToOwnersHand { Who: null };
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => ReturnYouControlWords.Read(phrase, session);
 

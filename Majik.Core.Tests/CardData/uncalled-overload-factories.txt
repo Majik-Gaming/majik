@@ -228,7 +228,6 @@ GlasspoolShoreFactory
 GlenElendraArchmageFactory
 GlimmerlightFactory
 GlimmervoidFactory
-GlintHawkFactory
 GlintHornBuccaneerFactory
 GlintNestCraneFactory
 GlintSleeveSiphonerFactory
@@ -442,7 +441,6 @@ OverlordOfTheMistmoorsFactory
 PainfulQuandaryFactory
 PashalikMonsFactory
 PatchworkAutomatonFactory
-PatientNaturalistFactory
 PawpatchRecruitFactory
 PeltCollectorFactory
 PentadPrismFactory

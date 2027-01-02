@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "CarrionCruiser", "name": "Carrion Cruiser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Mill", "who": "You", "count": 2}},
+          {
+            "effect": {"$type": "ReturnFromGraveyard",
+              "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+              "to": "Hand",
+              "handChoice": {"kind": {"$type": "Either",
+                "left": {"$type": "Type", "value": "Creature"},
+                "right": {"$type": "Subtype", "value": "Vehicle"},
+                "usesAnd": false
+              }}
+            },
+            "join": "SentenceThen"
+          }
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

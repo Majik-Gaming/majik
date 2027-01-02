@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seed of Hope	hash	db5b65acd25cb066	
+Seed of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Seed of Hope	1	family:spell-instruction(mill-then-take;mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life)	Mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life.

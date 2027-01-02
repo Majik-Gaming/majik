@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -34,6 +35,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     private const string EachMills = SimpleInstructionRows.EachPlayerMills;
     private const string ReturnSelf = SimpleInstructionRows.ReturnSelf;
     private const string ReturnTarget = SimpleInstructionRows.ReturnTarget;
+    private const string ReturnPrice = "may-pay";
     private const string Destroy = SimpleInstructionRows.DestroyGroup;
     private const string ExileCard = "exile-graveyard";
     private const string ExileByType = "exile-graveyard-by-type";
@@ -52,6 +54,56 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    [Theory]
+    [InlineData(Scenario.Baseline)]
+    [InlineData(Scenario.ControlChange)]
+    [InlineData(Scenario.LastKnownInformation)]
+    [InlineData(Scenario.ThreeSeats)]
+    [InlineData(Scenario.Replacement)]
+    [InlineData(Scenario.Copy)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnPrice)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnPrice)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnPrice)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ReturnPrice)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnPrice)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ReturnPrice)]
+    public async Task AReturnPriceIsPaidOnResolutionForThisIncarnation(Scenario scenario)
+    {
+        var variant = scenario switch
+        {
+            Scenario.ControlChange => Variant.ControlChange,
+            Scenario.ThreeSeats => Variant.ThreeSeats,
+            Scenario.Copy => Variant.Copy,
+            _ => Variant.Plain,
+        };
+        var (game, table, source) = Open("Temur Sabertooth", variant);
+        using var opened = game;
+        var player = table.You;
+        var payment = game.Place(player, "Grizzly Bears");
+        game.Place(table.Foe, "Hill Giant");
+        game.AddMana(player, "CG");
+        game.Script(player).QueueYesNo(true);
+        game.Script(player).QueueChoice(candidates => [Assert.Single(candidates, card => ReferenceEquals(card, payment))]);
+
+        Assert.True(await game.ActivateAsync(player, Assert.Single(source.Abilities.OfType<IActivatedAbility>())));
+        Assert.Equal(ZoneType.Battlefield, payment.Zone);
+        var reward = source;
+        if (scenario == Scenario.LastKnownInformation)
+        {
+            game.Leave(source, ZoneType.Exile);
+            reward = (Permanent)game.Place(player, source.Name);
+        }
+        if (scenario == Scenario.Replacement)
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == payment && move.ToZone == ZoneType.Hand,
+                (move, _) => move with { ToZone = ZoneType.Exile }));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(scenario == Scenario.Replacement ? ZoneType.Exile : ZoneType.Hand, payment.Zone);
+        Assert.Equal(scenario != Scenario.LastKnownInformation, CombatAbilities.HasIndestructible(reward));
+    }
 
     // A card with its own definition is this family's only where that definition holds the frame the line reads as; the
     // others keep the proofs of their own ability.
@@ -143,6 +195,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CoinActivationGame.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "become-form")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "mill-then-take")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -799,6 +852,54 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         }
 
         Assert.NotEqual(await Call(CoinFace.Heads), await Call(CoinFace.Tails));
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "mill-then-take")]
+    public Task MillForHandUnderAnotherController() => Sweep("mill-then-take", Variant.ControlChange);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "mill-then-take")]
+    public async Task MillForHandAtFourSeats()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        await Sweep("mill-then-take", Variant.ThreeSeats);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = "mill-then-take")]
+    public Task MillForHandOnCopiedPermanent() => Sweep("mill-then-take", Variant.Copy);
+
+    // CR 113.7a, 400.7: the sacrificed source's ability still mills even if a new copy enters.
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "mill-then-take")]
+    public Task MillForHandWithNewSourceOnBattlefield() =>
+        Proof.Sweep("mill-then-take", Variant.Plain, (name, _) => Changed(name, "return"), output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = "mill-then-take")]
+    public Task MillForHandStillFindsTheCardsInFaceUpExile() =>
+        Proof.Sweep("mill-then-take", Variant.Plain, MillForHandWithReplacement, output);
+
+    private static async Task MillForHandWithReplacement(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => PrintedActivation.Of(line).SharedInstruction?.MillPick == true))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            game.Place(table.Foe, "Leyline of the Void");
+            game.Script(table.You).QueueFromRevealed((_, eligible) =>
+            {
+                Assert.NotEmpty(eligible);
+                Assert.All(eligible, card => Assert.Equal(ZoneType.Exile, card.Zone));
+                return eligible[0];
+            });
+            Assert.True(await run.ActivateAsync(run.Ability()!));
+            await game.ResolveAsync();
+            run.Check();
+        }
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
