@@ -2,8 +2,11 @@ using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
@@ -25,6 +28,19 @@ public abstract partial record EffectDef
             ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override BotIntent Intent => BotIntent.Token;
+
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
+        {
+            if (departure.Frame.If is not ConditionDef.DepartingPermanent { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
+                || departure.Source != departure.Leaving
+                || Of is not CopiedObject.ThisObject || Count is not QuantityDef.Fixed count
+                || Creator is not (null or { Kind: CopyCreatorKind.You }) || Fate is not null) return;
+            var source = departure.Source;
+            if (source.HasEffectiveSupertype(CardSupertype.Legendary)) return;
+            // Reuse the copy valuation without building a copy snapshot for every projected combat death.
+            var value = TokenCopyPolicy.CopyValue(source.GetEffectiveManaValue(), source.PrintedPowerToughness?.Power ?? 0);
+            worth.Benefit(departure.Watcher, count.Value * value);
+        }
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.TokenCopies(this);
         internal override (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => (this, false);

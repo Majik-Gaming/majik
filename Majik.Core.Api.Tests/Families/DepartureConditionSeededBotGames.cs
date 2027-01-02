@@ -24,6 +24,10 @@ public sealed class DepartureConditionSeededBotGames
     [InlineData("Basri's Lieutenant", "3W", 713, false, 2)]
     [InlineData("Blowfly Infestation", "2B", 817, true, 2)]
     [InlineData("Promising Duskmage", "2B", 919, false, 2)]
+    [InlineData("Sphinx of False Conclusions", "2UU", 1021, true, 4)]
+    [InlineData("Sphinx of False Conclusions", "2UU", 1123, false, 2)]
+    [InlineData("Vaultborn Tyrant", "5GG", 1229, true, 2)]
+    [InlineData("Vaultborn Tyrant", "5GG", 1231, false, 4)]
     public async Task TheBotCastsAndUsesItsDepartureCard(string name, string mana, int seed, bool clientCasts, int seats)
     {
         var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest", "Forest", "Forest"]);
@@ -75,6 +79,17 @@ public sealed class DepartureConditionSeededBotGames
                 DiesDrawProof.Kill(game, card);
                 await game.ResolveAsync().WaitAsync(HangGuard.Bound);
                 Assert.Equal(count - 1, game.Alice.Zones.Library.Count);
+                break;
+            case "Sphinx of False Conclusions" or "Vaultborn Tyrant":
+                Assert.True(game.Services.Triggers.WatchedDeparture(card, game.Alice).Points > 0);
+                DiesDrawProof.Kill(game, card);
+                await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+                var token = Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(),
+                    permanent => permanent.IsToken && permanent.Name == card.Name);
+                Assert.Equal(0, game.Services.Triggers.WatchedDeparture(token, game.Alice).Points);
+                DiesDrawProof.Kill(game, token);
+                await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+                Assert.DoesNotContain(game.Alice.Zones.Battlefield.CardsView, permanent => permanent.Name == card.Name);
                 break;
         }
 

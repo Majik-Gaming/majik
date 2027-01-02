@@ -108,7 +108,8 @@ internal static class TokenCopyPhrase
         }
         else if (!references) return null;
         else if (rest == It)
-            copied = phrase.Referent == Referent.Source ? new CopiedObject.ThisObject(It) : new CopiedObject.TriggeringPermanent(It);
+            copied = phrase.Referent is Referent.Source or Referent.DepartedSource
+                ? new CopiedObject.ThisObject(It) : new CopiedObject.TriggeringPermanent(It);
         else if (That.Contains(rest))
             copied = new CopiedObject.TriggeringPermanent(rest);
         else if (This.Contains(rest) || phrase.Card is { } card && SelfReference.IsWholeReference(rest, card))

@@ -30,7 +30,9 @@ public sealed class DepartureConditionsInAGameTests
     [InlineData("Promising Duskmage")]
     [InlineData("Rushing-Tide Zubera")]
     [InlineData("Slaughterhouse Bouncer")]
+    [InlineData("Sphinx of False Conclusions")]
     [InlineData("Urza's Miter")]
+    [InlineData("Vaultborn Tyrant")]
     [InlineData("Walltop Sentries")]
     public async Task ThePrintedConditionAndInstructionHaveAGame(string name)
     {
@@ -47,17 +49,23 @@ public sealed class DepartureConditionsInAGameTests
     }
 
     [Theory]
-    [InlineData("Angelic Sleuth", "another permanent", "a permanent")]
-    [InlineData("Grakmaw, Skyclave Ravager", "another creature", "a creature")]
-    [InlineData("Basri's Lieutenant", "another creature you control", "another creature an opponent controls")]
-    public async Task TheWrongDepartingSubjectFailsByAssertion(string name, string phrase, string replacement)
+    [InlineData("Angelic Sleuth", "another permanent", null)]
+    [InlineData("Grakmaw, Skyclave Ravager", "another creature", null)]
+    [InlineData("Basri's Lieutenant", "another creature you control", TriggerPlayer.AnOpponent)]
+    public async Task TheWrongDepartingSubjectFailsByAssertion(string name, string phrase, TriggerPlayer? otherController)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var original = Assert.Single(PrintedLines.Of(card), line =>
             line.RecordText.Contains(phrase, StringComparison.Ordinal) && line.RecordText.Contains(", if it had ", StringComparison.Ordinal));
         var expected = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(original.RecordText, card, out _));
-        var mutatedText = original.RecordText.Replace(phrase, replacement, StringComparison.Ordinal);
-        var mutated = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(mutatedText, card, out _));
+        var watched = Assert.IsType<TriggerDef.ObjectLeaves>(expected.When);
+        var changedEvent = otherController is { } whose ? watched with { Whose = whose } : watched with { Another = false };
+        var mutated = new TriggeredAbilityDef(changedEvent, expected.Effect, expected.Targets)
+        {
+            If = expected.If,
+            Optional = expected.Optional,
+            Word = expected.Word,
+        };
 
         using var correct = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         await DepartureConditionCardGame.PlayFixture(correct, expected, expected);

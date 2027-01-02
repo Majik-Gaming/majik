@@ -15,6 +15,7 @@ internal sealed class ConditionalDepartureCases : DepartureCase.Named
         new("Promising Duskmage", default),
         new("Rushing-Tide Zubera", default),
         new("Slaughterhouse Bouncer", DepartureFirings.Dies),
+        new("Sphinx of False Conclusions", default), // The copy is a token (CR 603.4).
         new("Walltop Sentries", DepartureFirings.Dies, GraveyardCard: "Introduction to Prophecy"),
     ];
 }

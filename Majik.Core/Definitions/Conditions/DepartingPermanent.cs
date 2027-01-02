@@ -6,9 +6,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record ConditionDef
 {
-    /// <summary>CR 603.4, 603.10a, 608.2h. A past-tense predicate on the permanent named by a singular
+    /// <summary>CR 603.4, 603.10a, 608.2h. A predicate on the permanent named by a singular
     /// departure. Its old incarnation supplies the same characteristics after the move and after a return.</summary>
-    public sealed record DepartingPermanent(ObjectFilter Test, string Pronoun = "It") : ConditionDef
+    public sealed record DepartingPermanent(ObjectFilter Test, string Pronoun = "It", bool ContractedSubject = false) : ConditionDef
     {
         internal override bool AsksTheEventObject => true;
         internal override ObjectFilter AsFilter() => Test;
@@ -31,9 +31,13 @@ public abstract partial record ConditionDef
             if (Test is ObjectFilter.PowerCompared power)
                 return ObjectViews.EntrantBodyOf(card, original).Power is { } value && power.Includes(value);
 
-            var counters = TrackedObject.OnBattlefield(card, original)?.Counters;
-            counters ??= ObjectViews.LastSeen(card, original) is { WasPermanent: true } last
-                ? last.Status.Counters : null;
+            var current = TrackedObject.OnBattlefield(card, original);
+            var last = current is null ? ObjectViews.LastSeen(card, original) : null;
+            // CR 111.1, 111.8: being a token stays with the card object; a token cannot return after it leaves.
+            if (Test is ObjectFilter.Not { A: ObjectFilter.IsAToken })
+                return card is Permanent { IsToken: false } && (current is not null || last is { WasPermanent: true });
+
+            var counters = current?.Counters ?? (last is { WasPermanent: true } ? last.Status.Counters : null);
             return counters is not null && Test switch
             {
                 ObjectFilter.WithCounters minimum => minimum.Includes(counters),

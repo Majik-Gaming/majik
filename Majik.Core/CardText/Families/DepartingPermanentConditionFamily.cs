@@ -5,7 +5,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 603.4, 603.10a. Past-tense characteristics of the permanent named by a departure.</summary>
+/// <summary>CR 603.4, 603.10a. Characteristics of the permanent named by a departure.</summary>
 public sealed partial class DepartingPermanentConditionFamily : INodeFamily<ConditionDef.DepartingPermanent>
 {
     [GeneratedRegex(@"^It had (?:(?<one>a) (?<single>\S+) counter|(?<no>no )?(?<kind>\S+ )?counters|(?<number>[a-z]+) or more (?<plural>\S+) counters) on it$")]
@@ -23,6 +23,9 @@ public sealed partial class DepartingPermanentConditionFamily : INodeFamily<Cond
 
     public ConditionDef.DepartingPermanent? Read(Phrase phrase, IGrammar grammar)
     {
+        if (phrase.Text is "It isn't a token" or "It's not a token")
+            return new(!ObjectFilter.Token, ContractedSubject: phrase.Text == "It's not a token");
+
         if (phrase.Text.Contains(" power was ", StringComparison.Ordinal)
             && PowerIsFamily.ReadBound(phrase.Text, past: true) is { } power)
             return new(power.AsFilter(), power.Whose);
@@ -45,6 +48,7 @@ public sealed partial class DepartingPermanentConditionFamily : INodeFamily<Cond
 
     public string Render(ConditionDef.DepartingPermanent node, IRenderer renderer) => node.Test switch
     {
+        ObjectFilter.Not { A: ObjectFilter.IsAToken } => node.ContractedSubject ? "It's not a token" : "It isn't a token",
         ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } => "It had counters on it",
         ObjectFilter.WithCounters { Kind: { } kind, AtLeast: 1 } =>
             $"It had a {CounterWords.Of(kind)!.Word} counter on it",

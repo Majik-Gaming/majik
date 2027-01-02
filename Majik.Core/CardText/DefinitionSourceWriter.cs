@@ -222,7 +222,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.HasAttached c => Using("Majik.Core.Cards.Types", $"new ConditionDef.HasAttached(CardSubtype.{c.Attachment})"
                 + (c.SaysThisCreature ? " { SaysThisCreature = true }" : "")),
             ConditionDef.DepartingPermanent departure when Filter(departure.Test) is { } test =>
-                $"new ConditionDef.DepartingPermanent({test}, {DefinitionLiterals.Literal(departure.Pronoun)})",
+                $"new ConditionDef.DepartingPermanent({test}, {DefinitionLiterals.Literal(departure.Pronoun)}"
+                + (departure.ContractedSubject ? ", ContractedSubject: true)" : ")"),
             ConditionDef.DamageToDepartingPermanent damage =>
                 $"new ConditionDef.DamageToDepartingPermanent({DefinitionLiterals.Number(damage.AtLeast)}"
                 + (damage.Dealer is { } dealer ? $", {DefinitionLiterals.Literal(dealer)})" : ")"),

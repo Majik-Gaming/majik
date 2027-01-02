@@ -24,10 +24,13 @@ internal static class DepartureConditionCardGame
             or ConditionDef.PlayerCount { Measure: ConditionDef.CountMeasure.Hand, Comparison: ConditionDef.CountComparison.None }
             or ConditionDef.YouControl { Filter: ObjectFilter.And
                 { A: ObjectFilter.HasCardType { Type: CardType.Planeswalker }, B: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Vraska } } }
-        && frame.Effect is EffectDef.Draw or EffectDef.PlayersDraw or EffectDef.CreateCreatureTokens
+        && (frame.Effect is EffectDef.Draw or EffectDef.PlayersDraw or EffectDef.CreateCreatureTokens
             or EffectDef.CreatePredefinedTokens or EffectDef.GainLife or EffectDef.ModifyPt or EffectDef.PutCounters
             or EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed }
-            or EffectDef.MayPay { Price: CostDef.Mana, Then: EffectDef.Draw };
+            or EffectDef.MayPay { Price: CostDef.Mana, Then: EffectDef.Draw }
+            || frame.When is TriggerDef.DiesSelf && frame.If is ConditionDef.DepartingPermanent
+                { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
+                && frame.Effect is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed });
 
     internal static Task PlayCard(TestGame game, Table table, string name, TriggeredAbilityDef frame) =>
         Play(game, table, () => table.Put(name), frame, meets: true, meetsAfter: true);
@@ -177,6 +180,24 @@ internal static class DepartureConditionCardGame
                         StringComparer.OrdinalIgnoreCase);
                 }
                 break;
+            case EffectDef.CreateTokenCopies copy:
+                var copies = NewTokens();
+                Assert.Equal(fires ? Assert.IsType<QuantityDef.Fixed>(copy.Count).Value : 0, copies.Length);
+                foreach (var token in copies)
+                {
+                    Assert.Equal(source.Name, token.Name);
+                    Assert.Equal(source.PrintedPowerToughness, token.PrintedPowerToughness);
+                    Assert.Equal(0, token.Counters.Count(CounterType.PlusOnePlusOne));
+                    Assert.Same(you, token.Owner);
+                    if (copy.Except is { } except)
+                        Assert.All(except.AddTypes, type => Assert.True(token.HasType(type)));
+
+                    // CR 603.4, 707.2: the copy carries the same trigger, but its death cannot satisfy the if.
+                    Assert.Contains(token.Abilities.OfType<TriggeredAbility>(), ability => ability.Definition == frame);
+                    game.Leave(token, ZoneType.Graveyard);
+                    Assert.Equal(0, game.Services.Triggers.PendingCount);
+                }
+                break;
             case EffectDef.CreatePredefinedTokens made:
                 var predefined = NewTokens();
                 Assert.Equal(fires ? Assert.IsType<QuantityDef.Fixed>(made.Count).Value : 0, predefined.Length);
@@ -225,6 +246,10 @@ internal static class DepartureConditionCardGame
                 return null;
             case ConditionDef.DamageToDepartingPermanent damage:
                 MarkDamage(game, you, source, leaving, damage, meets);
+                return null;
+            case ConditionDef.DepartingPermanent { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } }:
+                leaving.IsToken = !meets;
+                if (meets) leaving.Counters.Add(CounterType.PlusOnePlusOne);
                 return null;
             case ConditionDef.DepartingPermanent { Test: ObjectFilter.PowerCompared power }:
                 using (game.Game.EnterScope())
