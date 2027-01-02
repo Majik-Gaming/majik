@@ -1,4 +1,6 @@
 using Majik.Bot;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players;
@@ -102,16 +104,21 @@ public sealed class OptionalTargetPriceInAGameTests
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(2, true)]
-    [InlineData(4, false)]
-    [InlineData(4, true)]
-    public async Task BothBotsCanTakeMoreThanOneTargetToEarnTheDiscount(int seats, bool client)
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    public async Task BothBotsCanTakeMoreThanOneTargetToEarnTheDiscount(int seats, bool client, bool cheaperOpponent)
     {
         using var game = NewGame(seats);
         var caster = game.Alice;
         var spell = game.Place(caster, "Embolden", ZoneType.Hand);
         game.Place(caster, "Hinata, Dawn-Crowned");
+        if (cheaperOpponent) game.Place(game.Bob, "Spellwild Ouphe");
         game.AddMana(caster, "W");
         game.SetAgent(caster, Bot(caster, client));
 
@@ -120,8 +127,114 @@ public sealed class OptionalTargetPriceInAGameTests
         var onStack = Assert.IsType<Spell>(game.Services.Stack.Top);
         Assert.Equal(2, onStack.ChosenTargets.Count);
         Assert.NotSame(onStack.ChosenTargets[0], onStack.ChosenTargets[1]);
+        Assert.Contains(caster, onStack.ChosenTargets);
+        Assert.Contains(onStack.ChosenTargets, target => target is Permanent creature && creature.Controller == caster);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task OnlyTheLastChanceToGetTheDiscountIsRequired(int seats, bool targetArtifact)
+    {
+        using var game = NewGame(seats);
+        var caster = game.Alice;
+        var spell = game.Place(caster, "Explosive Entry", ZoneType.Hand);
+        var artifact = game.Place(game.Bob, "Sol Ring");
+        var creature = game.Place(caster, "Hinata, Dawn-Crowned");
+        game.AddMana(caster, "R");
+        game.Script(caster).QueueTargetChoice(request =>
+        {
+            Assert.Equal(0, request.MinTargets);
+            return targetArtifact ? [artifact] : [];
+        });
+        game.Script(caster).QueueTargetChoice(request =>
+        {
+            Assert.Equal(targetArtifact ? 0 : 1, request.MinTargets);
+            return targetArtifact ? [] : [creature];
+        });
+
+        var cast = Assert.Single(GroupFlashbackInAGameTests.Offers(game, caster, spell));
+        Assert.True(await game.ActAsync(caster, cast));
+        Assert.Same(targetArtifact ? artifact : creature, Assert.Single(Assert.IsType<Spell>(game.Services.Stack.Top).ChosenTargets));
+        await game.ResolveAsync();
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsPreferAnOpposingDiscountForRemoval(int seats, bool client)
+    {
+        using var game = NewGame(seats);
+        var caster = game.Alice;
+        var spell = game.Place(caster, "Sea God's Scorn", ZoneType.Hand);
+        game.Place(caster, "Spellwild Ouphe");
+        var discount = game.Place(game.Bob, "Spellwild Ouphe");
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Shivan Dragon");
+        game.AddMana(caster, "2UU");
+        game.SetAgent(caster, Bot(caster, client));
+
+        var cast = Assert.Single(GroupFlashbackInAGameTests.Offers(game, caster, spell));
+        Assert.True(await game.ActAsync(caster, cast));
+        var targets = Assert.IsType<Spell>(game.Services.Stack.Top).ChosenTargets;
+        Assert.Contains(discount, targets);
+        Assert.All(targets, target => Assert.Same(game.Bob, Assert.IsAssignableFrom<Permanent>(target).Controller));
+        await game.ResolveAsync();
+    }
+
+    [Fact]
+    public async Task TheClientShowsTheMinimumAndCanCancelBeforeChoosingThePair()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Sea God's Scorn"], Battlefield: ["Island", "Island", "Island", "Island"]),
+            new Seat(Battlefield: ["Spellwild Ouphe", "Grizzly Bears"]));
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var spell = table.In(table.Alice, ZoneType.Hand, "Sea God's Scorn");
+        var cancelled = false;
+        table.CancelAt = prompt => !cancelled && prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+            && (cancelled = true);
+        table.TargetAnswer = prompt => new ChooseTargetsCommand([.. prompt.Candidates!.Select(card => card.InstanceId)]);
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell), () =>
+        {
+            Assert.Equal(ZoneType.Hand, spell.Zone);
+            return LiveTable.Cast(spell);
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.True(cancelled);
+        var prompts = table.Prompts.Where(prompt => prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))).ToList();
+        Assert.Equal(2, prompts.Count);
+        Assert.All(prompts, prompt => Assert.Equal(1, prompt.TargetsView!.MinTargets));
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.NotNull(table.In(table.Bob, ZoneType.Hand, "Grizzly Bears"));
+    }
+
+    [Fact]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task ATargetThatNeedsTheDiscountCannotBeTakenAlone()
+    {
+        using var game = NewGame(2);
+        var caster = game.Alice;
+        var spell = game.Place(caster, "Sea God's Scorn", ZoneType.Hand);
+        game.Place(game.Bob, "Spellwild Ouphe");
+        var other = game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(caster, "2UU");
+        game.Script(caster).QueueTargetChoice(request =>
+        {
+            Assert.Contains(other, request.LegalCandidates);
+            return [other];
+        });
+
+        var cast = Assert.Single(GroupFlashbackInAGameTests.Offers(game, caster, spell));
+        Assert.False(await game.ActAsync(caster, cast));
+        Assert.Contains("the total cost for these targets cannot be paid", Assert.Single(game.Script(caster).ActionsReversed));
+        Assert.Equal(ZoneType.Hand, spell.Zone);
     }
 
     private static Card PlaceSpell(TestGame game, Player caster, string name, bool flashback)
