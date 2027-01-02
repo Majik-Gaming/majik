@@ -15,10 +15,11 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 {
     internal const string SelfOrAnother = "Whenever this creature or another creature you control enters";
     internal const string AnotherDemon = "Whenever another Demon you control enters";
-    private const string AnotherHuman = "Whenever another Human you control enters";
     private const string YourToken = "Whenever a token you control enters";
     private const string YourLand = "Whenever a land you control enters";
     private const string YourEnchantment = "Whenever an enchantment you control enters";
+    private const string AnotherHuman = "Whenever another Human you control enters";
+    internal const string AnotherDinosaur = "Whenever another Dinosaur you control enters";
     internal const string TokenBatch = "Whenever one or more tokens you control enter";
 
     internal override string Id => "entry";
@@ -37,8 +38,8 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is AnotherDemon or AnotherHuman or YourToken or TokenBatch or YourLand or YourEnchantment
-            || base.PlaysPrintedHead(head);
+        head is AnotherDemon or AnotherHuman or AnotherDinosaur or YourToken or TokenBatch or YourLand or YourEnchantment
+            or BaseSizeTriggerInAGameTests.ColorlessEntry || base.PlaysPrintedHead(head);
 
     internal static void CheckOwnEntry(TestGame game, Player you, Permanent source, string head)
     {
@@ -66,14 +67,6 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
         const string controlled = " you control enters";
         var subtype = head.StartsWith(nontoken, StringComparison.Ordinal) && head.EndsWith(controlled, StringComparison.Ordinal)
             && Enum.TryParse<CardSubtype>(head[nontoken.Length..^controlled.Length], out var kind) ? kind : (CardSubtype?)null;
-        if (head == AnotherHuman)
-        {
-            CheckOwnEntry(game, you, source, head);
-            using var scope = game.Game.EnterScope();
-            var pending = game.Services.Triggers.PendingCount;
-            game.Services.Zones.MoveCard(Creature(game, you, ZoneType.Hand), ZoneType.Hand, ZoneType.Battlefield, you);
-            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
-        }
         if (subtype is { } excluded)
         {
             CheckOwnEntry(game, you, source, head);
@@ -84,6 +77,14 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
         }
         var happened = watch();
+        if (head == AnotherHuman) CheckOwnEntry(game, you, source, head);
+        if (head is AnotherHuman or AnotherDinosaur or BaseSizeTriggerInAGameTests.ColorlessEntry)
+        {
+            var pending = game.Services.Triggers.PendingCount;
+            await game.EnterAsync(actor, "Grizzly Bears");
+            await game.EnterAsync(other, Match(other));
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
+        }
         if (head is YourLand or YourEnchantment)
         {
             var lands = head == YourLand;
@@ -115,10 +116,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
                         ResolutionContext.For(player, null, game.Context(player), chosenTargets: null));
                 else
                 {
-                    var watched = head switch { AnotherDemon => CardSubtype.Demon, AnotherHuman => CardSubtype.Human, _ => subtype };
-                    var held = watched is { } creatureKind ? game.Place(player, DefinitionBuild.Build(
-                        CardDefinition.Creature($"Fixture {creatureKind}", "", 1, 4).WithSubtype(creatureKind).Build(), player), ZoneType.Hand)
-                        : Creature(game, player, ZoneType.Hand);
+                    var held = game.Place(player, Match(player), ZoneType.Hand);
                     game.Services.Zones.MoveCard(held, ZoneType.Hand, ZoneType.Battlefield, player);
                 }
             }
@@ -131,5 +129,19 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             await game.ResolveAsync();
         }
         happened(expected);
+
+        Card Match(Player player)
+        {
+            var watched = head switch
+            {
+                AnotherDemon => CardSubtype.Demon,
+                AnotherHuman => CardSubtype.Human,
+                AnotherDinosaur => CardSubtype.Dinosaur,
+                _ => subtype,
+            };
+            var fixture = CardDefinition.Creature("Fixture Grunt", "", 1, 4);
+            if (watched is { } kind) fixture.WithSubtype(kind);
+            return (Card)DefinitionBuild.Build(fixture.Build(), player);
+        }
     }
 }

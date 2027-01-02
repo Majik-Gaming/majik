@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChariotOfTheSun", "name": "Chariot of the Sun",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+        "keywords": ["Flying"], "keywordsFirst": true, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 1
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

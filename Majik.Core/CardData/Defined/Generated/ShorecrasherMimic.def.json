@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ShorecrasherMimic", "name": "Shorecrasher Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Green"},
+          "right": {"$type": "Color", "value": "Blue"}
+        },
+        "nth": null, "targetsAtCast": "None", "saysBothColors": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "keywords": ["Trample"], "power": 5, "repeatsDuration": true,
+        "saysBaseSize": true, "toughness": 3
+      }
+    }]
+  }]}
+}

@@ -25,6 +25,8 @@ internal sealed partial class BecomeFormSpellGame : BoardSpellGame
         "target creature has base power and toughness 1/1 until next upkeep",
         "target creature has base power and toughness 1/1 for end of turn",
         "target creature has base power and toughness 1/1 until end of combat",
+        "Until end of turn, target creature has base power and toughness 4/4, gains all permanent types, and gains flying",
+        "Until end of turn, target creature has base power and toughness 4/4, gains all creature types, and loses flying",
     ];
 
     [GeneratedRegex(@"base power and toughness (-?\d+|X)/(-?\d+|X)", RegexOptions.CultureInvariant)]
@@ -78,8 +80,10 @@ internal sealed partial class BecomeFormSpellGame : BoardSpellGame
         {
             var changed = touched.Contains(permanent);
             if (changed && setter.EndsWith("/0", StringComparison.Ordinal)) return "gone";
-            var type = !changed || types.Length == 0 ? "Dinosaur" : string.Join(",",
-                types.Concat(addsTypes ? ["Dinosaur"] : []).Distinct().Order());
+            var type = changed && words.Contains("gains all creature types", StringComparison.Ordinal)
+                ? string.Join(",", CreatureTypes.AllSubtypes.Select(value => value.ToString()).Order())
+                : !changed || types.Length == 0 ? "Dinosaur" : string.Join(",",
+                    types.Concat(addsTypes ? ["Dinosaur"] : []).Distinct().Order());
             return $"{(changed ? setter : "9/9")}/{changed && addsArtifact}/{type}/" +
                 $"{(changed ? newColor : "green")}/{!changed || !loses || granted.Contains("Vigilance")}/" +
                 (changed ? string.Join(",", granted.Where(keyword => keyword != "Vigilance")) : "");
