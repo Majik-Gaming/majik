@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
@@ -25,10 +26,18 @@ internal sealed class HoldDrawThatDecks() : CastHold(145)
         } && PairedDrawPolicy.Expected(game.Self, first.Value + later.ForCast(game.Self, spell))
             > CastManaDrawPolicy.DrawsLeft(game, game.Self);
 
+    // CR 608.2h: the board can still change, but the bot uses the current greatest mana value
+    // to avoid paying for a draw of zero or drawing through its next draw step.
+    internal static bool GreatestManaDrawIsUnwise(EffectDef? effect, GameContext game, ICard card) =>
+        effect is EffectDef.Draw { Count: QuantityDef.InView { Expression: Quantity.GreatestManaValueOf } amount }
+        && AmountForecast.For(amount, game.Self, card as Card) is int count
+        && (count <= 0 || PairedDrawPolicy.Expected(game.Self, count) > CastManaDrawPolicy.DrawsLeft(game, game.Self));
+
     internal override bool Holds(ref CastHoldQuestion cast)
     {
         if (cast.Definition is not { } printed) return false;
-        if (DrawsOut(printed.Effect, cast.Self) || NamedDrawLeavesTooFew(printed.Effect, cast.Game, cast.Card)) return true;
+        if (DrawsOut(printed.Effect, cast.Self) || NamedDrawLeavesTooFew(printed.Effect, cast.Game, cast.Card)
+            || GreatestManaDrawIsUnwise(printed.Effect, cast.Game, cast.Card)) return true;
         if (!CastManaDrawForecast.Reads(printed.Effect)) return false;
         var forecast = CastManaDrawForecast.BeforePayment(printed, cast.Game, cast.Self, cast.Card, free: false,
             cast.Alternative, cast.Additional);

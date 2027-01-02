@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glister Bairn	hash	86ca849ae8901546	
+Glister Bairn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G/U}{G/U}{G/U} Creature — Ouphe 1/4
+Glister Bairn	1	family:triggered(watched-event;Vivid — At the beginning of combat on your turn^ another target creature you control gets +X/+X until end of turn^ where X is the number of colors among permanents you control.)	Vivid — At the beginning of combat on your turn, another target creature you control gets +X/+X until end of turn, where X is the number of colors among permanents you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exile	hash	3d2da2221be2cd29	
+Exile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Exile	1	family:target-controller-spell(gains-life;exile target nonwhite attacking creature. You gain life equal to its toughness)	Exile target nonwhite attacking creature. You gain life equal to its toughness.

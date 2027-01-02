@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chastise	hash	c3d6299924dd7edb	
+Chastise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Chastise	1	CountedAmountReleaseSpellTests.AttackerRemovalReadsTheLastBodyOfTheLegalAttacker, family:target-controller-spell(gains-life;destroy target attacking creature. You gain life equal to its power)	Destroy target attacking creature. You gain life equal to its power.

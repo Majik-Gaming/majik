@@ -159,7 +159,8 @@ public static partial class CastJudge
         if (BotPolicies.HoldEmptyOutsideTake.GainsNothing(definition, self)) return false;
         if (AddsManaForNothing(game, card, definition, free, alternative)) return false;
         if (HoldDrawThatDecks.DrawsOut(definition.Effect, self)
-            || HoldDrawThatDecks.NamedDrawLeavesTooFew(definition.Effect, game, card)) return false;
+            || HoldDrawThatDecks.NamedDrawLeavesTooFew(definition.Effect, game, card)
+            || HoldDrawThatDecks.GreatestManaDrawIsUnwise(definition.Effect, game, card)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (CountedDamageWorth.HoldsSpell(game, card, definition)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
