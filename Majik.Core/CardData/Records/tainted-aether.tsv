@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tainted Aether	hash	12d1db70c185761f	
+Tainted Aether	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Enchantment
+Tainted Aether	1	family:triggered(watched-event;Whenever a creature enters^ its controller sacrifices a creature or land of their choice.)	Whenever a creature enters, its controller sacrifices a creature or land of their choice.

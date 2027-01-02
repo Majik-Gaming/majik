@@ -1,6 +1,5 @@
 using System.Linq;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Cards.Types;
@@ -59,11 +58,9 @@ namespace Majik.Core.CardData.Factories;
 ///   decision panel is deferred — same queue as <see cref="SmallpoxFactory"/> /
 ///   <c>SheoldredsEdictFactory</c>.
 /// </summary>
-[CardName("Blasphemous Edict")]
 public static class BlasphemousEdictFactory
 {
     public const string CardName = "Blasphemous Edict";
-    public const string Slug = "blasphemous-edict";
     public const string PrintedManaCost = "{3}{B}{B}";
 
     /// <summary>CR 701.16 — each player sacrifices up to this many creatures.</summary>
@@ -72,14 +69,11 @@ public static class BlasphemousEdictFactory
     /// <summary>CR 118.9 — the alternative mana cost ({B}).</summary>
     public static ManaCost AlternativeManaCost => ManaCost.Parse("B");
 
-    /// <summary>Build the card shape from the embedded JSON definition
-    /// (Sorcery, {3}{B}{B}). This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.</summary>
+    /// <summary>The card shape for the factory's unit fixtures.</summary>
     public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        var def = CardDefinitionLoader.FromEmbeddedResource(Slug);
-        return (Sorcery)CardDefinitionFactory.Build(def, owner);
+        return new Sorcery(CardName, PrintedManaCost) { Owner = owner, Controller = owner };
     }
 
     /// <summary>

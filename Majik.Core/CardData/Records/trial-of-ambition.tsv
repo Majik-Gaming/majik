@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trial of Ambition	hash	6913f87d177a2491	
+Trial of Ambition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Trial of Ambition	1	family:triggered(watched-event;When ~ enters^ target opponent sacrifices a creature of their choice.)	When this enchantment enters, target opponent sacrifices a creature of their choice.
+Trial of Ambition	2	family:triggered(watched-event;When a Cartouche you control enters^ return ~ to its owner's hand.)	When a Cartouche you control enters, return this enchantment to its owner's hand.

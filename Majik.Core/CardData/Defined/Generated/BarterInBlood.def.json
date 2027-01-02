@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BarterInBlood", "name": "Barter in Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "HasCardType", "type": "Creature"},
+      "count": 2
+    }}
+  }]}
+}

@@ -168,6 +168,9 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     internal int Count => _count;
     internal bool FindsByName => _names.Length > 0;
+    internal bool WitnessHasType(CardType type) => FindsByName && !CardImplementation.IsPlayable(_witness, out _)
+        ? type == CardType.Creature
+        : EmbeddedCardRepository.Shared.GetByName(_witness) is { } card && Describes(card, type.ToString());
     internal bool GoesToHand => _destination == ZoneType.Hand;
     internal bool Reveals => _reveals;
     // CR 701.19b: a search of a hidden zone for a stated quality may fail to find.

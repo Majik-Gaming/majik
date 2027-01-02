@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demon of Wailing Agonies	hash	9c83272b15d7ff95	
+Demon of Wailing Agonies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Demon 4/4
+Demon of Wailing Agonies	1	family:combat-keyword(flying)	Flying
+Demon of Wailing Agonies	2	family:conditional-self-static(first;+2/+2;;you control your commander;Whenever this creature deals combat damage to a player%2C that player sacrifices a creature of their choice.)	Lieutenant — As long as you control your commander, this creature gets +2/+2 and has "Whenever this creature deals combat damage to a player, that player sacrifices a creature of their choice."

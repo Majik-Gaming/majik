@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SlumReaper", "name": "Slum Reaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      }
+    }]
+  }]}
+}

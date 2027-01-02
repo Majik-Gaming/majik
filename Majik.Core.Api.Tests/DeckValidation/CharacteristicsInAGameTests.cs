@@ -1025,9 +1025,11 @@ public sealed partial class CharacteristicsInAGameTests
         var t = LiveTable.Create(
             // The table finds a split card by its first half's name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. requiredLegend, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Battlefield: [.. lands, .. SacrificeInstructionGame.FodderForEntry(printed.Name), .. fodder, .. devotion, .. requiredLegend, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. enchantedLand, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+        foreach (var permanent in t.Alice.Zones.Battlefield.CardsView.Where(p => p.Name == SacrificeInstructionGame.EntryFodder))
+            t.PreferTargets.Add(permanent.InstanceId);
         // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.
         if (text.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal)) t.Alice.SetLifeTotal(9);
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.

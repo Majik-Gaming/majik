@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DictateOfErebos", "name": "Dictate of Erebos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Opponents"},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }
+    ]
+  }]}
+}

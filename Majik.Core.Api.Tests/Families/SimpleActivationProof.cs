@@ -323,14 +323,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             foreach (var changed in TopTakeObserver.Mutations(line)) yield return With(changed);
         }
         else if (partition == SearchInstructionRow.Name
-            && LandSearchEffectFamily.ReadLibrary(instruction.TrimEnd('.')) is { } search)
+            && LandSearchEffectFamily.ReadLibrary(instruction.TrimEnd('.')) is { } search
+            && QualifiedLibrarySearchObserver.Reads(instruction))
         {
-            var quality = ObjectFilter.Is(search.Finds == ObjectFilter.Is(CardType.Artifact) ? CardType.Creature : CardType.Artifact);
+            var observer = new QualifiedLibrarySearchObserver(instruction, announcedX: 3);
+            // An artifact creature can satisfy either filter. Change the quality to a type the game witness lacks.
+            var type = new[] { CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant }
+                .First(candidate => !observer.WitnessHasType(candidate));
             var elsewhere = search.To == FoundLandsGo.IntoYourHand ? FoundLandsGo.OntoTheBattlefield : FoundLandsGo.IntoYourHand;
             var suffix = restriction < 0 ? "" : effect[restriction..];
             var mutations = new[]
             {
-                search with { Finds = quality, SecondArticle = false },
+                search with { Finds = ObjectFilter.Is(type), SecondArticle = false },
                 search with { To = elsewhere, Reveal = null, TopInAnyOrder = false, TheCardOnTop = false },
                 search with { Reveal = search.Reveal == false ? null : false, SaysCard = false },
             };
@@ -519,6 +523,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "player-sacrifices")
+            // Twice as many (CR 701.21a).
+            yield return With(costs + Regex.Replace(effect, @"sacrifices a (creature|land)\b", "sacrifices two $1s"));
         else if (partition == "players-draw")
         {
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)

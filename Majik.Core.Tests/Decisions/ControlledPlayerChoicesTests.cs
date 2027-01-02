@@ -4,7 +4,6 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Payments;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -126,31 +125,84 @@ public sealed class ControlledPlayerChoicesTests
     }
 
     /// <summary>Phyrexian Obliterator: the controller of the source's
-    /// controller chooses what is sacrificed (CR 724.1; #5172).</summary>
+    /// controller chooses what is sacrificed (CR 724.5; #5172).</summary>
     [Fact]
     public async Task WhatAControlledPlayerSacrificesToPhyrexianObliterator_IsChosenByTheController()
     {
         using var game = new TestGame();
         var (alice, bob) = (game.Alice, game.Bob);
-        var obliterator = game.Place(alice, "Phyrexian Obliterator");
-        var blaster = game.Place(bob, "Grizzly Bears");
+        var obliterator = (Permanent)game.Place(alice, "Phyrexian Obliterator");
+        var bears = (Permanent)game.Place(bob, "Grizzly Bears");
         var elves = game.Place(bob, "Llanowar Elves");
-        var controller = new Returning(elves);
-        var controlled = new Returning(blaster);
+        var forest = game.Place(bob, "Forest");
+        var swamp = game.Place(bob, "Swamp");
+        var controller = new Sacrificing(elves, forest);
+        var controlled = new Sacrificing(swamp, forest);
         game.SetAgent(alice, controller);
         game.SetAgent(bob, controlled);
+        game.SetTurn(bob);
         game.Services.ControlPlayers.GrantControl(alice, bob);
         game.Services.ControlPlayers.ConsumeControlFor(bob, out _).Should().BeTrue();
 
-        game.Services.EventBus.Publish(new DamageDealtEvent(
-            sourceCard: blaster, sourcePlayer: null, targetCard: obliterator, targetPlayer: null,
-            amount: 1, damageType: DamageType.Combat));
+        using (game.Game.EnterScope())
+            Fx.Fight(bears, obliterator);
         await game.ResolveAsync();
 
         elves.Zone.Should().Be(ZoneType.Graveyard, "Alice chooses what Bob sacrifices");
-        blaster.Zone.Should().Be(ZoneType.Battlefield);
+        forest.Zone.Should().Be(ZoneType.Graveyard);
+        swamp.Zone.Should().Be(ZoneType.Battlefield);
         controlled.Asked.Should().Be(0);
         controller.Asked.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task WhatAControlledPlayerSacrificesToInnocentBlood_IsChosenByTheController()
+    {
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var blood = game.Place(bob, "Innocent Blood", ZoneType.Hand);
+        var bears = game.Place(bob, "Grizzly Bears");
+        var elves = game.Place(bob, "Llanowar Elves");
+        var controller = new Sacrificing(elves);
+        var controlled = new Sacrificing(bears);
+        game.SetAgent(alice, controller);
+        game.SetAgent(bob, controlled);
+        game.SetTurn(bob);
+        game.Services.ControlPlayers.GrantControl(alice, bob);
+        game.Services.ControlPlayers.ConsumeControlFor(bob, out _).Should().BeTrue();
+        game.AddMana(bob, "B");
+
+        (await game.CastAsync(bob, blood)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        elves.Zone.Should().Be(ZoneType.Graveyard, "Alice chooses what Bob sacrifices");
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+        controlled.Asked.Should().Be(0);
+        controller.Asked.Should().Be(1);
+    }
+
+    private sealed class Sacrificing(params ICard[] picks) : StubAgent, IPlayerAgent
+    {
+        public int Asked { get; private set; }
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct = default) =>
+            Task.FromResult(PriorityAction.Pass);
+
+        public Task<IReadOnlyList<object>> ChooseAsync(GameContext ctx, ChoiceRequest request, CancellationToken ct = default) =>
+            request.Intent.HasFlag(BotIntent.Sacrifice)
+                ? Task.FromResult<IReadOnlyList<object>>(Give(request.Min))
+                : BaselineAnswers.ChooseAsync(this, ctx, request, ct);
+
+        public Task<IReadOnlyList<ICard>> ChooseSubsetToSacrificeAsync(GameContext? ctx, IReadOnlyList<ICard> candidates,
+            int minCount, int maxCount, BotIntent intent, CancellationToken ct = default) =>
+            Task.FromResult(Give(minCount));
+
+        private IReadOnlyList<ICard> Give(int count)
+        {
+            Asked++;
+            picks.Should().HaveCount(count);
+            return picks;
+        }
     }
 
     private sealed class Splitting(bool takeAll) : StubAgent, IPlayerAgent

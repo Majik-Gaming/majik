@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BurningSands", "name": "Burning Sands",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "ObjectController", "saysThatCreature": true},
+        "what": {"$type": "HasCardType", "type": "Land"}
+      }
+    }]
+  }]}
+}

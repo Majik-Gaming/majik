@@ -152,6 +152,22 @@ public record ResolutionContext(
     /// </summary>
     public Player? TriggeringPlayer { get; init; }
 
+    internal TriggeringObject? TriggeringDamageSource { get; init; }
+
+    // CR 608.2h, 400.7: read the original damage source now, or as it last existed.
+    internal Player? EventPlayer(Definitions.EventPlayerWording wording)
+    {
+        if (wording is not (Definitions.EventPlayerWording.DamageSourceController or Definitions.EventPlayerWording.DamageSpellController)
+            || TriggeringDamageSource is not { } source || Controller.Game is not { } game) return TriggeringPlayer;
+        if (source.Card.Zone == Zones.ZoneType.Stack || source.Object.IsSpellCopy)
+        {
+            foreach (var entry in game.Services.Stack.OnStack())
+                if (entry is Spells.Spell spell && ReferenceEquals(spell.Card, source.Card)
+                    && Effects.DamageSourceChoice.SpellObject(source.Card, spell) == source.Object) return spell.Controller;
+        }
+        return source.BattlefieldControllerIn(game) ?? TriggeringPlayer;
+    }
+
     /// <summary>The object that granted the resolving triggered ability, when its text names it (CR 201.5a).</summary>
     internal ObjectRef? Granter { get; init; }
 

@@ -28,6 +28,8 @@ public abstract partial record QuantityDef
         internal static bool IsDamage(TriggerAmountKind kind) => kind is TriggerAmountKind.DamageReceived
             or TriggerAmountKind.CombatDamageReceived or TriggerAmountKind.DamageDealt or TriggerAmountKind.CombatDamageDealt;
 
+        internal override string? SacrificeCountWords => IsDamage(Kind) ? "that many" : null;
+
         internal override TriggerOffer EventAmountOffer => Kind switch
         {
             TriggerAmountKind.Discard => TriggerOffer.DiscardAmount,

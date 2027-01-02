@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AccursedMarauder", "name": "Accursed Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": "IsAToken"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}
+      }
+    }]
+  }]}
+}
