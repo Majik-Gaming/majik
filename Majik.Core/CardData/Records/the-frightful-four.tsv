@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Frightful Four	hash	5cc2003f48260200	
+The Frightful Four	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Villain 4/4
+The Frightful Four	1	family:combat-keyword(menace)	Menace
+The Frightful Four	2	family:triggered(watched-event;Whenever an opponent casts their first noncreature spell each turn^ that player loses life equal to that spell's mana value.)	Whenever an opponent casts their first noncreature spell each turn, that player loses life equal to that spell's mana value.

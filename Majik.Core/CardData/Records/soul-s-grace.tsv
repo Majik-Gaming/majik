@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul's Grace	hash	32529ccc33cb243c	
+Soul's Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Soul's Grace	1	family:spell-instruction(counted;you gain life equal to target creature's power)	You gain life equal to target creature's power.

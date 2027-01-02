@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TheFrightfulFour", "name": "The Frightful Four",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Villain"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": 1, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": "TriggeringSpellManaValue"}
+      }
+    ]
+  }]}
+}

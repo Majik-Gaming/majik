@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gregor, Shrewd Magistrate	hash	99d96be6d5fed866	
+Gregor, Shrewd Magistrate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Legendary Creature — Human Advisor 1/3
+Gregor, Shrewd Magistrate	1	family:combat-keyword(skulk)	Skulk
+Gregor, Shrewd Magistrate	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw cards equal to its power.)	Whenever Gregor, Shrewd Magistrate deals combat damage to a player, draw cards equal to its power.

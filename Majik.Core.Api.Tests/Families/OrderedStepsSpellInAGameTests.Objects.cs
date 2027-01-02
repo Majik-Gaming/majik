@@ -206,6 +206,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var clauses = Clauses(line);
         foreach (var words in clauses)
         {
+            if (CountedWords.Of(words) is { } counted && counted.Does(1).YourLife > 0)
+                counted.Arrange(game);
+
             if (Changes(words))
             {
                 // "It" is the creature an earlier step named.

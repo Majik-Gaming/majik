@@ -19,6 +19,9 @@ public abstract partial record EffectDef
     {
         public bool PlainSingular { get; init; }
 
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell => Who is Affected.Each group
+            ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
+
         internal override Players.Agents.AttackChange SizeChangeAt(int slot) =>
             Counter == CounterType.PlusOnePlusOne && Who is Affected.Target target && target.Slot == slot ? new(Count, Count) : default;
 
