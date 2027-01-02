@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DemonOfLoathing", "name": "Demon of Loathing",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }
+    ]
+  }]}
+}

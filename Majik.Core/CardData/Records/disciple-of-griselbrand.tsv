@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disciple of Griselbrand	hash	e958ce8c541ecd29	
+Disciple of Griselbrand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 1/1
+Disciple of Griselbrand	1	family:simple-activation(counted-gain-life;{1}%2C Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.)	{1}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.

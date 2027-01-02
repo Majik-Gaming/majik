@@ -277,6 +277,8 @@ internal static partial class TriggeredLineGames
             var chosen = Chosen(words, board, null, you);
             Aim(game, words, you, chosen, () => source);
             source = enter();
+            if (words.Own is CountedAmountEffectGame && CountedWords.Of(words.OwnWords!) is { ReadsSourceBody: true })
+                ObjectAmountWitness.SeparateBody(game, source);
             CounterActionStepsEffectGame.SeedSourceCounters(words, source);
             Attach(source, words, board);
             if (entry is { Another: true, OrSelf: false })
@@ -324,6 +326,9 @@ internal static partial class TriggeredLineGames
             }
 
             var entrant = candidate.Enter(game, player);
+            if (candidate.Fires && words.Own is CountedAmountEffectGame
+                && CountedWords.Of(words.OwnWords!) is { ReadsEntrant: true })
+                ObjectAmountWitness.SeparateBody(game, entrant);
             // CR 603.2c, 614.1a: a token batch triggers "one or more" just once even when doubled.
             var firings = candidate.Token && !entry.OneOrMore && ReferenceEquals(player, words.Doubler) ? 2 : 1;
             if (!candidate.Fires)

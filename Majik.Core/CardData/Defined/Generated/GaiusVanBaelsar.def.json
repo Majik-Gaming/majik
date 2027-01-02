@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "GaiusVanBaelsar", "name": "Gaius van Baelsar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "Gaius van Baelsar"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Each player sacrifices a creature token of their choice.", "targets": [],
+            "effect": {"$type": "PlayerSacrifices",
+              "who": {"$type": "Each", "group": "Each"},
+              "what": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAToken"]}
+            }
+          },
+          {
+            "text": "Each player sacrifices a nontoken creature of their choice.", "targets": [],
+            "effect": {"$type": "PlayerSacrifices",
+              "who": {"$type": "Each", "group": "Each"},
+              "what": {"$type": "And", "operands": [
+                {"$type": "Not", "a": "IsAToken"},
+                {"$type": "HasCardType", "type": "Creature"}
+              ]}
+            }
+          },
+          {
+            "text": "Each player sacrifices an enchantment of their choice.", "targets": [],
+            "effect": {"$type": "PlayerSacrifices",
+              "who": {"$type": "Each", "group": "Each"},
+              "what": {"$type": "HasCardType", "type": "Enchantment"}
+            }
+          }
+        ]
+      }
+    }]
+  }]}
+}

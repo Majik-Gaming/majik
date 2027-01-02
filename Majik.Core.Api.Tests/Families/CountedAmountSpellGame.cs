@@ -1,5 +1,5 @@
 using System.Globalization;
-using Majik.Core.Cards.Types;
+using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -18,11 +18,15 @@ internal sealed class CountedAmountSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
         ["draw a card", "draw a card for each creature", "you gain 2 life"];
 
+    internal override bool TargetsAnOpponent(string words) => CountedWords.Of(words)?.TargetsOpponent == true;
+
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var counted = CountedWords.Of(words) ?? throw new ArgumentException($"'{words}' has no games.", nameof(words));
         counted.Arrange(game);
         var seats = game.Players.ToList();
+        var target = counted.TargetsPlayer ? foe : null;
+        var creature = counted.TargetsCreature ? (Permanent)game.Place(foe, "Giant Spider") : null;
         foreach (var seat in seats)
         {
             seat.GainLife(40);
@@ -33,11 +37,14 @@ internal sealed class CountedAmountSpellGame : BoardSpellGame
         // and resolving one changes nothing the other counts.
         // The second caster's copier has resolved into their graveyard by the time the copy does.
         var casts = casters.Select((caster, nth) => (caster,
-            does: counted.Does(counted.Count(game, caster) + (nth == 1 && counted.CountsAnyCardInAGraveyard ? 1 : 0)))).ToList();
+            does: counted.Does(counted.Count(game, caster, creature) + (nth == 1 && counted.CountsAnyCardInAGraveyard ? 1 : 0)))).ToList();
         var expected = string.Join(" ", seats.Select(seat => Row(
             seat.Zones.Hand.GetCards().Count() + casts.Where(c => c.caster == seat).Sum(c => c.does.Drawn),
-            seat.LifeTotal + casts.Sum(c => c.caster == seat ? c.does.YourLife : c.does.OpponentsLife))));
-        return new(() => string.Join(" ", seats.Select(seat => Row(seat.Zones.Hand.GetCards().Count(), seat.LifeTotal))), expected);
+            seat.LifeTotal + casts.Sum(c => counted.LifeChange(game, c.caster, seat, target, c.does)))));
+        return new(() => string.Join(" ", seats.Select(seat => Row(seat.Zones.Hand.GetCards().Count(), seat.LifeTotal))), expected)
+        {
+            Chosen = creature is not null ? [creature] : target is not null ? [target] : [],
+        };
 
         static string Row(int hand, int life) => $"{hand}/{life}";
     }

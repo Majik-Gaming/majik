@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phthisis	hash	aa564ae7001f418c	
+Phthisis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{B}{B} Sorcery
+Phthisis	1	family:target-controller-spell(loses-life;destroy target creature. Its controller loses life equal to its power plus its toughness)	Destroy target creature. Its controller loses life equal to its power plus its toughness.
+Phthisis	2	family:suspend-keyword(5—{1}{B})	Suspend 5—{1}{B}

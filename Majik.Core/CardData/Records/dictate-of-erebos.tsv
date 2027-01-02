@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dictate of Erebos	hash	76afdb3b860551bf	
+Dictate of Erebos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Dictate of Erebos	1	family:flash(this)	Flash
+Dictate of Erebos	2	family:triggered(watched-event;Whenever a creature you control dies^ each opponent sacrifices a creature of their choice.)	Whenever a creature you control dies, each opponent sacrifices a creature of their choice.

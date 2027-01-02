@@ -1,0 +1,4 @@
+card	line	proved by	text
+Simplify	hash	f1ae1d3ddce5d543	
+Simplify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Simplify	1	family:spell-instruction(player-sacrifices;each player sacrifices an enchantment of their choice)	Each player sacrifices an enchantment of their choice.

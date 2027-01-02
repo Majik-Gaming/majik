@@ -121,11 +121,11 @@ public sealed class TargetControllerSpellProofTests(ITestOutputHelper output)
         var row = Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(name)!;
         var debt = TargetControllerSpellGame.Owed(TargetControllerSpellGame.ParagraphOf(row));
         if (debt.SearchesTapped is not null) TargetControllerSpellGame.Searches(game, game.Bob);
-        var power = target is Creature creature ? creature.GetEffectivePower() : 0;
+        var counted = debt.AmountOf(target);
         var before = new TargetControllerSpellGame.Before(game);
         await game.ResolveAsync();
 
-        TargetControllerSpellGame.Paid(game, before, debt, game.Bob, power);
+        TargetControllerSpellGame.Paid(game, before, debt, game.Bob, counted);
         target.Zone.Should().Be(ZoneType.Exile);
         spell.Zone.Should().Be(ZoneType.Exile);
     }

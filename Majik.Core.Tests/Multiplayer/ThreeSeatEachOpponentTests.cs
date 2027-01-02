@@ -525,6 +525,31 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(21);
     }
 
+    // CR 119.3, 603.2, 608.2h: the second trigger includes the life lost to the first one.
+    [Fact]
+    [ThreeSeatProof("Wound Reflection", 1, Each)]
+    public async Task WoundReflectionCountsEachOpponentsLossSeparately()
+    {
+        await _game.EnterAsync(Alice, "Wound Reflection");
+        await _game.EnterAsync(Alice, "Wound Reflection");
+        _game.SetTurn(Alice);
+        using (_game.Game.EnterScope())
+        {
+            Fx.LoseLife(Alice, 3);
+            Fx.LoseLife(Bob, 2);
+            Fx.GainLife(Bob, 1);
+            Fx.LoseLife(Carol, 4);
+        }
+
+        var changes = _game.Record<LifeChangedEvent>();
+        await _game.BeginStepAsync(StepStateType.End);
+
+        Alice.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(13);
+        Carol.LifeTotal.Should().Be(4);
+        changes.Select(change => change.Player).Should().BeEquivalentTo(new[] { Bob, Carol, Bob, Carol });
+    }
+
     // ── Whenever a player draws ─────────────────────────────────────────
 
     // CR 121.2, 603.2: one trigger for each card an opponent draws, at either of them.

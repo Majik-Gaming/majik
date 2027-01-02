@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mortis Dogs	hash	4b85496184ce8c23	
+Mortis Dogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Dog 2/2
+Mortis Dogs	1	family:triggered(attacks;Whenever ~ attacks^ it gets +2/+0 until end of turn.)	Whenever this creature attacks, it gets +2/+0 until end of turn.
+Mortis Dogs	2	family:triggered(watched-event;When ~ dies^ target player loses life equal to its power.)	When this creature dies, target player loses life equal to its power.

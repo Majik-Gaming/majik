@@ -132,6 +132,9 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>A life gain whose amount is counted as the ability resolves (CR 608.2h).</summary>
     internal CountedWords? Counted { get; init; }
+    internal bool GainsPaidToughness { get; init; }
+    internal bool GainsSourcePower { get; init; }
+    internal bool OpponentsLosePaidPower { get; init; }
 
     /// <summary>The kind of card the line puts from the hand, and whether it enters tapped.</summary>
     internal (string Noun, bool Tapped)? FromHand { get; init; }
@@ -271,6 +274,9 @@ internal sealed partial record PrintedActivation(
         if (holds) taps = TapWordsRead.Of("Tap t" + instruction[1..^Held.Length]);
         var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
+        var gainsPaidToughness = instruction == "You gain life equal to the sacrificed creature's toughness";
+        var gainsSourcePower = instruction is "You gain life equal to this creature's power" or "You gain life equal to its power";
+        var opponentsLosePaidPower = instruction == "Each opponent loses life equal to the sacrificed creature's power";
         var (tokens, tokenCount, predefined) = ReadTokenBatch(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success
@@ -284,7 +290,8 @@ internal sealed partial record PrintedActivation(
             _ => (ZoneType?)null,
         };
         if (draws + life + scry + surveil + mill == 0 && control is null && shared is null && exiling is null && !returning.Success && removal is null && taps is null
-            && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
+            && fromHand is null && amount is null && !gainsPaidToughness && !gainsSourcePower && !opponentsLosePaidPower
+            && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
             && attached is null && interaction is null && !detains
             && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
@@ -343,6 +350,9 @@ internal sealed partial record PrintedActivation(
             Taps = taps,
             Holds = holds,
             Counted = amount,
+            GainsPaidToughness = gainsPaidToughness,
+            GainsSourcePower = gainsSourcePower,
+            OpponentsLosePaidPower = opponentsLosePaidPower,
             FromHand = fromHand,
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
             Copies = CopyWords.Of(instruction),
@@ -449,6 +459,8 @@ internal sealed partial class SimpleActivationGame
     private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
+    private int? _sacrificedToughness;
+    private int? _sourcePower;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
@@ -463,9 +475,21 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch(_sacrificedPower);
     }
 
-    // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
-    internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
-        : counted.Does(counted.Count(_game, _you, _source)).YourLife;
+    internal int LifeGained => _sacrificedToughness ?? _sourcePower
+        ?? (_printed.Counted is not { } counted ? _printed.Life
+            : counted.Does(counted.Count(_game, _you, _source)).YourLife);
+
+    private int LifeChange(Player seat, int? life = null, int lossMultiplier = 1)
+    {
+        if (ReferenceEquals(seat, _you)) {
+            var yours = life ?? LifeGained;
+            return (yours < 0 ? yours * lossMultiplier : yours) - _printed.LifePaid;
+        }
+        if (_printed.Counted is { } counted && (counted.LosesEachPlayer
+            || (counted.TargetsPlayer ? ReferenceEquals(seat, _instructionTarget) : _game.Game.AreOpponents(_you.Id, seat.Id))))
+            return counted.Does(counted.Count(_game, _you, _source)).OpponentsLife * lossMultiplier;
+        return _printed.OpponentsLosePaidPower && _game.Game.AreOpponents(_you.Id, seat.Id) ? -(_sacrificedPower ?? 0) * lossMultiplier : 0;
+    }
 
     internal IReadOnlyList<Permanent> Fodder => _fodder;
 
@@ -601,6 +625,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
         ArrangeSearchOrPlay();
+        if (_printed.Counted is { TargetsPlayer: true }) _instructionTarget = InstructionGame.Opponent(_game, _you);
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Detains)
         {
@@ -981,9 +1006,16 @@ internal sealed partial class SimpleActivationGame
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
+        if (_printed.GainsSourcePower) _sourcePower = ObjectAmountWitness.MeasurePayment(_game, _source);
         if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
         if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
+        if (_printed.GainsPaidToughness)
+        {
+            var payment = _fodder[0];
+            ObjectAmountWitness.SeparateBody(_game, payment);
+            _sacrificedToughness = Math.Max(0, payment.GetEffectiveToughness());
+        }
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated)
         {
@@ -1015,6 +1047,9 @@ internal sealed partial class SimpleActivationGame
             request.LegalCandidates.Should().BeEquivalentTo(
                 _game.Players.Where(seat => !instruction.TargetsOpponent || seat != _you), _line);
         }
+        if (_activated && _printed.Counted is { TargetsPlayer: true } counted)
+            _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(
+                _game.Players.Where(seat => !counted.TargetsOpponent || _game.Game.AreOpponents(_you.Id, seat.Id)), _line);
         if (_printed.Places is { } placement)
             _source.Counters.Count(placement.Type).Should().Be(before + (_activated ? placement.Count : 0), _line);
         if (_picked.Count > 0 && _activated)
@@ -1097,7 +1132,7 @@ internal sealed partial class SimpleActivationGame
 
     /// <summary>What the printed words say the activation did, to every seat.</summary>
     internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
-        ZoneType returnedTo = ZoneType.Hand, int tokens = 1)
+        ZoneType returnedTo = ZoneType.Hand, int tokens = 1, int lossMultiplier = 1)
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
@@ -1135,7 +1170,7 @@ internal sealed partial class SimpleActivationGame
             var action = _printed.SharedInstruction?.Keyword;
             var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null || _printed.AttachedOperation is not null)
-                after.Life.Should().Be(before.Life + (yours ? (life ?? LifeGained) - _printed.LifePaid : 0),
+                after.Life.Should().Be(before.Life + LifeChange(seat, life, lossMultiplier),
                     $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
@@ -1322,7 +1357,7 @@ internal sealed partial class SimpleActivationGame
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         if (_observeInstruction is null || _printed.AttachedOperation is not null)
             foreach (var seat in _game.Players)
-                seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained - _printed.LifePaid : 0),
+                seat.LifeTotal.Should().Be(_before[seat].Life + LifeChange(seat),
                     $"the life of {seat.Name}");
         if (_observeInstruction is not null)
         {

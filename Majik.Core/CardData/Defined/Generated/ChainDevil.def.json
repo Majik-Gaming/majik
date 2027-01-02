@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ChainDevil", "name": "Chain Devil",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Devil"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Each", "group": "Each"},
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": "IsAToken"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}
+      },
+      "word": "Animate Chains"
+    }]
+  }]}
+}

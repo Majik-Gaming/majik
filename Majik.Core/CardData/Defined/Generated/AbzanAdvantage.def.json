@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AbzanAdvantage", "name": "Abzan Advantage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Enchantment"}
+        }},
+        {"effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

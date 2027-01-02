@@ -1,9 +1,11 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -15,7 +17,7 @@ internal static class KickedSpellWorth
     /// instruction has no estimate. A kicked form that does nothing here gains nothing.</summary>
     internal static double? Gain(GameContext game, ICard card, IReadOnlyList<IAdditionalCost> additional) =>
         game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
-            ? Gain(game, card, printed, additional) : null;
+            ? Gain(game, card, printed, additional) : SacrificeEntryGain(game, card, KickerChoices.Of(additional));
 
     /// <summary>Whether the gain is worth the mana of a mana kicker. <see cref="KickerMarginalValue"/> weighs the price of
     /// every other kicker.</summary>
@@ -26,12 +28,14 @@ internal static class KickedSpellWorth
 
     internal static IReadOnlyList<IAdditionalCost>? Payable(ICard card, IAlternativeCost? alternative, GameContext game)
     {
-        if (PrintedCastCosts.Kicker(card) is null
-            || game.SpellDefinitions?.Invoke(card, game.Self) is not { Kicked: not null } printed) return null;
+        if (PrintedCastCosts.Kicker(card) is not { } payment) return null;
+        var printed = game.SpellDefinitions?.Invoke(card, game.Self);
+        if (printed is not { Kicked: not null } && WorthSacrificeEntry(game, card, [payment], new(1)) != true) return null;
         var way = CastOptions.Candidates(game.Self, game).FirstOrDefault(candidate =>
             candidate.Card == card && candidate.Kind == CastOptions.KickedKind && Equals(candidate.Alternative, alternative));
         if (way?.Additional is not { } costs
-            || (DoubleCountersPolicy.WorthKicker(printed, card, game) ?? Worth(game, card, printed, costs)) != true)
+            || printed is { Kicked: not null }
+                && (DoubleCountersPolicy.WorthKicker(printed, card, game) ?? Worth(game, card, printed, costs)) != true)
             return null;
         return new OfferDryRun(game, game.Self.Game?.Services.Effects).Offer(way)?.Additional;
     }
@@ -101,6 +105,27 @@ internal static class KickedSpellWorth
             }
             return total;
         }
+    }
+
+    internal static bool? WorthSacrificeEntry(GameContext game, ICard card,
+        IReadOnlyList<IAdditionalCost>? additional, KickerChoices kicks) =>
+        SacrificeEntryGain(game, card, kicks) is { } cards
+            ? cards > (additional?.OfType<KickerAdditionalCost>().Sum(cost => cost.KickerCost.CheapestTotal) ?? 0) * 0.25
+            : null;
+
+    private static double? SacrificeEntryGain(GameContext game, ICard card, KickerChoices kicks)
+    {
+        if (kicks.Total == 0) return null;
+        int? gain = null;
+        foreach (var ability in card.Abilities)
+        {
+            if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
+                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked kicked,
+                    Effect: EffectDef.PlayerSacrifices { Who: Drawers.Each { Group: DamagedPlayers.Each } } edict } } }
+                || !kicked.Matches(kicks)) continue;
+            gain = gain.GetValueOrDefault() + SacrificeWorth.OnEntry(edict, game, card);
+        }
+        return gain is { } worth ? Cards(worth) : null;
     }
 
     private static double Cards(int value) => value / (double)CreatureSacrificeActivationPolicy.PointsPerCard;

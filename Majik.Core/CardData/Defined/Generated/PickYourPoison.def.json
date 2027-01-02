@@ -6,18 +6,27 @@
       "modes": [
         {
           "text": "Each opponent sacrifices an artifact of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Artifact"}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "HasCardType", "type": "Artifact"}
+          }
         },
         {
           "text": "Each opponent sacrifices an enchantment of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Enchantment"}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "HasCardType", "type": "Enchantment"}
+          }
         },
         {
           "text": "Each opponent sacrifices a creature with flying of their choice.", "targets": [],
-          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
-            {"$type": "HasCardType", "type": "Creature"},
-            {"$type": "WithKeyword", "keyword": "flying"}
-          ]}}
+          "effect": {"$type": "PlayerSacrifices",
+            "who": {"$type": "Each", "group": "Opponents"},
+            "what": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}
+          }
         }
       ]
     }}

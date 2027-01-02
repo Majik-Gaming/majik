@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BottleGolems", "name": "Bottle Golems",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "SourcePower", "printedReference": "its"}}
+      }
+    ]
+  }]}
+}
