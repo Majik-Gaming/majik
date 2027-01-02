@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +13,10 @@ internal sealed class ConditionalLossInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        const string prefix = "you lose ";
+        var amount = int.Parse(words.AsSpan(prefix.Length, words.IndexOf(" life", StringComparison.Ordinal) - prefix.Length),
+            CultureInfo.InvariantCulture);
         var hasDemon = you.Zones.Battlefield.CardsView.OfType<Permanent>().Any(card => card.HasSubtype(CardSubtype.Demon));
-        return Life(game, seat => seat == you && !hasDemon ? -1 : 0);
+        return Life(game, seat => seat == you && !hasDemon ? -amount : 0);
     }
 }
