@@ -17,7 +17,7 @@ internal static class LifeLossRiderPolicy
     {
         if (request.MinTargets != 1 || request.MaxTargets != 1 || request.LegalCandidates is not [Permanent, ..]) return null;
         var (instruction, slot) = TargetEffect.PlayerInstruction(game, request);
-        if (LossOf(instruction, slot) is not { } rider) return null;
+        if (RiderOf(instruction, slot) is not { } rider) return null;
         if (!rider.ForCaster) return Finished(game.Self, request.LegalCandidates, rider) is { } winner ? [winner] : null;
         var survived = request.LegalCandidates.Where(candidate => Survives(game.Self, candidate, rider)).ToArray();
         // The bots' own ranking stands while every target leaves the bot alive, and when none does.
@@ -30,14 +30,14 @@ internal static class LifeLossRiderPolicy
     /// when the ordinary rules judge it.</summary>
     internal static bool? Worth(EffectDef effect, int slot, TargetSpec spec, TargetChooser chooser, GameContext game)
     {
-        if (spec is not { Min: 1, Max: 1 } || LossOf(effect, slot) is not { } rider) return null;
+        if (spec is not { Min: 1, Max: 1 } || RiderOf(effect, slot) is not { } rider) return null;
         var candidates = TargetEvaluator.Candidates(spec, game, chooser);
         if (!rider.ForCaster) return Finished(game.Self, candidates, rider) is not null ? true : null;
         return candidates.Any(candidate => candidate is Permanent permanent
             && ContextOpponents.AreOpposed(game.Self, permanent.Controller) && Survives(game.Self, permanent, rider)) ? null : false;
     }
 
-    private static EffectDef.ThenForTargetController? LossOf(EffectDef? effect, int slot) =>
+    private static EffectDef.ThenForTargetController? RiderOf(EffectDef? effect, int slot) =>
         effect is EffectDef.ThenForTargetController { Rider: EffectDef.LoseLife { Who: LifeLosers.You } } rider
         && rider.Slot == slot ? rider : null;
 
