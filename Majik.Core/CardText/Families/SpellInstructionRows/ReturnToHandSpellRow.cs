@@ -22,5 +22,6 @@ internal sealed class ReturnToHandSpellRow : SpellInstructionRow
             { Who: Affected.Target { Slot: 0, JoinedSource: null, NoEach: false } target } }
         && spec.Filter is not Targeting.AnnouncedXSelector
         && (spec.MaximumQuantity is null || spec.MaximumQuantity == QuantityDef.AnnouncedX)
+        && ReturnToOwnersHandEffectFamily.ReadsCount(spec)
         && RemovalPhrase.NamesBattlefieldTarget(spec) && target.Distributive == (spec.Max > 1);
 }

@@ -109,7 +109,7 @@ public sealed class SpellInstructionRowTests
     [InlineData("Return target creature card to its owner's hand.")]
     [InlineData("Return two target creatures to their owner's hand.")]
     [InlineData("Return X target creatures to their owners' hands.")]
-    [InlineData("Return one or two target creatures to their owners' hands.")]
+    [InlineData("Return one or more target creatures to their owners' hands.")]
     [InlineData("Return all creatures to your hand.")]
     [InlineData("Return all creatures to their owner's hand.")]
     [InlineData("Return all red creatures to their owners' hands.")]

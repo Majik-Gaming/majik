@@ -49,9 +49,13 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
             return new EffectDef.ReturnToOwnersHand(host);
         if (shared && !subject.EndsWith(" you control", StringComparison.Ordinal)
             || RemovalPhrase.ReadTarget(phrase, subject, grammar, exactX: true) is not { } spec
-            || spec.Max > 1 != several) return null;
+            || spec.Max > 1 != several || !ReadsCount(spec)) return null;
         return new EffectDef.ReturnToOwnersHand(RemovalPhrase.Declare(grammar, spec)) { OneOwner = shared };
     }
+
+    internal static bool ReadsCount(Targeting.TargetSpec spec) =>
+        (spec.Min == spec.Max || spec.Max > 1 && spec.Min == 0 || spec is { Min: 1, Max: 2 })
+        && (!spec.CountIsX || spec.Description == "X target nonland permanents");
 
     public string Render(EffectDef.ReturnToOwnersHand node, IRenderer renderer)
     {
