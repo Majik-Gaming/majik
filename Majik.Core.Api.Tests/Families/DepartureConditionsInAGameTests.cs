@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -12,6 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("initially false conditions and conditions that change before resolution")]
 public sealed class DepartureConditionsInAGameTests
 {
     [Theory]

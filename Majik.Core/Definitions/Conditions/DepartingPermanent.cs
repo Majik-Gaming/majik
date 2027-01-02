@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -30,7 +29,7 @@ public abstract partial record ConditionDef
                 return ObjectViews.EntrantBodyOf(card, original).Power is { } value && power.Includes(value);
 
             var counters = TrackedObject.OnBattlefield(card, original)?.Counters;
-            counters ??= ObjectViews.LastSeen(card, original) is { Zone: ZoneType.Battlefield } last
+            counters ??= ObjectViews.LastSeen(card, original) is { WasPermanent: true } last
                 ? last.Status.Counters : null;
             return counters is not null && Test switch
             {
