@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serendib Sorcerer	hash	120cc6ad44890182	
+Serendib Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Wizard Sorcerer 1/1
+Serendib Sorcerer	1	family:simple-activation(become-form;{T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.)	{T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.

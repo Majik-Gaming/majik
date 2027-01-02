@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SerendibSorcerer", "name": "Serendib Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard", "Sorcerer"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration",
+        "excludesSourceAfterTarget": true, "power": 0, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 2
+      },
+      "targets": [{
+        "description": "another target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -3,10 +3,13 @@
 # card, the reason
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
+Bramblefort Fink	The card needs a complete record with a game that proves the Oko restriction and the resolved 10/10 form together (CR 602.5b, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Incite War	The release games need to cover the live group in its attack mode and the first strike mode together when entwine is paid. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Marsh Flitter	The card needs a complete record with games that prove the Goblin Rogue entry tokens and pay for the 3/3 form by sacrificing a Goblin (CR 602.2b, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
+Reptil, Dinomorpher	The card needs both Dinosaur Hero forms played, including their printed reach, vigilance and trample grants (CR 613.1d, 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Sandbenders' Storm	The modal game needs to verify an implicit earthbend target alongside the printed removal target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362022740.
 Shipwreck Singer	The release games need to verify the forced attack and the shrink activation in the same combat at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
@@ -17,3 +20,4 @@ Tangle Angler	The release games need to verify the chosen block and infect count
 Taunting Arbormage	The release games need to cover the targeted block requirement after a kicked entry and verify that an unkicked entry leaves no requirement. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349014743.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Utter Insignificance	The attached transformation proof is being edited in the graveyard-casting slice. It needs to play the ability loss and 1/1 base size alongside the colorless exile cost (CR 613.1f, 613.4b). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
+Volatile Rig	The release games need to verify both coin flips, the one after damage (sacrifice) and the one when it dies (4 damage to each creature and each player), at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348944836.

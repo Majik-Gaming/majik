@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stature, Young Avenger	hash	43ebaf9e1481a8b2	
+Stature, Young Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/G} Legendary Creature — Human Hero 2/2
+Stature, Young Avenger	1	family:combat-keyword(reach)	Reach
+Stature, Young Avenger	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ has base power and toughness 4/4 until end of turn.)	Whenever you cast a noncreature spell, Stature has base power and toughness 4/4 until end of turn.

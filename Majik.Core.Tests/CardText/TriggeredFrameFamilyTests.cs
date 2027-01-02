@@ -384,11 +384,11 @@ public sealed class TriggeredFrameFamilyTests
     [Theory]
     [InlineData("three or more Dragons", "two or more Dragons")]
     [InlineData("three or more Dragons", "three or more Birds")]
-    [InlineData("if you control three or more Dragons, ", "")]
+    [InlineData("if you control three or more Dragons, ", "if you control at least, ")]
     [InlineData("attacks, if you control", "attacks while you control")]
     [InlineData("Nogi becomes", "this creature becomes")]
     [InlineData("Nogi becomes", "target creature becomes")]
-    [InlineData("becomes a Dragon", "becomes a Dragon creature")]
+    [InlineData("becomes a Dragon", "becomes a Dragon instant")]
     [InlineData("5/5", "6/5")]
     [InlineData("gains flying", "gains trample")]
     [InlineData("until end of turn", "until end of combat")]
@@ -399,6 +399,20 @@ public sealed class TriggeredFrameFamilyTests
         Read(line, row).Should().BeNull();
         new TriggeredLineFamily().Read(row, line).Should().BeNull();
         OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("becomes a Dragon", "becomes a Dragon creature", true)]
+    [InlineData("if you control three or more Dragons, ", "", false)]
+    public void SourceFormsAlsoReadWithAnExplicitCreatureTypeOrWithoutACondition(string old, string replacement, bool conditional)
+    {
+        var line = NogiLine.Replace(old, replacement, StringComparison.Ordinal);
+        var row = Creature("Nogi, Draco-Zealot", "Legendary Creature — Kobold Shaman", line);
+        var frame = Read(line, row).Should().BeOfType<TriggeredAbilityDef>().Which;
+        (frame.If is not null).Should().Be(conditional);
+        frame.Targets.Should().BeEmpty();
+        frame.Effect.Should().BeOfType<EffectDef.BecomeForm>().Which.Type.Should()
+            .Be(conditional ? CardType.Creature : null);
     }
 
     [Theory]
