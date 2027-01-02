@@ -1,0 +1,6 @@
+card	line	proved by	text
+Seismic Tutelage	hash	29b0caa36bc5a4d2	
+Seismic Tutelage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Seismic Tutelage	1	family:enchant-creature(creature)	Enchant creature
+Seismic Tutelage	2	family:triggered(enters;When ~ enters^ put a +1/+1 counter on enchanted creature.)	When this Aura enters, put a +1/+1 counter on enchanted creature.
+Seismic Tutelage	3	family:triggered(watched-event;Whenever enchanted creature attacks^ double the number of +1/+1 counters on it.)	Whenever enchanted creature attacks, double the number of +1/+1 counters on it.

@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.TestSupport;
 using Xunit;
 
@@ -27,5 +28,9 @@ public sealed class ReleasedCardsAtFourSeatsInAGameTests
     [MemberData(nameof(Cards))]
     // Some line games declare what the rules refuse: WholeCards.Play fails on any other contained fault.
     [ExpectsContainedFault]
-    public Task EveryPrintedLineDoesWhatItSaysAtFourSeats(string name) => WholeCards.PlayAtFourSeats(name);
+    public Task EveryPrintedLineDoesWhatItSaysAtFourSeats(string name)
+    {
+        Assert.True(CardImplementation.IsPlayable(name, out var refusal), refusal);
+        return WholeCards.PlayAtFourSeats(name);
+    }
 }

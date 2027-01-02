@@ -284,6 +284,7 @@ public sealed class TriggeredMayInventoryTests
         const string equippedChoice = "Whenever equipped creature attacks, you may ";
         if (line.StartsWith(equippedChoice, StringComparison.Ordinal)
             && (QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])
+                || line.AsSpan(equippedChoice.Length).SequenceEqual("have target creature block it this turn if able.")
                 || line.AsSpan(equippedChoice.Length).StartsWith("sacrifice a Forest. If you do, ", StringComparison.Ordinal)))
             return Drive.EquippedAttack;
         if (comma >= 0 && line.AsSpan(comma + 2).SequenceEqual("you may draw a card.")
@@ -299,9 +300,9 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this (?:[a-z]+|Vehicle)(?: or [a-z]+)? enters\b"))
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this (?:[a-z]+|Equipment|Vehicle)(?: or [a-z]+)? enters\b"))
             return Drive.Cast;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or |or another [^,]+? )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this (?:[a-z]+|Equipment) (?:enters or |or another [^,]+? )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
         // Destroying the source also exercises an unconditional leave trigger (CR 603.6c).
         if (Regex.IsMatch(line, @"^When this(?: [a-z]+)? leaves the battlefield,")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever this or another [^,]+ dies,")) return Drive.Dies;
