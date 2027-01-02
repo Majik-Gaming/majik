@@ -15,9 +15,10 @@ internal sealed class ReturnGroupRow : TriggerInstructionRow
     // "Other" is measured from the source (CR 113.7a).
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Source;
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.Each };
+    internal override bool Records(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.Each group }
+        && !ReturnHostRow.IncludesAura(group);
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.Each };
+    internal override bool Matches(EffectDef effect) => Records(effect);
 
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override bool Joins(EffectDef effect) => false;

@@ -30,10 +30,18 @@ public static class ReturnToHandActivationPolicy
             return ability.Source is Permanent source && Threatened(ctx, self, source);
         if (frame.Effect is EffectDef.MayPay { Price: CostDef.ReturnPermanents price, Then: { } benefit })
             return ability.Source is Permanent card && ReturnPricePolicy.WorthActivating(card, ctx, price, benefit);
-        if (frame.Effect is not EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return true;
+        if (frame.Effect is not EffectDef.ReturnToOwnersHand { Who: Affected.Target target } returned) return true;
         // The sacrifice trade accounts for what leaves and supplies the target that makes the payment worthwhile.
         if (ReturnsOwnTarget(frame) && ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return true;
         if (ActivationTargetPreview.Single(ability, ctx, self.Game?.Services.Effects) is not { } prompt) return true;
+        if (returned.YourHand || target.JoinedSource is not null || prompt.MaxTargets > 1)
+        {
+            var source = ability.Source as Permanent;
+            var sacrifice = source is not null && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)
+                ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
+            return BounceWorth.Pick(returned, ctx, prompt.LegalCandidates, prompt.MinTargets, prompt.MaxTargets,
+                source).Worth > sacrifice;
+        }
         var candidates = 0;
         var saved = 0;
         foreach (var candidate in prompt.LegalCandidates)
@@ -111,7 +119,7 @@ public static class ReturnToHandActivationPolicy
     // An opposing spell or ability that targets it, or an opposing spell whose group would take it off the battlefield. One that
     // resolves after the bot's own waiting return of the same permanent finds it gone (CR 400.7, 608.1), so a free activation is
     // made once and not again before it resolves.
-    private static bool Threatened(GameContext ctx, Player self, Permanent permanent)
+    internal static bool Threatened(GameContext ctx, Player self, Permanent permanent)
     {
         var stack = ctx.Stack.GetAll();
         for (var i = stack.Count - 1; i >= 0; i--)
@@ -141,6 +149,8 @@ public static class ReturnToHandActivationPolicy
         if (effect is EffectDef.ReturnSelfToOwnersHand)
             return waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent);
         if (effect is not EffectDef.ReturnToOwnersHand { Who: var who }) return false;
+        if (who is Affected.Target { JoinedSource: not null } && waiting is ActivatedAbility paired
+            && ReferenceEquals(paired.Source, permanent) && paired.SourceObject == permanent.Ref) return true;
         return who is Affected.Each group
             ? group.IncludesFor(waiting, permanent)
             : OntoTheStack.TargetsOf(waiting).Contains(permanent);

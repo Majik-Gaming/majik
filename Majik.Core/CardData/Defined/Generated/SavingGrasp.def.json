@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SavingGrasp", "name": "Saving Grasp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{W}"}]}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}, "yourHand": true},
+      "targets": [{
+        "description": "target creature you own",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "OwnedByTheController"
+        ]}}
+      }]
+    }
+  }]}
+}

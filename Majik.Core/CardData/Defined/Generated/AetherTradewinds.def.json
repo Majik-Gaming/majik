@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AetherTradewinds", "name": "Aether Tradewinds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "TargetGroup", "slots": [0, 1]}},
+      "targets": [
+        {
+          "description": "target permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target permanent you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

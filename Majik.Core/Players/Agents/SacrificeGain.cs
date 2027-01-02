@@ -305,7 +305,8 @@ public static class SacrificeGain
     public static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder) =>
         OfSpell(card, self, players, fodder, out _);
 
-    internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
+    internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder,
+        out object? aim, GameContext? context = null)
     {
         if (card is Card { Definition: { } definition } source && self.Game is { } controlGame
             && (definition.AnnouncedFace(source) ?? definition.Faces[0]).Spell is
@@ -325,6 +326,18 @@ public static class SacrificeGain
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
             && self.Game is { } game)
         {
+            // CR 601.2c, 601.2h: a creature spent on the cast cannot be rescued by the spell.
+            if (typed.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } } returned
+                && target is { Min: 0, Max: > 1, CountIsX: false })
+            {
+                var view = context ?? new GameContext(self, players, self, 0, null, game.Services.Stack);
+                var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+                var candidates = TargetEvaluator.Candidates(target, view, chooser)
+                    .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
+                aim = null;
+                return BounceWorth.Pick(returned, view, candidates, target.Min, target.Max, null).Worth;
+            }
+
             if (typed.Effect.CountedDamage() is not null
                 && ObjectAmountWorth.SacrificeAmount(typed.Effect, fodder) is { } damage)
             {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rite of Undoing	hash	791fbd816f4d3567	
+Rite of Undoing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Rite of Undoing	1	family:convoke(delve)	Delve
+Rite of Undoing	2	family:spell-instruction(return-to-hand;return target nonland permanent you control and target nonland permanent you don't control to their owners' hands)	Return target nonland permanent you control and target nonland permanent you don't control to their owners' hands.

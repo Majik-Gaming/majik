@@ -13,7 +13,7 @@ namespace Majik.Core.CardText.Families;
 internal static class RemovalPhrase
 {
     /// <summary>Whether the words name a group, which is no target (CR 115.1a).</summary>
-    internal static bool NamesAGroup(string words) =>
+    internal static bool NamesAGroup(ReadOnlySpan<char> words) =>
         words.StartsWith("all ", StringComparison.Ordinal) || words.StartsWith("each ", StringComparison.Ordinal);
 
     internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group, activated: true)

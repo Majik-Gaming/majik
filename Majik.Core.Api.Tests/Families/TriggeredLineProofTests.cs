@@ -34,6 +34,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
     private const string Incubator = "incubator";
+    private const string ReturnHost = "return-host";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -83,6 +84,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (Line(node) == $"{ReturnHostInstructionGame.Upkeep}, {ReturnHostInstructionGame.Instruction}.")
+        {
+            scene.Facts[ReturnHost] = true;
+            return;
+        }
         if (RoleAndIncubateInstructionInAGameTests.IsIncubationFixture(Line(node)))
         {
             scene.Facts[Incubator] = Line(node);
@@ -160,6 +166,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        if (scene.Facts.ContainsKey(ReturnHost))
+            return ReturnHostInstructionGame.PlayFixture(scene.Game, omitLine ? null : frame);
         if (scene.Facts.GetValueOrDefault(Incubator) is string incubation)
             return RoleAndIncubateInstructionInAGameTests.IncubationFixture(scene.Game, incubation, omitLine ? null : frame);
         if (PermanentBanGame.IsDetain(Line(node)))

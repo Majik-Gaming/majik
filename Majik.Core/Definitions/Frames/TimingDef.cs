@@ -4,7 +4,7 @@ using Majik.Core.StateMachine;
 
 namespace Majik.Core.Definitions;
 
-public enum ActivationWindow { AnyTime, Sorcery, YourTurn, YourDrawStep, AnyUpkeepStep }
+public enum ActivationWindow { AnyTime, Sorcery, YourTurn, YourDrawStep, AnyUpkeepStep, YourUpkeepStep }
 
 public enum ActivationLimit { None, OnceEachTurn }
 
@@ -44,6 +44,7 @@ public sealed record TimingDef : IDefinitionData
         ActivationWindow.YourTurn => DuringYourTurn,
         ActivationWindow.YourDrawStep => DuringYourDrawStep,
         ActivationWindow.AnyUpkeepStep => DuringAnyUpkeepStep,
+        ActivationWindow.YourUpkeepStep => DuringYourUpkeepStep,
         _ => null,
     };
     internal static Func<GameContext, bool> DuringYourTurn { get; } = static game => ReferenceEquals(game.ActivePlayer, game.Self);
@@ -51,6 +52,8 @@ public sealed record TimingDef : IDefinitionData
     private static Func<GameContext, bool> DuringYourDrawStep { get; } =
         static game => game.CurrentPhase == StepStateType.Draw && DuringYourTurn(game);
     private static Func<GameContext, bool> DuringAnyUpkeepStep { get; } = static game => game.CurrentPhase == StepStateType.Upkeep;
+    private static Func<GameContext, bool> DuringYourUpkeepStep { get; } =
+        static game => game.CurrentPhase == StepStateType.Upkeep && DuringYourTurn(game);
 
     public static TimingDef AnyTime { get; } = new(ActivationWindow.AnyTime, ActivationLimit.None);
     public static TimingDef Sorcery { get; } = new(ActivationWindow.Sorcery, ActivationLimit.None);
@@ -58,6 +61,7 @@ public sealed record TimingDef : IDefinitionData
     private static TimingDef SorceryOnce { get; } = new(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn);
     private static TimingDef YourTurn { get; } = new(ActivationWindow.YourTurn, ActivationLimit.None);
     private static TimingDef YourTurnOnce { get; } = new(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn);
+    private static TimingDef YourUpkeep { get; } = new(ActivationWindow.YourUpkeepStep, ActivationLimit.None);
 
     /// <summary>The timing with a condition. Without one it is the shared instance of <see cref="Of(ActivationWindow, ActivationLimit)"/>.</summary>
     [DefinitionConstructor]
@@ -86,6 +90,7 @@ public sealed record TimingDef : IDefinitionData
         (ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn) => SorceryOnce,
         (ActivationWindow.YourTurn, ActivationLimit.None) => YourTurn,
         (ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn) => YourTurnOnce,
+        (ActivationWindow.YourUpkeepStep, ActivationLimit.None) => YourUpkeep,
         _ when !Enum.IsDefined(window) || window is ActivationWindow.YourDrawStep or ActivationWindow.AnyUpkeepStep => throw new ArgumentOutOfRangeException(nameof(window)),
         _ => throw new ArgumentOutOfRangeException(nameof(limit)),
     };

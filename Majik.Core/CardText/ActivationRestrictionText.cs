@@ -17,6 +17,7 @@ internal static class ActivationRestrictionText
     internal const string AsSorcery = "as a sorcery";
     internal const string OnceEachTurn = "once each turn";
     internal const string DuringYourTurn = "during your turn";
+    private const string DuringYourUpkeep = "during your upkeep";
     internal const string AndOnly = " and only ";
 
     internal static TimingDef? ReadSentence(string sentence, CardEntity? card)
@@ -39,6 +40,7 @@ internal static class ActivationRestrictionText
         AsSorcery => TimingDef.Sorcery,
         OnceEachTurn => TimingDef.OncePerTurn,
         DuringYourTurn => TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
+        DuringYourUpkeep => TimingDef.Of(ActivationWindow.YourUpkeepStep, ActivationLimit.None),
         AsSorcery + AndOnly + OnceEachTurn => TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
         DuringYourTurn + AndOnly + OnceEachTurn => TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn),
         _ => null,
@@ -82,6 +84,7 @@ internal static class ActivationRestrictionText
         (ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn) => Prefix + AsSorcery + AndOnly + OnceEachTurn + ".",
         (ActivationWindow.YourTurn, ActivationLimit.None) => Prefix + DuringYourTurn + ".",
         (ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn) => Prefix + DuringYourTurn + AndOnly + OnceEachTurn + ".",
+        (ActivationWindow.YourUpkeepStep, ActivationLimit.None) => Prefix + DuringYourUpkeep + ".",
         _ => throw new ArgumentOutOfRangeException(nameof(timing)),
     };
 

@@ -401,6 +401,8 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (text == (each ? NotEnchanted : AndNotEnchanted)) return !Enchanted;
         if (text == (each ? NotHistoric : NoneHistoric)) return !ObjectFilter.Historic;
         if (text == (each ? "with no counters on it" : "with no counters on them")) return !ObjectFilter.HasCounters();
+        if (text == (each ? "without a +1/+1 counter on it" : "without a +1/+1 counter on them"))
+            return !ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
         var grammar = Grammar.Engine.Start();
         if (text.StartsWith("without ", StringComparison.Ordinal))
         {
@@ -521,6 +523,11 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
             "modified" when counted => new ObjectFilter.IsModified(),
             _ => null,
         };
+        if (sweep && words[i] == "noncreature," && i + 1 < words.Length && words[i + 1] == "nonland")
+        {
+            modifier = !Creature & !ObjectFilter.Is(CardType.Land);
+            i++;
+        }
         modifier ??= words[i] == "artifact" && (i + 1 == words.Length
             || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
@@ -824,9 +831,15 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                     Fill(ref qualifier, each ? NotEnchanted : AndNotEnchanted); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } } when sweep:
                     Fill(ref qualifier, each ? "with no counters on it" : "with no counters on them"); break;
+                case ObjectFilter.Not { A: ObjectFilter.WithCounters { AtLeast: 1 } counters }
+                    when sweep && counters.Kind == CounterType.PlusOnePlusOne:
+                    Fill(ref qualifier, each ? "without a +1/+1 counter on it" : "without a +1/+1 counter on them"); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
                 case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
-                case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
+                case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied:
+                    if (mod == "noncreature" && denied == "nonland") mod += ", " + denied;
+                    else Fill(ref mod, denied);
+                    break;
                 case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted || damage: Fill(ref mod, "untapped"); break;
                 case ObjectFilter.IsTappedNow when counted: Fill(ref mod, "tapped"); break;
                 case ObjectFilter.Not { A: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary } } when damage:

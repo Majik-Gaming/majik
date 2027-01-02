@@ -70,11 +70,11 @@ internal static class SimpleInstructionRows
             Targets: [var target],
             Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0, JoinedSource: null } },
         } && GraveyardTargetPhrase.SubtypeOf(target) is null),
-        // CR 115.1, 608.2b: one chosen permanent.
+        // CR 115.1, 608.2b: the legal permanents of one target slot.
         new(ReturnTarget, ": Return ", static frame => frame is
         {
             Targets.Count: 1,
-            Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
+            Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } },
         }),
         // CR 115.1, 701.26a, 701.26b, 608.2b: the chosen permanents.
         new(TapTarget, ": Tap ", static frame => frame is

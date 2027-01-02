@@ -168,7 +168,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         _sorcery = ability.IsSorcerySpeed;
         _expectedUses = Allowed;
         // A sorcery-speed or own-turn activation waits for its controller's turn (CR 602.5d).
-        if (_sorcery || frame.Timing.Window == ActivationWindow.YourTurn) game.SetTurn(you);
+        if (frame.Timing.Window == ActivationWindow.YourUpkeepStep) game.SetTurn(you, StateMachine.StepStateType.Upkeep);
+        else if (_sorcery || frame.Timing.Window == ActivationWindow.YourTurn) game.SetTurn(you);
         if (frame.Timing.If is { } condition && !condition.Holds(source, you))
             ConditionArrangement.Satisfy(game, you, source, condition.AsFilter());
         if (frame.Targets.Count > 0)

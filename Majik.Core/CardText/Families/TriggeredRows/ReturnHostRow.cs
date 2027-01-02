@@ -8,13 +8,21 @@ internal sealed class ReturnHostRow : TriggerInstructionRow
 {
     internal const string Partition = "return-host";
     internal override string Id => Partition;
-    internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ReturnToOwnersHand),
         InstructionHost.Activation, ["return enchanted ", "return equipped "]);
     internal override bool Records(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: var who }
         && (who is Affected.AttachedHost || IncludesAura(who));
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { OneOwner: false } && Records(effect);
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Host;
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep }
+        && ReturnToOwnersHandEffectFamily.ReturnsHostAndAttachments(effect);
+
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.Text.StartsWith("return enchanted ", StringComparison.Ordinal)
+        && phrase.Text.EndsWith(" attached to that creature to their owners' hands", StringComparison.Ordinal)
+        && session.Read<EffectDef.ReturnToOwnersHand>(NodeKind.Effect, phrase) is { Who: Affected.AttachedHost, WithAuras: not null } effect
+            ? effect : null;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         session.Read<EffectDef.ReturnToOwnersHand>(NodeKind.Effect, phrase);

@@ -412,6 +412,14 @@ public static class TargetCollection
             };
             if (index == 1 && requests.Count == 2 && req.Effect is Definitions.EffectDef.RestrictCombat)
                 promptReq = promptReq with { EarlierPicks = collected[0] };
+            if (requests is [_, { } otherReturn]
+                && req.Effect is Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.TargetGroup })
+                promptReq = promptReq with
+                {
+                    EarlierPicks = index == 1 ? collected[0] : [],
+                    LaterRelated = index == 0
+                        ? otherReturn.WithCandidates(Candidates(otherReturn.Spec, ctx, who, current)) : null,
+                };
             if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions joined)
                 promptReq = promptReq with
                 {

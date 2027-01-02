@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -95,7 +96,7 @@ internal sealed partial record PrintedActivation(
     string Mana, bool TapsSource, bool SacrificesSource, string? Noun, bool Another, int Draws, int Life, bool SorcerySpeed, bool OnceEachTurn,
     int Scry, int Surveil, int Mill, bool EachPlayerMills, bool ReturnsSelf, ReturnedTarget? Returns, bool OnlyYourTurn)
 {
-    [GeneratedRegex(@"^Return (?<what>.+) to its owner's hand$")]
+    [GeneratedRegex(@"^Return (?<joined>this creature and )?(?<what>.+?)(?: from the battlefield)? to (?:its owner's hand|their owners' hands|their owner's hand|your hand)$")]
     private static partial Regex Returning();
 
     [GeneratedRegex(@"^(?:Return|Put) (?<what>.+) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on (?:top|the bottom) of your library)$")]
@@ -115,7 +116,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^Pay (?<n>[1-9][0-9]*) life$")]
     private static partial Regex LifePayment();
 
-    [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
+    [GeneratedRegex(@"^(?<upToTwo>up to two )?(?<another>another )?target (?<noun>.+?)(?<who> you both own and control| you own| you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
     [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card(?<size> with total power and toughness 5 or less)? from your hand onto the battlefield(?<tapped> tapped)?$")]
     private static partial Regex PuttingFromHand();
@@ -218,6 +219,7 @@ internal sealed partial record PrintedActivation(
     internal ExileGraveyardActivation? Exiling { get; init; }
     internal bool Detains { get; init; }
     internal StepStateType? RequiredStep { get; init; }
+    internal bool OnlyYourUpkeep { get; init; }
 
     // A period inside a quoted ability a permanent gains ends no sentence of this line (CR 113.2c).
     private static int EndOfFirstSentence(string effect)
@@ -256,7 +258,7 @@ internal sealed partial record PrintedActivation(
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
         var graveyard = FromGraveyard().Match(instruction);
         var attached = AttachedHostObservations.Read(instruction);
-        var returning = Returning().Match(attached is null ? instruction : "");
+        var returning = Returning().Match(attached is null && !graveyard.Success ? instruction : "");
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var exiling = ExileGraveyardActivation.Of(effect);
@@ -334,10 +336,11 @@ internal sealed partial record PrintedActivation(
             effect.Contains("only as a sorcery", StringComparison.Ordinal),
             effect.Contains("only once each turn", StringComparison.Ordinal),
             scry, surveil, mill, milling.Success && milling.Groups["who"].Value == "Each player mills",
-            returning.Success && !target!.Success,
+            returning.Success && (returning.Groups["joined"].Success || !target!.Success),
             target is { Success: true }
-                ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
-                    target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
+                ? new ReturnedTarget(target.Groups["upToTwo"].Success ? "creature" : target.Groups["noun"].Value,
+                    target.Groups["another"].Success, target.Groups["who"].Value.Trim(), target.Groups["counter"].Success,
+                    target.Groups["upToTwo"].Success ? 2 : 1)
                 : null,
             effect.Contains("only during your turn", StringComparison.Ordinal)
                 || effect.EndsWith("but only during their turn.", StringComparison.Ordinal))
@@ -379,13 +382,14 @@ internal sealed partial record PrintedActivation(
             Detains = detains,
             RequiredStep = effect.EndsWith("but only during their draw step.", StringComparison.Ordinal) ? StepStateType.Draw
                 : effect.EndsWith("but only during any upkeep step.", StringComparison.Ordinal) ? StepStateType.Upkeep : null,
+            OnlyYourUpkeep = effect.EndsWith("Activate only during your upkeep.", StringComparison.Ordinal),
         };
     }
 }
 
 /// <summary>The target of "Return [another] target [noun] [you control|an opponent controls] [with a counter on it] to its
 /// owner's hand."</summary>
-internal sealed record ReturnedTarget(string Noun, bool Another, string Who, bool WithCounter);
+internal sealed record ReturnedTarget(string Noun, bool Another, string Who, bool WithCounter, int Max);
 
 /// <summary>One activation of one printed line: the objects its costs ask for, the payment, and every seat before and after.</summary>
 internal sealed partial class SimpleActivationGame
@@ -430,6 +434,7 @@ internal sealed partial class SimpleActivationGame
     private bool _usedUp;
     private Permanent[] _tapped = [];
     private Permanent? _chosen;
+    private Permanent? _secondReturn;
     private Permanent? _blighted;
     private Permanent? _decoy;
     private Permanent[] _taps = [];
@@ -661,7 +666,8 @@ internal sealed partial class SimpleActivationGame
         }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
-        if (_printed.RequiredStep is { } step) _game.SetTurn(_you, step);
+        if (_printed.OnlyYourUpkeep) _game.SetTurn(_you, StepStateType.Upkeep);
+        else if (_printed.RequiredStep is { } step) _game.SetTurn(_you, step);
         else if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
     }
 
@@ -719,18 +725,36 @@ internal sealed partial class SimpleActivationGame
     private void ArrangeTarget(ReturnedTarget returned)
     {
         var foe = _game.Players.First(p => !ReferenceEquals(p, _you));
-        var side = returned.Who == "you control" ? _you : foe;
+        var side = returned.Who is "you control" or "you own" or "you both own and control" ? _you : foe;
         // "Nonland permanent": an artifact is one.
         var noun = returned.Noun == "nonland permanent" ? "artifact" : returned.Noun;
-        _chosen = noun == "nonsnow land" ? (Permanent)_game.Place(side, "Forest") : TapNouns.Fodder(_game, side, noun, 3);
+        _chosen = noun switch
+        {
+            "nonsnow land" => (Permanent)_game.Place(side, "Forest"),
+            "green or blue creature" => (Permanent)_game.Place(side, "Grizzly Bears"),
+            "commander" => (Permanent)_game.Place(side, "Isamaru, Hound of Konda"),
+            _ => TapNouns.Fodder(_game, side, noun, 3),
+        };
+        if (noun == "commander")
+        {
+            _game.Game.Commanders.Designate(_chosen, _you, EmbeddedCardRepository.Shared);
+            _game.Script(_you).QueueYesNo(false);
+            _game.Services.Effects.Register(ControlEffects.Gain(_chosen, foe));
+        }
+        if (returned.Max == 2) _secondReturn = (Permanent)_game.Place(_you, "Hill Giant");
         if (returned.WithCounter) Majik.Core.Services.CountersService.Add(_chosen, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
-        _decoy = noun == "nonsnow land" ? (Permanent)_game.Place(side, "Snow-Covered Forest")
-            : returned.WithCounter ? TapNouns.Fodder(_game, foe, noun, 4)
-            : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, noun, 4)
-            : returned.Noun == "permanent" ? null
-            // A subtype's decoy is a creature without it, so a reading of any creature shows.
-            : returned.Noun is not ("creature" or "artifact" or "enchantment" or "land") ? TapNouns.Fodder(_game, foe, "creature", 4)
-            : (Permanent)_game.Place(foe, returned.Noun == "land" ? "Ornithopter" : "Island");
+        _decoy = noun switch
+        {
+            "nonsnow land" => (Permanent)_game.Place(side, "Snow-Covered Forest"),
+            "green or blue creature" => (Permanent)_game.Place(side, "Elite Vanguard"),
+            "commander" => (Permanent)_game.Place(side, "Kemba, Kha Regent"),
+            _ => returned.WithCounter ? TapNouns.Fodder(_game, foe, noun, 4)
+                : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, noun, 4)
+                : returned.Noun == "permanent" ? null
+                // A subtype's decoy is a creature without it, so a reading of any creature shows.
+                : returned.Noun is not ("creature" or "artifact" or "enchantment" or "land") ? TapNouns.Fodder(_game, foe, "creature", 4)
+                : (Permanent)_game.Place(foe, returned.Noun == "land" ? "Ornithopter" : "Island"),
+        };
     }
 
     private void ArrangeGroup(PrintedGroup removal)
@@ -910,7 +934,7 @@ internal sealed partial class SimpleActivationGame
                 return [_instructionTarget];
             });
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
-        if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
+        if (_chosen is not null) _game.Script(_you).QueueTargets(_secondReturn is null ? [_chosen] : [_chosen, _secondReturn]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
     }
@@ -947,12 +971,15 @@ internal sealed partial class SimpleActivationGame
             _game.Script(_you).DiscardQueuedAnswers();
         }
 
-        _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)));
+        _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)),
+            _printed.OnlyYourUpkeep ? StepStateType.Upkeep : StepStateType.PreCombatMain);
         await Refused();
         _game.SetTurn(_you, StepStateType.Upkeep);
         if (_printed.SorcerySpeed) await Refused();
         else Offered().Should().BeTrue(_line);
         _game.SetTurn(_you);
+        if (_printed.OnlyYourUpkeep) await Refused();
+        if (_printed.OnlyYourUpkeep) _game.SetTurn(_you, StepStateType.Upkeep);
         Offered().Should().BeTrue(_line);
     }
 
@@ -1009,7 +1036,7 @@ internal sealed partial class SimpleActivationGame
         _before = _game.Players.ToDictionary(p => p, Look);
         _sourceWasToken = _source.IsToken;
         RememberPermanents();
-        if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
+        if (_printed.OnlyYourTurn || _printed.SorcerySpeed || _printed.OnlyYourUpkeep) await CheckTimingAsync(ability);
         queueTargets?.Invoke();
         if (interaction is { IsShield: true }) interactionBoard?.QueueTargets(_game.Script(_you));
         if (target is not null) _game.Script(_you).QueueTargets([target]);
@@ -1129,6 +1156,12 @@ internal sealed partial class SimpleActivationGame
         {
             var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
             offered.Should().Contain(_chosen, _line);
+            if (_secondReturn is not null)
+            {
+                offered.Should().Contain(_secondReturn, _line);
+                var request = _game.Script(_you).TargetRequestsSeen[^1];
+                (request.MinTargets, request.MaxTargets).Should().Be((0, 2), _line);
+            }
             if (_decoy is not null) offered.Should().NotContain(_decoy, _line);
             if (_printed.Returns?.Another == true || _printed.Copies?.Another == true) offered.Should().NotContain(_source, _line);
         }
@@ -1307,6 +1340,7 @@ internal sealed partial class SimpleActivationGame
     // to exist (CR 111.7, 704.5d).
     private int Returned(Player seat) =>
         (_printed.Returns is not null && _chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
+        + (_secondReturn is { IsToken: false } && ReferenceEquals(_secondReturn.Owner, seat) ? 1 : 0)
         + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0)
         + (_activationHost is { } host && _printed.AttachedOperation is { } attached
             ? AttachedHostObservations.AddsToHand(attached.Action, seat, host, _source) : 0);
@@ -1317,6 +1351,7 @@ internal sealed partial class SimpleActivationGame
         {
             if (!chosen.IsToken) chosen.Zone.Should().Be(to, $"{_line}: the chosen permanent (CR 400.3)");
             else chosen.Zone.Should().NotBe(ZoneType.Battlefield, _line);
+            _secondReturn?.Zone.Should().Be(to, _line);
             _decoy?.Zone.Should().Be(ZoneType.Battlefield, "only the chosen one");
         }
 

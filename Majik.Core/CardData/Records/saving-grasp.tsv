@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saving Grasp	hash	a7b7cfb9428e2f49	
+Saving Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Saving Grasp	1	family:spell-instruction(return-to-hand;return target creature you own to your hand)	Return target creature you own to your hand.
+Saving Grasp	2	family:flashback-keyword({W})	Flashback {W}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wave Goodbye	hash	3ec12dcc04623e49	
+Wave Goodbye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Wave Goodbye	1	family:spell-instruction(return-group;return each creature without a +1/+1 counter on it to its owner's hand)	Return each creature without a +1/+1 counter on it to its owner's hand.

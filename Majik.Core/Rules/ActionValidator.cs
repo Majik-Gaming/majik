@@ -527,6 +527,7 @@ public class ActionValidator
                     ActivationWindow.YourTurn => "Activate only during your turn",
                     ActivationWindow.YourDrawStep => "Activate only during your draw step",
                     ActivationWindow.AnyUpkeepStep => "Activate only during an upkeep step",
+                    ActivationWindow.YourUpkeepStep => "Activate only during your upkeep step",
                     _ => "Activate only if its condition is met",
                 } : "Activate only if its condition is met";
             return ValidationResult.Invalid(

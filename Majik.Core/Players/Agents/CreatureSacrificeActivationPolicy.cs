@@ -169,8 +169,9 @@ public static class CreatureSacrificeActivationPolicy
         void Give(IEnumerable<Permanent> eligible, int count)
         {
             given ??= new List<Permanent>();
-            foreach (var p in SacrificeTradePolicy.LeastValuableFirst(eligible.Where(e => !given.Contains(e)))
-                         .Take(count))
+            var ordered = SacrificeTradePolicy.LeastValuableFirst(eligible.Where(e => !given.Contains(e)));
+            if (count == 1) ReturnSacrificeTrade.PreferPayment(ctx, card, ordered);
+            foreach (var p in ordered.Take(count))
             {
                 given.Add(p);
                 cost += SacrificeTradePolicy.CostOfGivingUp(p);
@@ -197,7 +198,7 @@ public static class CreatureSacrificeActivationPolicy
             && DepartureWatchValue.SacrificeLoses(self, given,
                 BotLifePolicy.LifePaidBy(new PriorityAction.CastSpell(card, [], AlternativeCost: alternative, AdditionalCosts: offered))))
             return int.MinValue;
-        var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0], out aim) ?? UnreadGain;
+        var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0], out aim, ctx) ?? UnreadGain;
         return gain == int.MinValue
             || gain < SacrificeGain.Win && SacrificeSituation.OpensALethalAttack(self, ctx.AllPlayers, given)
             ? int.MinValue

@@ -201,6 +201,8 @@ internal class ObjectCostSelection
         var kind = SacrificeCostPrompt.What(description, count, permanents);
         if (ReturnSacrificedUnder is null)
             permanents = SacrificeTradePolicy.LeastValuableFirst(permanents, promptSource ?? Source);
+        if (count == 1 && !HasGroupConditions && ReturnSacrificedUnder is null)
+            ReturnSacrificeTrade.PreferPayment(game, promptSource ?? Source, permanents);
         return await SacrificeChoice.ChooseFromOrderedCostAsync(decisions, game, payer, permanents, count,
             $"Choose {kind} to sacrifice ({description})", ct, mayFinish,
             forTotalPower: Action == ObjectCostAction.Sacrifice && IsUnboundedPower).ConfigureAwait(false);

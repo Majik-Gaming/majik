@@ -1,0 +1,4 @@
+card	line	proved by	text
+Churning Eddy	hash	9cfa5d11a192789f	
+Churning Eddy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Churning Eddy	1	family:spell-instruction(return-to-hand;return target creature and target land to their owners' hands)	Return target creature and target land to their owners' hands.

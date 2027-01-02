@@ -1,0 +1,4 @@
+card	line	proved by	text
+River's Rebuke	hash	7902234ccb4494f1	
+River's Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+River's Rebuke	1	family:spell-instruction(return-group;return all nonland permanents target player controls to their owner's hand)	Return all nonland permanents target player controls to their owner's hand.

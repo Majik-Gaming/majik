@@ -57,7 +57,7 @@ internal static class ReturnPricePolicy
 
     // An immediate entry effect can be useful again once this card can be cast from hand.
     // Only payoffs that do not choose other objects are estimated here.
-    private static int ReplayValue(Permanent card)
+    internal static int ReplayValue(Permanent card)
     {
         if (card.Owner is not { } owner || card.IsToken) return 0;
         return Math.Min(3, EntryReturnPolicy.ImmediateEntryValue(card, owner, includeDraws: true));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wizard Mentor	hash	164b97436914d516	
+Wizard Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Wizard Mentor	1	family:simple-activation(return-target;{T}: Return this creature and target creature you control to their owner's hand.)	{T}: Return this creature and target creature you control to their owner's hand.

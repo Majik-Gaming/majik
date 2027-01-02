@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mark of Eviction	hash	66c73b5e581cbf06	
+Mark of Eviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Mark of Eviction	1	family:enchant-creature(creature)	Enchant creature
+Mark of Eviction	2	family:triggered(watched-event;At the beginning of your upkeep^ return enchanted creature and all Auras attached to that creature to their owners' hands.)	At the beginning of your upkeep, return enchanted creature and all Auras attached to that creature to their owners' hands.

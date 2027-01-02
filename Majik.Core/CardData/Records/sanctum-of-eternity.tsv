@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sanctum of Eternity	hash	4b3a7a291561bf02	
+Sanctum of Eternity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sanctum of Eternity	1	family:tap-for-mana(C)	{T}: Add {C}.
+Sanctum of Eternity	2	family:simple-activation(return-target;{2}%2C {T}: Return target commander you own from the battlefield to your hand. Activate only during your turn.)	{2}, {T}: Return target commander you own from the battlefield to your hand. Activate only during your turn.
