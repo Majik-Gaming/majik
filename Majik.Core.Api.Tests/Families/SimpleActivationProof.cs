@@ -259,6 +259,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 yield return With(costs + effect[..target.Index] + altered + effect[(target.Index + target.Length)..]);
             }
         }
+        else if (partition == SwitchPowerAndToughnessRow.Partition)
+        {
+            var subject = instruction.Contains("each creature's", StringComparison.Ordinal) ? "this creature" : "each creature";
+            var ending = restriction < 0 ? "" : effect[restriction..];
+            yield return With($"{costs}: Switch {subject}'s power and toughness until end of turn.{ending}");
+        }
         else if (partition == CoinActivationGame.Partition)
         {
             yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));

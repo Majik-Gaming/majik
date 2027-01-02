@@ -9,6 +9,20 @@ public sealed partial class SimpleActivationProofTests
 {
     private const string Switch = SwitchPowerAndToughnessRow.Partition;
 
+    [Theory]
+    [InlineData("this creature", "each creature")]
+    [InlineData("each creature", "this creature")]
+    public async Task SwitchProofDistinguishesAnIndividualFromTheGroup(string printed, string alternate)
+    {
+        var reading = new LineReading(SimpleActivationFamily.FamilyName,
+            $"{Switch};{{1}}: Switch {printed}'s power and toughness until end of turn.");
+        var runner = ProofRunner.For(Proof);
+        await runner.Baseline(reading);
+        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>(),
+            candidate => candidate.Parameters == $"{Switch};{{1}}: Switch {alternate}'s power and toughness until end of turn.");
+        Assert.True(await runner.Kills(reading, mutant), mutant.Parameters);
+    }
+
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.Baseline, Partition = Switch)]
     public Task SwitchesPowerAndToughness() => Sweep(Switch, Variant.Plain);
