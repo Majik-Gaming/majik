@@ -9,7 +9,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Observes the fixed changes named by a printed line, independently of the effect and target readers.</summary>
 internal sealed partial record PermanentRiderObservation(string Subject, bool? Tapped, int Power, int Toughness,
-    string[] Keywords, CounterType? Counter, int Counters)
+    string[] Keywords, CounterType? Counter, int Counters, bool ChoosesTap = false)
 {
     internal bool Aims => Subject != "~";
     internal bool Opposing => Subject.Contains("opponent controls", StringComparison.Ordinal);
@@ -41,8 +41,16 @@ internal sealed partial record PermanentRiderObservation(string Subject, bool? T
         bool? tapped = null;
         var keywords = new List<string>();
         CounterType? counter = null;
+        var choosesTap = false;
         foreach (var (piece, index) in pieces.Select((piece, index) => (piece, index)))
         {
+            if (index > 0 && piece == "you may tap or untap that creature")
+            {
+                if (tapped is not null) return null;
+                tapped = true;
+                choosesTap = true;
+                continue;
+            }
             var part = Part().Match(piece);
             if (!part.Success || index > 0 && part.Groups["who"].Value is not ("it" or "that creature")) return null;
             if (piece.StartsWith("tap ", StringComparison.Ordinal) || part.Groups["verb"].Success)
@@ -69,7 +77,7 @@ internal sealed partial record PermanentRiderObservation(string Subject, bool? T
                 };
             }
         }
-        return new(Target().IsMatch(subject) ? subject : "~", tapped, power, toughness, [.. keywords], counter, counters);
+        return new(Target().IsMatch(subject) ? subject : "~", tapped, power, toughness, [.. keywords], counter, counters, choosesTap);
     }
 
     internal static int SizeChange(CounterType? counter, int count) =>

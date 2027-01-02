@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Puppeteer", "name": "Puppeteer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teardrop Kami	hash	0ba04a20ad568e84	
+Teardrop Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Spirit 1/1
+Teardrop Kami	1	family:simple-activation(tap-or-untap;Sacrifice this creature: You may tap or untap target creature.)	Sacrifice this creature: You may tap or untap target creature.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MindOverMatter", "name": "Mind Over Matter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }]
+  }]}
+}

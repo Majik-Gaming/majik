@@ -1,5 +1,5 @@
 card	line	proved by	text
 Merrow Reejerey	hash	246df0d091df2625	
-Merrow Reejerey	0	-	{2}{U} Creature — Merfolk Soldier 2/2
-Merrow Reejerey	1	-	Other Merfolk creatures you control get +1/+1.
-Merrow Reejerey	2	-	Whenever you cast a Merfolk spell, you may tap or untap target permanent.
+Merrow Reejerey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Soldier 2/2
+Merrow Reejerey	1	family:static-bonus(of other_Merfolk_creatures_you_control +1/+1)	Other Merfolk creatures you control get +1/+1.
+Merrow Reejerey	2	family:triggered(watched-event;Whenever you cast a Merfolk spell^ you may tap or untap target permanent.)	Whenever you cast a Merfolk spell, you may tap or untap target permanent.

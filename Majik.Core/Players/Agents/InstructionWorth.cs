@@ -159,6 +159,7 @@ public static class InstructionWorth
 
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
+        if (TapOrUntapActivation.Worth(game, ability) is { } tapOrUntap) return tapOrUntap;
         if (ability is ActivatedAbility delayed && EndStepActivationWorth.Best(delayed, game) is { } priced)
             return priced.Value;
         if (BorrowedCreaturePolicy.ActivationGain(ability, game) is { } control) return control;

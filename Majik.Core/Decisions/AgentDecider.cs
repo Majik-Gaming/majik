@@ -197,6 +197,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                 ct.ThrowIfCancellationRequested();
                 return As<TAnswer, ICard?>(Task.FromResult(RingChoices.Best(bearer.For, bearer.Options)));
             }
+            if (decision is ChooseOne<string> { Context: TapOrUntapWorth.Offer change } tapOrUntap)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, string?>(Task.FromResult<string?>(TapOrUntapWorth.Answer(tapOrUntap, change)));
+            }
             if (decision is ChooseOne<ICard> { Options: CounterActionPolicy.Choices counterRecipients })
             {
                 ct.ThrowIfCancellationRequested();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elder Druid	hash	832336ada3e4cea8	
+Elder Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Cleric Druid 2/2
+Elder Druid	1	family:simple-activation(tap-or-untap;{3}{G}%2C {T}: You may tap or untap target artifact%2C creature%2C or land.)	{3}{G}, {T}: You may tap or untap target artifact, creature, or land.

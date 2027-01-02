@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tidal Bore	hash	cf401af0370d061f	
+Tidal Bore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Tidal Bore	1	family:alternative-cast-price(You may return an Island you control to its owner's hand rather than pay this spell's mana cost.)	You may return an Island you control to its owner's hand rather than pay this spell's mana cost.
+Tidal Bore	2	family:spell-instruction(tap-or-untap;you may tap or untap target creature)	You may tap or untap target creature.

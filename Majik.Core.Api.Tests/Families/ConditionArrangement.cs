@@ -112,6 +112,8 @@ internal static class ConditionArrangement
                 return RemoveMatches(game, Opponent(game, player), bearer, noun);
             case ObjectFilter.YouControlTotalPowerAtLeast total:
                 return Leaving(game, [Make(game, player, new ObjectFilter.PowerCompared(total.AtLeast, AtLeast: true))]);
+            case ObjectFilter.YouControlSeveral { Matching: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Snow } } snow:
+                return Leaving(game, Enumerable.Range(0, snow.Count).Select(_ => Make(game, player, snow.Matching)).ToArray());
             case ObjectFilter.Not { A: ObjectFilter.YouControlOne one }:
                 return RemoveMatches(game, player, bearer, one.Matching);
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,

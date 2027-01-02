@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rimewind Taskmage	hash	5ab422256645832f	
+Rimewind Taskmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/2
+Rimewind Taskmage	1	family:simple-activation(tap-or-untap;{1}%2C {T}: You may tap or untap target permanent. Activate only if you control four or more snow permanents.)	{1}, {T}: You may tap or untap target permanent. Activate only if you control four or more snow permanents.

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Fatestitcher", "name": "Fatestitcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Wizard"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{U}"}
+    ]
+  }]}
+}

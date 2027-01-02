@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trickster Mage	hash	5d5d4522b8783b1e	
+Trickster Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Spellshaper 1/1
+Trickster Mage	1	family:simple-activation(tap-or-untap;{U}%2C {T}%2C Discard a card: You may tap or untap target artifact%2C creature%2C or land.)	{U}, {T}, Discard a card: You may tap or untap target artifact, creature, or land.

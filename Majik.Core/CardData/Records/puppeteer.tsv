@@ -1,0 +1,4 @@
+card	line	proved by	text
+Puppeteer	hash	74b3912c773cbe41	
+Puppeteer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/2
+Puppeteer	1	family:simple-activation(tap-or-untap;{U}%2C {T}: You may tap or untap target creature.)	{U}, {T}: You may tap or untap target creature.

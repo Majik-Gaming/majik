@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teller of Tales	hash	80d07ecd667a7931	
+Teller of Tales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Spirit 3/3
+Teller of Tales	1	family:combat-keyword(flying)	Flying
+Teller of Tales	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may tap or untap target creature.)	Whenever you cast a Spirit or Arcane spell, you may tap or untap target creature.

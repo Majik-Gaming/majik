@@ -171,6 +171,8 @@ public sealed class JoinedActivationLineGames
             Assert.Contains(target, Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates);
         var recipient = target as Permanent ?? source;
         permanent?.Prepare(recipient);
+        if (permanent?.ChoosesTap == true)
+            game.Script(you).QueueChoice(options => [Assert.Single(options, option => Equals(option, "Tap"))]);
         var watch = permanent?.Watch(recipient) ?? printed!.Watch(game, you, source, target);
         var ended = permanent?.WatchEnd(game, recipient);
         await game.ResolveAsync();

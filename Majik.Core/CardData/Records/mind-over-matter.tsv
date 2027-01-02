@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mind Over Matter	hash	266741531300494e	
+Mind Over Matter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{U}{U} Enchantment
+Mind Over Matter	1	family:simple-activation(tap-or-untap;Discard a card: You may tap or untap target artifact%2C creature%2C or land.)	Discard a card: You may tap or untap target artifact, creature, or land.

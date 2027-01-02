@@ -124,6 +124,7 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>The words of a tap or an untap of targets.</summary>
     internal TapWordsRead? Taps { get; init; }
+    internal bool TapOrUntap { get; init; }
 
     /// <summary>The targets of <see cref="Taps"/> are held for their controller's next untap step, not tapped.</summary>
     internal bool Holds { get; init; }
@@ -261,7 +262,10 @@ internal sealed partial record PrintedActivation(
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
         var detains = instruction == "Detain target nonland permanent an opponent controls";
-        var taps = control is null && attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
+        const string change = "You may tap or untap ";
+        var tapOrUntap = instruction.StartsWith(change, StringComparison.Ordinal);
+        var taps = tapOrUntap ? TapWordsRead.Of("Tap " + instruction[change.Length..])
+            : control is null && attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true)
             ? TapWordsRead.Of(instruction) : null;
         var phaseOut = instruction.EndsWith(" phases out", StringComparison.Ordinal)
@@ -349,6 +353,7 @@ internal sealed partial record PrintedActivation(
             Removes = removes,
             Places = places,
             Taps = taps,
+            TapOrUntap = tapOrUntap,
             Holds = holds,
             Counted = amount,
             GainsPaidToughness = gainsPaidToughness,
@@ -788,7 +793,7 @@ internal sealed partial class SimpleActivationGame
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
                 or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap
-                or EffectDef.Untap
+                or EffectDef.Untap or EffectDef.TapOrUntap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
                 or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut or EffectDef.BlockCapacityThisTurn } frame
             && (_printed.Taps is not { } tap || frame.Targets is [var target]
@@ -878,6 +883,7 @@ internal sealed partial class SimpleActivationGame
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
+        if (_printed.TapOrUntap) _game.Script(_you).QueueChoice(options => [Assert.Single(options, option => Equals(option, "Tap"))]);
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
     }
 

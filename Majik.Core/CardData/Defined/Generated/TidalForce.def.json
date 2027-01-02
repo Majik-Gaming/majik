@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TidalForce", "name": "Tidal Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }]
+  }]}
+}

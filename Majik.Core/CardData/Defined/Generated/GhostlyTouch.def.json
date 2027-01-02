@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GhostlyTouch", "name": "Ghostly Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+          "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target permanent",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+          }]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

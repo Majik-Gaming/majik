@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tideforce Elemental	hash	62c1bf7739ee1ddf	
+Tideforce Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental 2/1
+Tideforce Elemental	1	family:simple-activation(tap-or-untap;{U}%2C {T}: You may tap or untap another target creature.)	{U}, {T}: You may tap or untap another target creature.
+Tideforce Elemental	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may untap ~.)	Landfall — Whenever a land you control enters, you may untap this creature.

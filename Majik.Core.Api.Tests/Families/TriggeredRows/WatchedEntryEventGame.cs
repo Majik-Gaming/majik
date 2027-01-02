@@ -15,6 +15,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 {
     internal const string SelfOrAnother = "Whenever this creature or another creature you control enters";
     internal const string AnotherDemon = "Whenever another Demon you control enters";
+    private const string AnotherHuman = "Whenever another Human you control enters";
     private const string YourToken = "Whenever a token you control enters";
     private const string YourLand = "Whenever a land you control enters";
     private const string YourEnchantment = "Whenever an enchantment you control enters";
@@ -36,7 +37,8 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is AnotherDemon or YourToken or TokenBatch or YourLand or YourEnchantment || base.PlaysPrintedHead(head);
+        head is AnotherDemon or AnotherHuman or YourToken or TokenBatch or YourLand or YourEnchantment
+            || base.PlaysPrintedHead(head);
 
     internal static void CheckOwnEntry(TestGame game, Player you, Permanent source, string head)
     {
@@ -64,6 +66,14 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
         const string controlled = " you control enters";
         var subtype = head.StartsWith(nontoken, StringComparison.Ordinal) && head.EndsWith(controlled, StringComparison.Ordinal)
             && Enum.TryParse<CardSubtype>(head[nontoken.Length..^controlled.Length], out var kind) ? kind : (CardSubtype?)null;
+        if (head == AnotherHuman)
+        {
+            CheckOwnEntry(game, you, source, head);
+            using var scope = game.Game.EnterScope();
+            var pending = game.Services.Triggers.PendingCount;
+            game.Services.Zones.MoveCard(Creature(game, you, ZoneType.Hand), ZoneType.Hand, ZoneType.Battlefield, you);
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
+        }
         if (subtype is { } excluded)
         {
             CheckOwnEntry(game, you, source, head);
@@ -105,7 +115,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
                         ResolutionContext.For(player, null, game.Context(player), chosenTargets: null));
                 else
                 {
-                    var watched = head == AnotherDemon ? CardSubtype.Demon : subtype;
+                    var watched = head switch { AnotherDemon => CardSubtype.Demon, AnotherHuman => CardSubtype.Human, _ => subtype };
                     var held = watched is { } creatureKind ? game.Place(player, DefinitionBuild.Build(
                         CardDefinition.Creature($"Fixture {creatureKind}", "", 1, 4).WithSubtype(creatureKind).Build(), player), ZoneType.Hand)
                         : Creature(game, player, ZoneType.Hand);

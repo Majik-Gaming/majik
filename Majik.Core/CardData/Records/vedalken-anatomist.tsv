@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Anatomist	hash	99b1c17a8682550a	
+Vedalken Anatomist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Phyrexian Vedalken Wizard 1/2
+Vedalken Anatomist	1	family:joined-activation(;{2}{U}%2C {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.)	{2}{U}, {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.

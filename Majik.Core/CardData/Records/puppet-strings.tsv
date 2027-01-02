@@ -1,0 +1,4 @@
+card	line	proved by	text
+Puppet Strings	hash	12c6161ed5a358c2	
+Puppet Strings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Puppet Strings	1	family:simple-activation(tap-or-untap;{2}%2C {T}: You may tap or untap target creature.)	{2}, {T}: You may tap or untap target creature.

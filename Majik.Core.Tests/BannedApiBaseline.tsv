@@ -2470,8 +2470,6 @@ new Player	CardData/Factories/PelakkaPredationFactoryTests.cs	2
 new Player	CardData/Factories/PelakkaPredationPelakkaCavernsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PersistentPetitionersFactoryTests.cs	5
 new Player	CardData/Factories/PersistentPetitionersFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PestermiteFactoryTests.cs	4
-new Player	CardData/Factories/PestermiteFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PhantasmalBearFactoryTests.cs	4
 new EventBus	CardData/Factories/PhantasmalBearFactoryTests.cs	3
 new Player	CardData/Factories/PhantasmalBearFactoryTests.cs	2
@@ -4661,13 +4659,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MeltdownTests.cs	4
 new Player	CardData/MeltdownTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MentorOfTheMeekFactoryTests.cs	3
 new Player	CardData/MentorOfTheMeekFactoryTests.cs	2
-Card.Zone.set	CardData/MerrowReejereyTests.cs	9
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MerrowReejereyTests.cs	5
-new ContinuousEffectsService	CardData/MerrowReejereyTests.cs	5
-new EventBus	CardData/MerrowReejereyTests.cs	4
-new Player	CardData/MerrowReejereyTests.cs	2
-new Stack	CardData/MerrowReejereyTests.cs	4
-new TriggerManager	CardData/MerrowReejereyTests.cs	4
 new EventBus	CardData/MidnightHauntingFactoryTests.cs	2
 new Player	CardData/MidnightHauntingFactoryTests.cs	1
 new ZoneService	CardData/MidnightHauntingFactoryTests.cs	2

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sewer-veillance Cam	hash	fce44ba4f5453b87	
+Sewer-veillance Cam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Artifact
+Sewer-veillance Cam	1	family:flash(this)	Flash
+Sewer-veillance Cam	2	family:triggered(watched-event;When ~ enters or leaves the battlefield^ you may tap or untap target creature.)	When this artifact enters or leaves the battlefield, you may tap or untap target creature.
+Sewer-veillance Cam	3	family:sacrifice-source-fixed-draw({3}{U};2;untapped;artifact)	{3}{U}, Sacrifice this artifact: Draw two cards.

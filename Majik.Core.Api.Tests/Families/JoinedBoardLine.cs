@@ -26,7 +26,7 @@ internal sealed partial class JoinedBoardLine
     [GeneratedRegex(@"^(?<who>.+?) get[s]? (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and gains? (?<keyword>[a-z ,]+?))? until end of turn$|^(?<who>.+?) gains? (?<keyword>[a-z ,]+?) until end of turn$")]
     private static partial Regex Strength();
 
-    [GeneratedRegex(@"^(?<verb>destroy|exile|tap|untap|counter) (?<who>.+)$|^(?<who>.+?) (?<verb>can't block) this turn$|^return (?<who>.+?) to (?<destination>the battlefield(?: tapped)?|your hand|its owner's hand|their owners' hands)$")]
+    [GeneratedRegex(@"^(?<verb>destroy|exile|you may tap or untap|tap|untap|counter) (?<who>.+)$|^(?<who>.+?) (?<verb>can't block) this turn$|^return (?<who>.+?) to (?<destination>the battlefield(?: tapped)?|your hand|its owner's hand|their owners' hands)$")]
     private static partial Regex BoardVerb();
 
     [GeneratedRegex(@"^put (?<count>a|two) (?<counter>[+-]1/[+-]1) counters? on (?<who>.+)$|^.+ deals (?<count>\d+) damage to (?<who>.+)$")]
@@ -265,6 +265,13 @@ internal sealed partial class JoinedBoardLine
                     var legal = picks.Where(request.LegalCandidates.Contains).Take(request.MaxTargets).ToArray();
                     return legal.Length >= request.MinTargets ? legal : request.LegalCandidates.Take(request.MinTargets).ToArray();
                 });
+            foreach (var (part, picks) in aimed)
+                if (part.Verb == "you may tap or untap")
+                    game.Script(you).QueueChoice(options =>
+                    {
+                        var name = ((Permanent)Assert.Single(picks)).IsTapped ? "Untap" : "Tap";
+                        return [options.FirstOrDefault(option => Equals(option, name)) ?? "Do nothing"];
+                    });
             if (discard is not null) game.Script(you).QueueFromHand(discard);
             if (conniveDiscard is not null) game.Script(you).QueueFromHand(conniveDiscard);
             if (proliferates) game.Script(you).QueueChoice(options => [Assert.Single(options, pick => ReferenceEquals(pick, foe))]);
@@ -347,9 +354,10 @@ internal sealed partial class JoinedBoardLine
                     case "can't block":
                         Assert.All(subjects, subject => Assert.True(game.Services.Effects.HasRestriction(subject, CombatRestriction.CannotBlock)));
                         break;
+                    case "you may tap or untap":
                     case "tap":
                     case "untap":
-                        Assert.All(subjects, subject => Assert.Equal(part.Verb == "tap", subject.IsTapped));
+                        Assert.All(subjects, subject => Assert.Equal(part.Verb != "untap", subject.IsTapped));
                         break;
                     case "mark":
                         var kind = part.Detail == "+1/+1" ? CounterType.PlusOnePlusOne : CounterType.MinusOneMinusOne;
@@ -469,6 +477,9 @@ internal sealed partial class JoinedBoardLine
             "counter" => aimed[part].OfType<Majik.Core.Spells.ISpell>().Any(spell => spell.Card == move.Card),
             _ => false,
         }));
+        if (_parts.Any(part => part.Verb == "you may tap or untap"))
+            bus.Subscribe<Majik.Core.Domain.DomainEvents.PermanentTappedEvent>(tap =>
+                Note(part => part.Verb == "you may tap or untap" && aimed[part].Contains(tap.Permanent)));
         bus.Subscribe<CardDrawnEvent>(_ => Note(part => part.Verb == "draw"));
         bus.Subscribe<Majik.Core.Domain.DomainEvents.DamageDealtEvent>(_ => Note(part => part.Verb == "damage"));
         bus.Subscribe<LifeChangedEvent>(life => Note(part => part.Verb == (life.NewLife > life.PreviousLife ? "gain" : "lose")));

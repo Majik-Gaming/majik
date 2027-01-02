@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TidalBore", "name": "Tidal Bore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Return an Island you control to its owner's hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 1,
+        "filter": {"subtypes": ["Island"]},
+        "words": "return an Island you control to its owner's hand"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
