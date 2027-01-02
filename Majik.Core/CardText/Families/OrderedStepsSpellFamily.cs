@@ -52,7 +52,6 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
             new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
                 joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal),
                 shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal),
-                discardsBeforeSearch: words.Text.StartsWith("discard your hand. Search your library for ", StringComparison.OrdinalIgnoreCase),
                 readsPaidCreature: words.Text.Contains("the sacrificed creature's ", StringComparison.Ordinal)
                     && ObjectAmountCosts.SpellPaysOneCreature(words.Card)));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
@@ -63,11 +62,6 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(spell, steps))
             return false;
-        // The joined discard games observe changes to players and their zones. Role spells have their own games.
-        if (steps.HasNamedDiscard && steps.Steps.Any(step => step is not
-            (EffectDef.PlayersDiscard or EffectDef.Discard or EffectDef.PlayersDraw or EffectDef.Draw or EffectDef.Mill
-            or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.DealDamage or EffectDef.LibraryLook
-            or EffectDef.CreatePredefinedTokens or EffectDef.CreateRole))) return false;
         // A targeted mill beside a cantrip already has its own spell paragraphs (CR 113.3a).
         if (!steps.HasNamedDiscard && steps.Steps.Any(step => step is EffectDef.Mill { Who: Drawers.Target }))
             return false;
@@ -86,6 +80,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.Fixed }]
             or [EffectDef.SearchForLands { To: FoundLandsGo.IntoExile }, EffectDef.Draw { Count: QuantityDef.Fixed }])
             return true;
+        // The joined discard games observe changes to players and their zones. Role spells have their own games.
+        if (steps.HasNamedDiscard && steps.Steps.Any(step => step is not
+            (EffectDef.PlayersDiscard or EffectDef.Discard or EffectDef.PlayersDraw or EffectDef.Draw or EffectDef.Mill
+            or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.DealDamage or EffectDef.LibraryLook
+            or EffectDef.CreatePredefinedTokens or EffectDef.CreateRole))) return false;
         // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
         // one search and then the spell shuffled away (CR 701.24c).
         if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }
