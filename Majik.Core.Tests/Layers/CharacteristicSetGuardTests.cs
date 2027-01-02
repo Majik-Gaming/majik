@@ -263,6 +263,7 @@ public sealed class CharacteristicSetGuardTests
         { "attached to a creature", new ObjectFilter.AttachedToMatching(Creatures), (int)CharacteristicSet.Types },
         { "its controller has at least 20 life", new ObjectFilter.ReadAsController(LifeAtLeast20), (int)CharacteristicSet.Controller },
         { "exact power and toughness", new ObjectFilter.ExactPt(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
+        { "base power and toughness", new ObjectFilter.BaseSize(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power equals toughness", new ObjectFilter.PowerEqualsToughness(), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
@@ -307,7 +308,8 @@ public sealed class CharacteristicSetGuardTests
             : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
             : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached or ObjectFilter.IsModified,
-                probeIsExiled: filter is ObjectFilter.ExiledWithIt, bobLife: filter is ObjectFilter.ReadAsController ? 19 : 20);
+                probeIsExiled: filter is ObjectFilter.ExiledWithIt, bobLife: filter is ObjectFilter.ReadAsController ? 19 : 20,
+                probeBaseSize: filter is ObjectFilter.BaseSize);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
@@ -447,7 +449,7 @@ public sealed class CharacteristicSetGuardTests
         bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
         int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false,
         CardType probeType = CardType.Creature, bool probeInGraveyard = false, bool secondGraveyardCard = false,
-        int bobLife = 20)
+        int bobLife = 20, bool probeBaseSize = false)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -489,7 +491,9 @@ public sealed class CharacteristicSetGuardTests
         {
             var rows = (ObjectCharacteristics[])printed.Clone();
             rows[at] = row;
-            return read(new EffectScope(new CharacteristicsView(board, rows), source, b.Alice));
+            var view = new CharacteristicsView(board, rows);
+            if (probeBaseSize) view.KeepBaseSizes(rows.Select(c => (c.Power, c.Toughness)).ToArray());
+            return read(new EffectScope(view, source, b.Alice));
         }
     }
 

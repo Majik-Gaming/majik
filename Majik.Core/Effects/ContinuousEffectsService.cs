@@ -1294,7 +1294,42 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
-    private PermanentCharacteristics ComputeCore(Permanent permanent)
+    // Tie the secondary cache to the existing layered cache so an isolated projection
+    // has its own answers even when it retains the live generation.
+    private static class BaseSizeReads
+    {
+        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+            Dictionary<Permanent, (long gen, PermanentCharacteristics chars)>, BaseSizeCache> For = new();
+    }
+
+    private sealed class BaseSizeCache
+    {
+        internal long Generation;
+        internal readonly Dictionary<Permanent, (int Power, int Toughness)?> Sizes = new(ReferenceEqualityComparer.Instance);
+
+        internal void Keep(Permanent permanent, PermanentCharacteristics chars) =>
+            Sizes[permanent] = chars is CreatureCharacteristics body && body.Types.Contains(CardType.Creature)
+                ? (body.Power, body.Toughness) : null;
+    }
+
+    internal (int Power, int Toughness)? BaseSizeOf(Permanent permanent)
+    {
+        if (t_passes is { Count: > 0 }) return null; // no base-size selector runs inside a layer pass
+        var cache = BaseSizeReads.For.GetValue(_cache, static _ => new BaseSizeCache());
+        if (cache.Generation != _generation)
+        {
+            cache.Sizes.Clear();
+            cache.Generation = _generation;
+        }
+        if (cache.Sizes.TryGetValue(permanent, out var size)) return size;
+        if (!EnterPass(permanent, PassKind.Full)) return null;
+        try { ComputeCore(permanent, cache); }
+        finally { ExitPass(permanent, PassKind.Full); }
+        cache.Sizes.TryAdd(permanent, null);
+        return cache.Sizes[permanent];
+    }
+
+    private PermanentCharacteristics ComputeCore(Permanent permanent, BaseSizeCache? baseSize = null)
     {
         var genAtEntry = _generation;
 
@@ -1304,7 +1339,7 @@ public sealed partial class ContinuousEffectsService
         // working set), with the cheap Layer-7c counter delta re-applied on
         // top per-call (counters are excluded from the cache — see the field
         // INVARIANT note).
-        if (_cache.TryGetValue(permanent, out var entry) && entry.gen == genAtEntry)
+        if (baseSize is null && _cache.TryGetValue(permanent, out var entry) && entry.gen == genAtEntry)
         {
             var clone = CloneLayered(entry.chars, permanent);
             ApplyCounterPostlude(clone, permanent);
@@ -1321,7 +1356,7 @@ public sealed partial class ContinuousEffectsService
         // and re-apply the counter delta on the returned clone.
         if (_effects.Count == 0)
         {
-            return KeepWithoutEffects(permanent, SeedPrintedCharacteristics(permanent), genAtEntry);
+            return KeepWithoutEffects(permanent, SeedPrintedCharacteristics(permanent), genAtEntry, baseSize);
         }
 
         var chars = SeedPrintedCharacteristics(permanent, SelfGrantedKeywords(permanent));
@@ -1349,7 +1384,7 @@ public sealed partial class ContinuousEffectsService
 
         // CR 613.1, 613.6. Every step below comes from this list, also the color and the base power that an effect
         // of an earlier layer settles later. With nothing in it there is nothing to group or sort.
-        if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry);
+        if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry, baseSize);
 
         // CR 613.4a — the object's own characteristic-defining P/T applies in
         // layer 7a: after layers 1-6, before every other layer-7 effect. Its own
@@ -1389,7 +1424,7 @@ public sealed partial class ContinuousEffectsService
         if (!typed) SettleCreatureTypes(chars);
         counters.ApplyRest(chars);
         if (!defined) ApplyCharacteristicDefiningPowerToughness(chars, permanent);
-        if (!modified) ApplyOwnPowerToughnessModifier(chars, permanent);
+        if (!modified) StartModifiers();
 
         // Cache the LAYERED result against the generation we SEEDED from
         // (genAtEntry). The counter delta is applied only to the returned value.
@@ -1418,7 +1453,7 @@ public sealed partial class ContinuousEffectsService
             }
             if (!modified && layer >= Layer.PT_Modify)
             {
-                ApplyOwnPowerToughnessModifier(chars, permanent);
+                StartModifiers();
                 modified = true;
             }
             return true;
@@ -1438,6 +1473,13 @@ public sealed partial class ContinuousEffectsService
             if (layer == Layer.PT_Switch && chars is CreatureCharacteristics creatureRow)
                 creatureRow.Switched = !creatureRow.Switched;
         }
+
+        void StartModifiers()
+        {
+            // CR 208.4b, 613.4: the pair after 7a and 7b, before modifications, counters or a switch.
+            baseSize?.Keep(permanent, chars);
+            ApplyOwnPowerToughnessModifier(chars, permanent);
+        }
     }
 
     private const int StepsOfAnEffect = 5;
@@ -1454,11 +1496,13 @@ public sealed partial class ContinuousEffectsService
     };
 
     // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
-    private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation)
+    private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation,
+        BaseSizeCache? baseSize)
     {
         var own = SettleCreatureTypes(chars);
         KeywordCounters.On(permanent).ApplyRest(own);
         ApplyCharacteristicDefiningPowerToughness(own, permanent);
+        baseSize?.Keep(permanent, own);
         ApplyOwnPowerToughnessModifier(own, permanent);
         _cache[permanent] = (generation, own);
         var result = CloneLayered(own, permanent);

@@ -533,7 +533,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         AddsCreatureSubtypes = layer == Layer.Type && def.Affects is ZoneSelector
             && def.Parts is [LayerPart.Type { Change: TypeChange.AddTypes([], var subtypes, []) }, ..]
             && !subtypes.IsEmpty && subtypes.All(CreatureTypes.IsCreatureType)
-            && def.Parts is [_] or [_, LayerPart.PtSet];
+            && def.Parts is [_] or [_, LayerPart.PtSet] or [_, LayerPart.Abilities, LayerPart.PtSet];
     }
 
     /// <summary>What the effect does.</summary>

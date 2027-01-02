@@ -102,7 +102,8 @@ internal static partial class LiveDefinition
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
-            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.ColorsCounted
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.BaseSize
+            or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
             or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed or ObjectFilter.IsSuspected
@@ -146,6 +147,7 @@ internal static partial class LiveDefinition
         ObjectFilter.ControlsMoreThanCombatOpponent or ObjectFilter.ControlsMostPermanents
             or ObjectFilter.ControlsCreaturesOfOneType => inAttackRule,
         ObjectFilter.DeclarationBattlefieldCount f => staticPlayerFacts && SupportsStatic(f.Matching),
+        ObjectFilter.BaseSize => !staticPlayerFacts,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -278,6 +280,8 @@ internal static partial class LiveDefinition
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
+        ObjectFilter.BaseSize f => obj is Permanent { IsPresentOnBattlefield: true } sized
+            && sized.ActiveEffects?.BaseSizeOf(sized) == (f.Power, f.Toughness),
         ObjectFilter.PowerEqualsToughness => obj is Permanent balanced && balanced.IsEffectivelyCreature()
             && balanced.GetEffectivePower() == balanced.GetEffectiveToughness(),
         ObjectFilter.ToughnessCompared f => obj is Permanent tough && tough.IsEffectivelyCreature() // CR 208.3
@@ -628,7 +632,12 @@ internal static partial class LiveDefinition
             case TypeChange.CreatureForm form:
                 chars.Types.Clear();
                 chars.Types.Add(CardType.Creature);
-                chars.Subtypes.Clear();
+                if (form.KeepsArtifact)
+                {
+                    chars.Types.Add(CardType.Artifact);
+                    chars.Subtypes.IntersectWith(ArtifactSubtypes.All);
+                }
+                else chars.Subtypes.Clear();
                 chars.Subtypes.Add(form.Subtype);
                 break;
             case TypeChange.SetLandSubtypes land:

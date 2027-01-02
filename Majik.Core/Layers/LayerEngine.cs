@@ -50,6 +50,9 @@ public static class LayerEngine
     internal static CharacteristicsView ComputeThrough(BoardState board, IReadOnlyList<ActiveEffect> effects, Sublayer last) =>
         new Pass(board, effects).Run(last);
 
+    internal static CharacteristicsView ComputeWithBaseSizes(BoardState board, IReadOnlyList<ActiveEffect> effects) =>
+        new Pass(board, effects).Run(readBaseSizes: true);
+
     /// <summary><see cref="Compute(BoardState, IReadOnlyList{ActiveEffect})"/>, with what finding
     /// the order cost (CR 613.8).</summary>
     internal static CharacteristicsView Compute(BoardState board, IReadOnlyList<ActiveEffect> effects, out Work work)
@@ -216,8 +219,9 @@ public static class LayerEngine
 
         public Work Work => new(_pairs, _trials, _dependencies, _loops);
 
-        public CharacteristicsView Run(Sublayer last = Sublayer.PtSwitch)
+        public CharacteristicsView Run(Sublayer last = Sublayer.PtSwitch, bool readBaseSizes = false)
         {
+            (int? Power, int? Toughness)[]? baseSizes = null;
             foreach (var sublayer in Order)
             {
                 // CR 613.4c: counters modify in 7c. Modifications commute, so
@@ -225,6 +229,13 @@ public static class LayerEngine
                 // come before a 7d switch does.
                 if (sublayer == Sublayer.PtModify) ApplyPowerToughnessCounters();
                 ApplySublayer(sublayer);
+                if (readBaseSizes && sublayer == Sublayer.PtSet)
+                {
+                    // CR 208.4b, 613.4: read the pair before 7c and 7d.
+                    baseSizes = new (int?, int?)[_rows.Length];
+                    for (var i = 0; i < baseSizes.Length; i++)
+                        if (_rows[i].Is(CardType.Creature)) baseSizes[i] = (_rows[i].Power, _rows[i].Toughness);
+                }
                 // CR 305.6: the type line is settled, so each land has the mana
                 // ability of each basic land type it has. Layer 6 can remove it.
                 if (sublayer == Sublayer.Type)
@@ -237,7 +248,9 @@ public static class LayerEngine
                 if (sublayer == last) break;
             }
             if (last == Sublayer.PtSwitch) SettlePowerToughness();
-            return new CharacteristicsView(_board, (ObjectCharacteristics[])_rows.Clone());
+            var view = new CharacteristicsView(_board, (ObjectCharacteristics[])_rows.Clone());
+            if (baseSizes is not null) view.KeepBaseSizes(baseSizes);
+            return view;
         }
 
         private void ApplySublayer(Sublayer sublayer)

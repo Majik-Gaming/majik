@@ -15,7 +15,7 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>CR 301.5, 303.4a. Judge a new attachment on each public candidate using the same selector as the live effect.</summary>
 internal sealed class StaticBearerPolicy(Permanent source, Player you, ContinuousEffectDef[] effects,
-    RuleEffects.StaticCombatRule[] rules, bool givesToAVictim = false)
+    RuleEffects.StaticCombatRule[] rules, bool givesToAVictim = false, bool goads = false)
 {
     private const int KeywordPoints = 2;
 
@@ -47,7 +47,12 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         // What it does to the bearer is not all known here: the polarity decides, as for the same Aura without the ability.
         if (givesToAVictim && face.Abilities.Any(static ability =>
                 ability is RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule && !ScoresRules(rule))) return null;
+        var goads = false;
+        var scores = false;
         for (var i = 0; i < face.Abilities.Count; i++)
+        {
+            if (face.Abilities[i] is RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector, Characteristics.Count: > 0 })
+                goads = true;
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
                 || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
@@ -55,9 +60,10 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
                     && (StaticTransformPolicy.Scores(bonus.Effect)
                         || (includeUnconditional || attached.Filter is not ObjectFilter.AnyObject || GrantsActivation(bonus))
                             && Scored(bonus)))
-                return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
-                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)], givesToAVictim);
-        return null;
+                scores = true;
+        }
+        return scores || goads ? new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
+            [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)], givesToAVictim, goads) : null;
     }
 
     private static IEnumerable<ContinuousEffectDef> AttachedEffects(AbilityDef ability) => ability switch
@@ -65,6 +71,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         AbilityDef.Static { Effect: { Affects: AttachedToSelector } effect } => [effect],
         StaticAttachedBonuses bonuses => bonuses.Bonuses.Select(bonus => bonus.Effect),
         RuleEffects.StaticCombatRule rule when ScoresRules(rule) => rule.EntryStatics.Select(bonus => bonus.Effect),
+        RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector, Characteristics.Count: > 0 } goad =>
+            goad.EntryStatics.Select(bonus => bonus.Effect),
         _ => [],
     };
 
@@ -174,7 +182,11 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     private int RuleValue(Permanent bearer, int power, int toughness, bool alreadyAttached)
     {
         var scope = new LiveScope(source, you, you.Game?.Services.Effects) { AtDeclaration = true, ProposedHost = bearer };
-        return StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness, alreadyAttached);
+        var worth = StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness, alreadyAttached);
+        if (!goads || you.Game is not { } game || bearer.Controller is not { } controller) return worth;
+        if (!ContextOpponents.AreOpposed(you, controller)) return worth - 1;
+        var attackPower = Math.Max(0, bearer.CombatDamagePower() + (alreadyAttached ? 0 : power));
+        return worth - GoadTargetPolicy.Value(you, bearer, game.Players, attackPower, alreadyAttached);
     }
 
     internal static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");

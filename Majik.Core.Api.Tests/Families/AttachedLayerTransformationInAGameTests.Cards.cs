@@ -23,7 +23,8 @@ public sealed partial class AttachedLayerTransformationInAGameTests
 {
     private sealed record Result(int Power, int Toughness, string? Type = null, string? Keyword = null,
         ManaColor? Color = null, bool AddsColor = false, bool LosesFlying = false, bool LosesAll = false,
-        bool ReplacesSubtypes = false, bool ReplacesCardTypes = false, bool Colorless = false, bool CantAttack = false, bool CantBlock = false);
+        bool ReplacesSubtypes = false, bool ReplacesCardTypes = false, bool Colorless = false, bool CantAttack = false, bool CantBlock = false,
+        bool IsArtifactCreature = false);
 
     private static readonly IReadOnlyDictionary<string, Result> Expected = new Dictionary<string, Result>(StringComparer.Ordinal)
     {
@@ -34,10 +35,13 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Angelic Armaments"] = new(10, 11, "Angel", "Flying", ManaColor.White, AddsColor: true),
         ["Arachnoform"] = new(10, 11, "all", "Reach"),
         ["Colossus Hammer"] = new(18, 19, LosesFlying: true),
+        ["Darksteel Mutation"] = new(0, 1, "Insect", "Indestructible", LosesAll: true, ReplacesSubtypes: true,
+            ReplacesCardTypes: true, IsArtifactCreature: true),
         ["Deep Freeze"] = new(0, 4, "Wall", "Defender", ManaColor.Blue, AddsColor: true, LosesAll: true),
         ["Demonic Embrace"] = new(11, 10, "Demon", "Flying"),
         ["Dub"] = new(10, 11, "Knight", "First strike"),
         ["Eaten by Piranhas"] = new(1, 1, "Skeleton", Color: ManaColor.Black, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
+        ["Eye of Nidhogg"] = new(4, 2, "Dragon", "Flying|Deathtouch", ManaColor.Black, ReplacesSubtypes: true),
         ["Fog on the Barrow-Downs"] = new(8, 9, "Spirit", ReplacesSubtypes: true, CantAttack: true, CantBlock: true),
         ["Fresh Start"] = new(3, 9, LosesAll: true),
         ["Frogify"] = new(1, 1, "Frog", Color: ManaColor.Blue, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
@@ -143,7 +147,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         Assert.Equal((expected.Power + 1, expected.Toughness + 1), (host.GetEffectivePower(), host.GetEffectiveToughness()));
         Assert.Equal(!expected.ReplacesSubtypes || expected.Type == "all", CurrentCharacteristics.HasSubtype(host, CardSubtype.Bat));
         Assert.Equal(!expected.ReplacesSubtypes || expected.Type == "all", CurrentCharacteristics.HasSubtype(host, CardSubtype.Wizard));
-        Assert.Equal(expected.Type == "artifact" || initiallyArtifact && !expected.ReplacesCardTypes,
+        Assert.Equal(expected.Type == "artifact" || expected.IsArtifactCreature || initiallyArtifact && !expected.ReplacesCardTypes,
             CurrentCharacteristics.HasType(host, CardType.Artifact));
         Assert.Equal(expected.Type == "legendary", host.HasEffectiveSupertype(CardSupertype.Legendary));
         if (expected.Type == "all")

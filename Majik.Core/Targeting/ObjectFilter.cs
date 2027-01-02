@@ -542,6 +542,14 @@ public abstract partial record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Toughness;
     }
 
+    internal sealed record BaseSize(int Power, int Toughness) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            obj.IsPresentOnBattlefield && now.Is(CardType.Creature) && scope.View.HasBaseSize(obj.Ref, Power, Toughness);
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power | CharacteristicSet.Toughness;
+    }
+
     internal sealed record PowerEqualsToughness : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>

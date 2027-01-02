@@ -118,16 +118,24 @@ public sealed partial class StaticBearerInAGameTests
     [Theory]
     [InlineData("Almost Perfect", "CCCCGW", false)]
     [InlineData("Almost Perfect", "CCCCGW", true)]
+    [InlineData("Eye of Nidhogg", "CCB", false)]
+    [InlineData("Eye of Nidhogg", "CCB", true)]
     [InlineData("Illusory Wrappings", "CCU", false)]
     [InlineData("Illusory Wrappings", "CCU", true)]
     public async Task BothBotsPreferTheCreatureMostChangedByTheNewBaseSize(string name, string mana, bool client)
     {
         using var game = Table(4);
         using var scope = game.Game.EnterScope();
-        var gift = name == "Almost Perfect";
+        var gift = name is "Almost Perfect" or "Eye of Nidhogg";
         var controller = gift ? game.Alice : game.Bob;
-        game.Place(controller, new Creature("Same size", "{1}", gift ? 9 : 0, gift ? 10 : 2));
-        var changed = game.Place(controller, new Creature("Different size", "{1}", gift ? 2 : 7, gift ? 2 : 7));
+        var (samePower, sameToughness) = name switch
+        {
+            "Almost Perfect" => (9, 10),
+            "Eye of Nidhogg" => (4, 2),
+            _ => (0, 2),
+        };
+        game.Place(controller, new Creature("Same size", "{1}", samePower, sameToughness));
+        var changed = game.Place(controller, new Creature("Different size", "{1}", gift ? 1 : 7, gift ? 1 : 7));
         game.Place(gift ? game.Bob : game.Alice, new Creature("Other side", "{1}", 4, 4));
         var aura = Build(game, name, ZoneType.Hand);
         game.SetTurn(game.Alice);
@@ -141,6 +149,33 @@ public sealed partial class StaticBearerInAGameTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCastHumilityWhenItTakesMoreThanItCosts(bool client)
+    {
+        using var game = Table(4);
+        using var scope = game.Game.EnterScope();
+        var own = game.Place(game.Alice, new Creature("Own", "{1}", 4, 4));
+        var small = game.Place(game.Bob, new Creature("Small", "{1}", 1, 1));
+        var humility = Build(game, "Humility", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "CCWW");
+        var bot = AttachmentBot(game, client);
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.PassAction>();
+
+        game.Leave(small, ZoneType.Exile);
+        var threat = game.Place(game.Bob, new Creature("Threat", "{1}", 8, 8));
+        var cast = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice)))
+            .Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        humility.Zone.Should().Be(ZoneType.Battlefield);
+        own.GetEffectivePower().Should().Be(1);
+        threat.GetEffectivePower().Should().Be(1);
+    }
+
+    [Theory]
     [InlineData("Frogify", "CU", "Prodigal Pyromancer", false)]
     [InlineData("Frogify", "CU", "Prodigal Pyromancer", true)]
     [InlineData("Frogify", "CU", "Llanowar Elves", false)]
@@ -149,6 +184,10 @@ public sealed partial class StaticBearerInAGameTests
     [InlineData("Tightening Coils", "CU", "Craw Wurm", true)]
     [InlineData("Lignify", "CG", "Baneslayer Angel", false)]
     [InlineData("Lignify", "CG", "Baneslayer Angel", true)]
+    [InlineData("Darksteel Mutation", "CW", "Baneslayer Angel", false)]
+    [InlineData("Darksteel Mutation", "CW", "Baneslayer Angel", true)]
+    [InlineData("Utter Insignificance", "CCU", "Baneslayer Angel", false)]
+    [InlineData("Utter Insignificance", "CCU", "Baneslayer Angel", true)]
     public async Task BothBotsTakeTheMostFromAnOpposingCreature(string name, string mana, string victim, bool client)
     {
         using var game = Table(2);

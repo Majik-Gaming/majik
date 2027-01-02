@@ -536,7 +536,7 @@ public sealed class FrameBuildContext
                     && types.Subtypes.All(subtype => LandSubtypes.IsLandType(subtype)));
             if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
                 || changesType && !animates && !subtypeOnly
-                || setsBase > 1 || animates && setsBase == 0 || givesAbilities > (animates ? 1 : 0)
+                || setsBase > 1 || animates && setsBase == 0 || givesAbilities > setsBase
                 || parts.Length != (changesType ? 1 : 0) + setsBase + givesAbilities
                 || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))
                 throw new NotSupportedException(
@@ -577,7 +577,8 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
             {
-                if (transformsAttachment && part.Change is AbilityChange.RemoveAllAbilities or AbilityChange.RemoveKeywordAbility)
+                if (transformsAttachment && part.Change is AbilityChange.RemoveAllAbilities or AbilityChange.RemoveKeywordAbility
+                    || !onItself && !changesType && setsBase > 0 && part.Change is AbilityChange.RemoveAllAbilities)
                     continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))

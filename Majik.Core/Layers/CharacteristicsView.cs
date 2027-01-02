@@ -53,6 +53,18 @@ public sealed class CharacteristicsView
     internal ObjectNames NamesOf(ObjectRef obj) =>
         TryGet(obj, out var now) ? now.Names : Board.DepartedNames?.GetValueOrDefault(obj) ?? default;
 
+    private static class BaseSizes
+    {
+        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+            CharacteristicsView, (int? Power, int? Toughness)[]> ByView = new();
+    }
+
+    internal void KeepBaseSizes((int? Power, int? Toughness)[] sizes) => BaseSizes.ByView.Add(this, sizes);
+
+    internal bool HasBaseSize(ObjectRef obj, int power, int toughness) =>
+        BaseSizes.ByView.TryGetValue(this, out var sizes)
+        && Board.IndexOf(obj) is var index and >= 0 && sizes[index] == (power, toughness);
+
     /// <summary>Every object with its characteristics, in board order.</summary>
     public IEnumerable<(BoardObject Object, ObjectCharacteristics Now)> Objects
     {

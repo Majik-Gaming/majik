@@ -51,7 +51,7 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
             || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         if (text == AllColorsText) return new(Name, AllColorsCitation);
         var line = LineText.Bare(text);
-        if (Printed.Match(line) is not { Success: true } match) return null;
+        if (Printed.Match(line) is not { Success: true } match) return ReadLinkedGroup(line);
         var size = match.Groups["pt"].Success ? match.Groups["pt"].Value : "-";
         var parameters = $"{match.Groups["group"].Value.Replace(' ', '_')} {size}";
         if (match.Groups["types"].Success)
@@ -62,7 +62,7 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
             parameters += $" {type}" + (match.Groups["kind"].Success ? " creature" : "");
         }
         var reading = new LineReading(Name, parameters);
-        return PrintLine(reading) == line ? reading : null;
+        return PrintLine(reading) == line ? reading : ReadLinkedGroup(line);
     }
 
     // This plural is a granted type. Accepting it as a subject in the shared grammar would
@@ -129,6 +129,7 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
     {
         if (ReadsAllColors(reading)) return AllColorsText;
         if (ParseLand(reading) is { } land) return land.Text();
+        if (ParseLinkedGroup(reading) is { } linked) return linked.Text;
         if (Parse(reading) is not { } change) return null;
         List<string> clauses = [];
         if (change.Size is { } size)
@@ -142,6 +143,8 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
     {
         if (ReadsAllColors(reading)) return Seq.Of<AbilityDef>(YourNonlandsAreAllColors);
         if (ParseLand(reading) is { } land) return Seq.Of<AbilityDef>(land.Define());
+        if (ParseLinkedGroup(reading) is { } linked)
+            return Seq.Of<AbilityDef>(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(linked.Group), linked.Parts)));
         if (Parse(reading) is not { } change) return null;
         List<LayerPart> parts = [];
         if (change.Type is { } type) parts.Add(new LayerPart.Type(TypeChange.Add(subtypes: [type])));
@@ -161,10 +164,18 @@ public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilityS
             return AbilitySourceCall.Needing($"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({nonlands}),\n"
                 + "            ColorEffects.SetAllColors)))", ["Majik.Core.Effects", "Majik.Core.Layers", .. colorWriter.Namespaces]);
         }
-        if (frame.Effect.Affects is not ZoneSelector group || Words(group.Filter) is not { } words || Group(words) != group.Filter || group != Selector.Permanents(group.Filter))
+        if (frame.Effect.Affects is not ZoneSelector group || group != Selector.Permanents(group.Filter))
             return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (writer.Filter(group.Filter) is not { } filter) return null;
+        if (IsLinkedGroup(frame.Effect.Parts.AsSpan()))
+        {
+            var linked = frame.Effect.Parts.Select(StaticClause.TransformPartSource).ToArray();
+            if (linked.Any(part => part is null)) return null;
+            return AbilitySourceCall.Needing($"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),\n"
+                + $"            {string.Join(",\n            ", linked)})))", ["Majik.Core.Layers", .. writer.Namespaces]);
+        }
+        if (Words(group.Filter) is not { } words || Group(words) != group.Filter) return null;
         List<string> parts = [];
         var remaining = frame.Effect.Parts.AsSpan();
         if (remaining is [LayerPart.Type { Change: TypeChange.AddTypes([], [var type], []) }, ..])

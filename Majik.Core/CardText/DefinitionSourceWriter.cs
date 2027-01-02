@@ -128,6 +128,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.PowerCompared p =>
                 $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
             ObjectFilter.PowerEqualsToughness => "new ObjectFilter.PowerEqualsToughness()",
+            ObjectFilter.BaseSize b => $"new ObjectFilter.BaseSize({DefinitionLiterals.Number(b.Power)}, {DefinitionLiterals.Number(b.Toughness)})",
             ObjectFilter.ToughnessCompared t =>
                 $"ObjectFilter.ToughnessAt{(t.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(t.Value)})",
             _ => null,

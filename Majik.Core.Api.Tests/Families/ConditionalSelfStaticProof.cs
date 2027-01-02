@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -40,7 +41,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         $"first;+2/+2;flying;you control an artifact;{Draws}", Self: "this creature");
 
     private sealed record Seen(bool Arranged, (int, int, string) Before, (int, int, string) While, (int, int, string) After,
-        int Statics, int Triggers, int Drawn);
+        IReadOnlySet<CardSubtype> TypesWhile, int Statics, int Triggers, int Drawn);
 
     public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Quoted, PtQuoted];
 
@@ -85,6 +86,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var printed = (LineReading)scene.Facts[Original]!;
         var parts = ConditionalSelfStaticFamily.Parse(printed.Parameters)!;
         var definition = CardDefinition.Creature(host.Name, "{4}", 3, 5);
+        if (parts.Becomes is not null) definition.WithSubtype(CardSubtype.Bird);
         if (!omitLine)
         {
             var abilities = Family.DefineOn(host, node)
@@ -116,6 +118,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
             : ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
         var during = filter is ObjectFilter.PowerCompared && parts.Size is null && parts.Keywords.IsEmpty ? before : Read(card);
+        var typesDuring = card.GetEffectiveSubtypes().ToHashSet();
         if (!omitLine) CheckCombat(game, card, parts.Combat, enabled: true);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
         if (undoPlayerFact is not null) await undoPlayerFact();
@@ -161,7 +164,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
                 drawn = scene.You.Zones.Hand.Count - hand;
             }
         }
-        scene.Facts[Observed] = new Seen(true, before, during, after, statics, triggers, drawn);
+        scene.Facts[Observed] = new Seen(true, before, during, after, typesDuring, statics, triggers, drawn);
     }
 
     // It is the printed creature type and no longer the printed one, and its quoted activation gives a Dragon that is
@@ -224,6 +227,9 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var keywords = string.Join(",", StaticBonusProof.GrantFacts(parts.Keywords));
         seen.Before.Should().Be((3, 5, ""), "the condition is false (CR 611.3a)");
         seen.While.Should().Be((3 + power, 5 + toughness, keywords), "the creature has exactly the printed change while it is true");
+        seen.TypesWhile.Should().BeEquivalentTo(parts.Becomes is { Types.IsEmpty: false } transformation
+            ? transformation.Types : parts.Becomes is null ? [] : [CardSubtype.Bird],
+            "only an explicit type change replaces the printed creature types (CR 205.1a)");
         seen.After.Should().Be((3, 5, ""), "and nothing once it is false again");
         seen.Statics.Should().Be(1, "the line is one static ability");
         var keywordTriggers = parts.Keywords.Count(word => StaticBonusProof.WardOf(word) is not null
