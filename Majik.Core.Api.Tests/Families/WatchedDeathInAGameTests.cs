@@ -559,6 +559,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
         }
+        if (LinkedCastInAGameTests.ReadsBargainEntry(TriggeredLineFamily.Frame(printed)))
+            return LinkedCastInAGameTests.PlayEntryReading(game, printed.Rest!, frame, sourceLeaves);
         if (KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.Frame(printed)))
             return KickedEntryRewardInAGameTests.PlayReading(game, printed.Rest!, frame, sourceLeaves, doubled);
         if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(printed)))
@@ -1338,6 +1340,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     game.Script(at.You).QueueChoice(_ => [at.You]);
                     await AttackedPlayerRewardsInAGameTests.PlayReading(game, at.You, at.Foe, at.Put(card), reward);
+                    continue;
+                }
+                if (LinkedCastInAGameTests.ReadsBargainEntry(TriggeredLineFamily.Frame(lines[i].Reading)))
+                {
+                    await LinkedCastInAGameTests.PlayEntry(card, at.Variant, game.Players.Count);
                     continue;
                 }
                 var words = TriggeredWords.Of(line);

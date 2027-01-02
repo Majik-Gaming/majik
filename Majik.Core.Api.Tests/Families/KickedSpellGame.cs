@@ -117,6 +117,11 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     internal async Task Play(string name, Variant variant, int seats, bool restInPeace = false)
     {
+        if (IsBargainSpell(name))
+        {
+            await LinkedCastInAGameTests.PlayBargainSpell(name, variant, seats);
+            return;
+        }
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
         if (variant == Variant.Plain && !restInPeace)
@@ -502,8 +507,10 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         return definition.Build();
     }
 
-    internal override async Task PlaySpell(SpellDef? spell, Scene scene) =>
-        await Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+    internal override Task PlaySpell(SpellDef? spell, Scene scene) =>
+        scene.Facts.TryGetValue("bargain spell", out var card) && card is string name
+            ? LinkedCastInAGameTests.PlayBargainSpellReading(scene.Game, name, spell)
+            : Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
 
     // A whole-card game checks at once. The proof runner calls Check after taking the scene's snapshot.
     private static void Verify(Scene? scene, System.Action check)
@@ -512,10 +519,18 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         else scene.Facts["check"] = check;
     }
 
-    internal void Check(Scene scene) => ((System.Action)scene.Facts["check"]!)();
+    internal void Check(Scene scene)
+    {
+        if (!scene.Facts.ContainsKey("bargain spell")) ((System.Action)scene.Facts["check"]!)();
+    }
 
     internal override void Check(Snapshot before, Snapshot after) =>
         throw new InvalidOperationException("A board game is checked against its scene.");
 
-    internal Task CounteredThenCastAgain(string name) => Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
+    private static bool IsBargainSpell(string name) => EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+        LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal) == true;
+
+    internal Task CounteredThenCastAgain(string name) => IsBargainSpell(name)
+        ? LinkedCastInAGameTests.PlayBargainSpell(name, Variant.Plain, 2, countered: true)
+        : Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
 }

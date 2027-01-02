@@ -2,7 +2,14 @@ using Majik.Bot;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Keywords;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Domain.DomainEvents;
@@ -136,20 +143,153 @@ public sealed class LinkedCastInAGameTests
             game.SetTurn(you);
             var spell = game.Place(you, card, ZoneType.Hand);
             var (mana, target, check) = Prepare(game, you, foe, card, bargain);
-            game.AddMana(you, mana);
-            Assert.DoesNotContain(Offers(game, spell), way => way.Id == "normal-bargain");
-            var material = game.Place(you, seats == 2 ? "Ornithopter" : "Fervor");
-            var id = bargain ? "normal-bargain" : CastOptions.NormalId;
-            var choice = OfferedWay(game, spell, id);
-            game.Script(you).OtherTargets = request => request.LegalCandidates.Contains(target)
-                ? [target!] : request.LegalCandidates.Take(request.MinTargets).ToArray();
-            Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(choice)));
-            Assert.True(you.ManaPool.IsEmpty);
-            Assert.Equal(bargain ? ZoneType.Graveyard : ZoneType.Battlefield, material.Zone);
+            await CastWithMaterial(game, you, spell, mana, target, bargain, seats == 2 ? "Ornithopter" : "Fervor");
             await game.ResolveAsync();
             check();
         }
     }
+
+    internal static bool ReadsBargainEntry(TriggeredAbilityDef? frame) =>
+        frame is { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked { LinkedPrice: OptionalPriceKind.Bargain } };
+
+    internal static async Task PlayEntry(string card, Variant variant, int seats)
+    {
+        foreach (var paid in new[] { false, true })
+        {
+            using var game = Table.New(variant, atLeast: seats);
+            await ResolveEntry(game, card, paid);
+        }
+    }
+
+    internal static Task PlayEntryReading(TestGame game, string card, TriggeredAbilityDef? ability, bool sourceLeaves = false)
+    {
+        var fixture = WithBargain(CardDefinition.Creature(card, "{2}", 3, 5));
+        if (ability is not null) fixture.WithAbility(ability);
+        return ResolveEntry(game, card, paid: true, fixture.Build(), sourceLeaves);
+    }
+
+    private static async Task ResolveEntry(TestGame game, string card, bool paid, CardDefinition? fixture = null,
+        bool sourceLeaves = false)
+    {
+        var table = Table.Of(game);
+        var caster = table.Owner;
+        var controller = table.Variant == Variant.Copy ? table.You : caster;
+        game.SetTurn(caster);
+        var entrant = (Permanent)(fixture is null ? game.Place(caster, card, ZoneType.Hand)
+            : game.Place(caster, DefinitionBuild.Build(fixture, caster), ZoneType.Hand));
+        await CastWithMaterial(game, caster, entrant, entrant.ManaCost, null, paid);
+        var foe = game.Players.First(player => player != controller);
+        var (_, target, check) = Prepare(game, controller, foe, card, paid);
+        ChooseTarget(game, controller, target);
+        using (game.Game.EnterScope())
+        {
+            var spell = Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top);
+            if (table.Variant == Variant.Copy) SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell, controller);
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, player => game.Script(player), game.Context());
+            if (table.Variant == Variant.Copy)
+            {
+                Fx.Counter(game.Services.Stack, spell);
+                entrant = Assert.Single(controller.Zones.Battlefield.CardsView.OfType<Permanent>(),
+                    piece => piece.IsToken && piece.Name == card);
+            }
+        }
+        if (table.Variant == Variant.ControlChange) game.Services.Effects.Register(ControlEffects.Gain(entrant, table.You));
+        if (sourceLeaves) ScenarioKit.Leave(game, entrant, ZoneType.Exile);
+        await game.ResolveAsync();
+        check();
+    }
+
+    private static CardDefinitionBuilder WithBargain(CardDefinitionBuilder builder) =>
+        builder.WithAbility(new OptionalCastPriceFamily().Define(new LineReading(OptionalCastPriceFamily.FamilyName, "Bargain"))!.Value.Single());
+
+    internal const string BargainSpellClause = "this spell was bargained,";
+
+    internal static string BargainSpellCard(string words) =>
+        words.StartsWith("target creature gets +2/+2", StringComparison.OrdinalIgnoreCase) ? "Archon's Glory"
+        : words.StartsWith("target creature gets -3/-3", StringComparison.OrdinalIgnoreCase) ? "Candy Grapple"
+        : words.Contains("target attacking or blocking creature", StringComparison.Ordinal) ? "Kellan's Lightblades"
+        : "Torch the Tower";
+
+    internal static async Task PlayBargainSpell(string card, Variant variant, int seats, bool countered = false)
+    {
+        foreach (var paid in new[] { false, true })
+        {
+            using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
+            if (card == "Torch the Tower")
+            {
+                var family = new InstructionSpellFamily();
+                var reading = Assert.Single(family.LinesOf(card)).Reading;
+                await PlayBargainSpellReading(game, card, family.DefineSpell(reading), paid, countered);
+                continue;
+            }
+            await ResolveBargainSpell(game, card, paid, countered: countered);
+        }
+    }
+
+    internal static Task PlayBargainSpellReading(TestGame game, string card, SpellDef? spell, bool paid = true,
+        bool countered = false)
+    {
+        var fixture = WithBargain(CardDefinition.Instant(card, EmbeddedCardRepository.Shared.GetByName(card)!.ManaCost!));
+        if (spell is not null) fixture.WithSpell(spell);
+        return ResolveBargainSpell(game, card, paid, fixture.Build(), countered);
+    }
+
+    private static async Task ResolveBargainSpell(TestGame game, string card, bool paid, CardDefinition? fixture = null,
+        bool countered = false)
+    {
+        var table = Table.Of(game);
+        var you = table.Variant == Variant.Copy ? table.Owner : table.You;
+        var foe = game.Players.First(player => player != you);
+        game.SetTurn(you);
+        var owner = table.Owner;
+        var from = owner == you ? ZoneType.Hand : ZoneType.Exile;
+        var spell = fixture is null ? game.Place(owner, card, from)
+            : (Card)game.Place(owner, DefinitionBuild.Build(fixture, owner), from);
+        if (from == ZoneType.Exile) ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
+        var rewardController = card == "Torch the Tower" ? table.You : you;
+        var (mana, target, check) = Prepare(game, rewardController, foe, card, paid);
+        if (countered && !paid)
+        {
+            await CastWithMaterial(game, you, spell, mana, target, paid: true);
+            using var scope = game.Game.EnterScope();
+            Fx.Counter(game.Services.Stack, Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top));
+            Assert.False(spell.WasBargained);
+            game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        }
+        await CastWithMaterial(game, you, spell, mana, target, paid);
+        if (table.Variant == Variant.Copy)
+        {
+            using var scope = game.Game.EnterScope();
+            var original = Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top);
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, original, table.You);
+            Fx.Counter(game.Services.Stack, original);
+        }
+        await game.ResolveAsync();
+        check();
+    }
+
+    private static async Task CastWithMaterial(TestGame game, Player caster, Card spell, string mana, object? target,
+        bool paid, string materialName = "Ornithopter")
+    {
+        game.AddMana(caster, mana);
+        var context = game.Context(caster);
+        var dryRun = new OfferDryRun(context, game.Services.Effects);
+        var plain = spell.Zone == ZoneType.Exile ? CastOptions.FromExileId : CastOptions.NormalId;
+        var bargain = plain + "-bargain";
+        Assert.DoesNotContain(CastOptions.Candidates(caster, context, only: spell), way =>
+            way.Id == bargain && dryRun.Offer(way) is not null);
+        var material = game.Place(caster, materialName);
+        var id = paid ? bargain : plain;
+        var choice = Assert.Single(CastOptions.Candidates(caster, context, only: spell), way => way.Id == id);
+        if (target is not null) ChooseTarget(game, caster, target);
+        Assert.True(await game.ActAsync(caster, OptionalCastPriceInAGameTests.Action(Assert.IsType<CastOption>(dryRun.Offer(choice)))));
+        Assert.True(caster.ManaPool.IsEmpty);
+        Assert.Equal(paid ? ZoneType.Graveyard : ZoneType.Battlefield, material.Zone);
+    }
+
+    private static void ChooseTarget(TestGame game, Player caster, object? target) =>
+        game.Script(caster).OtherTargets = request => request.LegalCandidates.Contains(target)
+            ? [target!] : request.LegalCandidates.Take(request.MinTargets).ToArray();
 
     [Theory]
     [InlineData(false, 309, false)]
@@ -324,6 +464,13 @@ public sealed class LinkedCastInAGameTests
                     Assert.True(glutton.HasEffectiveKeyword("Trample"));
                     Assert.Equal(life + 3, you.LifeTotal);
                 });
+            case "High Fae Negotiator":
+                var lifeTotals = game.Players.ToDictionary(player => player, player => player.LifeTotal);
+                return ("3BB", null, () =>
+                {
+                    foreach (var (player, initialLife) in lifeTotals)
+                        Assert.Equal(initialLife + (paid ? player == you ? 3 : -3 : 0), player.LifeTotal);
+                });
             case "Ice Out":
                 var opt = game.Place(foe, "Opt", ZoneType.Hand);
                 game.PushSpell(foe, opt);
@@ -342,9 +489,20 @@ public sealed class LinkedCastInAGameTests
             case "Tenacious Tomeseeker":
                 var book = game.Place(you, "Opt", ZoneType.Graveyard);
                 return ("2U", book, () => Assert.Equal(paid ? ZoneType.Hand : ZoneType.Graveyard, book.Zone));
-            default:
+            case "Torch the Tower":
+                var creature = (Permanent)game.Place(foe, "Rumbling Baloth");
+                var top = you.Zones.Library.CardsView[0];
+                game.Script(you).QueueScryDecision(new([top], []));
+                return ("R", creature, () =>
+                {
+                    Assert.Equal(paid ? 3 : 2, creature.MarkedDamage);
+                    Assert.Equal(!paid, ReferenceEquals(top, you.Zones.Library.CardsView[0]));
+                });
+            case "Troublemaker Ouphe":
                 var artifact = game.Place(foe, "Memnite");
                 return ("1G", artifact, () => Assert.Equal(paid ? ZoneType.Exile : ZoneType.Battlefield, artifact.Zone));
+            default:
+                throw new NotSupportedException(card);
         }
     }
 }

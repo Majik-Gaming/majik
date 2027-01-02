@@ -31,6 +31,8 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
             printed = "As an additional cost to cast this spell, sacrifice a creature.\n" + printed;
         if (printed.Contains(CountedBoostWords.ExiledPower, StringComparison.Ordinal))
             printed = "As an additional cost to cast this spell, exile a creature card from your graveyard.\n" + printed;
+        if (printed.Contains(LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal))
+            printed = "Bargain\n" + printed;
         if (node.Rest is not { } label)
             return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
                 ManaCost = cost, OracleText = printed };
@@ -41,7 +43,12 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["printed face"] = (node.Rest, node.FuseFace);
-        if (PartitionOf(node) == "kicked") scene.Facts["printed words"] = Words(node);
+        if (PartitionOf(node) == "kicked")
+        {
+            scene.Facts["printed words"] = Words(node);
+            if (Words(node).Contains(LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal))
+                scene.Facts["bargain spell"] = LinkedCastInAGameTests.BargainSpellCard(Words(node));
+        }
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
