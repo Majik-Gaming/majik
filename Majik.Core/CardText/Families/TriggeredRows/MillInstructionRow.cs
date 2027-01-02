@@ -17,8 +17,15 @@ internal sealed class MillInstructionRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Mill { Count: QuantityDef.Fixed { Value: >= 1 and <= 20 } }
         || effect is EffectDef.Mill { Who: Drawers.TriggeringPlayer, Count: var count }
             && QuantityDef.TriggeringEventAmount.IsDamage(count);
-    internal override bool Joins(EffectDef effect) => effect is EffectDef.Mill { Who: Drawers.You or Drawers.Each { Group: DamagedPlayers.Each } }
-        && OrderedSteps.Independent(effect);
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.Mill
+        { Who: Drawers.You or Drawers.Each or Drawers.Target, Count: QuantityDef.Fixed };
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [.. MillEffectFamily.Players.Prefixes, "you mill "];
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        phrase.Text.StartsWith("target ", StringComparison.Ordinal) || phrase.Text.StartsWith("each ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith("you mill ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith("mill ", StringComparison.Ordinal)
+                ? MillEffectFamily.ReadNamed(phrase.Text, grammar) : null;
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.Mill
         { Who: Drawers.You or Drawers.Target or Drawers.TriggeringPlayer, ExplicitYou: false };
     // A token's quoted ability has its own creation and binding proof (CR 111.3, 201.5).

@@ -105,6 +105,7 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         var tapped = payers.Count(p => p.IsTapped);
         var self = IsSelf(words);
         var sacrifices = self || IsSacrifice(words);
+        var absent = sacrifices ? payers.Count(p => !p.IsPresentOnBattlefield) : 0;
         var life = LifePrice(words);
         var lifeBefore = you.LifeTotal;
         var returns = IsReturn(words);
@@ -121,8 +122,9 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         return times =>
         {
             Assert.False(offeredSource, "CR 109.2: the source is excluded by 'another'");
-            if (self) times = Math.Min(1, times);
-            if (sacrifices) Assert.Equal(times, payers.Count(p => !p.IsPresentOnBattlefield));
+            // CR 113.7a, 118.3: the trigger still resolves if its source left, but has no source to sacrifice.
+            if (self) times = Math.Min(1 - absent, times);
+            if (sacrifices) Assert.Equal(absent + times, payers.Count(p => !p.IsPresentOnBattlefield));
             else if (returns) Assert.Equal(times, payers.Count(p => p.Zone == ZoneType.Hand));
             else if (life > 0) Assert.Equal(lifeBefore - times * price, you.LifeTotal);
             else Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
@@ -142,12 +144,14 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
 
     private static bool IsSacrifice(string words) => words.StartsWith(SacrificePrice, StringComparison.Ordinal);
 
-    private static bool IsSelf(string words) => words.StartsWith(SelfPrice, StringComparison.Ordinal);
+    private static bool IsSelf(string words) => words.StartsWith(SelfPrice, StringComparison.Ordinal)
+        || words.StartsWith("you may sacrifice it" + IfYouDo, StringComparison.Ordinal);
 
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
     private static TriggerInstructionGame Inner(string words) =>
         GainControlInstructionGame.Reads(words) ? new GainControlInstructionGame()
+        : DiscardInstructionGame.Read(words) is not null ? new PlayersDiscardInstructionGame()
         : words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
         : words.StartsWith("search", StringComparison.Ordinal) ? new SearchInstructionGame()

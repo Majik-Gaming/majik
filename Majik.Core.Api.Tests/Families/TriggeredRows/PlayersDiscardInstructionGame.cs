@@ -28,6 +28,9 @@ internal sealed class PlayersDiscardInstructionGame : TriggerInstructionGame
         string head, string words) =>
         at is ObjectAttackEventGame && words.StartsWith("defending player ", StringComparison.Ordinal)
             ? DiscardInstructionGame.Read(words)!.Watch(game, you, ObjectAttackEventGame.Defends(game, you, head))
+            : at is SelfCombatDamageEventGame && words.StartsWith("that player ", StringComparison.Ordinal)
+                && SelfCombatDamageEventGame.HasMyriad(source)
+            ? DiscardInstructionGame.Read(words)!.Watch(game, you, InstructionGame.Opponent(game, you), includesMyriadCopies: true)
             : Watch(game, you, source, words);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>

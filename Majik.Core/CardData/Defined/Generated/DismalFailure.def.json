@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DismalFailure", "name": "Dismal Failure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "CounterSpell", "slot": 0},
+        "rider": {"$type": "PlayersDiscard", "who": "You", "count": 1}
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}
