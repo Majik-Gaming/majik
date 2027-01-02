@@ -1,0 +1,4 @@
+card	line	proved by	text
+Run Afoul	hash	a300ca3a99079299	
+Run Afoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Run Afoul	1	family:spell-instruction(player-sacrifices;target opponent sacrifices a creature of their choice with flying)	Target opponent sacrifices a creature of their choice with flying.

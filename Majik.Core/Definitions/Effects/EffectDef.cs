@@ -210,6 +210,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// opponents; null for any other instruction.</summary>
     internal virtual QuantityDef? PlayerAmount => null;
 
+    internal virtual QuantityDef? LifeQuantity => null;
+    internal virtual TriggerOffer LifeRecipientNeeds => TriggerOffer.None;
+
+    // A joined instruction fixes the amount before it switches to the recipient's context (CR 608.2h).
+    internal virtual EffectDef WithFixedLifeQuantity(int value) => this;
+
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
     internal virtual bool ContainsModalChoice => InnerEffects.Any(static inner => inner.ContainsModalChoice);
 

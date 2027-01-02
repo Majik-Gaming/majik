@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tremble	hash	142044ba4509ed50	
+Tremble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Tremble	1	family:spell-instruction(player-sacrifices;each player sacrifices a land of their choice)	Each player sacrifices a land of their choice.

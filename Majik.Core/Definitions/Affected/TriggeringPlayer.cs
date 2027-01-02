@@ -18,7 +18,7 @@ public abstract partial record Affected
             : SaysThem ? "new Affected.TriggeringPlayer(SaysThem: true)" : "new Affected.TriggeringPlayer()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.Resolution.TriggeringPlayer is { HasLost: false } player ? [player] : [];
+            context.Resolution.EventPlayer(Wording) is { HasLost: false } player ? [player] : [];
     }
 
     /// <summary>The recipient is the named permanent's current or last known controller (CR 400.7, 608.2h).</summary>

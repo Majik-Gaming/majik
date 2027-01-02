@@ -224,6 +224,9 @@ internal struct TriggerBinder(
         TriggeringObject? named = null;
         if (firing.Object is { } object1 && (named = Named(object1)) is null) return false;
 
+        TriggeringObject? dealer = null;
+        if (firing.DamageSource is { } source && (dealer = Named(source)) is null) return false;
+
         IReadOnlyList<TriggeringObject>? together = null;
         if (firing.Objects is { } objects)
         {
@@ -255,7 +258,7 @@ internal struct TriggerBinder(
         mapped = firing with
         {
             Player = player, PreviousMonarch = previousMonarch, Object = named, Objects = together, Attack = attack,
-            TargetingEntry = null, CastSpell = null,
+            TargetingEntry = null, CastSpell = null, DamageSource = dealer,
         };
         return true;
     }

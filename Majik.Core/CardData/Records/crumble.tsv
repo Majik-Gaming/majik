@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crumble	hash	061572bb7e08150f	
+Crumble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Crumble	1	family:target-controller-spell(gains-life;destroy target artifact. It can't be regenerated. That artifact's controller gains life equal to its mana value)	Destroy target artifact. It can't be regenerated. That artifact's controller gains life equal to its mana value.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nylea's Disciple	hash	5c4e981b18914367	
+Nylea's Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Centaur Archer 3/3
+Nylea's Disciple	1	family:triggered(watched-event;When ~ enters^ you gain life equal to your devotion to green.)	When this creature enters, you gain life equal to your devotion to green.

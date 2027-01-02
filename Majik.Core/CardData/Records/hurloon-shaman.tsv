@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hurloon Shaman	hash	6c04fc1339d272cd	
+Hurloon Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Minotaur Shaman 2/3
+Hurloon Shaman	1	family:triggered(watched-event;When ~ dies^ each player sacrifices a land of their choice.)	When this creature dies, each player sacrifices a land of their choice.

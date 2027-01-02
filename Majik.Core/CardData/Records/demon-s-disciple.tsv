@@ -1,0 +1,4 @@
+card	line	proved by	text
+Demon's Disciple	hash	be600f9db5b01839	
+Demon's Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Cleric 3/1
+Demon's Disciple	1	family:triggered(watched-event;When ~ enters^ each player sacrifices a creature or planeswalker of their choice.)	When this creature enters, each player sacrifices a creature or planeswalker of their choice.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cornered by Black Mages	hash	6cfc7ce80a17b304	
+Cornered by Black Mages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Cornered by Black Mages	1	family:spell-instruction(player-sacrifices;target opponent sacrifices a creature of their choice)	Target opponent sacrifices a creature of their choice.
+Cornered by Black Mages	2	family:fixed-creature-token-spell(Create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell%2C this token deals 1 damage to each opponent.".)	Create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."

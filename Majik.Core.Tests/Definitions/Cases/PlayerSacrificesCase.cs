@@ -14,5 +14,11 @@ internal sealed class PlayerSacrificesCase : RecordCase<EffectDef.PlayerSacrific
         new EffectDef.PlayerSacrifices(new Drawers.TriggeringPlayer(), ObjectFilter.Is(CardType.Land)),
         new EffectDef.PlayerSacrifices(new Drawers.TriggeringPlayer(EventPlayerWording.TargetingController),
             ObjectFilter.Is(CardType.Creature)),
+        new EffectDef.PlayerSacrifices(new Drawers.TriggeringPlayer(EventPlayerWording.TargetingController),
+            ObjectFilter.Is(CardType.Land), QuantityDef.Of(2)),
+        new EffectDef.PlayerSacrifices(new Drawers.TriggeringPlayer(EventPlayerWording.TargetingController),
+            ObjectFilter.Is(CardType.Land), Also: ObjectFilter.Is(CardType.Creature)),
+        new EffectDef.PlayerSacrifices(new Drawers.TriggeringPlayer(EventPlayerWording.TargetingController),
+            ObjectFilter.Is(CardType.Land), AfterChoice: true),
     ];
 }

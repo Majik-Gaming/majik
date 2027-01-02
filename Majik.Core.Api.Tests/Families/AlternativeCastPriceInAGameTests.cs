@@ -120,6 +120,14 @@ public sealed class AlternativeCastPriceInAGameTests
         if (price.ControlsSubtype is { } theirs) game.Place(game.Bob, theirs.ToString());
         if (price.Parts.Count > 0 || price.ControlsSubtype is not null) Assert.Empty(Offers(game, card, price.Keyword));
 
+        if (price.MinimumBattlefieldCreatures is { } minimum)
+        {
+            // There is already one on the opponent's battlefield (CR 109.4).
+            for (var i = 1; i < minimum - 1; i++)
+                game.Place(game.Players[i % game.Players.Count], "Grizzly Bears");
+            Assert.Empty(Offers(game, card, price.Keyword));
+            game.Place(you, "Grizzly Bears");
+        }
         if (price.ControlsSubtype is { } yours) game.Place(you, yours.ToString());
         var paid = new List<(Card Card, ZoneType To)>();
         Card? named = null;

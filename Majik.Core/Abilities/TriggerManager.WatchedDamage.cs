@@ -11,13 +11,15 @@ public partial class TriggerManager
     private Dictionary<object, List<TriggeredAbility>>? _watchedSelfDamage;
     private int _watchedPlayerHits;
     private int _watchedPlayerPoison;
+    private int _watchedSacrifice;
+    internal bool HasWatchedSacrifice => _watchedSacrifice != 0;
     internal bool HasWatchedPlayerHits => _watchedPlayerHits != 0;
     internal bool HasWatchedPlayerPoison => _watchedPlayerPoison != 0;
     internal bool HasWatchedDamage => _watchedDamage is { Count: > 0 } || _watchedSelfDamage is { Count: > 0 };
 
     private void AddDamageWatch(TriggeredAbility ability)
     {
-        CountPlayerHitWatch(ability, 1);
+        CountDamageWatch(ability, 1);
         if (ability.Definition?.When is not TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self })
         {
             (_watchedDamage ??= []).Add(ability);
@@ -31,7 +33,7 @@ public partial class TriggerManager
 
     private void RemoveDamageWatch(TriggeredAbility ability)
     {
-        CountPlayerHitWatch(ability, -1);
+        CountDamageWatch(ability, -1);
         if (_watchedSelfDamage?.TryGetValue(ability.Source, out var own) == true && own.Remove(ability))
         {
             if (own.Count == 0) _watchedSelfDamage.Remove(ability.Source);
@@ -39,10 +41,12 @@ public partial class TriggerManager
         else _watchedDamage?.Remove(ability);
     }
 
-    private void CountPlayerHitWatch(TriggeredAbility ability, int change)
+    private void CountDamageWatch(TriggeredAbility ability, int change)
     {
-        if (ability.Definition is not { When: TriggerDef.WatchedDamage
-            { To.Kind: DamageSubjectKind.Player, Kind: not DealtDamage.Noncombat } } frame) return;
+        if (ability.Definition is not { When: TriggerDef.WatchedDamage rule } frame) return;
+        if (frame is { Optional: false, Effect: EffectDef.PlayerSacrifices { Who: Drawers.TriggeringPlayer } })
+            _watchedSacrifice += change;
+        if (rule is not { To.Kind: DamageSubjectKind.Player, Kind: not DealtDamage.Noncombat }) return;
         _watchedPlayerHits += change;
         if (frame.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter }
             && counter == CounterType.Poison)
@@ -68,9 +72,9 @@ public partial class TriggerManager
         }
     }
 
-    internal void CaptureDamage(ref WatchedDamageBatch? batch, in WatchedDamageHit hit)
+    internal WatchedDamageBatch.Packet? CaptureDamage(ref WatchedDamageBatch? batch, in WatchedDamageHit hit)
     {
-        if (!HasWatchedDamage) return;
+        WatchedDamageBatch.Packet? packet = null;
         WatchedSubjectMatches dealers = default;
         WatchedSubjectMatches recipients = default;
         foreach (var watcher in DamageWatchesOf(hit.Dealer))
@@ -95,11 +99,14 @@ public partial class TriggerManager
             var namesRecipient = rule.NamesRecipient;
             var card = named is null ? null : (namesRecipient ? hit.Recipient : hit.Dealer) as Card;
             var player = rule.NamesPlayer ? hit.Recipient as Player : rule.NamesDealerController ? hit.Info?.Controller : null;
+            var source = rule.NamesDealerController && hit.Dealer is Card dealer && hit.DealerObject is { } instance
+                ? new TriggeringObject(dealer, instance) : null;
             var occurrence = new WatchedDamageOccurrence(card,
-                namesRecipient ? hit.RecipientObject : hit.DealerObject, player);
+                namesRecipient ? hit.RecipientObject : hit.DealerObject, player, source);
             if (Match(watcher, occurrence, null) is { } match)
-                (batch ??= new()).Receipts.Add(key, new(this, match, hit.Amount, rule.Minimum));
+                (batch ??= new()).Receipts.Add(key, new(this, match, hit.Amount, rule.Minimum, packet ??= new()));
         }
+        return packet;
     }
 
     internal static void PublishDamageAmount(WatchedDamageBatch? batch)
@@ -110,6 +117,7 @@ public partial class TriggerManager
             if (receipt.Amount < receipt.Minimum || receipt.Match.Source.Controller is not { HasLost: false }) continue;
             receipt.Manager.PublishMatch(receipt.Match with
             {
+                Event = receipt.First.Event ?? receipt.Match.Event,
                 Values = receipt.Match.Values with { Amount = receipt.Amount },
             });
         }

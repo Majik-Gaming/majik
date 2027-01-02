@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -69,8 +70,11 @@ public abstract partial record TriggerDef
             !OneOrMore && !OrSelf && OnlyType(What, CardType.Creature)
                 && (words.StartsWith(CardText.Families.LoseLifeEffectFamily.ItsController, StringComparison.Ordinal)
                     || words.StartsWith(CardText.Families.LoseLifeEffectFamily.ThatCreaturesController, StringComparison.Ordinal)
-                    || words is CardText.Families.GainLifeEffectFamily.CreatureToughness
-                        or CardText.Families.GainLifeEffectFamily.ItsToughness or CardText.Families.GainLifeEffectFamily.ItsPower)
+                    || CountedAmountRow.SaysACount(words)
+                        && (words.EndsWith(CountedSentence.EqualTo + ObjectAmountWords.ItsToughness, StringComparison.Ordinal)
+                            || words.EndsWith(CountedSentence.EqualTo + ObjectAmountWords.ItsPower, StringComparison.Ordinal)
+                            || words.EndsWith(" equal to that creature's toughness", StringComparison.Ordinal)
+                            || words.EndsWith(CountedSentence.EqualTo + ObjectAmountWords.CreaturePower, StringComparison.Ordinal)))
                 ? Referent.TriggeringPermanent : base.ReferentInInstruction(words);
 
         internal override bool SupportsOnceEachTurn => To == DepartureEvent.Dies || OneOrMore && To == DepartureEvent.ReturnsToHand;

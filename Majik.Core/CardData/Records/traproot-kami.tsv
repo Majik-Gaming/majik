@@ -1,0 +1,5 @@
+card	line	proved by	text
+Traproot Kami	hash	fbd6d24df7829533	
+Traproot Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spirit 0/*
+Traproot Kami	1	family:combat-keyword(defender;reach;separator=semicolon)	Defender; reach
+Traproot Kami	2	family:counted-size(toughness the number of Forests on the battlefield)	Traproot Kami's toughness is equal to the number of Forests on the battlefield.

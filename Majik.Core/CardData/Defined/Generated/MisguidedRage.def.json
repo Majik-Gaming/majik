@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MisguidedRage", "name": "Misguided Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices", "who": {"$type": "Target", "slot": 0}, "what": "AnyObject"},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}
