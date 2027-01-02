@@ -264,6 +264,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { } conditional && DepartureConditionCardGame.Plays(conditional))
+            {
+                await DepartureConditionCardGame.PlayFixture(game, conditional, conditional, sourceLeaves: true);
+                continue;
+            }
             if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
                 && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             {
@@ -356,6 +361,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (TriggeredLineFamily.Frame(reading) is { } conditional && DepartureConditionCardGame.Plays(conditional))
+            {
+                await DepartureConditionCardGame.PlayFixture(game, conditional, conditional, deathReplaced: true);
+                continue;
+            }
             if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.ObjectLeaves } attachment
                 && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             {

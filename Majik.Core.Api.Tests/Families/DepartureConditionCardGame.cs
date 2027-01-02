@@ -27,7 +27,8 @@ internal static class DepartureConditionCardGame
     internal static Task PlayCard(TestGame game, Table table, string name, TriggeredAbilityDef frame) =>
         Play(game, table, () => table.Put(name), frame, meets: true, meetsAfter: true);
 
-    internal static async Task PlayFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? installed)
+    internal static async Task PlayFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? installed,
+        bool sourceLeaves = false, bool deathReplaced = false)
     {
         var table = Table.Of(game);
         Permanent Source()
@@ -37,13 +38,20 @@ internal static class DepartureConditionCardGame
             return Place(game, table.You, source.Build());
         }
 
+        if (sourceLeaves || deathReplaced)
+        {
+            if (deathReplaced) await ScenarioKit.PutReplacement(game, table.Foe, ScenarioKit.GraveyardReplacement);
+            await Play(game, table, Source, expected, meets: true, meetsAfter: true, sourceLeaves, deathReplaced);
+            return;
+        }
+
         await Play(game, table, Source, expected, meets: false, meetsAfter: true);
         await Play(game, table, Source, expected, meets: true, meetsAfter: false);
         await Play(game, table, Source, expected, meets: true, meetsAfter: true);
     }
 
     private static async Task Play(TestGame game, Table table, Func<Permanent> put, TriggeredAbilityDef frame,
-        bool meets, bool meetsAfter)
+        bool meets, bool meetsAfter, bool sourceLeaves = false, bool deathReplaced = false)
     {
         var you = table.You;
         var source = put();
@@ -66,12 +74,22 @@ internal static class DepartureConditionCardGame
         var oldTokens = game.Players.SelectMany(seat => Tokens(seat)).ToHashSet();
         var oldPower = target?.GetEffectivePower() ?? 0;
         var oldToughness = target?.GetEffectiveToughness() ?? 0;
+        var counterRecipient = frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject } ? source : target;
         var counters = frame.Effect is EffectDef.PutCounters putCounters
-            ? target!.Counters.Count(putCounters.Counter) : 0;
+            ? counterRecipient!.Counters.Count(putCounters.Counter) : 0;
         var power = leaving.GetEffectivePower();
 
         game.Leave(leaving, ZoneType.Graveyard);
-        Assert.Equal(meets ? 1 : 0, game.Services.Triggers.PendingCount);
+        if (deathReplaced) Assert.Equal(ZoneType.Exile, leaving.Zone);
+        var triggers = meets && (!deathReplaced || watched?.LeavesFor(ZoneType.Exile) == true);
+        Assert.Equal(triggers ? 1 : 0, game.Services.Triggers.PendingCount);
+
+        if (sourceLeaves && source != leaving)
+        {
+            game.Leave(source, ZoneType.Exile);
+            if (counterRecipient == source && frame.Effect is EffectDef.PutCounters onSource)
+                counters = source.Counters.Count(onSource.Counter);
+        }
 
         if (meetsAfter != meets && flip is not null)
         {
@@ -86,9 +104,9 @@ internal static class DepartureConditionCardGame
                 Flip();
         }
         await game.ResolveAsync();
-        Assert.Equal(target is null || !meets ? 0 : 1, prompts);
+        Assert.Equal(target is null || !triggers ? 0 : 1, prompts);
 
-        var fires = meets && (meetsAfter || frame.If is ConditionDef.DepartingPermanent);
+        var fires = triggers && (meetsAfter || frame.If is ConditionDef.DepartingPermanent);
         switch (frame.Effect)
         {
             case EffectDef.Draw or EffectDef.PlayersDraw:
@@ -124,13 +142,15 @@ internal static class DepartureConditionCardGame
                 Assert.Equal(oldToughness + (fires ? Assert.IsType<QuantityDef.Fixed>(change.Toughness).Value : 0), target.GetEffectiveToughness());
                 break;
             case EffectDef.PutCounters counterEffect:
-                Assert.Equal(counters + (fires ? counterEffect.Count : 0), target!.Counters.Count(counterEffect.Counter));
+                var placesCounters = fires && counterRecipient!.IsPresentOnBattlefield;
+                Assert.Equal(counters + (placesCounters ? counterEffect.Count : 0),
+                    counterRecipient!.Counters.Count(counterEffect.Counter));
                 break;
         }
 
         Assert.All(game.Players.Where(seat => seat != you), seat => Assert.All(Tokens(seat), token => Assert.Contains(token, oldTokens)));
 
-        if (source != leaving) game.Leave(source, ZoneType.Exile);
+        if (source != leaving && !sourceLeaves) game.Leave(source, ZoneType.Exile);
 
         Permanent[] NewTokens() => Tokens(you).Where(token => !oldTokens.Contains(token)).ToArray();
 
