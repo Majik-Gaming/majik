@@ -60,6 +60,7 @@ internal sealed record DelayedEndStepActivationGame(PermanentRiderObservation? B
         }
         object? target = Bonus?.Aims == true ? recipient : Bonus is null ? you : null;
         var watch = Bonus?.Watch(recipient);
+        var ends = Bonus?.WatchEnd(game, recipient);
         var moves = game.Record<CardMovedEvent>();
         Assert.True(await payment.ActivateAsync(ability, target));
         payment.CheckPaid();
@@ -83,7 +84,6 @@ internal sealed record DelayedEndStepActivationGame(PermanentRiderObservation? B
             Assert.Equal(1, DamageFunnel.Deal(you, 2, dealer));
             Assert.Equal(1, DamageFunnel.Deal(you, 1, dealer));
         }
-
 
         if (repeat)
         {
@@ -109,6 +109,7 @@ internal sealed record DelayedEndStepActivationGame(PermanentRiderObservation? B
         if (nextTurn)
         {
             await game.BeginStepAsync(StepStateType.Cleanup);
+            ends?.Invoke();
             Assert.True(recipient.IsPresentOnBattlefield);
             game.SetTurn(foe, turn: 3);
         }

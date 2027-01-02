@@ -93,6 +93,7 @@ Devout Lightcaster	unmeasured
 Dire Fleet Poisoner	unmeasured
 Dominator Drone	unmeasured
 Dragonhawk, Fate's Tempest	lost
+Dragonlord Silumgar	duration
 Draugr's Helm	source-attachment
 Drogskol Shieldmate	no-effect
 Dueling Rapier	source-attachment
@@ -230,6 +231,7 @@ Malfunctioning Holodeck	duration
 Martyr's Soul	unmeasured
 Mask of Immolation	source-attachment
 Massacre Wurm	differs
+Master Thief	duration
 Maul of the Skyclaves	source-attachment
 Mechanical Glider	source-attachment
 Meltstrider's Gear	source-attachment
@@ -253,6 +255,7 @@ Nightshade Assassin	no-effect
 Nightsquad Commando	unmeasured
 Northern Air Temple	lost
 Nova Hellkite	no-effect
+Nylea's Disciple	differs
 Nylea's Huntmaster	no-effect
 Opportunistic Dragon	lost
 Ossuary Rats	no-effect
@@ -300,6 +303,7 @@ Sea Gate Stormcaller	no-effect
 Seal Away	duration
 Seal from Existence	duration
 Seam Rip	duration
+Setessan Petitioner	differs
 Setessan Starbreaker	unmeasured
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration
@@ -315,7 +319,7 @@ Snapcaster Mage	no-effect
 So Shiny	unmeasured
 Solitary Sanctuary	differs
 Somnomancer	no-effect
-Sower of Temptation	no-effect
+Sower of Temptation	duration
 Sparring Mummy	no-effect
 Spell Queller	unmeasured
 Spellstutter Sprite	unmeasured
@@ -411,6 +415,5 @@ Wooden Cane	source-attachment
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
 Yuriko, Hope from the Shadows	no-effect
-Zealous Conscripts	no-effect
 Zegana, Utopian Speaker	unmeasured
 Zog, Triceraton Castaway	no-effect

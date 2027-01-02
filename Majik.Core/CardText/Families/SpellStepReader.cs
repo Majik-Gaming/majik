@@ -17,12 +17,13 @@ namespace Majik.Core.CardText.Families;
 /// <param name="joinsRole">The paragraph makes a Role. Only then are a creature card returned from a graveyard and an
 /// opponent's discard steps here: without the Role other readers own those lines, and a line keeps its one reader.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
-    bool joinsRole = false, bool shieldsTurn = false) : IStepReader
+    bool joinsRole = false, bool shieldsTurn = false, bool readsPaidCreature = false) : IStepReader
 {
     private const string UntapAnyNumber = "untap any number of target creatures";
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
     // pool scan more than a card may.
     public bool ReadsReturnedCreature => joinsRole;
+    public bool ReadsEarlierControlTarget => true;
     public bool ReadsEarlierTargets => face != ModalSpellFamily.Fixture;
     public bool ReadsEarlierPlayers => ReadsEarlierTargets;
 
@@ -65,6 +66,11 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (words.Text.Contains(" become", StringComparison.Ordinal) && ChangeColorsRow.Read(words, grammar) is { } colors) return colors;
         if (shieldsTurn && ReadBesideShield(words, grammar) is { } beside) return beside;
+        if (readsPaidCreature && words.Text.StartsWith("draw cards equal to ", StringComparison.Ordinal)
+            && grammar.Read<EffectDef.Draw>(NodeKind.Effect, words with { ReadsPaidCreature = true })
+                is { Count: QuantityDef.SacrificedPower } paidDraw) return paidDraw;
+        if (CountedAmountRow.ReadCounted(words with { ReadsPaidCreature = readsPaidCreature }, grammar) is { } countedLife)
+            return countedLife;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
             && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, words) is

@@ -525,6 +525,31 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(21);
     }
 
+    // CR 119.3, 603.2, 608.2h: the second trigger includes the life lost to the first one.
+    [Fact]
+    [ThreeSeatProof("Wound Reflection", 1, Each)]
+    public async Task WoundReflectionCountsEachOpponentsLossSeparately()
+    {
+        await _game.EnterAsync(Alice, "Wound Reflection");
+        await _game.EnterAsync(Alice, "Wound Reflection");
+        _game.SetTurn(Alice);
+        using (_game.Game.EnterScope())
+        {
+            Fx.LoseLife(Alice, 3);
+            Fx.LoseLife(Bob, 2);
+            Fx.GainLife(Bob, 1);
+            Fx.LoseLife(Carol, 4);
+        }
+
+        var changes = _game.Record<LifeChangedEvent>();
+        await _game.BeginStepAsync(StepStateType.End);
+
+        Alice.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(13);
+        Carol.LifeTotal.Should().Be(4);
+        changes.Select(change => change.Player).Should().BeEquivalentTo(new[] { Bob, Carol, Bob, Carol });
+    }
+
     // ── Whenever a player draws ─────────────────────────────────────────
 
     // CR 121.2, 603.2: one trigger for each card an opponent draws, at either of them.
@@ -756,6 +781,7 @@ public class ThreeSeatEachOpponentTests
     [ThreeSeatCase("Legion Guildmage", 1, Each, "5R", 3)]
     [ThreeSeatCase("Nettle Drone", 2, Each, "", 1)]
     [ThreeSeatCase("Panicked Altisaur", 2, Each, "", 2)]
+    [ThreeSeatCase("Sauron, the Lidless Eye", 2, Each, "1BR", 2)]
     [ThreeSeatCase("Shivan Gorge", 2, Each, "2R", 1)]
     [ThreeSeatCase("Thermo-Alchemist", 2, Each, "", 1)]
     [ThreeSeatCase("Welder Automaton", 1, Each, "3R", 1)]

@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
@@ -126,6 +127,16 @@ public static class SacrificeGain
                 return fight.Worth;
             }
 
+            if (definition.Targets is [var controlled] && self.Game is { } controlGame
+                && BorrowedCreaturePolicy.ControlOf(definition.Effect) is { TargetSlot: 0, Duration: var duration }
+                && duration != DurationDef.UntilEndOfTurn)
+            {
+                var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+                var stolen = BorrowedCreaturePolicy.BestTarget(controlled, view, source, definition.Effect);
+                aim = stolen.Aim;
+                return stolen.Value;
+            }
+
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
                 && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),
                     permanent => payment.Takes(permanent, 1)) is { } instruction)
@@ -170,7 +181,14 @@ public static class SacrificeGain
                 return cards.Value > self.Zones.Library.Count
                     ? int.MinValue
                     : CreatureSacrificeActivationPolicy.PointsPerCard * cards.Value;
-            if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return self.PreviewLifeGain(gained.Value);
+            if (definition.Effect is EffectDef.GainLife { Who: null or Drawers.You } gain
+                && (gain.Amount.ForecastOnPayment(fodder) ?? gain.Amount.Printed) is { } gained)
+            {
+                var life = self.PreviewLifeGain(Math.Max(0, gained));
+                return self.Game is { } lifeGame && ChosenSourceShieldWorth.LifeAvertsLoss(new GameContext(self, players,
+                    lifeGame.Services.Effects.ActivePlayer ?? self, 0, lifeGame.CurrentStep, lifeGame.Services.Stack), self, life)
+                    ? Win : life;
+            }
             // A point for each card looked at (CR 701.22, 701.25); a mill is worth nothing to a bot that reads no
             // graveyard (CR 701.17).
             if (definition.Effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed looks })
@@ -287,6 +305,20 @@ public static class SacrificeGain
 
     internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
+        if (card is Card { Definition: { } definition } source && self.Game is { } controlGame
+            && (definition.AnnouncedFace(source) ?? definition.Faces[0]).Spell is
+                { Targets: [var controlled], Effect: EffectDef.GainControl { Duration: null, Recipient: Drawers.You } })
+        {
+            var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+            var best = TargetEvaluator.Candidates(controlled, view, new TargetChooser(self, card, SourceIsSpell: true))
+                .OfType<Permanent>()
+                .Where(permanent => permanent.Controller is { } holder && controlGame.AreOpponents(self.Id, holder.Id)
+                    && !SacrificeSituation.IsDoomed(permanent))
+                .MaxBy(SacrificeTradePolicy.GiveUpValue);
+            aim = best;
+            return best is null ? 0 : 2 * SacrificeTradePolicy.GiveUpValue(best);
+        }
+
         if (card is Card { Definition: { } printed } casting
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
             && typed.Effect.CountedDamage() is not null

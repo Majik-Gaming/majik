@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DiscipleOfGriselbrand", "name": "Disciple of Griselbrand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "GainLife", "amount": "SacrificedToughness"}
+    }]
+  }]}
+}

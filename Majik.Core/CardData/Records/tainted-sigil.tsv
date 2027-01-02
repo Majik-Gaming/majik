@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tainted Sigil	hash	d5554fdd60b5a788	
+Tainted Sigil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Artifact
+Tainted Sigil	1	family:simple-activation(counted-gain-life;{T}%2C Sacrifice this artifact: You gain life equal to the total life lost by all players this turn.)	{T}, Sacrifice this artifact: You gain life equal to the total life lost by all players this turn.

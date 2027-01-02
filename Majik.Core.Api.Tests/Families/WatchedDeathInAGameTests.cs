@@ -288,6 +288,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
             var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
+            var counted = words.Own as CountedAmountEffectGame;
+            counted?.Arrange(game, you, words, () => source);
+            var countedDamage = words.Own as CountedDamageEffectGame;
+            countedDamage?.Arrange(game, you, words, () => source);
+            countedDamage?.MeasureDeparture(game, victim);
             var aimedLoss = words.Own as TargetLifeLossEffectGame;
             aimedLoss?.Arrange(game, you, words, () => source);
             var discard = words.Own as PlayersDiscardEffectGame;
@@ -312,7 +317,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null && discard is null && mill is null && joined is null && observed is null
+            counted?.PrepareAmount(game, you, source);
+            countedDamage?.Prepare(game, words, []);
+            var before = counted is null && countedDamage is null && aimedLoss is null && discard is null && mill is null && joined is null && observed is null
                 ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
@@ -320,6 +327,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (before is not null)
             {
                 var after = Snapshot.Of(game);
+                counted?.Check(game, you, words, [], before, after, firings);
+                countedDamage?.Check(game, you, words, [], before, after, firings);
                 aimedLoss?.Check(game, you, words, [], before, after, firings);
                 discard?.Check(game, you, words, [], before, after, firings);
                 mill?.Check(game, you, words, [], before, after, firings);
@@ -327,10 +336,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 observed?.Check(game, you, words, [], before, after, firings);
             }
             // A joined instruction's own check covers every seat's hand and life.
-            if (discard is null && joined is null && observed is null)
+            if (discard is null && joined is null && observed is null && counted is null && countedDamage is null)
                 you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
             var selfDamage = words.Dealt is { To: "you" } dealt ? dealt.Amount : 0;
-            if (joined is null && observed is null)
+            if (joined is null && observed is null && counted is null && countedDamage is null)
                 you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose - selfDamage) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
                 counterTarget.Counters.Count(counter).Should().Be(words.Counters * firings, reading.Parameters);
@@ -742,6 +751,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private const string CreatureDied = "a creature died this turn";
     private const string YourCreatureDied = "a creature died under your control this turn";
 
+    internal static bool IsCountedSelfDeath(LineReading reading) =>
+        ProductLine(reading) is { Event: SelfDeathEventGame, Instruction: CountedInstructionGame };
+
+    internal static Task PlayCountedSelfDeath(TestGame game, LineReading printed, TriggeredAbilityDef? frame) =>
+        PlayEvent(game, printed, frame);
+
+    internal static Task PlayCountedSelfDeath(TestGame game, Table table, string card, LineReading reading) =>
+        PlayProductLine(game, table.You, table.Put(card), ProductLine(reading)!);
+
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
@@ -755,6 +773,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         string? controlCondition = null;
         string? damageCondition = null;
         var kicked = frame.Effect is EffectDef.RestrictCombat { Requirement: not null }
+            || frame.Effect.DescribeBorrowedTarget() is not null
             ? frame.If as ConditionDef.SourceWasKicked : null;
         if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma)
         {
@@ -763,6 +782,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
                 || frame.When is TriggerDef.EachPlayerStep && condition == "you gained life this turn")
                 controlCondition = condition;
+            if (GainControlInstructionGame.Reads(words) && condition == "you control two or more Gates")
+                damageCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
             if (condition == OpponentLostLifeConditionGame.Text && frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
@@ -793,8 +814,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
         var instruction = words.TrimEnd('.');
         if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
+            && !GainControlInstructionGame.Reads(instruction)
             && FixedKeywordWords.Read(instruction)?.Game is not RingKeywordGame
             && frame.When is not TriggerDef.RingTempts
+            && !(on is SelfDeathRow && then is CountedAmountRow && CountedInstructionGame.ReadsSourcePower(instruction))
             && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
@@ -908,7 +931,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
-            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
+            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame
+                || on is WatchedEntryEventGame && then is GainControlInstructionGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch() => Observe(allowDeparture: true);
@@ -1208,7 +1232,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var spell = (Permanent)game.Place(caster, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product, caster: caster);
                     }
-                    else if (product.Event is SelfCastOrAttackEventGame)
+                    else if (product.Event is SelfCastOrAttackEventGame or SelfCastEventGame)
                     {
                         var spell = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
                         await PlayProductLine(game, at.You, spell, product);

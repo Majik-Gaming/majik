@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "EldraziObligator", "name": "Eldrazi Obligator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCast",
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{C}"},
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "GainControl",
+              "who": {"$type": "Target", "slot": 0},
+              "duration": "UntilEndOfTurnDuration"
+            }},
+            {
+              "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+              "join": "Comma", "subject": "ThatCreature"
+            },
+            {
+              "effect": {"$type": "GrantKeywords",
+                "who": {"$type": "Target", "slot": 0},
+                "keywords": [{"name": "Haste"}],
+                "duration": "UntilEndOfTurnDuration"
+              },
+              "join": "CommaAnd", "subject": "It"
+            }
+          ]}
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "functionsIn": "Stack"
+      },
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

@@ -23,7 +23,8 @@
       },
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "Expend", "threshold": 6},
-        "effect": {"$type": "GainControl", "targetSlot": 0,
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
           "duration": {"$type": "Conditional",
             "conditions": [{"object": "Source", "state": "ControlledByYou"}],
             "sourceWords": "this creature"

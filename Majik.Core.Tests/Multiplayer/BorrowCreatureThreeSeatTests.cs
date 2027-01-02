@@ -49,6 +49,33 @@ public sealed class BorrowCreatureThreeSeatTests
     }
 
     [Fact]
+    [ThreeSeatProof("Willbreaker", 1, OpponentWordings.AnOpponent)]
+    public async Task Willbreaker_TakesCreaturesFromEitherOpponentWhenTheyBecomeTargets()
+    {
+        using var game = new TestGame(carol: new());
+        var willbreaker = game.Place(game.Alice, "Willbreaker");
+        var own = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var first = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var second = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+
+        foreach (var creature in new[] { own, first, second })
+        {
+            var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+            game.AddMana(game.Alice, "G");
+            Assert.True(await game.CastAsync(game.Alice, growth, creature));
+            await game.ResolveAsync();
+
+            Assert.Same(game.Alice, creature.Controller);
+        }
+
+        game.Services.Zones.MoveCardTo(willbreaker, ZoneType.Graveyard);
+        Assert.Same(game.Alice, own.Controller);
+        Assert.Same(game.Bob, first.Controller);
+        Assert.Same(game.Carol, second.Controller);
+    }
+
+    [Fact]
     [ThreeSeatProof(Spell, 1, OpponentWordings.AnOpponent)]
     public async Task EitherOpponentCanBeTargetedAndOnlyTheChosenCreatureIsBorrowed()
     {

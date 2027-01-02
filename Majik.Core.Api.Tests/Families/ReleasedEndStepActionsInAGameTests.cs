@@ -22,21 +22,31 @@ public sealed class ReleasedEndStepActionsInAGameTests
 {
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
-    [InlineData("Dragon Mask")]
-    [InlineData("Lowland Oaf")]
-    [InlineData("Mogg Cannon")]
-    public async Task ADelayedActionWaitsThroughThisEndStepAndOnlyNamesTheOriginalObject(string name)
+    [InlineData("Dragon Mask", true)]
+    [InlineData("Krovikan Elementalist", true)]
+    [InlineData("Lowland Oaf", true)]
+    [InlineData("Mogg Cannon", true)]
+    [InlineData("Crazed Armodon", false)]
+    [InlineData("Deathknell Kami", false)]
+    [InlineData("Pyric Salamander", false)]
+    [InlineData("Rakalite", false)]
+    public async Task ADelayedActionWaitsThroughThisEndStepAndOnlyNamesTheOriginalObject(string name, bool namesATarget)
     {
         using var game = Table.New(atLeast: 4);
         var (source, line, ability, play) = Arrange(game, name);
-        await play.Play(game, game.Alice, source, ability, line, nextTurn: true, blink: true, sourceLeaves: true);
+        await play.Play(game, game.Alice, source, ability, line, nextTurn: true, blink: true, sourceLeaves: namesATarget);
     }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Crazed Armodon")]
+    [InlineData("Deathknell Kami")]
     [InlineData("Dragon Mask")]
+    [InlineData("Krovikan Elementalist")]
     [InlineData("Lowland Oaf")]
     [InlineData("Mogg Cannon")]
+    [InlineData("Pyric Salamander")]
+    [InlineData("Rakalite")]
     public async Task OnControlChangeSacrificeFailsButDestroyAndReturnStillAct(string name)
     {
         using var game = Table.New(atLeast: 4);

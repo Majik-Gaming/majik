@@ -19,9 +19,14 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         "CR 704.3") => Info = Info with { Item = OrderedSteps.Item };
 
     private static readonly DrawDiscardSpellRow DrawDiscard = new();
+    private static readonly BorrowCreatureSpellRow BorrowCreature = new();
 
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
-    private protected override bool Candidate(string paragraph) => !paragraph.Contains(';') && Joined(paragraph);
+    private protected override bool Candidate(string paragraph) =>
+        !paragraph.Contains(';') && Joined(paragraph)
+        // A life count after a variable batch needs games that count the tokens just created (CR 608.2c, 608.2h).
+        && !(TokenBatchCount.Starts(paragraph) && paragraph.Contains(" life ", StringComparison.Ordinal)
+            && CountedAmountRow.SaysACount(paragraph));
     internal override bool ReadsOrdinarySplitSpells => true;
     private protected override bool ReadsPrintedFaces => true;
 
@@ -38,13 +43,17 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         if (HandEntryRows.HasCountedEntryWords(words.Text)) return HandEntryRows.ReadDrawThenEntry(words, grammar);
 
         // A paragraph a family claims whole is that family's.
-        if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
+        if (SpellStepReader.Claim(words.Text, words.Card) is not null
+            || words.Text.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal)
+            && BorrowCreature.Read(words, Grammar.Engine.Start(words.Card)) is not null) return null;
         var mayMakeBatch = TokenBatchCount.Starts(words.Text) || words.Text.Contains(". Create X ", StringComparison.Ordinal)
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,
             new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
                 joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal),
-                shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal)));
+                shieldsTurn: words.Text.Contains("revent all ", StringComparison.Ordinal),
+                readsPaidCreature: words.Text.Contains("the sacrificed creature's ", StringComparison.Ordinal)
+                    && ObjectAmountCosts.SpellPaysOneCreature(words.Card)));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
         return instructions?.Steps.Count(step => step is EffectDef.DividedAmongTargets) > 1 ? null : instructions;
     }

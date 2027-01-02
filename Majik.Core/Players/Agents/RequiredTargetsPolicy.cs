@@ -49,6 +49,9 @@ public static class RequiredTargetsPolicy
         if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
             return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
                 new TargetChooser(ctx.Self, (ICard)ability.Source), ctx, sorcery: true);
+        // InstructionWorth scores these targets together with the change of control and its costs.
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [_], Effect: var effect } }
+            && BorrowedCreaturePolicy.ControlOf(effect)?.TargetSlot is 0) return true;
         if (PairedDrawPolicy.Worth(ability, ctx) is { } pairedDraw) return pairedDraw;
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } worth) return worth;
         if (ability is ActivatedAbility activation && EndStepActivationWorth.Best(activation, ctx) is { } endStep)
@@ -92,6 +95,8 @@ public static class RequiredTargetsPolicy
         if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
         if (effect is EffectDef.ThenForTargetController rider && (uint)rider.Slot < (uint)slots
             && LifeGainRiderPolicy.HasWinningTarget(effect, rider.Slot, spec(rider.Slot), chooser, ctx)) return true;
+        if (effect is EffectDef.ThenForTargetController loss && (uint)loss.Slot < (uint)slots
+            && LifeLossRiderPolicy.Worth(effect, loss.Slot, spec(loss.Slot), chooser, ctx) is { } settled) return settled;
         if (effect is EffectDef.GainLife { Who: Drawers.Target gainTarget, Amount: QuantityDef.Fixed amount }
             && (uint)gainTarget.Slot < (uint)slots)
             return TargetEvaluator.Candidates(spec(gainTarget.Slot), ctx, chooser).OfType<Player>()
@@ -129,6 +134,7 @@ public static class RequiredTargetsPolicy
             if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
         }
         if (LifeGainRiderPolicy.Pick(game, request) is { } life) return life;
+        if (LifeLossRiderPolicy.Pick(game, request) is { } loss) return loss;
         if (request.LegalCandidates is [Permanent, ..] && AttackProtectionPolicy.ChooseTarget(game, request) is { } protectedAim)
             return protectedAim;
         if (request.OpponentSeat is null) return null;

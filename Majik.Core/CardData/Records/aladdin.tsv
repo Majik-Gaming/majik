@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aladdin	hash	4ff7203dd6245e92	
+Aladdin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Rogue 1/1
+Aladdin	1	family:simple-activation(gain-control;{1}{R}{R}%2C {T}: Gain control of target artifact for as long as you control this creature.)	{1}{R}{R}, {T}: Gain control of target artifact for as long as you control this creature.

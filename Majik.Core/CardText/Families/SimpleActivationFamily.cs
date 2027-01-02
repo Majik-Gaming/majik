@@ -42,6 +42,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces a restriction on an untap step",
                 SimpleInstructionRows.HoldTarget),
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
+            new(Scenario.Replacement, "CR 611.2a, 614.1: the change of control is continuous.", GainControlRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat requirement is continuous.", DeclarationRequirementRow.Partition),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces exiling a card from a graveyard.", "exile-graveyard"),
@@ -152,8 +153,14 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Effect is EffectDef.WhereX
             { Amount: QuantityDef.SourcePower { PrintedReference: "its" }, Then: EffectDef.ModifyPt { Who: Affected.ThisObject } })
             return null;
-        if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+        var amount = CountedAmountRow.AmountOf(frame.Effect);
+        if ((frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+                || amount is QuantityDef.SacrificedPower or QuantityDef.SacrificedToughness)
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
+        // A chosen sacrifice introduces another object. An unqualified possessive cannot name the source (CR 608.2h).
+        if (frame.Effect is EffectDef.GainLife or EffectDef.LoseLife
+            && amount is QuantityDef.SourcePower { PrintedReference: "its" } or QuantityDef.SourceToughness { PrintedReference: "its" }
+            && frame.Costs.Any(cost => cost is CostDef.Sacrifice)) return null;
         if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false }))
             return null;
         var paysX = frame.Costs.Any(PaysTokenBatchX);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Master Thief	hash	b2e8ae44b5cf5290	
+Master Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Rogue 2/2
+Master Thief	1	family:triggered(watched-event;When ~ enters^ gain control of target artifact for as long as you control ~.)	When this creature enters, gain control of target artifact for as long as you control this creature.

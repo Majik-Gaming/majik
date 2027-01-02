@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luminollusk	hash	e9ece7f17272af9d	
+Luminollusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elemental 2/4
+Luminollusk	1	family:combat-keyword(deathtouch)	Deathtouch
+Luminollusk	2	family:triggered(watched-event;Vivid — When ~ enters^ you gain life equal to the number of colors among permanents you control.)	Vivid — When this creature enters, you gain life equal to the number of colors among permanents you control.
