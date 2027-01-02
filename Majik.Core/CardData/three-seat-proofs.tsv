@@ -574,6 +574,7 @@ Hammerhead Shark	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTh
 Hammerhead Tyrant	2	an opponent	TriggeringSpellManaValueTargetsTests.HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner	Whenever you cast a spell, return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.
 Hampering Snare	1	an opponent	-	Creatures your opponents control get -2/-0 until end of turn.
 Harbinger of the Tides	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, you may return target tapped creature an opponent controls to its owner's hand.
+Harmless Offering	1	target opponent	GiveControlThreeSeatTests.TheChosenOpponentAloneGetsTheChosenPermanent	Target opponent gains control of target permanent you control.
 Harsh Scrutiny	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.
 Haunted Library	1	an opponent	ThreeSeatMayPayTests.HauntedLibrary_SeesEitherOpponentsCreatureDie	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
 Haunter of Nightveil	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
@@ -1481,6 +1482,7 @@ Witty Roastmaster	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_Reach
 Worf, Defiant Commander	2	an opponent	AttackHistoryExileThreeSeatTests.TheTokenAndAnotherAttackerExileOneCardForEachOpponent	Battlefront — Whenever you attack, exile the top X cards of your library, where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards.
 Worry Beads	1	each player	ReleaseMillThreeSeatTests.EachUpkeepMillsOnlyTheActivePlayer	At the beginning of each player's upkeep, that player mills a card.
 Wound Reflection	1	each opponent	ThreeSeatEachOpponentTests.WoundReflectionCountsEachOpponentsLossSeparately	At the beginning of each end step, each opponent loses life equal to the life they lost this turn.
+Wrong Turn	1	target opponent	GiveControlThreeSeatTests.TheChosenOpponentAloneGetsTheChosenPermanent	Target opponent gains control of target creature.
 Wu Admiral	1	an opponent	StaticControlThreeSeatTests.EitherOpponentCanChangeTheBonus	This creature gets +1/+1 as long as an opponent controls an Island.
 Wu Warship	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Xyris, the Writhing Storm	2	an opponent	CapturedDamageAndLifeThreeSeatTests.EitherOpponentsExtraDrawCreatesOneSnake	Whenever an opponent draws a card except the first one they draw in each of their draw steps, create a 1/1 green Snake creature token.

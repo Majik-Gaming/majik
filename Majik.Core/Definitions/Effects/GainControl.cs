@@ -8,7 +8,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Gain control of one still-legal target for the stated duration (CR 608.2b, 611.2a-b, 613.1b).</summary>
+    /// <summary>The named player gains control of the affected permanents (CR 608.2b, 611.2a–b, 613.1b).</summary>
     public sealed record GainControl(Affected Who) : EffectDef, IChangesAGroup
     {
         public GainControl(int targetSlot) : this(new Affected.Target(targetSlot)) { }
@@ -18,20 +18,29 @@ public abstract partial record EffectDef
         public DurationDef? Duration { get; init; }
 
         [DefinitionDerived("The target slot is part of the affected object.")]
-        public int? TargetSlot => JoinedTargetSlot;
+        public int? TargetSlot => (Who as Affected.Target)?.Slot;
 
-        internal override BotIntent Intent => BotIntent.Removal;
+        internal override BotIntent Intent => Recipient is Drawers.You ? BotIntent.Removal : BotIntent.None;
 
         private bool EndsThisTurn => Duration == DurationDef.UntilEndOfTurn;
 
-        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+        internal override int? TargetPlayerSlot => (Recipient as Drawers.Target)?.Slot;
 
-        internal override int? ChangedTargetSlot => JoinedTargetSlot;
+        internal override int? ChangedTargetSlot => TargetSlot;
 
-        internal override EffectDef? AtJoinedTarget(int slot) =>
+        internal override EffectDef? AtJoinedTarget(int slot)
+        {
+            if (JoinedTargetSlot is not { } first) return null;
+            var offset = slot - first;
+            return this with
+            {
+                Who = Who is Affected.Target target ? target with { Slot = target.Slot + offset } : Who,
+                Recipient = Recipient is Drawers.Target player ? player with { Slot = player.Slot + offset } : Recipient,
+            };
+        }
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
-
-        internal override EffectDef? OfEarlierTarget(int slot) => AtJoinedTarget(slot);
 
         internal override EffectDef ChangeAbout(Affected who) => this with { Who = who };
 
@@ -41,7 +50,7 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        public override int? DescribeBorrowedTarget() => EndsThisTurn && Recipient is Drawers.You ? JoinedTargetSlot : null;
+        public override int? DescribeBorrowedTarget() => EndsThisTurn && Recipient is Drawers.You ? TargetSlot : null;
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who.AskedAbout(targets) is { } subject ? "gain control of " + subject : null;

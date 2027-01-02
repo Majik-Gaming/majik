@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harmless Offering	hash	ce1668b4a83fd3fe	
+Harmless Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Harmless Offering	1	family:spell-instruction(gain-control;target opponent gains control of target permanent you control)	Target opponent gains control of target permanent you control.

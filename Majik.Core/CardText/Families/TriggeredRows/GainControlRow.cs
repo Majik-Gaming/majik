@@ -1,46 +1,65 @@
+using System.Collections.Immutable;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 608.2b–c, 611.2a–b. The controller takes a single permanent for the stated duration.</summary>
-internal sealed class GainControlRow : TriggerInstructionRow
+/// <summary>CR 608.2b–c, 611.2a–b. A player takes a permanent for the stated duration.</summary>
+internal sealed partial class GainControlRow : TriggerInstructionRow
 {
     internal const string Partition = "gain-control";
     internal const string Prefix = "gain control of ";
     private const string TurnEnd = " until end of turn";
     private const string Conditional = " for as long as ";
     private const InstructionHost Hosts = InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
+    private static readonly NamedPlayerWords Players = new("gain control of", "gains control of");
+    private static readonly ImmutableArray<string> Prefixes = Players.Prefixes;
 
     internal override string Id => Partition;
-    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.GainControl), Hosts, [Prefix]);
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.GainControl), Hosts, Prefixes);
     internal override bool ReservesLegacyRecords => false;
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainControl;
     internal override bool Matches(EffectDef effect) => MatchesExposed(effect);
     internal override bool MatchesExposed(EffectDef effect) =>
-        effect is EffectDef.GainControl { Recipient: Drawers.You,
-            Who: Affected.Target { Distributive: false, JoinedSource: null } or Affected.TriggeringPermanent } control
+        effect is EffectDef.GainControl { Recipient: Drawers.You or Drawers.Target or Drawers.TriggeringPlayer
+                or Drawers.ObjectController or Drawers.DefendingPlayer,
+            Who: Affected.Target { Distributive: false, JoinedSource: null } or Affected.TriggeringPermanent
+                or Affected.ThisObject } control
         && (control.Duration is null or DurationDef.Conditional || control.Duration == DurationDef.UntilEndOfTurn);
 
     internal override InstructionHost JoinedHosts => Hosts;
-    internal override IReadOnlyList<string> JoinedWords { get; } = [Prefix];
+    internal override IReadOnlyList<string> JoinedWords => Prefixes;
     internal override bool MatchesJoined(EffectDef effect) => MatchesExposed(effect);
     internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
-    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.GainControl { Who: Affected.TriggeringPermanent }
-        ? TriggerOffer.Object | TriggerOffer.BattlefieldCreature : TriggerOffer.None;
+    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.GainControl control
+        ? NamedPlayerWords.Needs(control.Recipient) | (control.Who switch
+        {
+            Affected.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
+            Affected.ThisObject source => Named(source.PrintedReference, TriggerOffer.SourcePermanent),
+            _ => TriggerOffer.None,
+        }) : TriggerOffer.None;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         trigger is not (TriggerDef.DiesSelf or TriggerDef.Expend)
         && (effect is not EffectDef.GainControl { Who: Affected.TriggeringPermanent }
             || trigger is TriggerDef.BecomesTarget { NamesCreature: true });
 
-    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.GainControl { Who: Affected.Target }
-            ? targets is [var target] && OrderedSteps.IsSinglePermanent(target)
-            : targets.Count == 0;
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
+    {
+        if (effect is not EffectDef.GainControl control) return false;
+        if (control.Recipient is Drawers.Target)
+        {
+            if (targets.Count == 0 || !LoseLifeEffectFamily.IsPlayer(targets[0])) return false;
+            targets = targets.Skip(1).ToArray();
+        }
+        return control.Who is Affected.Target
+            ? targets is [var target] && OrderedSteps.IsSinglePermanent(target) : targets.Count == 0;
+    }
 
     internal override bool MayBeOptional(EffectDef effect) => MatchesExposed(effect);
+
+    internal override string OptionalWords(string words) => Players.Optional(words);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => ReadControl(phrase, session);
 
@@ -50,8 +69,10 @@ internal sealed class GainControlRow : TriggerInstructionRow
     internal static EffectDef.GainControl? ReadControl(Phrase phrase, IGrammar grammar, Affected? earlier = null,
         string? earlierWords = null)
     {
-        if (!phrase.Text.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return null;
-        var words = phrase.Text[Prefix.Length..].TrimEnd('.');
+        var text = SliceInfo.Lower(phrase.Text);
+        if (Players.Read(text, grammar.Targets.Count) is not { } player
+            || player.Who is Drawers.Each) return null;
+        var words = text[player.Offset..].TrimEnd('.');
         DurationDef? duration = null;
         if (words.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
@@ -66,16 +87,27 @@ internal sealed class GainControlRow : TriggerInstructionRow
         }
 
         Affected? who;
+        TargetSpec? permanent = null;
         if (earlier is not null)
             who = words == earlierWords ? earlier : null;
         else if (phrase.Referent == Referent.TriggeringPermanent && words is "it" or "that creature" or "that permanent")
             who = new Affected.TriggeringPermanent(words);
+        else if (phrase.Referent == Referent.Source && words == "it")
+            who = new Affected.ThisObject(words);
+        else if (grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = words }) is { } source)
+            who = source;
         else if (ReadTarget(phrase with { Text = words }, grammar) is { } spec
             && OrderedSteps.IsSinglePermanent(spec))
-            who = new Affected.Target(grammar.DeclareTarget(spec));
+        {
+            permanent = spec;
+            who = new Affected.Target(grammar.Targets.Count + (player.Target is null ? 0 : 1));
+        }
         else
             who = null;
-        return who is null ? null : new EffectDef.GainControl(who) { Duration = duration };
+        if (who is null) return null;
+        if (player.Target is { } recipient) grammar.DeclareTarget(recipient);
+        if (permanent is not null) grammar.DeclareTarget(permanent);
+        return new(who) { Duration = duration, Recipient = player.Who };
     }
 
     private static TargetSpec? ReadTarget(Phrase target, IGrammar grammar) =>
@@ -84,16 +116,23 @@ internal sealed class GainControlRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainControl control && MatchesExposed(control)
-            ? Print(control, control.Who is Affected.Target target ? TargetPhraseFamily.Print(renderer.Target(target.Slot))
-                : control.Who.InstructionWords(renderer), renderer)
+            ? Print(control, control.Who switch
+            {
+                Affected.Target target => TargetPhraseFamily.Print(renderer.Target(target.Slot)),
+                Affected.ThisObject source => renderer.Render(NodeKind.Filter, source),
+                _ => control.Who.InstructionWords(renderer),
+            }, renderer)
             : null;
 
-    internal static string? Print(EffectDef.GainControl control, string subject, IRenderer renderer) =>
-        control.Duration switch
+    internal static string? Print(EffectDef.GainControl control, string subject, IRenderer renderer)
+    {
+        if (Players.Render(control.Recipient, renderer) is not { } prefix) return null;
+        return control.Duration switch
         {
-            null => Prefix + subject,
-            var duration when duration == DurationDef.UntilEndOfTurn => Prefix + subject + TurnEnd,
-            DurationDef.Conditional condition => Prefix + subject + " " + renderer.Render(NodeKind.Duration, condition),
+            null => prefix + subject,
+            var duration when duration == DurationDef.UntilEndOfTurn => prefix + subject + TurnEnd,
+            DurationDef.Conditional condition => prefix + subject + " " + renderer.Render(NodeKind.Duration, condition),
             _ => null,
         };
+    }
 }

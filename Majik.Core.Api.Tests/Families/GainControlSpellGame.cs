@@ -12,6 +12,7 @@ internal sealed class GainControlSpellGame : BoardSpellGame
     internal override string Row => Partition;
     internal override string Words => "gain control of target creature with mana value X or less";
     internal override bool SharesItsBoardWithMutants => true;
+    internal override bool TargetsAnOpponent(string words) => words.StartsWith("target opponent ", StringComparison.Ordinal);
     internal override IEnumerable<string> OtherWords =>
     [
         "gain control of its controller",
@@ -21,6 +22,7 @@ internal sealed class GainControlSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (words.StartsWith("target ", StringComparison.Ordinal)) return Give(game, casters[0], foe, words);
         var lesser = (Permanent)Put(game, foe, "Grizzly Bears");
         var exact = (Permanent)Put(game, foe, "Hill Giant");
         if (words.Contains("mana value X", StringComparison.Ordinal))
@@ -53,6 +55,29 @@ internal sealed class GainControlSpellGame : BoardSpellGame
                 Assert.Same(foe, land.Controller);
                 Assert.Same(foe, picked == lesser ? exact.Controller : lesser.Controller);
                 Assert.Same(foe, greater.Controller);
+                return Task.CompletedTask;
+            },
+        };
+    }
+
+    private Board Give(TestGame game, Player caster, Player recipient, string words)
+    {
+        var given = (Permanent)Put(game, caster, "Grizzly Bears");
+        var other = (Permanent)Put(game, recipient, "Hill Giant");
+        var stone = (Permanent)Put(game, caster, "Mind Stone");
+        var creatures = words.EndsWith("target creature", StringComparison.Ordinal);
+        object[] players = [.. game.Players.Where(seat => !TargetsAnOpponent(words) || seat != caster)];
+
+        // CR 608.2b, 611.2a: a copy keeping the original's targets can only change the permanent if both remain legal.
+        return new Board(() => given.Controller!.Name, recipient.Name)
+        {
+            Slots = [new([recipient], players), new([given], creatures ? [given, other] : [given, stone])],
+            Then = () =>
+            {
+                game.Services.Effects.ExpireEndOfTurn();
+                Assert.Same(caster, given.Owner);
+                Assert.Same(caster, stone.Controller);
+                Assert.Same(recipient, other.Controller);
                 return Task.CompletedTask;
             },
         };

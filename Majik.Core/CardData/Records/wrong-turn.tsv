@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wrong Turn	hash	5bda93c6f9552453	
+Wrong Turn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Wrong Turn	1	family:spell-instruction(gain-control;target opponent gains control of target creature)	Target opponent gains control of target creature.

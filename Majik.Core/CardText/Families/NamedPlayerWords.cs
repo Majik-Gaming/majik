@@ -31,6 +31,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _eventOpponent = EventOpponent + thirdPerson + " ";
     private readonly string _sourceController = DamageSourceController + " " + thirdPerson + " ";
     private readonly string _spellController = DamageSpellController + " " + thirdPerson + " ";
+    private readonly string _targetingController = TargetingController + " " + thirdPerson + " ";
     private readonly string _itsController = ItsController + thirdPerson + " ";
     private readonly string _thatCreaturesController = ThatCreaturesController + thirdPerson + " ";
     private readonly string _thatPermanentsController = ThatPermanentsController + thirdPerson + " ";
@@ -45,7 +46,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
 
     internal ImmutableArray<string> Prefixes =>
         [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
-            _thatPermanentsController, _self];
+            _thatPermanentsController, _sourceController, _spellController, _targetingController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
     {
@@ -62,6 +63,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
             return (new Drawers.TriggeringPlayer(EventPlayerWording.DamageSourceController), null, _sourceController.Length);
         if (targets == 0 && text.StartsWith(_spellController, StringComparison.Ordinal))
             return (new Drawers.TriggeringPlayer(EventPlayerWording.DamageSpellController), null, _spellController.Length);
+        if (targets == 0 && text.StartsWith(_targetingController, StringComparison.Ordinal))
+            return (new Drawers.TriggeringPlayer(EventPlayerWording.TargetingController), null, _targetingController.Length);
         if (targets == 0 && text.StartsWith(_eventPlayer, StringComparison.Ordinal))
             return (new Drawers.TriggeringPlayer(), null, _eventPlayer.Length);
         if (targets == 0 && text.StartsWith(_optionalEventPlayer, StringComparison.Ordinal))
@@ -89,6 +92,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.Each => _eachOpponent,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
+        Drawers.TriggeringPlayer { Wording: EventPlayerWording.TargetingController } => _targetingController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatOpponent } => _eventOpponent,
         Drawers.TriggeringPlayer => _eventPlayer,
         Drawers.DefendingPlayer => _defender,

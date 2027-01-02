@@ -16,7 +16,7 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>How both bots value control changes (CR 613.1b). A permanent grant is a change to both boards.
 /// A grant until end of turn must buy combat damage or a payment before cleanup (CR 514.2).</summary>
-public static class BorrowedCreaturePolicy
+public static partial class BorrowedCreaturePolicy
 {
     internal static EffectDef.GainControl? ControlOf(EffectDef? effect)
     {
@@ -31,8 +31,11 @@ public static class BorrowedCreaturePolicy
     /// <summary>Whether a spell that takes a permanent has a worthwhile legal target.</summary>
     public static bool WorthCasting(GameContext game, ICard card, SpellDefinition definition)
     {
-        if (definition.Effect is not { } effect
-            || ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
+        if (definition.Effect is not { } effect) return true;
+        if (GiftOf(effect) is { } gift)
+            return GiftGain(gift, effect, game, card, definition.TargetRequests.Select(request => request.Spec).ToArray(),
+                spell: true) > 0;
+        if (ControlOf(effect)?.TargetSlot is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count)
             return true;
         var spec = definition.TargetRequests[slot].Spec;
         var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
@@ -61,13 +64,17 @@ public static class BorrowedCreaturePolicy
     /// <summary>The gain after giving up the activation's mana and permanents. Null for other abilities.</summary>
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
-        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation
-            || ControlOf(frame.Effect) is not { TargetSlot: { } slot } || (uint)slot >= (uint)frame.Targets.Count)
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation)
             return null;
+        var gift = GiftOf(frame.Effect);
+        var slot = ControlOf(frame.Effect)?.TargetSlot;
+        if (gift is null && (slot is not { } own || (uint)own >= (uint)frame.Targets.Count)) return null;
         if (SourceActionActivation.IsPending(activation, source, game)) return 0;
 
-        var (best, _) = BestTarget(frame.Targets[slot], game, source, frame.Effect);
-        if (best == 0) return 0;
+        var best = gift is { } named
+            ? GiftGain(named, frame.Effect, game, source, frame.Targets, spell: false)
+            : BestTarget(frame.Targets[slot!.Value], game, source, frame.Effect).Value;
+        if (best <= 0) return 0;
         foreach (var cost in ability.Costs)
         {
             if (cost is SacrificeSelfCost) best -= SacrificeTradePolicy.CostOfGivingUp(source);

@@ -21,7 +21,7 @@ internal static class StandingGrantPolicy
 {
     internal static bool HarmsBearer(AbilityDef ability) => UpkeepHarm(ability) > 0 || UpkeepTax(ability) > 0;
 
-    private static int UpkeepHarm(AbilityDef ability) =>
+    internal static int UpkeepHarm(AbilityDef ability) =>
         ability is TriggeredAbilityDef { When: TriggerDef.YourStep { Step: StepStateType.Upkeep }, Effect: var effect }
             ? effect.ControllerLifeThreat : 0;
 
