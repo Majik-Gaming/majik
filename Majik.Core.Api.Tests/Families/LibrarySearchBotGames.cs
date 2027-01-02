@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("Both bots choose when to search and what to take in real games at two and four seats.")]
 public sealed class LibrarySearchBotGames
 {
     public static TheoryData<string, int, bool> Searches()

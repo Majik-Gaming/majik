@@ -218,7 +218,7 @@ internal static partial class SearchWorth
         ObjectFilter.HasCardType type => face.Types.Contains(type.Type),
         ObjectFilter.HasCardSubtype type => face.HasSubtype(type.Subtype),
         ObjectFilter.HasCardSupertype type => face.Supertypes.Contains(type.Supertype),
-        ObjectFilter.CardManaValue bound => ManaCost.Parse(face.ManaCost).TotalValue <= bound.AtMost,
+        ObjectFilter.CardManaValue bound => SpellManaValue.With(ManaCost.Parse(face.ManaCost), 0) <= bound.AtMost,
         ObjectFilter.And both => KnownMatch(both.A, face) & KnownMatch(both.B, face),
         ObjectFilter.Or either => KnownMatch(either.A, face) | KnownMatch(either.B, face),
         ObjectFilter.Not not => !KnownMatch(not.A, face),
