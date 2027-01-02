@@ -138,6 +138,9 @@ public static class BotPlayReport
         if (run.NotPlayed.Count > 0)
             problems.Add($"cycle incomplete: {run.NotPlayed.Count} games not played, with decks "
                 + string.Join(", ", run.NotPlayed.SelectMany(g => g.Decks).Select(d => d.Name).Distinct().Order(StringComparer.Ordinal)));
+        var grown = run.Played.Count(p => p.Result.Growth is not null);
+        if (100L * grown > run.Played.Count)
+            problems.Add($"{grown} of {run.Played.Count} games exceeded the battlefield limit (more than 1%)");
         problems.AddRange(findings.Where(f => f.Known is null).Select(f => $"new finding: {f.Key} ({f.Games} games)"));
         return problems;
     }
@@ -159,6 +162,15 @@ public static class BotPlayReport
         text.AppendLine($"- games played: {run.Played.Count}, not played: {run.NotPlayed.Count}");
         text.AppendLine($"- cards dealt into a deck: {dealt.Count}; cast or played from hand in these games: {played}");
         text.AppendLine($"- cards the deck check refused: {decks.Refused.Count}; playable cards in no deck: {decks.Missing.Count}");
+
+        var grown = run.Played.Where(p => p.Result.Growth is not null).ToArray();
+        text.AppendLine($"\n### Games stopped for battlefield growth ({grown.Length})\n");
+        foreach (var (game, result) in grown)
+        {
+            var growth = result.Growth!;
+            text.AppendLine($"- Game {game.Index}, `{OneLine(growth.Outcome)}` at turn {growth.Turn}, "
+                + $"event {growth.Events} ({growth.Permanents} permanents)");
+        }
 
         text.AppendLine($"\n### Findings ({findings.Count(f => f.Known is null)} new)\n");
         foreach (var f in findings)
