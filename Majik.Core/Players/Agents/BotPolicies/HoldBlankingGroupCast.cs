@@ -16,7 +16,7 @@ internal sealed class HoldBlankingGroupCast() : CastHold(295, 295)
         if (cast.Card is not Permanent { Definition: { } definition } source || cast.Self.Game is not { } game) return false;
         var face = definition.AnnouncedFace(source) ?? definition.Faces[0];
         if (face.Abilities is not [AbilityDef.Static { Effect: { Affects: ZoneSelector
-            { Zone: ZoneType.Battlefield, Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } group, Parts: var parts } } ability]
+            { Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } group, Parts: var parts } } ability]
             || group != Selector.Permanents(group.Filter)
             || parts is not [LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities }, LayerPart.PtSet]) return false;
 
