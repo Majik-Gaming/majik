@@ -4,7 +4,6 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Stack;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -93,21 +92,36 @@ internal static class SwitchPowerAndToughnessPolicy
         return worths.OrderDescending().Take(spec.Max).Where((worth, index) => index < spec.Min || worth > 0).Sum();
     }
 
-    internal static bool WaitsToActivate(GameContext game, ActivatedAbility ability, ActivatedAbilityDef frame,
-        EffectDef.SwitchPowerAndToughness change)
+    // Let our switch resolve before judging the live pair again. Two switches would cancel (CR 613.4d).
+    internal static bool Pending(GameContext game)
     {
-        // A second switch on the stack would often undo the first one before either changes the observed pair.
-        if (game.Stack.ObjectsTopFirst.Any(item => item is ActivatedAbility waiting && waiting.Source == ability.Source
-            && waiting.Definition is ActivatedAbilityDef other && Find(other.Effect) is not null)) return true;
-        if (ability.Source is not Permanent source) return true;
+        foreach (var item in game.Stack.ObjectsTopFirst)
+        {
+            if (item.Controller != game.Self) continue;
+            var effect = ChosenSourceShieldWorth.EffectOf(item, game);
+            if (Find(effect) is not null) return true;
+            if (effect is not EffectDef.Modal modal || item is not Spells.Spell { Program: { } program }) continue;
+            foreach (var mode in program.Modes)
+                if ((uint)mode < modal.Modes.Count && Find(modal.Modes[mode].Effect) is not null)
+                    return true;
+        }
+        return false;
+    }
+
+    internal static int? ActivationGain(IActivatedAbility ability, GameContext game)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame } || Find(frame.Effect) is not { } change)
+            return null;
+        if (ability.Source is not Permanent source || Pending(game)) return 0;
         double price = 0;
         foreach (var cost in frame.Costs)
         {
             price += cost.PointsGivenUp(source);
             if (cost.ResolutionPrice().Mana is { } mana) price += 0.25 * mana.CheapestTotal;
         }
-        return Gain(game, source, change, frame.Targets, spell: false,
-            beforeAttacks: frame.Timing != TimingDef.AnyTime) <= price;
+        var gain = Gain(game, source, change, frame.Targets, spell: false,
+            beforeAttacks: frame.Timing != TimingDef.AnyTime);
+        return (int)Math.Ceiling(Math.Max(0, gain - price));
     }
 
     internal static bool Cantrip(EffectDef? effect) =>

@@ -401,6 +401,7 @@ public static class ModeJudge
         }
 
         internal double SwitchPowerAndToughness(EffectDef.SwitchPowerAndToughness effect) =>
+            SwitchPowerAndToughnessPolicy.Pending(ctx) ? 0 :
             effect.Who is Affected.Target target && (uint)target.Slot < pools.Count
                 ? SwitchPowerAndToughnessPolicy.WorthCandidates(ctx, specs[target.Slot], pools[target.Slot], beforeAttacks: sorcery)
                 : source is not null ? SwitchPowerAndToughnessPolicy.Gain(ctx, source, effect, specs, spell: true, beforeAttacks: sorcery) : 0;
