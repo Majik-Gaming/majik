@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -15,6 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Observers see simultaneous transfers, and the untap and haste steps keep the same group of surviving targets.")]
 public sealed partial class GiveGroupControlInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
