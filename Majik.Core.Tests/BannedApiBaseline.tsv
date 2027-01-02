@@ -3955,10 +3955,6 @@ new EventBus	CardData/Factories/WallOfFrostFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WallOfOmensFactoryTests.cs	1
 new Player	CardData/Factories/WallOfOmensFactoryTests.cs	3
 new Player	CardData/Factories/WallOfSpearsFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WanderingFumaroleTests.cs	3
-new ContinuousEffectsService	CardData/Factories/WanderingFumaroleTests.cs	2
-new Player	CardData/Factories/WanderingFumaroleTests.cs	1
-new ReplacementBus	CardData/Factories/WanderingFumaroleTests.cs	1
 new ContinuousEffectsService	CardData/Factories/WarScreecherFactoryTests.cs	1
 new EventBus	CardData/Factories/WarScreecherFactoryTests.cs	1
 new Player	CardData/Factories/WarScreecherFactoryTests.cs	2

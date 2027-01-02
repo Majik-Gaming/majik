@@ -52,7 +52,7 @@ public sealed class LandAnimationQuotedActivationFamily : WholeLineFamily, IAbil
     {
         var bearer = new CardEntity { Name = "", TypeLine = "Land Creature", OracleText = quote };
         if (QuotedAbility.Read(quote, bearer) is { } frame) return frame;
-        return PrintedLines.Of(bearer) is [var line]
+        return PrintedLines.Of(bearer) is [_, var line]
             && SimpleActivationFamily.ReadSharedFrame(bearer, line) is
                 { Effect: EffectDef.SwitchPowerAndToughness { Who: Affected.ThisObject } } activation
             && StaticActivatedAbilityGrant.Words(activation) == quote ? activation : null;

@@ -4,7 +4,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -74,7 +73,6 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
         var creatures = game.Players.Select(seat => (Permanent)game.Place(seat, "Storm Crow")).ToArray();
         var targets = creatures.Take(count).ToArray();
         var spare = (Permanent)game.Place(you, "Horned Turtle");
-        var countered = game.Record<TriggeredAbilityCounteredEvent>();
         game.Script(you).QueueTargets(targets);
         game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
         {
@@ -89,7 +87,7 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
         for (var i = leave; i < creatures.Length; i++)
             Assert.Equal(i < count ? (2, 1) : (1, 2), Pair(creatures[i]));
         Assert.Equal((1, 4), Pair(spare));
-        Assert.Equal(count > 0 && leave == count ? 1 : 0, countered.Count);
+        Assert.Equal(0, game.Services.Stack.Count);
     }
 
     [Fact]

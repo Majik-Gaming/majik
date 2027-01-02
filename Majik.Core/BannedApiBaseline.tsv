@@ -2134,8 +2134,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/WailOfWarFa
 non-static card lambda	CardData/Factories/WailOfWarFactory.cs	3
 non-static card lambda	CardData/Factories/WallOfFrostFactory.cs	1
 non-static card lambda	CardData/Factories/WallOfRootsFactory.cs	1
-class test: Creature	CardData/Factories/WanderingFumaroleFactory.cs	1
-non-static card lambda	CardData/Factories/WanderingFumaroleFactory.cs	3
 non-static card lambda	CardData/Factories/WardenOfTheInnerSkyFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/WarlordsFuryFactory.cs	1
 non-static card lambda	CardData/Factories/WarlordsFuryFactory.cs	2

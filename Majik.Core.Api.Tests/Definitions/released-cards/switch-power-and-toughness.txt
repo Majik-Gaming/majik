@@ -19,4 +19,5 @@ Turtleshell Changeling
 Twisted Image
 Twisted Reflection
 Valakut Fireboar
+Wandering Fumarole
 Windreaver

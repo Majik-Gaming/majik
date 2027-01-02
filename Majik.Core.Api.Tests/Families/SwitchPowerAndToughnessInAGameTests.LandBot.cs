@@ -19,7 +19,6 @@ public sealed partial class SwitchPowerAndToughnessInAGameTests
         game.SetTurn(you);
         var land = (Permanent)game.Place(you, "Wandering Fumarole");
         land.ClearSummoningSickness();
-        land.Untap();
         game.AddMana(you, "2UR");
         var animate = Assert.Single(land.Abilities.OfType<ActivatedAbility>());
         Assert.True(await game.ActivateAsync(you, animate));

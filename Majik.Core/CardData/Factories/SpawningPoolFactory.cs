@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<see cref="TypeEffects.Animation"/> — Layer 4 add Creature + the
 /// animated body's subtype, keeps printed Land per CR 613.1c;
 /// <see cref="Majik.Core.Effects.PtEffects.AnimatedBasePt"/> — Layer 7b set base P/T), and
-/// like <see cref="WanderingFumaroleFactory"/> the animated body ALSO gains
+/// like Wandering Fumarole the animated body ALSO gains
 /// a granted activated ability — here "{B}: Regenerate this creature"
 /// (CR 701.18) — modelled via <see cref="Majik.Core.Effects.AbilityEffects"/> grant (CR 613.1f —
 /// Layer 6 ability grant, EOT-expiring) whose granted
