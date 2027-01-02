@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crosis's Catacombs	hash	f57f65665faf55d0	
+Crosis's Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Lair
+Crosis's Catacombs	1	ReturnPriceInAGameTests.TheLandReturnsThePrintedKindAndHasItsPrintedMana, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return a non-Lair land you control to its owner's hand.)	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
+Crosis's Catacombs	2	family:tap-for-mana(U or B or R)	{T}: Add {U}, {B}, or {R}.

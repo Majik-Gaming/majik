@@ -10,5 +10,9 @@ internal sealed class CostDefReturnPermanentsCase : RecordCase<CostDef.ReturnPer
     [
         new CostDef.ReturnPermanents(2, "two lands"),
         new CostDef.ReturnPermanents(1, "an Elf"),
+        new CostDef.ReturnPermanents(1, "an untapped Plains"),
+        new CostDef.ReturnPermanents(1, "a non-Lair land"),
+        new CostDef.ReturnPermanents(1, "another creature"),
+        new CostDef.ReturnPermanents(1, "an enchantment", youControl: false),
     ];
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treva's Ruins	hash	d8a193cc93167e1e	
+Treva's Ruins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Lair
+Treva's Ruins	1	ReturnPriceInAGameTests.TheLandReturnsThePrintedKindAndHasItsPrintedMana, family:triggered(watched-event;When ~ enters^ sacrifice it unless you return a non-Lair land you control to its owner's hand.)	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
+Treva's Ruins	2	family:tap-for-mana(G or W or U)	{T}: Add {G}, {W}, or {U}.

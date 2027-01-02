@@ -265,6 +265,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var ending = restriction < 0 ? "" : effect[restriction..];
             yield return With($"{costs}: Switch {subject}'s power and toughness until end of turn.{ending}");
         }
+        else if (instruction.TrimEnd('.') == PrintedActivation.ReturnForIndestructible)
+        {
+            yield return With(costs + ": This creature gains indestructible until end of turn.", TurnChangeActivationRow.Partition);
+            yield return With(costs + ": Return this creature to its owner's hand.", SimpleInstructionRows.ReturnSelf);
+        }
         else if (partition == CoinActivationGame.Partition)
         {
             yield return With(line.Replace("If you win the flip", "If they win the flip", StringComparison.Ordinal));

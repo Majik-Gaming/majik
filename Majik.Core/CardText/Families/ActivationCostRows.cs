@@ -80,7 +80,7 @@ internal static class ActivationCostRows
         // Not {T}: a creature that just arrived may be tapped (CR 302.6).
         new("tap-permanents", static cost => cost is CostDef.TapPermanents),
         new("sacrifice-several", static cost => cost is CostDef.Sacrifice { Count: > 1, Group: null }),
-        new("return-permanents", static cost => cost is CostDef.ReturnPermanents),
+        new("return-permanents", static cost => cost is CostDef.ReturnPermanents { OrdinaryPrice: true }),
     ];
 
     /// <summary>A mana cost with one {X} (CR 107.3a), for an instruction that uses the announced X: only

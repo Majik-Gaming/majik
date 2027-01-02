@@ -10,6 +10,7 @@ internal static class ResolutionCostWords
         || cost is CostDef.Life { Amount: > 0 }
         || cost is CostDef.TapPermanents { PowerCounts: false }
         || cost is CostDef.PutCounters { Blights: true }
+        || cost is CostDef.ReturnPermanents
         || IsSacrifice(cost);
 
     internal static CostDef? Read(string cost, Phrase phrase, IGrammar grammar)
@@ -27,6 +28,8 @@ internal static class ResolutionCostWords
         if (words.Text.StartsWith("Sacrifice ", StringComparison.Ordinal))
             return grammar.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
                 ? sacrifice : grammar.Read<CostDef.SacrificeSelf>(NodeKind.Cost, words);
+        if (words.Text.StartsWith("Return ", StringComparison.Ordinal))
+            return ReturnPermanentsCostFamily.Read(words, resolving: true);
         return TapPermanentsCostFamily.Read(words, resolving: true);
     }
 

@@ -12,5 +12,10 @@ internal sealed class EffectDefReturnChosenToOwnersHandCase : RecordCase<EffectD
     protected override EffectDef.ReturnChosenToOwnersHand Make() => new(Yours);
 
     internal override IEnumerable<object> Different() =>
-        [new EffectDef.ReturnChosenToOwnersHand(Yours, 2), new EffectDef.ReturnChosenToOwnersHand(Yours, 1, UpTo: true)];
+    [
+        new EffectDef.ReturnChosenToOwnersHand(Yours, 2),
+        new EffectDef.ReturnChosenToOwnersHand(Yours, UpTo: true),
+        new EffectDef.ReturnChosenToOwnersHand(Yours, Who: new Drawers.Each(DamagedPlayers.Each)),
+        new EffectDef.ReturnChosenToOwnersHand(Yours, Who: new Drawers.TriggeringPlayer()),
+    ];
 }
