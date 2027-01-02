@@ -197,11 +197,20 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private void Discard(Player player, int count)
     {
         if (player.HasLost || count == 0) return;
-        var held = player == _you ? _hand : _otherHands?.GetValueOrDefault(player, player.Zones.Hand.Count) ?? player.Zones.Hand.Count;
+        var originalHand = player.Zones.Hand.Count;
+        var held = player == _you ? _hand : _otherHands?.GetValueOrDefault(player, originalHand) ?? originalHand;
         var discarded = Math.Min(held, count);
         if (player == _you) _hand -= discarded;
         else (_otherHands ??= [])[player] = held - discarded;
-        _worth += CreatureSacrificeActivationPolicy.PointsPerCard * (ContextOpponents.AreOpposed(_you, player) ? discarded : -discarded);
+
+        // A discard first offsets this sequence's draws at the same value as the draw. It takes
+        // a card from the opponent's original hand only when the hand ends up smaller.
+        if (ContextOpponents.AreOpposed(_you, player))
+        {
+            var offsetsDraws = Math.Min(discarded, Math.Max(0, held - originalHand));
+            _worth += offsetsDraws + CreatureSacrificeActivationPolicy.PointsPerCard * (discarded - offsetsDraws);
+        }
+        else _worth -= CreatureSacrificeActivationPolicy.PointsPerCard * discarded;
     }
 
     internal void Add(EffectDef.GainLife step)

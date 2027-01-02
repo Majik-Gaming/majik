@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -15,8 +17,21 @@ internal sealed class PlayersDiscardSpellGame : BoardSpellGame
         ["target player discards three cards", "target opponent discards a card", "target player discards a card if able"];
     internal override bool SharesItsBoardWithMutants => true;
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override string FixtureMana(string words) => IsConverge(words) ? "WUB" : base.FixtureMana(words);
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        Arrange(game, casters, foe, words, "WUBRG".Count(pip => FixtureMana(words).Contains(pip)));
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words) =>
+        Arrange(game, casters, foe, words, "WUBRG".Count(pip => (card.ManaCost ?? "").Contains(pip)));
+
+    private static bool IsConverge(string words) =>
+        words.Contains(CountedBoostWords.ColorsSpent, StringComparison.OrdinalIgnoreCase);
+
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, int colorsPaid)
     {
+        var converge = IsConverge(words);
         var fixedWords = DiscardInstructionGame.Read(words);
         var paidPower = words.EndsWith("the sacrificed creature's power", StringComparison.Ordinal);
         var reading = fixedWords ?? new DiscardInstructionGame("target player", 1, false);
@@ -44,9 +59,11 @@ internal sealed class PlayersDiscardSpellGame : BoardSpellGame
         {
             var hand = before[seat];
             var count = fixedWords?.Count ?? (paidPower ? ObjectAmountWitness.PaidPower(game)
-                : words.StartsWith("converge", StringComparison.OrdinalIgnoreCase) ? 1
+                : converge ? colorsPaid
                 : words.Contains("for each basic land type", StringComparison.OrdinalIgnoreCase) ? 3 : 2);
-            var firings = casters.Count(caster => (reading.Who != "target opponent" || caster != foe)
+            // CR 707.10: only the original spell had mana spent on it.
+            var paidCasts = converge ? casters.Take(1) : casters;
+            var firings = paidCasts.Count(caster => (reading.Who != "target opponent" || caster != foe)
                 && reading.Names(seat, caster, foe));
             var discarded = Math.Min(hand, firings * (long)count);
             var prompts = reading.AtRandom ? 0

@@ -12,13 +12,17 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class JoinedDiscardInAGameTests
 {
-    [Fact]
-    public async Task MindSludgeCountsSwampsWhenItResolves()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(100)]
+    public async Task MindSludgeCountsSwampsWhenItResolves(int handSize)
     {
         using var game = new TestGame(seed: 17);
         game.SetTurn(game.Alice);
         game.Place(game.Alice, "Swamp");
-        for (var card = 0; card < 4; card++) game.Place(game.Bob, "Forest", ZoneType.Hand);
+        for (var card = 0; card < handSize; card++) game.Place(game.Bob, "Forest", ZoneType.Hand);
         var discards = game.Record<DiscardedEvent>();
         var decisions = new DecisionLog();
         decisions.Attach(game.Game);
@@ -27,12 +31,26 @@ public sealed class JoinedDiscardInAGameTests
         game.Place(game.Alice, "Swamp");
         await game.ResolveAsync();
 
-        Assert.Single(decisions.Entries, entry => entry.Decision is ChooseSome<ICard>
-            { Context.Reason: DecisionReason.FromHand, Min: 2, Max: 2 });
-        Assert.Equal(2, discards.Count);
+        var prompts = decisions.Entries.Select(entry => entry.Decision).OfType<ChooseSome<ICard>>().ToArray();
+        if (handSize <= 2)
+        {
+            Assert.Empty(prompts);
+        }
+        else
+        {
+            var prompt = Assert.Single(prompts);
+            Assert.Equal(DecisionReason.FromHand, prompt.Context.Reason);
+            Assert.Equal((2, 2), (prompt.Min, prompt.Max));
+            Assert.Equal(handSize, prompt.Options.Count);
+        }
+
+        Assert.Equal(Math.Min(2, handSize), discards.Count);
         Assert.All(discards, discard => Assert.Same(game.Bob, discard.Player));
-        Assert.NotNull(discards[0].Together);
-        Assert.Same(discards[0].Together, discards[1].Together);
+        if (discards.Count == 2)
+        {
+            Assert.NotNull(discards[0].Together);
+            Assert.Same(discards[0].Together, discards[1].Together);
+        }
     }
 
     [Theory]

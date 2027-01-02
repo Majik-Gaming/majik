@@ -62,7 +62,8 @@ public sealed partial class PlayersDiscardInAGameTests
         Assert.Equal(choices.Length, chosen);
         var save = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
         var expected = await Finish(original, channel.Reader, prompt, fromEnd: false);
-        foreach (var fromEnd in firstSlot == 0 ? new[] { false } : new[] { false, true })
+        var forks = firstSlot == 0 ? new[] { (false, false) } : new[] { (false, false), (true, false), (false, true) };
+        foreach (var (fromEnd, concedes) in forks)
         {
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
             var replayedPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -74,8 +75,13 @@ public sealed partial class PlayersDiscardInAGameTests
             Assert.Equal(prompt.Candidates!.Select(card => card.InstanceId),
                 restored.Candidates!.Select(card => card.InstanceId));
 
-            var played = await Finish(replay, replayedPrompts.Reader, restored, fromEnd);
-            if (fromEnd)
+            var played = await Finish(replay, replayedPrompts.Reader, restored, fromEnd, concedes);
+            if (concedes)
+            {
+                Assert.True(replay.Seats[firstSlot + 1].HasLost);
+                Assert.NotEqual(expected.State, played.State);
+            }
+            else if (fromEnd)
             {
                 Assert.NotEqual(expected.State, played.State);
                 Assert.NotEqual(expected.Cards[choices.Length], played.Cards[choices.Length]);
@@ -88,10 +94,11 @@ public sealed partial class PlayersDiscardInAGameTests
         }
 
         async Task<(string State, Guid[] Cards)> Finish(GameFacade game, ChannelReader<PromptDto> prompts,
-            PromptDto question, bool fromEnd)
+            PromptDto question, bool fromEnd, bool concedes = false)
         {
             var chooser = game.Seats[firstSlot];
-            Assert.Equal(game.Seats[firstSlot + 1].Id, question.PlayerId);
+            var next = game.Seats[firstSlot + 1];
+            Assert.Equal(next.Id, question.PlayerId);
             var chosenCards = choices.Select(pickedName =>
                 Assert.Single(chooser.Zones.Hand.CardsView, card => card.Name == pickedName).InstanceId).ToArray();
             foreach (var observer in game.Seats.Where(seat => seat != chooser))
@@ -101,6 +108,11 @@ public sealed partial class PlayersDiscardInAGameTests
             }
             var discarded = new List<DiscardedEvent>();
             game.EventBus.Subscribe<DiscardedEvent>(discarded.Add);
+            if (concedes)
+            {
+                question = await LiveTable.ConcedeAndReadPromptAsync(game, next.Id, prompts);
+                Assert.NotEqual(next.Id, question.PlayerId);
+            }
 
             while (DiscardChoiceInAGameTests.IsDiscardQuestion(question))
             {
@@ -113,7 +125,8 @@ public sealed partial class PlayersDiscardInAGameTests
                 question = await prompts.ReadAsync(stop.Token);
             }
 
-            Assert.Equal(expectedDiscards, discarded.Count);
+            if (concedes) Assert.DoesNotContain(discarded, item => item.Player == next);
+            Assert.Equal(expectedDiscards - (concedes ? 1 : 0), discarded.Count);
             Assert.Single(discarded.Select(item => item.Together).Distinct());
             Assert.All(chosenCards, pick => Assert.Contains(discarded, item => item.Card.InstanceId == pick));
             return (StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true),
