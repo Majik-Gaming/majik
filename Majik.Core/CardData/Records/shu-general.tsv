@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shu General	hash	c4cf5ebb972baf29	
+Shu General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/2
+Shu General	1	family:combat-keyword(vigilance;horsemanship;separator=semicolon)	Vigilance; horsemanship
