@@ -1,0 +1,5 @@
+card	line	proved by	text
+Suit Up	hash	94adbfcddf1b4690	
+Suit Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Suit Up	1	family:spell-instruction(become-form;until end of turn%2C target creature or Vehicle becomes an artifact creature with base power and toughness 4/5)	Until end of turn, target creature or Vehicle becomes an artifact creature with base power and toughness 4/5.
+Suit Up	2	family:draw-cards(1)	Draw a card.

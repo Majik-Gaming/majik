@@ -132,6 +132,26 @@ public sealed class CountedLifeInAGameTests
     }
 
     [Theory]
+    [InlineData(2, -1, 3, 2)]
+    [InlineData(4, -1, 3, 2)]
+    [InlineData(2, -4, 3, 0)]
+    [InlineData(4, -4, 3, 0)]
+    public async Task ANegativePowerIsAddedWithItsSignAndANegativeSumChangesNoLife(int seats, int power, int toughness, int loss)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var target = (Permanent)game.Place(game.Bob, "Hill Giant");
+        game.Services.Effects.Register(PtEffects.BecomesPt(target, power, toughness));
+
+        await ScenarioKit.Cast(game, game.Alice, "Phthisis", "3BBBB", target);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+        Assert.Equal(20 - loss, game.Bob.LifeTotal);
+        Assert.All(game.Players.Where(seat => seat != game.Bob), seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Theory]
     [InlineData(2, "Children of Korlis", 2)]
     [InlineData(4, "Children of Korlis", 2)]
     [InlineData(2, "Tainted Sigil", 5)]

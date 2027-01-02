@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Ovinize", "name": "Ovinize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "BecomeForm", "duration": "UntilEndOfTurnDuration", "durationFirst": true,
+        "losesAbilities": true, "power": 0, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
