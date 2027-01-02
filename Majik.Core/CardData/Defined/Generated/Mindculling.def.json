@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Mindculling", "name": "Mindculling",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+        {
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+          "join": "And"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

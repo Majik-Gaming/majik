@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horrifying Revelation	hash	a1264cd21aebc735	
+Horrifying Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Horrifying Revelation	1	family:ordered-steps-spell(target player discards a card; then mills a card)	Target player discards a card, then mills a card.

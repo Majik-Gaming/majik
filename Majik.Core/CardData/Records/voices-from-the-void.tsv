@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voices from the Void	hash	d3e7202dc107bf7d	
+Voices from the Void	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Voices from the Void	1	family:spell-instruction(players-discard;domain — Target player discards a card for each basic land type among lands you control)	Domain — Target player discards a card for each basic land type among lands you control.

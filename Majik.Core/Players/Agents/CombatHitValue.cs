@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -25,7 +26,8 @@ internal static class CombatHitValue
     {
         When: TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
             or TriggerDef.AttachedCreatureHitsAPlayer,
-    } or { When: TriggerDef.CombatDamageSelf, Targets.Count: > 0 };
+    } or { When: TriggerDef.CombatDamageSelf, Targets.Count: > 0 }
+        || frame is { When: TriggerDef.CombatDamageSelf, Optional: false } && DiscardWorth.GroupDraw(frame.Effect) > 0;
 
     internal static bool IncludesOptional(TriggeredAbilityDef frame) =>
         Watches(frame) || frame.When is TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer;
@@ -117,6 +119,10 @@ internal static class CombatHitValue
     internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender,
         ICard source, int? damage)
     {
+        // CR 510.2, 704.5b: a hit can force the attacker to draw more cards than remain in their library.
+        if (frame is { When: TriggerDef.CombatDamageSelf, Optional: false }
+            && DiscardWorth.GroupDraw(frame.Effect) is > 0 and var draws
+            && DrawWorth(actor, controller, draws, optional: false) < 0) return -SacrificeGain.Win;
         var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional));
         if (frame.Targets.Count == 0) return worth;
         if (controller.Game is not { } game) return 0;
