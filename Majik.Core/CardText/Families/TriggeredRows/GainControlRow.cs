@@ -33,10 +33,10 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
     internal override bool MatchesJoined(EffectDef effect) => MatchesExposed(effect);
     internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.GainControl control
-        ? NamedPlayerWords.Needs(control.Recipient) | (control.Who switch
+        ? NamedPlayerWords.Needs(control.Recipient) | (control.Who.AsAntecedent switch
         {
-            Affected.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
-            Affected.ThisObject source => Named(source.PrintedReference, TriggerOffer.SourcePermanent),
+            Referent.TriggeringPermanent => TriggerOffer.Object | TriggerOffer.BattlefieldCreature,
+            Referent.Source => Named(control.Who.SelfWords, TriggerOffer.SourcePermanent),
             _ => TriggerOffer.None,
         }) : TriggerOffer.None;
 
@@ -112,17 +112,14 @@ internal sealed partial class GainControlRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainControl control && MatchesExposed(control)
-            ? Print(control, control.Who switch
-            {
-                Affected.Target target => TargetPhraseFamily.Print(renderer.Target(target.Slot)),
-                Affected.ThisObject source => renderer.Render(NodeKind.Filter, source),
-                _ => control.Who.InstructionWords(renderer),
-            }, renderer)
+            ? Print(control, control.Who.TargetSlot is { } slot
+                ? TargetPhraseFamily.Print(renderer.Target(slot))
+                : control.Who.InstructionWords(renderer), renderer)
             : null;
 
-    internal static string? Print(EffectDef.GainControl control, string subject, IRenderer renderer)
+    internal static string? Print(EffectDef.GainControl control, string? subject, IRenderer renderer)
     {
-        if (Players.Render(control.Recipient, renderer) is not { } prefix) return null;
+        if (subject is null || Players.Render(control.Recipient, renderer) is not { } prefix) return null;
         return control.Duration switch
         {
             null => prefix + subject,
