@@ -49,7 +49,10 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
             ObjectFilter.AttachedToMatching item when Filter(item.Host) is { } host => $"new ObjectFilter.AttachedToMatching({host})",
-            ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
+            ObjectFilter.WithAttached w when Filter(w.Attachment) is { } worn =>
+                w is { AtLeast: 1, AtMost: null } ? $"ObjectFilter.HasAttached({worn})"
+                    : $"ObjectFilter.HasAttached({worn}, {DefinitionLiterals.Number(w.AtLeast)}"
+                        + (w.AtMost is { } upper ? $", {DefinitionLiterals.Number(upper)})" : ")"),
             ObjectFilter.And(var left, var right) => Join(left, "&", right),
             ObjectFilter.Or(var left, var right) => Join(left, "|", right),
             ObjectFilter.Not(var inner) => Filter(inner) is { } negated ? $"!{negated}" : null,

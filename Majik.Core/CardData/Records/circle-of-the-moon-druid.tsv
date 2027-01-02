@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circle of the Moon Druid	hash	d6fa3750c69b805d	
+Circle of the Moon Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Elf Druid 2/4
+Circle of the Moon Druid	1	family:conditional-self-static(during;Bear 4/2;;during your turn;)	Bear Form — During your turn, this creature is a Bear with base power and toughness 4/2.

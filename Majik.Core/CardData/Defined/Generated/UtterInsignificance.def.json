@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UtterInsignificance", "name": "Utter Insignificance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 1, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{C}"}],
+        "effect": {"$type": "Exile", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

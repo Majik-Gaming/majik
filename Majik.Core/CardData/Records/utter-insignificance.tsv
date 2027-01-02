@@ -1,0 +1,7 @@
+card	line	proved by	text
+Utter Insignificance	hash	4a1999003c9d1b8f	
+Utter Insignificance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Utter Insignificance	1	StaticBaseSizeInAGameTests.UtterInsignificanceCanFlashInAndNeedsColorlessManaToExileItsHost, family:flash(this)	Flash
+Utter Insignificance	2	StaticBaseSizeInAGameTests.UtterInsignificanceCanFlashInAndNeedsColorlessManaToExileItsHost, family:enchant-creature(creature)	Enchant creature
+Utter Insignificance	3	StaticBaseSizeInAGameTests.UtterInsignificanceCanFlashInAndNeedsColorlessManaToExileItsHost, family:attached-layer-transformation(Enchanted creature loses all abilities and has base power and toughness 1/1.)	Enchanted creature loses all abilities and has base power and toughness 1/1.
+Utter Insignificance	4	StaticBaseSizeInAGameTests.UtterInsignificanceCanFlashInAndNeedsColorlessManaToExileItsHost, family:simple-activation(exile-host;{2}{C}: Exile enchanted creature.)	{2}{C}: Exile enchanted creature.

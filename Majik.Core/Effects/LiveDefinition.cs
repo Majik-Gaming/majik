@@ -325,8 +325,8 @@ internal static partial class LiveDefinition
             && (ReferenceEquals(item, scope.Source) ? scope.HostOfSource : item.AttachedTo) is { IsPresentOnBattlefield: true } host
             && Matches(f.Host, scope, host, counts),
         ObjectFilter.WithAttached f => obj is Permanent bearer && (scope.AtDeclaration
-            ? AnyCurrentAttachmentMatches(bearer, f.Attachment, scope)
-            : AnyMatches(bearer.Attachments, f.Attachment, scope)),
+            ? CurrentAttachmentsMatch(bearer, f, scope)
+            : AttachmentsMatch(bearer.Attachments, f, scope)),
         ObjectFilter.IsAttackingAlone => obj is Permanent attacker && CombatStatus.Of(attacker)?.IsAttackingAlone(attacker) == true,
         ObjectFilter.BlocksSource => obj is Permanent blocker && (scope.TargetSource ?? scope.Source?.Ref) is { } source
             && CombatStatus.Of(blocker)?.IsBlocking(blocker, source) == true,
@@ -378,20 +378,32 @@ internal static partial class LiveDefinition
         return null;
     }
 
-    private static bool AnyMatches(IReadOnlyList<Permanent> attachments, ObjectFilter filter, in LiveScope scope)
+    private static bool AttachmentsMatch(IReadOnlyList<Permanent> attachments, ObjectFilter.WithAttached filter, in LiveScope scope)
     {
-        foreach (var attached in attachments)
-            if (Matches(filter, scope, attached)) return true;
-        return false;
+        var count = 0;
+        for (var i = 0; i < attachments.Count; i++)
+        {
+            if (!Matches(filter.Attachment, scope, attachments[i])) continue;
+            count++;
+            if (filter.AtMost is null && count >= filter.AtLeast) return true;
+            if (count > filter.AtMost) return false;
+        }
+        return count >= filter.AtLeast;
     }
 
-    private static bool AnyCurrentAttachmentMatches(Permanent bearer, ObjectFilter filter, in LiveScope scope)
+    private static bool CurrentAttachmentsMatch(Permanent bearer, ObjectFilter.WithAttached filter, in LiveScope scope)
     {
         var attachments = bearer.LiveState.AttachmentList;
+        var count = 0;
         for (var i = 0; i < attachments.Count; i++)
-            if (attachments[i].Current is Permanent { IsPresentOnBattlefield: true } attached
-                && Matches(filter, scope, attached)) return true;
-        return false;
+        {
+            if (attachments[i].Current is not Permanent { IsPresentOnBattlefield: true } attached
+                || !Matches(filter.Attachment, scope, attached)) continue;
+            count++;
+            if (filter.AtMost is null && count >= filter.AtLeast) return true;
+            if (count > filter.AtMost) return false;
+        }
+        return count >= filter.AtLeast;
     }
 
     public static int Evaluate(Quantity quantity, in LiveScope scope) => quantity switch

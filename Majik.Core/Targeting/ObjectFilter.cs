@@ -253,6 +253,10 @@ public abstract partial record ObjectFilter
     /// (CR 301.5, 303.4).</summary>
     public static ObjectFilter HasAttached(ObjectFilter attachment) => new WithAttached(attachment);
 
+    /// <summary>Counts matching permanents attached to the candidate (CR 303.4b).</summary>
+    public static ObjectFilter HasAttached(ObjectFilter attachment, int atLeast, int? atMost = null) =>
+        new WithAttached(attachment) { AtLeast = atLeast, AtMost = atMost };
+
     // CR 303.4b: an enchanted permanent has an Aura attached to it.
     internal static ObjectFilter Enchanted { get; } = HasAttached(Is(CardSubtype.Aura));
 
@@ -801,11 +805,20 @@ public abstract partial record ObjectFilter
 
     internal sealed record WithAttached(ObjectFilter Attachment) : ObjectFilter
     {
+        public int AtLeast { get; init; } = 1;
+        public int? AtMost { get; init; }
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
+            var count = 0;
             foreach (var index in scope.View.Board.AttachmentsOf(obj.Ref))
-                if (Attachment.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
-            return false;
+            {
+                if (!Attachment.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) continue;
+                count++;
+                if (AtMost is null && count >= AtLeast) return true;
+                if (count > AtMost) return false;
+            }
+            return count >= AtLeast;
         }
 
         // What it reads is read of the attachments: an effect that changes one of those may change the answer (CR 613.8a).

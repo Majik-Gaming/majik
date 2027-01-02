@@ -69,6 +69,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Stasis Field"] = new(0, 2, Keyword: "Defender", LosesAll: true),
         ["Tall as a Beanstalk"] = new(11, 12, "Giant", "Reach"),
         ["Tightening Coils"] = new(2, 9, LosesFlying: true),
+        ["Utter Insignificance"] = new(1, 1, LosesAll: true),
         ["Warrior's Sword"] = new(11, 11, "Warrior"),
     };
 

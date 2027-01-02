@@ -1,0 +1,6 @@
+card	line	proved by	text
+Snowmelt Stag	hash	a7546cfe2e762177	
+Snowmelt Stag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental Elk 2/5
+Snowmelt Stag	1	family:combat-keyword(vigilance)	Vigilance
+Snowmelt Stag	2	family:conditional-self-static(during;5/2;;during your turn;)	During your turn, this creature has base power and toughness 5/2.
+Snowmelt Stag	3	family:simple-activation(restrict-combat;{5}{U}{U}: This creature can't be blocked this turn.)	{5}{U}{U}: This creature can't be blocked this turn.

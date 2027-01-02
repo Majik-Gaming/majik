@@ -126,11 +126,11 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         CheckCombat(game, card, parts.Combat, enabled: false);
         var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);
         var drawn = 0;
-        if (parts.Becomes is { } becomes)
+        if (parts is { Becomes: { } becomes, Quote: not null })
         {
             ConditionArrangement.Satisfy(game, scene.You, card, filter);
             game.CheckStateBasedActions();
-            drawn = await PumpsItsDragons(game, scene.You, card, becomes.Type) ? 1 : 0;
+            drawn = await PumpsItsDragons(game, scene.You, card, becomes.Types.Single()) ? 1 : 0;
         }
         else if (parts.Quote is { } quote)
         {

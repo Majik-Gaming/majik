@@ -506,21 +506,23 @@ public sealed class FrameBuildContext
                 || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))
                 throw new NotSupportedException($"{_card.Name}: unsupported linked attachment characteristics (CR 613.6).");
         }
-        else if (changesType && onItself)
+        else if (onItself && (changesType || setsBase > 0))
         {
             // CR 205.3d, 613.1d: the source can lose just the creature type, without changing base power or toughness.
             var losesCreature = parts is
                 [LayerPart.Type { Change: TypeChange.RemoveTypes { Types: [CardType.Creature], Subtypes.IsEmpty: true, Supertypes.IsEmpty: true } }];
-            if (!losesCreature && (givesAbilities > 1 || parts.Length != 3 + givesAbilities
-                || parts is not [LayerPart.Type { Change: TypeChange.RemoveTypes removed },
-                    LayerPart.Type { Change: TypeChange.AddTypes given }, ..]
-                || !removed.Types.IsEmpty || !removed.Supertypes.IsEmpty
-                || !removed.Subtypes.SequenceEqual(CreatureTypes.AllSubtypes)
-                || !given.Types.IsEmpty || !given.Supertypes.IsEmpty || !given.Subtypes.All(CreatureTypes.IsCreatureType)
+            var typeParts = changesType ? 2 : 0;
+            if (!losesCreature && (givesAbilities > 1 || parts.Length != typeParts + 1 + givesAbilities
+                || changesType && (parts is not [LayerPart.Type { Change: TypeChange.RemoveTypes removed },
+                    LayerPart.Type { Change: TypeChange.AddTypes given }, LayerPart.PtSet, ..]
+                    || !removed.Types.IsEmpty || !removed.Supertypes.IsEmpty
+                    || !removed.Subtypes.SequenceEqual(CreatureTypes.AllSubtypes)
+                    || !given.Types.IsEmpty || !given.Supertypes.IsEmpty
+                    || given.Subtypes.IsEmpty || !given.Subtypes.All(CreatureTypes.IsCreatureType))
                 || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1))
                 throw new NotSupportedException(
-                    $"{_card.Name}: a static animation of its source replaces its creature types and sets a fixed base power and "
-                    + "toughness (CR 205.1a, 613.6).");
+                    $"{_card.Name}: a static base size of its source can also replace creature types and grant abilities "
+                    + "(CR 205.1a, 613.6).");
         }
         else if (!changesLandTypes && (changesType || setsBase > 0))
         {
@@ -600,7 +602,8 @@ public sealed class FrameBuildContext
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
                 throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
-        return changesType ? Layer.Type : changesColor ? Layer.Color : setsBase > 0 ? Layer.PT_SetBase
+        return changesType ? Layer.Type : changesColor ? Layer.Color
+            : setsBase > 0 ? givesAbilities > 0 ? Layer.Abilities : Layer.PT_SetBase
             : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
 
         // CR 205.3i. A land subtype can only be granted to a group constrained to lands.

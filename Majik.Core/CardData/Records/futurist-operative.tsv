@@ -1,0 +1,5 @@
+card	line	proved by	text
+Futurist Operative	hash	15ea73badf842bc9	
+Futurist Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Ninja 3/4
+Futurist Operative	1	family:conditional-self-static(first;Human Citizen 1/1;# and can't be blocked;this creature is tapped;)	As long as this creature is tapped, it's a Human Citizen with base power and toughness 1/1 and can't be blocked.
+Futurist Operative	2	family:simple-activation(untap-source;{2}{U}: Untap this creature.)	{2}{U}: Untap this creature.

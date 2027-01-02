@@ -151,16 +151,7 @@ internal static partial class StaticClause
         }
         var setsCardType = words.EndsWith(" creature", StringComparison.Ordinal);
         if (setsCardType) words = words[..^" creature".Length];
-        List<CardSubtype> subtypes = [];
-        for (var remaining = words; remaining.Length > 0;)
-        {
-            var end = remaining.Length;
-            while (!TryCreatureType(remaining[..end], out _) && (end = remaining.LastIndexOf(' ', end - 1)) > 0) { }
-            if (end <= 0 || !TryCreatureType(remaining[..end], out var subtype) || subtypes.Contains(subtype)) return false;
-            subtypes.Add(subtype);
-            remaining = end == remaining.Length ? "" : remaining[(end + 1)..];
-        }
-        if (subtypes.Count == 0) return false;
+        if (ReadCreatureSubtypes(words) is not { Count: > 0 } subtypes) return false;
         if (suffix is null && setsCardType)
         {
             if (subtypes is not [var subtype]) return false;
@@ -172,6 +163,20 @@ internal static partial class StaticClause
         if (suffix is null) parts.Add(new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)));
         parts.Add(new LayerPart.Type(TypeChange.Add(types: setsCardType ? [CardType.Creature] : [], subtypes: subtypes)));
         return true;
+    }
+
+    internal static List<CardSubtype>? ReadCreatureSubtypes(string words)
+    {
+        List<CardSubtype> subtypes = [];
+        for (var remaining = words; remaining.Length > 0;)
+        {
+            var end = remaining.Length;
+            while (!TryCreatureType(remaining[..end], out _) && (end = remaining.LastIndexOf(' ', end - 1)) > 0) { }
+            if (end <= 0 || !TryCreatureType(remaining[..end], out var subtype) || subtypes.Contains(subtype)) return null;
+            subtypes.Add(subtype);
+            remaining = end == remaining.Length ? "" : remaining[(end + 1)..];
+        }
+        return subtypes;
     }
 
     private static bool TryCreatureType(string word, out CardSubtype subtype) =>

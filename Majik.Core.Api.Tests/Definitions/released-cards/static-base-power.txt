@@ -1,0 +1,7 @@
+# Creatures change their base size when their turn, tapped status, or attachments change.
+Circle of the Moon Druid
+Doc Ock, Sinister Scientist
+Futurist Operative
+Snowmelt Stag
+Timber Paladin
+Utter Insignificance

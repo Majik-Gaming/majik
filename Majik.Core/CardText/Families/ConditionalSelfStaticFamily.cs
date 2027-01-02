@@ -16,9 +16,9 @@ namespace Majik.Core.CardText.Families;
 /// condition last, "This creature gets +1/+1 as long as C.". The subject is the card's own name or "this creature". It
 /// gives a change of power and toughness with a sign on each number, keywords that work from their marker alone, at most
 /// one quoted triggered ability read against the card itself (the card is its bearer), or a combination as printed. It
-/// can instead say the card "is a &lt;creature type&gt; with base power and toughness N/M", with keywords, and a quoted
-/// activated ability that pumps a group you control, when the line's reminder says it loses all other creature types
-/// (CR 205.1a). An ability word before the line has no rules meaning (CR 207.2c); it is kept and printed back. A keyword before a dash
+/// can instead set base power and toughness, with or without replacing creature types (CR 205.1a), granting keywords
+/// or changing a combat rule. An animation may grant a quoted activation when the reminder confirms the type change.
+/// An ability word before the line has no rules meaning (CR 207.2c); it is kept and printed back. A keyword before a dash
 /// ("Max speed") does have one, and its line is not read.
 /// <para>The condition is one of the printed conditions (<see cref="ConditionDef"/>) as the selector of the source
 /// (<see cref="Selector.SourceMatching"/>): the layers ask it as the first part applies (CR 613.6) and the ability stays
@@ -48,11 +48,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     /// <summary>A change and a quoted triggered ability, with keywords or not.</summary>
     public const string PtTrigger = "pt-trigger";
 
-    /// <summary>A creature type and base power and toughness, with keywords and a quoted activated ability.</summary>
+    /// <summary>Fixed base power and toughness, optionally with new creature types or abilities.</summary>
     public const string Animation = "animation";
 
     private const string Is = "is ";
-    private const string WithBase = " with base power and toughness ";
+    private const string BaseSize = "base power and toughness ";
     private const string LosesTypes = " loses all other creature types.)";
     private const string First = "first";
     private const string Last = "last";
@@ -64,10 +64,10 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     [GeneratedRegex(@"^gets (?<power>[+-]\d{1,3})/(?<toughness>[+-]\d{1,3})", RegexOptions.CultureInvariant)]
     private static partial Regex Change();
 
-    [GeneratedRegex(@"^is an? (?<type>[A-Z][a-z]+) with base power and toughness (?<pt>(?<power>\d{1,3})/(?<toughness>\d{1,3}))", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:is an? (?<type>[A-Za-z' -]+) with|has) base power and toughness (?<power>\d{1,3})/(?<toughness>\d{1,3})", RegexOptions.CultureInvariant)]
     private static partial Regex Form();
 
-    [GeneratedRegex(@"^(?<type>[A-Z][a-z]+) (?<power>\d{1,3})/(?<toughness>\d{1,3})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?<type>[A-Za-z' -]+) )?(?<power>\d{1,3})/(?<toughness>\d{1,3})$", RegexOptions.CultureInvariant)]
     private static partial Regex CitedForm();
 
     private const string Comma = "%2C";
@@ -89,9 +89,16 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         };
     }
 
+    internal sealed record BaseForm(ImmutableArray<CardSubtype> Types, int Power, int Toughness)
+    {
+        internal string TypeWords => string.Join(' ', Types.Select(SubtypeNames.Printed));
+        internal string SizeWords => FormattableString.Invariant($"{Power}/{Toughness}");
+        internal string Citation => Types.IsEmpty ? SizeWords : $"{TypeWords} {SizeWords}";
+    }
+
     /// <summary>What a reading's parameters hold.</summary>
     internal sealed record Parts(StaticClause.Guard Guard, StaticClause.Change? Size, ImmutableArray<string> Keywords,
-        string? Quote, (CardSubtype Type, int Power, int Toughness)? Becomes = null, string Combat = "", bool Additional = false)
+        string? Quote, BaseForm? Becomes = null, string Combat = "", bool Additional = false, bool RepeatsHas = false)
     {
         internal string Condition => Guard.Words;
         internal (int Power, int Toughness)? Change => Size?.Values;
@@ -130,14 +137,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             // The older turn-hexproof partition keeps this exact reading.
             if (guard is { Placement: StaticClause.Placement.During, Words: "during your turn" }
                 && body.EndsWith(" has hexproof.", StringComparison.Ordinal)) continue;
-            if (StaticClause.Subject(body, card, pronoun: guard.Placement == StaticClause.Placement.First) is not var (self, grants)
+            if (Subject(guard, body, card) is not var (self, grants)
                 || ReadGrants(guard, grants) is not { } parts
                 || !creature && (parts.Quote is null || parts.Size is not null || !parts.Keywords.IsEmpty
                     || parts.Becomes is not null || parts.Combat.Length > 0)
-                || parts.Becomes is not null && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
+                || parts is { Becomes: not null, Quote: not null }
+                    && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
                 continue;
             var condition = ReadCondition(guard.Words, card) ?? (parts.Combat.Length > 0 ? StaticClause.ReadDeclarationCounters(guard.Words, card) : null);
-            if (self == "it" && condition?.AsksTheSource != true && !IsRuleOnly(parts)
+            if (self is "it" or "it's" && condition?.AsksTheSource != true && !IsRuleOnly(parts)
                 || guard.Placement != StaticClause.Placement.During && guard.Words.StartsWith("during ", StringComparison.Ordinal)) continue;
             var reading = Reading(parts, self) with { Rest = word };
             if (Print(parts, self, word) != bare || Frame(parts, card, condition) is null) continue;
@@ -146,6 +154,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         }
         return accepted;
     }
+
+    private static (string Subject, string Parts)? Subject(StaticClause.Guard guard, string body, CardEntity card) =>
+        guard.Placement == StaticClause.Placement.First && body.StartsWith("it's ", StringComparison.Ordinal)
+            ? ("it's", Is + body[5..])
+            : StaticClause.Subject(body, card, pronoun: guard.Placement == StaticClause.Placement.First);
 
     private LineReading? ReadUnguarded(string text, CardEntity card)
     {
@@ -166,18 +179,17 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     // "gets +N/+M.", "gets +N/+M and has …", "has …" or "is a … with base power and toughness N/M, …"; a list that ends
     // in a quote has no period of its own.
     private static (StaticClause.Change? Size, ImmutableArray<string> Keywords, string? Quote,
-        (CardSubtype Type, int Power, int Toughness)? Becomes)? Grants(string grants)
+        BaseForm? Becomes)? Grants(string grants)
     {
         StaticClause.Change? change = null;
-        (CardSubtype, int, int)? becomes = null;
+        BaseForm? becomes = null;
         var list = grants;
         if (grants.StartsWith(Is, StringComparison.Ordinal))
         {
             // The animation gives a quoted activated ability, after the keywords if any.
-            if (Form().Match(grants) is not { Success: true } form || CreatureType(form.Groups["type"].Value) is not { } type)
+            if (Form().Match(grants) is not { Success: true } form || ReadBaseForm(form) is not { Types.Length: 1 } quotedForm)
                 return null;
-            becomes = (type, int.Parse(form.Groups["power"].Value, CultureInfo.InvariantCulture),
-                int.Parse(form.Groups["toughness"].Value, CultureInfo.InvariantCulture));
+            becomes = quotedForm;
             list = grants[form.Length..];
             var and = list.StartsWith(", ", StringComparison.Ordinal) ? ", " : " and ";
             if (!list.StartsWith(and, StringComparison.Ordinal)) return null;
@@ -215,9 +227,12 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         return (change, [.. words], quote, becomes);
     }
 
-    private static CardSubtype? CreatureType(string word) =>
-        CreatureTypes.ToSubtype(word) is { } type && CreatureTypes.IsCreatureType(type) && type.ToString() == word
-            ? type : null;
+    private static BaseForm? ReadBaseForm(Match form)
+    {
+        if (StaticClause.ReadCreatureSubtypes(form.Groups["type"].Value) is not { } types) return null;
+        return new([.. types], int.Parse(form.Groups["power"].Value, CultureInfo.InvariantCulture),
+            int.Parse(form.Groups["toughness"].Value, CultureInfo.InvariantCulture));
+    }
 
     private LineReading Reading(Parts parts, string self) => new(Name, string.Join(';',
         parts.Guard.Placement switch
@@ -225,8 +240,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             StaticClause.Placement.First => First, StaticClause.Placement.Last => Last,
             StaticClause.Placement.During => During, _ => Always,
         },
-        parts.Becomes is { } b ? FormattableString.Invariant($"{b.Type} {b.Power}/{b.Toughness}") : parts.PrintedSize ?? "",
-        string.Join('|', parts.Keywords) + (parts.Combat.Length == 0 ? "" : "#" + parts.Combat),
+        parts.Becomes?.Citation ?? parts.PrintedSize ?? "",
+        (parts.RepeatsHas ? "has:" : "") + string.Join('|', parts.Keywords) + (parts.Combat.Length == 0 ? "" : "#" + parts.Combat),
         parts.Condition,
         parts.Quote ?? ""), Self: self);
 
@@ -240,15 +255,17 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         var combat = hash < 0 ? "" : keywords[(hash + 1)..];
         if (hash >= 0 && (quote.Length > 0 || CombatRules(combat) is null) || order == Always && (hash >= 0 || quote.Length > 0)) return null;
         if (hash >= 0) keywords = keywords[..hash];
+        var repeatsHas = keywords.StartsWith("has:", StringComparison.Ordinal);
+        if (repeatsHas) keywords = keywords["has:".Length..];
         var additional = change.StartsWith(Additional, StringComparison.Ordinal);
         if (additional) change = change[Additional.Length..];
         StaticClause.Change? pt = null;
-        (CardSubtype, int, int)? becomes = null;
+        BaseForm? becomes = null;
         if (CitedForm().Match(change) is { Success: true } form)
         {
-            if (CreatureType(form.Groups["type"].Value) is not { } type || quote.Length == 0 || order != First) return null;
-            becomes = (type, int.Parse(form.Groups["power"].Value, CultureInfo.InvariantCulture),
-                int.Parse(form.Groups["toughness"].Value, CultureInfo.InvariantCulture));
+            becomes = ReadBaseForm(form);
+            if (becomes is null || order == Always || additional
+                || quote.Length > 0 && (order != First || becomes.Types.Length != 1)) return null;
         }
         else if (change.Length > 0)
         {
@@ -260,13 +277,14 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (words.Any(w => quote.Length > 0 || order == Always
                 ? !StaticBonusFamily.IsReadKeyword(w) : !StaticBonusFamily.IsAttachedKeyword(w))
             || words.Distinct(StringComparer.Ordinal).Count() != words.Length
-            || pt is null && words.IsEmpty && quote.Length == 0 && combat.Length == 0) return null;
+            || repeatsHas && (becomes is not { Types.IsEmpty: true } || words.IsEmpty || quote.Length > 0)
+            || becomes is null && pt is null && words.IsEmpty && quote.Length == 0 && combat.Length == 0) return null;
         var placement = order switch
         {
             First => StaticClause.Placement.First, Last => StaticClause.Placement.Last,
             During => StaticClause.Placement.During, _ => StaticClause.Placement.None,
         };
-        return new(new(placement, condition), pt, words, quote.Length == 0 ? null : quote, becomes, combat, additional);
+        return new(new(placement, condition), pt, words, quote.Length == 0 ? null : quote, becomes, combat, additional, repeatsHas);
     }
 
     protected override string? PrintLine(LineReading reading) =>
@@ -277,10 +295,18 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     {
         if (parts.Becomes is { } b)
         {
-            var article = "AEIOU".Contains(b.Type.ToString()[0]) ? "an" : "a";
-            var items = parts.Keywords.Insert(0, FormattableString.Invariant($"base power and toughness {b.Power}/{b.Toughness}"))
-                .Add($"\"{parts.Quote}\"");
-            return StaticClause.WithLabel(parts.Guard.Print($"{self} is {article} {b.Type} with {StaticBonusFamily.List(items)}", ""), label);
+            var prefix = $"{self} has ";
+            if (!b.Types.IsEmpty)
+            {
+                var types = b.TypeWords;
+                var article = "AEIOU".Contains(types[0]) ? "an" : "a";
+                prefix = $"{(self == "it's" ? self : self + " is")} {article} {types} with ";
+            }
+            var size = BaseSize + b.SizeWords;
+            var items = parts.Keywords.Insert(0, size);
+            if (parts.Quote is not null) items = items.Add($"\"{parts.Quote}\"");
+            var body = parts.RepeatsHas ? $"{size} and has {StaticBonusFamily.List(parts.Keywords)}" : StaticBonusFamily.List(items);
+            return StaticClause.WithLabel(parts.Guard.Print(prefix + body + parts.Combat, parts.Quote is null ? "." : ""), label);
         }
         // "gets +2/+2, has flying, and attacks each combat if able": the combat rule is the last item of the list.
         var grants = parts.Size is not null && !parts.Keywords.IsEmpty && parts.Combat.StartsWith(", and ", StringComparison.Ordinal)
@@ -330,7 +356,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         {
             StaticClause.Placement.None => ObjectFilter.Any,
             _ when IsRuleOnly(parts) => StaticClause.ReadDeclarationCondition(parts.Condition, card),
-            _ => condition is null ? null : FilterOf(condition, animates: parts.Becomes is not null),
+            _ => condition is null ? null : FilterOf(condition, animates: parts.Becomes is { Types.IsEmpty: false }),
         };
         if (filter is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(SliceInfo.Sentence).SelectMany(StaticBonusFamily.Given)];
@@ -344,8 +370,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (parts.Becomes is { } b)
         {
             // CR 205.1a: every creature type goes and the printed one comes; other types and subtypes stay.
-            layers.Add(new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)));
-            layers.Add(new LayerPart.Type(TypeChange.Add(subtypes: [b.Type])));
+            if (!b.Types.IsEmpty)
+            {
+                layers.Add(new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)));
+                layers.Add(new LayerPart.Type(TypeChange.Add(subtypes: b.Types)));
+            }
             layers.Add(new LayerPart.PtSet(PtFormula.Of(b.Power, b.Toughness)));
         }
         if (parts.Size is { } c) layers.Add(c.LayerPart());
@@ -357,9 +386,14 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     }
 
     internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
-        words == "you control a transformed permanent"
-            ? new ConditionDef.YouControl(new ObjectFilter.IsTransformed())
-            : StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
+        words switch
+        {
+            "you control a transformed permanent" => new ConditionDef.YouControl(new ObjectFilter.IsTransformed()),
+            "this creature is enchanted by exactly one Aura" => new ConditionDef.HasAttached(CardSubtype.Aura) { AtMost = 1 },
+            "this creature is enchanted by exactly two Auras" => new ConditionDef.HasAttached(CardSubtype.Aura) { AtLeast = 2, AtMost = 2 },
+            "this creature is enchanted by three or more Auras" => new ConditionDef.HasAttached(CardSubtype.Aura) { AtLeast = 3 },
+            _ => StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card),
+        };
 
     private static ObjectFilter? FilterOf(ConditionDef condition, bool animates)
     {
@@ -421,14 +455,19 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         var animates = rest.Any(part => part is LayerPart.Type);
         var lines = new List<string>();
         if (rest is [LayerPart.Type { Change: TypeChange.RemoveTypes { Types.IsEmpty: true, Supertypes.IsEmpty: true } removed },
-                LayerPart.Type { Change: TypeChange.AddTypes { Types.IsEmpty: true, Supertypes.IsEmpty: true, Subtypes: [var type] } },
-                LayerPart.PtSet { Formula: { Power: Quantity.Constant bp, Toughness: Quantity.Constant bt } }, ..]
-            && removed.Subtypes.SequenceEqual(CreatureTypes.AllSubtypes))
+                LayerPart.Type { Change: TypeChange.AddTypes { Types.IsEmpty: true, Supertypes.IsEmpty: true, Subtypes: var types } },
+                LayerPart.PtSet, ..]
+            && removed.Subtypes.SequenceEqual(CreatureTypes.AllSubtypes)
+            && !types.IsEmpty && types.All(CreatureTypes.IsCreatureType))
         {
             lines.Add("new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes))");
-            lines.Add($"new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.{type}]))");
+            lines.Add($"new LayerPart.Type(TypeChange.Add(subtypes: [{string.Join(", ", types.Select(type => $"CardSubtype.{type}"))}]))");
+            rest.RemoveRange(0, 2);
+        }
+        if (rest is [LayerPart.PtSet { Formula: { Power: Quantity.Constant bp, Toughness: Quantity.Constant bt } }, ..])
+        {
             lines.Add($"new LayerPart.PtSet(PtFormula.Of({DefinitionLiterals.Number(bp.Value)}, {DefinitionLiterals.Number(bt.Value)}))");
-            rest.RemoveRange(0, 3);
+            rest.RemoveAt(0);
         }
         if (rest is [LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } }, ..])
         {
