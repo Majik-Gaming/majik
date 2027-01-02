@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vhati il-Dal	hash	d375e452f98b8651	
+Vhati il-Dal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Legendary Creature — Human Warrior 3/3
+Vhati il-Dal	1	family:simple-activation(become-form;{T}: Until end of turn%2C target creature has base power 1 or base toughness 1.)	{T}: Until end of turn, target creature has base power 1 or base toughness 1.

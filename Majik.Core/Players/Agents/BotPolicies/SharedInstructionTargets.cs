@@ -57,6 +57,13 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                     && HoldLosingSacrifice.HasEdict(sacrifice)
                 ? printed : LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
+        // CR 205.1b, 613.4b: a noncreature artifact gains a body without replacing a larger one.
+        if (effect is EffectDef.BecomeForm { ArtifactCreature: true, SaysBaseSize: true, Who: Affected.Target }
+            && request.LegalCandidates.OfType<Permanent>().FirstOrDefault(p => p.Controller == self
+                && !p.IsEffectivelyCreature()) is { } artifact) return [artifact];
+        if (effect is EffectDef.BecomeForm { SizeTargetSlot: 0, Subject: null }
+            && request.LegalCandidates.OfType<Permanent>().MaxBy(p => p.GetEffectivePower()) is { } largest)
+            return [largest];
         if (effect is EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.X }
             && request.LegalCandidates.Contains(self)) return [self];
         if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate

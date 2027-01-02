@@ -1,0 +1,35 @@
+# Base power or toughness can be set independently, taken from another creature, or set for a group.
+Battlegate Mimic
+Belligerent Yearling
+Bramblefort Fink
+Chariot of the Sun
+Crater Elemental
+Curious Colossus
+Eccentric Apprentice
+Eldrazi Mimic
+Exuberant Wolfbear
+Genemorph Imago
+Iron Man, Futurist Paragon
+Island of Wak-Wak
+Lizard, Connors's Curse
+Mirkwood Meditator
+Mirror Entity
+Nightsky Mimic
+PuPu UFO
+Reptil, Dinomorpher
+Restless Vinestalk
+Riptide Mangler
+Riverfall Mimic
+Shape Stealer
+Shorecrasher Mimic
+Singing Tree
+Skilled Animator
+Symmetry Sage
+Synthesizer Labship
+Taranika, Akroan Veteran
+Turtle-Duck
+Vhati il-Dal
+Wall of Tombstones
+Warkite Marauder
+Wings of Velis Vel
+Woodlurker Mimic

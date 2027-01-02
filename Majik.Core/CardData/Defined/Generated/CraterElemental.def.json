@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "CraterElemental", "name": "Crater Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{R}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage", "amount": 4,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+        "effect": {"$type": "BecomeForm", "printedReference": "This creature",
+          "duration": "UntilEndOfTurnDuration", "power": 8, "saysBaseSize": true
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}
+        },
+        "flavorWord": "Formidable"
+      }
+    ]
+  }]}
+}

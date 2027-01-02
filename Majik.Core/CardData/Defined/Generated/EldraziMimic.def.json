@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "EldraziMimic", "name": "Eldrazi Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "ColorsCounted", "several": false}},
+            {"$type": "Not", "a": {"$type": "ColorsCounted", "several": true}}
+          ]}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "power": "TriggeringCreaturePower", "saysBaseSize": true,
+        "sizeSyntax": "HavePossessive", "toughness": "TriggeringCreatureToughness"
+      },
+      "optional": true
+    }]
+  }]}
+}

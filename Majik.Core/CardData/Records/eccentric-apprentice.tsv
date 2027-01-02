@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eccentric Apprentice	hash	dc9ba2641d38381a	
+Eccentric Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Tiefling Wizard 2/2
+Eccentric Apprentice	1	family:combat-keyword(flying)	Flying
+Eccentric Apprentice	2	family:triggered(watched-event;When ~ enters^ venture into the dungeon.)	When this creature enters, venture into the dungeon.
+Eccentric Apprentice	3	family:triggered(watched-event;At the beginning of combat on your turn^ if you've completed a dungeon^ up to one target creature becomes a Bird with base power and toughness 1/1 and flying until end of turn.)	At the beginning of combat on your turn, if you've completed a dungeon, up to one target creature becomes a Bird with base power and toughness 1/1 and flying until end of turn.

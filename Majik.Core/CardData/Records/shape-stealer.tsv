@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shape Stealer	hash	65dbe724c70bf1e9	
+Shape Stealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Shapeshifter Spirit 1/1
+Shape Stealer	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by a creature^ ~'s base power and toughness become equal to that creature's power and toughness until end of turn.)	Whenever this creature blocks or becomes blocked by a creature, this creature's base power and toughness become equal to that creature's power and toughness until end of turn.

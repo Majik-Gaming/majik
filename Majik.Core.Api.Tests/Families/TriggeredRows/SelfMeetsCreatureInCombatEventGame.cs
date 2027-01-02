@@ -14,7 +14,7 @@ internal abstract class SelfMeetsCreatureInCombatEventGame : TriggerEventGame
         Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Services.Stack.GetAll()
             .OfType<TriggeredAbility>(), firing => firing.Source == source).TriggeringObject?.Card);
 
-    protected static async Task Combat(TestGame game, Player attacker, Player defender, Permanent attackerCard,
+    internal static async Task Combat(TestGame game, Player attacker, Player defender, Permanent attackerCard,
         Permanent blocker, StepStateType step, Func<Action<int>> watch)
     {
         var unblocked = Creature(game, attacker);

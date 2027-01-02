@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lizard, Connors's Curse	hash	d3626665eea4dc93	
+Lizard, Connors's Curse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Lizard Villain 5/5
+Lizard, Connors's Curse	1	family:combat-keyword(trample)	Trample
+Lizard, Connors's Curse	2	family:triggered(watched-event;Lizard Formula — When ~ enters^ up to one other target creature loses all abilities and becomes a green Lizard creature with base power and toughness 4/4.)	Lizard Formula — When Lizard, Connors's Curse enters, up to one other target creature loses all abilities and becomes a green Lizard creature with base power and toughness 4/4.
