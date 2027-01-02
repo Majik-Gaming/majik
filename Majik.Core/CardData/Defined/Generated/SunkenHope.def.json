@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SunkenHope", "name": "Sunken Hope",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "ReturnChosenToOwnersHand",
+        "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "who": "TriggeringPlayer"
+      }
+    }]
+  }]}
+}

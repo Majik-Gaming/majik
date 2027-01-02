@@ -10,6 +10,8 @@ internal static class KeepPermanentPolicy
         if (offer.AtStake is not ICard permanent) return false;
         if (mana == 0 && permanent is Permanent kept && offer.OtherCosts is [Costs.SacrificeFilteredCost { Resolving: true } price])
             return SacrificeTradePolicy.KeepsPermanent(offer.Payer, kept, price);
+        if (mana == 0 && permanent is Permanent keptForReturn && offer.OtherCosts is [Costs.ReturnPermanentYouControlCost { Resolving: true } returned])
+            return ReturnPricePolicy.Keeps(offer.Payer, keptForReturn, returned);
         var value = PaymentOfferPolicy.ManaValue(permanent);
         if (discards > 0 && discards == offer.OtherCosts.Count)
             return hand >= discards && mana <= value + 1;

@@ -1337,8 +1337,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GlimpseOfTomo
 new Player	CardData/Factories/GlimpseOfTomorrowFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GlimpseTheUnthinkableFactoryTests.cs	2
 new Player	CardData/Factories/GlimpseTheUnthinkableFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GlintHawkFactoryTests.cs	5
-new Player	CardData/Factories/GlintHawkFactoryTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GlintHornBuccaneerFactoryTests.cs	1
 new Player	CardData/Factories/GlintHornBuccaneerFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GlintNestCraneFactoryTests.cs	1

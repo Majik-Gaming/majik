@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Curfew", "name": "Curfew",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ReturnChosenToOwnersHand",
+      "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "who": {"$type": "Each", "group": "Each"}
+    }}
+  }]}
+}

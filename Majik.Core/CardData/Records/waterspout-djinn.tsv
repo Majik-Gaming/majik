@@ -1,0 +1,5 @@
+card	line	proved by	text
+Waterspout Djinn	hash	5b76d53414b1b8b4	
+Waterspout Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Djinn 4/4
+Waterspout Djinn	1	family:combat-keyword(flying)	Flying
+Waterspout Djinn	2	ReturnPriceInAGameTests.TwoUpkeepPaymentsCannotUseTheSameLand, family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you return an untapped Island you control to its owner's hand.)	At the beginning of your upkeep, sacrifice this creature unless you return an untapped Island you control to its owner's hand.
