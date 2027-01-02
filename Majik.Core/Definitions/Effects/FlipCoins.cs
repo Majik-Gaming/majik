@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Definitions;
@@ -37,6 +38,12 @@ public abstract partial record EffectDef
             Flipper: Drawers.You, Count: QuantityDef.Fixed { Value: 3 }, Called: true,
             Clauses: [{ Outcome: CoinOutcome.Win, Effect: CreateCreatureTokens tokens }],
         } && CreatureTokenEffectFamily.IsOneAttackingToken(tokens) ? tokens : null;
+
+        internal override int SelfAttackBatchValue(Permanent source, Player controller) => TokensPerWin() is { } tokens
+            ? (int)((3 * TokenTriggerValue.CountedPoints(tokens, controller, 1)
+                + 3 * TokenTriggerValue.CountedPoints(tokens, controller, 2)
+                + TokenTriggerValue.CountedPoints(tokens, controller, 3)) / 8)
+            : 0;
 
         internal override IEnumerable<EffectDef> InnerEffects => Clauses.Select(clause => clause.Effect);
         internal override IEnumerable<LinkDef> Links => InnerEffects.SelectMany(effect => effect.Links);

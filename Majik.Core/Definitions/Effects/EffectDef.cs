@@ -102,6 +102,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>The value of tokens this source creates when declared as an attacker (CR 508.3a).</summary>
+    internal virtual int SelfAttackBatchValue(Permanent source, Players.Player controller) => 0;
+
     /// <summary>A creature this attack instruction makes available again to block (CR 509.1a, 701.26b).</summary>
     internal virtual Cards.Permanent? AttackInstructionUntaps(Cards.Permanent source, Cards.Permanent? attacker) => null;
 

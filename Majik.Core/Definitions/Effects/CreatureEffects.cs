@@ -69,6 +69,10 @@ public abstract partial record EffectDef
 
         internal override int RepeatedAttackRewardValue => 2;
 
+        internal override int SelfAttackBatchValue(Permanent source, Player controller) =>
+            CreatureTokenEffectFamily.CountsNonFaerieAttackers(this) ? 0
+                : (int)TokenTriggerValue.CountedPoints(this, controller, AmountForecast.For(Count, controller, source: source) ?? 0);
+
         internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
         {
             if (Attachment is not null) return null;

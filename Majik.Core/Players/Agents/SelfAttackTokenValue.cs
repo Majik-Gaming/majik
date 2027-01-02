@@ -25,16 +25,7 @@ internal sealed class SelfAttackTokenValue : CombatForecastRule
         ref WatchedSubjectMatches matches, ref CombatForecastTally tally)
     {
         if (trigger.Source != attacker || attacker.Controller != actor || trigger.Definition is not { } frame) return;
-        tally.InstructionValue += (int)(frame.Effect switch
-        {
-            EffectDef.Instructions { Steps: [EffectDef.PutCounters placement, EffectDef.CreateCreatureTokens tokens] }
-                => TokenTriggerValue.CountedPoints(tokens, actor, attacker.GetEffectivePower() + CountersOn(attacker, actor, placement)),
-            EffectDef.CreateCreatureTokens tokens when !CreatureTokenEffectFamily.CountsNonFaerieAttackers(tokens)
-                => TokenTriggerValue.CountedPoints(tokens, actor,
-                AmountForecast.For(tokens.Count, actor, source: attacker) ?? 0),
-            EffectDef.FlipCoins flip when flip.TokensPerWin() is { } tokens => ExpectedWins(tokens, actor),
-            _ => 0,
-        });
+        tally.InstructionValue += frame.Effect.SelfAttackBatchValue(attacker, actor);
     }
 
     internal override void AddDeclaration(TriggeredAbility trigger, Player actor, IReadOnlyList<AttackerDeclaration> attacks,
@@ -66,8 +57,4 @@ internal sealed class SelfAttackTokenValue : CombatForecastRule
             if (effect.Applies(placement, [])) placement = effect.Replace(placement, [])!;
         return placement.Type == CounterType.PlusOnePlusOne ? placement.Amount : 0;
     }
-
-    private static double ExpectedWins(EffectDef.CreateCreatureTokens tokens, Player actor) =>
-        (3 * TokenTriggerValue.CountedPoints(tokens, actor, 1) + 3 * TokenTriggerValue.CountedPoints(tokens, actor, 2)
-            + TokenTriggerValue.CountedPoints(tokens, actor, 3)) / 8;
 }
