@@ -301,17 +301,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
-        if (LibraryTutorInAGameTests.ReadsJoined(printed))
-        {
-            var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-            foreach (var seats in new[] { 2, 4 }) await LibraryTutorInAGameTests.PlayJoined(card, printed, seats);
-            return;
-        }
         if (printed == CountedTapThenScry)
         {
             foreach (var seats in new[] { 2, 4 })
             foreach (var x in new[] { 0, 2 })
                 await TapBeforeScry(name, seats, x);
+            return;
+        }
+        if (LibraryTutorInAGameTests.ReadsJoined(printed))
+        {
+            var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+            foreach (var seats in new[] { 2, 4 }) await LibraryTutorInAGameTests.PlayJoined(card, printed, seats);
             return;
         }
         if (CountedTokenStepsGame.Read(printed) is { } tokens)
