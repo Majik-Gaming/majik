@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -12,7 +11,15 @@ namespace Majik.Core.Api.Tests.Families;
 /// (CR 119.3, 603.2, 608.2c).</summary>
 internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
 {
-    private static readonly ConditionalWeakTable<TestGame, Player[]> NamedSeats = [];
+    private const string SpellManaValue = "that player loses life equal to that spell's mana value";
+
+    private sealed class NamedEvent
+    {
+        internal Player? Player { get; set; }
+        internal int ManaValue { get; set; }
+    }
+
+    private readonly PerGame<NamedEvent> _events = new();
 
     [GeneratedRegex(@"^(?:that player loses|they lose) (?<n>\d+) life(?: and you gain (?<gain>\d+) life)?$")]
     private static partial Regex Words();
@@ -22,19 +29,24 @@ internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
     internal override (string Trigger, string Effect) Example => ("Whenever an opponent draws a card", "they lose 2 life");
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
-        Words().IsMatch(effect) ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect } : null;
+        effect == SpellManaValue || Words().IsMatch(effect) ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect } : null;
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        var named = NamedSeats.GetValue(game, static _ => new Player[1]);
+        var named = new NamedEvent();
+        _events[game] = named;
         if (words.Trigger.Contains(" casts ", StringComparison.Ordinal))
-            game.Services.EventBus.Subscribe<SpellCastEvent>(e => named[0] = e.Spell.Controller);
+            game.Services.EventBus.Subscribe<SpellCastEvent>(e =>
+            {
+                named.Player = e.Spell.Controller;
+                named.ManaValue = e.AnnouncedManaValue;
+            });
         else if (words.Trigger.Contains(" deals ", StringComparison.Ordinal))
-            game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e => named[0] = e.TargetPlayer ?? named[0]);
+            game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e => named.Player = e.TargetPlayer ?? named.Player);
         else
             game.Services.EventBus.Subscribe<CardDrawnEvent>(e =>
             {
-                if (e.Player != you) named[0] = e.Player;
+                if (e.Player != you) named.Player = e.Player;
             });
     }
 
@@ -42,10 +54,12 @@ internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
         Snapshot now, int firings)
     {
         var effect = Words().Match(words.OwnWords!);
-        var amount = int.Parse(effect.Groups["n"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+        var actor = _events[game];
+        var amount = words.OwnWords == SpellManaValue ? actor.ManaValue
+            : int.Parse(effect.Groups["n"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
         _ = int.TryParse(effect.Groups["gain"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture, out var gain);
-        Assert.True(NamedSeats.TryGetValue(game, out var actor) && actor[0] is not null, "the named player drew, cast a spell or was damaged");
-        var theirs = game.Players.ToList().IndexOf(actor![0]);
+        Assert.NotNull(actor.Player);
+        var theirs = game.Players.ToList().IndexOf(actor.Player);
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {

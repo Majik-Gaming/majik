@@ -43,9 +43,13 @@ internal static class SimpleInstructionRows
             EffectDef.BlockCapacityThisTurn { Who: Affected.ThisObject, Additional: 1 }),
         // CR 121.1, 121.2: one to five cards, no "for each" and no "equal to".
         Untargeted(Draw, ": Draw ", static effect => effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 5 } }),
-        // CR 119.3, 608.2h: a number counted as the ability resolves. The pool prints no counted draw or loss here.
-        Untargeted(CountedGainLife, ": You gain ", static effect => effect is EffectDef.GainLife gain
-            && CountQuantityFamily.IsCounted(gain.Amount)),
+        // CR 119.3, 602.2b, 608.2h: counted life can use the sacrificed creature's information.
+        new(CountedGainLife, ": You gain ", static frame => frame is
+        {
+            Targets.Count: 0,
+            Effect: EffectDef.GainLife { Who: null or Drawers.You } gain,
+        } && (CountQuantityFamily.IsCounted(gain.Amount)
+            || gain.Amount is QuantityDef.SacrificedToughness && ObjectAmountCosts.PaysOneCreature(frame.Costs))),
         // Preserve the activation forms already proved with this partition (CR 119.3).
         Untargeted(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife
             { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: >= 1 } }),

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ShamanOfThePack", "name": "Shaman of the Pack",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "Target",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Elf"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

@@ -1056,6 +1056,8 @@ internal static partial class TriggeredLineGames
         // A source that has died is no permanent to change (CR 400.7); every other line names something on this board.
         if (!words.ChangesAPlayer && (stillPresent || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
+        if (words.Own is CountedAmountEffectGame counted)
+            counted.PrepareAmount(game, you, permanentSource, entrant);
         words.Own?.Prepare(game, words, named);
         // CR 400.7e: a self-death trigger can return the card its source became in the graveyard.
         var returning = words.Returns && IsSource(words.Subject)
