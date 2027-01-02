@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -68,22 +69,13 @@ internal static partial class SearchWorth
                     || effect.Destroys && !CombatAbilities.HasIndestructible(attacker)
                         && !attacker.HasRegenerationShield && !ShieldCounterValue.HasShield(attacker)
                     || effect.Holds && effect.LeavesTapped == true
-                    || Removes(printed.Effect, slot);
+                    || printed.Effect?.MovesTargetOffBattlefield(slot) == true;
                 if (stops && !SacrificeSituation.FacesALethalAttack(self, game.AllPlayers, attacker, extraBlocker: null))
                     return true;
             }
         }
         return false;
     }
-
-    private static bool Removes(EffectDef? effect, int slot) => effect switch
-    {
-        EffectDef.Exile { Who: Affected.Target exile } => exile.Slot == slot,
-        EffectDef.ReturnToOwnersHand { Who: Affected.Target bounce } => bounce.Slot == slot,
-        EffectDef.ShufflePermanentAndReveal shuffle => shuffle.Who.Slot == slot,
-        EffectDef.Sequence sequence => sequence.Steps.Any(step => Removes(step, slot)),
-        _ => false,
-    };
 
     private readonly record struct GraveyardUse(ObjectFilter Filter, EffectDef.ReturnFromGraveyard Effect, int Count);
 
@@ -144,14 +136,17 @@ internal static partial class SearchWorth
     {
         var uses = new List<GraveyardUse>();
         foreach (var card in self.Zones.Hand.CardsView)
+        {
             AddSpell(card);
+            AddAbilities(card);
+        }
         foreach (var card in self.Zones.Graveyard.CardsView)
         {
             if (GraveyardHateActivationPolicy.HasGraveyardAbility(card)) AddSpell(card);
-            AddActivations(card);
+            AddAbilities(card);
         }
         foreach (var card in self.Zones.Battlefield.CardsView)
-            AddActivations(card);
+            AddAbilities(card);
         return uses.GroupBy(use => (use.Filter, use.Effect)).Select(group => new GraveyardUse(
             group.Key.Filter, group.Key.Effect, (int)Math.Min(int.MaxValue, group.Sum(use => (long)use.Count)))).ToList();
 
@@ -165,41 +160,39 @@ internal static partial class SearchWorth
                 Add(effect, legacy.TargetRequests.Select(ask => ask.Spec).ToArray());
         }
 
-        void AddActivations(ICard card)
+        void AddAbilities(ICard card)
         {
             foreach (var ability in card.Abilities)
-                if (ability is ActivatedAbility { Definition: ActivatedAbilityDef frame } activated && ActivationZone.Of(activated) == card.Zone)
-                    Add(frame.Effect, frame.Targets);
+            {
+                if (ability is ActivatedAbility { Definition: ActivatedAbilityDef action } activated
+                    && ActivationZone.Of(activated) == card.Zone)
+                    Add(action.Effect, action.Targets);
+                if (ability is not TriggeredAbility { Definition: { } watch } triggered) continue;
+                // CR 113.6, 603.6a. A card still in hand can bring something back when it enters.
+                // On the battlefield a one-time entry ability has already fired.
+                if ((card.Zone == ZoneType.Hand && watch.FunctionsIn == ZoneType.Battlefield
+                        && watch.When is TriggerDef.EntersSelf or TriggerDef.EntersOrDiesSelf
+                            or TriggerDef.EntersOrAttacksSelf or TriggerDef.EntersOrWatched)
+                    || (TriggeredAbility.ActiveInSourceZone(triggered, card)
+                        && watch.When is not (TriggerDef.EntersSelf or TriggerDef.EntersSelfDuringStep)))
+                    Add(watch.Effect, watch.Targets);
+            }
         }
 
         void Add(EffectDef effect, IReadOnlyList<TargetSpec> targets)
         {
-            switch (effect)
+            if (effect is EffectDef.Sequence joined)
             {
-                case EffectDef.Sequence joined:
-                    foreach (var step in joined.Steps) Add(step, targets);
-                    break;
-                case EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: var slot } } back:
-                    AddTarget(back, slot, targets);
-                    break;
-                case EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards all } back:
-                    uses.Add(new(all.Filter, back, int.MaxValue));
-                    break;
-                case EffectDef.ReturnFromGraveyard { Who: Affected.AllGraveyardCards all } back:
-                    uses.Add(new(all.Filter, back, int.MaxValue));
-                    break;
-                case EffectDef.ReanimateAndAttach aura:
-                    AddTarget(new(new Affected.Target(aura.TargetSlot ?? 0), new ReturnTo.Battlefield()),
-                        aura.TargetSlot ?? 0, targets);
-                    break;
+                foreach (var step in joined.Steps) Add(step, targets);
+                return;
             }
-        }
-
-        void AddTarget(EffectDef.ReturnFromGraveyard back, int slot, IReadOnlyList<TargetSpec> targets)
-        {
-            if ((uint)slot < (uint)targets.Count && targets[slot].Filter is ZoneSelector { IsGraveyard: true } zone
+            if (effect.GraveyardReturn is not { } back) return;
+            if (back.Who.GraveyardGroupFilter is { } filter)
+                uses.Add(new(filter, back, back.OpponentChoosesOne ? 1 : int.MaxValue));
+            else if (back.Who is Affected.Target target && (uint)target.Slot < (uint)targets.Count
+                && targets[target.Slot].Filter is ZoneSelector { IsGraveyard: true } zone
                 && zone.Graveyard != GraveyardTargetScope.Opponent)
-                uses.Add(new(zone.Filter, back, targets[slot].Max));
+                uses.Add(new(zone.Filter, back, targets[target.Slot].Max));
         }
     }
 
@@ -223,8 +216,9 @@ internal static partial class SearchWorth
     {
         ObjectFilter.HasName named => string.Equals(named.Name, face.Name, StringComparison.OrdinalIgnoreCase),
         ObjectFilter.HasCardType type => face.Types.Contains(type.Type),
-        ObjectFilter.HasCardSubtype type => face.Subtypes.Contains(type.Subtype),
+        ObjectFilter.HasCardSubtype type => face.HasSubtype(type.Subtype),
         ObjectFilter.HasCardSupertype type => face.Supertypes.Contains(type.Supertype),
+        ObjectFilter.CardManaValue bound => ManaCost.Parse(face.ManaCost).TotalValue <= bound.AtMost,
         ObjectFilter.And both => KnownMatch(both.A, face) & KnownMatch(both.B, face),
         ObjectFilter.Or either => KnownMatch(either.A, face) | KnownMatch(either.B, face),
         ObjectFilter.Not not => !KnownMatch(not.A, face),

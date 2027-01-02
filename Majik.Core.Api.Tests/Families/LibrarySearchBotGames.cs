@@ -90,15 +90,18 @@ public sealed class LibrarySearchBotGames
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TutorTakesAnAnswerToNextTurnsLethalAttack(bool shipped)
+    [InlineData(false, "Doom Blade")]
+    [InlineData(true, "Doom Blade")]
+    [InlineData(false, "Unsummon")]
+    [InlineData(true, "Unsummon")]
+    public async Task TutorTakesAnAnswerToNextTurnsLethalAttack(bool shipped, string answer)
     {
-        using var game = new TestGame(new TestSeat(Life: 3, Deck: ["Hill Giant", "Doom Blade", "Island"]));
+        using var game = new TestGame(new TestSeat(Life: 3, Deck: ["Hill Giant", answer, "Forest"]));
         var you = game.Alice;
         var tutor = game.Place(you, "Demonic Tutor", ZoneType.Hand);
         for (var i = 0; i < 4; i++) game.Place(you, "Swamp");
         game.Place(you, "Mountain");
+        game.Place(you, "Island");
         game.Place(you, "Grizzly Bears");
         game.Place(game.Bob, "Air Elemental");
         game.SetTurn(you, turn: 3);
@@ -109,7 +112,7 @@ public sealed class LibrarySearchBotGames
         Assert.Same(tutor, cast.Card);
         Assert.True(await game.ActAsync(you, cast));
         await game.ResolveAsync();
-        Assert.Contains(moves, move => move.Card.Name == "Doom Blade" && move.ToZone == ZoneType.Hand);
+        Assert.Contains(moves, move => move.Card.Name == answer && move.ToZone == ZoneType.Hand);
     }
 
     [Fact]
@@ -140,6 +143,19 @@ public sealed class LibrarySearchBotGames
 
         var action = await Seat(game, true).ChoosePriorityActionAsync(game.Context(you));
         Assert.NotSame(tutor, (action as PriorityAction.CastSpell)?.Card);
+    }
+
+    [Fact]
+    public async Task QualifiedTutorCanFindAChangeling()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Changeling Outcast", "Island", "Opt"]));
+        var you = game.Alice;
+        Seat(game, true);
+        game.Enter(you, "Goblin Matron");
+
+        await game.ResolveAsync();
+
+        Assert.Contains(you.Zones.Hand.CardsView, card => card.Name == "Changeling Outcast");
     }
 
     public static TheoryData<int, int?, bool, bool> DrawsAfterSearch()
@@ -291,20 +307,25 @@ public sealed class LibrarySearchBotGames
     }
 
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("Zombify", true)]
-    public async Task OptionalGraveyardSearchUsesTheSamePayoff(string? reanimation, bool searches)
+    [InlineData(null, ZoneType.Hand, "Serra Angel", false)]
+    [InlineData("Zombify", ZoneType.Hand, "Serra Angel", true)]
+    [InlineData("Eternal Witness", ZoneType.Hand, "Serra Angel", true)]
+    [InlineData("Eternal Witness", ZoneType.Battlefield, "Serra Angel", false)]
+    [InlineData("Bonecaller Cleric", ZoneType.Battlefield, "Serra Angel", true)]
+    [InlineData("Bishop of Rebirth", ZoneType.Battlefield, "Grizzly Bears", true)]
+    [InlineData("Bishop of Rebirth", ZoneType.Battlefield, "Serra Angel", false)]
+    public async Task OptionalGraveyardSearchUsesTheSamePayoff(string? reanimation, ZoneType zone, string target, bool searches)
     {
-        using var game = new TestGame(new TestSeat(Deck: ["Serra Angel", "Island", "Opt"]));
+        using var game = new TestGame(new TestSeat(Deck: [target, "Island", "Opt"]));
         var you = game.Alice;
-        if (reanimation is not null) game.Place(you, reanimation, ZoneType.Hand);
+        if (reanimation is not null) game.Place(you, reanimation, zone);
         Seat(game, true);
         var performed = game.Record<ZonesSearchedEvent>();
         game.Enter(you, "Corpse Connoisseur");
 
         await game.ResolveAsync();
         Assert.Equal(searches ? 1 : 0, performed.Count);
-        Assert.Equal(searches, you.Zones.Graveyard.CardsView.Any(card => card.Name == "Serra Angel"));
+        Assert.Equal(searches, you.Zones.Graveyard.CardsView.Any(card => card.Name == target));
     }
 
     [Fact]
