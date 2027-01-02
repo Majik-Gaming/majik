@@ -628,8 +628,7 @@ internal sealed partial class SimpleActivationGame
                 _instructionTarget = _game.Place(InstructionGame.Opponent(_game, _you), "Air Elemental");
             if (instruction.CountsTowns)
             {
-                _game.Place(_you, "Adventurer's Inn");
-                _game.Place(_you, "Capital City");
+                foreach (var town in InstructionGame.TownsInSizeGame) _game.Place(_you, town);
                 _game.Place(_you, "Forest");
                 _game.Place(InstructionGame.Opponent(_game, _you), "Adventurer's Inn");
             }
@@ -1113,12 +1112,14 @@ internal sealed partial class SimpleActivationGame
     {
         var friend = (Permanent)_game.Place(_you, "Hill Giant");
         var foe = (Permanent)_game.Place(InstructionGame.Opponent(_game, _you), "Grizzly Bears");
-        var affected = new[] { _source, friend }
-            .Select(creature => InstructionGame.WatchBaseSize(creature, words, AnnouncedX)).ToArray();
+        var sourceSize = InstructionGame.WatchBaseSize(_source, words, AnnouncedX);
+        var friendSize = InstructionGame.WatchBaseSize(friend, words, AnnouncedX);
         var spared = InstructionGame.WatchBaseSize(foe, words);
         return times =>
         {
-            foreach (var watch in affected) watch(times);
+            // CR 109.5: the activating player still controls the ability if the source changes hands.
+            sourceSize(ReferenceEquals(_source.Controller, _you) ? times : 0);
+            friendSize(times);
             spared(0);
         };
     }

@@ -53,10 +53,16 @@ internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
         {
             "creature defending player controls" => (Permanent)game.Place(Opponents(game, you)[^1], "Air Elemental"),
             "artifact or creature" => (Permanent)game.Place(you, "Sol Ring"),
+            "artifact you control" => (Permanent)game.Place(you, "Sol Ring"),
             _ => new InstructionGame(words).PutTarget(game, you, 0),
         };
         for (var i = 0; i < 4; i++)
-            game.Script(you).QueueTargetChoice(request => request.LegalCandidates.Contains(target) ? [target] : []);
+            game.Script(you).QueueTargetChoice(request =>
+            {
+                if (words.Contains("up to one other target creature", StringComparison.Ordinal))
+                    Assert.DoesNotContain(source, request.LegalCandidates);
+                return request.LegalCandidates.Contains(target) ? [target] : [];
+            });
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
@@ -131,7 +137,10 @@ internal sealed class BecomeFormInstructionGame : TriggerInstructionGame
             StringComparison.Ordinal))
         {
             var kept = (source.GetEffectivePower(), source.GetEffectiveToughness());
-            return times => Assert.Equal(times > 0 ? (kept.Item1, 3) : kept,
+            var identity = source.Ref;
+            var present = source.IsPresentOnBattlefield;
+            // CR 400.7: nothing is set if the old source has left. The card in its new zone retains its printed size.
+            return times => Assert.Equal(times > 0 && present && source.Ref == identity ? (kept.Item1, 3) : kept,
                 (source.GetEffectivePower(), source.GetEffectiveToughness()));
         }
         return Watch(game, you, source, words);

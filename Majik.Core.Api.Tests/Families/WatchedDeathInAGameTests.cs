@@ -599,6 +599,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         : CardDefinition.Creature("Fixture Source", "",
                               TriggeredLineFamily.Frame(printed)!.Effect.EventAmountNeeds == TriggerOffer.None ? 2 : 5, 8);
             if (product.Head == "When you control no other artifacts") fixture.WithType(CardType.Artifact);
+            if (product.Head == WatchedEntryEventGame.AnotherDinosaur) fixture.WithSubtype(CardSubtype.Dinosaur);
             if (doubled && product.Instruction is CreatureTokensInstructionGame or SourceCountersInstructionGame)
                 game.Place(game.Alice, "Doubling Season");
             TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
@@ -748,6 +749,24 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         return script.YesNoAsked.Count > 0 || script.PaymentsAsked.Count > 0;
     }
 
+    internal static async Task<bool?> AskedToSetBaseSize(CardEntity card, string line)
+    {
+        if (!line.Contains("you may have ", StringComparison.Ordinal)
+            || !line.Contains("base power", StringComparison.Ordinal)) return null;
+        var lines = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card.Name);
+        var selected = lines.FirstOrDefault(item => ProductLine(item.Reading) is
+            { Instruction: BecomeFormInstructionGame, Words: var words }
+            && words.StartsWith("you may have ", StringComparison.Ordinal));
+        if (selected is null) return null;
+
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
+        var source = CreatureAuraEnchantGame.PlaceSource(game, table, card.Name);
+        await PlayProductLine(game, table.You, source, ProductLine(selected.Reading)!);
+        return game.Script(table.You).YesNoAsked.Count > 0;
+    }
+
     private const string CreatureDied = "a creature died this turn";
     private const string YourCreatureDied = "a creature died under your control this turn";
 
@@ -853,6 +872,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
                 "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf { SaysWhen: false } => "Whenever this creature attacks or blocks",
+            TriggerDef.AttacksSelf when reading.Self == "this land" => line[..at].Replace("~", "this land", StringComparison.Ordinal),
             TriggerDef.EntersSelf when reading.Self == "this Aura" => line[..at].Replace("~", "this Aura", StringComparison.Ordinal),
             _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
         };

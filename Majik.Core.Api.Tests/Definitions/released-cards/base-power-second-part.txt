@@ -1,3 +1,4 @@
+# Base power or toughness can be set independently, taken from another creature, or set for a group.
 Battlegate Mimic
 Belligerent Yearling
 Bramblefort Fink
@@ -24,6 +25,7 @@ Shorecrasher Mimic
 Singing Tree
 Skilled Animator
 Symmetry Sage
+Synthesizer Labship
 Taranika, Akroan Veteran
 Turtle-Duck
 Vhati il-Dal

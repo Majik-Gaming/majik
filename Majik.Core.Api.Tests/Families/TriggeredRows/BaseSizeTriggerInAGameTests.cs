@@ -4,6 +4,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -17,6 +19,32 @@ public sealed class BaseSizeTriggerInAGameTests
     internal const string Animator = "target artifact you control becomes an artifact creature with base power and toughness 5/5 for as long as this creature remains on the battlefield";
     internal const string Eldrazi = "you may have this creature's base power and toughness become equal to that creature's power and toughness until end of turn";
     internal const string ColorlessEntry = "Whenever another colorless creature you control enters";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnOldUpkeepTriggerCannotChangeTheWallAfterItLeaves(bool comesBack)
+    {
+        using var game = NewGame(2);
+        var you = game.Alice;
+        var wall = (Permanent)game.Place(you, "Wall of Tombstones");
+        game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        var identity = wall.Ref;
+        game.SetTurn(you);
+        game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            Assert.Equal(1, game.Services.Stack.Count);
+            game.Leave(wall, ZoneType.Exile);
+            if (comesBack) game.Enter(you, wall);
+            Assert.NotEqual(identity, wall.Ref);
+            return PriorityAction.Pass;
+        });
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(comesBack ? ZoneType.Battlefield : ZoneType.Exile, wall.Zone);
+        Assert.Equal((0, 1), Body(wall));
+    }
 
     // CR 202.2d, 603.2: a hybrid spell has both colors, whichever color pays for it.
     [Theory]

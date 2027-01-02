@@ -36,6 +36,8 @@ internal class SelfAttackEventGame : TriggerEventGame
                 return new PriorityAction.ActivateAbility(animation, []);
             });
         }
+        else if (head == "Whenever this land attacks" && !source.IsEffectivelyCreature())
+            InstructionGame.Wake(game, source);
         if (source.Abilities.OfType<ActivatedAbility>().FirstOrDefault(ability =>
                 ability.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCrewed }) is { } crew)
         {

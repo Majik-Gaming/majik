@@ -27,6 +27,8 @@ internal sealed partial record InstructionGame
     internal bool CountsTowns => Words.EndsWith("base power becomes equal to the number of Towns you control",
         StringComparison.Ordinal);
 
+    internal static readonly string[] TownsInSizeGame = ["Adventurer's Inn", "Capital City", "Adventurer's Inn"];
+
     internal string? FormTarget => (PrintedForm().IsMatch(Words) ? PrintedFormTarget()
         : ReadsTargetPower().IsMatch(Words) ? ReadsTargetPower() : SizedTarget()).Match(Words)
         .Groups["noun"] is { Success: true } noun
@@ -70,7 +72,7 @@ internal sealed partial record InstructionGame
         var expected = (match.Groups["p"].Success ? Number(match, "p", announcedX) : kept.Item1,
             match.Groups["t"].Success && !new InstructionGame(words).ChoosesBaseValue
                 ? Number(match, "t", announcedX) : kept.Item2);
-        if (new InstructionGame(words).CountsTowns) expected.Item1 = 2;
+        if (new InstructionGame(words).CountsTowns) expected.Item1 = TownsInSizeGame.Length;
         var (colors, types) = ReadFormShape(words);
         var everyType = words.EndsWith(" and gain all creature types", StringComparison.Ordinal);
         if (everyType) types = CreatureTypes.AllSubtypes.Select(type => type.ToString()).Order().ToArray();

@@ -89,13 +89,14 @@ internal static partial class TriggeredLineGames
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
-        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false, CardSubtype? Not = null);
+        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false, CardSubtype? Not = null,
+        bool Colorless = false);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
-            token = false, nonBasic = false, planeswalker = false, snow = false;
+            token = false, nonBasic = false, planeswalker = false, snow = false, colorless = false;
         CardSubtype? subtype = null, not = null;
         ManaColor? color = null;
         string? keyword = null;
@@ -113,6 +114,7 @@ internal static partial class TriggeredLineGames
                 case "permanent": permanent = true; break;
                 case "legendary": legendary = true; break;
                 case "snow": snow = true; break;
+                case "colorless": colorless = true; break;
                 case "nontoken": nonToken = true; break;
                 case "token" or "tokens": token = true; break;
                 case "nonbasic": nonBasic = true; break;
@@ -140,7 +142,7 @@ internal static partial class TriggeredLineGames
             else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
-            permanent, nonBasic, planeswalker, snow, not);
+            permanent, nonBasic, planeswalker, snow, not, colorless);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -218,6 +220,8 @@ internal static partial class TriggeredLineGames
             if (spec.Subtype is not null) misses.Add(("no subtype", () => Card(spec with { Subtype = null })));
             if (spec.Color is { } color)
                 misses.Add(("another color", () => Card(spec with { Color = color == ManaColor.Blue ? ManaColor.Red : ManaColor.Blue })));
+            if (spec.Colorless)
+                misses.Add(("a colored permanent", () => Card(spec with { Color = ManaColor.Green })));
             if (spec.Legendary) misses.Add(("not legendary", () => Card(spec with { Legendary = false })));
             if (spec.Snow) misses.Add(("not snow", () => Card(spec with { Snow = false })));
             if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));

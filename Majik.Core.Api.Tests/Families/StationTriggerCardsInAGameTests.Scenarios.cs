@@ -39,10 +39,69 @@ public sealed partial class StationTriggerCardsInAGameTests
         Vessel => new StationTriggerCardsInAGameTests().VesselPaysForArtifactsAndTriggersOnlyOnCasts(seats),
         ResearchCraft => new StationTriggerCardsInAGameTests().ResearchCraftDrawsThenChargesAndCountsItsArtifacts(seats),
         "Specimen Freighter" => SpecimenFreighterMillsTheDefender(seats),
+        Labship => LabshipAnimatesOnlyAnotherArtifactYouControl(seats),
         _ => throw new InvalidOperationException($"No station trigger game for {name}."),
     };
 
     private static TestGame Seats(int seats) => Table.New(deck: ["Wastes", "Wastes", "Wastes"], atLeast: seats);
+
+    private const string Labship = "Synthesizer Labship";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates(Labship, 1)]
+    [Validates(Labship, 2)]
+    [Validates(Labship, 3)]
+    public static async Task LabshipAnimatesOnlyAnotherArtifactYouControl(int seats)
+    {
+        using var game = Seats(seats);
+        var you = game.Alice;
+        var ship = (Permanent)game.Place(you, Labship, ZoneType.Hand);
+        var artifact = (Permanent)game.Place(you, "Sol Ring");
+        var theirs = (Permanent)game.Place(game.Players.Last(), "Sol Ring");
+        game.AddMana(you, "{U}");
+        Assert.True(await game.CastAsync(you, ship));
+        await game.ResolveAsync();
+
+        Assert.False(ship.IsEffectivelyCreature());
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        Assert.Empty(game.Script(you).TargetRequestsSeen);
+
+        // CR 702.184a, 722.2a: the two counters from a 2/2 turn on the combat ability.
+        game.SetTurn(you);
+        await Station(game, ship, threshold: 2);
+        game.Script(you).QueueTargetChoice(request =>
+        {
+            Assert.Equal(0, request.MinTargets);
+            Assert.Equal(1, request.MaxTargets);
+            Assert.Same(artifact, Assert.Single(request.LegalCandidates));
+            return [artifact];
+        });
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        Assert.Single(game.Script(you).TargetRequestsSeen);
+        Assert.False(ship.IsEffectivelyCreature());
+        Assert.False(theirs.IsEffectivelyCreature());
+        Assert.True(artifact.IsEffectivelyCreature());
+        Assert.True(artifact.HasType(CardType.Artifact));
+        Assert.True(artifact.HasEffectiveKeyword("Flying"));
+        Assert.Equal((2, 2), (artifact.GetEffectivePower(), artifact.GetEffectiveToughness()));
+        game.Script(you).QueueTargets([]);
+        await game.RunTurnAsync(you, turn: 1);
+        Assert.Equal(2, game.Script(you).TargetRequestsSeen.Count);
+        Assert.False(artifact.IsEffectivelyCreature());
+
+        game.SetTurn(you, turn: 2);
+        await Station(game, ship, threshold: 9);
+        Assert.True(ship.IsEffectivelyCreature());
+        Assert.True(ship.HasEffectiveKeyword("Flying"));
+        Assert.True(ship.HasEffectiveKeyword("Vigilance"));
+        Assert.Equal((4, 4), (ship.GetEffectivePower(), ship.GetEffectiveToughness()));
+        game.Script(you).QueueTargets([]);
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        Assert.Equal(3, game.Script(you).TargetRequestsSeen.Count);
+        Assert.False(artifact.IsEffectivelyCreature());
+    }
 
     // CR 702.184a. The same Station activation gets each ship the last two counters from a real payer.
     private static async Task Station(TestGame game, Permanent ship, int threshold)
