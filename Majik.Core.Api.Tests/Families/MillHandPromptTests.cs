@@ -17,12 +17,14 @@ public sealed class MillHandPromptTests
 {
     private const string Harvest = "Wasteful Harvest";
 
-    [Fact]
-    public async Task ThePublicBatchCanBeSavedAndReplayedWithoutMillingAgain()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePublicBatchCanBeSavedAndReplayedWithoutMillingAgain(bool hit)
     {
         const int seed = 7031;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        var table = Position(4);
+        var table = Position(4, hit);
         using var live = table.Facade;
         table.KeepOpeningHands = true;
         var events = Track(live);
@@ -39,7 +41,7 @@ public sealed class MillHandPromptTests
                 Assert.Equal(table.Alice.Id, prompt.PlayerId);
                 Assert.Equal(5, view.Revealed.Count);
                 Assert.True(view.Optional);
-                Assert.NotEmpty(view.EligibleInstanceIds);
+                Assert.Equal(hit ? 5 : 0, view.EligibleInstanceIds.Count);
                 Assert.DoesNotContain(old.InstanceId, view.EligibleInstanceIds);
                 Assert.DoesNotContain(secret.InstanceId, view.EligibleInstanceIds);
                 var opponent = live.GetStateFor(table.Bob.Id)!.Players.Single(player => player.Id == table.Alice.Id);
@@ -59,21 +61,22 @@ public sealed class MillHandPromptTests
         Assert.NotNull(saved);
         Assert.NotNull(original);
         Assert.NotNull(resolved);
-        Assert.Single(events);
+        Assert.Equal(hit ? 1 : 0, events.Count);
 
         var copy = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
         var replay = await Restore(keep: true);
         Assert.Equal(resolved, replay.Fingerprint);
         Assert.Equal(events, replay.Events);
         var fork = await Restore(keep: false);
-        Assert.NotEqual(resolved, fork.Fingerprint);
+        if (hit) Assert.NotEqual(resolved, fork.Fingerprint);
+        else Assert.Equal(resolved, fork.Fingerprint);
         Assert.Empty(fork.Events);
 
         async Task<(string Fingerprint, List<Guid> Events)> Restore(bool keep)
         {
             var prompts = Channel.CreateUnbounded<PromptDto>();
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-            using var replay = await GameFacade.FromSnapshot(copy, () => Position(4).Facade,
+            using var replay = await GameFacade.FromSnapshot(copy, () => Position(4, hit).Facade,
                 facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
             var replayed = Track(replay);
             Assert.Equal(fingerprint, Fingerprint(replay));
@@ -118,16 +121,39 @@ public sealed class MillHandPromptTests
         Assert.Equal(controllerLeaves ? 0 : 1, events.Count);
     }
 
-    private static LiveTable Position(int seats)
+    [Fact]
+    public async Task UnsealOffersZeroToTwoOnlyToItsCaster()
+    {
+        const string spell = "Unseal the Necropolis";
+        var table = LiveTable.Create(new Seat(Hand: [spell], Battlefield: ["Swamp", "Swamp", "Swamp"],
+            Graveyard: ["Memnite", "Hill Giant", "Grizzly Bears"]), new Seat(), new Seat(), new Seat());
+        using var live = table.Facade;
+        var questions = 0;
+        table.ChoiceAnswer = ask =>
+        {
+            if (ask.ChoiceView is not { Kind: "PickN" } choice) return null;
+            questions++;
+            Assert.Equal(table.Alice.Id, ask.PlayerId);
+            Assert.Equal(0, choice.Min);
+            Assert.Equal(2, choice.Max);
+            Assert.Equal(3, ask.ChoiceOptions!.Count);
+            return new ChoiceCommand(choice.Kind, []);
+        };
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, spell))));
+        Assert.Empty(table.Problems);
+        Assert.Equal(1, questions);
+    }
+
+    private static LiveTable Position(int seats, bool hit = true)
     {
         var alice = new Seat(Hand: [Harvest], Battlefield: ["Forest", "Forest", "Forest"], Graveyard: ["Memnite"],
-            Library: Enumerable.Repeat("Grizzly Bears", 20).ToArray(), Wastes: 0);
+            Library: Enumerable.Repeat(hit ? "Grizzly Bears" : "Lightning Bolt", 20).ToArray(), Wastes: 0);
         var bob = new Seat(Hand: ["Lightning Bolt"]);
         return seats == 3 ? LiveTable.Create(alice, bob, new Seat()) : LiveTable.Create(alice, bob, new Seat(), new Seat());
     }
 
     private static GameCommand Pick(PromptDto prompt) =>
-        new ChooseFromRevealedCommand(prompt.RevealView!.Revealed.First(card => prompt.RevealView.EligibleInstanceIds.Contains(card.InstanceId)).InstanceId);
+        new ChooseFromRevealedCommand(prompt.RevealView!.EligibleInstanceIds is { Count: > 0 } options ? options.First() : null);
 
     private static string Fingerprint(GameFacade game) =>
         StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);

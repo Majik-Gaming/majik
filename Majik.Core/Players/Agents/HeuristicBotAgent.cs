@@ -1331,7 +1331,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         safe = watched?.KeepSafe(safe) ?? safe;
         var plan = AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
             UntappedLossPolicy.Improve(declaring, TollJudge.Attacks(declaring, safe))));
-        return Task.FromResult(plan);
+        return Task.FromResult(MillHandPolicy.ReserveDraw(declaring, plan));
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
@@ -1825,7 +1825,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         if (ctx?.LibraryDistribution is { ToTimedExile: true } timed)
             return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
-        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+        if (ctx?.LibraryDistribution is { FromMill: true } or { ToHandFromTop: true })
             return Task.FromResult(BotPolicies.MillHandPolicy.Pick(ctx, eligible));
         if (BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
             return Task.FromResult(entrant);

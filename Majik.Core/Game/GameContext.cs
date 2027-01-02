@@ -152,17 +152,13 @@ public sealed class GameContext
         return view;
     }
 
-    /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
+    /// <summary>How to value candidates at this library or public mill pick. Other views carry no distribution.</summary>
     public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
 
-    internal Cards.Permanent? MillCounterInstead { get; private set; }
-
-    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution,
-        Cards.Permanent? millCounterInstead = null)
+    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
     {
         var view = (GameContext)MemberwiseClone();
         view.LibraryDistribution = distribution;
-        view.MillCounterInstead = millCounterInstead;
         return view;
     }
 

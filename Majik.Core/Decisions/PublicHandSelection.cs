@@ -19,8 +19,8 @@ internal static class PublicHandSelection
             ? new DecisionContext(DecisionReason.FromPile, label) { Chooser = controller, Intent = BotIntent.GraveyardToHand }
             : new DecisionContext(DecisionReason.FromRevealed, label)
             {
-                View = counterInstead is null ? resolution.Game : resolution.Game?.ForLibraryDistribution(
-                    new LibraryDistributionPick(false, []) { ToHandFromTop = true }, counterInstead),
+                View = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
+                    { FromMill = true, CounterInstead = counterInstead }),
             });
 
         var offer = Offer();

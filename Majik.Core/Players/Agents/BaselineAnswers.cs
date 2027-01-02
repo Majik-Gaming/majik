@@ -562,8 +562,10 @@ public static class BaselineAnswers
     {
         if (ctx?.LibraryDistribution is { ToTimedExile: true } timed && agent.Kind == SeatKind.Bot)
             return BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed);
-        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+        if (ctx?.LibraryDistribution?.FromMill == true && agent.Kind == SeatKind.Bot)
             return BotPolicies.MillHandPolicy.Pick(ctx, eligible);
+        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+            return BotPolicies.TopSelection.Pick(ctx.Self, eligible);
         if (agent.Kind == SeatKind.Bot && BotPolicies.BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
             return entrant;
 

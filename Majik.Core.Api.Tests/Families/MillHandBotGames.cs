@@ -165,10 +165,19 @@ public sealed class MillHandBotGames(ITestOutputHelper output)
         output.WriteLine($"{count} inputs, reader {read} B, selector {select} B");
     }
 
-    [Fact]
-    public async Task ThreeNewlyPlayableSpellsResolveInASeededFourSeatGame()
+    [Theory]
+    [InlineData(348)]
+    [InlineData(349)]
+    [InlineData(350)]
+    [InlineData(351)]
+    [InlineData(352)]
+    [InlineData(353)]
+    [InlineData(354)]
+    [InlineData(355)]
+    [InlineData(356)]
+    [InlineData(357)]
+    public async Task ThreeNewlyPlayableSpellsResolveInASeededFourSeatGame(int seed)
     {
-        const int seed = 348;
         var cards = new TestSeat(Deck: ["Grizzly Bears", "Grizzly Bears", "Grizzly Bears", .. Enumerable.Repeat("Forest", 13)]);
         using var game = new TestGame(cards, cards, cards, seed, dave: cards, playersGame: true);
         var names = new[] { "Wasteful Harvest", "Corpse Churn", "Unseal the Necropolis" };
@@ -195,6 +204,97 @@ public sealed class MillHandBotGames(ITestOutputHelper output)
         Assert.All(spells, card => Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, card)));
         Assert.All(spells, card => Assert.Contains(moves, move =>
             ReferenceEquals(move.Card, card) && move.FromZone == ZoneType.Stack && move.ToZone == ZoneType.Graveyard));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheLastDrawSurvivesAnEntryOrAttackDecision(bool desktop, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Forest", "Forest"]), playersGame: true);
+        var alice = game.Alice;
+        var spell = game.Place(alice, "Patient Naturalist", ZoneType.Hand);
+        game.Place(game.Bob, "Hill Giant");
+        game.AddMana(alice, "CCG");
+        var bot = Bot(game, desktop, 333);
+        game.SetAgent(alice, bot);
+        var action = await bot.ChoosePriorityActionAsync(game.Context(alice)).WaitAsync(HangGuard.Bound);
+        Assert.False(action is PriorityAction.CastSpell cast && cast.Card == spell);
+
+        var attacker = (Permanent)game.Place(alice, "Szarekh, the Silent King");
+        attacker.ClearSummoningSickness();
+        game.SetTurn(alice, Majik.Core.StateMachine.StepStateType.DeclareAttackers);
+        var plan = await bot.DeclareAttackersAsync(game.Context(alice), [attacker]).WaitAsync(HangGuard.Bound);
+        Assert.Empty(plan.Attackers);
+        game.Place(alice, "Forest", ZoneType.Library);
+        var safe = await bot.DeclareAttackersAsync(game.Context(alice), [attacker]).WaitAsync(HangGuard.Bound);
+        Assert.Single(safe.Attackers);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task ACounterBeatsAnotherSpareLand(bool desktop, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Lightning Bolt", "Lightning Bolt"]), playersGame: true);
+        var alice = game.Alice;
+        for (var i = 0; i < 8; i++) game.Place(alice, "Forest");
+        game.Place(alice, "Forest", ZoneType.Hand);
+        game.Place(alice, "Forest", ZoneType.Hand);
+        game.SetAgent(alice, Bot(game, desktop, 334));
+        var source = (Permanent)await game.EnterAsync(alice, "Blanchwood Prowler");
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(1, source.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheGravestoneCanWaitForTheCreature(bool desktop, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: Enumerable.Repeat("Forest", 10).ToArray()), playersGame: true);
+        var alice = game.Alice;
+        game.Place(alice, "Eerie Gravestone");
+        game.Place(game.Bob, "Hill Giant");
+        var bears = game.Place(alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(alice, "BG");
+        var bot = Bot(game, desktop, 335);
+        var action = await bot.ChoosePriorityActionAsync(game.Context(alice)).WaitAsync(HangGuard.Bound);
+        Assert.Same(bears, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheMillPickSuppliesALandOrACastableCreature(bool desktop, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        foreach (var lands in new[] { 1, 3 })
+        {
+            using var game = new TestGame(alice: new(Deck: ["Colossal Dreadmaw", "Forest", "Grizzly Bears",
+                .. Enumerable.Repeat("Lightning Bolt", 7)]), playersGame: true);
+            var alice = game.Alice;
+            var wanted = alice.Zones.Library.CardsView[lands == 1 ? 1 : 2];
+            for (var i = 0; i < lands; i++) ((Permanent)game.Place(alice, "Forest")).Tap();
+            var spell = game.Place(alice, "Wasteful Harvest", ZoneType.Hand);
+            game.AddMana(alice, "CCG");
+            Assert.True(await game.CastAsync(alice, spell));
+            game.SetAgent(alice, Bot(game, desktop, 336));
+            await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+            Assert.True(wanted.Zone == ZoneType.Hand || wanted.IsPresentOnBattlefield);
+        }
     }
 
     private static IPlayerAgent Bot(TestGame game, bool desktop, int seed) => desktop

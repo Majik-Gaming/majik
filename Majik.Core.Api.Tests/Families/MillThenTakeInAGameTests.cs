@@ -24,7 +24,7 @@ public sealed class MillThenTakeInAGameTests
         "Blanchwood Prowler", "Ostrich-Horse", "Airlift Chaplain", "Fallaji Archaeologist", "Ravenous Gigamole",
         "Tomakul Scrapsmith", "Patient Naturalist", "Corpse Churn", "Grapple with the Past", "Acolyte of Affliction",
         "Eccentric Farmer", "Pothole Mole", "Carrion Cruiser", "Inspiration from Beyond", "Roots of Wisdom",
-        "Temporal Conqueror", "Sudden Reclamation", "Unseal the Necropolis",
+        "Temporal Conqueror", "Sudden Reclamation", "Unseal the Necropolis", "Fell Gravship", "Dogmeat, Ever Loyal",
     };
 
     [Theory]
@@ -305,6 +305,11 @@ public sealed class MillThenTakeInAGameTests
         using var game = WithDeck("Lightning Bolt");
         var only = game.Place(game.Alice, name, ZoneType.Graveyard);
         game.Script(game.Alice).QueueFromPile(eligible => Assert.Single(eligible));
+        game.Script(game.Alice).QueueFromPile(eligible =>
+        {
+            Assert.Empty(eligible);
+            return null;
+        });
         await CastFixture(game, "Sudden Reclamation", "3G");
         await game.ResolveAsync();
 
@@ -324,6 +329,7 @@ public sealed class MillThenTakeInAGameTests
         {
             game.Place(player, "Grizzly Bears", ZoneType.Library);
             game.Place(player, "Hill Giant", ZoneType.Library);
+            if (player != game.Bob) game.Place(player, "Forest", ZoneType.Library);
         }
         var alice = game.Alice;
         var batches = game.Players.Select(player => player.Zones.Library.CardsView.Take(3).ToArray()).ToArray();
@@ -400,6 +406,201 @@ public sealed class MillThenTakeInAGameTests
         Assert.Equal(ZoneType.Exile, land.Zone);
         Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.DoesNotContain(alice.Zones.Battlefield.CardsView, card => card.Name == "Treasure Token");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FellGravshipReturnsASpacecraftThenStations(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Grizzly Bears", "Lightning Bolt", "Forest");
+        var alice = game.Alice;
+        var old = game.Place(alice, "Rescue Skiff", ZoneType.Graveyard);
+        game.Script(alice).QueueFromPile(options =>
+        {
+            Assert.Equal(2, options.Count);
+            Assert.Contains(old, options);
+            Assert.Contains(options, card => card.Name == "Grizzly Bears");
+            return old;
+        });
+
+        var ship = (Permanent)await game.EnterAsync(alice, "Fell Gravship");
+        await game.ResolveAsync();
+        Assert.Same(old, Assert.Single(alice.Zones.Hand.CardsView));
+        Assert.Empty(alice.Zones.Library.CardsView);
+        var pilot = (Permanent)game.Place(alice, "Hill Giant");
+        ship.Counters.Add(CounterType.Charge, 5);
+        Assert.False(ship.IsEffectivelyCreature());
+        Assert.True(await game.ActivateAsync(alice, Assert.Single(ship.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+        Assert.True(pilot.IsTapped);
+        Assert.Equal(8, ship.Counters.Count(CounterType.Charge));
+        Assert.True(ship.IsEffectivelyCreature());
+        Assert.Equal((3, 2), (ship.GetEffectivePower(), ship.GetEffectiveToughness()));
+        Assert.True(ship.HasEffectiveKeyword("Flying"));
+        Assert.True(ship.HasEffectiveKeyword("Lifelink"));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task InspirationCannotReturnItselfOnFlashback(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Opt", "Forest", "Memnite");
+        var alice = game.Alice;
+        var spell = game.Place(alice, "Inspiration from Beyond", ZoneType.Graveyard);
+        game.Script(alice).QueueFromPile(options =>
+        {
+            Assert.Equal(ZoneType.Stack, spell.Zone);
+            return Assert.Single(options);
+        });
+        game.AddMana(alice, "5UU");
+        Assert.True(await game.ActAsync(alice, new PriorityAction.CastSpell(spell, [],
+            AlternativeCost: new Majik.Core.Costs.FlashbackAlternativeCost(Majik.Core.ValueObjects.ManaCost.Parse("{5}{U}{U}")))));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, spell.Zone);
+        Assert.Equal("Opt", Assert.Single(alice.Zones.Hand.CardsView).Name);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    public async Task GrappleCanDeclineAnOldLandAndANewCreature(int seats, bool take)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Grizzly Bears", "Lightning Bolt");
+        var alice = game.Alice;
+        var land = game.Place(alice, "Forest", ZoneType.Graveyard);
+        var creature = alice.Zones.Library.CardsView[0];
+        var asked = false;
+        game.Script(alice).QueueFromPile(options =>
+        {
+            asked = true;
+            Assert.Equal(2, options.Count);
+            Assert.Contains(land, options);
+            Assert.Contains(creature, options);
+            return take ? land : null;
+        });
+        await CastFixture(game, "Grapple with the Past", "1G");
+        await game.ResolveAsync();
+        Assert.True(asked);
+        Assert.Equal(take ? ZoneType.Hand : ZoneType.Graveyard, land.Zone);
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Empty(alice.Zones.Library.CardsView);
+        Assert.False(alice.HasLost);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    public async Task NaturalistTakesANonbasicOrMakesTreasureFromAnEmptyLibrary(int seats, bool land)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = land ? WithDeck("Evolving Wilds", "Lightning Bolt", "Forest", "Plains") : WithDeck();
+        var alice = game.Alice;
+        if (land) game.Script(alice).QueueFromRevealed((shown, eligible) =>
+        {
+            Assert.Equal(3, shown.Count);
+            Assert.Equal(2, eligible.Count);
+            return eligible.Single(card => card.Name == "Evolving Wilds");
+        });
+        await game.EnterAsync(alice, "Patient Naturalist");
+        await game.ResolveAsync();
+        if (land)
+        {
+            Assert.Equal("Evolving Wilds", Assert.Single(alice.Zones.Hand.CardsView).Name);
+            Assert.Equal("Plains", Assert.Single(alice.Zones.Library.CardsView).Name);
+        }
+        Assert.Equal(land ? 0 : 1, alice.Zones.Battlefield.CardsView.Count(card => card.Name == "Treasure Token"));
+        Assert.False(alice.HasLost);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FallajiExcludesArtifactCreaturesAndCreatureLands(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Memnite", "Dryad Arbor", "Opt");
+        game.Script(game.Alice).QueueFromRevealed((_, eligible) => Assert.Single(eligible));
+        await game.EnterAsync(game.Alice, "Fallaji Archaeologist");
+        await game.ResolveAsync();
+        Assert.Equal("Opt", Assert.Single(game.Alice.Zones.Hand.CardsView).Name);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ChaplainUsesTheFrontFaceAndZeroForXInTheGraveyard(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Delver of Secrets", "Stonecoil Serpent", "Fire // Ice");
+        game.Script(game.Alice).QueueFromRevealed((shown, eligible) =>
+        {
+            Assert.Equal(4, CurrentCharacteristics.ManaValue(shown[2]));
+            Assert.Equal(0, CurrentCharacteristics.ManaValue(shown[1]));
+            Assert.Equal(1, CurrentCharacteristics.ManaValue(shown[0]));
+            Assert.Equal(shown.Take(2), eligible);
+            return eligible[1];
+        });
+        var chaplain = (Permanent)await game.EnterAsync(game.Alice, "Airlift Chaplain");
+        await game.ResolveAsync();
+        Assert.True(chaplain.HasEffectiveKeyword("Flying"));
+        Assert.Equal("Stonecoil Serpent", Assert.Single(game.Alice.Zones.Hand.CardsView).Name);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SuddenReclamationCanUseArborAsTheCreature(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Dryad Arbor", "Forest");
+        var alice = game.Alice;
+        game.Script(alice).QueueFromPile(options => Assert.Single(options));
+        game.Script(alice).QueueFromPile(options => Assert.Single(options));
+        await CastFixture(game, "Sudden Reclamation", "3G");
+        await game.ResolveAsync();
+        Assert.Equal(2, alice.Zones.Hand.Count);
+        Assert.Empty(alice.Zones.Library.CardsView);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DogmeatCanReturnAnOldAuraAndMakesJunkForEachQualifyingAttacker(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithDeck("Bonesplitter", "Forest", "Opt", "Memnite", "Forest", "Plains");
+        var alice = game.Alice;
+        var aura = game.Place(alice, "Rancor", ZoneType.Graveyard);
+        var equipment = alice.Zones.Library.CardsView[0];
+        game.Script(alice).QueueFromPile(options =>
+        {
+            Assert.Equal(2, options.Count);
+            Assert.Contains(aura, options);
+            Assert.Contains(equipment, options);
+            return aura;
+        });
+        await game.EnterAsync(alice, "Dogmeat, Ever Loyal");
+        await game.ResolveAsync();
+        Assert.Same(aura, Assert.Single(alice.Zones.Hand.CardsView));
+        Assert.Equal("Plains", Assert.Single(alice.Zones.Library.CardsView).Name);
+
+        var enchanted = (Permanent)game.Place(alice, "Grizzly Bears");
+        var equipped = (Permanent)game.Place(alice, "Hill Giant");
+        var plain = (Permanent)game.Place(alice, "Memnite");
+        ((Permanent)game.Place(alice, "Rancor")).AttachAura(enchanted);
+        ((Permanent)game.Place(alice, "Bonesplitter")).AttachTo(equipped);
+        foreach (var attacker in new[] { enchanted, equipped, plain }) attacker.ClearSummoningSickness();
+        game.SetTurn(alice, StepStateType.DeclareAttackers);
+        await DefendingPlayerDamageInAGameTests.Declare(game, alice, (enchanted, game.Bob), (equipped, game.Bob), (plain, game.Bob));
+        await DefendingPlayerDamageInAGameTests.Announce(game, alice);
+        await game.ResolveAsync();
+        Assert.Equal(2, alice.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Count(card => card.IsToken && card.HasSubtype(Majik.Core.Cards.Types.CardSubtype.Junk)));
     }
 
     private static CardDefinition Read(string name)
