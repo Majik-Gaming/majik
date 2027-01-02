@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WoodlurkerMimic", "name": "Woodlurker Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/G}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Black"},
+          "right": {"$type": "Color", "value": "Green"}
+        },
+        "nth": null, "targetsAtCast": "None", "saysBothColors": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "keywords": ["Wither"], "power": 4, "repeatsDuration": true,
+        "saysBaseSize": true, "toughness": 5
+      }
+    }]
+  }]}
+}

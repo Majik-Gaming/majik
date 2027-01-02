@@ -137,8 +137,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 return Task.FromResult<PriorityAction>(recolor);
             if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
-            if (ownCombat && EndStepActivationWorth.HasCombatActivation(ctx.Self)
-                && ProposeActivation(ctx, PickActivatedAbility(ctx, endStepCombatOnly: true)) is { } boost)
+            if (ownCombat && ActivationCheck.HasCombatBoost(ctx.Self)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, combatBoostOnly: true)) is { } boost)
                 return Task.FromResult<PriorityAction>(boost);
             return Task.FromResult<PriorityAction>(
                 ownCombat && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
@@ -672,7 +672,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
-        bool banWindow = false, bool sharedOnly = false, bool colorsOnly = false, bool endStepCombatOnly = false)
+        bool banWindow = false, bool sharedOnly = false, bool colorsOnly = false, bool combatBoostOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -680,12 +680,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (!groupTapWindow && !attachmentCombatWindow && !banWindow && !endStepCombatOnly
+        if (!groupTapWindow && !attachmentCombatWindow && !banWindow && !combatBoostOnly
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
         if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         if (colorsOnly) abilities = abilities.Where(ColorChangeWorth.IsActivation);
-        if (endStepCombatOnly) abilities = abilities.Where(EndStepActivationWorth.IsCombatActivation);
+        if (combatBoostOnly) abilities = abilities.Where(ActivationCheck.IsCombatBoost);
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)

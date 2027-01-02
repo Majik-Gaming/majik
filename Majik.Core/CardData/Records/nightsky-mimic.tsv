@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nightsky Mimic	hash	71e935a5d5e7e1f1	
+Nightsky Mimic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B} Creature — Shapeshifter 2/1
+Nightsky Mimic	1	family:triggered(watched-event;Whenever you cast a spell that's both white and black^ ~ has base power and toughness 4/4 until end of turn and gains flying until end of turn.)	Whenever you cast a spell that's both white and black, this creature has base power and toughness 4/4 until end of turn and gains flying until end of turn.

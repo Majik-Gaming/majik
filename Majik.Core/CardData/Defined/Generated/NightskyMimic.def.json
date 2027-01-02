@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "NightskyMimic", "name": "Nightsky Mimic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W/B}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Color", "value": "White"},
+          "right": {"$type": "Color", "value": "Black"}
+        },
+        "nth": null, "targetsAtCast": "None", "saysBothColors": true
+      },
+      "effect": {"$type": "BecomeForm", "printedReference": "this creature",
+        "duration": "UntilEndOfTurnDuration", "keywords": ["Flying"], "power": 4, "repeatsDuration": true,
+        "saysBaseSize": true, "toughness": 4
+      }
+    }]
+  }]}
+}

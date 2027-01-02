@@ -17,6 +17,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game.Offering;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
@@ -165,6 +166,9 @@ public sealed class EntersTriggerLookBackInventoryTests
     {
         var text = new EmbeddedCardRepository().GetByName(name)?.OracleText ?? "";
         return GoadsWhileControlled(name, text)
+            || NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+                frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.BecomeForm { Duration: DurationDef.Conditional form } }
+                && form.Conditions.Any(term => term is { Object: DurationObject.Source, State: DurationState.OnBattlefield })) == true
             || Regex.IsMatch(SelfAsTilde(name, text), @"gain control of [^.]+ for as long as (?:you control (?:~|this creature)|(?:~|this creature) remains on the battlefield)\.")
             || Regex.IsMatch(SelfAsTilde(name, text), @"until\s+(?:~|this\s+[a-z]+)\s+leaves\s+the\s+battlefield", RegexOptions.IgnoreCase);
     }
@@ -180,7 +184,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             // Land taps also pay for Boomerang. Record the nonland taps and
             // combat changes from the entry triggers before leaving main.
             var tapped = permanent.HasType(CardType.Land) ? "" : $":{permanent.IsTapped}";
-            if (!permanent.HasType(CardType.Creature)) return tapped;
+            if (!permanent.IsEffectivelyCreature()) return tapped;
             var abilities = string.Join(",", permanent.ActiveEffects!.EffectiveKeywords(permanent).Order(StringComparer.Ordinal));
             return $"{tapped}:{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}:{permanent.MarkedDamage}:{abilities}";
         }
@@ -443,8 +447,14 @@ public sealed class EntersTriggerLookBackInventoryTests
             ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
         if (mustBeBlocked is not null) t.TargetOrder.Enqueue(mustBeBlocked.InstanceId);
         var grantsCreatureKeyword = entryEffects.Any(effect => effect is EffectDef.GrantKeywords { Who: Affected.Target });
+        var setsBaseSize = entryEffects.Any(effect => effect is EffectDef.BecomeForm { SaysBaseSize: true });
         var trackCreatureState = kicked || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
-            || bonusByPower || targetsOutsideHost;
+            || bonusByPower || targetsOutsideHost || setsBaseSize;
+        if (setsBaseSize)
+        {
+            var animatesArtifact = entryEffects.Any(effect => effect is EffectDef.BecomeForm { ArtifactCreature: true });
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, animatesArtifact ? "Mind Stone" : "Grizzly Bears").InstanceId);
+        }
         // The host's static bonus leaves with the Aura. Compare the separate target of its entry trigger.
         var auraHost = targetsOutsideHost || suspectsHost
             ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;

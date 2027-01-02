@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "SynthesizerLabship", "name": "Synthesizer Labship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 2,
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+          "effect": {"$type": "BecomeForm", "artifactCreature": true, "duration": "UntilEndOfTurnDuration",
+            "keywords": ["Flying"], "power": 2, "saysBaseSize": true,
+            "subject": {"$type": "Target", "slot": 0},
+            "toughness": 2
+          },
+          "targets": [{
+            "description": "up to one other target artifact you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]}},
+            "min": 0,
+            "rules": {"notItsSource": true}
+          }]
+        }]
+      },
+      {"$type": "StationSymbolDef", "counters": 9,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}],
+        "creature": {"power": 4, "toughness": 4}
+      }
+    ]
+  }]}
+}

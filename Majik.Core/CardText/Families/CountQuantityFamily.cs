@@ -83,11 +83,12 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
             return Counted(noun, plural: true, card: phrase.Card);
         }
         var plus = text.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal);
-        if (plus > 0 && text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
+        if (plus > 0)
         {
             var digits = Printing(text.AsSpan(0, plus));
             var offset = digits?.Value ?? LineText.NumberOf(text[..plus]);
-            if (offset > 0 && Counted(text[(plus + CountNoun.PlusTheNumberOf.Length)..], plural: true, card: phrase.Card)
+            if (offset > 0 && (digits is not null || text.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
+                && Counted(text[(plus + CountNoun.PlusTheNumberOf.Length)..], plural: true, card: phrase.Card)
                 is QuantityDef.InView { Expression: Quantity.CountOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Graveyard } } count })
                 return new QuantityDef.InView(Quantity.Of(offset) + count) { SpellsOutOffset = digits is null };
         }
@@ -148,7 +149,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         expression is Quantity.Sum(Quantity.Constant { Value: > 0 } offset,
             Quantity.CountOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Graveyard } } count)
         && CountNoun.Print(count, plural: true, asItResolves: true) is { } noun
-        && noun.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal)
+        && (!spellsOutOffset || noun.Contains(NamedQualityWords.NameMarker, StringComparison.Ordinal))
         && (spellsOutOffset ? LineText.NumberWord(offset.Value) : DefinitionLiterals.Number(offset.Value)) is { } number
             ? number + Plus + Number + noun : null;
 

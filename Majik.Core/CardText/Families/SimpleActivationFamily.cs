@@ -100,7 +100,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     {
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
         // The costs are not in the phrase: the finished frame says whether they make "it" the source (Exposed).
-        var x = phrase.Text.Contains(" X damage to each ", StringComparison.Ordinal) ? TriggerOffer.AnnouncedX : TriggerOffer.None;
+        var x = phrase.Text.Contains(" X damage to each ", StringComparison.Ordinal)
+            || phrase.Text.Contains(" base power and toughness X/X", StringComparison.Ordinal)
+                ? TriggerOffer.AnnouncedX : TriggerOffer.None;
         if (InstructionRows.Read(phrase with { Referent = Referent.Source }, grammar, InstructionHost.Activation,
                 TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host | x) is { } exposed)
             return exposed;
@@ -168,8 +170,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var sweepsByX = frame.Effect is EffectDef.DealDamage { Recipient: Affected.Each, Amount: var dealt }
             && dealt == QuantityDef.AnnouncedX;
         var shieldsByX = frame.Effect is EffectDef.PreventDamage { Amount: var pool } && pool == QuantityDef.AnnouncedX;
+        var setsSizeByX = frame.Effect is EffectDef.BecomeForm { GainsAllCreatureTypes: true } form && form.ReadsAnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
-        var readsX = frame.Effect is EffectDef.LookAssignments or EffectDef.SearchForLands || sweepsByX;
+        var readsX = frame.Effect is EffectDef.LookAssignments or EffectDef.SearchForLands || sweepsByX || setsSizeByX;
         if (readsX ? paysX != frame.Effect.ReadsAnnouncedX : paysX != shieldsByX)
             return null;
 
@@ -179,7 +182,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var offers = TriggerOffer.Source | TriggerOffer.Host;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
-        if (sweepsByX) offers |= TriggerOffer.AnnouncedX;
+        if (sweepsByX || setsSizeByX) offers |= TriggerOffer.AnnouncedX;
         var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
         return row is TurnChangeActivationRow && PumpActivationFamily.OwnsTurnChange(frame) ? null : row;
     }
