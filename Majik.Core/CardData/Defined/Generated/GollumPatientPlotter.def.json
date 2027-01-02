@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GollumPatientPlotter", "name": "Gollum, Patient Plotter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Halfling", "Horror"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "Gollum"},
+        "effect": {"$type": "KeywordAction", "action": "Tempt"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "Fiendlash", "name": "Fiendlash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Reach"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Equipped"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCreaturePower",
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      },
+      {"$type": "EquipDef", "cost": "{2}{R}"}
+    ]
+  }]}
+}
