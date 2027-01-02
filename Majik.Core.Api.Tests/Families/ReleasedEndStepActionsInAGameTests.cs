@@ -170,19 +170,55 @@ public sealed class ReleasedEndStepActionsInAGameTests
         var attacker = elephant ? source : (Permanent)game.Place(you, "Centaur Courser");
         if (elephant) game.Place(you, "Fervor");
         else attacker.ClearSummoningSickness();
-        for (var i = 0; i < (elephant ? 4 : 3); i++) game.Place(you, "Forest");
+        for (var i = 0; i < (elephant ? 5 : 6); i++) game.Place(you, "Forest");
         foreach (var foe in game.Players.Skip(1)) ((Permanent)game.Place(foe, "Elvish Mystic")).Tap();
         var casts = game.Record<SpellCastEvent>();
         using var faults = EngineDiagnostics.Collect();
 
-        // Give the engine bot floating mana for the activation. Its activation policy does not tap lands to pay.
-        game.Services.EventBus.Subscribe<AttackersDeclaredEvent>(_ => game.AddMana(you, elephant ? "G" : "3"));
         await game.PlayOnAsync(you, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
 
         Assert.Empty(faults.Faults);
         Assert.Contains(casts, cast => cast.Spell.Card == source);
         Assert.Equal(lethal, game.Players.Skip(1).Any(foe => foe.HasLost));
         Assert.Equal(!lethal ? ZoneType.Battlefield : elephant ? ZoneType.Graveyard : ZoneType.Hand, attacker.Zone);
+    }
+
+    [Theory]
+    [InlineData("Pyric Salamander", false, true)]
+    [InlineData("Pyric Salamander", true, true)]
+    [InlineData("Pyric Salamander", false, false)]
+    [InlineData("Pyric Salamander", true, false)]
+    [InlineData("Deathknell Kami", false, true)]
+    [InlineData("Deathknell Kami", true, true)]
+    [InlineData("Deathknell Kami", false, false)]
+    [InlineData("Deathknell Kami", true, false)]
+    public async Task BothBotsPayForRepeatedBoostsOnlyIfTogetherTheyWin(string name, bool client, bool affordable)
+    {
+        const int seed = 1754;
+        var salamander = name == "Pyric Salamander";
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray(), Life: 4);
+        using var game = new TestGame(seat with { Life = 20 }, seat, seat, dave: seat, seed: seed, playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, client
+            ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        var source = game.Place(you, name, ZoneType.Hand);
+        game.Place(you, "Fervor");
+        if (!salamander) game.Place(you, "Glorious Anthem");
+        var lands = salamander ? (affordable ? 6 : 4) : (affordable ? 10 : 6);
+        for (var i = 0; i < lands; i++) game.Place(you, salamander ? "Mountain" : "Swamp");
+        foreach (var foe in game.Players.Skip(1)) ((Permanent)game.Place(foe, "Elvish Mystic")).Tap();
+        var casts = game.Record<SpellCastEvent>();
+        var activations = game.Record<AbilityActivatedEvent>();
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.PlayOnAsync(you, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        Assert.Contains(casts, cast => cast.Spell.Card == source);
+        Assert.Equal(affordable ? 3 : 0, activations.Count(use => use.Ability.Source == source));
+        Assert.Equal(affordable, game.Players.Skip(1).Any(foe => foe.HasLost));
+        Assert.Equal(affordable ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
     }
 
     [Theory]
@@ -209,6 +245,39 @@ public sealed class ReleasedEndStepActionsInAGameTests
     }
 
     [Theory]
+    [InlineData(false, 5)]
+    [InlineData(true, 5)]
+    [InlineData(false, 20)]
+    [InlineData(true, 20)]
+    public async Task BothBotsPayForElementalistFlightOnlyWhenItWinsAgainstGroundBlockers(bool client, int foeLife)
+    {
+        const int seed = 1755;
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray(), Life: foeLife);
+        using var game = new TestGame(seat with { Life = 20 }, seat, seat, dave: seat, seed: seed, playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, client
+            ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        var source = game.Place(you, "Krovikan Elementalist", ZoneType.Hand);
+        var attacker = (Permanent)game.Place(you, "Juggernaut");
+        attacker.ClearSummoningSickness();
+        foreach (var land in new[] { "Swamp", "Swamp", "Island", "Island" }) game.Place(you, land);
+        foreach (var foe in game.Players.Skip(1)) game.Place(foe, "Grizzly Bears");
+        var casts = game.Record<SpellCastEvent>();
+        var activations = game.Record<AbilityActivatedEvent>();
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.PlayOnAsync(you, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        Assert.Contains(casts, cast => cast.Spell.Card == source);
+        var lethal = foeLife == 5;
+        Assert.Equal(lethal ? 1 : 0, activations.Count(use => use.Ability.Source == source));
+        Assert.Equal(lethal, game.Players.Skip(1).Any(foe => foe.HasLost));
+        Assert.Equal(lethal ? ZoneType.Graveyard : ZoneType.Battlefield, attacker.Zone);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BothBotsUseOnlyTheRakaliteShieldsThatStopLethalDamage(bool client)
@@ -217,25 +286,26 @@ public sealed class ReleasedEndStepActionsInAGameTests
         var you = game.Alice;
         var foe = game.Players[^1];
         var source = game.Place(you, "Rakalite", ZoneType.Hand);
+        for (var i = 0; i < 12; i++) game.Place(you, "Forest");
         game.Place(you, "Grizzly Bears");
         game.Place(foe, "Grizzly Bears");
+        game.Place(foe, "Mountain");
+        var bolt = game.Place(foe, "Lightning Bolt", ZoneType.Hand);
         you.SetLifeTotal(2);
         IPlayerAgent bot = client
             ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: 1748, Strategy: "heuristic"))
             : new HeuristicBotAgent();
         game.SetAgent(you, bot);
         game.SetTurn(you, turn: 2);
-        game.AddMana(you, "6");
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(source, cast.Card);
         Assert.True(await game.ActAsync(you, cast));
         await game.ResolveAsync();
 
         game.SetTurn(foe, turn: 2);
-        game.AddMana(you, "6");
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
 
-        await ScenarioKit.Cast(game, foe, "Lightning Bolt", "R", you);
+        Assert.True(await game.CastAsync(foe, bolt, you));
         for (var i = 0; i < 2; i++)
         {
             var activation = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
