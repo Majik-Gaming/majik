@@ -15,7 +15,7 @@ internal sealed class ReturnToHandSpellRow : ListedSpellRow
         "target permanent", "target nonland permanent", "target permanent you control",
         "target creature or enchantment an opponent controls", "target artifact", "two target creatures",
         "up to two target creatures", "up to three target creatures", "up to three target creatures and/or enchantments",
-        "up to three target artifacts and/or creatures",
+        "up to three target artifacts and/or creatures", "one or two target nonland permanents",
     }.Select(phrase => Of(phrase, Phrased(phrase))),
         Of("X target nonland permanents", Phrased("X target nonland permanents", exactX: true))];
 

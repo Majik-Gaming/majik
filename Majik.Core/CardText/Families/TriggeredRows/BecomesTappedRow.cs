@@ -38,7 +38,8 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
     protected override string? SourceIn(TriggerDef.BecomesTapped trigger, DefinitionSourceWriter writer)
     {
         if (trigger.PrintedReference is { } self)
-            return $"new TriggerDef.BecomesTapped({writer.Self(self)}{When()}{Direction()})";
+            return $"new TriggerDef.BecomesTapped({writer.Self(self)}{When()}{Direction()})" + (trigger.PaidPrice is { } price
+                ? $" {{ PaidPrice = OptionalPriceKind.{price} }}" : "");
         if (trigger.What is not { } what || writer.Filter(what) is not { } filter) return null;
         var attached = trigger.Attached is { } host ? $", Attached: {DefinitionLiterals.Literal(host)}" : "";
         var whose = trigger.Whose == TriggerPlayer.APlayer ? "" : $", Whose: TriggerPlayer.{trigger.Whose}";
@@ -56,6 +57,7 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
     private const string When = "When ";
     private const string Whenever = "Whenever ";
     private const string TappedVerb = " becomes tapped";
+    private const string TeamworkVerb = TappedVerb + " to pay a teamwork cost";
     private const string UntappedVerb = " becomes untapped";
 
     public string Id => "trigger.becomes-tapped";
@@ -66,9 +68,10 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
     public TriggerDef.BecomesTapped? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        var teamwork = text.EndsWith(TeamworkVerb, StringComparison.Ordinal);
         var untapped = text.EndsWith(UntappedVerb, StringComparison.Ordinal);
-        if (!untapped && !text.EndsWith(TappedVerb, StringComparison.Ordinal)) return null;
-        var verb = untapped ? UntappedVerb : TappedVerb;
+        if (!teamwork && !untapped && !text.EndsWith(TappedVerb, StringComparison.Ordinal)) return null;
+        var verb = teamwork ? TeamworkVerb : untapped ? UntappedVerb : TappedVerb;
         var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
         if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
         var start = saysWhen ? When.Length : Whenever.Length;
@@ -76,7 +79,9 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
         var subject = text[start..^verb.Length];
 
         if (subject != WholeLineFamily.OwnName && SelfReference.IsWholeReference(subject, phrase.Card))
-            return new(subject, SaysWhen: saysWhen, Untapped: untapped);
+            return new(subject, SaysWhen: saysWhen, Untapped: untapped)
+                { PaidPrice = teamwork ? OptionalPriceKind.Teamwork : null };
+        if (teamwork) return null;
         var host = subject switch
         {
             "enchanted creature" or "equipped creature" => CardType.Creature,
@@ -98,7 +103,8 @@ public sealed class BecomesTappedTriggerFamily : INodeFamily<TriggerDef.BecomesT
 
     public string Render(TriggerDef.BecomesTapped node, IRenderer renderer) => (node.SaysWhen ? When : Whenever) + node.Words;
 
-    internal static string VerbOf(TriggerDef.BecomesTapped node) => node.Untapped ? UntappedVerb : TappedVerb;
+    internal static string VerbOf(TriggerDef.BecomesTapped node) => node.PaidPrice == OptionalPriceKind.Teamwork
+        ? TeamworkVerb : node.Untapped ? UntappedVerb : TappedVerb;
 
     internal static string? Subject(TriggerDef.BecomesTapped node) => node.PrintedReference ?? node.Attached
         ?? (node.What is { } what ? PermanentPhrase.Print(new(what, node.Whose, node.Another)) : null);

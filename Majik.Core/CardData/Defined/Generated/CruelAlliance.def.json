@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "CruelAlliance", "name": "Cruel Alliance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Teamwork",
+      "costs": [{"$type": "TapTotalPower", "power": 2}]
+    }],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with mana value 3 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PermanentManaValue", "value": 3, "atLeast": false}
+        ]}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      "wording": "InsteadBefore", "paidKind": "Teamwork"
+    }
+  }]}
+}

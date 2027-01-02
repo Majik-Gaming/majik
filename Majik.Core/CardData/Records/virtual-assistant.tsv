@@ -1,0 +1,5 @@
+card	line	proved by	text
+Virtual Assistant	hash	2717436d592e163a	
+Virtual Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Illusion Advisor 3/3
+Virtual Assistant	1	family:combat-keyword(defender)	Defender
+Virtual Assistant	2	TeamworkInAGameTests.WatchersFollowTheActualTapAndCast, family:triggered(watched-event;Whenever you cast a spell using teamwork^ create a 1/1 colorless Robot Hero artifact creature token with flying.)	Whenever you cast a spell using teamwork, create a 1/1 colorless Robot Hero artifact creature token with flying.

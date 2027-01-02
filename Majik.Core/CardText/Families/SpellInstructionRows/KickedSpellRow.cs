@@ -15,6 +15,10 @@ internal sealed class KickedSpellRow : SpellInstructionRow
     private const string ItClause = ". If it was kicked, ";
     private const string IfBargained = "if this spell was bargained, ";
     private const string BargainClause = ". If this spell was bargained, ";
+    private const string IfTeamwork = "if this spell was cast using teamwork, ";
+    private const string TeamworkClause = ". If this spell was cast using teamwork, ";
+    private const string UnlessTeamwork = " unless this spell was cast using teamwork";
+    private const string Then = ". Then ";
 
     internal override string Id => RowId;
     internal const string RowId = "kicked";
@@ -23,7 +27,10 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         paragraph.StartsWith(IfKicked, StringComparison.OrdinalIgnoreCase)
         || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal)
         || paragraph.Contains(BargainClause, StringComparison.Ordinal)
-        || paragraph.StartsWith(IfBargained, StringComparison.OrdinalIgnoreCase);
+        || paragraph.StartsWith(IfBargained, StringComparison.OrdinalIgnoreCase)
+        || paragraph.Contains(TeamworkClause, StringComparison.Ordinal)
+        || paragraph.StartsWith(IfTeamwork, StringComparison.OrdinalIgnoreCase)
+        || paragraph.EndsWith(UnlessTeamwork + ".", StringComparison.Ordinal);
 
     internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph);
 
@@ -31,14 +38,28 @@ internal sealed class KickedSpellRow : SpellInstructionRow
 
     internal override (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face)
     {
-        var bargain = words.Contains(BargainClause, StringComparison.Ordinal)
-            || words.StartsWith(IfBargained, StringComparison.Ordinal);
-        var clause = bargain ? BargainClause : words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause;
-        var start = bargain ? IfBargained : IfKicked;
+        if (words.EndsWith(UnlessTeamwork, StringComparison.Ordinal)) return ReadUnlessTeamwork(words, face);
+        var (kind, clause, start) = words.Contains(BargainClause, StringComparison.Ordinal)
+                || words.StartsWith(IfBargained, StringComparison.Ordinal)
+            ? (OptionalPriceKind.Bargain, BargainClause, IfBargained)
+            : words.Contains(TeamworkClause, StringComparison.Ordinal) || words.StartsWith(IfTeamwork, StringComparison.Ordinal)
+                ? (OptionalPriceKind.Teamwork, TeamworkClause, IfTeamwork)
+                : (OptionalPriceKind.Kicker, words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause, IfKicked);
         var read = ReadLinked(words, face, clause, start);
-        if (!bargain || read is not { } result) return read;
+        if (kind == OptionalPriceKind.Kicker || read is not { } result) return read;
         var spell = result.Spell;
-        return (new SpellDef(spell.Targets, spell.Effect, spell.Kicked, spell.Wording, OptionalPriceKind.Bargain), result.Self);
+        return (new SpellDef(spell.Targets, spell.Effect, spell.Kicked, spell.Wording, kind), result.Self);
+    }
+
+    private static (SpellDef Spell, string? Self)? ReadUnlessTeamwork(string words, CardEntity face)
+    {
+        var at = words.LastIndexOf(Then, StringComparison.Ordinal);
+        if (at < 0 || at + Then.Length >= words.Length - UnlessTeamwork.Length
+            || OneLineSpell.Read(words[..at], face) is not { } common
+            || OneLineSpell.Read(words[..at] + ", then " + words[(at + Then.Length)..^UnlessTeamwork.Length], face) is not { } full)
+            return null;
+        return (new SpellDef(full.Spell.Targets, full.Spell.Effect, common.Spell, KickedWording.Extra, OptionalPriceKind.Teamwork),
+            common.Reading.Self ?? full.Reading.Self);
     }
 
     private static (SpellDef Spell, string? Self)? ReadLinked(string words, CardEntity face, string clause, string start)

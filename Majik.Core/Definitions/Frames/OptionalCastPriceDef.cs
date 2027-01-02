@@ -5,7 +5,7 @@ using Majik.Core.CardText.Families;
 namespace Majik.Core.Definitions;
 
 /// <summary>The printed kind of an announced additional price.</summary>
-public enum OptionalPriceKind { Buyback, Entwine, Escalate, Kicker, Bargain }
+public enum OptionalPriceKind { Buyback, Entwine, Escalate, Kicker, Bargain, Teamwork }
 
 /// <summary>CR 118.8, 702.27a, 702.42a, 702.120a, 702.166a: a face's optional price and what paying it buys.</summary>
 internal sealed record OptionalCastPriceDef(OptionalPriceKind Kind, Seq<CostDef> Costs) : FrameDef

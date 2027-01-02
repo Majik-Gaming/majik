@@ -13,7 +13,8 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
         cast.Additional is { Count: > 0 }
-        && !Worth(cast.Game, cast.Card, cast.Alternative, cast.Additional, cast.Definition);
+        && !Worth(cast.Game, cast.Card, cast.Alternative, cast.Additional,
+            cast.Game.SpellDefinitions?.Invoke(cast.Card, cast.Self));
 
     // This is considered only after the policy has judged the trade worthwhile.
     internal static double PriorityBonus(IReadOnlyList<IAdditionalCost>? costs) =>
@@ -49,6 +50,8 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
             return true;
         if (payment.Price.Kind == OptionalPriceKind.Bargain) return true; // KickerMarginalValue weighs linked rewards.
         var self = game.Self;
+        if (payment.Price.Kind == OptionalPriceKind.Teamwork)
+            return definition is not null && WorthTeamwork(game, card, alternative, additional, definition, payment);
         var (mana, objects) = (payment.ManaAddedToTotal(self, card)?.CheapestTotal ?? 0, 0);
         foreach (var part in payment.Price.Costs)
         {
@@ -69,6 +72,20 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
         var plain = ModeJudge.ForecastWorth(game, self, card, printed.AsAnnounced(null, alternative), modal, null, alternative, null, null, false);
         var paid = ModeJudge.ForecastWorth(game, self, card, definition.AsAnnounced(additional, alternative), modal, null, alternative, additional, null, false);
         return paid > 0 && paid - plain > mana * 0.25 + objects;
+    }
+
+    private static bool WorthTeamwork(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost> additional, SpellDefinition definition, OptionalCastPayment payment)
+    {
+        if (payment.Price.Costs is not [CostDef.TapTotalPower tap]) return false;
+        var self = game.Self;
+        var cost = new TeamworkAdditionalCost(tap.Power);
+        if (cost.Requirement.Fewest(TapCostPolicy.SpareForResolution(self, cost.EligibleToTap(self))) is null) return false;
+        if (definition.Effect is not EffectDef.Modal modal) return KickedSpellWorth.Worth(game, card, definition, additional) == true;
+        var plain = ModeJudge.ForecastWorth(game, self, card, definition, modal, null, alternative, null, null, false);
+        var announced = definition.AsAnnounced(additional, alternative);
+        return announced.Effect is EffectDef.Modal both
+            && ModeJudge.ForecastWorth(game, self, card, announced, both, null, alternative, additional, null, false) > Math.Max(0, plain);
     }
 
     // CR 601.2b, 601.2f: the extra mana comes out of the same total as {X}, so buying the card back can leave an X of nothing.

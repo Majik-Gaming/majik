@@ -415,9 +415,11 @@ public static class Triggers
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
     internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
         TriggerDef.SpellCast.AnnouncedTargetTest? targets = null, TriggerDef.SpellCast.ManaValueTest? manaValue = null,
-        bool kickedOnly = false) =>
+        OptionalPriceKind? paidPrice = null) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) => ReferenceEquals(e.Spell.Controller, You(ability, builtFor))
-            && (!kickedOnly || e.Spell is Spells.Spell { WasKicked: true })
+            && (paidPrice is null || (paidPrice == OptionalPriceKind.Kicker
+                ? e.Spell is Spells.Spell { WasKicked: true }
+                : e.Spell is Spells.Spell { Program: { } program } && program.Paid(paidPrice.Value)))
             && MatchesCast(e, ability, filter, atOrdinal, targets, manaValue));
 
     // CR 601.2i, 707.10: cast, or put on the stack as a copy under your control.

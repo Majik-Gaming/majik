@@ -1,1 +1,2 @@
 Majik.Core/Spells/PaidCostsOnEntry.cs	Majik.Core.Tests	class	Costs.BargainAdditionalCostTests	-	Bargain payment and its receipt (CR 400.7d, 702.166a)
+Majik.Core/Costs/TeamworkAdditionalCost.cs	Majik.Core.Tests	class	Multiplayer.GoNutsThreeSeatTests	-	An actual payment and the two chosen modes at three seats (CR 700.2c, 702.194a)

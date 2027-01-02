@@ -23,6 +23,8 @@ public abstract partial record TriggerDef
         TriggerPlayer Whose = TriggerPlayer.APlayer, bool Another = false, string? Attached = null, bool SaysWhen = false,
         bool Untapped = false) : TriggerDef
     {
+        internal OptionalPriceKind? PaidPrice { get; init; }
+
         internal override Referent Referent => PrintedReference is not null ? Referent.Source : Referent.TriggeringPermanent;
         internal override string Words => BecomesTappedTriggerFamily.Subject(this) + BecomesTappedTriggerFamily.VerbOf(this);
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new TapWatch(this);
@@ -54,6 +56,7 @@ public abstract partial record TriggerDef
             var tapped = words.Untapped ? (occurrence as PermanentUntappedEvent)?.Permanent
                 : (occurrence as PermanentTappedEvent)?.Permanent;
             if (tapped is null) return false;
+            if (words.PaidPrice is { } price && (occurrence as PermanentTappedEvent)?.PaidPrice != price) return false;
             var source = ability.Source as Permanent;
             if (words.PrintedReference is not null)
             {

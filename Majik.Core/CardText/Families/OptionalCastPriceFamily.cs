@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -5,24 +6,26 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One price reader for buyback, entwine, escalate and bargain (CR 702.27a, 702.42a, 702.120a, 702.166a).</summary>
+/// <summary>One price reader for buyback, entwine, escalate and bargain (CR 702.27a, 702.42a, 702.120a, 702.166a, 702.194a).</summary>
 public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "optional-cast-price";
 
     public OptionalCastPriceFamily() : base(FamilyName, "CR 601.2b", "CR 601.2f", "CR 601.2h",
-        "CR 702.27a", "CR 702.42a", "CR 702.120a", "CR 702.166a") =>
+        "CR 702.27a", "CR 702.42a", "CR 702.120a", "CR 702.166a", "CR 702.194a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360740655" };
 
     private static readonly OptionalCastPriceDef Bargain = new(OptionalPriceKind.Bargain,
         Seq.Of<CostDef>(CastCostRows.BargainSacrifice));
 
-    internal static bool PrintsBargain(CardEntity card) => PrintedLines.Of(card).Any(line =>
-        LineText.IsUnconditional(line) && line.Face is null && LineText.Bare(line.RecordText) == "Bargain");
+    internal static bool PrintsBargain(CardEntity card) => Prints(card, OptionalPriceKind.Bargain);
+
+    internal static bool Prints(CardEntity card, OptionalPriceKind kind) => PrintedLines.Of(card).Any(line =>
+        LineText.IsUnconditional(line) && line.Face is null && ReadPrice(LineText.Bare(line.RecordText))?.Kind == kind);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (text is not ['B' or 'E', ..] || card is null) return null;
+        if (text is not ['B' or 'E' or 'T', ..] || card is null) return null;
         var words = LineText.Bare(text);
         if (words == "Bargain") return LineText.IsA(card, "Land") ? null : new LineReading(Name, words);
         if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
@@ -42,6 +45,11 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
     private static OptionalCastPriceDef? ReadPrice(string text)
     {
         if (text == "Bargain") return Bargain;
+        const string teamwork = "Teamwork ";
+        if (text.StartsWith(teamwork, StringComparison.Ordinal))
+            return int.TryParse(text.AsSpan(teamwork.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var power)
+                && power > 0 && text.AsSpan(teamwork.Length).SequenceEqual(DefinitionLiterals.Number(power))
+                ? new(OptionalPriceKind.Teamwork, Seq.Of<CostDef>(new CostDef.TapTotalPower(power))) : null;
         var at = text.AsSpan().IndexOfAny(' ', '—');
         if (at < 0 || !Enum.TryParse<OptionalPriceKind>(text[..at], out var kind)
             || kind is not (OptionalPriceKind.Buyback or OptionalPriceKind.Entwine or OptionalPriceKind.Escalate)) return null;
@@ -61,9 +69,13 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
         return costs.Count == 0 || costs.Any(cost => cost is CostDef.Mana) ? null : new(kind, costs);
     }
 
-    internal static string Print(OptionalCastPriceDef price) => price == Bargain ? "Bargain" : price.Costs is [CostDef.Mana mana]
-        ? $"{price.Kind} {mana.Cost}"
-        : $"{price.Kind}—{string.Join(", ", price.Costs.Select(cost => CastCostRows.UpperFirst(CastCostRows.Print(cost)!)))}.";
+    internal static string Print(OptionalCastPriceDef price) => price switch
+    {
+        _ when price == Bargain => "Bargain",
+        { Kind: OptionalPriceKind.Teamwork, Costs: [CostDef.TapTotalPower tap] } => $"Teamwork {DefinitionLiterals.Number(tap.Power)}",
+        { Costs: [CostDef.Mana mana] } => $"{price.Kind} {mana.Cost}",
+        _ => $"{price.Kind}—{string.Join(", ", price.Costs.Select(cost => CastCostRows.UpperFirst(CastCostRows.Print(cost)!)))}.",
+    };
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {

@@ -292,6 +292,7 @@ public sealed class LinkedCastInAGameTests
             Fx.Counter(game.Services.Stack, Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top));
             Assert.False(spell.WasBargained);
             game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+            if (card == "Stonesplitter Bolt") game.Script(you).QueueX(1);
         }
         await CastWithMaterial(game, you, spell, mana, target, paid);
         if (table.Variant == Variant.Copy)

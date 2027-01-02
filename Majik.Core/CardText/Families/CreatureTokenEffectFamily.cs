@@ -508,9 +508,18 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private static bool IsDeathTokenKeyword(string keyword) => TokenKeywords.Contains(keyword) || keyword == "Islandwalk";
 
+    internal static bool IsTargetPlayerBatch(EffectDef.CreateCreatureTokens node) => node is
+    {
+        Creator: TokenCreator.Implicit, Count: QuantityDef.Fixed { Value: 1 }, Keywords.Count: > 0,
+        Abilities.Count: 0, EachPlayer: false, EntersTapped: false, CannotBlock: false, MayByTriggeringController: false,
+        OpponentWording: null, CountWording: null, CountLabel: null, Attachment: null, NumberedKeyword: null,
+    } && IsOrdinary(node) && HasWritableCharacteristics(node);
+
     // An ability in quotes is written only on the older shape, whose games play it.
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
+        if (node.TargetCreator is { } target)
+            return target is { Slot: >= 0, Distributive: false, JoinedSource: null, NoEach: false } && IsTargetPlayerBatch(node);
         if (!TokenBatchCount.CanWriteLabel(node.Count, node.CountLabel)) return false;
         if (node.CountWording is { } placement)
             return TokenBatchCount.CanWrite(node.Count, placement)
@@ -663,6 +672,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         {
             OpponentTokenWording.BeforeCreation => ForEachOpponentPrefix + "create ",
             OpponentTokenWording.BeforeYouCreate => ForEachOpponentPrefix + "you create ",
+            _ when node.TargetCreator is not null => "target player creates ",
             _ when node.Creator == TokenCreator.ItsController => ItsControllerCreates,
             _ when node.Creator == TokenCreator.You => YouCreate,
             _ when node is { Count: QuantityDef.OpponentsAttackedThisTurn, CountWording: null } => AttackHistoryPrefix + "create ",

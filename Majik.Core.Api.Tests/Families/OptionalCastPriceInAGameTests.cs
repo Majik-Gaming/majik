@@ -38,7 +38,7 @@ public sealed partial class OptionalCastPriceInAGameTests
     public async Task PlaysTheOptionalPrice(string name)
     {
         var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
-        if (face.Spell?.Effect is EffectDef.Modal)
+        if (face.Spell?.Effect is EffectDef.Modal && OptionalCastPriceDef.Of(face)?.Kind != OptionalPriceKind.Teamwork)
         {
             await ModalSpellInAGameTests.PlayPaid(name);
             return;
@@ -48,9 +48,12 @@ public sealed partial class OptionalCastPriceInAGameTests
     }
 
     internal static Task PlayPrice(string name, int seats, bool playersGame = false) =>
-        OptionalCastPriceDef.Of(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0])?.Kind == OptionalPriceKind.Bargain
-            ? LinkedCastInAGameTests.PlayBargain(name, seats, playersGame)
-            : PlayBuyback(name, seats, playersGame);
+        OptionalCastPriceDef.Of(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0])?.Kind switch
+        {
+            OptionalPriceKind.Bargain => LinkedCastInAGameTests.PlayBargain(name, seats, playersGame),
+            OptionalPriceKind.Teamwork => TeamworkInAGameTests.Play(name, seats, playersGame),
+            _ => PlayBuyback(name, seats, playersGame),
+        };
 
     internal static bool IsBargain(string name) =>
         NamedCardFactory.DeclaredDefinitionOf(name) is { } definition

@@ -8,7 +8,7 @@ internal sealed class KickedCastConditionRow : TriggerConditionRow
     internal override bool Matches(ConditionDef condition) => condition is ConditionDef.TriggeringSpellWasKicked;
     internal override bool AcceptsEvent(TriggerDef trigger) => trigger is TriggerDef.SpellCast
     {
-        Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, ManaValue: null,
+        Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, PaidPrice: null, ManaValue: null,
         TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None,
     };
 }

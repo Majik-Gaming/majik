@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
@@ -725,7 +726,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (card is Card { Definition.HasSplitSpellFaces: true }) return true;
         return ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
-                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
+                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx))
+            || (definition.PaidKind == OptionalPriceKind.Teamwork
+                && CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, card, null, ctx) is not null);
     }
 
     private static bool IsCombatCast(ICard card, GameContext game) =>

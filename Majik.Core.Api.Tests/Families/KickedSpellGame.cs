@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -120,6 +121,11 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (IsBargainSpell(name))
         {
             await LinkedCastInAGameTests.PlayBargainSpell(name, variant, seats);
+            return;
+        }
+        if (UsesTeamwork(name))
+        {
+            await TeamworkInAGameTests.Play(name, seats, variant: variant, restInPeace: restInPeace);
             return;
         }
         foreach (var kicked in new[] { false, true })
@@ -530,7 +536,11 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private static bool IsBargainSpell(string name) => EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
         LinkedCastInAGameTests.BargainSpellClause, StringComparison.Ordinal) == true;
 
+    private static bool UsesTeamwork(string name) => EmbeddedCardRepository.Shared.GetByName(name) is { } card
+        && OptionalCastPriceFamily.Prints(card, OptionalPriceKind.Teamwork);
+
     internal Task CounteredThenCastAgain(string name) => IsBargainSpell(name)
         ? LinkedCastInAGameTests.PlayBargainSpell(name, Variant.Plain, 2, countered: true)
+        : UsesTeamwork(name) ? TeamworkInAGameTests.Play(name, 2, countered: true)
         : Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
 }

@@ -81,7 +81,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
             || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
         if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
-        if (read.Spell.PaidKind == OptionalPriceKind.Bargain && !OptionalCastPriceFamily.PrintsBargain(face)) return null;
+        if (read.Spell.PaidKind is OptionalPriceKind.Bargain or OptionalPriceKind.Teamwork
+            && !OptionalCastPriceFamily.Prints(face, read.Spell.PaidKind)) return null;
         // CR 107.3c: a value first read at resolution cannot determine what this cast pays.
         if (read.Spell.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
             && face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) return null;

@@ -570,6 +570,7 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override bool NamesExactCast => true;
 
         internal bool KickedOnly { get; init; }
+        internal OptionalPriceKind? PaidPrice { get; init; }
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
@@ -583,7 +584,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
-                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue, KickedOnly),
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue, KickedOnly ? OptionalPriceKind.Kicker : PaidPrice),
                 TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
                 _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast, ManaValue),
             };
@@ -771,7 +772,7 @@ public sealed record TriggeredAbilityDef : FrameDef
                 && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
             if (value is ConditionDef.TriggeringSpellWasKicked && When is not TriggerDef.SpellCast
-                { Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, ManaValue: null,
+                { Who: TriggerPlayer.You, Spell: null, Nth: null, SaysWhen: false, KickedOnly: false, PaidPrice: null, ManaValue: null,
                     TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None })
                 throw new ArgumentException("The intervening kicker condition requires an unqualified cast by you.", nameof(value));
             _if = value;

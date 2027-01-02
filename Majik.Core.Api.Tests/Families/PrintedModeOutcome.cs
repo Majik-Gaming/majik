@@ -137,7 +137,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"\s*\([^)]*\)")]
     private static partial Regex Reminder();
 
-    [GeneratedRegex(@"^(?<verb>Destroy|Exile|Return) (?:(?<upto>up to two) )?target (?<what>.+?)(?: and target (?<second>.+?))?(?<back> to (?:its owner's hand|their owners' hands))?$")]
+    [GeneratedRegex(@"^(?<verb>Destroy|Exile|Return) (?:(?<upto>up to two|one or two) )?target (?<what>.+?)(?: and target (?<second>.+?))?(?<back> to (?:its owner's hand|their owners' hands))?$")]
     private static partial Regex Removal();
 
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) all (?<what>.+)$")]
@@ -161,7 +161,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<who>[^,]+?)(?: gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<keywords>.+))?| gains? (?<keywords>.+)) until end of turn$")]
     private static partial Regex Pump();
 
-    [GeneratedRegex(@"^Create (?<n>a|two|three|five) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+)(?<rest> \d and ""This token can't block\."")?)?(?<haste>\. It gains haste until end of turn)?(?<mana>\. It has ""Sacrifice this token: Add \{C\}\."")?$")]
+    [GeneratedRegex(@"^(?:Target player creates|Create) (?<n>a|two|three|five) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+)(?<rest> \d and ""This token can't block\."")?)?(?<haste>\. It gains haste until end of turn)?(?<mana>\. It has ""Sacrifice this token: Add \{C\}\."")?$")]
     private static partial Regex Tokens();
 
     [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard (?<discard>a|two|three|four) cards?)?$")]
@@ -398,6 +398,10 @@ internal sealed partial class PrintedModeOutcome
                 Keywords = facts.Flying ? ["flying"] : [],
             });
         }
+        else if (words == "Put a +1/+1 counter on target creature")
+        {
+            Pick("creature", picks, offered, ref slot)!.Plus++;
+        }
         else if (words == "Put a +1/+1 counter on each creature you control")
         {
             foreach (var row in Battlefield("creatures you control")) row.Plus++;
@@ -440,12 +444,14 @@ internal sealed partial class PrintedModeOutcome
         else if (Tokens().Match(words) is { Success: true } token)
         {
             // A token without a printed name is named for its subtypes and "Token" (CR 111.4).
+            var creator = words.StartsWith("Target player creates ", StringComparison.Ordinal)
+                ? PickPlayer(picks, offered, ref slot) : You;
             var kinds = token.Groups["sub"].Value.Split(' ');
             var artifact = token.Groups["artifact"].Success;
             for (var i = Number(token.Groups["n"].Value); i > 0; i--)
                 _rows.Add(new Row(token.Groups["sub"].Value + " Token", new([.. artifact ? new[] { "artifact" } : [], "creature", .. kinds],
                     token.Groups["colors"].Value, Number(token.Groups["p"].Value), Number(token.Groups["t"].Value), 0),
-                    You, ZoneType.Battlefield, null)
+                    creator, ZoneType.Battlefield, null)
                 {
                     Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
                     Keywords = [

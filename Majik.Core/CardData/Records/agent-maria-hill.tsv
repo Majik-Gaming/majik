@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent Maria Hill	hash	e977391b8f03f77f	
+Agent Maria Hill	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Human Spy Hero 2/1
+Agent Maria Hill	1	TeamworkInAGameTests.WatchersFollowTheActualTapAndCast, family:triggered(watched-event;Whenever ~ becomes tapped to pay a teamwork cost^ put a +1/+1 counter on her and draw a card.)	Whenever Agent Maria Hill becomes tapped to pay a teamwork cost, put a +1/+1 counter on her and draw a card.

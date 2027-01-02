@@ -112,6 +112,9 @@ public static class TapCostPolicy
         if (requirement.Resolving && request.Chooser is { } payer
             && SpareForResolution(payer, candidates) is { } spare && spare.Count >= requirement.Count)
             candidates = spare;
+        if (requirement.PreserveBlockers && request.Chooser is { } caster
+            && SpareForResolution(caster, candidates) is { } available && requirement.Fewest(available) is not null)
+            candidates = available;
         var cheapest = candidates.OrderBy(Keeps)
             .ThenBy(p => game is null ? 0 : CastJudge.RecurringDrawTapCost(game, p))
             .ThenBy(p => p.GetEffectivePower() + p.GetEffectiveToughness())

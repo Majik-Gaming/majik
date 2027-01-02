@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TimelineInquiry", "name": "Timeline Inquiry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Teamwork",
+      "costs": [{"$type": "TapTotalPower", "power": 2}]
+    }],
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 3},
+        {"$type": "Discard", "count": 1}
+      ]},
+      "kicked": {"effect": {"$type": "Draw", "count": 3}},
+      "paidKind": "Teamwork"
+    }
+  }]}
+}

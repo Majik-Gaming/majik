@@ -1,6 +1,6 @@
 card	line	proved by	text
 Johann's Stopgap	hash	cacc4e89c1ae67fd	
 Johann's Stopgap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
-Johann's Stopgap	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward	Bargain
-Johann's Stopgap	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward	This spell costs {2} less to cast if it's bargained.
-Johann's Stopgap	3	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward	Return target nonland permanent to its owner's hand. Draw a card.
+Johann's Stopgap	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Johann's Stopgap	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:own-spell-cost(This spell costs {2} less to cast if it's bargained.)	This spell costs {2} less to cast if it's bargained.
+Johann's Stopgap	3	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:ordered-steps-spell(return target nonland permanent to its owner's hand. Draw a card)	Return target nonland permanent to its owner's hand. Draw a card.

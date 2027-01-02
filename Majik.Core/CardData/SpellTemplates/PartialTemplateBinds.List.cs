@@ -264,7 +264,6 @@ public static partial class PartialTemplateBinds
         @"Crater's Claws",
         @"Critical Hit",
         @"Croaking Counterpart",
-        @"Cruel Alliance",
         @"Cruel Revival",
         @"Cruel Ultimatum",
         @"Crumb and Get It",

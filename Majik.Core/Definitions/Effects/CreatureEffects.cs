@@ -65,13 +65,13 @@ public abstract partial record EffectDef
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this)
             || CreatureTokenEffectFamily.IsOpponentBatch(this);
 
-        internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
+        internal override bool CanRepeatForAttackers => TargetCreator is null && CreatureTokenEffectFamily.IsFixedSingle(this);
 
         internal override int RepeatedAttackRewardValue => 2;
 
         internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
         {
-            if (Attachment is not null) return null;
+            if (Attachment is not null || TargetCreator is not null) return null;
             var count = evaluate(Count);
             return count > 0
                 ? new(TokenSpec(BodySize is { } size ? evaluate(size) : null), count, EntersTapped)
@@ -80,7 +80,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X || BodySize is QuantityDef.X;
 
-        internal override bool IsVariableTokenBatch => OpponentWording is null && !EachPlayer && !TappedAndAttacking
+        internal override bool IsVariableTokenBatch => TargetCreator is null && OpponentWording is null && !EachPlayer && !TappedAndAttacking
             && TokenBatchCount.IsVariable(Count);
 
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
@@ -112,7 +112,8 @@ public abstract partial record EffectDef
             ? new CreatureTokenEffectFamily().Render(this, Grammar.Engine.Start()) : null;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
-            OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
+            TargetCreator is not null ? (view.Recipients(this) ?? 0) * Math.Max(1, (Power + (double)Toughness) / 4)
+            : OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count)
                 : HasInstructionValue ? view.CountedCreatureTokens(this)
                 : Count is QuantityDef.Fixed amount && BodySize is null
@@ -204,6 +205,12 @@ public abstract partial record EffectDef
 
         public TokenCreator Creator { get; init; }
 
+        /// <summary>The still-legal player in this slot creates and owns the batch (CR 111.2, 608.2b).</summary>
+        public Affected.Target? TargetCreator { get; init; }
+
+        public override RecipientChange? DescribeRecipientChange() => TargetCreator is { } target
+            ? new(target, Helps: true, Temporary: false) : null;
+
         /// <summary>The tokens are created with the static restriction "This token can't block" (CR 111.3, 509.1b).</summary>
         public bool CannotBlock { get; init; }
 
@@ -262,6 +269,7 @@ public abstract partial record EffectDef
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (Creator != TokenCreator.Implicit) properties.Add($"Creator = TokenCreator.{Creator}");
+            if (TargetCreator is { } target) properties.Add($"TargetCreator = {target.SourceIn(writer)}");
             if (MayByTriggeringController) properties.Add("MayByTriggeringController = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (NumberedKeyword is { } keyword)
@@ -283,7 +291,8 @@ public abstract partial record EffectDef
                 + $"{colors}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
         }
 
-        internal override BotIntent Intent => Attachment is not null || Abilities is [QuotedAbilityDef] ? BotIntent.Token : base.Intent;
+        internal override BotIntent Intent => TargetCreator is not null ? base.Intent | BotIntent.BenefitsTarget
+            : Attachment is not null || Abilities is [QuotedAbilityDef] ? BotIntent.Token : base.Intent;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             Attachment is not null ? "create the creature token and attach the Equipment"
@@ -301,6 +310,13 @@ public abstract partial record EffectDef
             if (creator is null || creator.HasLost) return;
             // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
             var spec = TokenSpec(BodySize?.Evaluate(context));
+            if (TargetCreator is { } target)
+            {
+                if (context.Target(target.Slot) is Player { IsInGame: true } player)
+                    await TokenFactory.CreateOnBattlefieldAsync(spec, player, count, context.Resolution.ForTargetlessPlayer(player))
+                        .ConfigureAwait(false);
+                return;
+            }
             if (MayByTriggeringController)
             {
                 var resolution = context.Resolution;
