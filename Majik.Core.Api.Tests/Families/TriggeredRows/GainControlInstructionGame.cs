@@ -74,6 +74,7 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
         var creatures = words.Equals(ReturnsCreatures, StringComparison.OrdinalIgnoreCase);
         if (!creatures && !words.Equals(ReturnsNontokens, StringComparison.OrdinalIgnoreCase)) return null;
         var swaps = new List<(Permanent Card, Player Owner, Player Borrower)>();
+        var tokens = new List<(Permanent Card, Player Borrower)>();
         for (var i = 0; i < game.Players.Count; i++)
         {
             var owner = game.Players[i];
@@ -81,8 +82,17 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             var card = (Permanent)game.Place(owner, creatures ? "Grizzly Bears" : "Mind Stone");
             game.Services.Effects.Register(ControlEffects.Gain(card, borrower));
             swaps.Add((card, owner, borrower));
+            var token = (Permanent)game.Place(owner, "Grizzly Bears");
+            token.MarkAsToken();
+            game.Services.Effects.Register(ControlEffects.Gain(token, borrower));
+            if (creatures) swaps.Add((token, owner, borrower));
+            else tokens.Add((token, borrower));
         }
-        return count => Assert.All(swaps, swap => Assert.Same(count > 0 ? swap.Owner : swap.Borrower, swap.Card.Controller));
+        return count =>
+        {
+            Assert.All(swaps, swap => Assert.Same(count > 0 ? swap.Owner : swap.Borrower, swap.Card.Controller));
+            Assert.All(tokens, token => Assert.Same(token.Borrower, token.Card.Controller));
+        };
     }
 
     internal static void QueuePlayer(TestGame game, Player you, string words)
@@ -268,7 +278,16 @@ internal sealed class GainControlInstructionGame : TriggerInstructionGame
             Assert.Equal(alreadyHasLifelink, target.HasEffectiveKeyword("Lifelink"));
             Assert.Equal(tapped && !untaps, target.IsTapped);
 
-            if (!testSourceDuration || !conditional || untilCleanup || !source.IsPresentOnBattlefield) return;
+            if (!testSourceDuration || untilCleanup || !source.IsPresentOnBattlefield || source == target) return;
+            if (!conditional)
+            {
+                // CR 611.2a: the indefinite grant survives a change of the ability source's controller.
+                var sourceController = source.Controller!;
+                source.ChangeController(Opponents(game, sourceController)[^1]);
+                Assert.Same(present ? recipient : before, target.Controller);
+                source.ChangeController(sourceController);
+                return;
+            }
             if (attachedAura is not null) attachedAura.Unattach();
             else if (requiresTapped) source.Untap();
             else if (requiresControl) source.ChangeController(before!);

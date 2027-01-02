@@ -654,6 +654,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (GiveGroupControlInAGameTests.OrderedGame(row.Name, printed.Text) is { } groupControl)
+                {
+                    await groupControl(seats);
+                    continue;
+                }
                 if (JoinedInstructionObservation.Read(printed.Text) is { Discards: true } discard)
                 {
                     var spell = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));

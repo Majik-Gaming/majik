@@ -18,14 +18,11 @@ public sealed class GiveGroupControlAllocationTests(ITestOutputHelper output)
     [InlineData(100)]
     public void GrantAndExpiryVisitOnlyTheAffectedAnchors(int count)
     {
-        _ = Measure(count, group: true);
-        _ = Measure(count, group: false);
         var single = Measure(count, group: false);
         var group = Measure(count, group: true);
         Assert.Equal(single.During, group.During);
         Assert.Equal(single.After, group.After);
         Assert.Equal(2 * count, group.IndexedGrants);
-        if (count == 0) Assert.Equal(0, group.Bytes);
         output.WriteLine($"{count} recipients, {group.IndexedGrants} indexed grants, {single.Bytes:N0} bytes individually, {group.Bytes:N0} bytes together.");
     }
 
@@ -42,10 +39,14 @@ public sealed class GiveGroupControlAllocationTests(ITestOutputHelper output)
         var context = new EffectContext(ResolutionContext.For(game.Alice, null, game.Context(), [creatures], CancellationToken.None), null);
         foreach (var creature in creatures) effects.Register(ControlEffects.Gain(creature, bob));
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        if (group) control.Resolve(context).GetAwaiter().GetResult();
-        else foreach (var creature in creatures) effects.Register(ControlEffects.GainUntilEndOfTurn(creature, game.Alice));
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            GiveControl();
+            if (count > 0) effects.ExpireEndOfTurn();
+        });
+        var bytes = group && count == 0 ? samples.AtMost(0) : samples.ObservedBytes;
+
+        GiveControl();
         var during = Fingerprint();
         var indexed = 0;
         foreach (var creature in creatures)
@@ -55,15 +56,19 @@ public sealed class GiveGroupControlAllocationTests(ITestOutputHelper output)
         }
         Assert.Empty(effects.ControlOn(bystander));
 
-        before = GC.GetAllocatedBytesForCurrentThread();
         effects.ExpireEndOfTurn();
-        if (count > 0) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
         foreach (var creature in creatures)
         {
             Assert.Same(bob, creature.Controller);
             Assert.Single(effects.ControlOn(creature));
         }
         return (during, Fingerprint(), indexed, bytes);
+
+        void GiveControl()
+        {
+            if (group) control.Resolve(context).GetAwaiter().GetResult();
+            else foreach (var creature in creatures) effects.Register(ControlEffects.GainUntilEndOfTurn(creature, game.Alice));
+        }
 
         string Fingerprint() => StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
     }
