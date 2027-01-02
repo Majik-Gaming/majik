@@ -106,14 +106,19 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         var life = LifePrice(words);
         var lifeBefore = you.LifeTotal;
         var returns = IsReturn(words);
+        var offeredSource = false;
         if (words == AttackReturn)
-            game.Script(you).QueueChoice(candidates => [.. candidates.Where(candidate =>
-                candidate is Permanent permanent && payers.Contains(permanent)).Take(1)]);
+            game.Script(you).QueueChoice(candidates =>
+            {
+                offeredSource |= candidates.Contains(source);
+                return [.. candidates.Where(candidate => candidate is Permanent permanent && payers.Contains(permanent)).Take(1)];
+            });
         var price = life > 0 ? life : taps || sacrifices || returns ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
+            Assert.False(offeredSource, "CR 109.2: the source is excluded by 'another'");
             if (self) times = Math.Min(1, times);
             if (sacrifices) Assert.Equal(times, payers.Count(p => !p.IsPresentOnBattlefield));
             else if (returns) Assert.Equal(times, payers.Count(p => p.Zone == ZoneType.Hand));

@@ -10,6 +10,7 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
 {
     private const string Price = "sacrifice it unless you sacrifice a Forest";
     private const string Return = "sacrifice it unless you return an untapped Plains you control to its owner's hand";
+    private const string AnotherCreature = "sacrifice it unless you return another creature you control to its owner's hand";
 
     internal override string Id => "sacrifice-unless";
 
@@ -24,6 +25,7 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == Price) game.Place(you, "Forest");
+        else if (words == AnotherCreature) return;
         else if (words.Contains(" unless you return ", StringComparison.Ordinal))
         {
             foreach (var card in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Forest",
@@ -36,6 +38,25 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == AnotherCreature)
+        {
+            var price = game.Place(you, "Grizzly Bears");
+            var offeredSource = false;
+            game.Script(you).QueueYesNo(true);
+            game.Script(you).QueueChoice(candidates =>
+            {
+                offeredSource |= candidates.Contains(source);
+                return [.. candidates.Where(card => ReferenceEquals(card, price))];
+            });
+            return times =>
+            {
+                Assert.Equal(1, times);
+                Assert.False(offeredSource, "CR 109.2: the source is excluded by 'another'");
+                Assert.Equal(ZoneType.Battlefield, source.Zone);
+                Assert.Equal(ZoneType.Hand, price.Zone);
+            };
+        }
+
         var expected = source.Zone == ZoneType.Exile ? ZoneType.Exile : ZoneType.Graveyard;
         return times =>
         {
