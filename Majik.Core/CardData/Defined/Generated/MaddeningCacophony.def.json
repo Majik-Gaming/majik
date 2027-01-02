@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MaddeningCacophony", "name": "Maddening Cacophony",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{3}{U}"}],
+    "spell": {
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 8},
+      "kicked": {"effect": {"$type": "Mill",
+        "who": {"$type": "Each", "group": "Opponents"},
+        "count": 0, "halfLibrary": true
+      }},
+      "wording": "InsteadBefore"
+    }
+  }]}
+}

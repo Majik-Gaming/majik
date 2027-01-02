@@ -10,7 +10,8 @@ internal sealed class YourCastRow : TriggerEventRow
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.CastManaSpent | TriggerOffer.CastSpellTypes
-        | (trigger is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
+        | (trigger is TriggerDef.SpellCast { KickedOnly: true } ? TriggerOffer.CastKickerAmount
+            : trigger is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             ? TriggerOffer.CastTargetCountAmount : TriggerOffer.SpellManaValueAmount)
         | (trigger is TriggerDef.SpellCast { Who: not TriggerPlayer.You } ? TriggerOffer.Player : TriggerOffer.None);
 

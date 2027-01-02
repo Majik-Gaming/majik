@@ -18,6 +18,27 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         : joined is { Joins: [EffectDef.StepJoin.Paragraph], Steps: [EffectDef.Instructions first, _] }
             && OrderedSteps.HasPermanentRider(first) ? first : null;
 
+    // CR 601.2c, 608.2c: both tap and stun act on the same announced group, before the independent payoff.
+    internal static bool TapParagraph(EffectDef effect, out EffectDef tap, out EffectDef payoff)
+    {
+        if (effect is EffectDef.Instructions { Joins: [EffectDef.StepJoin.Paragraph], Steps: [var first, var last] }
+            && (first is EffectDef.Tap { Who: Affected.Target { Slot: 0 } }
+                || first is EffectDef.Instructions { Steps: [EffectDef.Tap { Who: Affected.Target { Slot: 0 } },
+                    EffectDef.PutCounters { Who: Affected.Target { Slot: 0 }, Counter: var counter }] }
+                    && counter == Counters.CounterType.Stun)
+            && last is EffectDef.Draw { Count: QuantityDef.Fixed })
+        {
+            (tap, payoff) = (first, last);
+            return true;
+        }
+        (tap, payoff) = (null!, null!);
+        return false;
+    }
+
+    internal static int TapValue(EffectDef tap, GameContext game, Permanent permanent) =>
+        tap is EffectDef.Instructions joined ? BoundStepWorth.For(joined, game, permanent, source: false)
+            : BoundStepWorth.ForStep(tap, game, permanent);
+
     internal static bool Supports(EffectDef.Instructions joined) => Supports(joined, out _);
 
     internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)

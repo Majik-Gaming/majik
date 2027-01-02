@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MerfolkFalconer", "name": "Merfolk Falconer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "kickedOnly": true
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

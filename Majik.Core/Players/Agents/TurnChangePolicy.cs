@@ -217,6 +217,9 @@ public static class TurnChangePolicy
         if (QuotedGrantWorth.Lending(effect) is { } lent) return HoldsSpell(definition with { Effect = lent }, card, self, game, out _);
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
+        if (NamedGroup(effect) is { } named && named.Slot < definition.TargetRequests.Count)
+            return !TargetEvaluator.Candidates(definition.TargetRequests[named.Slot].Spec, game,
+                new TargetChooser(self, card, SourceIsSpell: true)).Any(player => NamedGroupWorth(effect, player, game) > 0);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
         if (ChosenProtectionIn(effect) is { } protection)
         {
@@ -519,6 +522,31 @@ public static class TurnChangePolicy
         return change.Who is Affected.Target ? theirs.DefaultIfEmpty(0).Max()
             : theirs.Sum() - killed.Where(p => p.Controller == self).Sum(p => (double)SacrificeTradePolicy.Value(p));
     }
+
+    /// <summary>The targeted player whose creatures the whole <paramref name="effect"/> shrinks this turn or phases out;
+    /// null for any other effect.</summary>
+    internal static Affected.ControlledByTarget? NamedGroup(EffectDef? effect) =>
+        effect is EffectDef.PhaseOut { Who: Affected.ControlledByTarget phased } ? phased
+            : ShrinkOfNamed(effect)?.Who as Affected.ControlledByTarget;
+
+    /// <summary>What <see cref="NamedGroup"/> gains the bot when it names <paramref name="player"/>: the deaths, or the creatures
+    /// saved and the fights won (CR 608.2h, 611.2c).</summary>
+    internal static int NamedGroupWorth(EffectDef? effect, object player, GameContext game) =>
+        NamedGroup(effect) is not { } named ? 0
+            : ShrinkOfNamed(effect) is { } shrink ? (int)KillGain(shrink, ControlledGroup(named, player, game), game.Self)
+            : PhaseOutPolicy.GroupScore(game, [.. ControlledGroup(named, player, game)]);
+
+    private static TurnChange? ShrinkOfNamed(EffectDef? effect) =>
+        effect is EffectDef.ModifyPt
+        {
+            Who: Affected.ControlledByTarget who, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
+        } pump && pump.Duration == DurationDef.UntilEndOfTurn
+            && new TurnChange(who, power.Value, toughness.Value, []) is var change && Shrinks(change) ? change : null;
+
+    /// <summary>Whether <paramref name="effect"/> only protects, and <paramref name="permanent"/> would be lost now without it.</summary>
+    internal static bool SavesNow(EffectDef effect, Permanent permanent, GameContext game) =>
+        TurnChangeRows.Of(effect) is { } change && OnlyProtects(change) && change.Keywords.Length > 0
+        && Serves(permanent, change, sorcery: false, game.Self, game);
 
     private static bool IsProtective(string keyword) => StopsTargeting(keyword) || keyword is "Indestructible";
 

@@ -41,6 +41,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["printed face"] = (node.Rest, node.FuseFace);
+        if (PartitionOf(node) == "kicked") scene.Facts["printed words"] = Words(node);
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);

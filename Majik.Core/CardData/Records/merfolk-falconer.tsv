@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Falconer	hash	23bac8d89d3123ff	
+Merfolk Falconer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Wizard 4/4
+Merfolk Falconer	1	family:combat-keyword(flying)	Flying
+Merfolk Falconer	2	family:triggered(watched-event;Whenever you cast a kicked spell^ scry 2.)	Whenever you cast a kicked spell, scry 2.

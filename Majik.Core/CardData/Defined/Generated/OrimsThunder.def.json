@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "OrimsThunder", "name": "Orim's Thunder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{R}"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "DealDamage",
+              "amount": {"$type": "TargetPermanentManaValue", "slot": 0},
+              "recipient": {"$type": "Target", "slot": 1}
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [
+          {
+            "description": "target artifact or enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}}
+          },
+          {
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }
+        ]
+      }
+    }
+  }]}
+}

@@ -121,7 +121,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
     private static readonly Regex KickedEntry = new(EntersSelf +
-        @", if it was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
+        @", if (?:it|he|she) was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
     private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted (?:creature|permanent)(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntrySuspects = new(EntersSelf

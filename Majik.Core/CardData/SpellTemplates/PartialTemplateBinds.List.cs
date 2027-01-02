@@ -234,7 +234,6 @@ public static partial class PartialTemplateBinds
         @"Confront the Past",
         @"Confront the Unknown",
         @"Conjurer's Ban",
-        @"Conqueror's Pledge",
         @"Consign to Dream",
         @"Consume Spirit",
         @"Consumed by Greed",
@@ -373,7 +372,6 @@ public static partial class PartialTemplateBinds
         @"Divert Disaster",
         @"Divine Congregation",
         @"Divine Gambit",
-        @"Divine Resilience",
         @"Domri's Ambush",
         @"Don't Make a Sound",
         @"Doomfall",
@@ -767,7 +765,6 @@ public static partial class PartialTemplateBinds
         @"Lunar Insight",
         @"Lunar Rejection",
         @"Macabre Reconstruction",
-        @"Maddening Cacophony",
         @"Mage Duel",
         @"Mage Hunters' Onslaught",
         @"Magmatic Chasm",
@@ -960,7 +957,6 @@ public static partial class PartialTemplateBinds
         @"Procrastinate",
         @"Proctor's Gaze",
         @"Profane Command",
-        @"Prohibit",
         @"Prologue to Phyresis",
         @"Promise of Power",
         @"Protect the Negotiators",
@@ -1243,7 +1239,6 @@ public static partial class PartialTemplateBinds
         @"Spoils of the Hunt",
         @"Spreading Insurrection",
         @"Spring Cleaning",
-        @"Stall for Time",
         @"Stand Together",
         @"Starfall",
         @"Starfall Invocation",
@@ -1507,7 +1502,6 @@ public static partial class PartialTemplateBinds
         @"You're Ambushed on the Road",
         @"You're Not Alone",
         @"Zealous Display",
-        @"Zuko's Conviction",
     ];
 
     /// <summary>(b) Implemented cards whose factory declares no spell definition, so only

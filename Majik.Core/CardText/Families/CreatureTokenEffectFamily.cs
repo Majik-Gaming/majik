@@ -60,7 +60,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<attacking>tapped and attacking )?(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z0-9, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|that many|X)) (?<attacking>tapped and attacking )?(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z0-9, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -73,7 +73,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     [GeneratedRegex(@"\A" + NamePattern + @"\z", RegexOptions.CultureInvariant)]
     private static partial Regex PrintedName();
 
-    private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+    private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
     // CR 702: each works on a token from the list of keywords it is created with. A keyword with a number or a cost does not.
     private static readonly FrozenSet<string> TokenKeywords = new[]
@@ -575,7 +575,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
                 ? node.Count is not QuantityDef.Fixed { Value: > 1 }
                 : !haste.UntilEndOfTurn || node.Count is not QuantityDef.Fixed { Value: 1 })) return false;
         return !node.CannotBlock && CanWriteFate(node) && (IsOneColorToken(node)
-            || (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
+            || (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 12 } or QuantityDef.TriggeringCombatDamage
                 || node.Count is QuantityDef.SourceCounters counted && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker })
             && node.Abilities.Count == 0 && HasWritableCharacteristics(node));
     }

@@ -118,6 +118,10 @@ public abstract partial record EffectDef
                 : Count is QuantityDef.Fixed amount && BodySize is null
                     ? amount.Value * Math.Max(1, (Power + (double)Toughness) / 4) : 1;
 
+        internal override double? KickedEntryWorth(Game.GameContext game, Permanent entrant) =>
+            this is { Count: QuantityDef.Fixed count, Keywords.Count: > 0, BodySize: null, Fate: null } && Named is null
+                ? count.Value * Math.Max(0, Power + Toughness) / 5.0 : null;
+
         internal override double OpenHitReward => this is
             { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, Fate: null, Abilities.Count: 0 }
             ? count.Value * (1d + (Power + (double)Toughness) / 2) : 0;
