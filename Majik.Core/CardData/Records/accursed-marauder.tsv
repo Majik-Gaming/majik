@@ -1,0 +1,4 @@
+card	line	proved by	text
+Accursed Marauder	hash	b0b9790ce942f99b	
+Accursed Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Warrior 2/1
+Accursed Marauder	1	family:triggered(watched-event;When ~ enters^ each player sacrifices a nontoken creature of their choice.)	When this creature enters, each player sacrifices a nontoken creature of their choice.

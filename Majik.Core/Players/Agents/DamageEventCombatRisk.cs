@@ -64,6 +64,12 @@ internal static class DamageEventCombatRisk
         IReadOnlyList<Permanent> defenders, Player? defending = null)
     {
         if (!CanMatter(you)) return false;
+        if (you.Game?.Services.Triggers.HasWatchedSacrifice == true)
+        {
+            foreach (var blocker in Able(attacker, defenders))
+                if (OfBlock(you, blocker, attacker) is { Sacrifice: > 0 } trade
+                    && trade.Sacrifice > trade.AttackerGain) return true;
+        }
         if (defending is not null && you.Game?.Services is { } services
             && (services.Triggers.HasWatchedDamage || services.Replacements.HasDamageRedirectionToAPlayer()))
         {
@@ -169,26 +175,46 @@ internal static class DamageEventCombatRisk
     internal static bool BlockLoses(Player you, Permanent blocker, Permanent attacker)
     {
         if (!CanMatter(you)) return false;
-        var (life, poison) = OfBlock(you, blocker, attacker);
-        return life >= you.LifeTotal || poison > 0 && poison + you.PoisonCounters >= Player.LethalPoisonCounters
-            || DrawsOut(you, blocker, attacker);
+        var block = OfBlock(you, blocker, attacker);
+        if (block.Life >= you.LifeTotal || block.Poison > 0 && block.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
+            || DrawsOut(you, blocker, attacker)) return true;
+        // Only a sacrifice of this player's own is weighed here. Without one the ordinary judgment of a trade holds.
+        if (block.Sacrifice <= Math.Max(0, block.BlockerGain)) return false;
+        var open = ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), you);
+        return open.Life < you.LifeTotal && open.Poison + you.PoisonCounters < Player.LethalPoisonCounters;
     }
 
     /// <summary>The life and poison counters this block costs the player: from abilities that watch the damage, and from a hit
     /// that is moved to them, with infect, toxic and abilities that watch it connect (CR 120.3b, 120.3g, 614.9).</summary>
-    private static (int Life, int Poison) OfBlock(Player you, Permanent blocker, Permanent attacker)
+    private static (int Life, int Poison, int Sacrifice, int AttackerGain, int BlockerGain) OfBlock(
+        Player you, Permanent blocker, Permanent attacker)
     {
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
-        var dealt = OfHit(blocker, attacker, duel.BlockAssigned(blocker));
-        var taken = OfHit(attacker, blocker, duel.AttackAssigned(attacker));
-        return (dealt.Life + taken.Life, dealt.Poison + taken.Poison);
+        var pair = new DamageProposal(attacker, blocker);
+        var attack = Dealt(you, attacker, blocker, duel.AttackAssigned(attacker), pair);
+        var block = Dealt(you, blocker, attacker, duel.BlockAssigned(blocker), pair);
+        var killsBlocker = Fells(attack, blocker);
+        var killsAttacker = Fells(block, attacker);
+        var dealt = OfHit(blocker, block, killsBlocker ? blocker : null);
+        var taken = OfHit(attacker, attack, killsAttacker ? attacker : null);
+        // CR 510.2, 704.5g, 603.3. Lethal damage removes a creature before the triggers are stacked.
+        // A destruction trigger also changes the trade, but its victim can still be sacrificed in response.
+        var loseBlocker = killsBlocker || (taken.DestroysRecipient && attack?.Target == blocker);
+        var loseAttacker = killsAttacker || (dealt.DestroysRecipient && block?.Target == attacker);
+        var boardGain = (loseBlocker ? SacrificeTradePolicy.Value(blocker) : 0)
+            - (loseAttacker ? SacrificeTradePolicy.Value(attacker) : 0);
+        var blockerGain = Math.Max(0, attacker.CombatDamagePower() - taken.Life) - boardGain;
+        return (dealt.Life + taken.Life, dealt.Poison + taken.Poison, dealt.Sacrifice + taken.Sacrifice, boardGain, blockerGain);
 
-        (int Life, int Poison) OfHit(Permanent source, Permanent target, int assigned)
+        static bool Fells(DamageIntent? damage, Permanent target) => damage is { Amount: > 0 } hit && hit.Target == target
+            && TargetedDamageActivationPolicy.Fells(target, hit.Amount, hit.SourceInfo?.Deathtouch == true);
+
+        (int Life, int Poison, int Sacrifice, bool DestroysRecipient) OfHit(Permanent source, DamageIntent? damage, Permanent? casualty)
         {
-            if (Dealt(you, source, target, assigned, new(attacker, blocker)) is not { Amount: > 0 } hit) return default;
-            var watched = WatchedDamageValue.For(you, hit);
+            if (damage is not { Amount: > 0 } hit) return default;
+            var watched = WatchedDamageValue.For(you, hit, casualty);
             return (ForArrival(you, source, hit.Target, hit.Amount) + watched.Life,
-                MovedPoison(you, source, hit.Target, hit.Amount) + watched.Poison);
+                MovedPoison(you, source, hit.Target, hit.Amount) + watched.Poison, watched.Sacrifice, watched.DestroysRecipient);
         }
     }
 

@@ -298,6 +298,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (SacrificeThen().Match(printed) is { Success: true } sacrifice)
+        {
+            foreach (var seats in new[] { 2, 4 }) await SacrificesThenDoes(name, sacrifice, seats);
+            return;
+        }
         if (printed.Contains("The Ring tempts you.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TemptAsTheLastStep(name, seats);
@@ -610,6 +615,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (SacrificeThen().Match(printed.Text) is { Success: true } sacrifice)
+                {
+                    // A card still refused for another line is played from these words.
+                    await SacrificesThenDoes(row.Name, sacrifice, seats,
+                        CardImplementation.IsPlayable(row.Name, out _) ? null : game => PrintedInstructionFixture(game, row, printed));
+                    continue;
+                }
                 // Each such line names its own targets and checks its own tokens, so it is played by its card's name.
                 if (MakesARoleOrAnIncubator(printed.Text))
                 {

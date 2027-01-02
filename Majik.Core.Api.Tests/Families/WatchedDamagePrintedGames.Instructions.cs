@@ -42,6 +42,17 @@ public sealed partial class WatchedDamagePrintedGames
             if (lower.Contains("can't be regenerated", StringComparison.Ordinal)) victim.AddRegenerationShield();
             return amount => Assert.Equal(amount > 0 ? ZoneType.Graveyard : ZoneType.Battlefield, victim.Zone);
         }
+        if (Regex.Match(lower, @"^(?:that player|that source's controller) sacrifices (a|that many) permanents? of their choice$")
+            is { Success: true } given)
+        {
+            // CR 701.21a: the dealer's controller gives that many permanents of theirs, and nobody else gives any.
+            var giver = ((Permanent)dealer).Controller!;
+            for (var i = 0; i < 12; i++) game.Place(giver, "Mind Stone");
+            var held = game.Players.ToDictionary(seat => seat, seat => seat.Zones.Battlefield.CardsView.Count(card => card != source));
+            return amount => Assert.All(game.Players, seat => Assert.Equal(
+                held[seat] - (seat != giver || amount == 0 ? 0 : given.Groups[1].Value == "a" ? 1 : amount),
+                seat.Zones.Battlefield.CardsView.Count(card => card != source)));
+        }
         if (lower.StartsWith("sacrifice ", StringComparison.Ordinal))
             return amount => Assert.Equal(amount > 0 ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
         if (lower == "exile that creature")

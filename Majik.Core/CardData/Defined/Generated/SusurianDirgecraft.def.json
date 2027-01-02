@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SusurianDirgecraft", "name": "Susurian Dirgecraft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Opponents"},
+          "what": {"$type": "And", "operands": [
+            {"$type": "Not", "a": "IsAToken"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 4, "toughness": 3}
+      }
+    ]
+  }]}
+}

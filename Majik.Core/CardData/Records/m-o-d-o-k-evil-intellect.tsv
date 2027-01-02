@@ -1,0 +1,5 @@
+card	line	proved by	text
+M.O.D.O.K., Evil Intellect	hash	b4feea3ea857137f	
+M.O.D.O.K., Evil Intellect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Artifact Creature — Villain 3/5
+M.O.D.O.K., Evil Intellect	1	family:combat-keyword(flying)	Flying
+M.O.D.O.K., Evil Intellect	2	family:triggered(watched-event;Whenever you draw your second card each turn^ target opponent sacrifices a nontoken creature of their choice.)	Whenever you draw your second card each turn, target opponent sacrifices a nontoken creature of their choice.

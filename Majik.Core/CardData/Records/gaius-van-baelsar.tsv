@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaius van Baelsar	hash	bcbb630a29e4f22b	
+Gaius van Baelsar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Soldier 3/2
+Gaius van Baelsar	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Gaius%20van%20Baelsar;When Gaius van Baelsar enters%2C choose one — • Each player sacrifices a creature token of their choice. • Each player sacrifices a nontoken creature of their choice. • Each player sacrifices an enchantment of their choice.)	When Gaius van Baelsar enters, choose one — • Each player sacrifices a creature token of their choice. • Each player sacrifices a nontoken creature of their choice. • Each player sacrifices an enchantment of their choice.

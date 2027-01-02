@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wasteland Raider	hash	a975c6c160984420	
+Wasteland Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Mercenary 4/3
+Wasteland Raider	1	family:printed-squad({2})	Squad {2}
+Wasteland Raider	2	family:triggered(watched-event;When ~ enters^ each player sacrifices a creature of their choice.)	When this creature enters, each player sacrifices a creature of their choice.

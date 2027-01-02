@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geth's Verdict	hash	851d68736e8ba0fa	
+Geth's Verdict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Instant
+Geth's Verdict	1	family:ordered-steps-spell(target player sacrifices a creature of their choice and loses 1 life)	Target player sacrifices a creature of their choice and loses 1 life.

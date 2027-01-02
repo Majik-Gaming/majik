@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lokhust Heavy Destroyer	hash	b69510f93f094c30	
+Lokhust Heavy Destroyer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B}{B} Artifact Creature — Necron 3/2
+Lokhust Heavy Destroyer	1	family:combat-keyword(flying)	Flying
+Lokhust Heavy Destroyer	2	family:triggered(watched-event;Enmitic Exterminator — When ~ enters^ each player sacrifices a creature of their choice.)	Enmitic Exterminator — When this creature enters, each player sacrifices a creature of their choice.
+Lokhust Heavy Destroyer	3	family:unearth({5}{B}{B}{B})	Unearth {5}{B}{B}{B}

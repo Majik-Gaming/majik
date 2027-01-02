@@ -550,7 +550,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
         if (effect.StartsWith("you may have ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All
-                .Where(game => game is PlayersDiscardEffectGame or MillTriggeredEffectGame))
+                .Where(game => game is PlayersDiscardEffectGame or MillTriggeredEffectGame or PlayerSacrificesEffectGame))
                 is { } optionalInstruction) return optionalInstruction;
         // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
         var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
@@ -742,6 +742,7 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith flying\b")) ok &= CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith toxic\b")) ok &= CombatAbilities.HasKeyword(p, "Toxic");
+        if (Take(@"\bwith deathtouch\b")) ok &= CombatAbilities.HasKeyword(p, "Deathtouch");
         if (Regex.Match(rest, @"\bwith power (\d+) or (greater|less)\b") is { Success: true } power)
         {
             var n = int.Parse(power.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);

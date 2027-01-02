@@ -1,0 +1,4 @@
+card	line	proved by	text
+Destructive Flow	hash	607eb5c0ae8632e9	
+Destructive Flow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Enchantment
+Destructive Flow	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player sacrifices a nonbasic land of their choice.)	At the beginning of each player's upkeep, that player sacrifices a nonbasic land of their choice.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grave Exchange	hash	389769264d48eb7e	
+Grave Exchange	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Grave Exchange	1	family:ordered-steps-spell(return target creature card from your graveyard to your hand. Target player sacrifices a creature of their choice)	Return target creature card from your graveyard to your hand. Target player sacrifices a creature of their choice.

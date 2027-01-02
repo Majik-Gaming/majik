@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Tremble", "name": "Tremble",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "HasCardType", "type": "Land"}
+    }}
+  }]}
+}

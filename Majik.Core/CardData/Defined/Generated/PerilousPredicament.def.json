@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PerilousPredicament", "name": "Perilous Predicament",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Opponents"},
+      "what": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "also": {"$type": "And", "operands": [
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Artifact"}},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]}
+    }}
+  }]}
+}
