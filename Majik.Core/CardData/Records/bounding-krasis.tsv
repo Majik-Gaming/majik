@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bounding Krasis	hash	7bc0283016aed7e3	
+Bounding Krasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Fish Lizard 3/3
+Bounding Krasis	1	family:flash(this)	Flash
+Bounding Krasis	2	family:triggered(watched-event;When ~ enters^ you may tap or untap target creature.)	When this creature enters, you may tap or untap target creature.

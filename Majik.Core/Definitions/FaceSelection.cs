@@ -13,8 +13,13 @@ public static class FaceSelections
     /// <summary>CR 709.3a, 712.3. The printed face a card of several faces is announced as while it is cast and on the stack.
     /// Null when none is, or when it is more than one (CR 709.4d).</summary>
     internal static FaceDef? AnnouncedFace(this CardDefinition definition, Card card) =>
-        definition.Faces.Count > 1 && card.CastFace is { } announced && announced.Selection.Ordinals() is [var ordinal]
-            ? definition.Faces[ordinal] : null;
+        definition.Faces.Count <= 1 ? null : card.CastFace?.Selection switch
+        {
+            FaceSelection.Front => definition.Faces[0],
+            FaceSelection.Back => definition.Faces[1],
+            null or FaceSelection.Both or FaceSelection.Neither => null,
+            _ => throw new ArgumentOutOfRangeException(),
+        };
 
     public static IReadOnlyList<int> Ordinals(this FaceSelection selection) => selection switch
     {

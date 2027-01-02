@@ -61,6 +61,15 @@ internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, 
 
 internal static class TapVictims
 {
+    internal static Permanent[] PutTypeWitnesses(TestGame game, Player seat) =>
+        [.. new[] { "creature", "land", "artifact", "enchantment" }.Select((noun, index) => TapNouns.Fodder(game, seat, noun, index + 20))];
+
+    internal static void CheckTypes(TapWordsRead read, IReadOnlyList<Permanent> witnesses, IReadOnlyList<object> offered)
+    {
+        foreach (var witness in witnesses)
+            Assert.Equal(read.Nouns.Any(noun => TapNouns.Names(noun, witness)), offered.Contains(witness));
+    }
+
     /// <summary>What the words may name, each set of picks queued as the choice of one trigger.</summary>
     internal static Permanent[] Arrange(TestGame game, Player you, string head, string words, int triggers,
         bool chooseFromLegalTargets = false)

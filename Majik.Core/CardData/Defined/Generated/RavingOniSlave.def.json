@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RavingOniSlave", "name": "Raving Oni-Slave",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrLeavesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Conditional",
+        "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardSubtype", "subtype": "Demon"}},
+        "then": {"$type": "LoseLife", "who": "You", "amount": 3}
+      }
+    }]
+  }]}
+}

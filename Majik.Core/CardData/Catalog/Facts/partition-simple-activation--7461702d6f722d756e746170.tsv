@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	tap-or-untap	Baseline	passed	SimpleActivationProofTests.TapOrUntap_OnThePrintedCard	-
+simple-activation	tap-or-untap	ControlChange	passed	SimpleActivationProofTests.TapOrUntap_UnderAnotherController	-
+simple-activation	tap-or-untap	LastKnownInformation	passed	SimpleActivationProofTests.TapOrUntap_SourceLeaves	-
+simple-activation	tap-or-untap	ThreeSeats	passed	SimpleActivationProofTests.TapOrUntap_AtThreeSeats	-
+simple-activation	tap-or-untap	Replacement	passed	SimpleActivationProofTests.TapOrUntap_StunReplacesUntapping	-
+simple-activation	tap-or-untap	Copy	passed	SimpleActivationProofTests.TapOrUntap_AsATokenCopy	-

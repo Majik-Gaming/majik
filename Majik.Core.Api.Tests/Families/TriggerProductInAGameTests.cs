@@ -250,6 +250,19 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Theory]
+    [InlineData("self-entry", "When this creature enters")]
+    [InlineData("self-entry-or-leave", "When this creature enters or leaves the battlefield")]
+    [InlineData("your-cast", "Whenever you cast a Merfolk spell")]
+    public async Task TheResolutionChoiceWorksAcrossEventHosts(string on, string head)
+    {
+        const string then = "tap-or-untap";
+        const string words = "you may tap or untap another target creature";
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public async Task ThePrintedSwitchRowsBelongToTheTriggerProduct()
     {

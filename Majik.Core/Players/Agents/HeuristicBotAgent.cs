@@ -114,7 +114,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
         var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
             && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx)
-                || DeclarationRequirementPolicy.HasPotentialPlay(ctx));
+                || DeclarationRequirementPolicy.HasPotentialPlay(ctx) || TapOrUntapBeforeAttackers.MayAct(ctx));
 
         var attachmentCombatWindow = !sorceryWindow && !instantWindow && AttachedHostActionWorth.MayActInCombat(ctx);
         var ownCombat = ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
@@ -140,6 +140,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (ownCombat && ActivationCheck.HasCombatBoost(ctx.Self)
                 && ProposeActivation(ctx, PickActivatedAbility(ctx, combatBoostOnly: true)) is { } boost)
                 return Task.FromResult<PriorityAction>(boost);
+            if (ctx.CurrentPhase == StepStateType.DeclareAttackers && TapOrUntapBeforeAttackers.MayAct(ctx)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, tapOrUntapOnly: true)) is { } tapOrUntap)
+                return Task.FromResult<PriorityAction>(tapOrUntap);
             return Task.FromResult<PriorityAction>(
                 ownCombat && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
                 && !BotLifePolicy.Refuses(trick, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer) ? trick : PriorityAction.Pass);
@@ -672,7 +675,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
-        bool banWindow = false, bool sharedOnly = false, bool colorsOnly = false, bool combatBoostOnly = false)
+        bool banWindow = false, bool sharedOnly = false, bool colorsOnly = false, bool combatBoostOnly = false,
+        bool tapOrUntapOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -686,11 +690,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         if (colorsOnly) abilities = abilities.Where(ColorChangeWorth.IsActivation);
         if (combatBoostOnly) abilities = abilities.Where(ActivationCheck.IsCombatBoost);
+        if (tapOrUntapOnly) abilities = abilities.Where(TapOrUntapWorth.NamesActivation);
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
                 || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
                     && (groupTapWindow && (GroupTapPolicy.IsGroup(frame.Effect)
+                        || TapOrUntapWorth.Affects(frame.Effect, 0)
                         || frame.Effect is Definitions.EffectDef.RestrictCombat
                             { Requirement.Action: Definitions.DeclarationAction.Attack })
                         || attachmentCombatWindow && AttachedHostActionWorth.IsCombatActivation(frame.Effect)));
@@ -730,6 +736,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static bool IsCombatCast(ICard card, GameContext game) =>
         TurnChangePolicy.IsForCombat(card, game) || PhaseOutPolicy.ProtectsInCombat(game, card)
+        || game.CurrentPhase == StepStateType.DeclareAttackers && TapOrUntapBeforeAttackers.IsCombatCast(card)
         || card is Card { Definition: { } definition } && ColorChangeWorth.ChangesColors(definition.Faces[0].Spell?.Effect);
 
     private static bool IsCastableSpell(ICard c) =>

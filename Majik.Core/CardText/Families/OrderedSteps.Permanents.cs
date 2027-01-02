@@ -154,10 +154,16 @@ internal static partial class OrderedSteps
 
     private static string? TapOrUntapVerb(string words) =>
         words.StartsWith(TapVerb, StringComparison.Ordinal) ? TapVerb
-        : words.StartsWith(UntapVerb, StringComparison.Ordinal) ? UntapVerb : null;
+        : words.StartsWith(UntapVerb, StringComparison.Ordinal) ? UntapVerb
+        : words.StartsWith(TapOrUntapEffectFamily.Verb, StringComparison.Ordinal) ? TapOrUntapEffectFamily.Verb : null;
 
     private static EffectDef TapOrUntap(string verb, Affected who) =>
-        verb == TapVerb ? new EffectDef.Tap(who) : new EffectDef.Untap(who);
+        verb switch
+        {
+            TapVerb => new EffectDef.Tap(who),
+            UntapVerb => new EffectDef.Untap(who),
+            _ => new EffectDef.TapOrUntap(who),
+        };
 
     /// <summary>A fixed change can establish a single permanent as the subject of what follows (CR 608.2c).
     /// Read in isolation first, so a group or another zone leaves the declaration list untouched.</summary>
@@ -185,6 +191,7 @@ internal static partial class OrderedSteps
 
     private static EffectDef? ReadTapOrUntap(Phrase phrase, IGrammar grammar, string verb)
     {
+        if (verb == TapOrUntapEffectFamily.Verb) return grammar.Read<EffectDef.TapOrUntap>(NodeKind.Effect, phrase);
         var words = phrase.Text[verb.Length..];
         var who = (Affected?)TapWords.ReadSource(phrase, verb, grammar)
             ?? RemovalPhrase.Read(phrase, words, grammar);
@@ -296,7 +303,7 @@ internal static partial class OrderedSteps
             return BecomeFormRow.ModernWords(form, renderer, PronounWords(subject));
         if (ChangedPermanent(step) is not { } who) return null;
         var rider = IsPermanentRider(subject);
-        if (!rider && step is not (EffectDef.Tap or EffectDef.Untap)) return null;
+        if (!rider && step is not (EffectDef.Tap or EffectDef.Untap or EffectDef.TapOrUntap)) return null;
         var name = rider ? PronounWords(subject)
             : who is Affected.Target target ? renderer.Target(target.Slot).Description
             : who is Affected.ThisObject self ? self.PrintedReference : null;

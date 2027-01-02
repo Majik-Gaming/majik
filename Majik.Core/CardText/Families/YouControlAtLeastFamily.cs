@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -10,7 +11,9 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.YouControlAtLeast>
 {
-    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>(?:tapped )?[A-Za-z]+s)$")]
+    private static readonly ObjectFilter Snow = ObjectFilter.Is(CardSupertype.Snow);
+
+    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>(?:(?:tapped|snow) )?[A-Za-z]+s)$")]
     private static partial Regex Printed();
 
     public string Id => "condition.you-control-at-least";
@@ -34,15 +37,20 @@ public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.Y
         var plural = m.Groups["noun"].Value;
         var noun = plural == "Plains" ? plural : plural[..^1];
         return plural == Plural(noun)
-            && (noun == "permanent" ? ObjectFilter.Any
-                : grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" })) is { } filter
+            && (noun switch
+            {
+                "permanent" => ObjectFilter.Any,
+                "snow permanent" => Snow,
+                _ => grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" }),
+            }) is { } filter
             ? new ConditionDef.YouControlAtLeast(count, filter)
             : null;
     }
 
     public string Render(ConditionDef.YouControlAtLeast node, IRenderer renderer)
     {
-        var one = node.Filter == ObjectFilter.Any ? "a permanent" : renderer.Render(NodeKind.Filter, node.Filter);
+        var one = node.Filter == ObjectFilter.Any ? "a permanent" : node.Filter == Snow ? "a snow permanent"
+            : renderer.Render(NodeKind.Filter, node.Filter);
         return $"You control {KeywordActionLineFamily.Words[node.Count]} or more {Plural(one[(one.IndexOf(' ') + 1)..])}";
     }
 

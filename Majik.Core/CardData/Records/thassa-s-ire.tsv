@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thassa's Ire	hash	d9d63a88ec8a4359	
+Thassa's Ire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment
+Thassa's Ire	1	family:simple-activation(tap-or-untap;{3}{U}: You may tap or untap target creature.)	{3}{U}: You may tap or untap target creature.

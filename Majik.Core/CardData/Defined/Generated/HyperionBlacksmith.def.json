@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HyperionBlacksmith", "name": "Hyperion Blacksmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

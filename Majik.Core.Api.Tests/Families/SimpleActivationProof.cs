@@ -493,6 +493,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
                 taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
         }
+        else if (partition == "tap-or-untap")
+        {
+            var targetAt = effect.IndexOf("target ", StringComparison.Ordinal) + "target ".Length;
+            var targetEnd = effect.IndexOf('.', targetAt);
+            var noun = effect[targetAt..targetEnd];
+            var changed = noun == "permanent" ? "creature" : "permanent";
+            yield return With(costs + effect[..targetAt] + changed + effect[targetEnd..]);
+        }
         else if (partition == SimpleInstructionRows.Fight)
         {
             yield return With(costs + effect.Replace(": Target creature you control ", ": Target creature ", StringComparison.Ordinal));

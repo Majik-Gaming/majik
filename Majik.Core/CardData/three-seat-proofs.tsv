@@ -644,6 +644,7 @@ Hunting Grounds	1	an opponent	QuotedLiveGrantThreeSeatTests.ASpellFromEitherOppo
 Hurloon Shaman	1	each player	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	When this creature dies, each player sacrifices a land of their choice.
 Hurricane	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Hurricane deals X damage to each creature with flying and each player.
 Hydra Omnivore	1	an opponent	CombatDamageToOtherOpponentsThreeSeatTests.EitherOpponentCanTakeTheCombatHit	Whenever this creature deals combat damage to an opponent, it deals that much damage to each other opponent.
+Hyperion Blacksmith	1	an opponent	TapOrUntapThreeSeatTests.HyperionBlacksmithCanTapOrUntapEitherOpponentsArtifact	{T}: You may tap or untap target artifact an opponent controls.
 Hypnotic Specter	2	an opponent	PlayerDamageThreeSeatTests.AHitOnTheThirdSeatUsesThePrintedInstruction	Whenever this creature deals damage to an opponent, that player discards a card at random.
 Ice Flan	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	When this creature enters, tap target artifact or creature an opponent controls. Put a stun counter on it.
 Iceridge Serpent	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.

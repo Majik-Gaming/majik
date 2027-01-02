@@ -39,6 +39,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
 
     internal override bool PlaysPrintedHead(string head) =>
         head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource or "Whenever a player casts a spell"
+            or "Whenever you cast a Merfolk spell"
         || head.StartsWith(BothColors, StringComparison.Ordinal) && Hybrid.ContainsKey(head[BothColors.Length..])
         || base.PlaysPrintedHead(head);
 

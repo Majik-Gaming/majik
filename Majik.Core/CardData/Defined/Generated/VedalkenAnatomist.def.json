@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "VedalkenAnatomist", "name": "Vedalken Anatomist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Vedalken", "Wizard"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}"}, "TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "-1/-1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

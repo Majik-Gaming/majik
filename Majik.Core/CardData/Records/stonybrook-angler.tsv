@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonybrook Angler	hash	c7931d664d8c94f3	
+Stonybrook Angler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/2
+Stonybrook Angler	1	family:simple-activation(tap-or-untap;{1}{U}%2C {T}: You may tap or untap target creature.)	{1}{U}, {T}: You may tap or untap target creature.

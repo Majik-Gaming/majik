@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
-internal enum SelfEvent { Enters, Dies, Attacks, Cast }
+internal enum SelfEvent { Enters, Dies, Attacks, Cast, Leaves }
 
 /// <summary>
 /// CR 603.2. One ability watches either of two events of its source. Only a departure needs the
@@ -23,10 +23,11 @@ internal sealed class EitherSelfEvent(SelfEvent first, SelfEvent second) : ICopi
     public Type EventType => Watches(SelfEvent.Attacks) || Watches(SelfEvent.Cast) ? typeof(GameEvent) : typeof(CardMovedEvent);
 
     ZoneTriggerTiming ITriggerCondition.ZoneTiming =>
-        Watches(SelfEvent.Dies) ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Ordinary;
+        Watches(SelfEvent.Dies) || Watches(SelfEvent.Leaves) ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Ordinary;
 
     ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent e) => e switch
     {
+        CardMovedEvent { LeavesBattlefield: true } when Watches(SelfEvent.Leaves) => ZoneTriggerTiming.LookBack,
         CardMovedEvent { LeavesBattlefield: true, ToZone: ZoneType.Graveyard } when Watches(SelfEvent.Dies)
             => ZoneTriggerTiming.LookBack,
         CardMovedEvent { ToZone: ZoneType.Battlefield } when Watches(SelfEvent.Enters) => ZoneTriggerTiming.Ordinary,
@@ -40,7 +41,8 @@ internal sealed class EitherSelfEvent(SelfEvent first, SelfEvent second) : ICopi
         // CR 603.6a, 700.4, 508.3a. A creature put onto the battlefield attacking only enters (CR 508.4).
         CardMovedEvent { ToZone: ZoneType.Battlefield } move =>
             Watches(SelfEvent.Enters) && ReferenceEquals(move.ArrivedCard, ability.Source),
-        CardMovedEvent move => Watches(SelfEvent.Dies) && ThisLeavesTheBattlefield.Dies.Matches(move, ability),
+        CardMovedEvent move => Watches(SelfEvent.Leaves) && ThisLeavesTheBattlefield.Leaves.Matches(move, ability)
+            || Watches(SelfEvent.Dies) && ThisLeavesTheBattlefield.Dies.Matches(move, ability),
         SpellCastEvent cast => Watches(SelfEvent.Cast) && ThisSpellCast.Matches(cast, ability, retainCopiableValues: false),
         CreatureAttacksEvent attack => Watches(SelfEvent.Attacks) && ReferenceEquals(attack.Attacker, ability.Source),
         _ => false,

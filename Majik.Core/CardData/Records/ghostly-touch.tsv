@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghostly Touch	hash	728e1d6635b114be	
+Ghostly Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Ghostly Touch	1	family:enchant-creature(creature)	Enchant creature
+Ghostly Touch	2	family:static-grant(Enchanted creature;;;Whenever this creature attacks%2C you may tap or untap target permanent.)	Enchanted creature has "Whenever this creature attacks, you may tap or untap target permanent."

@@ -62,7 +62,7 @@ public readonly record struct TargetEffect(
         if (OfSlot(request.Effect, request.InstructionSlot ?? request.RequirementIndex) is { } effect)
             return effect.UnreadDamage && request.EstimatedDamage > 0
                 ? effect with { Damage = request.EstimatedDamage } : effect;
-        return request.SourceIsSpell != false && ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+        return request.SourceIsSpell != false && ctx.Stack.LatestCastBy(self) is { } cast
             ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)
@@ -92,7 +92,7 @@ public readonly record struct TargetEffect(
     {
         if (ConditionedDamage(ctx, self, request) is { } conditioned) return conditioned;
         var printed = request.Effect ?? (request.SourceIsSpell != false
-            && ctx.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, self)) is { } announced
+            && ctx.Stack.LatestCastBy(self) is { } announced
                 ? ctx.SpellDefinitions?.Invoke(announced.Card, self)?.Effect ?? PrintedEffect(announced.Card) : null);
         var (effect, slot) = InstructionOf(printed, request, request.RequirementIndex);
         return OfSlot(effect, slot) is { Polarity: TargetPolarity.Harmful, Damage: > 0 } read ? read.Damage : null;

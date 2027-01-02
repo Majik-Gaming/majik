@@ -156,6 +156,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     {
         ["Abnormal Endurance"] = "QuotedForATurnInAGameTests",
         ["Agent of the Iron Throne"] = "QuotedGrantLifecycleTests",
+        ["Candlekeep Sage"] = "QuotedLiveInAGameTests",
         ["Demonic Gifts"] = "QuotedForATurnInAGameTests",
         ["Eternal Thirst"] = "AttachedGrantedDeathTriggerTests",
         ["Expedition Diviner"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",

@@ -124,7 +124,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
         || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
 
-    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
+    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target (?:player|opponent) or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();
 
     private static (int Amount, Hit On) Read(string words)

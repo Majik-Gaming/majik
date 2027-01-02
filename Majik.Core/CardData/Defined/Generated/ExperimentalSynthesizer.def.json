@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ExperimentalSynthesizer", "name": "Experimental Synthesizer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrLeavesSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": false, "durationElsewhere": true}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{R}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Samurai"], "keywords": ["Vigilance"]
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

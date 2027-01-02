@@ -1,0 +1,5 @@
+card	line	proved by	text
+Niblis of the Breath	hash	83e0d1bfdd9dc070	
+Niblis of the Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 2/1
+Niblis of the Breath	1	family:combat-keyword(flying)	Flying
+Niblis of the Breath	2	family:simple-activation(tap-or-untap;{U}%2C {T}: You may tap or untap target creature.)	{U}, {T}: You may tap or untap target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hyperion Blacksmith	hash	b84f41b7a6374cb8	
+Hyperion Blacksmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Artificer 2/2
+Hyperion Blacksmith	1	family:simple-activation(tap-or-untap;{T}: You may tap or untap target artifact an opponent controls.)	{T}: You may tap or untap target artifact an opponent controls.

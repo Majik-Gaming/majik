@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twiddle	hash	fc2e98fedc90715d	
+Twiddle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Twiddle	1	family:spell-instruction(tap-or-untap;you may tap or untap target artifact%2C creature%2C or land)	You may tap or untap target artifact, creature, or land.

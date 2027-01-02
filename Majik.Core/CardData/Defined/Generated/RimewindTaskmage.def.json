@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RimewindTaskmage", "name": "Rimewind Taskmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+      "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }],
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "YouControlAtLeast", "count": 4,
+          "filter": {"$type": "HasCardSupertype", "supertype": "Snow"}
+        }
+      }
+    }]
+  }]}
+}

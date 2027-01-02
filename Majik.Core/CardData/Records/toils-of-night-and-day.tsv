@@ -1,0 +1,4 @@
+card	line	proved by	text
+Toils of Night and Day	hash	0853da7123527614	
+Toils of Night and Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant — Arcane
+Toils of Night and Day	1	family:ordered-steps-spell(you may tap or untap target permanent; then you may tap or untap another target permanent)	You may tap or untap target permanent, then you may tap or untap another target permanent.

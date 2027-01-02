@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ToilsOfNightAndDay", "name": "Toils of Night and Day",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 1}}, "join": "CommaThen"}
+      ]},
+      "targets": [
+        {"description": "target permanent", "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}},
+        {
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

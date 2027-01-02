@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SewerVeillanceCam", "name": "Sewer-veillance Cam",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrLeavesSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "TapOrUntap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 2}
+      }
+    ]
+  }]}
+}

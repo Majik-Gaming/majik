@@ -18,6 +18,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     private const string YourToken = "Whenever a token you control enters";
     private const string YourLand = "Whenever a land you control enters";
     private const string YourEnchantment = "Whenever an enchantment you control enters";
+    private const string AnotherHuman = "Whenever another Human you control enters";
     internal const string AnotherDinosaur = "Whenever another Dinosaur you control enters";
     internal const string TokenBatch = "Whenever one or more tokens you control enter";
 
@@ -37,7 +38,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is AnotherDemon or AnotherDinosaur or YourToken or TokenBatch or YourLand or YourEnchantment
+        head is AnotherDemon or AnotherHuman or AnotherDinosaur or YourToken or TokenBatch or YourLand or YourEnchantment
             or BaseSizeTriggerInAGameTests.ColorlessEntry || base.PlaysPrintedHead(head);
 
     internal static void CheckOwnEntry(TestGame game, Player you, Permanent source, string head)
@@ -76,7 +77,8 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
         }
         var happened = watch();
-        if (head is AnotherDinosaur or BaseSizeTriggerInAGameTests.ColorlessEntry)
+        if (head == AnotherHuman) CheckOwnEntry(game, you, source, head);
+        if (head is AnotherHuman or AnotherDinosaur or BaseSizeTriggerInAGameTests.ColorlessEntry)
         {
             var pending = game.Services.Triggers.PendingCount;
             await game.EnterAsync(actor, "Grizzly Bears");
@@ -130,7 +132,13 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 
         Card Match(Player player)
         {
-            var watched = head == AnotherDemon ? CardSubtype.Demon : head == AnotherDinosaur ? CardSubtype.Dinosaur : subtype;
+            var watched = head switch
+            {
+                AnotherDemon => CardSubtype.Demon,
+                AnotherHuman => CardSubtype.Human,
+                AnotherDinosaur => CardSubtype.Dinosaur,
+                _ => subtype,
+            };
             var fixture = CardDefinition.Creature("Fixture Grunt", "", 1, 4);
             if (watched is { } kind) fixture.WithSubtype(kind);
             return (Card)DefinitionBuild.Build(fixture.Build(), player);

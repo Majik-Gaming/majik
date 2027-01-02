@@ -289,7 +289,7 @@ public sealed class SplinterTwinInAGameTests
         for (var i = 0; i < 3; i++)
         {
             game.Script(game.Alice).QueueTargets([mite]);
-            game.Script(game.Alice).QueueYesNo(true); // "you may tap or untap"
+            game.Script(game.Alice).QueueChoice(options => options.Where(option => Equals(option, "Untap")).ToArray());
             var token = await Activate(game, game.Alice, mite);
             mite.IsTapped.Should().BeFalse("the token's enters trigger untapped it");
             token.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();

@@ -171,7 +171,6 @@ own-pool	CardData/Factories/HivespineWolverineFactory.cs	1
 own-pool	CardData/Factories/IceFactory.cs	1
 own-pool	CardData/Factories/IngotChewerFactory.cs	1
 own-pool	CardData/Factories/JaceTheMindSculptorFactory.cs	1
-own-pool	CardData/Factories/KeldonMaraudersFactory.cs	1
 own-pool	CardData/Factories/KutzilsFlankerFactory.cs	1
 own-pool	CardData/Factories/MausoleumWandererFactory.cs	1
 own-pool	CardData/Factories/MistbindCliqueFactory.cs	1
