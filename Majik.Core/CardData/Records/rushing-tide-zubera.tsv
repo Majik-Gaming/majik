@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rushing-Tide Zubera	hash	d5da0a5d2b429338	
+Rushing-Tide Zubera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Zubera Spirit 3/3
+Rushing-Tide Zubera	1	family:triggered(watched-event;When ~ dies^ if 4 or more damage was dealt to it this turn^ draw three cards.)	When this creature dies, if 4 or more damage was dealt to it this turn, draw three cards.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "BurningEyeZubera", "name": "Burning-Eye Zubera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Zubera", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}],
+      "if": {"$type": "DamageToDepartingPermanent", "atLeast": 4}
+    }]
+  }]}
+}

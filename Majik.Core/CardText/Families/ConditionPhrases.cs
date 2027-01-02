@@ -24,7 +24,9 @@ internal static class ConditionPhrases
         bool asActivationRestriction = false)
     {
         if (words.Length == 0 || !char.IsLower(words[0]) && !words.Contains(" entered ", StringComparison.Ordinal)
-            && !words.Contains(" didn't enter ", StringComparison.Ordinal)) return null;
+            && !words.Contains(" didn't enter ", StringComparison.Ordinal)
+            && !(intervening && (DamageToDepartingPermanentFamily.HasReceivedDamageWording(words)
+                || DamageToDepartingPermanentFamily.DealerOf(words, card) is not null))) return null;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition
@@ -41,7 +43,8 @@ internal static class ConditionPhrases
     private static bool NeedsIntervening(ConditionDef condition, bool asActivationRestriction) => condition switch
     {
         ConditionDef.SourceWasCastByYou or ConditionDef.SourceInZone or ConditionDef.LandEnteredUnderYourControl => true,
-        ConditionDef.SourceCardType or ConditionDef.DepartingPermanent => true,
+        ConditionDef.SourceCardType or ConditionDef.DepartingPermanent or ConditionDef.DamageToDepartingPermanent
+            or ConditionDef.DepartedWithout => true,
         ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.TriggeringSpellWasKicked or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn
             or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer => true,
         // CR 603.4, 602.5b. This wording has a game as an intervening condition on a trigger and as an activation restriction.
@@ -54,6 +57,12 @@ internal static class ConditionPhrases
     };
 
     internal const string While = " while ";
+
+    internal static string PrintIntervening(ConditionDef condition, IRenderer renderer)
+    {
+        var words = renderer.Render(NodeKind.Condition, condition);
+        return condition is ConditionDef.DamageToDepartingPermanent { Dealer: not null } ? words : SliceInfo.Lower(words);
+    }
 
     // Qualifications of a declaration are checked only as it happens (CR 508.3, 509.3, 603.2).
     internal static ConditionDef? AtDeclaration(Phrase phrase, int cut) =>

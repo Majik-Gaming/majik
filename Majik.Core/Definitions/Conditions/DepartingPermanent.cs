@@ -14,13 +14,16 @@ public abstract partial record ConditionDef
         internal override ObjectFilter AsFilter() => Test;
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
+            SubjectOf(firing) is { } departed && Matches(departed.Card, departed.Ref);
+
+        internal static (Card Card, ObjectRef Ref)? SubjectOf(TriggeredAbility firing) =>
             firing.Definition?.When switch
             {
                 TriggerDef.ObjectLeaves when firing.TriggeringObject is TriggeringObject.Departure departed =>
-                    Matches(departed.Card, departed.Object),
+                    (departed.Card, departed.Object),
                 TriggerDef.DiesSelf or TriggerDef.LeavesSelf
-                    when firing.Source is Permanent source && firing.SourceObject is { } original => Matches(source, original),
-                _ => false,
+                    when firing.Source is Permanent source && firing.SourceObject is { } original => (source, original),
+                _ => null,
             };
 
         internal bool Matches(Card card, ObjectRef original)

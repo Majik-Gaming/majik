@@ -35,7 +35,8 @@ public abstract partial record EffectDef
             if (Who is Affected.ThisObject && departure.WatcherSurvives) worth.Benefit(departure.Watcher, 1);
             if (departure.Frame.If is not null && Counter == CounterType.MinusOneMinusOne
                 && Who is Affected.Target { Slot: var slot } && departure.Frame.Targets.Count > slot)
-                worth.Benefit(departure.Watcher, departure.Conditions.HarmfulTarget(departure, departure.Frame.Targets[slot], Count));
+                worth.Benefit(departure.Watcher,
+                    departure.Conditions.HarmfulTarget(departure, departure.Frame.Targets[slot], Count, this));
         }
 
         internal override EffectDef? AtJoinedTarget(int slot) =>

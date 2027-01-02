@@ -26,25 +26,26 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
 
     private static bool Supports(ConditionDef? condition) => condition switch
     {
-        null or ConditionDef.DepartingPermanent or ConditionDef.PlayerCount or ConditionDef.YouControl => true,
+        null or ConditionDef.DepartingPermanent or ConditionDef.DamageToDepartingPermanent
+            or ConditionDef.PlayerCount or ConditionDef.YouControl => true,
         ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.ACard or ConditionDef.CountComparison.AtLeast } => true,
         ConditionDef.Joined joined => Supports(joined.Left) && Supports(joined.Right),
         _ => false,
     };
 
-    internal bool Matches(TriggeredAbilityDef frame, Permanent source, Player watcher, Permanent card, ZoneType zone)
+    internal static bool Names(TriggerDef trigger, Permanent source, Player watcher, Permanent card) => trigger switch
+    {
+        TriggerDef.ObjectLeaves named => named.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
+            named.Host is null || source.AttachedTo == card),
+        TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf or TriggerDef.LeavesSelf => source == card,
+        _ => false,
+    };
+
+    internal bool MatchesNamed(TriggeredAbilityDef frame, Permanent source, Player watcher, Permanent card, ZoneType zone)
     {
         var named = frame.When as TriggerDef.ObjectLeaves;
-        var matches = frame.When switch
-        {
-            TriggerDef.ObjectLeaves trigger => trigger.LeavesFor(zone)
-                && trigger.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
-                    trigger.Host is null || source.AttachedTo == card),
-            TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf => source == card && zone == ZoneType.Graveyard,
-            TriggerDef.LeavesSelf => source == card,
-            _ => false,
-        };
-        if (!matches) return false;
+        if (named is not null && !named.LeavesFor(zone)) return false;
+        if (frame.When is TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf && zone != ZoneType.Graveyard) return false;
 
         var namedPlayer = named is { NamesPlayer: true }
             ? named.GraveyardOf == TriggerPlayer.APlayer ? card.Owner : card.Controller : null;
@@ -58,6 +59,7 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
         {
             null => true,
             ConditionDef.DepartingPermanent permanent => permanent.Matches(card, card.Ref),
+            ConditionDef.DamageToDepartingPermanent damage => damage.Matches(watcher, card.Ref, source.Ref),
             ConditionDef.PlayerCount players => players.Meets(watcher, named, watcher.Game?.Players),
             ConditionDef.GraveyardCount graveyard => graveyard.Meets(new LiveScope(source, watcher, source.ActiveEffects)),
             ConditionDef.YouControl controls => Controls(controls.Filter, source, watcher, after),
@@ -86,7 +88,8 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
 
     // This forecast is for the mandatory, unrestricted creature target. Use the same
     // targetability rule as announcement and exclude every permanent in the outgoing batch.
-    internal double HarmfulTarget(DepartureForecast departure, TargetSpec target, int shrink)
+    internal double HarmfulTarget(DepartureForecast departure, TargetSpec target, int shrink,
+        EffectDef.PutCounters? placement = null)
     {
         if (target != TargetSpec.CreaturePermanent && target != DescribedCreature) return 0;
         if (departure.Watcher.Game is not { } game) return 0;
@@ -99,6 +102,11 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
                 if (entry is not Permanent creature || !creature.IsPresentOnBattlefield || Leaves(creature, after: true)
                     || !creature.IsEffectivelyCreature() || !Rules.Targetability.CanTarget(creature, departure.Watcher, departure.Source))
                     continue;
+                if (placement is not null && !CounterPlacementWorth.CanPut(creature, departure.Watcher, placement))
+                {
+                    best = Math.Max(best, 0);
+                    continue;
+                }
                 var lethal = SacrificeGain.ShrinksToDeath(creature, shrink);
                 best = Math.Max(best, (hostile ? 1 : -1) * (lethal ? 4 : Math.Min(shrink, 2)));
             }

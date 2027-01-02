@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -21,22 +22,47 @@ public sealed class DepartureConditionsInAGameTests
     [InlineData("Attendant of Vraska")]
     [InlineData("Basri's Lieutenant")]
     [InlineData("Blowfly Infestation")]
+    [InlineData("Burning-Eye Zubera")]
     [InlineData("Deathknell Berserker")]
     [InlineData("Dragonfly Swarm")]
+    [InlineData("Guildsworn Prowler")]
+    [InlineData("Hawkeye, Avenging Archer")]
     [InlineData("Promising Duskmage")]
+    [InlineData("Rushing-Tide Zubera")]
     [InlineData("Slaughterhouse Bouncer")]
+    [InlineData("Urza's Miter")]
     [InlineData("Walltop Sentries")]
     public async Task ThePrintedConditionAndInstructionHaveAGame(string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = Assert.Single(PrintedLines.Of(card), line => line.RecordText.Contains(" dies, if ", StringComparison.Ordinal)
-            || line.RecordText.Contains(" leaves the battlefield, if ", StringComparison.Ordinal));
+            || line.RecordText.Contains(" leaves the battlefield, if ", StringComparison.Ordinal)
+            || line.RecordText.Contains(" graveyard from the battlefield, if ", StringComparison.Ordinal));
         var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, line));
         var frame = Assert.IsType<TriggeredAbilityDef>(TriggeredLineFamily.FrameOn(card, reading));
         Assert.True(DepartureConditionCardGame.Plays(frame));
 
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         await DepartureConditionCardGame.PlayFixture(game, frame, frame);
+    }
+
+    [Theory]
+    [InlineData("Angelic Sleuth", "another permanent", "a permanent")]
+    [InlineData("Grakmaw, Skyclave Ravager", "another creature", "a creature")]
+    [InlineData("Basri's Lieutenant", "another creature you control", "another creature an opponent controls")]
+    public async Task TheWrongDepartingSubjectFailsByAssertion(string name, string phrase, string replacement)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var original = Assert.Single(PrintedLines.Of(card), line =>
+            line.RecordText.Contains(phrase, StringComparison.Ordinal) && line.RecordText.Contains(", if it had ", StringComparison.Ordinal));
+        var expected = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(original.RecordText, card, out _));
+        var mutatedText = original.RecordText.Replace(phrase, replacement, StringComparison.Ordinal);
+        var mutated = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(mutatedText, card, out _));
+
+        using var correct = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        await DepartureConditionCardGame.PlayFixture(correct, expected, expected);
+        using var mutatedGame = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        await Assert.ThrowsAnyAsync<XunitException>(() => DepartureConditionCardGame.PlayFixture(mutatedGame, expected, mutated));
     }
 
     private const string Duskmage = "Promising Duskmage";

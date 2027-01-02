@@ -684,6 +684,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps) return entryId is { } id ? ModalEntryOf(id)?.Firing ?? Firing : Firing;
     }
 
+    internal void ObserveDepartureFact(bool occurred) => RestoreFiring(Firing with { ObservedDepartureFact = occurred });
+
     internal void RestoreFiring(TriggerFiring firing)
     {
         lock (_firingStamps)

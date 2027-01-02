@@ -148,7 +148,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private static bool CanAsk(TriggerDef trigger, ConditionDef condition)
     {
         var on = TriggerProduct.EventOf(trigger);
-        if (condition is ConditionDef.DepartingPermanent)
+        if (DepartingPermanentConditionRow.NamesDepartingObject(condition))
             return on is not null && TriggerProduct.Asks(on, trigger, condition);
         return on is not { LooksBack: true } || TriggerProduct.Asks(on, trigger, condition);
     }
@@ -173,7 +173,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (cut < 0 || session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(body[..cut], phrase.Card)) is not { } conditional
             || ConditionPhrases.Condition(body[(cut + ", if ".Length)..], phrase.Card,
                 onAttack: true, withEventObject: true, intervening: true) is not { } condition
-            || condition is ConditionDef.DepartingPermanent
+            || DepartingPermanentConditionRow.NamesDepartingObject(condition)
                 && !CanAsk(conditional, condition)) return null;
         return ModalAbilityInstructions.ReadTrigger(phrase, conditional, effect, word, condition);
     }
@@ -182,7 +182,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var renderer = Grammar.Engine.Start();
         var word = frame.Word is null ? "" : frame.Word + " — ";
-        var condition = frame.If is null ? "" : Comma + IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, frame.If));
+        var condition = frame.If is null ? "" : Comma + IfWord + ConditionPhrases.PrintIntervening(frame.If, renderer);
         return word + renderer.Render(NodeKind.Trigger, frame.When) + condition;
     }
 
@@ -402,7 +402,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";
-        var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
+        var intervening = node.If is null ? "" : IfWord + ConditionPhrases.PrintIntervening(node.If, renderer) + Comma;
         var optional = node.Optional ? MayWords : "";
         var stop = effect.EndsWith('"') ? "" : ".";
         var limit = node.OnceEachTurn ? OnceEachTurn : "";

@@ -1158,9 +1158,9 @@ public partial class TriggerManager
     private static bool Matches(Permanent card, ref ZoneType? zone, TriggeredAbilityDef frame, Permanent source,
         Player watcher, DepartureConditions conditions)
     {
-        if (card.IsPhasedOut) return false;
+        if (card.IsPhasedOut || !DepartureConditions.Names(frame.When, source, watcher, card)) return false;
         zone ??= ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
-        return conditions.Matches(frame, source, watcher, card, zone.Value);
+        return conditions.MatchesNamed(frame, source, watcher, card, zone.Value);
     }
 
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.

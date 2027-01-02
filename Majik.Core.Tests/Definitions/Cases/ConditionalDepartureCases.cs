@@ -8,9 +8,12 @@ internal sealed class ConditionalDepartureCases : DepartureCase.Named
     [
         new("Attendant of Vraska", default),
         new("Basri's Lieutenant", default),
+        new("Burning-Eye Zubera", default),
         new("Deathknell Berserker", default),
         new("Dragonfly Swarm", default),
+        new("Guildsworn Prowler", DepartureFirings.Dies),
         new("Promising Duskmage", default),
+        new("Rushing-Tide Zubera", default),
         new("Slaughterhouse Bouncer", DepartureFirings.Dies),
         new("Walltop Sentries", DepartureFirings.Dies, GraveyardCard: "Introduction to Prophecy"),
     ];

@@ -43,6 +43,9 @@ public class TurnStateTests
         ts.WasDealtDamageBy(creature, source, combat: false).Should().BeTrue();
         ts.WasDealtDamageBy(creature, source, combat: true).Should().BeFalse();
         ts.WasDealtDamageBy(creature with { Incarnation = 2 }, source, combat: false).Should().BeFalse();
+        ts.RecordDamage(new DamageDealt(default, null, creature, 1, Combat: false) { UnknownSource = true });
+        ts.DamageReceivedBy(creature).Should().Be(3);
+        ts.WasDealtDamageBy(creature, default).Should().BeFalse();
         ts.PlayersDealtCombatDamageThisTurn.Should().Be(1);
     }
 
@@ -52,12 +55,18 @@ public class TurnStateTests
         var ts = new TurnState();
         var before = new ObjectRef(Guid.NewGuid(), 1);
         var after = new ObjectRef(Guid.NewGuid(), 1);
+        var creature = new ObjectRef(Guid.NewGuid(), 1);
         ts.RecordDamage(ToPlayer(before, _game.Bob));
+        ts.RecordDamage(new(before, null, creature, 2, Combat: false));
 
         var reverse = ts.RememberForReversal();
         ts.RecordDamage(ToPlayer(after, _game.Alice));
+        ts.RecordDamage(new(after, null, creature, 1, Combat: true));
+        ts.DamageReceivedBy(creature).Should().Be(3);
         reverse();
 
+        ts.DamageReceivedBy(creature).Should().Be(2);
+        ts.WasDealtDamageBy(creature, after).Should().BeFalse();
         ts.WasDealtDamageBy(_game.Bob, before, combat: true).Should().BeTrue();
         ts.WasDealtDamageBy(_game.Alice, after, combat: true).Should().BeFalse("CR 734.1");
         ts.PlayersDealtCombatDamageThisTurn.Should().Be(1);
@@ -71,6 +80,7 @@ public class TurnStateTests
         var creature = new ObjectRef(Guid.NewGuid(), 3);
         ts.RecordDamage(ToPlayer(source, _game.Bob));
         ts.RecordDamage(new(source, null, creature, 2, Combat: true));
+        ts.DamageReceivedBy(creature).Should().Be(2);
 
         var copy = new TurnState();
         copy.CopyFrom(ts, new Dictionary<Guid, ICard>(), new Dictionary<Player, Player> { [_game.Bob] = _game.Alice });
@@ -78,6 +88,7 @@ public class TurnStateTests
         copy.WasDealtDamageBy(_game.Alice, source, combat: true).Should().BeTrue("Alice stands for Bob in the copy");
         copy.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeFalse();
         copy.WasDealtDamageBy(creature, source, combat: true).Should().BeTrue();
+        copy.DamageReceivedBy(creature).Should().Be(2);
         ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeTrue("the original is untouched");
     }
 
@@ -86,10 +97,14 @@ public class TurnStateTests
     {
         var ts = new TurnState();
         var source = new ObjectRef(Guid.NewGuid(), 1);
+        var creature = new ObjectRef(Guid.NewGuid(), 1);
         ts.RecordDamage(ToPlayer(source, _game.Bob));
+        ts.RecordDamage(new(source, null, creature, 2, Combat: true));
+        ts.DamageReceivedBy(creature).Should().Be(2);
 
         ts.Reset();
 
+        ts.DamageReceivedBy(creature).Should().Be(0);
         ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeFalse();
         ts.PlayersDealtCombatDamageThisTurn.Should().Be(0);
     }

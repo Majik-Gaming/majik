@@ -81,7 +81,7 @@ internal static class CounterPlacementWorth
         permanent.Controller is { } current && current.Id != player.Id
             && player.Game?.AreOpponents(player.Id, current.Id) != false ? -1 : 1;
 
-    private static bool CanPut(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
+    internal static bool CanPut(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
         CountersService.CanPut(new CounterAddIntent(permanent, placement.Counter, placement.Count)
             { PutBy = player, ByEffect = true });
 }

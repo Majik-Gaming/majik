@@ -117,7 +117,8 @@ public sealed class TriggeredFrameInterveningIfTests
     [InlineData("When this creature dies, if you control no other creatures, target creature gets +1/+1 until end of turn.")]
     [InlineData("When this creature dies, if you control a Mountain, target creature gets +1/+1 until end of turn.")]
     [InlineData("When this creature enters or dies, if you control a Mountain, put a +1/+1 counter on target creature.")]
-    public void AConditionOnALookBackTrigger_IsNotReadInStep1(string line) => Read(line).Should().BeNull();
+    public void AControlConditionOnALookBackTriggerIsRead(string line) =>
+        (Read(line)?.If).Should().BeOfType<ConditionDef.YouControl>();
 
     [Fact]
     public void TheConditionsAskedOfTheSource_AreTheFourThatReadTheLiveCard()
