@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skilled Animator	hash	ac0d76fc341220ee	
+Skilled Animator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Artificer 1/3
+Skilled Animator	1	family:triggered(watched-event;When ~ enters^ target artifact you control becomes an artifact creature with base power and toughness 5/5 for as long as ~ remains on the battlefield.)	When this creature enters, target artifact you control becomes an artifact creature with base power and toughness 5/5 for as long as this creature remains on the battlefield.

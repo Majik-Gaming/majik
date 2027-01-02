@@ -23,6 +23,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
 {
     private const string YouControl = "you control";
     private const string OpponentControls = "an opponent controls";
+    private static readonly ObjectFilter ColorlessCreature =
+        ObjectFilter.Is(CardType.Creature) & (!ObjectFilter.Monocolored & !ObjectFilter.Multicolored);
 
     /// <summary>The reading of <paramref name="words"/> ("another creature you control"; with <paramref name="plural"/>, "creatures
     /// you control"), or null when the words say more or less than a permanent phrase does. A phrase that names no controller is
@@ -63,6 +65,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
             // A token can enter or depart without a type in the printed phrase (CR 111.1, 603.6).
             : noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
             : atAttack && !plural && noun is ["commander"] ? new ObjectFilter.IsCommander()
+            : !plural && noun is ["colorless", "creature"] ? ColorlessCreature
             : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase, atAttack || departure);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
@@ -98,6 +101,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 ? "commander" + (whose is null ? "" : " " + whose)
                 : what is ObjectFilter.IsAToken
                 ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
+                : !plural && what == ColorlessCreature ? "colorless creature" + (whose is null ? "" : " " + whose)
                 : either && !plural && EitherWords(what) is { } pair
                     ? pair + (whose is null ? "" : " " + whose)
                     : AffectedGroupFamily.PrintEventNoun(what, plural, whose, atAttack || departure)) + toughness;
@@ -120,7 +124,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
 
     /// <summary>The terms a permanent has as it enters, which a trigger judges once (CR 603.6a): its types, its color, whether it is
     /// a token, a keyword it has and its power. A term of a changing status is no part of an event's noun.</summary>
-    private static bool IsFixedAtEntry(ObjectFilter filter) => filter switch
+    private static bool IsFixedAtEntry(ObjectFilter filter) => filter == ColorlessCreature || filter switch
     {
         ObjectFilter.And f => IsFixedAtEntry(f.A) && IsFixedAtEntry(f.B),
         ObjectFilter.Or f => IsFixedAtEntry(f.A) && IsFixedAtEntry(f.B),

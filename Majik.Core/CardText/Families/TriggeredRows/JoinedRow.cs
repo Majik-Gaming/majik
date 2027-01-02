@@ -65,6 +65,9 @@ internal sealed class JoinedRow : TriggerInstructionRow
         if (IsLifeThenOptionalReturn(effect))
             return trigger is TriggerDef.AttachedCreatureHitsAPlayer
                 { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
+        if (joined.Steps.Any(step => step is EffectDef.BecomeForm))
+            return trigger is TriggerDef.AttacksSelf && condition is null
+                && joined.Steps is [EffectDef.Untap, EffectDef.BecomeForm { Subject: Affected.Target, SaysBaseSize: true }];
         if (OrderedSteps.HasPermanentRider(joined))
             return joined.Steps.All(step => step is not EffectDef.Conditional)
                 && (!joined.Steps.Any(step => step is EffectDef.DelayedObjectAction) || trigger is TriggerDef.AttacksSelf);

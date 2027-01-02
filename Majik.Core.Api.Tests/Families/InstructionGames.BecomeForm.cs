@@ -9,21 +9,46 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial record InstructionGame
 {
-    [GeneratedRegex(@"base power and toughness (?<p>-?[0-9]+)/(?<t>-?[0-9]+)",
+    [GeneratedRegex(@"base (?:power and toughness (?:become )?(?<p>-?[0-9]+|X)/(?<t>-?[0-9]+|X)|power (?<p>-?[0-9]+)|toughness (?<t>-?[0-9]+))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PrintedForm();
 
-    [GeneratedRegex(@"\btarget (?<noun>.+?) (?:has|loses|becomes) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\btarget (?<noun>.+?) (?:has|loses|gains|becomes) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PrintedFormTarget();
 
-    internal string? FormTarget => SetsBaseSize(Words)
-        && PrintedFormTarget().Match(Words).Groups["noun"] is { Success: true } noun
+    [GeneratedRegex(@"base power and toughness of target (?<noun>.+?) become ", RegexOptions.CultureInvariant)]
+    private static partial Regex SizedTarget();
+
+    [GeneratedRegex(@"base power becomes equal to target (?<noun>.+?)'s power\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ReadsTargetPower();
+
+    internal bool ChoosesBaseValue => Words.Contains(" or base toughness ", StringComparison.Ordinal);
+
+    internal bool CountsTowns => Words.EndsWith("base power becomes equal to the number of Towns you control",
+        StringComparison.Ordinal);
+
+    internal static readonly string[] TownsInSizeGame = ["Adventurer's Inn", "Capital City", "Adventurer's Inn"];
+
+    internal string? FormTarget => (PrintedForm().IsMatch(Words) ? PrintedFormTarget()
+        : ReadsTargetPower().IsMatch(Words) ? ReadsTargetPower() : SizedTarget()).Match(Words)
+        .Groups["noun"] is { Success: true } noun
             ? noun.Value.Replace(" other than this creature", "", StringComparison.Ordinal) : null;
 
-    private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words);
+    private static bool SetsBaseSize(string words) => PrintedForm().IsMatch(words) || ReadsTargetPower().IsMatch(words)
+        || new InstructionGame(words).CountsTowns;
 
-    internal static (int Power, int Toughness)? ReadBaseSize(string words) =>
-        PrintedForm().Match(words) is { Success: true } form ? (Number(form, "p"), Number(form, "t")) : null;
+    internal bool GivesYourCreaturesEveryType => Words ==
+        "Until end of turn, creatures you control have base power and toughness X/X and gain all creature types";
+
+    internal static (int Power, int Toughness)? ReadBaseSize(string words,
+        (int Power, int Toughness)? kept = null, int announcedX = 0)
+    {
+        var match = PrintedForm().Match(words);
+        if (!match.Success || kept is null && (!match.Groups["p"].Success || !match.Groups["t"].Success)) return null;
+        return (match.Groups["p"].Success ? Number(match, "p", announcedX) : kept.GetValueOrDefault().Power,
+            match.Groups["t"].Success && !new InstructionGame(words).ChoosesBaseValue
+                ? Number(match, "t", announcedX) : kept.GetValueOrDefault().Toughness);
+    }
 
     [GeneratedRegex(@"\bbecomes an? (?<form>.*?) with base power and toughness ", RegexOptions.CultureInvariant)]
     private static partial Regex PrintedFormShape();
@@ -43,19 +68,28 @@ internal sealed partial record InstructionGame
         return ([.. colors.Order()], [.. types.Order()]);
     }
 
-    [GeneratedRegex(@" and gains (?<keywords>[a-z, ]+?)(?: until end of turn)?\.?\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@" gains (?<keywords>[a-z, ]+?)(?: and has base | until end of turn|\.?\z)", RegexOptions.CultureInvariant)]
     private static partial Regex GainedKeywords();
 
-    internal static Action<int> WatchBaseSize(Permanent creature, string words)
+    [GeneratedRegex(@" with base power and toughness -?[0-9]+/-?[0-9]+ and (?<keywords>[a-z, ]+) until end of turn\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex FormKeywords();
+
+    internal static Action<int> WatchBaseSize(Permanent creature, string words, int announcedX = 0)
     {
-        var expected = ReadBaseSize(words) ?? throw new NotSupportedException(words);
         var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
-        var (_, types) = ReadFormShape(words);
+        var expected = ReadBaseSize(words, kept, announcedX) ?? kept;
+        if (new InstructionGame(words).CountsTowns) expected.Item1 = TownsInSizeGame.Length;
+        var (colors, types) = ReadFormShape(words);
+        var everyType = words.EndsWith(" and gain all creature types", StringComparison.Ordinal);
+        if (everyType) types = CreatureTypes.AllSubtypes.Select(type => type.ToString()).Order().ToArray();
         // CR 613.1f: what the words give, apart from what the creature had before.
-        var gained = GainedKeywords().Match(words) is { Success: true } gains
-            ? gains.Groups["keywords"].Value.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries) : [];
+        var gains = GainedKeywords().Match(words);
+        if (!gains.Success) gains = FormKeywords().Match(words);
+        var gained = gains.Groups["keywords"].Value.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries);
         var had = gained.Where(creature.HasEffectiveKeyword).ToArray();
         var keptTypes = CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order().ToArray();
+        var keptColors = CurrentCharacteristics.Colors(creature).Select(color => color.ToString().ToLowerInvariant()).Order().ToArray();
         var identity = creature.Ref;
         return times =>
         {
@@ -68,11 +102,15 @@ internal sealed partial record InstructionGame
                 Assert.Equal(times > 0 ? types : keptTypes,
                     CurrentCharacteristics.Subtypes(creature).Select(type => type.ToString()).Order());
             }
+            if (colors.Length != 0)
+                Assert.Equal(times > 0 ? colors : keptColors,
+                    CurrentCharacteristics.Colors(creature).Select(color => color.ToString().ToLowerInvariant()).Order());
         };
     }
 
-    private static int Number(Match match, string group) =>
-        int.Parse(match.Groups[group].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+    private static int Number(Match match, string group, int announcedX = 0) =>
+        match.Groups[group].ValueSpan.SequenceEqual("X") ? announcedX
+            : int.Parse(match.Groups[group].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
 
     internal bool BecomesEnchantment => IsBecomingEnchantment(Words);
 

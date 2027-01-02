@@ -283,8 +283,11 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         _tracking = tracking;
         if (anchor is not null) Tracks(anchor, tracking);
         if (def.Duration is DurationDef.Conditional condition)
-            Condition = new BoundDuration(condition, durationSource, anchor, durationController ?? you);
+            BindDuration(condition, durationSource, durationController ?? you);
     }
+
+    internal void BindDuration(DurationDef.Conditional condition, ICard? source, Player? controller) =>
+        Condition = new BoundDuration(condition, source, _anchor, controller);
 
     /// <summary>Rule 613.2a: the behaviour owned by this layer 1 copy effect.</summary>
     internal CopyGifts? Copy { get; set; }

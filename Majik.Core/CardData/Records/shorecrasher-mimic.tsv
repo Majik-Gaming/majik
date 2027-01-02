@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shorecrasher Mimic	hash	e2454b9bfd45aa56	
+Shorecrasher Mimic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U} Creature — Shapeshifter 2/1
+Shorecrasher Mimic	1	family:triggered(watched-event;Whenever you cast a spell that's both green and blue^ ~ has base power and toughness 5/3 until end of turn and gains trample until end of turn.)	Whenever you cast a spell that's both green and blue, this creature has base power and toughness 5/3 until end of turn and gains trample until end of turn.

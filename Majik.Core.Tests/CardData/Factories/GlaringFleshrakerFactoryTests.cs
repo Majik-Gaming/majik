@@ -4,10 +4,14 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -98,6 +102,59 @@ public class GlaringFleshrakerFactoryTests
         // cost deferred, same posture as Treasure/Food, see TokenFactory).
         spawn.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
             "the Spawn carries the Add {C} mana ability");
+    }
+
+    [Fact]
+    public async Task AStolenFleshrakerMakesSpawnOnlyForItsControllersColorlessSpell()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, GlaringFleshrakerFactory.CardName);
+        game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
+        Assert.Same(game.Bob, source.Controller);
+
+        // CR 109.5, 603.3a: Bob controls the cast trigger and the damage trigger from the Spawn.
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1");
+        var ownersSpell = game.Place(game.Alice, "Sol Ring", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, ownersSpell));
+        await game.ResolveAsync();
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Bob, "1");
+        var controllersSpell = game.Place(game.Bob, "Sol Ring", ZoneType.Hand);
+
+        // CR 603.3a, 605.3a: the copied Fleshraker watches Bob's cast.
+        // Its new Spawn can immediately pay the sacrifice cost for colorless mana.
+        using (var fork = new GameCopy(game, game.Bob))
+        {
+            Assert.True(fork.Sandbox.State.IsComplete);
+            var alice = fork.Of(game.Alice);
+            var bob = fork.Of(game.Bob);
+            Assert.Same(bob, fork.Of(source).Controller);
+            Assert.True(await fork.ActAsync(game.Bob, new PriorityAction.CastSpell(fork.Of(controllersSpell), [])));
+            await fork.ResolveAsync();
+            var forkSpawn = Assert.Single(bob.Zones.Battlefield.GetCards().OfType<Creature>(), card => card.IsToken);
+            Assert.True(forkSpawn.HasSubtype(CardSubtype.Spawn));
+            Assert.Equal(19, alice.LifeTotal);
+            Assert.Equal(20, bob.LifeTotal);
+            var mana = Assert.Single(forkSpawn.Abilities.OfType<IManaAbility>());
+            Assert.True(await fork.ActAsync(game.Bob, new PriorityAction.ActivateManaAbility(forkSpawn, mana)));
+            Assert.DoesNotContain(forkSpawn, bob.Zones.Battlefield.GetCards());
+            Assert.Equal(1, bob.ManaPool.Colorless);
+        }
+        Assert.Equal(20, game.Alice.LifeTotal);
+        Assert.Equal(1, game.Bob.ManaPool.Colorless);
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+
+        Assert.True(await game.CastAsync(game.Bob, controllersSpell));
+        await game.ResolveAsync();
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+        var spawn = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Creature>(), card => card.IsToken);
+        Assert.True(spawn.HasSubtype(CardSubtype.Spawn));
+        Assert.Equal(19, game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
     }
 
     [Fact]
