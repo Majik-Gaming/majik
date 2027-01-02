@@ -134,10 +134,6 @@ public abstract partial record EffectDef
             ? BotIntent.Buff | BotIntent.CombatTrick | BotIntent.BenefitsTarget
             : BotIntent.Removal;
 
-        internal override int WorthReturningPermanent(Players.Player payer, Permanent source) =>
-            Who is Affected.ThisObject && Restrictions is [CombatRestriction.CannotBeBlocked] && source.Controller == payer
-                ? Math.Max(0, source.GetEffectivePower()) : 0;
-
         internal override bool HasInstructionValue => Requirement is { Action: DeclarationAction.Attack } && Who is Affected.Target
             || Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
             && Who is Affected.ThisObject or Affected.Target { Distributive: false, JoinedSource: null };

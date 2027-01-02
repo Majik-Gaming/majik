@@ -79,14 +79,18 @@ public abstract partial record EffectDef
                 if (player.HasLost) continue;
                 var live = held[player].StillHere().ToHashSet(ReferenceEqualityComparer.Instance);
                 leaving.AddRange(picked.Where(card => live.Contains(card)
-                    && card.IsPresentOnBattlefield && card.Controller == player && card.Owner is not null));
+                    && card is Permanent { IsPresentOnBattlefield: true, Owner: not null } permanent
+                    && permanent.Controller == player && Matches(permanent, player, context.Scope)));
             }
             await Fx.BounceToHandAsync(leaving, resolution, ResolvingGame.Zones(resolution, null)).ConfigureAwait(false);
         }
 
         internal IReadOnlyList<ICard> CandidatesOf(Player player, LiveScope scope) =>
             ReturnPricePolicy.Preferred(SacrificeChoice.Controlled(player)
-                .Where(card => LiveDefinition.Picks(From.Filter, scope with { You = player }, card)), player, Count);
+                .Where(card => Matches(card, player, scope)), player, Count);
+
+        private bool Matches(Permanent card, Player player, LiveScope scope) =>
+            LiveDefinition.Picks(From.Filter, scope with { You = player }, card);
 
         internal override async ValueTask Resolve(EffectContext context)
         {

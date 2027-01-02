@@ -95,6 +95,7 @@ public static class PaymentOfferPolicy
             case UnpaidConsequence.ReturnPermanent:
                 return life > 0 && !LifePayment.IsLethal(offer.Payer, life)
                     && offer.AtStake is IReadOnlyList<ICard> { Count: > 0 } choices && choices[0] is Permanent cheapest
+                    && !ReturnPricePolicy.CanReplayLand(cheapest, offer.Payer)
                     && ReturnPricePolicy.GivingUp(cheapest, offer.Payer) > (LowAfterLoss(offer.Payer, life) ? 4 : 1);
 
             case UnpaidConsequence.ForgoBenefit:

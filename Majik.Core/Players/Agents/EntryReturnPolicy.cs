@@ -133,6 +133,8 @@ public static class EntryReturnPolicy
                 && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)
                 && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
+            if (casting is not null && ability is TriggeredAbility { Definition: { Optional: false, If: null } trigger }
+                && ReturnPricePolicy.HoldsRecurringReturn(trigger, casting)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect is EffectDef.Modal modal && self.Game is { } game)
             {

@@ -68,7 +68,7 @@ public abstract partial record CostDef
                     .Take(times).Sum(Players.Agents.SacrificeTradePolicy.Value)
                 : base.KickerPaymentPoints(payer, times);
 
-        internal override IAdditionalCost AsAdditionalCost() => (Count, Noun) switch
+        internal override IAdditionalCost AsAdditionalCost() => !OrdinaryPrice ? base.AsAdditionalCost() : (Count, Noun) switch
         {
             (1, "a permanent") => new ReturnAPermanentAdditionalCost(),
             (1, _) => new ReturnPermanentYouControlAdditionalCost(Noun, Named(Count, Noun)!.Matches),
@@ -84,7 +84,10 @@ public abstract partial record CostDef
         {
             var kind = Named(Count, Noun)!;
             if (!context.Resolving)
+            {
+                if (!OrdinaryPrice) throw new NotSupportedException("This return is only supported on resolution (CR 118.12).");
                 return new ReturnPermanentYouControlCost(Noun, kind.Matches, Count);
+            }
             ObjectRef? excluded = ExcludesSource && !context.SourceHasLeft && context.Card is Permanent source
                 ? source.Ref : null;
             return new ReturnPermanentYouControlCost(Noun,
