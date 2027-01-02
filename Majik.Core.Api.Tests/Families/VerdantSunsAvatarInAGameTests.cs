@@ -55,8 +55,6 @@ public sealed class VerdantSunsAvatarInAGameTests
     [InlineData("this creature or another", "one or more")]
     [InlineData("this creature or another", "another")]
     [InlineData("you control enters", "an opponent controls enters")]
-    [InlineData("that creature's toughness", "that creature's power")]
-    [InlineData("that creature's toughness", "this creature's toughness")]
     [InlineData("you gain life", "you may gain life")]
     [InlineData("you gain life", "target player gains life")]
     [InlineData("toughness.", "toughness. Draw a card.")]
@@ -71,6 +69,30 @@ public sealed class VerdantSunsAvatarInAGameTests
         mutated.Should().NotBe(printed);
         var other = new CardEntity { Name = Avatar, TypeLine = data.TypeLine, OracleText = mutated };
         family.Read(other, mutated).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("that creature's power", 2, 5)]
+    [InlineData("this creature's toughness", 5, 5)]
+    public async Task EntryCountsTheBodyNamedByItsWords(string amount, int ownEntry, int anotherEntry)
+    {
+        var line = $"Whenever this creature or another creature you control enters, you gain life equal to {amount}.";
+        var card = new CardEntity { Name = Avatar, TypeLine = "Creature", OracleText = line };
+        var reading = new TriggeredLineFamily().Read(card, line).Should().BeOfType<LineReading>().Subject;
+        using var game = new TestGame();
+        var fixture = CardDefinition.Creature("Fixture Source", "", 2, 5).WithAbility(TriggeredLineFamily.Frame(reading)!);
+        game.Enter(game.Alice, (Card)DefinitionBuild.Build(fixture.Build(), game.Alice));
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(20 + ownEntry);
+
+        game.Enter(game.Bob, "Spined Wurm");
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(20 + ownEntry);
+
+        game.Enter(game.Alice, "Spined Wurm");
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(20 + ownEntry + anotherEntry);
     }
 
     [Theory]

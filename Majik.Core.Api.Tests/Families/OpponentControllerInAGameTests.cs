@@ -271,6 +271,34 @@ public sealed class OpponentControllerInAGameTests
         Assert.Equal(ZoneType.Battlefield, stolen.Zone);
     }
 
+    [Fact]
+    public async Task FeedTheSwarmLosesManaValueForAnIndestructibleOpponentPermanent()
+    {
+        using var game = Table(4, teams: true);
+        var caster = game.Alice;
+        var allied = Put(game, game.Bob, "Grizzly Bears");
+        var enemy = Put(game, game.Carol, "Darksteel Myr");
+        var enchantment = Put(game, game.Players[3], "Glorious Anthem");
+        Put(game, game.Players[3], "Mind Stone");
+        Put(game, caster, "Giant Spider");
+
+        var spell = game.Place(caster, "Feed the Swarm", ZoneType.Hand);
+        IReadOnlyList<object> offered = [];
+        game.Script(caster).OtherTargets = request => { offered = request.LegalCandidates; return [enemy]; };
+        game.SetTurn(caster);
+        game.AddMana(caster, "1B");
+        var before = game.Players.Select(seat => seat.LifeTotal).ToArray();
+
+        Assert.True(await game.CastAsync(caster, spell));
+        Assert.True(offered.ToHashSet().SetEquals([enemy, enchantment]));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, allied.Zone);
+        Assert.Equal(ZoneType.Battlefield, enemy.Zone);
+        Assert.Equal(before[0] - 3, caster.LifeTotal);
+        Assert.Equal(before.Skip(1), game.Players.Skip(1).Select(seat => seat.LifeTotal));
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, false)]

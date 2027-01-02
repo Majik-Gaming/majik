@@ -16,7 +16,7 @@ namespace Majik.Core.CardText.Families;
 /// and "untap any number of target creatures" steps here: the joined games play them beside the prevention.</param>
 /// <param name="joinsRole">The paragraph makes a Role. It can return a creature card from a graveyard.</param>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false,
-    bool joinsRole = false, bool shieldsTurn = false) : IStepReader
+    bool joinsRole = false, bool shieldsTurn = false, bool readsPaidCreature = false) : IStepReader
 {
     private const string UntapAnyNumber = "untap any number of target creatures";
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
@@ -64,6 +64,11 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (words.Text.Contains(" become", StringComparison.Ordinal) && ChangeColorsRow.Read(words, grammar) is { } colors) return colors;
         if (shieldsTurn && ReadBesideShield(words, grammar) is { } beside) return beside;
+        if (readsPaidCreature && words.Text.StartsWith("draw cards equal to ", StringComparison.Ordinal)
+            && grammar.Read<EffectDef.Draw>(NodeKind.Effect, words with { ReadsPaidCreature = true })
+                is { Count: QuantityDef.SacrificedPower } paidDraw) return paidDraw;
+        if (CountedAmountRow.ReadCounted(words with { ReadsPaidCreature = readsPaidCreature }, grammar) is { } countedLife)
+            return countedLife;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         if (joinsRole && words.Text.StartsWith("return target creature card ", StringComparison.Ordinal)
             && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, words) is
