@@ -17,6 +17,7 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
     private const string AnotherNontokenCreatureDies = "Whenever another nontoken creature you control dies";
     private const string ReturnHead = "Whenever one or more noncreature permanents are returned to hand";
     private const string OpponentDeath = "Whenever a creature an opponent controls dies";
+    internal const string EquippedDeath = "Whenever equipped creature dies";
     private sealed record SubjectsOfDeparture(List<Permanent> Cards, bool AddNoncopiableCounter);
     private readonly PerGame<SubjectsOfDeparture> _subjects = new();
     internal override string Id => "departure";
@@ -28,7 +29,7 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head == AnotherNontokenCreatureDies || base.PlaysPrintedHead(head);
+        head is AnotherNontokenCreatureDies or EquippedDeath || base.PlaysPrintedHead(head);
 
     internal static bool WatchesReturnsToHand(string head) => head == ReturnHead;
 
@@ -57,6 +58,19 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
     internal async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch,
         Action? beforeResolution, bool checkOwnDeath)
     {
+        if (head == EquippedDeath)
+        {
+            var equipped = Creature(game, you);
+            source.AttachTo(equipped);
+            DiesDrawProof.Kill(game, Creature(game, you));
+            await game.ResolveAsync();
+            var afterDeath = watch();
+            DiesDrawProof.Kill(game, equipped);
+            beforeResolution?.Invoke();
+            await game.ResolveAsync();
+            afterDeath(1);
+            return;
+        }
         if (WatchesReturnsToHand(head))
         {
             var otherSeat = game.Players.First(seat => seat != you);

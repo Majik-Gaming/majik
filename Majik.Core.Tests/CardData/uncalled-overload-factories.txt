@@ -441,7 +441,6 @@ OverlordOfTheMistmoorsFactory
 PainfulQuandaryFactory
 PashalikMonsFactory
 PatchworkAutomatonFactory
-PatientNaturalistFactory
 PawpatchRecruitFactory
 PeltCollectorFactory
 PentadPrismFactory
@@ -717,7 +716,6 @@ VoltaicBrawlerFactory
 VoraciousGreatsharkFactory
 WalkingBallistaFactory
 WallOfFrostFactory
-WanderingFumaroleFactory
 WardenOfTheInnerSkyFactory
 WarrenWarleaderFactory
 WeaponsManufacturingFactory

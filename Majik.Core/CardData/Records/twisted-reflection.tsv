@@ -1,0 +1,5 @@
+card	line	proved by	text
+Twisted Reflection	hash	f399772fb9747f5c	
+Twisted Reflection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Twisted Reflection	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;target-creature-gets~Target creature gets -6/-0 until end of turn|spell-instruction~Switch target creature's power and toughness until end of turn)	Choose one — • Target creature gets -6/-0 until end of turn. • Switch target creature's power and toughness until end of turn.
+Twisted Reflection	2	family:optional-cast-price(Entwine {B})	Entwine {B}

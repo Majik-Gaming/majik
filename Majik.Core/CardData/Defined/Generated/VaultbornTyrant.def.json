@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "VaultbornTyrant", "name": "Vaultborn Tyrant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "PowerCompared", "value": 4, "atLeast": true}
+          ]},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 3}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "it"},
+          "count": 1,
+          "except": {"addTypes": ["Artifact"]}
+        },
+        "if": {"$type": "DepartingPermanent",
+          "test": {"$type": "Not", "a": "IsAToken"},
+          "contractedSubject": true
+        }
+      }
+    ]
+  }]}
+}

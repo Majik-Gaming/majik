@@ -40,21 +40,30 @@ public static class RuleEffects
         return new GoadDesignation(Definition(affects, new RuleChange.Goad(), DurationDef.WhileAbilityExists), bonus);
     }
 
-    internal sealed record GoadDesignation(ContinuousEffectDef Definition, (int Power, int Toughness)? Bonus) : FrameDef
+    internal static GoadDesignation StaticGoad(Selector affects, Seq<LayerPart> characteristics)
     {
-        private ContinuousEffectDef? BonusEffect => Bonus is { } bonus
-            ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
-            : null;
+        ValidateStaticSelector(affects);
+        return new GoadDesignation(Definition(affects, new RuleChange.Goad(), DurationDef.WhileAbilityExists), null, characteristics);
+    }
 
-        internal override IEnumerable<AbilityDef.Static> EntryStatics => BonusEffect is { } bonus ? [new(bonus)] : [];
+    internal sealed record GoadDesignation(ContinuousEffectDef Definition, (int Power, int Toughness)? Bonus,
+        Seq<LayerPart> Characteristics = default) : FrameDef
+    {
+        private ContinuousEffectDef? Stats => Characteristics.Count > 0 ? ContinuousEffectDef.Of(Definition.Affects, [.. Characteristics])
+            : Bonus is { } bonus
+                ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
+                : null;
+
+        internal override IEnumerable<AbilityDef.Static> EntryStatics => Stats is { } stats ? [new(stats)] : [];
 
         internal override void Materialize(FrameBuildContext context)
         {
             // CR 613.4c, 613.11. One removable static ability owns the layer part and the independent rules effect.
-            var pt = BonusEffect;
-            context.WhileOnBattlefield(this, source => pt is null
+            var stats = Stats;
+            var layer = Characteristics.Count == 0 ? Layer.PT_Modify : context.LayerOf(new AbilityDef.Static(stats!));
+            context.WhileOnBattlefield(this, source => stats is null
                 ? [CreateSelectedRule(Definition, source)]
-                : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(pt, Layer.PT_Modify, source)],
+                : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(stats, layer, source)],
                 requireAbility: true);
         }
     }

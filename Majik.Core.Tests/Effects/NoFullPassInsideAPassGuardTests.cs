@@ -192,7 +192,7 @@ public sealed class NoFullPassInsideAPassGuardTests
     [
         "Compute", "EffectiveManaCost", "ComputePowerToughness", "ContainsKeyword", "CountKeywordInstances",
         "KeywordValuesOf", "LandwalkKeywordsOf", "MatchingLandwalksOf", "DamageCharacteristicsOf", "HasSettledType",
-        "HasSettledColor",
+        "HasSettledColor", "BaseSizeOf",
     ];
 
     private static readonly string[] PermanentEntryPoints =

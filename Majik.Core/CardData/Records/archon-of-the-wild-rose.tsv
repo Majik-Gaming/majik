@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archon of the Wild Rose	hash	38c17ba70b4f1d4e	
+Archon of the Wild Rose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Archon 4/4
+Archon of the Wild Rose	1	StaticBaseAndTypeLinesInAGameTests.ArchonAffectsAnAnimatedLandOnlyWhileTheArchonHasTheAbility, family:combat-keyword(flying)	Flying
+Archon of the Wild Rose	2	family:static-base-and-type(linked Other creatures you control that are enchanted by Auras you control have base power and toughness 4/4 and have flying.)	Other creatures you control that are enchanted by Auras you control have base power and toughness 4/4 and have flying.

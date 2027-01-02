@@ -1175,8 +1175,9 @@ public class ManlandBinderPipelineTests
         // of turn" ability binds on animate (CR 508.1f / 613.1f). Body is 1/4;
         // resolving the granted {0} ability switches it to 4/1.
         var repo = new FakeCardRepo();
-        repo.Add("Wandering Fumarole", "Land", oracleText: WanderingFumaroleOracle, colors: "U,R");
-        var land = new Land("Wandering Fumarole", supertypes: null, subtypes: null);
+        const string name = "Fixture Fumarole";
+        repo.Add(name, "Land", oracleText: WanderingFumaroleOracle, colors: "U,R");
+        var land = new Land(name, supertypes: null, subtypes: null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;

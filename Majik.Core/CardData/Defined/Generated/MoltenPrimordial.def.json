@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "MoltenPrimordial", "name": "Molten Primordial",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true,
+              "noEach": true
+            }},
+            "join": "Sentence", "subject": "ThoseCreatures"
+          },
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "They"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "seatBinding": {"eachOpponent": true, "seat": null, "printedSlot": null}
+        }]
+      }
+    ]
+  }]}
+}

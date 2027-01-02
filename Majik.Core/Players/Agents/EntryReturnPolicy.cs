@@ -123,6 +123,12 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
+    // CR 603.6a, 704.5b. An explicit "or another" includes the entrant itself regardless of the
+    // other objects' filter. The same mandatory entry instruction fires when a copy enters (CR 707.2).
+    internal static int SelfEntryDraws(IAbility ability) =>
+        ability is TriggeredAbility { MandatoryEntryEffect: { } entry, Definition.If: null }
+            ? PairedDrawPolicy.FixedDraws(entry) : 0;
+
     internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players, GameContext? casting = null,
         EntryValues? entries = null, bool kicked = false)
     {
@@ -133,6 +139,8 @@ public static class EntryReturnPolicy
                 && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)
                 && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
+            if (SelfEntryDraws(ability) is > 0 and var draws && draws > self.Zones.Library.Count
+                && CombatHitValue.DrawWorth(self, self, draws, optional: false) < 0) return false;
             if (casting is not null && ability is TriggeredAbility { Definition: { Optional: false, If: null } trigger }
                 && ReturnPricePolicy.HoldsRecurringReturn(trigger, casting)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;

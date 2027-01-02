@@ -1,14 +1,12 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Majik.TestSupport;
-using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The controller mills, then takes one eligible card of those milled into their hand (CR 701.17c). The script
-/// takes the first it is offered.</summary>
+/// <summary>The controller mills, then takes one eligible card of those milled into their hand (CR 701.17c).</summary>
 internal sealed class MillThenTakeInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "mill-then-take";
@@ -20,27 +18,45 @@ internal sealed class MillThenTakeInstructionGame : TriggerInstructionGame
         "mill two cards, then you may put a creature or land card from among the cards milled this way into your hand",
     ];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        LookAndTakeEffectGame.Stock(game, you, ["Memnite", "Grizzly Bears"]);
+    private static readonly string[] OtherPrintedPicks =
+    [
+        "a land card from among them", "a land card from among the cards milled this way",
+        "a Plains card or a creature card with mana value 3 or less from among the cards milled this way",
+        "a noncreature, nonland card from among the cards milled this way",
+        "a creature card from among the cards milled this way", "an artifact card from among the cards milled this way",
+    ];
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal bool Plays(string words) => Words.Contains(words)
+        || words == "mill three cards. Put a land card from among the milled cards into your hand. If you can't, create a Treasure token"
+        || words == "mill three cards. You may put an artifact creature card or Vehicle card from among the cards milled this way into your hand"
+        || OtherPrintedPicks.Any(noun => words == $"mill three cards. You may put {noun} into your hand. If you don't, put a +1/+1 counter on ~");
+
+    internal static async Task<bool?> AskedAfterAttack(CardEntity card, string line)
     {
-        var count = words.Split(' ')[1] switch { "two" => 2, "three" => 3, "four" => 4, var other => throw new ArgumentException(other) };
-        var library = you.Zones.Library.CardsView.ToArray();
-        var hand = you.Zones.Hand.CardsView.ToArray();
-        var others = game.Players.Where(seat => seat != you)
-            .Select(seat => (seat, seat.Zones.Library.CardsView.Count)).ToArray();
-        var draws = game.Record<CardDrawnEvent>();
-        return times =>
+        const string head = "Whenever this attacks";
+        const string start = head + ", ";
+        if (!StaticClause.TryStripLabel(line, out var body, out _) || !body.StartsWith(start, StringComparison.Ordinal))
+            return null;
+        var words = body[start.Length..].TrimEnd('.');
+        if (!new MillThenTakeInstructionGame().Plays(words)) return null;
+
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, card.Name);
+        MillHandWitness.Stock(game, you, words);
+        var asked = false;
+        game.Script(you).QueueFromRevealed((_, eligible) =>
         {
-            Assert.Empty(draws);
-            Assert.Equal(library.Skip(count * times), you.Zones.Library.CardsView);
-            var milled = library.Take(count * times).ToArray();
-            var taken = milled.Where(card => card.Zone == ZoneType.Hand).ToArray();
-            Assert.Equal(times, taken.Length);
-            Assert.Equal(hand.Length + times, you.Zones.Hand.CardsView.Count);
-            Assert.All(milled.Except(taken), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
-            foreach (var (seat, cards) in others) Assert.Equal(cards, seat.Zones.Library.CardsView.Count);
-        };
+            asked = eligible.Count > 0;
+            return eligible[0];
+        });
+        await new SelfAttackEventGame().Cause(game, you, source, head, () => MillHandWitness.Watch(game, you, words));
+        return asked;
     }
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+        MillHandWitness.Stock(game, you, words);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        MillHandWitness.Watch(game, you, words);
 }

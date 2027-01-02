@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MannichiTheFeveredDream", "name": "Mannichi, the Fevered Dream",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        },
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

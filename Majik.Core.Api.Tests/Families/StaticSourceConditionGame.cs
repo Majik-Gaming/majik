@@ -26,6 +26,9 @@ internal static class StaticSourceConditionGame
             case ObjectFilter.Not(ObjectFilter.IsTappedNow):
                 source.Tap();
                 break;
+            case ObjectFilter.IsTappedNow:
+                if (source.IsTapped) source.Untap();
+                break;
             case ObjectFilter.Not(ObjectFilter.Or(ObjectFilter.IsAttackingNow, ObjectFilter.Blocking)):
                 Attack(game, source);
                 break;
@@ -56,6 +59,9 @@ internal static class StaticSourceConditionGame
             case ObjectFilter.Not(ObjectFilter.IsTappedNow):
                 if (source.IsTapped) source.Untap();
                 return () => source.Tap();
+            case ObjectFilter.IsTappedNow:
+                source.Tap();
+                return () => source.Untap();
             case ObjectFilter.IsAttackingNow:
                 Attack(game, source);
                 return () => LiveAttack.End(controller);

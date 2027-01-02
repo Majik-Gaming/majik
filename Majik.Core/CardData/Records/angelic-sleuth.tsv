@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Sleuth	hash	51a09cc523cb2eb1	
+Angelic Sleuth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel Advisor 2/3
+Angelic Sleuth	1	family:combat-keyword(flying)	Flying
+Angelic Sleuth	2	family:triggered(watched-event;Whenever another permanent you control leaves the battlefield^ if it had counters on it^ investigate.)	Whenever another permanent you control leaves the battlefield, if it had counters on it, investigate.

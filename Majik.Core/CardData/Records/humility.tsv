@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humility	hash	ade7beb1ed5a8c16	
+Humility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Humility	1	family:static-base-and-type(linked All creatures lose all abilities and have base power and toughness 1/1.)	All creatures lose all abilities and have base power and toughness 1/1.

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CragSaurian", "name": "Crag Saurian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Source"},
+        "to": {"kind": "Self", "self": "this creature"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "recipient": {"$type": "TriggeringPlayer", "wording": "DamageSourceController"}
+      }
+    }]
+  }]}
+}

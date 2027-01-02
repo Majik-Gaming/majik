@@ -89,7 +89,7 @@ internal static class TargetSpecSource
                 + $"{DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {exileRules}){count})";
         }
         if (spec.EachOpponent)
-            return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
+            return spec.OpponentSeat is null && spec is { Min: 0 or 1, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
                 && TryWrite(spec with { SeatBinding = null }, filters) is { } basis ? $"{basis}.ForEachOpponent()" : null;
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words

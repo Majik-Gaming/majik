@@ -808,7 +808,6 @@ class test: Creature	CardData/Factories/GoryosVengeanceFactory.cs	2
 non-static card lambda	CardData/Factories/GoryosVengeanceFactory.cs	6
 non-static card lambda	CardData/Factories/GrafdiggersCageFactory.cs	2
 non-static card lambda	CardData/Factories/GrapeshotFactory.cs	2
-non-static card lambda	CardData/Factories/GrappleWithThePastFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/GraspOfDarknessFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GraspOfDarknessFactory.cs	1
 non-static card lambda	CardData/Factories/GraspOfDarknessFactory.cs	2
@@ -1361,7 +1360,6 @@ non-static card lambda	CardData/Factories/PatchworkBannerFactory.cs	3
 non-static card lambda	CardData/Factories/PathOfPerilFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/PathToExileFactory.cs	1
 non-static card lambda	CardData/Factories/PathToExileFactory.cs	2
-non-static card lambda	CardData/Factories/PatientNaturalistFactory.cs	1
 class test: Creature	CardData/Factories/PawpatchRecruitFactory.cs	1
 non-static card lambda	CardData/Factories/PawpatchRecruitFactory.cs	2
 non-static card lambda	CardData/Factories/PayXLifeSpellsFactory.cs	4
@@ -2134,8 +2132,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/WailOfWarFa
 non-static card lambda	CardData/Factories/WailOfWarFactory.cs	3
 non-static card lambda	CardData/Factories/WallOfFrostFactory.cs	1
 non-static card lambda	CardData/Factories/WallOfRootsFactory.cs	1
-class test: Creature	CardData/Factories/WanderingFumaroleFactory.cs	1
-non-static card lambda	CardData/Factories/WanderingFumaroleFactory.cs	3
 non-static card lambda	CardData/Factories/WardenOfTheInnerSkyFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/WarlordsFuryFactory.cs	1
 non-static card lambda	CardData/Factories/WarlordsFuryFactory.cs	2
@@ -2259,7 +2255,6 @@ non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/DazzlingDenialT
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/DeflectingPalmFamilyTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/ExpressiveIterationTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/GleefulDemolitionTemplate.cs	2
-non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/GrappleWithThePastPatternTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/HandChoice.cs	9
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/InquisitionOfKozilekPatternTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/LoreCounterOnSagaTemplate.cs	2

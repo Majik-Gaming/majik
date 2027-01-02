@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rapid Rescue	hash	90aca54524b775ef	
+Rapid Rescue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Rapid Rescue	1	family:spell-instruction(mill-then-take;mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life)	Mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life.

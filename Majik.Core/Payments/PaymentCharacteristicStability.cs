@@ -178,6 +178,7 @@ internal static class PaymentCharacteristicStability
                     {
                         DurationState.ControlledByYou or DurationState.ControlledByNamedPlayer => CharacteristicSet.Controller,
                         DurationState.PowerAtMostOther => PowerAndToughness,
+                        DurationState.Enchanted => CharacteristicSet.Types,
                         _ => CharacteristicSet.None,
                     };
                 }

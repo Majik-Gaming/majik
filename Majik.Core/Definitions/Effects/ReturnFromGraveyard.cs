@@ -40,7 +40,26 @@ public abstract partial record EffectDef
 
         internal bool SuspectReturned { get; init; }
 
-        internal override IEnumerable<LinkDef> Links => Who.Links;
+        /// <summary>A resolution choice, including the printed "may" and "up to" bounds.</summary>
+        public GraveyardHandChoice? HandChoice { get; init; }
+
+        /// <summary>The instruction to perform when there is no card the mandatory choice can return (CR 608.2c, 609.3).</summary>
+        public EffectDef? IfUnable { get; init; }
+
+        internal override IEnumerable<EffectDef> InnerEffects => Present(IfUnable);
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
+            IfUnable?.CardsTakenFromLibrary(probe, player) ?? 0;
+
+        public override int LifeChange(LibraryTakeProbe probe, Players.Player player) =>
+            Math.Min(0, IfUnable?.LifeChange(probe, player) ?? 0);
+
+        public override bool TakesLife() => IfUnable?.TakesLife() == true;
+
+        internal override IEnumerable<LinkDef> Links => IfUnable is null ? Who.Links : Who.Links.Concat(IfUnable.Links);
+
+        internal override TriggerOffer EventAmountNeeds => IfUnable?.EventAmountNeeds ?? TriggerOffer.None;
+        internal override bool ReadsAnnouncedX => IfUnable?.ReadsAnnouncedX == true;
 
         internal override double ModeWorth(ModeJudge.View view) => view.EachNamed(Who, base.ModeWorth(view));
 
@@ -82,6 +101,17 @@ public abstract partial record EffectDef
             if (SuspectReturned)
                 choice = choice == "" ? " { SuspectReturned = true }"
                     : throw new NotSupportedException("Only a return without a choice suspects what it returned.");
+            if (HandChoice is not null)
+            {
+                if (HandChoice.SourceIn(writer) is not { } hand) return null;
+                var more = "";
+                if (IfUnable is not null)
+                {
+                    if (IfUnable.SourceIn(writer) is not { } fallback) return null;
+                    more = $", IfUnable = {fallback}";
+                }
+                choice = $" {{ HandChoice = {hand}{more} }}";
+            }
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 
@@ -104,7 +134,8 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var picks = Who.Resolve(context);
-            return OpponentChoosesOne ? ReturnOpponentChoice(context, picks)
+            return HandChoice is { } hand ? ReturnHandChoice(context, picks, hand)
+                : OpponentChoosesOne ? ReturnOpponentChoice(context, picks)
                 : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To,
                     from: Who is Affected.ArrivedAfterDeparture
                         && context.Resolution.TriggeringObject is TriggeringObject.Departure departure
@@ -113,6 +144,17 @@ public abstract partial record EffectDef
 
         internal ValueTask ThenOnEntrant(EffectContext context, Func<Permanent, ValueTask> then) =>
             Return(context, Who.Resolve(context), To, onEntrant: then);
+
+        private async ValueTask ReturnHandChoice(EffectContext context, IReadOnlyList<object> picks, GraveyardHandChoice hand)
+        {
+            if (context.Controller.HasLost) return;
+            var chosen = await hand.Choose(context, picks.Cast<ICard>().ToArray()).ConfigureAwait(false);
+            if (context.Controller.HasLost) return;
+            if (chosen.Count != 0)
+                await Return(context, chosen, To).ConfigureAwait(false);
+            else if (IfUnable is not null)
+                await IfUnable.Resolve(context).ConfigureAwait(false);
+        }
 
         private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
         {

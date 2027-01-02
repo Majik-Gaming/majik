@@ -1,0 +1,6 @@
+card	line	proved by	text
+Basri's Lieutenant	hash	be5d7b0d69ddea5f	
+Basri's Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/4
+Basri's Lieutenant	1	family:intrinsic-color-protection(vigilance;multicolored)	Vigilance, protection from multicolored
+Basri's Lieutenant	2	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.
+Basri's Lieutenant	3	family:triggered(watched-event;Whenever ~ or another creature you control dies^ if it had a +1/+1 counter on it^ create a 2/2 white Knight creature token with vigilance.)	Whenever this creature or another creature you control dies, if it had a +1/+1 counter on it, create a 2/2 white Knight creature token with vigilance.

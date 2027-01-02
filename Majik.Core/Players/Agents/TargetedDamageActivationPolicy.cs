@@ -104,13 +104,20 @@ public static class TargetedDamageActivationPolicy
         {
             var lethal = opponents.FindIndex(r => r.Opponent.LifeTotal <= Arrives(r.Opponent));
             if (lethal >= 0) return opponents[lethal].Opponent;
-            var felled = theirs.OfType<Permanent>().Where(p => Fells(p, Arrives(p), lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
+            var felled = theirs.OfType<Permanent>().Where(p => Fells(p, Arrives(p), lethalTouch)
+                && !LosesOnDeath(p)).MaxBy(SacrificeTradePolicy.Value);
             if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
             if (givenUp is null && SpeedChoices.CanAdvance(game.Self))
                 foreach (var threat in opponents)
                     if (forecast is null
                         ? SpeedChoices.CanAdvanceWithDamage(game.Self, source, threat.Opponent, n)
                         : SpeedChoices.CanAdvanceAfterDamage(threat.Opponent, Arrives(threat.Opponent))) return threat.Opponent;
+
+            // CR 603.4, 704.5b. The proposed shot itself may qualify the victim for a mandatory draw.
+            bool LosesOnDeath(Permanent victim) => source is Permanent dealer
+                && game.Self.Game?.Services.Triggers is { HasDamageDepartures: true } triggers
+                && triggers.WatchedDeparture(victim, game.Self,
+                    exchange: new([new(dealer, victim, Arrives(victim), false)])).LosesGame();
 
             int Arrives(object candidate) => forecast?.GetValueOrDefault(candidate) ?? n;
         }

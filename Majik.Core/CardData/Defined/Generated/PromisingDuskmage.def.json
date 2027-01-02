@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PromisingDuskmage", "name": "Promising Duskmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Warlock"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "DepartingPermanent", "test": {"$type": "WithCounters", "kind": {"name": "+1/+1"}}}
+    }]
+  }]}
+}

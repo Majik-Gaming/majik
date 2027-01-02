@@ -352,7 +352,6 @@ Overlord of the Mistmoors	TriggerManager	Factory:owner/name/args	-	-
 Painful Quandary	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
-Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-
@@ -577,8 +576,6 @@ Urza, Lord High Artificer	TriggerManager	Factory:owner/name/args	-	-
 Urza, Lord High Artificer	ZoneService	Factory:owner/name/args	-	-
 Valley Floodcaller	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Valley Mightcaller	TriggerManager	Factory:owner/name/args	-	-
-Vaultborn Tyrant	TriggerManager	Factory:owner/name/args	-	-
-Vaultborn Tyrant	ZoneService	Factory:owner/name/args	-	-
 Vendilion Clique	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Vengeful Tracker	ReplacementBus	Factory:owner/name/args	-	-
 Vengeful Tracker	TriggerManager	Factory:owner/name/args	-	-

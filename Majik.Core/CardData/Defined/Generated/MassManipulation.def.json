@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MassManipulation", "name": "Mass Manipulation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{X}{U}{U}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0, "distributive": true,
+        "noEach": true
+      }},
+      "targets": [{
+        "description": "X target creatures and/or planeswalkers",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

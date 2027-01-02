@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "JinxedIdol", "name": "Jinxed Idol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "You", "printedSource": "this artifact"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }],
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "recipient": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

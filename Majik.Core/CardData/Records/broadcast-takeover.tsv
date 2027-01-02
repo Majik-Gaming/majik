@@ -1,0 +1,4 @@
+card	line	proved by	text
+Broadcast Takeover	hash	c81912e52ec7e806	
+Broadcast Takeover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{R} Sorcery
+Broadcast Takeover	1	GiveGroupControlInAGameTests.PrintedOrderAndPronounsKeepExactlyTheSameGroup, family:ordered-steps-spell(gain control of all artifacts your opponents control until end of turn. Untap them. They gain haste until end of turn)	Gain control of all artifacts your opponents control until end of turn. Untap them. They gain haste until end of turn.

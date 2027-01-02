@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jinxed Idol	hash	95a9edf582112a48	
+Jinxed Idol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Jinxed Idol	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 2 damage to you.)	At the beginning of your upkeep, this artifact deals 2 damage to you.
+Jinxed Idol	2	family:simple-activation(gain-control;Sacrifice a creature: Target opponent gains control of this artifact.)	Sacrifice a creature: Target opponent gains control of this artifact.

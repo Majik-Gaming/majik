@@ -263,6 +263,23 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Fact]
+    public async Task ThePrintedSwitchRowsBelongToTheTriggerProduct()
+    {
+        var pairs = TriggerProductGame.Candidates()
+            .Where(pair => pair.Instruction is SwitchPowerAndToughnessInstructionGame
+                && TriggerProductGame.Allowed(pair.Head, pair.Words)).ToArray();
+        Assert.Equal(5, pairs.Length);
+        foreach (var (at, then, head, words) in pairs)
+        {
+            ThePairIsInTheProductAndClaimed(at.Id, head, then.Id, words);
+            await EachEventMakesTheInstructionHappenOnce(at.Id, head, then.Id, words);
+            await TheControllerOfAStolenSourceGetsTheInstruction(at.Id, head, then.Id, words);
+            if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
+                await ADeclineDoesWhatTheInstructionSays(at.Id, head, then.Id, words);
+        }
+    }
+
     // Every new event meets every instruction, so the product outgrows the default number of slices.
     private const int PairSlices = 128;
 

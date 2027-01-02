@@ -155,6 +155,19 @@ public static class ActivatedAbilityPolicy
         if (DrawThenHandEntryActivationPolicy.Worth(ability, ctx) is { } drawThenLand)
             return drawThenLand ? weights.HandSize + weights.Tempo : 0;
 
+        if (ability is ActivatedAbility { Source: ICard card, Definition: ActivatedAbilityDef { Effect: EffectDef.MillThenTake take } frame })
+        {
+            if (MillHandPolicy.Holds(ctx, card, take)) return 0;
+            // Cash in an artifact whose only remaining use is this sacrifice. A creature or land still affects the board.
+            if (card is Permanent source && CurrentCharacteristics.HasType(card, CardType.Artifact)
+                && !source.IsEffectivelyCreature() && !CurrentCharacteristics.HasType(card, CardType.Land)
+                && frame.Costs is [CostDef.Mana, CostDef.SacrificeSelf]
+                && !source.Abilities.Any(other => other is IActivatedAbility activation && activation != ability
+                    || other is IStaticAbility))
+                return weights.HandSize;
+            return weights.HandSize + CostDelta(ability, self, weights);
+        }
+
         if (ExiledCastActivationPolicy.Worth(ability, ctx) is { } freeCast)
             return freeCast ? weights.HandSize + weights.Tempo : 0;
 

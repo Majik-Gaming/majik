@@ -32,7 +32,6 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
-            if (at is SelfDeathEventGame or SelfLeavesEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
         }
         return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame)
             ? "CR 603.2, 707.2: the object to copy must be one creature the event names." : null;
@@ -99,6 +98,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         string head, string words)
     {
         if (words == ArtifactToken) return WatchArtifact(game, you);
+        if (words.EndsWith("of it", StringComparison.Ordinal) && at is SelfDeathEventGame or SelfLeavesEventGame)
+            return Watch(game, you, source, words, you, exactCount: true, departed: [source]);
         if (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal))
         {
             var named = at switch

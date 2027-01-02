@@ -140,9 +140,13 @@ internal static class ConditionArrangement
                     bearer.Counters.Remove(CounterType.Charge, 1);
                 };
             case ObjectFilter.WithAttached worn:
-                var attachment = Make(game, player, worn.Attachment);
-                using (game.Game.EnterScope()) attachment.AttachTo(bearer);
-                return Leaving(game, [attachment]);
+                var attachments = Enumerable.Range(0, worn.AtLeast).Select(_ => Make(game, player, worn.Attachment)).ToArray();
+                using (game.Game.EnterScope())
+                    foreach (var attachment in attachments) attachment.AttachTo(bearer);
+                return () =>
+                {
+                    foreach (var attachment in attachments) game.Leave(attachment, ZoneType.Exile);
+                };
             case ObjectFilter.WithCounters { Kind: { } kind } counters:
                 var added = counters.AtLeast - bearer.Counters.Count(kind);
                 using (game.Game.EnterScope()) bearer.Counters.Add(kind, added);

@@ -83,6 +83,7 @@ internal sealed partial class CountedWords
     private CountedBoostWords? Group => _special is CountedBoostWords.PermanentColors or CountedBoostWords.PermanentColor or CountedBoostWords.OtherArtifactColors
         or "color among other artifacts you control" or CountedBoostWords.GreatestPermanentMana
         or CountedBoostWords.GreatestHistoricMana or CountedBoostWords.GreatestArtifactMana
+        || PrintedBaseSize.Counted(_special) is not null
         ? new("", _special) : null;
     internal bool TargetsOpponent => _verb.StartsWith("target opponent ", StringComparison.Ordinal);
     internal bool LosesEachPlayer => _verb.StartsWith("each player loses ", StringComparison.Ordinal);

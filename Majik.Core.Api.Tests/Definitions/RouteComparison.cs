@@ -104,6 +104,8 @@ internal static partial class RouteComparison
             .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
             .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
         var compareBlocking = after.Faces.Any(face => face.Abilities.Any(ability => ability is RuleEffects.BlockPermission));
+        var compareGrantedAnimation = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+            .Any(ability => ability.Effect is EffectDef.AnimateSelf { Grants: not null });
         var needsUnpaidCast = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.If is ConditionDef.NoManaSpentOnTriggeringSpell);
         var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
@@ -127,12 +129,12 @@ internal static partial class RouteComparison
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
             discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment,
-            endStepWithoutArtifacts: endStepWithoutArtifacts);
+            endStepWithoutArtifacts: endStepWithoutArtifacts, compareGrantedAnimation: compareGrantedAnimation);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
             discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment,
-            endStepWithoutArtifacts: endStepWithoutArtifacts);
+            endStepWithoutArtifacts: endStepWithoutArtifacts, compareGrantedAnimation: compareGrantedAnimation);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -167,7 +169,8 @@ internal static partial class RouteComparison
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
         bool needsUnpaidCast = false, bool needsCombatDamage = false, TriggerDef? creatureCombat = null,
         bool discards = false, bool opponentGains = false, bool attachedGains = false,
-        TriggerDef.SpellCast? castWithSelfPayment = null, bool endStepWithoutArtifacts = false)
+        TriggerDef.SpellCast? castWithSelfPayment = null, bool endStepWithoutArtifacts = false,
+        bool compareGrantedAnimation = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -387,6 +390,17 @@ internal static partial class RouteComparison
                         await game.RunTurnAsync(game.Alice, 1);
                         game.SetTurn(game.Alice, StepStateType.PostCombatMain);
                         return Used($"activated {index}", await Activate(game, game.Alice, subject, index));
+                    });
+                if (compareGrantedAnimation)
+                    await Game("activate, then use the granted ability", ZoneType.Battlefield, async (table, subject) =>
+                    {
+                        var game = table.Game;
+                        var before = Activatable(subject);
+                        if (!await Activate(game, game.Alice, subject, index)) return false;
+                        await game.ResolveAsync();
+                        var granted = subject.Abilities.OfType<IActivatedAbility>()
+                            .FirstOrDefault(ability => !before.Contains(ability));
+                        return granted is not null && await game.ActivateAsync(game.Alice, granted);
                     });
                 // The effect lasts as long as it says, and what it gave is used in combat.
                 await Game("activate, then the turn", ZoneType.Battlefield, async (table, subject) =>

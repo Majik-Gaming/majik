@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crag Saurian	hash	5bba919e3ef3b721	
+Crag Saurian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R}{R} Creature — Lizard 4/4
+Crag Saurian	1	family:triggered(watched-event;Whenever a source deals damage to ~^ that source's controller gains control of ~.)	Whenever a source deals damage to this creature, that source's controller gains control of this creature.

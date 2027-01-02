@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootwater Matriarch	hash	007fb93ff7e7b69a	
+Rootwater Matriarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk 2/3
+Rootwater Matriarch	1	GiveConditionalControlInAGameTests.ControlEndsAsTheLastAuraStopsEnchantingTheCreature, family:simple-activation(gain-control;{T}: Gain control of target creature for as long as that creature is enchanted.)	{T}: Gain control of target creature for as long as that creature is enchanted.

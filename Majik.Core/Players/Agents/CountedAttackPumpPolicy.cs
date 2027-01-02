@@ -115,7 +115,8 @@ public static class CountedAttackPumpPolicy
         foreach (var ability in attacker.EffectiveAbilities)
             if (ability is TriggeredAbility
                 {
-                    Definition: { When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false, Effect: var effect },
+                    Definition: { When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false,
+                        Effect: EffectDef.WhereX { Amount: QuantityDef.OpponentsAttackedThisTurn } effect },
                 } && CountedAttackPumpRow.PumpOf(effect) is not null)
                 return true;
         return false;

@@ -462,6 +462,9 @@ public abstract record TypeChange
     /// <summary>CR 205.1a. Becomes a creature with this creature type and keeps its supertypes.</summary>
     public static TypeChange SetCreatureForm(CardSubtype subtype) => new CreatureForm(subtype);
 
+    /// <summary>CR 205.1a,b. Becomes an artifact creature, keeping artifact subtypes and its supertypes.</summary>
+    public static TypeChange SetArtifactCreatureForm(CardSubtype subtype) => new CreatureForm(subtype, true);
+
     /// <summary>
     /// CR 305.7 — the land's subtypes are set to these basic land types
     /// ("nonbasic lands are Mountains"). It loses its old land types and every
@@ -549,14 +552,15 @@ public abstract record TypeChange
         internal override CharacteristicSet Changes => Named(Types, Subtypes, Supertypes);
     }
 
-    internal sealed record CreatureForm(CardSubtype Subtype) : TypeChange
+    internal sealed record CreatureForm(CardSubtype Subtype, bool KeepsArtifact = false) : TypeChange
     {
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
         {
-            Types = [CardType.Creature],
-            Subtypes = [Subtype],
+            Types = KeepsArtifact ? [CardType.Artifact, CardType.Creature] : [CardType.Creature],
+            Subtypes = KeepsArtifact ? row.Subtypes.Intersect(ArtifactSubtypes.All).Add(Subtype) : [Subtype],
         };
 
+        internal override CharacteristicSet Reads => KeepsArtifact ? CharacteristicSet.Subtypes : CharacteristicSet.None;
         internal override CharacteristicSet Changes => CharacteristicSet.Types | CharacteristicSet.Subtypes;
     }
 

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RushingTideZubera", "name": "Rushing-Tide Zubera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Zubera", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Draw", "count": 3},
+      "if": {"$type": "DamageToDepartingPermanent", "atLeast": 4}
+    }]
+  }]}
+}

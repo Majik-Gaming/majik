@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SkySwallower", "name": "Sky Swallower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 8, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": ["AnyObject", "ControlledByYou", "NotTheSource"]
+          }}},
+          "recipient": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

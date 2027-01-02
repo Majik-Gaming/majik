@@ -472,6 +472,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private Action<int>? _ownerReturn;
     private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
@@ -600,9 +601,15 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.GainControl is { } control)
-            _instructionTarget = GainControlInstructionGame.PutTarget(_game, _you, control);
+        {
+            _instructionTarget = GainControlInstructionGame.TargetsObject(control)
+                ? GainControlInstructionGame.PutTarget(_game, _you, control) : _source;
+            _ownerReturn = GainControlInstructionGame.ArrangeOwnerReturn(_game, control);
+        }
         if (_printed.SharedInstruction is { } instruction)
         {
+            if (instruction.Words.StartsWith("Switch ", StringComparison.OrdinalIgnoreCase))
+                SwitchPowerAndToughnessInstructionGame.Stock(_game);
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
             if (instruction.Keyword?.Game is GoadKeywordGame) _game.Place(_you, "Grizzly Bears");
@@ -613,6 +620,7 @@ internal sealed partial class SimpleActivationGame
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
+            if (instruction.MillPick) MillHandWitness.Stock(_game, _you, instruction.Words);
             if (TopOrderObserver.Reads(instruction.Words))
             {
                 _topOrder = new(_game, _you, instruction.Words);
@@ -918,6 +926,11 @@ internal sealed partial class SimpleActivationGame
                 Assert.Contains(_instructionTarget, request.LegalCandidates);
                 return [_instructionTarget];
             });
+        else if (_printed.GainControl is { } control)
+        {
+            GainControlInstructionGame.QueuePlayer(_game, _you, control);
+            if (GainControlInstructionGame.TargetsObject(control)) _game.Script(_you).QueueTargets([_instructionTarget!]);
+        }
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
@@ -1031,7 +1044,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
             _observeInstruction = WatchGroupSize(types.Words);
         if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
-            _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
+            _observeInstruction = _ownerReturn ?? GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
                 testSourceDuration: true);
         if (_printed.Detains && _instructionTarget is Permanent detained)
             _observeInstruction = _ =>
@@ -1251,7 +1264,8 @@ internal sealed partial class SimpleActivationGame
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
-            after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
+            if (!yours || _printed.SharedInstruction?.MillPick != true)
+                after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
         }
 
         _topTake?.Check();
@@ -1339,7 +1353,7 @@ internal sealed partial class SimpleActivationGame
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
         if (_topTake is not null || _topOrder is not null || _assignments is not null) return;
-        if ((_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null)
+        if ((_observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null || _printed.SharedInstruction?.MillPick == true))
             || (_observeAttachedHost is not null && _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third))
             return;
         if (_printed.Graveyard is { } graveyard)

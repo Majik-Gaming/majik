@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HarmlessOffering", "name": "Harmless Offering",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 1},
+        "recipient": {"$type": "Target", "slot": 0}
+      },
+      "targets": [
+        {"description": "target opponent"},
+        {
+          "description": "target permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

@@ -1,7 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Primitives;
@@ -39,6 +41,37 @@ public sealed class WatchedDepartureThreeSeatTests
             Assert.Equal(20 - (drain && i >= 1 ? amount : 0), game.Bob.LifeTotal);
             Assert.Equal(20 - (drain && i == 2 ? amount : 0), game.Carol.LifeTotal);
         }
+    }
+
+    [Fact]
+    [ThreeSeatProof("Hawkeye, Avenging Archer", 2, OpponentWordings.AnOpponent)]
+    public async Task HawkeyeDrawsForEitherOpponentsCreatureHeDamaged()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Island", "Mountain"]), carol: new());
+        var hawkeye = (Permanent)game.Place(game.Alice, "Hawkeye, Avenging Archer");
+        var ping = Assert.Single(hawkeye.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.DealDamage });
+
+        var unmarked = game.Place(game.Bob, "Grizzly Bears");
+        game.Leave(unmarked, ZoneType.Graveyard);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        var draws = game.Alice.Zones.Hand.Count;
+        foreach (var seat in game.Players)
+        {
+            if (hawkeye.IsTapped) hawkeye.Untap();
+            var bear = (Permanent)game.Place(seat, "Grizzly Bears");
+            Assert.True(await game.ActivateAsync(game.Alice, ping, bear));
+            await game.ResolveAsync();
+            Assert.Equal(1, bear.MarkedDamage);
+            game.Leave(bear, ZoneType.Graveyard);
+            var opponent = seat != game.Alice;
+            Assert.Equal(opponent ? 1 : 0, game.Services.Triggers.PendingCount);
+            if (opponent) draws++;
+            await game.ResolveAsync();
+            Assert.Equal(draws, game.Alice.Zones.Hand.Count);
+        }
+        Assert.Empty(game.Bob.Zones.Hand.GetCards());
+        Assert.Empty(game.Carol.Zones.Hand.GetCards());
     }
 
     [Fact]

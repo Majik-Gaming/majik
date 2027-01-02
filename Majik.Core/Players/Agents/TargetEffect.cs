@@ -44,7 +44,7 @@ public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
     bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null,
-    bool CantBePrevented = false, bool AddsShield = false)
+    bool CantBePrevented = false, bool AddsShield = false, bool SwitchesPowerAndToughness = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -120,7 +120,8 @@ public readonly record struct TargetEffect(
     {
         var (effect, own) = InstructionOf(
             request.Effect ?? PrintedEffect(card), request, slot);
-        return OfSlot(effect, own) is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
+        return OfSlot(effect, own) is { } typed
+            && (typed.Polarity != TargetPolarity.Unknown || typed.SwitchesPowerAndToughness) ? typed : Of(card, request, slot, slotCount);
     }
 
     // A card of several faces says nothing until one of them is announced (CR 709.3a).
@@ -156,6 +157,8 @@ public readonly record struct TargetEffect(
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>
     public static TargetEffect? OfSlot(EffectDef? effect, int slot)
     {
+        if (effect is EffectDef.SwitchPowerAndToughness { Who: Affected.Target target })
+            return target.Slot == slot ? new TargetEffect(TargetPolarity.Unknown, SwitchesPowerAndToughness: true) : null;
         // CR 701.6a: countering is harm, and does nothing to a spell that can't be countered.
         if (effect is EffectDef.CounterSpell counter)
             return counter.Slot == slot ? new TargetEffect(TargetPolarity.Harmful, Counters: true) : null;

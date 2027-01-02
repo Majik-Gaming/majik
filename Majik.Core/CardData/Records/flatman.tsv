@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flatman	hash	28d032a3a50dc4ff	
+Flatman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Mutant Hero 1/10
+Flatman	1	family:simple-activation(switch-power-and-toughness;Origami-Fu — {2}{G}: Switch Flatman's power and toughness until end of turn.)	Origami-Fu — {2}{G}: Switch Flatman's power and toughness until end of turn.

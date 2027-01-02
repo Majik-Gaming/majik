@@ -114,10 +114,11 @@ public sealed class TriggeredFrameInterveningIfTests
     // CR 603.10: a trigger that looks back at the source leaving is matched before the move, and its condition would count the
     // leaving permanent as it stands.
     [Theory]
-    [InlineData("When this creature dies, if you control no other creatures, target creature gets +1/+1 until end of turn.")]
-    [InlineData("When this creature dies, if you control a Mountain, target creature gets +1/+1 until end of turn.")]
-    [InlineData("When this creature enters or dies, if you control a Mountain, put a +1/+1 counter on target creature.")]
-    public void AConditionOnALookBackTrigger_IsNotReadInStep1(string line) => Read(line).Should().BeNull();
+    [InlineData("When this creature dies, if you control no other creatures, target creature gets +1/+1 until end of turn.", typeof(ConditionDef.YouControlNone))]
+    [InlineData("When this creature dies, if you control a Mountain, target creature gets +1/+1 until end of turn.", typeof(ConditionDef.YouControl))]
+    [InlineData("When this creature enters or dies, if you control a Mountain, put a +1/+1 counter on target creature.", typeof(ConditionDef.YouControl))]
+    public void AControlConditionOnALookBackTriggerIsRead(string line, Type condition) =>
+        (Read(line)?.If).Should().BeOfType(condition);
 
     [Fact]
     public void TheConditionsAskedOfTheSource_AreTheFourThatReadTheLiveCard()

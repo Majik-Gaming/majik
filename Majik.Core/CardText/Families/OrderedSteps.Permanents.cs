@@ -60,7 +60,7 @@ internal static partial class OrderedSteps
     internal static bool HasPermanentRider(EffectDef.Instructions steps)
     {
         for (var i = 0; i < steps.Subjects.Count; i++)
-            if (IsPermanentRider(steps.Subjects[i])) return true;
+            if (IsPermanentRider(steps.Subjects[i]) || IsGroupRider(steps.Subjects[i])) return true;
         return false;
     }
 
@@ -130,6 +130,7 @@ internal static partial class OrderedSteps
     internal static bool PermanentLayoutFits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets,
         Func<EffectDef, bool> joins)
     {
+        if (joined.Subjects.Any(IsGroupRider)) return GroupLayoutFits(joined, targets, joins);
         if (joined.Steps is [EffectDef.RestrictCombat { Who: Affected.AttachedHost host },
             EffectDef.DelayedObjectAction { Action: TokenFateAction.Sacrifice, Timing: TokenFateTiming.NextEndStep,
                 Subjects: [Affected.AttachedHost same] }] && host == same)
@@ -223,9 +224,11 @@ internal static partial class OrderedSteps
             if (subject.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
             if (subject.StartsWith("that artifact ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatArtifact;
         }
-        if (piece.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+        var gain = piece.StartsWith(GainControlRow.YouPrefix, StringComparison.Ordinal)
+            ? GainControlRow.YouPrefix : GainControlRow.Prefix;
+        if (piece.StartsWith(gain, StringComparison.Ordinal))
         {
-            var affected = piece[GainControlRow.Prefix.Length..];
+            var affected = piece[gain.Length..];
             if (affected == "it" || affected.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
             if (affected == "that creature" || affected.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
             if (affected == "that permanent" || affected.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
@@ -254,7 +257,8 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
-        if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+        if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal)
+            || words.StartsWith(GainControlRow.YouPrefix, StringComparison.Ordinal))
             return reader.ReadsEarlierControlTarget
                 ? GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name)
                 : null;

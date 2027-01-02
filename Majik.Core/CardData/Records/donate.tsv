@@ -1,0 +1,4 @@
+card	line	proved by	text
+Donate	hash	cae024e2c322fdeb	
+Donate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Donate	1	family:spell-instruction(gain-control;target player gains control of target permanent you control)	Target player gains control of target permanent you control.

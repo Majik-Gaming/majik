@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dogmeat, Ever Loyal	hash	bb2583a4e5657da3	
+Dogmeat, Ever Loyal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Legendary Creature — Dog 3/3
+Dogmeat, Ever Loyal	1	family:triggered(watched-event;When ~ enters^ mill five cards^ then return an Aura or Equipment card from your graveyard to your hand.)	When Dogmeat enters, mill five cards, then return an Aura or Equipment card from your graveyard to your hand.
+Dogmeat, Ever Loyal	2	family:triggered(watched-event;Whenever a creature you control that's enchanted or equipped attacks^ create a Junk token.)	Whenever a creature you control that's enchanted or equipped attacks, create a Junk token.

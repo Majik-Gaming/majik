@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Aquamoeba", "name": "Aquamoeba",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Beast"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

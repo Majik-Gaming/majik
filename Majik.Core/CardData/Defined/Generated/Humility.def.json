@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Humility", "name": "Humility",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "parts": [
+        {"$type": "Abilities", "change": "RemoveAllAbilities"},
+        {"$type": "PtSet", "formula": {"power": 1, "toughness": 1}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

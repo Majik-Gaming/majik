@@ -195,6 +195,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CoinActivationGame.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "become-form")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "mill-then-take")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -854,6 +855,54 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "mill-then-take")]
+    public Task MillForHandUnderAnotherController() => Sweep("mill-then-take", Variant.ControlChange);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "mill-then-take")]
+    public async Task MillForHandAtFourSeats()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        await Sweep("mill-then-take", Variant.ThreeSeats);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Copy, Partition = "mill-then-take")]
+    public Task MillForHandOnCopiedPermanent() => Sweep("mill-then-take", Variant.Copy);
+
+    // CR 113.7a, 400.7: the sacrificed source's ability still mills even if a new copy enters.
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "mill-then-take")]
+    public Task MillForHandWithNewSourceOnBattlefield() =>
+        Proof.Sweep("mill-then-take", Variant.Plain, (name, _) => Changed(name, "return"), output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = "mill-then-take")]
+    public Task MillForHandStillFindsTheCardsInFaceUpExile() =>
+        Proof.Sweep("mill-then-take", Variant.Plain, MillForHandWithReplacement, output);
+
+    private static async Task MillForHandWithReplacement(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => PrintedActivation.Of(line).SharedInstruction?.MillPick == true))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            game.Place(table.Foe, "Leyline of the Void");
+            game.Script(table.You).QueueFromRevealed((_, eligible) =>
+            {
+                Assert.NotEmpty(eligible);
+                Assert.All(eligible, card => Assert.Equal(ZoneType.Exile, card.Zone));
+                return eligible[0];
+            });
+            Assert.True(await run.ActivateAsync(run.Ability()!));
+            await game.ResolveAsync();
+            run.Check();
+        }
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = CoinActivationGame.Partition)]
     public Task CoinFlipsUnderAnotherController() => Sweep(CoinActivationGame.Partition, Variant.ControlChange);
 
@@ -1006,7 +1055,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             // CR 614.16: twice as many tokens. Placed after the costs, so that only the instruction meets it.
             if (printed.Tokens is not null || printed.PredefinedBatch is not null) game.Place(table.You, "Doubling Season");
-            if (mills) game.Place(table.You, "Rest in Peace");
+            if (mills || printed.SharedInstruction is { SwitchesPowerAndToughness: true })
+                game.Place(table.You, "Rest in Peace");
             // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
             if (printed.Removal is { } removal)
             {

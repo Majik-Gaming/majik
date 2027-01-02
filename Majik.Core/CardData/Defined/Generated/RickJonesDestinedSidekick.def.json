@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RickJonesDestinedSidekick", "name": "Rick Jones, Destined Sidekick",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Advisor"], "supertypes": ["Legendary"],
+      "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "MillThenTake", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Hero"},
+          "right": {"$type": "Type", "value": "Enchantment"},
+          "usesAnd": false
+        },
+        "called": "ThoseCards"
+      }
+    }]
+  }]}
+}
