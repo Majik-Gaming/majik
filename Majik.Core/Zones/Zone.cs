@@ -193,6 +193,22 @@ public class Zone : IZone
         random.Shuffle(_cards, start: 1);
     }
 
+    // CR 701.24b: keep selected cards in order and shuffle only the rest.
+    internal void ShufflePuttingOnTop(GameRandom random, IReadOnlyList<ICard> found)
+    {
+        var selected = new HashSet<ICard>(found, ReferenceEqualityComparer.Instance);
+        var present = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        foreach (var card in _cards)
+        {
+            ReorderLibraryCard(card);
+            if (selected.Contains(card)) present.Add(card);
+        }
+        _cards.RemoveAll(present.Contains);
+        var ordered = found.Where(present.Remove).ToArray();
+        _cards.InsertRange(0, ordered);
+        random.Shuffle(_cards, start: ordered.Length);
+    }
+
     // The selected objects are already here and remain here (CR 401.4, 701.20d).
     // Compact once, preserving every unselected slot's relative order.
     internal void ReorderToBottom(List<ICard> order)

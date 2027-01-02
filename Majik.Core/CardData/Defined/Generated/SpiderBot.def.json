@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SpiderBot", "name": "Spider-Bot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Spider", "Robot", "Scout"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "TopAfterShuffle"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

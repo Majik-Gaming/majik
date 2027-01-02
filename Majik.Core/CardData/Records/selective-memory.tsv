@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selective Memory	hash	6d8ef62100cd4556	
+Selective Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Selective Memory	1	family:spell-instruction(search-library;search your library for any number of nonland cards%2C exile them%2C then shuffle)	Search your library for any number of nonland cards, exile them, then shuffle.

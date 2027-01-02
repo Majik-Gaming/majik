@@ -62,6 +62,9 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
             ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {effect})", "Majik.Core.Cards.Types", "Majik.Core.Targeting")
             : null;
 
+    internal static bool Owns(EffectDef.SearchForLands search) =>
+        ParametersOf(search) is { } parameters && SearchOf(parameters) == search;
+
     private static SpellDef SpellFor(EffectDef.SearchForLands search) => new(Seq<TargetSpec>.Empty, search);
 
     private static string Render(EffectDef.SearchForLands search)

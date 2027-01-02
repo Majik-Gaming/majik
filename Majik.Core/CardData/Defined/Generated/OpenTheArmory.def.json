@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OpenTheArmory", "name": "Open the Armory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Aura"},
+        {"$type": "HasCardSubtype", "subtype": "Equipment"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

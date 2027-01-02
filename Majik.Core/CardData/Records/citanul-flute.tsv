@@ -1,0 +1,4 @@
+card	line	proved by	text
+Citanul Flute	hash	3003f4466775b9ea	
+Citanul Flute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Citanul Flute	1	family:simple-activation(search-library;{X}%2C {T}: Search your library for a creature card with mana value X or less%2C reveal it%2C put it into your hand%2C then shuffle.)	{X}, {T}: Search your library for a creature card with mana value X or less, reveal it, put it into your hand, then shuffle.

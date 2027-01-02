@@ -80,13 +80,49 @@ internal sealed class TargetPricedCost
         Cheapest(chosen) is { Payable: true } best ? best.Total.Mana.CheapestTotal : null;
 
     /// <summary>The candidates of the next slot that belong to a choice that can be paid, each with its cheapest total.</summary>
-    internal Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next, IReadOnlyList<object> live)
+    internal Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next,
+        IReadOnlyList<object> live) => Offered(chosen, next, live, out _, findRequired: false);
+
+    /// <summary>CR 601.2c, 601.2f: an optional slot needs targets only if the remaining slots cannot supply the discount.
+    /// Keep a smallest payable set from the same search that prices each candidate.</summary>
+    private Dictionary<object, int> Offered(IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest next,
+        IReadOnlyList<object> live, out IReadOnlyList<object>? required, bool findRequired)
     {
+        required = null;
+        var needsDiscount = findRequired && next.MinTargets == 0 && next.MaxTargets > 0
+            && CanReduce && !PayableWith([.. chosen, []]).HasValue;
         var offered = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
         foreach (var candidate in live)
             foreach (var set in Sets(candidate, chosen, live, Math.Max(1, next.MinTargets), Math.Min(next.MaxTargets, live.Count)))
-                if (PayableWith([.. chosen, set]) is { } price && (!offered.TryGetValue(candidate, out var lowest) || price < lowest))
-                    offered[candidate] = price;
+            {
+                if (PayableWith([.. chosen, set]) is not { } price) continue;
+                if (!offered.TryGetValue(candidate, out var lowest) || price < lowest) offered[candidate] = price;
+                if (needsDiscount && (required is null || set.Count < required.Count)
+                    && ReferenceEquals(Decisions.ChooseTargets.TogetherLegal(set, next.Description, next.SameGraveyard), set))
+                    required = set;
+            }
+        return offered;
+    }
+
+    /// <summary>CR 601.2c, 601.2f-h. Limit the prompt to payable choices, including the number of targets.
+    /// Only a slot that must earn a discount needs a fallback for the bot.</summary>
+    internal Dictionary<object, int> PricePrompt(IReadOnlyList<IReadOnlyList<object>> chosen, ref TargetRequest next,
+        ref IReadOnlyList<object> live, int index, int count)
+    {
+        var offered = Offered(chosen, next, live, out var required, findRequired: true);
+        if (offered.Count < live.Count) live = live.Where(offered.ContainsKey).ToList();
+        if (required is not null) next = next with { MinTargets = required.Count };
+        if (next.MaxTargets > 1 && Math.Max(Most(chosen, next, live), required?.Count ?? 0) is var most
+            && most < Math.Min(next.MaxTargets, live.Count))
+        {
+            next = next with { MaxTargets = most };
+            if (most == 0) live = [];
+        }
+        if (required is not null)
+        {
+            var prompt = next.WithCandidates(live) with { RequirementIndex = index, RequirementCount = count };
+            next = next with { WithinPrice = WithDiscount(chosen, prompt, required) };
+        }
         return offered;
     }
 
@@ -130,6 +166,43 @@ internal sealed class TargetPricedCost
         }
         return Completed(kept, chosen, next, live);
     }
+
+    /// <summary>CR 601.2c, 601.2f. When the bot needs a discount, keep its preferred targets if possible.
+    /// A payable set on the side the effect wants takes precedence over the first set in board order.</summary>
+    private Func<IReadOnlyList<object>, IReadOnlyList<object>> WithDiscount(
+        IReadOnlyList<IReadOnlyList<object>> chosen, TargetRequest request, IReadOnlyList<object> required) => wanted =>
+    {
+        var polarity = TargetEffect.OfRequest(_game, _proposal.Caster, request).Polarity;
+        bool Preferred(object target) => polarity == TargetPolarity.Unknown
+            || TargetCollection.ControllerNamedBy(target) is not { } player
+            || (player == _proposal.Caster) == (polarity == TargetPolarity.Beneficial);
+        bool Pays(IReadOnlyList<object> picks) => picks.Count >= request.MinTargets && picks.Count <= request.MaxTargets
+            && ReferenceEquals(Decisions.ChooseTargets.TogetherLegal(picks, request.Description, request.SameGraveyard), picks)
+            && PayableWith([.. chosen, picks]).HasValue;
+
+        if (wanted.All(Preferred) && Pays(wanted)) return wanted;
+        var fallback = required;
+        if (!required.All(Preferred))
+        {
+            var preferred = request.LegalCandidates.Where(Preferred).ToList();
+            if (preferred.Count >= request.MinTargets)
+            {
+                var most = Math.Min(request.MaxTargets, preferred.Count);
+                fallback = preferred.SelectMany(first => Sets(first, chosen, preferred, request.MinTargets, most))
+                    .FirstOrDefault(Pays) ?? required;
+            }
+        }
+        // Keep the discount while adding the best remaining picks, up to the prompt's limit.
+        var kept = fallback.ToList();
+        foreach (var target in wanted)
+        {
+            if (kept.Count == request.MaxTargets) break;
+            if (!Preferred(target) || kept.Contains(target)) continue;
+            kept.Add(target);
+            if (!Pays(kept)) kept.RemoveAt(kept.Count - 1);
+        }
+        return kept;
+    };
 
     /// <summary>A player or an object left while the targets were chosen.</summary>
     internal void Invalidate()

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grandmother Goby	hash	0363b58b60866892	
+Grandmother Goby	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Merfolk Wizard 2/2
+Grandmother Goby	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ counter that spell. Create a number of 1/1 blue Merfolk creature tokens equal to the amount of mana spent to cast that spell.)	Whenever you cast a noncreature spell, counter that spell. Create a number of 1/1 blue Merfolk creature tokens equal to the amount of mana spent to cast that spell.

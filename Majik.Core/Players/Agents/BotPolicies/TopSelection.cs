@@ -22,8 +22,10 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
-    internal static IReadOnlyList<object>? OrderTop(Player? self, ChoiceRequest request)
+    internal static IReadOnlyList<object>? OrderTop(GameContext? game, Player? self, ChoiceRequest request)
     {
+        if (game?.SearchPick is { Destination: FoundLandsGo.TopAfterShuffle, Remaining: 0 }
+            && request is { Kind: ChoiceKind.Order, Intent: BotIntent.LibraryReorder }) return request.Candidates;
         if (self is null || request is not { Kind: ChoiceKind.Order, Candidates.Count: > 1 }
             || !request.Intent.HasAny(BotIntent.LibraryReorder)
             || request.Candidates[0] is not ICard { Zone: Zones.ZoneType.Library, Owner: { } owner }

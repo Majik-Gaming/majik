@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treasure Mage	hash	a63a3d365a722f80	
+Treasure Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Treasure Mage	1	family:triggered(watched-event;When ~ enters^ you may search your library for an artifact card with mana value 6 or greater^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an artifact card with mana value 6 or greater, reveal it, put it into your hand, then shuffle.

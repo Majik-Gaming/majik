@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DisciplesOfGix", "name": "Disciples of Gix",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "IntoYourGraveyard", "count": 3, "upTo": true
+      }
+    }]
+  }]}
+}

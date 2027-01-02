@@ -152,8 +152,18 @@ public sealed class GameContext
         return view;
     }
 
+    private object? _libraryPick;
+    private static readonly Decisions.LibraryDistributionPick BattlefieldSearch = new(false, []) { ToBattlefield = true };
+
     /// <summary>How to value candidates at this library or public mill pick. Other views carry no distribution.</summary>
-    public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
+    public Decisions.LibraryDistributionPick? LibraryDistribution => _libraryPick as Decisions.LibraryDistributionPick
+        ?? (SearchPick?.Policy == Players.Agents.SearchPickPolicy.Battlefield ? BattlefieldSearch : null);
+
+    internal Players.Agents.LibrarySearchPick? SearchPick => _libraryPick as Players.Agents.LibrarySearchPick;
+
+    /// <summary>Whether this card pick uses the qualified search priority.</summary>
+    public bool IsQualifiedSearchPick => SearchPick is { Policy: Players.Agents.SearchPickPolicy.Qualified }
+        or { Policy: Players.Agents.SearchPickPolicy.Destination, Destination: Definitions.FoundLandsGo.IntoYourHand };
 
     /// <summary>The permanent that receives a counter if this mill pick is declined.
     /// It belongs to this game, while distribution descriptions can be shared.</summary>
@@ -163,18 +173,16 @@ public sealed class GameContext
         Cards.Permanent? millCounterInstead = null)
     {
         var view = (GameContext)MemberwiseClone();
-        view.LibraryDistribution = distribution;
+        view._libraryPick = distribution;
         view.MillCounterInstead = millCounterInstead;
         return view;
     }
 
-    /// <summary>Whether this card pick is from a qualified search.</summary>
-    public bool IsQualifiedSearchPick { get; private set; }
-
-    internal GameContext ForQualifiedSearchPick()
+    internal GameContext ForLibrarySearchPick(Players.Agents.LibrarySearchPick pick)
     {
         var view = (GameContext)MemberwiseClone();
-        view.IsQualifiedSearchPick = true;
+        view._libraryPick = pick;
+        view.MillCounterInstead = null;
         return view;
     }
 

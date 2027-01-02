@@ -14,6 +14,7 @@ public abstract partial record QuantityDef
         internal const string Possessive = ObjectAmountWords.PowerSuffix;
         internal override string SourceCountWords => PrintedObjectAmount;
         internal override string PrintedObjectAmount => PrintedReference == "its" ? ObjectAmountWords.ItsPower : PrintedReference + Possessive;
+        internal override string TokenBatchObjectWords => PrintedObjectAmount;
         internal override string? ObjectAmountSelf => PrintedReference == "its" ? null : PrintedReference;
         internal override TriggerOffer ObjectAmountOffer => TriggerOffer.Source;
 

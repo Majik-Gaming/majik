@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GhoulcallerGisa", "name": "Ghoulcaller Gisa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{B}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        }
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": "SacrificedPower", "power": 2, "toughness": 2,
+        "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+      }
+    }]
+  }]}
+}

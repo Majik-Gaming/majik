@@ -335,6 +335,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // Putting a creature from a private look onto the battlefield is paired with the attack event only.
         if (read is EffectDef.LookForSubtypeCreatureToBattlefield) return null;
         // A return from the graveyard is played after the events of the product only.
+        if (!SelfCombatDamageRow.MatchesWording(trigger, read)) return null;
         if (read is EffectDef.ReturnFromGraveyard || JoinedRow.IsCounterThenTokens(read)
             || JoinedRow.IsLifeThenOptionalReturn(read)) return null;
         if (read is EffectDef.ShareKeywords) return null;

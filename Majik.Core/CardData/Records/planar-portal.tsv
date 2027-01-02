@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Portal	hash	484e6eb7d3b1fcdd	
+Planar Portal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Planar Portal	1	family:simple-activation(search-library;{6}%2C {T}: Search your library for a card%2C put that card into your hand%2C then shuffle.)	{6}, {T}: Search your library for a card, put that card into your hand, then shuffle.

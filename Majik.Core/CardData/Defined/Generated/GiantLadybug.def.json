@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GiantLadybug", "name": "Giant Ladybug",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 4, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "TopAfterShuffle"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

@@ -145,9 +145,12 @@ public sealed class PutAttackingGuardTests
         definition.Faces.Any(face => face.Abilities
             .SelectMany(ability => ability is StationSymbolDef symbol ? symbol.Abilities : Seq.Of(ability))
             .OfType<TriggeredAbilityDef>().Any(frame =>
-            frame.Effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
-                or EffectDef.MayPay { Then: EffectDef.CreateCreatureTokens { TappedAndAttacking: true } }
-            && TriggeredLineFamily.ProofOf(frame) is not null));
+            HasAttackingBatch(frame.Effect) && TriggeredLineFamily.ProofOf(frame) is not null));
+
+    private static bool HasAttackingBatch(EffectDef effect) => effect is
+        EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
+        or EffectDef.MayPay { Then: EffectDef.CreateCreatureTokens { TappedAndAttacking: true } }
+        || effect is EffectDef.FlipCoins flips && flips.TokensPerWin() is not null;
 
     private static bool HasProvedQuotedAttackingBatch(string card, CardDefinition definition) =>
         definition.Faces.Any(face => face.Abilities.OfType<AbilityDef.Static>().Any(grant =>

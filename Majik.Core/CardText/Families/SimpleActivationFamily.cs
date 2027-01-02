@@ -19,7 +19,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
             new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily(),
-            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily(), new TreasureExileActivationFamily()];
+            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily(), new TreasureExileActivationFamily(),
+            new LandSearchActivationFamily()];
 
     private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 
@@ -171,8 +172,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var shieldsByX = frame.Effect is EffectDef.PreventDamage { Amount: var pool } && pool == QuantityDef.AnnouncedX;
         var setsSizeByX = frame.Effect is EffectDef.BecomeForm { GainsAllCreatureTypes: true } form && form.ReadsAnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
-        if (frame.Effect is EffectDef.LookAssignments || sweepsByX || setsSizeByX
-            ? paysX != frame.Effect.ReadsAnnouncedX : paysX != shieldsByX)
+        var readsX = frame.Effect is EffectDef.LookAssignments or EffectDef.SearchForLands || sweepsByX || setsSizeByX;
+        if (readsX ? paysX != frame.Effect.ReadsAnnouncedX : paysX != shieldsByX)
             return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.

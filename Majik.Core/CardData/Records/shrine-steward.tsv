@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shrine Steward	hash	62794c6c53a7b7e3	
+Shrine Steward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 3/2
+Shrine Steward	1	family:triggered(watched-event;When ~ enters^ you may search your library for an Aura or Shrine card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an Aura or Shrine card, reveal it, put it into your hand, then shuffle.

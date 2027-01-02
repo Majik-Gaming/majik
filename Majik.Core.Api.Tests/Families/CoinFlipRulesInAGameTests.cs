@@ -330,7 +330,7 @@ public sealed class CoinFlipRulesInAGameTests
         Assert.Equal(ZoneType.Hand, spell.Zone);
     }
 
-    private sealed class Replaces(Player flipper, Func<CoinFlipIntent, CoinFlipIntent> change) : IReplacementEffect<CoinFlipIntent>
+    internal sealed class Replaces(Player flipper, Func<CoinFlipIntent, CoinFlipIntent> change) : IReplacementEffect<CoinFlipIntent>
     {
         public bool OneShot => false;
         public object? Tag => this;

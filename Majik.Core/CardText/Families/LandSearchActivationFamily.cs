@@ -220,12 +220,8 @@ internal static class LandSearchSource
         return LandQuality.Words(finds) is null ? null : finds;
     }
 
-    /// <summary>The C# of the effect with its mana value bound, which names a quantity of its own.</summary>
-    internal static string WithBound(string effect, string value, bool atLeast)
-    {
-        var member = $"ManaValue = new ManaValueBound({value}, AtLeast: {(atLeast ? "true" : "false")})";
-        return effect.EndsWith(" }", StringComparison.Ordinal) ? $"{effect[..^2]}, {member} }}" : $"{effect} {{ {member} }}";
-    }
+    internal static string WithMember(string effect, string member) =>
+        effect.EndsWith(" }", StringComparison.Ordinal) ? $"{effect[..^2]}, {member} }}" : $"{effect} {{ {member} }}";
 
     /// <summary>The C# of the effect, or null when a filter or a condition of it has no spelling.</summary>
     internal static string? Effect(EffectDef.SearchForLands search, DefinitionSourceWriter? writer = null)
@@ -244,6 +240,12 @@ internal static class LandSearchSource
         if (search.SaysCard) set.Add("SaysCard = true");
         if (search.May) set.Add("May = true");
         if (search.TheCardOnTop) set.Add("TheCardOnTop = true");
+        if (search.TopInAnyOrder) set.Add("TopInAnyOrder = true");
+        if (search.Amount is { } amount)
+        {
+            if (writer is null || amount.SourceIn(writer) is not { } quantity) return null;
+            set.Add($"Amount = {quantity}");
+        }
         if (search.Zones != Zones.SearchZones.Library)
             set.Add(search.Zones == (Zones.SearchZones.Library | Zones.SearchZones.Graveyard)
                 ? "Zones = SearchZones.Library | SearchZones.Graveyard" : $"Zones = SearchZones.{search.Zones}");

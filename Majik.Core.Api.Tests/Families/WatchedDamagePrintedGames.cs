@@ -152,7 +152,12 @@ public sealed partial class WatchedDamagePrintedGames
     private static HitWords PrintedHit(string line, TriggeredAbilityDef ability)
     {
         var hit = HitWords.Of(line);
-        return ability.When is TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self } ? hit with { Dealer = "~" } : hit;
+        return ability.When switch
+        {
+            TriggerDef.WatchedDamage { By.Kind: DamageSubjectKind.Self } => hit with { Dealer = "~" },
+            TriggerDef.WatchedDamage { To.Kind: DamageSubjectKind.Self } => hit with { Recipient = "~" },
+            _ => hit,
+        };
     }
 
     private static bool IsHost(string words) => words.StartsWith("enchanted ", StringComparison.Ordinal)

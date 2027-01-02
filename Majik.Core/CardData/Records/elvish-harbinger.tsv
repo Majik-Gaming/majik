@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elvish Harbinger	hash	9bbe9774fdce9c8c	
+Elvish Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Druid 1/2
+Elvish Harbinger	1	family:triggered(watched-event;When ~ enters^ you may search your library for an Elf card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for an Elf card, reveal it, then shuffle and put that card on top.
+Elvish Harbinger	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

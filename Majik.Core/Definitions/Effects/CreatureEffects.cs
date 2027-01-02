@@ -73,6 +73,10 @@ public abstract partial record EffectDef
 
         internal override int RepeatedAttackRewardValue => 2;
 
+        internal override int SelfAttackBatchValue(Permanent source, Player controller) =>
+            CreatureTokenEffectFamily.CountsNonFaerieAttackers(this) ? 0
+                : (int)TokenTriggerValue.CountedPoints(this, controller, AmountForecast.For(Count, controller, source: source) ?? 0);
+
         internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
         {
             if (Attachment is not null || TargetCreator is not null) return null;
@@ -86,6 +90,13 @@ public abstract partial record EffectDef
 
         internal override bool IsVariableTokenBatch => TargetCreator is null && OpponentWording is null && !EachPlayer && !TappedAndAttacking
             && TokenBatchCount.IsVariable(Count);
+
+        internal override QuantityDef? TargetTokenQuantity => Count.ReadsTargetSlot ? Count : null;
+
+        internal override EffectDef WithResolvedTokenCount(int value) => this with { Count = QuantityDef.Of(value) };
+
+        internal override double ProjectTokenBatch(Players.Player creator, int value, Permanent? leaving) =>
+            Players.Agents.TokenTriggerValue.CountedPoints(this, creator, value, leaving);
 
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 

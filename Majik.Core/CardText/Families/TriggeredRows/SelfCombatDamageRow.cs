@@ -12,4 +12,14 @@ internal sealed class SelfCombatDamageRow : TriggerEventRow
         | TriggerOffer.Player | TriggerOffer.Once | TriggerOffer.CombatDamageAmount;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.CombatDamageSelf;
+
+    internal static bool MatchesWording(TriggerDef trigger, EffectDef effect) =>
+        trigger is not TriggerDef.CombatDamageSelf hit || hit switch
+        {
+            { SaysWhen: true, PluralSubject: false } => JoinedRow.IsCombatDamageTokenJoin(effect)
+                && effect is EffectDef.Instructions { Steps: [EffectDef.SacrificeSource, _] },
+            { SaysWhen: false, PluralSubject: true } => JoinedRow.IsCombatDamageTokenJoin(effect)
+                && effect is EffectDef.Instructions { Steps: [_, EffectDef.PutCounters] },
+            _ => !hit.SaysWhen && !hit.PluralSubject,
+        };
 }

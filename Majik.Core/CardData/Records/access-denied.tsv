@@ -1,0 +1,4 @@
+card	line	proved by	text
+Access Denied	hash	7c39e6700afc562d	
+Access Denied	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Access Denied	1	family:target-controller-spell(creature-tokens;counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying%2C where X is that spell's mana value)	Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.

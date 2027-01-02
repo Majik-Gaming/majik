@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -29,6 +30,9 @@ public abstract partial record Affected : IDefinitionData
 
     /// <summary>The target slot this subject uses, if it takes one.</summary>
     internal virtual int? TargetSlot => null;
+
+    /// <summary>Which cards this subject names as a group in a graveyard (CR 404.1).</summary>
+    internal virtual ObjectFilter? GraveyardGroupFilter => null;
 
     /// <summary>The same subject with its target slot remapped when joining instructions.</summary>
     internal virtual Affected? AtTargetSlot(int slot) => null;

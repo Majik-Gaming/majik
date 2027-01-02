@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GiantHarbinger", "name": "Giant Harbinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Giant", "Shaman"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Giant"},
+        "to": "TopAfterShuffle"
+      },
+      "optional": true
+    }]
+  }]}
+}

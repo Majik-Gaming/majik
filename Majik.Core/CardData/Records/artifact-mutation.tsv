@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artifact Mutation	hash	75b27a8a1fcb7ad5	
+Artifact Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Instant
+Artifact Mutation	1	family:target-controller-spell(creature-tokens;destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature tokens%2C where X is that artifact's mana value)	Destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that artifact's mana value.

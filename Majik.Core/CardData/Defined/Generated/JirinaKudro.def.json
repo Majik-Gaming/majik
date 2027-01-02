@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "JirinaKudro", "name": "Jirina Kudro",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Jirina Kudro"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "Scaled", "inner": "CommanderCastCount", "multiplier": 1},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": [],
+          "countWording": "ForEachAfter"
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Human"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

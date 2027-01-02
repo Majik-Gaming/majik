@@ -34,7 +34,8 @@ public sealed partial class AnyOrderGuardTests
             .Select(card => card.Name)
             .Where(name => !AnyOrderInAGameTests.Rows.ContainsKey(name)
                 && !AnyOrderInAGameTests.PrivateTopOrderCards.Contains(name) && !FromHand.Contains(name)
-                && !Families.LookAssignmentsObserver.ProvesChosenOrder(name))
+                && !Families.LookAssignmentsObserver.ProvesChosenOrder(name)
+                && !LibraryTutorInAGameTests.OrderedSearchCards.Contains(name))
             .OrderBy(name => name, StringComparer.Ordinal);
 
         unproved.Should().BeEmpty("a card that says \"in any order\" asks its player: add its game to AnyOrderInAGameTests");

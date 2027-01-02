@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kessig Cagebreakers	hash	145e72cb2b28b3dd	
+Kessig Cagebreakers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human Rogue 3/4
+Kessig Cagebreakers	1	family:triggered(watched-event;Whenever ~ attacks^ create a 2/2 green Wolf creature token that's tapped and attacking for each creature card in your graveyard.)	Whenever this creature attacks, create a 2/2 green Wolf creature token that's tapped and attacking for each creature card in your graveyard.

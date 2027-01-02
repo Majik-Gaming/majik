@@ -17,6 +17,8 @@ public abstract partial record EffectDef
     public sealed record ReanimateAndAttach(bool Tapped = false, int? TargetSlot = null) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Buff;
+        internal override ReturnFromGraveyard AsGraveyardReturn() =>
+            new(new Affected.Target(TargetSlot ?? 0), new ReturnTo.Battlefield(Tapped: Tapped));
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new EffectDef.ReanimateAndAttach({Tapped.ToString().ToLowerInvariant()}, {TargetSlot?.ToString() ?? "null"})";

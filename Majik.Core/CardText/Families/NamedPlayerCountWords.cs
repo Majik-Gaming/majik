@@ -8,6 +8,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>The battlefield count noun evaluated for a player identified by an event (CR 109.5, 608.2h).</summary>
 internal static class NamedPlayerCountWords
 {
+    internal const string ArtifactTheyControl = "artifact they control";
     private const string You = " you control";
     private const string Untapped = "untapped ";
     private static readonly ImmutableArray<QuantityDef.CountedPlayer> Players = [.. Enum.GetValues<QuantityDef.CountedPlayer>()];
@@ -28,6 +29,10 @@ internal static class NamedPlayerCountWords
         return null;
     }
 
+    internal static QuantityDef.ControlledByNamedPlayer? ReadArtifactTheyControl() =>
+        Read("artifact that player controls", plural: false) is { } count
+            ? count with { Who = QuantityDef.CountedPlayer.They } : null;
+
     internal static string? Print(QuantityDef.ControlledByNamedPlayer count, bool plural)
     {
         if (CountNoun.BattlefieldGroup(count.Permanents) is not { } zone) return null;
@@ -43,6 +48,7 @@ internal static class NamedPlayerCountWords
         QuantityDef.CountedPlayer.ThatOpponent => " that opponent controls",
         QuantityDef.CountedPlayer.AttackedPlayer => " the attacked player controls",
         QuantityDef.CountedPlayer.TurnPlayer => " the player whose turn it is controls",
+        QuantityDef.CountedPlayer.They => " they control",
         _ => throw new ArgumentOutOfRangeException(nameof(who)),
     };
 }

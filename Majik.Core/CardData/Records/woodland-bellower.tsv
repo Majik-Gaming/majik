@@ -1,0 +1,4 @@
+card	line	proved by	text
+Woodland Bellower	hash	54744ec00a97eb11	
+Woodland Bellower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 6/5
+Woodland Bellower	1	family:triggered(watched-event;When ~ enters^ you may search your library for a nonlegendary green creature card with mana value 3 or less^ put it onto the battlefield^ then shuffle.)	When this creature enters, you may search your library for a nonlegendary green creature card with mana value 3 or less, put it onto the battlefield, then shuffle.

@@ -22,9 +22,11 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn
             || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 }
                 or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount
-            || TokenBatchCount.IsVariableCreation(tokens)
+            || TokenBatchCount.IsVariableCreation(tokens) || CreatureTokenEffectFamily.IsCountedAttackingBatch(tokens)
             || includeDeathCount && CreatureTokenEffectFamily.IsDeathCount(tokens.Count))
         && (!tokens.MayByTriggeringController || CreatureTokenEffectFamily.IsOptionalControllerBatch(tokens))
+        && (!CountsCommanderCasts(tokens) || tokens is { Count: QuantityDef.Scaled { Multiplier: 1 }, CountWording: CountedTokenWording.ForEachAfter })
+        && !CreatureTokenEffectFamily.IsOneAttackingToken(tokens)
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     // Only JoinedRow can supply the preceding marker placement that this count follows.
@@ -34,21 +36,37 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false, Attachment: null, MayByTriggeringController: false } tokens
-        && !UsesDepartedSource(tokens)
+        && !UsesDepartedSource(tokens) && !CountsCommanderCasts(tokens)
+        && tokens.Count is not QuantityDef.TriggeringCastManaSpent && !CountsEnteringCreature(tokens)
         && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
+    internal static bool CountsEnteringCreature(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
+        { Count: QuantityDef.TriggeringPermanentManaValue { SaysCreature: true }, CountWording: null };
+
+    private static bool CountsCommanderCasts(EffectDef.CreateCreatureTokens tokens) =>
+        tokens.Count is QuantityDef.Scaled { Inner: QuantityDef.CommanderCastCount };
+
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.CreateCreatureTokens tokens || (tokens.MayByTriggeringController
+        effect is not EffectDef.CreateCreatureTokens tokens || !CountsEnteringCreature(tokens) && (tokens.MayByTriggeringController
             ? trigger is TriggerDef.ObjectHitsAPlayer
             : (tokens.Creator == TokenCreator.Implicit || tokens.CountWording is not null || trigger is TriggerDef.WatchedDamage)
-                && (!UsesDepartedSource(tokens) || trigger is TriggerDef.DiesSelf && condition is null));
+                && (!CreatureTokenEffectFamily.IsCountedAttackingBatch(tokens)
+                    || trigger is TriggerDef.AttacksSelf { While: null } && condition is null)
+                && (tokens.Count is not QuantityDef.TriggeringCastManaSpent
+                    || tokens.Count is QuantityDef.TriggeringCastManaSpent { SaysCastIt: true }
+                        && trigger is TriggerDef.SelfCast && condition is null)
+                && (!CountsCommanderCasts(tokens) || trigger is TriggerDef.EntersSelf && condition is null)
+                && (!UsesDepartedSource(tokens) || condition is null && (tokens.CountWording is null
+                    ? trigger is TriggerDef.DiesSelf
+                    : tokens.CountWording == CountedTokenWording.EqualTo && trigger is TriggerDef.LeavesSelf)));
 
     private static bool UsesDepartedSource(EffectDef.CreateCreatureTokens tokens) =>
         tokens.Count is QuantityDef.SourcePower or QuantityDef.SourceCounters { XWording: true };
 
     internal static bool BindsCount(TriggeredAbilityDef frame) =>
         (TokenBatchCount.IsVariableCreation(frame.Effect)
-            || frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsDeathCount(tokens.Count)
+            || frame.Effect is EffectDef.CreateCreatureTokens tokens
+                && (CreatureTokenEffectFamily.IsDeathCount(tokens.Count) || CreatureTokenEffectFamily.IsCountedAttackingBatch(tokens))
             || frame.Effect is EffectDef.Instructions steps && steps.Steps.Any(TokenBatchCount.IsVariableCreation))
         && WatchedEventPartition.Matches(frame);
 

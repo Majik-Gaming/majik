@@ -27,8 +27,10 @@ public sealed class SacrificedSearchInAGameTests
             var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!);
             if (printed.Count != 3 || !QualifiedLibrarySearchObserver.Reads(printed[2].RecordText)
                 || Payment(printed[1].Text) is null) continue;
+            var search = new QualifiedLibrarySearchObserver(printed[2].RecordText);
             foreach (var seats in new[] { 2, 4 })
-            foreach (var outcome in Enum.GetNames<Outcome>()) data.Add(name, seats, outcome);
+            foreach (var outcome in Enum.GetValues<Outcome>())
+                if (outcome != Outcome.Decline || search.HasStatedQuality) data.Add(name, seats, outcome.ToString());
         }
         return data;
     }
@@ -118,7 +120,7 @@ public sealed class SacrificedSearchInAGameTests
         Assert.Equal(ZoneType.Graveyard, paid.Zone);
         Assert.Equal(outcome == Outcome.Find ? search.GoesToHand ? ZoneType.Hand : ZoneType.Battlefield : ZoneType.Library,
             found.Zone);
-        if (outcome == Outcome.Find && search.GoesToHand)
+        if (outcome == Outcome.Find && search.Reveals)
             Assert.Same(found, Assert.Single(reveals, reveal => reveal.From == ZoneType.Library && reveal.Viewers is null).Card);
         else Assert.DoesNotContain(reveals, reveal => reveal.From == ZoneType.Library && reveal.Viewers is null);
         if (outcome == Outcome.Countered) Assert.Empty(shuffles);

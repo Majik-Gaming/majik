@@ -7,6 +7,8 @@ using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Rules;
+using Majik.Core.Primitives;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Players.Agents;
@@ -29,7 +31,9 @@ public static class TokenTriggerValue
             if (abilities[index] is TriggeredAbility { Definition: { When: TriggerDef.DiesSelf } death })
                 points += GroupRemovalPolicy.DeathPoints(death, source, you);
             if (abilities[index] is not TriggeredAbility
-                { Definition: { When: TriggerDef.DiesSelf, If: null, Optional: false } frame }) continue;
+                { Definition: { When: TriggerDef.DiesSelf or TriggerDef.LeavesSelf, If: null, Optional: false } frame }) continue;
+            if (frame.When is TriggerDef.LeavesSelf
+                && frame.Effect is not EffectDef.CreateCreatureTokens { Count: QuantityDef.SourcePower }) continue;
 
             // CR 603.10a, 608.2h: forecast the dying object's current characteristics and the visible graveyard.
             if (frame.Effect is EffectDef.CreateTokensTogether together)
@@ -134,6 +138,17 @@ public static class TokenTriggerValue
         return points;
     }
 
+    internal static int HitJoin(EffectDef.Instructions joined, Player controller, Permanent? source, int damage)
+    {
+        if (joined.Steps is [EffectDef.CreateCreatureTokens tokens, EffectDef.PutCounters put])
+            return (int)CountedPoints(tokens, controller, damage) + (source is null ? 0
+                : CreatureSacrificeActivationPolicy.CounterBonus * SelfAttackTokenValue.CountersOn(source, controller, put));
+        var batch = (EffectDef.CreatePredefinedTokens)joined.Steps[1];
+        var leaving = source is not null && SacrificeChoice.CanSacrifice(controller, source, default) ? source : null;
+        return PredefinedTokensWorth.AfterReplacements(batch, controller, damage, givesUp: null, leaving)
+            - (leaving is null ? 0 : SacrificeTradePolicy.CostOfGivingUp(leaving));
+    }
+
     public static double? Of(ITriggeredAbility trigger)
     {
         if (trigger is not TriggeredAbility firing) return null;
@@ -153,11 +168,27 @@ public static class TokenTriggerValue
         var permanent = firing.Source is Permanent { IsPresentOnBattlefield: true } live
             && live.Ref == firing.SourceObject ? live : null;
         if (effect is EffectDef.CreatePredefinedTokens { IsVariableTokenBatch: true } batch
-            && AmountForecast.For(batch.Count, firing.Controller, source: permanent) is { } predefined)
+            && ObservedCount(batch.Count) is { } predefined)
             return PredefinedTokensWorth.AfterReplacements(batch, firing.Controller, predefined, givesUp: null);
+        if (effect is EffectDef.Instructions { Steps: [_, EffectDef.CreateCreatureTokens entry] }
+            && JoinedRow.IsSacrificeAndEntryTokens(effect) && ObservedCount(entry.Count) is { } entryCount)
+            return CountedPoints(entry, firing.Controller, entryCount, leaving: permanent?.Controller == firing.Controller ? permanent : null);
+        if (effect is EffectDef.Instructions joined)
+        {
+            if (JoinedRow.IsCombatDamageTokenJoin(joined))
+                return HitJoin(joined, firing.Controller, permanent, firing.TriggeringAmount ?? 0);
+            if (JoinedRow.IsCounterCastThenTokens(joined) && joined.Steps[1] is EffectDef.CreateCreatureTokens fromCast)
+            {
+                var points = CountedPoints(fromCast, firing.Controller, firing.TriggeringCastManaSpent ?? 0);
+                return firing.Firing.CastSpell is { } cast
+                    && firing.Controller.Game?.Services.Stack.Contains(cast) == true
+                    && CounterRules.CanBeCountered(cast)
+                    ? points - CreatureSacrificeActivationPolicy.PointsPerCard : points;
+            }
+        }
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
-        if (tokens.HasInstructionValue
-            && AmountForecast.For(tokens.Count, firing.Controller, source: permanent) is { } counted)
+        if ((tokens.HasInstructionValue || CreatureTokenEffectFamily.IsCountedAttackingBatch(tokens))
+            && ObservedCount(tokens.Count) is { } counted)
             return CountedPoints(tokens, firing.Controller, counted);
         if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
             return tokens.Count.For(firing.Controller);
@@ -169,5 +200,8 @@ public static class TokenTriggerValue
         var toughness = size ?? tokens.Toughness;
         if (toughness <= 0) return 0;
         return BriefTokenPolicy.FiringWorth(tokens, firing.Controller, count.Value, size ?? tokens.Power, toughness);
+
+        int? ObservedCount(QuantityDef quantity) => AmountForecast.OnFiring(quantity, firing)
+            ?? AmountForecast.For(quantity, firing.Controller, source: permanent);
     }
 }

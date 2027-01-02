@@ -119,18 +119,25 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
     }
 
-    // A card bound for the graveyard isn't judged by what its finder could cast from a hand now.
+    // CR 701.23d: Entomb must find a card. Cynical Loner can decline the search entirely.
     [Theory]
-    [InlineData("Cynical Loner", false)]
-    [InlineData("Cynical Loner", true)]
-    [InlineData("Entomb", false)]
-    [InlineData("Entomb", true)]
-    public async Task EachBotPicksTheCardForTheGraveyardAsForAnySearch(string name, bool desktop)
+    [InlineData("Cynical Loner", false, false)]
+    [InlineData("Cynical Loner", false, true)]
+    [InlineData("Cynical Loner", true, false)]
+    [InlineData("Cynical Loner", true, true)]
+    [InlineData("Entomb", false, false)]
+    [InlineData("Entomb", false, true)]
+    [InlineData("Entomb", true, false)]
+    [InlineData("Entomb", true, true)]
+    public async Task EachBotSearchesForTheGraveyardAccordingToTheVisiblePayoff(string name, bool desktop, bool hasPayoff)
     {
         using var game = new TestGame();
-        foreach (var land in new[] { "Swamp", "Swamp", "Swamp" }) game.Place(game.Alice, land);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Swamp");
+        if (hasPayoff) game.Place(game.Alice, "Zombify", ZoneType.Hand);
         var dear = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Library);
-        game.Place(game.Alice, "Memnite", ZoneType.Library);
+        var cheap = game.Place(game.Alice, "Memnite", ZoneType.Library);
+        var moves = game.Record<CardMovedEvent>();
+        var shuffled = game.Record<LibraryShuffledEvent>();
         game.SetTurn(game.Alice);
         if (name == "Entomb")
         {
@@ -145,7 +152,16 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         if (name == "Entomb") await game.ResolveAsync();
         else await game.BeginStepAsync(StepStateType.PostCombatMain);
 
-        dear.Zone.Should().Be(ZoneType.Graveyard);
+        var found = moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Graveyard);
+        if (hasPayoff)
+            found.Should().ContainSingle().Which.Card.Should().BeSameAs(dear);
+        else if (name == "Entomb")
+            found.Should().ContainSingle().Which.Card.Should().BeSameAs(cheap);
+        else
+        {
+            found.Should().BeEmpty();
+            shuffled.Should().BeEmpty();
+        }
     }
 
     // CR 505.1b: a later main phase of the same turn is not the second one.

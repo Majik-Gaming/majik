@@ -610,7 +610,7 @@ internal sealed partial class SimpleActivationGame
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
             {
-                _search = new QualifiedLibrarySearchObserver(instruction.Words);
+                _search = new QualifiedLibrarySearchObserver(instruction.Words, AnnouncedX);
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
@@ -976,8 +976,12 @@ internal sealed partial class SimpleActivationGame
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
             var filter = condition.AsFilter();
+            var life = condition is ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You,
+                Measure: ConditionDef.CountMeasure.Life, Comparison: ConditionDef.CountComparison.AtLeast } lifeCount ? lifeCount : null;
+            if (life is not null) _you.SetLifeTotal(life.Count - 1);
             var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
             await CheckRejectedCondition();
+            if (life is not null) _you.SetLifeTotal(life.Count);
             if (condition is ConditionDef.YouControl { Filter: ObjectFilter.ToughnessCompared { AtLeast: true, Value: 4 } })
             {
                 var below = CardDefinition.Creature("Fixture Toughness Three", "", 1, 3).Build();
@@ -1028,7 +1032,8 @@ internal sealed partial class SimpleActivationGame
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
-            _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
+            _observeInstruction = _topOrder?.Watch() ?? _search?.Watch(_game, _you)
+                ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
         if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
             _observeInstruction = WatchGroupSize(types.Words);
@@ -1059,7 +1064,7 @@ internal sealed partial class SimpleActivationGame
         _sourceBeforePayment = _source.Ref;
         if (_printed.GainsSourcePower) _sourcePower = ObjectAmountWitness.MeasurePayment(_game, _source);
         if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
-        if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
+        if (ObjectAmountWords.NamesSacrificedCreature(_line) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         if (_printed.GainsPaidToughness)
         {
@@ -1246,7 +1251,7 @@ internal sealed partial class SimpleActivationGame
                     + (yours && _returnPayment is not null ? 1 : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
-                    + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
+                    + (yours && _search is { } search ? search.CardsToHand(search.Count) : 0)
                     + (yours ? _topTake?.KeptCount ?? 0 : 0)
                     + (yours ? _assignments?.CardsToHand ?? 0 : 0)
                     - (yours && _held is not null ? 1 : 0);
@@ -1370,8 +1375,9 @@ internal sealed partial class SimpleActivationGame
             var before = _libraries[seat];
             if (yours && _search is not null)
             {
+                var remaining = _search.StaysInLibrary ? before.AsEnumerable() : before.Except(_searchWitnesses);
                 seat.Zones.Library.GetCards().Select(card => card.InstanceId)
-                    .Should().BeEquivalentTo(before.Except(_searchWitnesses).Select(card => card.InstanceId), _line);
+                    .Should().BeEquivalentTo(remaining.Select(card => card.InstanceId), _line);
                 continue;
             }
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;

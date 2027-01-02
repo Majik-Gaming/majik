@@ -1,0 +1,5 @@
+card	line	proved by	text
+Manipulate Fate	hash	83d137d98f78caf9	
+Manipulate Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Manipulate Fate	1	family:spell-instruction(search-library;search your library for three cards%2C exile them%2C then shuffle)	Search your library for three cards, exile them, then shuffle.
+Manipulate Fate	2	family:draw-cards(1)	Draw a card.

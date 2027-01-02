@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SunSpiderNimbleWebber", "name": "Sun-Spider, Nimble Webber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W/U}", "types": ["Creature"], "subtypes": ["Spider", "Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Sun-Spider"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Aura"},
+            {"$type": "HasCardSubtype", "subtype": "Equipment"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Campus Guide	hash	41cd993e6ee2c7ea	
+Campus Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Golem 2/1
+Campus Guide	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top.

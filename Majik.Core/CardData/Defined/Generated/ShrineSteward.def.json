@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ShrineSteward", "name": "Shrine Steward",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Aura"},
+          {"$type": "HasCardSubtype", "subtype": "Shrine"}
+        ]},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

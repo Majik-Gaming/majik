@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SelectiveMemory", "name": "Selective Memory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+      "to": "IntoExile", "count": 2147483647, "upTo": true
+    }}
+  }]}
+}

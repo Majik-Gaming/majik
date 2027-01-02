@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FalconAndRedwing", "name": "Falcon and Redwing",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Bird", "Hero"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Falcon and Redwing",
+          "pluralSubject": true
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+            "toughness": 1, "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+          }},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "Falcon and Redwing"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            },
+            "join": "CommaThen"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

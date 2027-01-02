@@ -73,6 +73,8 @@ internal static class PartnerGame
         // CR 903.8 — the tax is that commander's: the other is still cast once.
         game.Services.Zones.MoveCard(pair[0], ZoneType.Battlefield, ZoneType.Command);
         game.SetTurn(owner, turn: 3);
+        // Departure abilities belong to their own line. Finish them before the next sorcery-speed cast.
+        await game.ResolveAsync();
         await CastFromTheCommandZone(game, owner, pair[0], tax: 2);
         Casts(game, owner, pair).Should().Equal(2, 1);
 

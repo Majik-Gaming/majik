@@ -80,9 +80,10 @@ public sealed class WatchedDamageTriggerFamily : INodeFamily<TriggerDef.WatchedD
         if (!yourDamage && dealt < 0 && !group) return null;
         var recipient = group ? new DamageSubject(Player, TriggerPlayer.AnOpponent)
             : yourDamage ? new DamageSubject(Player, TriggerPlayer.You) : ReadSubject(body[..dealt], phrase, grammar);
-        if (recipient is null || recipient.Kind is not (Permanent or Player)) return null;
+        if (recipient is null || recipient.Kind is not (Permanent or Player or Self)) return null;
         var damage = body[(group ? "one or more opponents are dealt ".Length : yourDamage ? "you're dealt ".Length : dealt + 10)..];
-        if (!ReadDamage(ref damage, out var passiveKind, out var threshold)) return null;
+        if (!ReadDamage(ref damage, out var passiveKind, out var threshold)
+            || recipient.Kind == Self && (passiveKind != DealtDamage.Noncombat || threshold != 1)) return null;
         return damage switch
         {
             "" when threshold == 1 => new(Unrestricted, recipient, group ? DamageFrequency.Event : DamageFrequency.Recipient,

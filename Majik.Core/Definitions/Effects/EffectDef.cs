@@ -105,6 +105,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>The value of tokens this source creates when declared as an attacker (CR 508.3a).</summary>
+    internal virtual int SelfAttackBatchValue(Permanent source, Players.Player controller) => 0;
+
     /// <summary>A creature this attack instruction makes available again to block (CR 509.1a, 701.26b).</summary>
     internal virtual Cards.Permanent? AttackInstructionUntaps(Cards.Permanent source, Cards.Permanent? attacker) => null;
 
@@ -155,6 +158,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// instruction that takes none.</summary>
     internal virtual Affected.Each? Removes => null;
 
+    /// <summary>Whether this instruction moves the named permanent off the battlefield without destroying it (CR 400.7).</summary>
+    internal virtual bool MovesTargetOffBattlefield(int slot) => false;
+
+    /// <summary>The cards this instruction can move out of a graveyard (CR 400.7).</summary>
+    internal virtual ReturnFromGraveyard? AsGraveyardReturn() => null;
+
     /// <summary>Whether a spell of this instruction, cast now, would change anything (#4318): a sweep has something in its
     /// group, for the X that would be announced. Null for an instruction that does not say.</summary>
     internal virtual Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
@@ -175,6 +184,13 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool IsVariableTokenBatch => false;
 
     internal virtual bool IsTargetPlayerTokenInstruction => false;
+
+    internal virtual QuantityDef? TargetTokenQuantity => null;
+
+    // CR 608.2h: a joined clause can bind a token count before losing access to the named target.
+    internal virtual EffectDef WithResolvedTokenCount(int value) => this;
+
+    internal virtual double ProjectTokenBatch(Players.Player creator, int value, Cards.Permanent? leaving) => 0;
 
     /// <summary>The instruction with a new fixed count of those same tokens (CR 608.2c).</summary>
     internal virtual EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) => null;

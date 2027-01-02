@@ -8,6 +8,7 @@ namespace Majik.Core.CardText.Families;
 internal sealed class FlipCoinsRow : TriggerInstructionRow
 {
     private const string YouFlip = "flip a coin";
+    private const string PerWin = "flip three coins. For each flip you win, ";
     private const string PlayerFlips = "that player flips a coin";
 
     private static readonly (string Words, CoinOutcome Outcome)[] Conditions =
@@ -25,8 +26,18 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
         InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.TriggerMode,
         [YouFlip, PlayerFlips]);
     internal override bool Records(EffectDef effect) => effect is EffectDef.FlipCoins;
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.FlipCoins { Count: QuantityDef.Fixed { Value: 1 } };
-    internal override bool MayBeOptional(EffectDef effect) => true;
+    internal override bool Matches(EffectDef effect) => effect is EffectDef.FlipCoins flip
+        && (flip.Count is QuantityDef.Fixed { Value: 1 } || flip.TokensPerWin() is not null);
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        MayBeOptional(effect)
+        || trigger is TriggerDef.AttacksSelf { While: null } && condition is null;
+
+    internal override bool MatchesExposed(EffectDef effect) =>
+        effect is EffectDef.FlipCoins { Count: QuantityDef.Fixed { Value: 1 } };
+
+    internal override bool MayBeOptional(EffectDef effect) =>
+        effect is not EffectDef.FlipCoins flip || flip.TokensPerWin() is null;
     internal override bool Joins(EffectDef effect) => false;
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
@@ -72,6 +83,12 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        if (phrase.Text.StartsWith(PerWin, StringComparison.Ordinal))
+            return session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect,
+                    phrase with { Text = phrase.Text[PerWin.Length..], ReadsWinningFlipToken = true })
+                is { } tokens && CreatureTokenEffectFamily.IsOneAttackingToken(tokens)
+                ? new EffectDef.FlipCoins(new Drawers.You(), QuantityDef.Of(3), true, Seq.Of(new CoinFlipClause(CoinOutcome.Win, tokens)))
+                : null;
         // Every triggered line of the pool passes here: turn the others down before anything is built.
         if (!phrase.Text.StartsWith(YouFlip, StringComparison.OrdinalIgnoreCase)
             && !phrase.Text.StartsWith(PlayerFlips, StringComparison.OrdinalIgnoreCase)) return null;
@@ -159,6 +176,7 @@ internal sealed class FlipCoinsRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         if (effect is not EffectDef.FlipCoins flip || !Matches(flip)) return null;
+        if (flip.TokensPerWin() is { } tokens) return PerWin + renderer.Render(NodeKind.Effect, tokens);
         var named = flip.Flipper is Drawers.TriggeringPlayer;
         if (!named && flip.Flipper is not Drawers.You) return null;
         var words = new List<string> { named ? PlayerFlips : YouFlip };

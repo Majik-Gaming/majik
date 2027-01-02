@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DeadeyeQuartermaster", "name": "Deadeye Quartermaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Equipment"},
+          {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+        ]},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

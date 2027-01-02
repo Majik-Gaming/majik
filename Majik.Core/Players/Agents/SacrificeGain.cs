@@ -102,6 +102,10 @@ public static class SacrificeGain
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
+            if (definition.Effect is EffectDef.SearchForLands search
+                && SearchWorth.ClueTrade(self, search, eligible, cost.SacrificeCount) is { } clueTrade)
+                return clueTrade;
+
             if (definition.Effect is EffectDef.DealDamage && definition.Targets is [var damageTarget]
                 && ObjectAmountWorth.SacrificeAmount(definition.Effect, fodder) is { } damage
                 && self.Game is { } damageGame)
@@ -382,6 +386,8 @@ public static class SacrificeGain
             && (card.Zone != ZoneType.Graveyard || CastWayDef.GraveyardOf(card) is null)) return null;
         if (face.Spell is not { } spell)
             return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
+
+        if (SacrificeTokenGain.Paid(spell.Effect, self, fodder) is { } tokens) return tokens;
 
         // Added mana is worth the card it can pay for, on the scale of CardValue. A bot casts such a spell only for a
         // follow-up (CastJudge.AddsManaForNothing), so here it is weighed against what it sacrifices.

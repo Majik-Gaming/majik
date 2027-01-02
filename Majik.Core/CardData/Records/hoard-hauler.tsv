@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hoard Hauler	hash	c92009abb4783e6d	
+Hoard Hauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact — Vehicle 5/5
+Hoard Hauler	1	family:combat-keyword(trample)	Trample
+Hoard Hauler	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a Treasure token for each artifact they control.)	Whenever this Vehicle deals combat damage to a player, create a Treasure token for each artifact they control.
+Hoard Hauler	3	family:crew(3)	Crew 3

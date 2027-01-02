@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Definitions;
@@ -31,6 +32,19 @@ public abstract partial record EffectDef
     /// <summary>Flip with the named player and apply immediate clauses in printed order (CR 109.5, 608.2c, 705.1–3).</summary>
     public sealed record FlipCoins(Drawers Flipper, QuantityDef Count, bool Called, Seq<CoinFlipClause> Clauses) : EffectDef
     {
+        // CR 608.2c, 705.2: a "for each" result creates one cohort after all the called flips are kept.
+        internal CreateCreatureTokens? TokensPerWin() => this is
+        {
+            Flipper: Drawers.You, Count: QuantityDef.Fixed { Value: 3 }, Called: true,
+            Clauses: [{ Outcome: CoinOutcome.Win, Effect: CreateCreatureTokens tokens }],
+        } && CreatureTokenEffectFamily.IsOneAttackingToken(tokens) ? tokens : null;
+
+        internal override int SelfAttackBatchValue(Permanent source, Player controller) => TokensPerWin() is { } tokens
+            ? (int)((3 * TokenTriggerValue.CountedPoints(tokens, controller, 1)
+                + 3 * TokenTriggerValue.CountedPoints(tokens, controller, 2)
+                + TokenTriggerValue.CountedPoints(tokens, controller, 3)) / 8)
+            : 0;
+
         internal override IEnumerable<EffectDef> InnerEffects => Clauses.Select(clause => clause.Effect);
         internal override IEnumerable<LinkDef> Links => InnerEffects.SelectMany(effect => effect.Links);
         internal override string? SelfWords => InnerEffects.Select(effect => effect.SelfWords).FirstOrDefault(word => word is not null);
@@ -82,6 +96,12 @@ public abstract partial record EffectDef
                     slots.Add(new(player, slots.Count, Called, resolution.TriggeringPlayer, resolution.TriggeringObject?.Object));
 
             var results = await CoinFlipAction.ResolveAsync(resolution, slots, context.SourceName).ConfigureAwait(false);
+            if (TokensPerWin() is { } tokens)
+            {
+                var wins = results.Count(static result => result.Won == true);
+                if (wins > 0) await (tokens with { Count = QuantityDef.Of(wins) }).Resolve(context).ConfigureAwait(false);
+                return;
+            }
             foreach (var result in results)
                 foreach (var clause in Clauses)
                     if (clause.Matches(result))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treefolk Harbinger	hash	29d366c4c1378434	
+Treefolk Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Treefolk Druid 0/3
+Treefolk Harbinger	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Treefolk or Forest card^ reveal it^ then shuffle and put that card on top.)	When this creature enters, you may search your library for a Treefolk or Forest card, reveal it, then shuffle and put that card on top.

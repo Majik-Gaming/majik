@@ -177,7 +177,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
         bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks,
-        Permanent? colorTarget, Permanent? mustBeBlocked)
+        int searches, Permanent? colorTarget, Permanent? mustBeBlocked)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -226,7 +226,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             [(Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears")], t.Facade.Game.Services.Effects,
             t.Facade.Game.Services.AttackRestrictions).RequirementsToObey;
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | required blocks {blocks}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | library searches {searches} | required blocks {blocks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -508,6 +508,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         var attached = false;
         var exileBefore = new HashSet<Guid>();
         var privateLooks = 0;
+        var searches = 0;
+        if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.SearchForLands }))
+            t.Facade.EventBus.Subscribe<ZonesSearchedEvent>(search =>
+            {
+                if (search.Player == t.Alice && t.Facade.LiveStack.CurrentlyResolving is TriggeredAbility { Source: var source }
+                    && ReferenceEquals(source, card))
+                    searches++;
+            });
         if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.ReorderLibraryTop }))
             t.Facade.EventBus.Subscribe<CardRevealedEvent>(look =>
             {
@@ -519,7 +527,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         string Observe() => Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands,
-            trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, colorTarget, mustBeBlocked);
+            trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, searches, colorTarget, mustBeBlocked);
         if (bargainEntry)
             t.Facade.EventBus.Subscribe<SpellCastEvent>(e =>
             {

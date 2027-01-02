@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iname, Death Aspect	hash	fbe3d6562ee12097	
+Iname, Death Aspect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Legendary Creature — Spirit 4/4
+Iname, Death Aspect	1	family:triggered(watched-event;When ~ enters^ you may search your library for any number of Spirit cards^ put them into your graveyard^ then shuffle.)	When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.

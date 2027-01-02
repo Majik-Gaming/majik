@@ -32,6 +32,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string LandAndTurnFacts = "land-and-turn-facts";
     private const string DepartureCondition = "departure-condition";
     private const string KickedEntryReward = "kicked-entry-reward";
+    private const string BoundTokenCount = "bound-token-count";
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
     private const string TeamworkWatcher = "teamwork-watcher";
@@ -135,6 +136,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[LandAndTurnFacts] = frame;
             return;
         }
+        if (frame is not null && BoundTokenTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
+        {
+            scene.Facts[BoundTokenCount] = frame;
+            return;
+        }
         if (PermanentBanGame.IsDetain(Line(node)))
             return;
         if (WatchedDeathInAGameTests.IsCountedSelfDeath(node) || TriggeredPartitionGame.For(PartitionOf(node)) is not null)
@@ -199,6 +205,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return DepartureConditionCardGame.PlayFixture(scene.Game, departure, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
+        if (scene.Facts.GetValueOrDefault(BoundTokenCount) is TriggeredAbilityDef bound)
+            return BoundTokenTriggerCardGame.PlanFixture(scene.Game, bound, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed)
         {
             if (WatchedDeathInAGameTests.IsCountedSelfDeath(printed))
@@ -910,7 +918,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 continue;
             }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
-                && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
+                && (BoundTokenTriggerCardGame.Plan(game, table, row, frame)
+                    ?? LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame)) is { } play)
             {
                 IsolatePrintedTrigger(game, line, lines);
                 await play();

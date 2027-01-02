@@ -1,14 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
-using Moq;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -26,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - ETB tutor predicate accepts a non-creature Goblin card and rejects
 ///     non-Goblin cards.
 ///   - ETB tutor no-op when no Goblin cards are present.
-///   - ETB "may" decline (agent returns null) leaves the library untouched.
+///   - Declining the search leaves the library untouched.
 /// </summary>
 [Collection(nameof(StaticRegistryCollection))]
 public class BoggartHarbingerTests
@@ -36,7 +33,7 @@ public class BoggartHarbingerTests
     [Fact]
     public void BoggartHarbinger_Is_GoblinShaman_2_1_At_2B()
     {
-        var harbinger = BoggartHarbingerFactory.Create(_alice);
+        var harbinger = (Creature)NamedCardFactory.Create("Boggart Harbinger", _alice);
 
         harbinger.Name.Should().Be("Boggart Harbinger");
         harbinger.ManaCost.Should().Be("{2}{B}");
@@ -68,7 +65,7 @@ public class BoggartHarbingerTests
     [Fact]
     public void BoggartHarbinger_HasEtbTrigger_ActiveOnBattlefieldOnly()
     {
-        var harbinger = BoggartHarbingerFactory.Create(_alice);
+        var harbinger = (Creature)NamedCardFactory.Create("Boggart Harbinger", _alice);
 
         var triggers = harbinger.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1);
@@ -81,16 +78,15 @@ public class BoggartHarbingerTests
     }
 
     [Fact]
-    public void BoggartHarbinger_Etb_StacksGoblinCardOnTopOfLibrary()
+    public async Task BoggartHarbinger_Etb_StacksGoblinCardOnTopOfLibrary()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // Library seeded with a non-Goblin first, then a Goblin card. After
         // ETB the Goblin should be on top (FirstOrDefault = top).
         var bait = new Card("Random Card", "");
-        bait.SetOwner(alice);
-        alice.Zones.Library.AddCard(bait);
-        bait.SetZone(ZoneType.Library);
+        game.Place(alice, bait, ZoneType.Library);
 
         var goblinGuide = new Creature(
             name: "Goblin Guide",
@@ -98,13 +94,12 @@ public class BoggartHarbingerTests
             power: 2,
             toughness: 2,
             subtypes: new[] { CardSubtype.Goblin });
-        goblinGuide.SetOwner(alice);
-        alice.Zones.Library.AddCard(goblinGuide);
-        goblinGuide.SetZone(ZoneType.Library);
+        game.Place(alice, goblinGuide, ZoneType.Library);
 
-        var harbinger = BoggartHarbingerFactory.Create(alice);
-        var etb = harbinger.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueYesNo(true);
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == goblinGuide));
+        await game.EnterAsync(alice, "Boggart Harbinger");
+        await game.ResolveAsync();
 
         var top = alice.Zones.Library.GetCards().FirstOrDefault();
         top.Should().BeSameAs(goblinGuide,
@@ -116,22 +111,22 @@ public class BoggartHarbingerTests
     }
 
     [Fact]
-    public void BoggartHarbinger_Etb_AcceptsNonCreatureGoblinCard()
+    public async Task BoggartHarbinger_Etb_AcceptsNonCreatureGoblinCard()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         // "a Goblin card" — not "Goblin creature card". A non-creature card
         // carrying the Goblin subtype is a legal pick. (Tribal cards such as
         // Tarfire are Goblin cards without being creatures.)
         var goblinNonCreature = new Card("Tarfire", "{R}",
             subtypes: new[] { CardSubtype.Goblin });
-        goblinNonCreature.SetOwner(alice);
-        alice.Zones.Library.AddCard(goblinNonCreature);
-        goblinNonCreature.SetZone(ZoneType.Library);
+        game.Place(alice, goblinNonCreature, ZoneType.Library);
 
-        var harbinger = BoggartHarbingerFactory.Create(alice);
-        var etb = harbinger.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        game.Script(alice).QueueYesNo(true);
+        game.Script(alice).QueueLibraryPick(cards => Assert.Single(cards, card => card == goblinNonCreature));
+        await game.EnterAsync(alice, "Boggart Harbinger");
+        await game.ResolveAsync();
 
         alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(
             goblinNonCreature,
@@ -139,30 +134,27 @@ public class BoggartHarbingerTests
     }
 
     [Fact]
-    public void BoggartHarbinger_Etb_NoGoblinCardInLibrary_IsNoOp()
+    public async Task BoggartHarbinger_Etb_NoGoblinCardInLibrary_IsNoOp()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2,
             subtypes: new[] { CardSubtype.Bear });
-        bear.SetOwner(alice);
-        alice.Zones.Library.AddCard(bear);
-        bear.SetZone(ZoneType.Library);
+        game.Place(alice, bear, ZoneType.Library);
 
-        var harbinger = BoggartHarbingerFactory.Create(alice);
-        var etb = harbinger.Abilities.OfType<TriggeredAbility>().Single();
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("no Goblin card to find is a legal no-op");
+        game.Script(alice).QueueYesNo(true);
+        await game.EnterAsync(alice, "Boggart Harbinger");
+        await game.ResolveAsync();
         alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(bear,
             "the non-Goblin stays put; no Goblin card to stack");
     }
 
     [Fact]
-    public void BoggartHarbinger_Etb_AgentDeclines_LibraryUntouched()
+    public async Task BoggartHarbinger_Etb_AgentDeclines_LibraryUntouched()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
 
         var goblinGuide = new Creature(
             name: "Goblin Guide",
@@ -170,46 +162,19 @@ public class BoggartHarbingerTests
             power: 2,
             toughness: 2,
             subtypes: new[] { CardSubtype.Goblin });
-        goblinGuide.SetOwner(alice);
-        alice.Zones.Library.AddCard(goblinGuide);
-        goblinGuide.SetZone(ZoneType.Library);
+        game.Place(alice, goblinGuide, ZoneType.Library);
 
         var bait = new Card("Random Card", "");
-        bait.SetOwner(alice);
-        alice.Zones.Library.AddCard(bait);
-        bait.SetZone(ZoneType.Library);
+        game.Place(alice, bait, ZoneType.Library);
 
-        var agent = new Mock<IPlayerAgent>(MockBehavior.Loose);
-        agent.Setup(a => a.ChooseLibraryPickAsync(
-                It.IsAny<GameContext?>(),
-                It.IsAny<IReadOnlyList<ICard>>(),
-                It.IsAny<string>(), It.IsAny<bool>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ICard?)null);
+        var beforeOrder = alice.Zones.Library.CardsView.ToArray();
+        game.Script(alice).QueueYesNo(false);
+        var shuffles = game.Record<Majik.Core.Events.LibraryShuffledEvent>();
 
-        AgentRegistry.Set(alice, agent.Object);
-        try
-        {
-            var beforeOrder = alice.Zones.Library.GetCards().ToList();
+        await game.EnterAsync(alice, "Boggart Harbinger");
+        await game.ResolveAsync();
 
-            var harbinger = BoggartHarbingerFactory.Create(alice);
-            var etb = harbinger.Abilities.OfType<TriggeredAbility>().Single();
-            foreach (var effect in etb.Effects) effect.Execute();
-
-            // "may" decline = no shuffle, no top-of-library mutation.
-            var afterOrder = alice.Zones.Library.GetCards().ToList();
-            afterOrder.Should().BeEquivalentTo(beforeOrder,
-                "agent declined the 'may' search; library should be untouched");
-
-            agent.Verify(a => a.ChooseLibraryPickAsync(
-                It.IsAny<GameContext?>(),
-                It.Is<IReadOnlyList<ICard>>(list => list.Count == 1 && list[0] == goblinGuide),
-                It.IsAny<string>(), It.IsAny<bool>(),
-                It.IsAny<CancellationToken>()), Times.Once);
-        }
-        finally
-        {
-            AgentRegistry.Clear();
-        }
+        alice.Zones.Library.CardsView.Should().Equal(beforeOrder);
+        shuffles.Should().BeEmpty();
     }
 }
