@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Broodspinner", "name": "Broodspinner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}{B}{G}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "CardTypesOf", "selector": {
+            "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Graveyard"
+          }}},
+          "power": 1, "toughness": 1, "colors": ["Black", "Green"], "subtypes": ["Insect"],
+          "keywords": ["Flying"], "countWording": "EqualTo"
+        }
+      }
+    ]
+  }]}
+}

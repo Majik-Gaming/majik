@@ -137,14 +137,18 @@ public sealed class GameContext
     }
 
     private Func<int?>? _suggestedActivationX;
+    private bool _choosesPaymentAmount;
 
     /// <summary>A payable X when this view asks for the amount of a cost.</summary>
     public int? SuggestedActivationX => _suggestedActivationX?.Invoke();
 
-    internal GameContext WithSuggestedX(Func<int?> suggest)
+    internal int? SuggestedPaymentAmount => _choosesPaymentAmount ? SuggestedActivationX : null;
+
+    internal GameContext WithSuggestedX(Func<int?> suggest, bool choosesPaymentAmount = false)
     {
         var view = (GameContext)MemberwiseClone();
         view._suggestedActivationX = suggest;
+        view._choosesPaymentAmount = choosesPaymentAmount;
         return view;
     }
 

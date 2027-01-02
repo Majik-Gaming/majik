@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unified Front	hash	0af2b2019bcd43bb	
+Unified Front	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Unified Front	1	family:spell-instruction(variable-token-batch;converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast this spell)	Converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast this spell.

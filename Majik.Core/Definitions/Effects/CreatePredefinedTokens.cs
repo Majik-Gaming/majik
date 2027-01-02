@@ -43,7 +43,8 @@ public abstract partial record EffectDef
             Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Creator is null
-            ? Count is QuantityDef.X ? view.TokenCount(Count) : 1
+            ? Count is QuantityDef.X ? view.TokenCount(Count)
+                : IsVariableTokenBatch ? view.CountedPredefinedTokens(this) : 1
             : (view.Recipients(this) ?? 0) * (Count is QuantityDef.Fixed amount ? amount.Value : 1);
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
@@ -64,10 +65,12 @@ public abstract partial record EffectDef
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Investigate && targets.Count == 0 ? "investigate" : null;
 
-        internal override bool HasInstructionValue => Creator is null && Count is QuantityDef.Fixed;
+        internal override bool HasInstructionValue =>
+            Creator is null && (Count is QuantityDef.Fixed || IsVariableTokenBatch && Count is not QuantityDef.X);
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            HasInstructionValue && Count is QuantityDef.Fixed fixedCount
-                ? PredefinedTokensWorth.Of(Token, fixedCount.Value, game.Self.Zones.Library.Count, givesUp) : 0;
+            !HasInstructionValue ? 0 : Count is QuantityDef.Fixed fixedCount
+                ? PredefinedTokensWorth.Of(Token, fixedCount.Value, game.Self.Zones.Library.Count, givesUp)
+                : PredefinedTokensWorth.Counted(this, game.Self, source, givesUp);
 
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
             Func<Permanent, bool>? givesUp) =>
@@ -80,7 +83,8 @@ public abstract partial record EffectDef
         internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
-            Count is QuantityDef.X ? Count.AboveZero : null;
+            Count is QuantityDef.X ? Count.AboveZero : IsVariableTokenBatch
+                ? probe => AmountForecast.TokenBatchMightMakeTokens(Count, probe) : null;
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
             ? TriggerOffer.NewToken | offer : TriggerOffer.None;
@@ -92,11 +96,15 @@ public abstract partial record EffectDef
         /// <summary>The instruction spells out its controller as "you create" (CR 109.5).</summary>
         public bool ExplicitYou { get; init; }
 
+        internal CountedTokenWording? CountWording { get; init; }
+
+        internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
+
         /// <summary>The one player in this target slot creates and owns the batch (CR 111.2, 608.2b).</summary>
         public Affected.Target? Creator { get; init; }
 
         internal bool HasTargetPlayerCreator => Creator is { Slot: >= 0, Distributive: false, JoinedSource: null, NoEach: false }
-            && !Investigate && !ExplicitYou;
+            && !Investigate && !ExplicitYou && CountWording is null;
 
         private static PredefinedToken Check(PredefinedToken token, bool tapped, bool investigate)
         {
@@ -116,8 +124,13 @@ public abstract partial record EffectDef
             if (Creator is not null && !HasTargetPlayerCreator) return null;
             var tapped = Tapped ? ", Tapped: true" : "";
             var investigate = Investigate ? ", Investigate: true" : "";
-            var wording = Creator is { } target ? $" {{ Creator = {target.SourceIn(writer)} }}"
-                : ExplicitYou ? " { ExplicitYou = true }" : "";
+            if (CountWording is { } placement && (Creator is not null || Investigate || !TokenBatchCount.CanWrite(Count, placement)))
+                return null;
+            var properties = new List<string>(2);
+            if (Creator is { } target) properties.Add($"Creator = {target.SourceIn(writer)}");
+            if (ExplicitYou) properties.Add("ExplicitYou = true");
+            if (CountWording is { } at) properties.Add($"CountWording = CountedTokenWording.{at}");
+            var wording = properties.Count == 0 ? "" : $" {{ {string.Join(", ", properties)} }}";
             return writer.Using("Majik.Core.Tokens", $"new EffectDef.CreatePredefinedTokens({count}, PredefinedToken.{Token.Name}{tapped}{investigate}){wording}");
         }
 

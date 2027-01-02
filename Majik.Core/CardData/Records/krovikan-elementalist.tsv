@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krovikan Elementalist	hash	174622c2024a8757	
+Krovikan Elementalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Human Wizard 1/1
+Krovikan Elementalist	1	family:pump-activation(target;{2}{R}: Target creature gets +1/+0 until end of turn.)	{2}{R}: Target creature gets +1/+0 until end of turn.
+Krovikan Elementalist	2	family:joined-activation(;{U}{U}: Target creature you control gains flying until end of turn. Sacrifice it at the beginning of the next end step.)	{U}{U}: Target creature you control gains flying until end of turn. Sacrifice it at the beginning of the next end step.

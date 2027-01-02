@@ -67,7 +67,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     };
 
     private static readonly string[] BoardPermanents =
-        ["Grizzly Bears", "Centaur Courser", "Ornithopter", "Forest", "Swamp", "Pithing Needle", "Oblivion Ring", "Jace Beleren", "Walking Corpse"];
+        ["Grizzly Bears", "Centaur Courser", "Ornithopter", "Forest", "Swamp", "Snow-Covered Forest",
+            "Pithing Needle", "Oblivion Ring", "Jace Beleren", "Walking Corpse"];
     private static readonly string[] BoardGraveyard =
         ["Grizzly Bears", "Lightning Bolt", "Forest", "Pithing Needle", "Oblivion Ring", "Divination", "Ant-Man, Scott Lang", "Watchwolf"];
     private static readonly string[] BoardHand = ["Lightning Bolt", "Grizzly Bears", "Memnite"];

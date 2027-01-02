@@ -71,7 +71,8 @@ internal sealed class YourCastEventGame : TriggerEventGame
         var casts = new[] { (caster, matching, target), (caster, matching, target), (caster, miss, null), (other, wrongCaster, target) }
             .Where(cast => cast.Item2 is not null)
             .Select((cast, index) => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!, index), cast.Item3)).ToArray();
-        foreach (var (player, card, aimedAt) in casts) await CastSpells.Cast(game, player, card, aimedAt);
+        foreach (var (player, card, aimedAt) in casts)
+            await CastSpells.Cast(game, player, card, aimedAt);
         if (head == TargetsOpposingCreature)
         {
             var yours = Creature(game, you);
@@ -92,7 +93,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
 internal static class CastSpells
 {
     internal sealed record Spell(string Cost, CardType Type, CardSubtype[] Subtypes, bool Legendary = false,
-        CardType? Also = null, string? Pool = null, bool TargetsPlayer = false, bool TargetsAny = false);
+        CardType? Also = null, string? Pool = null, bool TargetsPlayer = false, bool TargetsAny = false, bool? Kicked = null);
 
     private const string TargetedInstant = "Fixture Targeted Instant";
 
@@ -209,6 +210,7 @@ internal static class CastSpells
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var tail = CastAtTargetGame.IsTargetingHead(head) ? head.IndexOf(CastAtTargetGame.Targeting, StringComparison.Ordinal) : head.Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..(tail - " spell".Length)];
+        if (kind == "a kicked") return (Trick with { Kicked = true }, Trick with { Kicked = false });
         if (Kinds.TryGetValue(kind, out var spells))
             return tail == head.Length || spells.Match.Pool is not null ? spells
                 : (spells.Match with { TargetsAny = true }, spells.Match);
@@ -231,6 +233,7 @@ internal static class CastSpells
             _ => CardDefinition.Artifact(name, spell.Cost),
         };
         definition.WithKeyword("Flash");
+        if (spell.Kicked.HasValue) definition.WithAbility(new KickerDef("{1}"));
         // An instant or sorcery does nothing: the game asks about its cast alone.
         if (spell.Type is CardType.Instant or CardType.Sorcery)
             definition.WithSpell(new SpellDef(spell.TargetsPlayer ? Seq.Of(TargetSpec.Player())
@@ -241,8 +244,14 @@ internal static class CastSpells
         return (Card)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner), ZoneType.Hand);
     }
 
-    internal static async Task Cast(TestGame game, Player player, Card card, object? aimedAt = null)
+    internal static async Task Cast(TestGame game, Player player, Card card, object? aimedAt = null, bool? kicked = null)
     {
+        if (kicked is bool paid)
+        {
+            await KickedConditionGame.Cast(game, player, card, paid);
+            return;
+        }
+
         game.AddMana(player, card.ManaCost);
         if (card.Name == TargetedInstant || aimedAt is not null)
         {

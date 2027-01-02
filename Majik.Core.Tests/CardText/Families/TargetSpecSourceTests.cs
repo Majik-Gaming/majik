@@ -249,6 +249,7 @@ public sealed class TargetSpecSourceTests
     [InlineData("X target creatures")]
     [InlineData("X target lands")]
     [InlineData("X target nonland permanents")]
+    [InlineData("X target noncreature artifacts")]
     public void ExactXTargetsRoundTripThroughTheWriter(string wording)
     {
         // A reader without games for the count is not given it.

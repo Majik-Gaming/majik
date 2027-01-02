@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "VoltaicWhip", "name": "Voltaic Whip",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksAlone",
+              "subject": {"what": {"$type": "HasCardType", "type": "Creature"}},
+              "printedReference": "this creature"
+            },
+            "effect": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+              {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+            ]}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "LowlandOaf", "name": "Lowland Oaf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Flying"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}},
+        {
+          "effect": {"$type": "DelayedObjectAction", "action": "Sacrifice", "timing": "NextEndStep",
+            "subjects": [{"$type": "Target", "slot": 0}]
+          },
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target Goblin creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

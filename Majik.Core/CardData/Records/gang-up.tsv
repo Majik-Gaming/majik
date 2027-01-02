@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gang Up	hash	43002702f7e1c9b2	
+Gang Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B} Instant
+Gang Up	1	family:convoke(assist)	Assist
+Gang Up	2	family:targeted-removal-spell(destroy;target creature with power X or less)	Destroy target creature with power X or less.

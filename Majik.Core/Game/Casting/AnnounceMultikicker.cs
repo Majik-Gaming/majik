@@ -37,6 +37,7 @@ internal static class AnnounceMultikicker
                 $"Multikicker: how many times will you pay {price.ManaText}?")
                 { View = context.Game, Source = card }, Max: manual ? null : maximum)
             {
+                IsPaymentAmount = true,
                 UseGivenBounds = true,
                 Suggested = maximum,
                 CanPayAmount = manual ? count => count <= maximum || count <= limit && CanPay(count) : null,

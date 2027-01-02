@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildest Dreams	hash	03c0ba7999dafa46	
+Wildest Dreams	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X}{G} Sorcery
+Wildest Dreams	1	family:ordered-steps-spell(return X target cards from your graveyard to your hand. Exile Wildest Dreams)	Return X target cards from your graveyard to your hand. Exile Wildest Dreams.

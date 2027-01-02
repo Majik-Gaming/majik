@@ -783,7 +783,6 @@ Retaliate
 Retether
 Return the Favor
 Return to Action
-Return to the Ranks
 Return to the Sewers
 Revealing Wind
 Revenge of the Hunted
@@ -1015,7 +1014,6 @@ Thoughts of Ruin
 Thrash // Threat
 Threats Undetected
 Three Dreams
-Thrive
 Throes of Chaos
 Through the Breach
 Thunder Magic

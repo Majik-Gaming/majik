@@ -87,6 +87,7 @@ public abstract partial record ConditionDef : IDefinitionData
         public int? KickerIndex { get; init; }
         public string? KickerPrice { get; init; }
         public int? ExactCount { get; init; }
+        public string? Pronoun { get; init; }
 
         internal bool Matches(KickerChoices choices) => KickerIndex is { } index ? choices.At(index) > 0
             : ExactCount is { } count ? choices.Total == count : choices.Total > 0;

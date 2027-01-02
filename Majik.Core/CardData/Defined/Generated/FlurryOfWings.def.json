@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FlurryOfWings", "name": "Flurry of Wings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}
+      }}},
+      "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Bird", "Soldier"], "keywords": ["Flying"]
+    }}
+  }]}
+}

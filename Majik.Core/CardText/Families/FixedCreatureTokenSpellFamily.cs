@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Create two 1/1 white Soldier creature tokens.": one to ten identical creature tokens as a spell paragraph of an
+/// <summary>"Create two 1/1 white Soldier creature tokens.": one to twelve identical creature tokens as a spell paragraph of an
 /// instant or sorcery, an adventurer card's inset read alone (CR 111.2, 111.4, 608.2c, 716.3b, 721.3b), read by
 /// <see cref="SpellLineFamily"/>. The parameters are the paragraph.</summary>
 public sealed class FixedCreatureTokenSpellFamily : SpellLineFamily

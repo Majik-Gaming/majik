@@ -121,7 +121,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
     private static readonly Regex KickedEntry = new(EntersSelf +
-        @", if it was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
+        @", if (?:it|he|she) was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
     private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted (?:creature|permanent)(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntrySuspects = new(EntersSelf
@@ -172,7 +172,8 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks, int searches, Permanent? colorTarget)
+        bool tapsOwnLands, bool trackHexproof, bool trackDetain, bool trackSuspect, Permanent? auraHost, int privateLooks,
+        int searches, Permanent? colorTarget, Permanent? mustBeBlocked)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -216,8 +217,12 @@ public sealed class EntersTriggerLookBackInventoryTests
             var ring = p.Ring is { } emblem ? $"; tempted {emblem.TemptCount}" : "";
             return $"life {p.LifeTotal}; energy {p.EnergyCounters}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}; turns skipped {skippedTurns}{ring}";
         }
+        // CR 509.1c. The continuous requirement changes which blocker declarations are legal.
+        var blocks = mustBeBlocked is null ? 0 : new BlockRequest(t.Bob, [mustBeBlocked],
+            [(Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears")], t.Facade.Game.Services.Effects,
+            t.Facade.Game.Services.AttackRestrictions).RequirementsToObey;
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | library searches {searches}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks} | library searches {searches} | required blocks {blocks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -346,6 +351,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];
+        // CR 608.2h, 700.5. A token-making trigger still has black devotion to count after its source leaves.
+        if (entryEffects.Any(effect => effect is EffectDef.CreateCreatureTokens
+            { Count: QuantityDef.DevotionCount { Color: Majik.Core.ValueObjects.ManaColor.Black } }))
+            board = [.. board, "Walking Corpse"];
         // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
         if (gainControl && oracle.Contains("if you control two or more Gates", StringComparison.Ordinal))
             board = [.. board, "Boros Guildgate", "Izzet Guildgate"];
@@ -429,6 +438,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             _ => null,
         } : null;
         var kicked = kickedWay is not null;
+        var mustBeBlocked = entryEffects.Any(effect => effect is EffectDef.RestrictCombat
+            { Who: Affected.Target, Requirement.Action: DeclarationAction.BeBlocked })
+            ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
+        if (mustBeBlocked is not null) t.TargetOrder.Enqueue(mustBeBlocked.InstanceId);
         var grantsCreatureKeyword = entryEffects.Any(effect => effect is EffectDef.GrantKeywords { Who: Affected.Target });
         var trackCreatureState = kicked || pumpsAndGrants || grantsCreatureKeyword || damageByPower || damagesGroup
             || bonusByPower || targetsOutsideHost;
@@ -501,7 +514,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, searches, colorTarget);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain,
+                suspectEntry.Success, auraHost, privateLooks, searches, colorTarget, mustBeBlocked);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -549,7 +563,8 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, suspectEntry.Success, auraHost, privateLooks, searches, colorTarget);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain,
+                    suspectEntry.Success, auraHost, privateLooks, searches, colorTarget, mustBeBlocked);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kickedWay };
             },

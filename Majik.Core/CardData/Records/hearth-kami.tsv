@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hearth Kami	hash	c51dc92beb7394a6	
+Hearth Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Spirit 2/1
+Hearth Kami	1	family:targeted-removal-activation(destroy;{X}%2C Sacrifice this creature: Destroy target artifact with mana value X.)	{X}, Sacrifice this creature: Destroy target artifact with mana value X.

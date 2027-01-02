@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moogles' Valor	hash	bed6bdc3b891619a	
+Moogles' Valor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Moogles' Valor	1	family:ordered-steps-spell(for each creature you control; create a 1/2 white Moogle creature token with lifelink. Then creatures you control gain indestructible until end of turn)	For each creature you control, create a 1/2 white Moogle creature token with lifelink. Then creatures you control gain indestructible until end of turn.

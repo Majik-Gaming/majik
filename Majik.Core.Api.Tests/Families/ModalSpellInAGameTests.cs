@@ -73,6 +73,9 @@ public sealed partial class ModalSpellInAGameTests
             foreach (var name in Battlefield)
                 // CR 306.5b, 704.5i: with its printed loyalty, or it would be put into the graveyard whatever the spell does.
                 if (game.Place(player, name) is Permanent { Name: "Jace Beleren" } jace) jace.Counters.Add(CounterType.Loyalty, 3);
+            if (text.Contains(PrintedModeOutcome.AttackThisTurn, StringComparison.Ordinal))
+                foreach (var permanent in player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                    permanent.ClearSummoningSickness();
             foreach (var name in shuffleHands ? ["Forest"] : Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in shuffleHands ? ["Forest"] : Hand) game.Place(player, name, ZoneType.Hand);
             if (text.Contains("Put your commander into your hand", StringComparison.Ordinal))
@@ -212,13 +215,15 @@ public sealed partial class ModalSpellInAGameTests
         _ => false,
     };
 
-    private static string Snapshot(TestGame game, Card spell)
+    private static string Snapshot(TestGame game, Card spell, bool checkAttackRequirements)
     {
         var lines = new List<string>();
         lines.Add($"Stack entries: {game.Services.Stack.Count}");
         foreach (var player in game.Players)
         {
             lines.Add($"{player.Name}: life {player.LifeTotal} library {player.Zones.Library.Count}");
+            if (checkAttackRequirements)
+                lines.Add($"Required attackers: {AttackEachCombatInAGameTests.Request(game, player).RequirementsToObey}");
             foreach (var zone in new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile })
                 lines.Add(zone + ": " + string.Join(", ", player.Zones.GetZone(zone).GetCards()
                     .Where(card => !ReferenceEquals(card, spell))
@@ -304,7 +309,8 @@ public sealed partial class ModalSpellInAGameTests
         }
         var times = paid?.Kind == OptionalPriceKind.Escalate ? modes.Length - 1 : 1;
         var payment = paid is null ? null : OptionalCastPriceInAGameTests.Supply(game, game.Alice, paid.Costs, times);
-        var before = Snapshot(game, spell);
+        var checkAttackRequirements = words.Any(word => word.TrimEnd('.') == PrintedModeOutcome.AttackThisTurn);
+        var before = Snapshot(game, spell, checkAttackRequirements);
         var plainEscalate = paid is null && spell.Definition is { Faces: [var face] }
             && OptionalCastPriceDef.Of(face)?.Kind == OptionalPriceKind.Escalate;
         if (several && modes.Length > 0 && !plainEscalate) game.Script(game.Alice).QueueModes(modes);
@@ -346,7 +352,7 @@ public sealed partial class ModalSpellInAGameTests
         await game.ResolveAsync();
         game.CheckStateBasedActions();
         printed.ShouldBe(spell, $"{card} at {seats} seats, {(modes.Length == 0 ? "the words alone" : "the mode choice")}");
-        return (before, Snapshot(game, spell));
+        return (before, Snapshot(game, spell, checkAttackRequirements));
     }
 
     [ReleaseCardTheory]

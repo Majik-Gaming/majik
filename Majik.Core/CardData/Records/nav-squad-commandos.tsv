@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nav Squad Commandos	hash	b2f595dc62981caf	
+Nav Squad Commandos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 3/5
+Nav Squad Commandos	1	family:triggered(watched-event;Battalion — Whenever ~ and at least two other creatures attack^ ~ gets +1/+1 until end of turn. Untap it.)	Battalion — Whenever this creature and at least two other creatures attack, this creature gets +1/+1 until end of turn. Untap it.

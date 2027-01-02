@@ -20,7 +20,12 @@ public abstract partial record QuantityDef
         internal override int? FromLastTargetView(ObjectSnapshot last) => last.DamageCharacteristics?.ManaValue;
 
         internal override int Evaluate(EffectContext context) =>
-            context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } target ? target.GetEffectiveManaValue() : 0;
+            context.Target(Slot) switch
+            {
+                Permanent { IsPresentOnBattlefield: true } target => target.GetEffectiveManaValue(),
+                ObjectSnapshot { DamageCharacteristics: { } known } => known.ManaValue,
+                _ => 0,
+            };
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new QuantityDef.TargetPermanentManaValue({DefinitionLiterals.Number(Slot)})"

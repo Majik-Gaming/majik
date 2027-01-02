@@ -1,0 +1,35 @@
+# Cards that create a batch of tokens based on what they count as they resolve.
+Broodspinner
+Cadira, Caller of the Small
+Chittering Witch
+Crash the Party
+Dune-Brood Nephilim
+Elven Ambush
+Elvish Promenade
+Evangel of Heliod
+Flurry of Wings
+Gather the White Lotus
+Go-Shintai of Shared Purpose
+Goblin Gathering
+Great Desert Prospector
+Hollowhenge Overlord
+Honden of Life's Web
+Howl of the Night Pack
+Mahadi, Emporium Master
+Militant Angel
+Moogles' Valor
+Ordered Migration
+Revenge of the Rats
+Reverent Hoplite
+Rise from the Tides
+Spider Spawning
+Spontaneous Generation
+Spore Burst
+Springjack Shepherd
+Storm Herd
+Sweep the Skies
+The Battle of Bywater
+Tyranid Invasion
+Undead Servant
+Underworld Hermit
+Unified Front

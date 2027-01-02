@@ -60,6 +60,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.HasChosenColor => "ObjectFilter.OfChosenColor",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
+            ObjectFilter.SpellManaValue { Value: { } atMost, AtLeast: false } =>
+                $"ObjectFilter.SpellManaValueAtMost({DefinitionLiterals.Number(atMost)})",
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",
             ObjectFilter.HasColor c => Using("Majik.Core.ValueObjects", $"ObjectFilter.Is(ManaColor.{c.Color})"),
             ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
@@ -138,6 +140,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
             ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
+            ConditionDef.TriggeringSpellWasKicked => "new ConditionDef.TriggeringSpellWasKicked()",
             ConditionDef.NoManaSpentOnTriggeringSpell noMana =>
                 $"new ConditionDef.NoManaSpentOnTriggeringSpell({(noMana.NamesThatSpell ? "true" : "false")})",
             ConditionDef.TargetIs target when Filter(target.What) is { } what =>
@@ -187,7 +190,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})"
                 + (kicked.KickerIndex is { } index
                     ? $" {{ KickerIndex = {index}, KickerPrice = {DefinitionLiterals.Literal(kicked.KickerPrice!)} }}"
-                    : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}" : ""),
+                    : kicked.ExactCount is { } count ? $" {{ ExactCount = {count} }}"
+                    : kicked.Pronoun is { } pronoun ? $" {{ Pronoun = {DefinitionLiterals.Literal(pronoun)} }}" : ""),
             ConditionDef.SourceSuspected status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceSuspected({source}, {(status.Suspected ? "true" : "false")})",
             ConditionDef.SourceCardType type when type.Source.SourceIn(this) is { } source =>

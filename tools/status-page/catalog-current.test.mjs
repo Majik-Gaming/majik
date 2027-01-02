@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { downloadPublication, PreviousCatalog, reports, verifyPublication, writeRevision } from './catalog-current.mjs';
 
 const sha = 'a'.repeat(40);
@@ -28,6 +30,23 @@ async function fixture(t) {
 test('verifies a complete, revision-labelled publication', async t => {
   const { built, published } = await fixture(t);
   await verifyPublication(built, published, sha);
+});
+
+test('prepares a catalog when started through a folder link', async t => {
+  const { built, published } = await fixture(t);
+  const linked = path.join(path.dirname(built), 'status-page-link');
+  await fs.symlink(fileURLToPath(new URL('.', import.meta.url)), linked, 'junction');
+  const script = path.join(linked, 'catalog-current.mjs');
+  const options = { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } };
+  const run = spawnSync(process.execPath, [script, 'prepare', built, sha], options);
+  assert.equal(run.status, 0, run.stderr);
+  const revision = path.join(built, 'revision.json');
+  assert.equal(JSON.parse(await fs.readFile(revision, 'utf8')).sha, sha);
+  await fs.unlink(revision);
+  const verifyScript = process.platform === 'win32' ? path.join(linked.toUpperCase(), 'CATALOG-CURRENT.mjs') : script;
+  const verify = spawnSync(process.execPath, [verifyScript, 'verify', built, published, sha], options);
+  assert.equal(verify.status, 0, verify.stderr);
+  assert.match(verify.stdout, /Catalog publication matches/);
 });
 
 test('rejects a different SHA and a missing file without changing the publication', async t => {

@@ -32,6 +32,18 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
         internal override BotIntent Intent => BotIntent.Mill;
+        internal bool HalfLibrary
+        {
+            get;
+            init => field = !value || Who is Drawers.Each { Group: DamagedPlayers.Opponents } && Count is QuantityDef.Fixed { Value: 0 }
+                ? value : throw new ArgumentException("Rounded half is read for each opponent's library.");
+        }
+
+        internal static Mill OpponentsHalfLibrary() => new(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(0))
+        {
+            HalfLibrary = true,
+        };
+
         internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
@@ -47,7 +59,9 @@ public abstract partial record EffectDef
 
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Who is Drawers.Each { Group: DamagedPlayers.Opponents } && Count is QuantityDef.Fixed count
-                ? MillWorth.ForOpponents(game, count.Value) : 0;
+                ? HalfLibrary ? game.Opponents.Select(player => MillWorth.For(game.Self, player, HalfUp(player))).DefaultIfEmpty().Max()
+                    : MillWorth.ForOpponents(game, count.Value)
+                : 0;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)
         {
@@ -79,13 +93,15 @@ public abstract partial record EffectDef
                 _ => false,
             };
             if (!named) return 0;
-            var requested = Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context());
+            var requested = HalfLibrary ? HalfUp(player)
+                : Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context());
             // CR 701.17b: unlike a draw, a mill only removes the cards the library still holds.
             return Math.Clamp(requested, 0, player.Zones.Library.Count);
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
+            HalfLibrary ? "EffectDef.Mill.OpponentsHalfLibrary()"
+            : Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
                 ? $"new EffectDef.Mill({who}, {count}{(ExplicitYou ? ", ExplicitYou: true" : "")})" : null;
 
         internal override async ValueTask<ActionResult> ResolveAction(EffectContext context, WhenYouDo? reflexive = null)
@@ -102,7 +118,12 @@ public abstract partial record EffectDef
         {
             var players = Who is Drawers.You ? context.Controller.HasLost ? [] : new[] { context.Controller }
                 : Who.Resolve(context);
-            return MillAction.ApplyAllAsync(players, Count.Evaluate(context), context.Resolution);
+            return HalfLibrary ? MillAction.ApplyVariableBatchAsync(players, HalfUp, context.Resolution)
+                : MillAction.ApplyAllAsync(players, Count.Evaluate(context), context.Resolution);
         }
+
+        internal int Requested(Player player) => HalfLibrary ? HalfUp(player) : Count.Printed ?? 0;
+
+        private static int HalfUp(Player player) => (player.Zones.Library.Count + 1) / 2;
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haazda Marshal	hash	c3f0cc89020b737a	
+Haazda Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Haazda Marshal	1	family:triggered(watched-event;Whenever ~ and at least two other creatures attack^ create a 1/1 white Soldier creature token with lifelink.)	Whenever this creature and at least two other creatures attack, create a 1/1 white Soldier creature token with lifelink.

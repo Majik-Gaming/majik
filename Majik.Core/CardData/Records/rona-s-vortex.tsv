@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rona's Vortex	hash	29e4d325b243d087	
+Rona's Vortex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Rona's Vortex	1	family:kicker-keyword({2}{B})	Kicker {2}{B}
+Rona's Vortex	2	family:spell-instruction(kicked;return target creature or planeswalker you don't control to its owner's hand. If this spell was kicked%2C put that permanent on the bottom of its owner's library instead)	Return target creature or planeswalker you don't control to its owner's hand. If this spell was kicked, put that permanent on the bottom of its owner's library instead.

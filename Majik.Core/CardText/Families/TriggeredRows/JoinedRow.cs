@@ -46,6 +46,13 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
         var joined = (EffectDef.Instructions)effect;
+        if (joined.Steps.Any(step => step is EffectDef.DealDamage { Amount: QuantityDef.SourceCounters }))
+            return condition is ConditionDef.TriggeringSpellWasKicked && joined is
+            {
+                Joins: [EffectDef.StepJoin.CommaThen],
+                Steps: [EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put,
+                    EffectDef.DealDamage { Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourceCounters count }],
+            } && put.Counter == count.Counter;
         if (IsLifeThenOptionalReturn(effect))
             return trigger is TriggerDef.AttachedCreatureHitsAPlayer
                 { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;

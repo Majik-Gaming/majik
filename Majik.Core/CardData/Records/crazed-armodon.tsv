@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crazed Armodon	hash	9c8deb2210da60c4	
+Crazed Armodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elephant 3/3
+Crazed Armodon	1	family:joined-activation(;{G}: This creature gets +3/+0 and gains trample until end of turn. Destroy this creature at the beginning of the next end step. Activate only once each turn.)	{G}: This creature gets +3/+0 and gains trample until end of turn. Destroy this creature at the beginning of the next end step. Activate only once each turn.

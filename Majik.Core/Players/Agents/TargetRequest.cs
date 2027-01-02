@@ -106,8 +106,12 @@ public record TargetRequest(
     internal bool HasBoundCeiling { get; init; }
 
     internal bool ReadsAnnouncedX =>
-        BoundedPool || MaximumQuantity == Majik.Core.Definitions.QuantityDef.AnnouncedX || (Filter?.ReadsAnnouncedX
-            ?? (LegalCandidates.Count == 0 && Majik.Core.Targeting.AnnouncedXComparison.Read(Description).HasValue));
+        BoundedPool || MaximumQuantity == Majik.Core.Definitions.QuantityDef.AnnouncedX
+        || (Filter?.ReadsAnnouncedX ?? (LegalCandidates.Count == 0 && FieldFilter().ReadsAnnouncedX));
+
+    internal Majik.Core.Targeting.AnnouncedXComparison? XComparison =>
+        Filter is { } filter ? Majik.Core.Targeting.AnnouncedXComparison.Of(filter)
+        : LegalCandidates.Count == 0 ? Majik.Core.Targeting.AnnouncedXComparison.Of(FieldFilter()) : null;
 
     internal TargetRequest BindMaximum(int maximum) =>
         this with { MaxTargets = maximum, MaximumQuantity = null, HasBoundCeiling = true, BoundedPool = ReadsAnnouncedX };
@@ -135,9 +139,9 @@ public record TargetRequest(
     internal IReadOnlyDictionary<object, int>? PreviewedDamage { get; init; }
 
     /// <summary>What a joined instruction's other requests ask for or have: the objects the earlier ones chose, and the
-    /// later one that must name another object, with its pool (CR 601.2c). For an agent that weighs them together.</summary>
+    /// later one whose value depends on an earlier choice, with its pool (CR 601.2c). For an agent that weighs them together.</summary>
     internal IReadOnlyList<object> EarlierPicks { get; init; } = [];
-    internal TargetRequest? LaterDistinct { get; init; }
+    internal TargetRequest? LaterRelated { get; init; }
 
     internal bool IsEquipTarget { get; init; }
     internal Permanent? EquipSource { get; init; }

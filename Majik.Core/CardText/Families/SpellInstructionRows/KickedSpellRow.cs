@@ -51,6 +51,9 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         else if (!leading && rest.EndsWith(" instead", StringComparison.Ordinal))
             (wording, rest) = (KickedWording.InsteadAfter, rest[..^" instead".Length]);
 
+        if (wording != KickedWording.Extra && !shortCondition
+            && KickedReplacements.Read(first, rest, face, wording) is { } replacement)
+            return (replacement, null);
         if (OneLineSpell.Read(first, face) is not { } printed) return null;
         var basis = printed.Spell;
         if (shortCondition && (wording == KickedWording.Extra
@@ -59,6 +62,9 @@ internal sealed class KickedSpellRow : SpellInstructionRow
             return (new SpellDef(basis.Targets, basis.Effect, tokens, wording), printed.Reading.Self);
         if (wording != KickedWording.Extra && SpellInstructionRows.FixedDividedPreventionSpellRow.Instead(basis, rest) is { } shields)
             return (new SpellDef(basis.Targets, basis.Effect, shields, wording), printed.Reading.Self);
+        if (wording == KickedWording.Extra && !leading
+            && KickedReferences.DamageFromFirstTarget(basis, rest, face) is { } dependent)
+            return (new SpellDef(basis.Targets, basis.Effect, dependent), face.Name);
         if (KickedReferences.Expand(first, basis, rest, face) is not { } expanded
             || leading && (expanded.NamesSource || expanded.ReusesTargets || expanded.SharesGroup || expanded.AnotherTarget)
             || wording != KickedWording.Extra && expanded.AnotherTarget
@@ -71,13 +77,17 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         var damageToPlayer = expanded.ReusesTargets && expanded.NamesSource
             && kickedWords.EndsWith(" damage to target player", StringComparison.Ordinal);
         var readWords = damageToPlayer ? expanded.Words[..^"target player".Length] + "any target" : expanded.Words;
-        if (OneLineSpell.Read(readWords, face) is not { } kicked)
+        if ((OneLineSpell.Read(readWords, face) ?? ReadWideTurnChange(readWords, face, wording, basis)) is not { } kicked)
         {
             if (!expanded.ReusesTargets || wording != KickedWording.Extra) return null;
             // Some instructions are read as steps only. They still have to declare the same slot as the first one.
             var grammar = Grammar.Engine.Start(face);
+            var phrase = new Phrase(readWords, face) { AsStep = true };
             var reader = new SpellStepReader(face.Name, basis.Targets);
-            var step = reader.Read(new Phrase(readWords, face) { AsStep = true }, grammar);
+            var step = readWords.StartsWith("put ", StringComparison.Ordinal)
+                && readWords.Contains(" counter on each of ", StringComparison.Ordinal)
+                ? grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, phrase)
+                : reader.Read(phrase, grammar);
             if (step is null || basis.Targets != new Seq<TargetSpec>(grammar.Targets)) return null;
             return (new SpellDef(basis.Targets, basis.Effect, Sentences(basis.Targets, basis.Effect, step)),
                 printed.Reading.Self);
@@ -104,6 +114,21 @@ internal sealed class KickedSpellRow : SpellInstructionRow
             : leading ? Both(face, kicked, printed)
             : Both(face, printed, kicked);
         return whole is null ? null : (new SpellDef(basis.Targets, basis.Effect, whole, wording), self);
+    }
+
+    // The kicked form can choose zero or any number of objects for the same change (CR 601.2c).
+    private static (LineReading Reading, SpellDef Spell)? ReadWideTurnChange(
+        string words, CardEntity face, KickedWording wording, SpellDef basis)
+    {
+        const string wide = "any number of target ";
+        if (wording == KickedWording.Extra || !words.StartsWith(wide, StringComparison.Ordinal)
+            || basis.Targets is not [{ Min: 1, Max: 1 } original] || TurnChangeRows.Of(basis.Effect) is null)
+            return null;
+        var session = Grammar.Engine.Start(face);
+        var effect = TurnChangeRows.Read(new Phrase(words, face), session);
+        if (effect is not EffectDef.GrantKeywords || session.Targets is not [{ Min: 0, Max: int.MaxValue } target]
+            || target.Filter != original.Filter) return null;
+        return (new LineReading("turn-change", ""), new SpellDef(Seq.Of(target), effect));
     }
 
     // A shortened replacement can replace the last instruction without undoing the earlier instructions

@@ -13,7 +13,8 @@ internal sealed class VariableTokenBatchSpellRow : SpellInstructionRow
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
         Candidate(words.Text)
-            && grammar.Read<EffectDef>(NodeKind.Effect, words with { ReadsTokenBatchAmount = true }) is { } effect
+            && grammar.Read<EffectDef>(NodeKind.Effect, words with
+                { ReadsTokenBatchAmount = true, ReadsTokenSpellPayment = true }) is { } effect
             && TokenBatchCount.IsVariableCreation(effect) ? effect : null;
 
     internal override bool Accepts(SpellDef spell) =>

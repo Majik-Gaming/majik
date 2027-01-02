@@ -34,7 +34,8 @@ public sealed partial class CombatRestrictionThisTurnFamily
 
     public override SpellDef? DefineSpell(LineReading reading) =>
         reading.Family == FamilyName && SpellText(reading) is { } text
-            ? ReadSpell(new CardEntity { Name = reading.Self ?? "", TypeLine = "Instant" }, text)
+            ? ReadSpell(new CardEntity { Name = reading.Self ?? "", TypeLine = "Instant",
+                ManaCost = text.StartsWith("X target ", StringComparison.Ordinal) ? "{X}" : null }, text)
             : null;
 
     private static string? SpellText(LineReading reading) => reading.Parameters.Split(';') switch
@@ -107,8 +108,8 @@ public sealed partial class CombatRestrictionThisTurnFamily
 
         if (ReadRestriction(body) is not { } plain) return null;
         session = Grammar.Engine.Start(face);
-        var subject = SliceInfo.Lower(plain.Subject);
-        if (session.Read<TargetSpec>(NodeKind.Filter, new Phrase(subject)) is not { } target
+        var subject = plain.Subject.StartsWith("X target ", StringComparison.Ordinal) ? plain.Subject : SliceInfo.Lower(plain.Subject);
+        if (session.Read<TargetSpec>(NodeKind.Filter, new Phrase(subject, face) { ExactX = true }) is not { } target
             || SliceInfo.Sentence(TargetPhraseFamily.Print(target)) != plain.Subject) return null;
 
         // CR 601.2c, 608.2b: zero picks and partially legal slots both reach the same

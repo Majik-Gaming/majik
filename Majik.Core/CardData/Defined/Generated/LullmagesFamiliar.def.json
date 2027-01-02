@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LullmagesFamiliar", "name": "Lullmage's Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "kickedOnly": true
+        },
+        "effect": {"$type": "GainLife", "amount": 2}
+      }
+    ]
+  }]}
+}

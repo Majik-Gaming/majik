@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WildestDreams", "name": "Wildest Dreams",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{X}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {"effect": {"$type": "ExileThisSpell", "printedReference": "Wildest Dreams"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "X target cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

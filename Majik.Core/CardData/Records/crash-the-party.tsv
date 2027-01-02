@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crash the Party	hash	f92f88b8ca2ed0cd	
+Crash the Party	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Instant
+Crash the Party	1	family:spell-instruction(variable-token-batch;create a tapped 4/4 green Rhino Warrior creature token for each tapped creature you control)	Create a tapped 4/4 green Rhino Warrior creature token for each tapped creature you control.
