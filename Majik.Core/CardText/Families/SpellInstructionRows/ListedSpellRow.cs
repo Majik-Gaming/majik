@@ -17,8 +17,8 @@ internal abstract class ListedSpellRow : SpellInstructionRow
     private protected abstract IReadOnlyList<Instruction> Instructions { get; }
 
     /// <summary>The requirement a printed target phrase reads as.</summary>
-    private protected static TargetSpec Phrased(string phrase) =>
-        new TargetPhraseFamily().Read(new Phrase(phrase), Grammar.Engine.Start())
+    private protected static TargetSpec Phrased(string phrase, bool exactX = false) =>
+        new TargetPhraseFamily().Read(new Phrase(phrase) { ExactX = exactX }, Grammar.Engine.Start())
         ?? throw new InvalidOperationException($"The target phrase '{phrase}' is not read.");
 
     internal sealed override EffectDef? Read(Phrase words, IGrammar grammar)

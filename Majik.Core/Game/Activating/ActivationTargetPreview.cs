@@ -28,6 +28,15 @@ public static class ActivationTargetPreview
         var proposal = new ActivationProposal { Activator = ctx.Self, What = what, Payer = payer, Costs = what.Costs };
         var mana = new ManaAvailability(payer);
         var payable = ActivationTotal.PayableTargets(proposal, mana);
+        if (Casting.ComparisonCastX.CountsX(request) && Costs.VariableXCostExpansion.HasVariableX(what.Costs))
+        {
+            var pool = TargetXOptions.Candidates(request, ctx, new TargetChooser(ctx.Self, ability.Source));
+            var smallest = Math.Max(1, what.MinimumX);
+            var canChoose = smallest <= pool.Count || !request.CountIsX;
+            var reachable = canChoose && mana.CanProceed(ActivationTotal.AffordabilityAtX(proposal, ctx, mana, smallest));
+            return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, null, x: 0,
+                reachable ? pool : []);
+        }
         if (request.XComparison is not { } comparison || !Costs.VariableXCostExpansion.HasVariableX(what.Costs))
             return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, payable, x: 0);
 

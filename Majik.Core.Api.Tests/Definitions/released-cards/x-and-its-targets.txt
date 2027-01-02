@@ -7,3 +7,22 @@ Hearth Kami
 Killing Glare
 Minamo Sightbender
 Plaguebearer
+
+# Announce X as the number of distinct targets.
+Avalanche
+Candelabra of Tawnos
+Death Denied
+Distorting Wake
+Floodwater Dam
+Glimpse the Sun God
+Gridlock
+Magus of the Candelabra
+Mishra's Helix
+Orcish Settlers
+Return to the Ranks
+Runed Arch
+Synod Artificer
+Thrive
+Wave of Indifference
+Wildest Dreams
+Word of Binding

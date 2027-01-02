@@ -43,12 +43,19 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (text.StartsWith(UpToX, StringComparison.Ordinal))
         {
             var binding = phrase.Text.IndexOf(WhereX, StringComparison.Ordinal);
-            if (binding < 0
-                || grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(binding + WhereX.Length)..] })
+            if (binding < 0)
+            {
+                if (!phrase.ExactX || !AnnouncesComparisonX(phrase)) return null;
+                maximum = QuantityDef.AnnouncedX;
+            }
+            else
+            {
+                if (grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(binding + WhereX.Length)..] })
                     is not { } amount || !CountQuantityFamily.IsCounted(amount)) return null;
-            maximum = amount;
-            text = text[..binding];
-            label = UpToX + text[UpToX.Length..] + WhereX + CountQuantityFamily.CountedWords(amount);
+                maximum = amount;
+                text = text[..binding];
+                label = text + WhereX + CountQuantityFamily.CountedWords(amount);
+            }
         }
         // CR 115.1 — one player, or one opponent, each perhaps with a planeswalker: no characteristic filter, so the phrase
         // itself is the requirement.
@@ -58,10 +65,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
         var comparison = AnnouncedXComparison.SplitSuffix(ref body);
-        var exactX = prefix == ExactX;
-        // Only a reader that asks for it takes exactly X targets, and only of the unqualified removal nouns: other
-        // exact-X wordings need their own proof.
-        if (exactX && !phrase.ExactX || exactX && body is not ("artifacts" or "creatures" or "lands" or "nonland permanents")) return null;
+        var exactX = prefix is ExactX or "X other ";
+        // CR 107.3a, 601.2b–c: the host must tie the count to the announced X of this spell or ability.
+        if (exactX && (!phrase.ExactX || !AnnouncesComparisonX(phrase))) return null;
         var count = maximum is null ? ReadCount(prefix)
             : prefix switch { UpToX => (0, int.MaxValue, false), "up to X other " => (0, int.MaxValue, true), _ => null };
         // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
@@ -121,7 +127,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static (int Min, int Max, bool Other)? ReadCount(string prefix)
     {
         if (prefix == "") return (1, 1, false);
-        if (prefix == ExactX) return (0, int.MaxValue, false);
+        if (prefix is ExactX or "X other ") return (0, int.MaxValue, prefix != ExactX);
         if (prefix == "another ") return (1, 1, true);
         var other = prefix.EndsWith(" other ", StringComparison.Ordinal);
         var count = other ? prefix[..^" other ".Length] : prefix.TrimEnd();

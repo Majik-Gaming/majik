@@ -42,7 +42,8 @@ internal static class TargetedRemovalSpellGame
         (TargetedRemovalSpellFamily)FamilyRegistry.LineFamily(TargetedRemovalSpellFamily.FamilyName);
 
     /// <summary>The permanents, the same on every seat, and the combat an instant is cast in.</summary>
-    internal static async Task Board(TestGame game, Player you, bool combat, bool recent = false, bool casterAttacks = false)
+    internal static async Task Board(TestGame game, Player you, bool combat, bool recent = false,
+        bool casterAttacks = false, bool snowLands = false)
     {
         foreach (var player in game.Players)
         {
@@ -50,6 +51,11 @@ internal static class TargetedRemovalSpellGame
             {
                 if (name == "Jace Beleren" || recent && name == "Merfolk of the Pearl Trident") await game.EnterAsync(player, name);
                 else game.Place(player, name);
+            }
+            if (snowLands)
+            {
+                game.Place(player, "Snow-Covered Forest");
+                game.Place(player, "Snow-Covered Island");
             }
             var bears = Find(game, player, "Grizzly Bears");
             var aura = (Permanent)game.Place(player, "Holy Strength");
@@ -200,6 +206,7 @@ internal static class TargetedRemovalSpellGame
             case "multicolored": return colors.Count > 1;
             case "monocolored": return colors.Count == 1;
             case "legendary": return p.HasSupertype(CardSupertype.Legendary);
+            case "snow": return p.HasSupertype(CardSupertype.Snow);
             case "tapped": return p.IsTapped;
             case "untapped": return !p.IsTapped;
             case "attacking": return p.IsAttacking();
@@ -302,7 +309,8 @@ internal static class TargetedRemovalSpellGame
         var instant = LineText.IsA(row, "Instant");
         game.SetTurn(variant == Variant.Copy ? owner : you);
         var words = Parts(reading).Words;
-        await Board(game, variant == Variant.Copy ? owner : you, instant, EntryHistoryPhrase.HasRelativeClause(words));
+        await Board(game, variant == Variant.Copy ? owner : you, instant, EntryHistoryPhrase.HasRelativeClause(words),
+            snowLands: words.Contains("snow land", StringComparison.Ordinal));
 
         var caster = variant == Variant.Copy ? owner : you;
         var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
@@ -394,7 +402,8 @@ internal static class TargetedRemovalSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var words = Parts(reading).Words;
-        await Board(game, you, LineText.IsA(row, "Instant"), EntryHistoryPhrase.HasRelativeClause(words));
+        await Board(game, you, LineText.IsA(row, "Instant"), EntryHistoryPhrase.HasRelativeClause(words),
+            snowLands: words.Contains("snow land", StringComparison.Ordinal));
         var named = Named(game, you, words);
         var picked = Pick(named, you);
         List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(Picks(words) - 1)];

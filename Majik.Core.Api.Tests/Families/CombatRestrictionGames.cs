@@ -32,7 +32,8 @@ internal static class CombatRestrictionGames
         "target creature" or "up to one target creature" or "enchanted creature" => ("Grizzly Bears", "Forest", false),
         // The illegal target shares the payer's battlefield. It must not supply the mana this proof withholds.
         "target creature you control" or "another target creature you control" => ("Grizzly Bears", "Jayemdae Tome", true),
-        "target creature with power 2 or less" or "another target creature with power 2 or less" => ("Grizzly Bears", "Hill Giant", false),
+        "target creature with power 2 or less" or "another target creature with power 2 or less"
+            or "X target creatures with power 2 or less" => ("Grizzly Bears", "Hill Giant", false),
         ComparedCreature => ("Youthful Knight", "Serra Angel", false),
         "target creature with power 3 or less" => ("Hill Giant", "Serra Angel", false),
         "target creature you control with power 2 or less" or "another target creature you control with power 2 or less" =>
@@ -57,6 +58,11 @@ internal static class CombatRestrictionGames
             : (Permanent)game.Place(seat, Cards(subject).Match);
         return subject == "target creature token" ? TokenFactory.CreateCopies(card, seat, 1, game.Services.Zones).Single() : card;
     }
+
+    internal static Permanent[] Targets(TestGame game, string words, Permanent subject) =>
+        words.StartsWith("X target ", StringComparison.Ordinal)
+            ? [subject, .. Enumerable.Range(1, ComparisonX - 1).Select(_ => Match(game, subject.Controller!, words))]
+            : [subject];
 
     /// <summary>A permanent just outside the printed subject.</summary>
     public static Permanent Miss(TestGame game, Player seat, string subject) => subject == ComparedCreature

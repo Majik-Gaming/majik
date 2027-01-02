@@ -60,12 +60,14 @@ public sealed class CombatRestrictionSpellsInAGameTests
         using var game = variant == Variant.Plain
             ? new TestGame(new TestSeat(Deck: ScenarioKit.Library), new TestSeat(Deck: ScenarioKit.Library), playersGame: true)
             : Table.New(variant, ScenarioKit.Library);
+        if (variant == Variant.Plain) Table.Count();
         var table = Table.Of(game);
         var you = table.You;
         var foe = table.Foe;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var sourceIsSpell = Spells.Contains(name);
-        var block = name is "Mugging" or "Off Balance" or "Panic Attack" or "Unearthly Blizzard" or "Merciless Javelineer";
+        var counted = row.OracleText?.StartsWith("X target creatures can't block", StringComparison.Ordinal) == true;
+        var sourceIsSpell = counted || Spells.Contains(name);
+        var block = counted || name is "Mugging" or "Off Balance" or "Panic Attack" or "Unearthly Blizzard" or "Merciless Javelineer";
         var subject = (Permanent)game.Place(block ? foe : you, "Hill Giant");
         var target = name == "Break Through the Line" ? (Permanent)game.Place(you, "Grizzly Bears") : subject;
         var second = (Permanent)game.Place(target.Controller!, "Grizzly Bears");
@@ -76,14 +78,19 @@ public sealed class CombatRestrictionSpellsInAGameTests
 
         if (sourceIsSpell)
         {
-            var picks = name is "Ghostform" or "Panic Attack" or "Unearthly Blizzard" ? new object[] { target, second } : [target];
+            var picks = counted || name is "Ghostform" or "Panic Attack" or "Unearthly Blizzard" ? new object[] { target, second } : [target];
             if (copy)
                 await ScenarioKit.CastAndCopy(game, you, name == "Stealth Mission" ? you : foe, name, SpellLines.Mana(row.ManaCost), target);
             else
             {
                 var spell = game.Place(variant == Variant.ControlChange ? table.Owner : you, name,
                     variant == Variant.ControlChange ? ZoneType.Exile : ZoneType.Hand);
-                game.AddMana(you, SpellLines.Mana(row.ManaCost));
+                game.AddMana(you, SpellLines.Mana(row.ManaCost?.Replace("{X}", "", StringComparison.Ordinal)));
+                if (counted)
+                {
+                    game.AddMana(you, "CC");
+                    game.Script(you).QueueX(2);
+                }
                 game.Script(you).QueueTargets(picks);
                 if (variant == Variant.ControlChange)
                 {
@@ -129,7 +136,7 @@ public sealed class CombatRestrictionSpellsInAGameTests
             CombatRestrictionGames.Offered(game, block ? target : partner, block ? partner : target)
                 .Should().BeFalse("CR 509.1b");
         }
-        if (name is not ("Ghostform" or "Panic Attack" or "Unearthly Blizzard"))
+        if (!counted && name is not ("Ghostform" or "Panic Attack" or "Unearthly Blizzard"))
             HasRestriction(game, second, block).Should().BeFalse("only the named object is restricted");
 
         if (name == "Mugging" && !copy) target.MarkedDamage.Should().Be(2);

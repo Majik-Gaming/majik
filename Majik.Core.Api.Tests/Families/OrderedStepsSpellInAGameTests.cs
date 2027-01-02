@@ -37,6 +37,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private const string FamilyName = "ordered-steps-spell";
     private const string Mana = "BBBBBBBBBBWWWUUUURRRGGG";
     private const int TaxX = 3;
+    private const string CountedTapThenScry = "Tap X target creatures. Scry 1.";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -274,6 +275,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (printed == CountedTapThenScry)
+        {
+            foreach (var seats in new[] { 2, 4 })
+            foreach (var x in new[] { 0, 2 })
+                await TapBeforeScry(name, seats, x);
+            return;
+        }
         if (printed.Contains("The Ring tempts you.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TemptAsTheLastStep(name, seats);
@@ -321,10 +329,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
             return;
         }
-        if (ReturnsTwoThenExilesItself(Family.LinesOf(name)[0].Text))
+        if (ReturnsCardsThenExilesItself(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 })
-                await ReturnTwoThenExile(seats, game => (Card)game.Place(game.Alice, name, ZoneType.Hand));
+                await ReturnTwoThenExile(seats, game => (Card)game.Place(game.Alice, name, ZoneType.Hand),
+                    announceX: Family.LinesOf(name)[0].Text.StartsWith("Return X ", StringComparison.Ordinal));
             return;
         }
         if (OptionalCreatureBoost().Match(printed) is { Success: true } optionalBoost)
@@ -654,9 +663,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await SearchThenInvestigate(row.Name, seats, parsed);
                     continue;
                 }
-                if (ReturnsTwoThenExilesItself(printed.Text))
+                if (ReturnsCardsThenExilesItself(printed.Text))
                 {
-                    await ReturnTwoThenExile(seats, game => PrintedInstructionFixture(game, row, printed));
+                    await ReturnTwoThenExile(seats, game => PrintedInstructionFixture(game, row, printed, x: 2));
                     continue;
                 }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
@@ -765,10 +774,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
-    private static bool ReturnsTwoThenExilesItself(string line) =>
-        line.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal);
+    private static bool ReturnsCardsThenExilesItself(string line) =>
+        line.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal)
+        || line.StartsWith("Return X target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal);
 
-    private static async Task ReturnTwoThenExile(int seats, Func<TestGame, Card> place)
+    private static async Task ReturnTwoThenExile(int seats, Func<TestGame, Card> place, bool announceX = false)
     {
         using var game = NewGame(seats);
         var caster = game.Alice;
@@ -777,6 +787,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var other = game.Place(caster, "Forest", ZoneType.Graveyard);
         var spell = place(game);
         game.AddMana(caster, Mana);
+        if (announceX)
+        {
+            game.AddMana(caster, "CCCC");
+            game.Script(caster).QueueX(2);
+        }
         game.Script(caster).QueueTargets([first, second]);
         Assert.True(await game.CastAsync(caster, spell));
 
@@ -791,7 +806,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Assert.Equal(ZoneType.Graveyard, other.Zone);
     }
 
-    private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed)
+    private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed, int x = TaxX)
     {
         var spell = Family.DefineSpell(Family.Read(row, printed)!)!;
         var cost = spell.ReadsAnnouncedX ? "{X}" : "{0}";
@@ -799,8 +814,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             .Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect).Build();
         if (spell.ReadsAnnouncedX)
         {
-            game.Script(game.Alice).QueueX(TaxX);
-            game.AddMana(game.Alice, new string('C', TaxX));
+            game.Script(game.Alice).QueueX(x);
+            game.AddMana(game.Alice, new string('C', x));
         }
         return game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
     }

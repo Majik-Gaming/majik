@@ -81,13 +81,13 @@ public sealed class ExactXRemovalInAGameTests
         Assert.Null(new TargetedRemovalSpellFamily().Read(card, text));
     }
 
-    /// <summary>CR 601.2c: a counter spell with this count has no game yet, so its family leaves the line unread.</summary>
+    /// <summary>CR 107.3a, 601.2b–c: an exact count must be bound to the X that the caster announces.</summary>
     [Fact]
-    public void AFamilyWithoutGamesForTheCountDoesNotReadIt()
+    public void ACountedCounterSpellNeedsAnAnnouncedX()
     {
-        var card = EmbeddedCardRepository.Shared.GetByName("Thrive")!;
-        Assert.Null(new PutCountersSpellFamily().Read(card, card.OracleText!));
-        Assert.Null(DefinitionGenerator.Generate(card).Card);
+        const string text = "Put a +1/+1 counter on each of X target creatures.";
+        var card = new CardEntity { Name = Name, TypeLine = "Sorcery", ManaCost = "{G}", OracleText = text };
+        Assert.Null(new PutCountersSpellFamily().Read(card, text));
     }
 
     [Theory]

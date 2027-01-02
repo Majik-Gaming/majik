@@ -27,6 +27,13 @@ internal static class TargetXOptions
     internal static IReadOnlyList<Range> ForSlot(TargetRequest request, GameContext game, TargetChooser chooser,
         int minimum = 0, Func<object, bool>? use = null)
     {
+        if (request.CountIsX || use is not null && request.MaximumQuantity == Definitions.QuantityDef.AnnouncedX)
+        {
+            var candidates = Candidates(request, game, chooser).Where(candidate => use?.Invoke(candidate) != false)
+                .Distinct(ReferenceEqualityComparer.Instance).ToArray();
+            var maximum = request.SameGraveyard ? TargetCandidateService.LargestGraveyard(candidates) : candidates.Length;
+            return minimum <= maximum ? [new(minimum, maximum)] : [];
+        }
         var required = use is null ? request.MinTargets : Math.Max(1, request.MinTargets);
         if (required == 0) return [new(minimum, int.MaxValue)];
         if (request.XComparison is not { } comparison) return [];

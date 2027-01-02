@@ -1,0 +1,4 @@
+card	line	proved by	text
+Word of Binding	hash	612e041965910446	
+Word of Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B}{B} Sorcery
+Word of Binding	1	family:spell-instruction(tap;tap X target creatures)	Tap X target creatures.

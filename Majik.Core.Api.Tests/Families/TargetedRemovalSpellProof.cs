@@ -45,7 +45,8 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         game.SetTurn(you);
         var (_, originalWords, _) = TargetedRemovalSpellGame.Parts((LineReading)scene.Facts[Original]!);
         // CR 509.1h: the caster can target their own blocked attacker when the words do not restrict control.
-        await TargetedRemovalSpellGame.Board(game, you, combat: true, casterAttacks: originalWords == "target blocked creature");
+        await TargetedRemovalSpellGame.Board(game, you, combat: true, casterAttacks: originalWords == "target blocked creature",
+            snowLands: originalWords.Contains("snow land", StringComparison.Ordinal));
         var mana = Mana(node);
         var definition = CardDefinition.Instant(Fixture, mana);
         if (mana == "{X}")

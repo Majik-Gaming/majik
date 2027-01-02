@@ -7,11 +7,15 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Game.Casting;
 
-/// <summary>CR 601.2b–h: a comparison target and the price must both admit the same announced X.</summary>
+/// <summary>CR 601.2b–h: the target requirements and the price must both admit the same announced X.</summary>
 internal static class ComparisonCastX
 {
     internal static bool Applies(SpellDefinition definition) =>
-        definition.HasVariableX && definition.TargetRequests.Any(request => request.XComparison.HasValue);
+        definition.HasVariableX && (definition.TargetRequests.Any(request => request.XComparison.HasValue)
+            || definition.Modes.Count == 0 && definition.TargetRequests is [var request] && CountsX(request));
+
+    internal static bool CountsX(TargetRequest request) =>
+        request.CountIsX || request.MaximumQuantity == Definitions.QuantityDef.AnnouncedX;
 
     internal static ImmutableArray<TargetXOptions.Range> Payable(
         CastProposal proposal, CastDryContext context, int? fixedX = null, bool skipMana = false,
@@ -23,7 +27,8 @@ internal static class ComparisonCastX
         var requests = ModalTargetLayout.ChosenRequirements(definition.Modes.Count, definition.TargetRequests,
             proposal.Modes).Requests;
         var chooser = new TargetChooser(caster, card, SourceIsSpell: true);
-        var single = requests is [{ XComparison: not null, DistinctFromRequest: null, ControlledByRequest: null } slot]
+        var single = requests is [{ DistinctFromRequest: null, ControlledByRequest: null } slot]
+            && (slot.XComparison.HasValue || CountsX(slot))
             && (definition.Modes.Count == 0 || proposal.Modes.Count > 0) ? slot : null;
 
         bool Legal(int x) => CheckLegality.WhyCantCast(proposal with { X = x }) is null;
@@ -46,7 +51,9 @@ internal static class ComparisonCastX
         if (fixedX is { } fixedValue)
             return HasTargets(fixedValue) && Legal(fixedValue) && CanPay(fixedValue) ? [new(fixedValue, fixedValue)] : [];
 
-        var ranges = single is null ? AllBreaks() : TargetXOptions.ForSlot(single, game, chooser, use: worthwhile);
+        var ranges = single is null ? AllBreaks()
+            : TargetXOptions.ForSlot(single, game, chooser, minimum: worthwhile is not null && CountsX(single) ? 1 : 0,
+                use: worthwhile);
         var discounts = CostReduction.DiscountThresholds(card, caster, game).ToArray();
         var rules = Rules.CastingRestrictions.HighestRestrictedManaValue;
         var result = ImmutableArray.CreateBuilder<TargetXOptions.Range>();
@@ -89,7 +96,9 @@ internal static class ComparisonCastX
         bool HasTargets(int x)
         {
             if (single is not null && worthwhile is not null)
-                return TargetEvaluator.Candidates(single.Spec, game, chooser with { X = x }).Any(worthwhile);
+                return CountsX(single) ? x > 0 && TargetXOptions.ForSlot(single, game, chooser, use: worthwhile)
+                    .Any(range => range.Contains(x))
+                    : TargetEvaluator.Candidates(single.Spec, game, chooser with { X = x }).Any(worthwhile);
             if (definition.Modes.Count > 0 && proposal.Modes.Count == 0)
                 return Enumerable.Range(0, definition.Modes.Count).Count(mode => Fits(
                     ModalTargetLayout.ChosenRequirements(definition.Modes.Count, definition.TargetRequests, [mode]).Requests))

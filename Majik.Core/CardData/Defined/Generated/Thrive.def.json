@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Thrive", "name": "Thrive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

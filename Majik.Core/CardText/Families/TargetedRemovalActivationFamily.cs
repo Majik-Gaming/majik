@@ -46,7 +46,8 @@ public sealed class TargetedRemovalActivationFamily : ActivatedLineFamily
 
     private protected override bool Accepts(ActivatedAbilityDef frame) =>
         frame is { Targets.Count: 1, Effect: EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target } }
-        && frame.Targets[0].Filter.ReadsAnnouncedX == frame.Costs.Any(SimpleActivationFamily.PaysTokenBatchX);
+        && (frame.Targets[0].CountIsX || frame.Targets[0].Filter.ReadsAnnouncedX)
+            == frame.Costs.Any(SimpleActivationFamily.PaysTokenBatchX);
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
         frame.Effect is EffectDef.Destroy ? Destroys : Exiles;

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WordOfBinding", "name": "Word of Binding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

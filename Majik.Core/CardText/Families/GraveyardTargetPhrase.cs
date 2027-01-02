@@ -153,7 +153,11 @@ internal static class GraveyardTargetPhrase
         if (at < 0) return null;
         var prefix = text[..at];
         var otherWord = forLibrary && prefix == "up to one other ";
-        var count = CountOf(otherWord ? "up to one " : prefix);
+        // CR 601.2b–c: this count belongs to the X of the spell that targets the cards.
+        var exactX = prefix == "X ";
+        if (exactX && (!owned || forLibrary || !context.ExactX || definedX is not null
+            || context.Card is { } host && !SpellLineFamily.AnnouncesX(host))) return null;
+        var count = exactX ? (0, int.MaxValue, false) : CountOf(otherWord ? "up to one " : prefix);
         if (count is null && owned && prefix.EndsWith(' ') && LineText.NumberOf(prefix[..^1]) is > 1 and var exact)
             count = (exact, exact, false);
         if (count is not { } terms) return null;
@@ -170,6 +174,7 @@ internal static class GraveyardTargetPhrase
             var value = text[(rider + ManaValue.Length)..];
             if (value == VariableBound)
             {
+                if (exactX) return null;
                 live = definedX;
                 announced = live is null && (context.ActivatedBounds
                     || context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true);
@@ -177,6 +182,7 @@ internal static class GraveyardTargetPhrase
             }
             else if (value.StartsWith(InlineComparison, StringComparison.Ordinal))
             {
+                if (exactX) return null;
                 live = ReadPower(value[InlineComparison.Length..], context);
                 if (live is null) return null;
                 inline = true;
@@ -204,6 +210,7 @@ internal static class GraveyardTargetPhrase
         var selector = announced ? zone.WithAnnouncedManaValue(atLeast: false)
             : live is not null ? new GraveyardManaValueSelector(zone, live, inline) : zone;
         var spec = new TargetSpec(selector, min, max, other ? Another : NoRules);
+        if (exactX) spec = spec.ExactlyX();
         var printed = forLibrary ? PrintForLibrary(spec) : Print(spec);
         return printed == phrase ? spec with { Description = phrase } : null;
     }
@@ -330,7 +337,7 @@ internal static class GraveyardTargetPhrase
             { Min: 1, Max: 1 } => another ? "another " : "",
             { Min: 0, Max: 1 } when forLibrary && spec.Rules == Another => "up to one other ",
             _ when another => null,
-            { CountIsX: true } when forExile => "X ",
+            { CountIsX: true } when forExile || zone.IsOwnedGraveyard && !forLibrary => "X ",
             { Min: 0, Max: int.MaxValue } => "any number of ",
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
             { Min: > 1 } when spec.Min == spec.Max && zone.IsOwnedGraveyard && LineText.NumberWord(spec.Max) is { } n => n + " ",
@@ -341,7 +348,7 @@ internal static class GraveyardTargetPhrase
         {
             if (comparison is not null) return null;
             described = bounded.A;
-            bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
+            bound = (spec.Max > 1 && !spec.CountIsX ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
         var noun = forExile ? PrintHandNoun(described) : PrintNoun(described) ?? (forLibrary ? PrintLibraryNoun(described) : null);

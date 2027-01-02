@@ -1,0 +1,4 @@
+card	line	proved by	text
+Avalanche	hash	c475fe127dad39ba	
+Avalanche	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{2}{R}{R} Sorcery
+Avalanche	1	family:targeted-removal-spell(destroy;X target snow lands)	Destroy X target snow lands.

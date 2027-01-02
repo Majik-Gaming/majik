@@ -41,7 +41,7 @@ namespace Majik.Core.Api.Tests.Families;
     "row:6dfac0479740", "row:e7099c970ddf", "row:d925edc44303", "row:6680585a2907", "row:c16d6777cab2",
     "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a")]
 [CatalogOwner(6325, "row:3e78f5caf760", "row:db9ecd1bf012", "row:23ccf69ceef9", "row:526307876ab2", "row:b40281ee5e67")]
-[CatalogOwner(typeof(CombatRestrictionThisTurnFamily), "row:403d2e718510")]
+[CatalogOwner(typeof(CombatRestrictionThisTurnFamily), "row:403d2e718510", "row:da94f3ab73a7", "row:d6fedb1af51a")]
 public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + CombatRestrictionThisTurnFamily.FamilyName;
@@ -56,14 +56,19 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             ? ReboundPump(name, lines)
             : lines.Any(IsGroundBlockRestriction)
                 ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
-                : lines.Any(IsSacrificeDamageRestriction)
+                : lines.Any(IsCountedBlockRestriction)
+                    ? CombatRestrictionSpellsInAGameTests.Play(name, Variant.Plain)
+                    : lines.Any(IsSacrificeDamageRestriction)
                     ? PlaySacrificeDamageRestriction(name, lines)
                     : lines.Any(IsHasteAndUnblockableActivation)
                         ? PlayHasteAndUnblockableActivation(name, lines)
                         : Plays(name, Variant.Plain),
         canPlay: name => name == "Blinding Flare" || Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
-            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction)
+            || Family.LinesOf(name).Any(IsCountedBlockRestriction) || Family.LinesOf(name).Any(IsSacrificeDamageRestriction)
             || Family.LinesOf(name).Any(IsHasteAndUnblockableActivation) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
+
+    private static bool IsCountedBlockRestriction(FoundLine line) =>
+        line.Parameters == "spell;X target creatures can't block this turn.";
 
     private static bool IsGroundBlockRestriction(FoundLine line) =>
         line.Parameters == "spell;Target creature without flying can't block this turn.";
@@ -124,7 +129,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         output.WriteLine($"{actual.Length} lines on {actual.Select(hit => hit.Card.Name).Distinct().Count()} cards");
         // The pool survey of Majik-Gaming/majik#6234: 71 lines, one on each of 71 cards, and five more paid by tapping
         // permanents (Majik-Gaming/majik#6325). A card set that adds a line moves this.
-        actual.Should().HaveCount(77);
+        actual.Should().HaveCount(78);
         actual.Select(hit => hit.Card.Name).Should().OnlyHaveUniqueItems();
         var owned = CatalogOwnerAttribute.Discover([Family], [typeof(CombatRestrictionProofTests)]).Entries
             .Select(e => e.Key).Where(key => key.StartsWith("row:", StringComparison.Ordinal) && !SpellRows.Contains(key));
@@ -233,6 +238,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         }
 
         var bystander = (Permanent)game.Place(subject.Controller!, "Grizzly Bears");
+        var picks = CombatRestrictionGames.Targets(game, subjectWords, subject);
         if (targets)
         {
             var candidates = TargetEvaluator.Candidates(ability.TargetRequests.Single().Spec, game.Context(you),
@@ -278,13 +284,14 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         // CR 701.26a: pay with the spare permanents so the restricted creature can still be offered as an attacker.
         if (frame is ActivatedAbilityDef activated && activated.Costs.OfType<CostDef.TapPermanents>().SingleOrDefault() is { } tap)
             game.Script(you).QueueChoice(candidates => candidates.Where(card => !ReferenceEquals(card, subject)).Take(tap.Count).ToArray());
-        (await game.ActivateAsync(you, ability, targets ? [subject] : [])).Should().BeTrue($"{name} is activated");
+        if (targets) game.Script(you).QueueTargets([.. picks]);
+        (await game.ActivateAsync(you, ability)).Should().BeTrue($"{name} is activated");
         game.Services.Stack.Count.Should().Be(1);
         Restricted(subject, false);
         await game.ResolveAsync();
 
         you.ManaPool.Total.Should().Be(0);
-        Restricted(subject, true);
+        foreach (var pick in picks) Restricted(pick, true);
         Restricted(bystander, false);
         if (costs.Contains("{T}", StringComparison.Ordinal) && source.Zone == Zones.ZoneType.Battlefield) source.IsTapped.Should().BeTrue();
         if (costs.Contains("Sacrifice this", StringComparison.Ordinal)) source.Zone.Should().NotBe(Zones.ZoneType.Battlefield);

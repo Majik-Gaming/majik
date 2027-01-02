@@ -49,20 +49,17 @@ public static class AimedByXPolicy
                 };
                 var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
                 var effect = TargetEffect.OfSlot(definition.Effect, 0) ?? TargetEffect.OfSpell(card, comparisonSlot, 0, 1);
+                var instruction = ComparisonCastX.CountsX(comparisonSlot)
+                    ? TargetEffect.InstructionOf(definition.Effect, comparisonSlot, 0).Effect : definition.Effect;
                 var values = ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
-                    worthwhile: target => Worthwhile(target, comparisonSlot, effect, definition.Effect, game), forBot: true);
-                if (values.IsEmpty) return null;
+                    worthwhile: target => Worthwhile(target, comparisonSlot, effect, instruction, game), forBot: true);
+                if (values.IsEmpty)
+                    return ComparisonCastX.CountsX(comparisonSlot) && PaysOffAtZero(definition.Effect, game)
+                        && !ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
+                            fixedX: 0, forBot: true).IsEmpty ? 0 : null;
                 // Keep the largest payable threshold when the target must meet a lower bound.
-                return comparisonSlot.XComparison is { AtLeast: true } ? values[^1].Max : values[0].Min;
-            }
-            if (requests is [{ CountIsX: true, Filter.ReadsAnnouncedX: false,
-                    DistinctFromRequest: null, ControlledByRequest: null } exact])
-            {
-                var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
-                var candidates = TargetEvaluator.Candidates(exact.Spec, game, chooser);
-                var useful = UsefulTargets(game, card, requests, definition.Effect, 0, candidates);
-                return useful == 0 ? null
-                    : FindX(game, card, definition, alternative, offered, fixedX, x => x > 0 && x <= useful, useful);
+                return ComparisonCastX.CountsX(comparisonSlot) || comparisonSlot.XComparison is { AtLeast: true }
+                    ? values[^1].Max : values[0].Min;
             }
             return FindX(game, card, definition, alternative, offered, fixedX,
                 x => Fits(game, card, requests, definition.Effect, x));
@@ -114,11 +111,12 @@ public static class AimedByXPolicy
     public static TargetRequest Constrain(GameContext game, TargetRequest request)
     {
         if (request.CopyRetarget is not null || !request.ReadsAnnouncedX
-            && SpellCopyPolicy.Of(request.Effect, request.RequirementIndex) is null
-            || game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self)) is not { } cast) return request;
+            && SpellCopyPolicy.Of(request.Effect, request.RequirementIndex) is null) return request;
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        if (cast is null && !ComparisonCastX.CountsX(request)) return request;
         var effect = TargetEffect.OfRequest(game, game.Self, request);
         var (instruction, _) = TargetEffect.InstructionOf(
-            request.Effect ?? cast.Definition?.Effect, request, request.RequirementIndex);
+            request.Effect ?? cast?.Definition?.Effect, request, request.RequirementIndex);
         var worthy = request.LegalCandidates.Where(target => Worthwhile(target, request, effect, instruction, game)).ToList();
         // An exact-X removal can reverse if the board changes after X was chosen (CR 734.1).
         return (request.CountIsX || worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
@@ -258,7 +256,7 @@ public static class AimedByXPolicy
             var maximum = request.CountIsX || request.MaximumQuantity == QuantityDef.AnnouncedX ? x : request.MaxTargets;
             foundTarget |= worthwhile > 0 && maximum > 0;
         }
-        if (foundBound && !foundTarget && !otherRequired) return false;
+        if (foundBound && !foundTarget && !otherRequired && !(x == 0 && PaysOffAtZero(effect, game))) return false;
         return !requests.Any(request => request.DistinctFromRequest.HasValue || request.ControlledByRequest.HasValue)
             || TargetFeasibility.HasLegalTargets(requests, game, card, sourceIsSpell: true, announcedX: x);
     }
@@ -271,8 +269,18 @@ public static class AimedByXPolicy
         return candidates.Count(target => Worthwhile(target, request, change, effect, game));
     }
 
+    private static bool PaysOffAtZero(EffectDef? effect, GameContext game) =>
+        effect is EffectDef.Instructions sequence && sequence.Steps.Any(step => step is EffectDef.LibraryLook
+            { Count: QuantityDef.Fixed { Value: > 0 } }) && game.Self.Zones.Library.Count > 0;
+
     internal static bool Worthwhile(object target, TargetRequest request, TargetEffect effect, EffectDef? instruction, GameContext game)
     {
+        if (ComparisonCastX.CountsX(request) && target is Permanent permanentTarget)
+        {
+            if (instruction is EffectDef.Tap) return SingleTapActivation.Changes(game, permanentTarget);
+            if (instruction is EffectDef.Untap)
+                return CountedTapActivation.UntapPaysOff(game, permanentTarget);
+        }
         if (SpellCopyPolicy.Of(instruction, request.RequirementIndex) is { } operation)
             return SpellCopyPolicy.Worthwhile(target, operation, game);
         if (effect.ExchangeWorth(target, game.Self) is { } exchange) return exchange > 0;

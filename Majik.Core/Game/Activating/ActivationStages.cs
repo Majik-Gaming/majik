@@ -1,6 +1,7 @@
 using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Game.Casting;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -57,7 +58,7 @@ internal static class ActivationTotal
     {
         var what = proposal.What;
         if (!VariableXCostExpansion.HasVariableX(what.Costs)
-            || what.TargetRequests is not [var request] || request.XComparison is null) return null;
+            || what.TargetRequests is not [var request] || request.XComparison is null && !ComparisonCastX.CountsX(request)) return null;
         return TargetXOptions.ForSlot(request, game, new TargetChooser(proposal.Activator, what.Source), what.MinimumX);
     }
 
@@ -241,7 +242,20 @@ internal sealed class AnnounceActivationChoices : IActivationStage, IAnnouncesPr
             Source = source,
         });
         if (ActivationTotal.TargetValues(proposal, game) is { } values)
-            number = TargetXOptions.Bound(number, ActivationTotal.PayableValues(proposal, game, mana, values));
+        {
+            var payable = ActivationTotal.PayableValues(proposal, game, mana, values);
+            number = TargetXOptions.Bound(number, payable);
+            if (AssistPolicy.IsBot(context.Agent) && proposal.What.TargetRequests is [var request] && ComparisonCastX.CountsX(request))
+            {
+                var chooser = new TargetChooser(proposal.Activator, source);
+                var effect = TargetEffect.OfSlot(request.Effect, 0) ?? TargetEffect.Unknown;
+                var worthwhile = TargetXOptions.ForSlot(request, game, chooser,
+                    use: target => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game));
+                var ceiling = worthwhile.Count > 0 ? worthwhile[^1].Max : 0;
+                number = number with { Suggested = payable.Where(range => range.Min <= ceiling)
+                    .Select(range => (int?)Math.Min(range.Max, ceiling)).LastOrDefault() ?? number.Min };
+            }
+        }
         var x = await AgentDecisions.Of(context.Agent).Ask(number, ct).ConfigureAwait(false);
         if (x < proposal.What.MinimumX)
             throw new InvalidOperationException($"Cannot activate {proposal.What.SourceName}: X must be at least {proposal.What.MinimumX}.");

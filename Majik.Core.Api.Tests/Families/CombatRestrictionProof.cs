@@ -97,7 +97,9 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         var attached = Subject(original) == "enchanted creature";
         // Only an Aura stays on the creature it enchants (CR 704.5m, 704.5p).
         var builder = attached ? CardDefinition.Enchantment("Restriction fixture", "{1}").WithSubtype(CardSubtype.Aura)
-            : CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
+            : Costs(original).Contains("Sacrifice this artifact", StringComparison.Ordinal)
+                ? CardDefinition.Artifact("Restriction fixture", "{1}")
+                : CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
         if (!omitLine) builder.WithAbility(Family.Define(node)!.Value[0]);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder, you));
         if (attached) source.AddAbility(new KeywordAbility("Enchant creature", source, you));
@@ -114,7 +116,8 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         }
 
         var bystander = (Permanent)game.Place(subject.Controller!, "Grizzly Bears");
-        scene.Facts["subject"] = subject;
+        var targets = CombatRestrictionGames.Targets(game, Subject(original), subject);
+        scene.Facts["targets"] = targets;
         scene.Facts["bystander"] = bystander;
         CombatRestrictionGames.Fodder(game, you, Costs(original));
         CombatRestrictionGames.PayMana(game, you, Costs(original));
@@ -122,8 +125,9 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
         if (source.Abilities.OfType<ActivatedAbility>().SingleOrDefault() is { } activation)
         {
             scene.Facts["sorcery"] = activation.IsSorcerySpeed;
-            await game.ActivateAsync(you, activation,
-                Subject(original) is "this" or "enchanted creature" ? [] : [subject]);
+            if (Subject(original) is not ("this" or "enchanted creature"))
+                game.Script(you).QueueTargets([.. targets]);
+            await game.ActivateAsync(you, activation);
         }
 
         await game.ResolveAsync();
@@ -143,13 +147,14 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
             return;
         }
         var expected = Restrictions(Verb(original));
-        var subject = (Permanent)scene.Facts["subject"]!;
+        var targets = (Permanent[])scene.Facts["targets"]!;
         var effects = scene.Game.Services.Effects;
+        foreach (var subject in targets)
         foreach (var restriction in Enum.GetValues<CombatRestriction>())
             effects.HasRestriction(subject, restriction).Should().Be(expected.Contains(restriction), $"{restriction} of the subject");
         var bystander = (Permanent)scene.Facts["bystander"]!;
         foreach (var restriction in expected)
-            effects.HasRestriction(bystander, restriction).Should().BeFalse("only the one object is restricted (CR 611.2c)");
+            effects.HasRestriction(bystander, restriction).Should().BeFalse("only the chosen objects are restricted (CR 611.2c)");
         ((bool)scene.Facts["sorcery"]!).Should().Be(Rider(original) == "Activate only as a sorcery.");
         scene.You.ManaPool.Total.Should().Be(0);
     }

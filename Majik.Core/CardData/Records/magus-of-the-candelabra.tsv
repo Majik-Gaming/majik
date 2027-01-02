@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magus of the Candelabra	hash	d6f012af053a3ae2	
+Magus of the Candelabra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Wizard 1/2
+Magus of the Candelabra	1	family:simple-activation(untap-target;{X}%2C {T}: Untap X target lands.)	{X}, {T}: Untap X target lands.
