@@ -91,15 +91,16 @@ internal static class ClientTargetRanking
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)
                     score = lent;
+                var candidateChange = observed?.ForCandidate(c);
                 if (effect.Polarity == TargetPolarity.Unknown
-                    && (observed is { } known
+                    && (candidateChange is { } known
                         ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                         : TurnChangePolicy.WorthOfATrade(request.Effect, c, self)) is { } trade)
                     score = trade;
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
-                if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
+                if (candidateChange is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
                     : TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
-                if (TurnChangePolicy.ServesNow(request, c, ctx, observed)) score += 1000;
+                if (TurnChangePolicy.ServesNow(request, c, ctx, candidateChange)) score += 1000;
                 if (attachment is not null)
                     score = attachment.Score(c) + Math.Clamp(score * 0.01, -25, 25);
                 if (graveyardReturn is { } back)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Biomass Mutation	hash	0f8f680b4a9c1839	
+Biomass Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G/U}{G/U} Instant
+Biomass Mutation	1	family:spell-instruction(become-form;creatures you control have base power and toughness X/X until end of turn)	Creatures you control have base power and toughness X/X until end of turn.

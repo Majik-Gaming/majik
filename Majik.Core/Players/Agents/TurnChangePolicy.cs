@@ -54,7 +54,8 @@ public static class TurnChangePolicy
     // A pump or grant alone, or bound to a tap or an untap of the same permanent.
     private static bool ChangesTheTurn(EffectDef effect) =>
         TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null
-        || ColorChangeWorth.BesideColor(effect) is not null;
+        || ColorChangeWorth.BesideColor(effect) is not null
+        || InstructionWorth.SizeSetBy(effect) is { EndsThisTurn: true };
 
     // CR 514.2, 608.2c: several instructions about groups, of which each is a change of the turn or an untap.
     private static bool IsBriefForGroups(EffectDef effect) => IsBrief(effect, aimed: false);
@@ -122,6 +123,9 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
+        if (InstructionWorth.SizeSetBy(frame.Effect) is { } size && game.Self.Game is { } realGame)
+            return SizeServes(size, size.Who.Foreseen(activation, game), game,
+                frame.Timing.SorcerySpeed, InstructionWorth.SizeBasis(realGame));
         if (IsBriefForGroups(frame.Effect))
             return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
                 ? UntapServesNow(untap, game, source)
@@ -224,6 +228,8 @@ public static class TurnChangePolicy
         }
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
+        if (InstructionWorth.SizeSetBy(effect) is { } size && self.Game is { } realGame)
+            return !SizeSpellServes(size, definition, card, self, game, realGame);
         if (SizedByItsTarget(effect) is { } sized)
             return !Reached(sized, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
@@ -258,10 +264,66 @@ public static class TurnChangePolicy
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
 
+    private static bool SizeSpellServes(EffectDef.BecomeForm size, SpellDefinition definition, ICard card, Player self,
+        GameContext game, Game.Game realGame)
+    {
+        var x = size.ReadsAnnouncedX ? EngineXChoice.LargestX(game, card, null, upTo: 10) : (int?)null;
+        var sorcery = CurrentCharacteristics.HasType(card, CardType.Sorcery);
+        var basis = InstructionWorth.SizeBasis(realGame);
+        if (size.Who is not Affected.ControlledByTarget group || group.Slot >= definition.TargetRequests.Count)
+            return SizeServes(size, Reached(size.Who, definition, card, self, game), game, sorcery, basis, x);
+        var candidates = TargetEvaluator.Candidates(definition.TargetRequests[group.Slot].Spec, game,
+            new TargetChooser(self, card, SourceIsSpell: true));
+        foreach (var candidate in candidates)
+            if (SizeServes(size, ControlledGroup(group, candidate, game), game, sorcery, basis, x)) return true;
+        return false;
+    }
+
+    private static bool SizeServes(EffectDef.BecomeForm form, IEnumerable<Permanent> reached, GameContext game,
+        bool sorcery, CharacteristicsView basis, int? x = null)
+    {
+        var total = 0;
+        foreach (var permanent in reached)
+        {
+            if (InstructionWorth.Resized(form, permanent, basis, x) is not { } change || Empty(change)) continue;
+            var use = !GivesUpItsFight(form, permanent, game.Self) && MattersNow(change, permanent, game, sorcery);
+            if (form.Who is Affected.Target)
+            {
+                if (use) return true;
+                continue;
+            }
+            if (permanent.Controller == game.Self)
+            {
+                if (Dies(permanent, change.Toughness)) total -= 3;
+                else if (use) total++;
+                else if ((change.Power < 0 || change.Toughness < 0) && Fights(permanent, game.Self)) total--;
+            }
+            else if (use) total += Dies(permanent, change.Toughness) ? 3 : 1;
+            else if ((change.Power > 0 || change.Toughness > 0) && FightsYou(permanent, game.Self)) total--;
+        }
+        return total > 0;
+    }
+
+    // CR 613.1f, 702.2b, 702.12b: a bigger creature of the bot's own that loses one of these may lose the fight it would win.
+    private static bool GivesUpItsFight(EffectDef.BecomeForm form, Permanent permanent, Player self) =>
+        form.LosesAbilities && permanent.Controller == self
+        && (CombatAbilities.HasIndestructible(permanent) || LostInAFight.Any(keyword =>
+            !form.Keywords.Contains(keyword) && CombatAbilities.HasKeyword(permanent, keyword)));
+
+    private static readonly string[] LostInAFight = ["Deathtouch", "Double strike", "First strike", "Lifelink"];
+
+    private static IEnumerable<Permanent> ControlledGroup(Affected.ControlledByTarget group, object candidate, GameContext game)
+    {
+        var controller = candidate as Player ?? (candidate as Permanent)?.Controller;
+        return controller is { IsInGame: true }
+            ? game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(permanent => group.Group.Includes(permanent, controller))
+            : [];
+    }
+
     // Who gets a change whose size is known only once the creature is: counted from it, or a base that is set on it.
     private static Affected? SizedByItsTarget(EffectDef effect) =>
-        InstructionWorth.SizeSetBy(effect) is { } set ? set.Who
-            : effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+        effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
                 ? TurnChangeRows.Of(effect)?.Who : null;
 
     /// <summary>Whether the enters ability <paramref name="frame"/> of <paramref name="entrant"/>, a card not cast yet, helps
@@ -309,7 +371,7 @@ public static class TurnChangePolicy
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
     /// for a creature the bot wants to help or an entrant whose growth it can stop.</summary>
     public static bool ServesNow(TargetRequest request, object candidate, GameContext game) =>
-        ServesNow(request, candidate, game, null);
+        ServesNow(request, candidate, game, ObserveTarget(request, game)?.ForCandidate(candidate));
 
     /// <summary>Whether a bound instruction that ends at cleanup helps an ally or kills an opponent's creature.
     /// A trigger has no later moment, like a sorcery.</summary>
@@ -326,13 +388,31 @@ public static class TurnChangePolicy
     internal static bool ServesNow(TurnChange change, Permanent permanent, GameContext game, bool sorcery) =>
         Serves(permanent, change, sorcery, game.Self, game);
 
-    internal readonly record struct TargetObservation(TurnChange? Change, bool Sorcery);
+    internal readonly record struct TargetObservation(TurnChange? Change, bool Sorcery)
+    {
+        internal EffectDef.BecomeForm? Form { get; init; }
+        internal CharacteristicsView? Basis { get; init; }
+        internal int? X { get; init; }
+
+        internal TargetObservation ForCandidate(object candidate) =>
+            Form is { Who: Affected.Target } form && candidate is Permanent permanent
+                ? this with { Change = InstructionWorth.Resized(form, permanent, Basis, X) }
+                : this;
+    }
 
     internal static TargetObservation? ObserveTarget(TargetRequest? request, GameContext game)
     {
-        if (request?.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null
-            || effect.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue) return null;
+        ArgumentNullException.ThrowIfNull(game);
+        if (request is null) return null;
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        if (InstructionWorth.SizeSetBy(AimedEffect(request, game, cast)) is
+            { Who: Affected.Target or Affected.ControlledByTarget } form && game.Self.Game is { } realGame)
+        {
+            // One view through layer 7b serves every candidate in this target request.
+            return new(null, IsSorcery(cast)) { Form = form, Basis = InstructionWorth.SizeBasis(realGame), X = cast?.FixedX };
+        }
+        if (request.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null
+            || effect.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue) return null;
         var source = (request as ObjectTurnChangeTargetRequest)?.Source;
         return new(InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card, source: source), IsSorcery(cast));
     }
@@ -341,7 +421,13 @@ public static class TurnChangePolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
+        if (candidate is Player player && request.Intent.HasAny(BotIntent.CombatTrick)
+            && observed is { Form: { Who: Affected.ControlledByTarget group } groupForm, Basis: { } basis } groupRead)
+            return SizeServes(groupForm, ControlledGroup(group, player, game), game, groupRead.Sorcery, basis, groupRead.X);
         if (candidate is not Permanent permanent) return false;
+        if (observed is { Form: { } setter } set)
+            return set.Change is { } size && !Empty(size) && !GivesUpItsFight(setter, permanent, game.Self)
+                && MattersNow(size, permanent, game, set.Sorcery);
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);

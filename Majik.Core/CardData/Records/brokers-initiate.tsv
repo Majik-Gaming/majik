@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brokers Initiate	hash	280bc3eca996e2f9	
+Brokers Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat Citizen 0/4
+Brokers Initiate	1	family:simple-activation(become-form;{4}{G/U}: This creature has base power and toughness 5/5 until end of turn.)	{4}{G/U}: This creature has base power and toughness 5/5 until end of turn.
