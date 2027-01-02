@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|tokens?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green|black|basic|legendary) )?(?:(?<head>artifacts and enchantments|creatures?|artifacts?|lands?|tokens?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|your opponents control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -38,11 +38,12 @@ internal sealed partial class CountedWords
             words = words[9..];
         }
         if (words.StartsWith("the number of ", StringComparison.Ordinal)) words = words[14..];
+        if (words == "the greatest power among creatures you control") return Of("draw cards equal to " + words);
         if (words is "basic land type among lands you control" or "your life total" or "attacking creatures"
             or "card types among cards in your graveyard" or "opponents you attacked this turn"
             or "creature you control that's a Wolf or a Werewolf" or "tapped artifacts and/or creatures you control"
             or "your devotion to white" or "your devotion to black"
-            or "white mana symbol in the mana costs of permanents you control")
+            or "white mana symbol in the mana costs of permanents you control" or "creature in your party")
             return new("", Match.Empty, words);
         var named = words.StartsWith("cards named ", StringComparison.Ordinal) ? "cards named " : "card named ";
         const string graveyard = " in your graveyard";
@@ -74,7 +75,8 @@ internal sealed partial class CountedWords
         if (nounWords is "opponents you have" or "creature that died this turn")
             return new(sentence.Groups["verb"].Value, Match.Empty, nounWords);
         var noun = Noun().Match(nounWords);
-        return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success)
+        return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success
+                && noun.Groups["state"].Value is not ("basic" or "legendary"))
             && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery" or Either
                 || readsTokenCounts && head == "token"
                 || Enum.TryParse<CardSubtype>(head, out _))
@@ -107,6 +109,11 @@ internal sealed partial class CountedWords
     internal void Arrange(TestGame game)
     {
         _plus?.Arrange(game);
+        if (_special == "creature in your party")
+        {
+            new CountedBoostWords("", _special).Arrange(game);
+            return;
+        }
         if (_special == "opponents you have") return;
         if (_special == "your life total") return;
         if (_special is "attacking creatures" or "opponents you attacked this turn")
@@ -193,22 +200,31 @@ internal sealed partial class CountedWords
                     game.Place(seat, (Card)DefinitionBuild.Build(land, seat), Zone);
                     game.Place(seat, (Card)DefinitionBuild.Build(land, seat), Zone);
                 }
-                else Put(game, seat);
+                else Put(game, seat, i);
             if (Zone == ZoneType.Graveyard && Head(_noun).Length > 0) game.Place(seat, "Island", ZoneType.Graveyard);
             if (_noun.Groups["nontoken"].Success && Zone == ZoneType.Battlefield)
                 ((Permanent)game.Place(seat, "Grizzly Bears")).MarkAsToken();
+            if (_noun.Groups["state"].Value == "basic") game.Place(seat, "Stomping Ground", Zone);
+            if (_noun.Groups["state"].Value == "legendary") game.Place(seat, "Grizzly Bears", Zone);
         }
     }
 
     private static void PutFixture(TestGame game, Player seat, CardDefinitionBuilder definition) =>
         game.Place(seat, (Card)DefinitionBuild.Build(definition.Build(), seat));
 
-    private void Put(TestGame game, Player seat)
+    private void Put(TestGame game, Player seat, int index)
     {
         var head = Head(_noun);
         if (head.Length == 0) game.Place(seat, "Island", Zone);
         else if (head == "creature")
         {
+            if (_noun.Groups["state"].Value == "legendary")
+            {
+                var definition = CardDefinition.Creature($"Fixture Legendary {index}", "", 2, 2)
+                    .WithSupertype(CardSupertype.Legendary).Build();
+                game.Place(seat, (Card)DefinitionBuild.Build(definition, seat), Zone);
+                return;
+            }
             var black = _noun.Groups["state"].Value == "black";
             if (black) game.Place(seat, "Grizzly Bears", Zone);
             var card = game.Place(seat, black ? "Walking Corpse" : "Grizzly Bears", Zone);
@@ -272,6 +288,8 @@ internal sealed partial class CountedWords
             "tapped" => card is Permanent { IsTapped: true },
             "green" => card is Permanent permanent && permanent.GetEffectiveColors().Contains(ManaColor.Green),
             "black" => card is Permanent permanent && permanent.GetEffectiveColors().Contains(ManaColor.Black),
+            "basic" => CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic),
+            "legendary" => CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary),
             _ => true,
         };
     }
@@ -281,6 +299,8 @@ internal sealed partial class CountedWords
     {
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
         if (_named is not null) return _offset + you.Zones.Graveyard.GetCards().Count(card => card.Name == _named);
+        if (_special == "creature in your party")
+            return new CountedBoostWords("", _special).Count(game, you);
         var ours = permanents.Where(card => card.Controller == you && excluded?.Contains(card) != true);
         if (_special == "your life total") return you.LifeTotal;
         if (_special == "attacking creatures")

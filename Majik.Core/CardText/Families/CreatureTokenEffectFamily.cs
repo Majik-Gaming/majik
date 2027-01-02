@@ -514,10 +514,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (!TokenBatchCount.CanWriteLabel(node.Count, node.CountLabel)) return false;
         if (node.CountWording is { } placement)
             return TokenBatchCount.CanWrite(node.Count, placement)
+                // The existing opponent-count haste recipe has its own entry implementation.
+                && (placement != CountedTokenWording.EqualTo || node.Count is not QuantityDef.Opponents
+                    || !node.Keywords.Contains("Haste"))
                 && node is { EachPlayer: false, OpponentWording: null, BodySize: null, Creator: not TokenCreator.ItsController,
-                    Attachment: null, GrantedHaste: null, Legendary: false, Named: null, Abilities.Count: 0,
+                    Attachment: null, GrantedHaste: null, Legendary: false, Abilities.Count: 0,
                     MayByTriggeringController: false, CannotBlock: false, NumberedKeyword: null, TappedAndAttacking: false }
-                && node.AttackWording is null
+                && node.AttackWording is null && node.Named is null
                 && CanWriteFate(node) && HasWritableCharacteristics(node);
         if (node.Creator != TokenCreator.Implicit && (node.EachPlayer || node.OpponentMultiplier is not null
             || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringEventAmount)

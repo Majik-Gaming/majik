@@ -62,10 +62,13 @@ public sealed class CountedTokenBatchesInAGameTests
     [InlineData(4, true)]
     public async Task BotsPassWithNoElvesAndCastForTheirOwnElf(int seats, bool shipped)
     {
-        await PlayWithHiddenCards("Wrath of God", "Island");
-        await PlayWithHiddenCards("Island", "Wrath of God");
+        foreach (var hasElf in new[] { false, true })
+        {
+            await PlayWithHiddenCards("Wrath of God", "Island", hasElf);
+            await PlayWithHiddenCards("Island", "Wrath of God", hasElf);
+        }
 
-        async Task PlayWithHiddenCards(string inHand, string inLibrary)
+        async Task PlayWithHiddenCards(string inHand, string inLibrary, bool hasElf)
         {
             using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null, seed: 661);
             var you = game.Alice;
@@ -73,6 +76,7 @@ public sealed class CountedTokenBatchesInAGameTests
             var spell = game.Place(you, "Elven Ambush", ZoneType.Hand);
             game.Place(game.Bob, "Llanowar Elves");
             game.Place(you, "Grizzly Bears");
+            if (hasElf) game.Place(you, "Llanowar Elves");
             game.AddMana(you, "3G");
             game.Place(game.Bob, inHand, ZoneType.Hand);
             game.Place(game.Bob, inLibrary, ZoneType.Library);
@@ -80,9 +84,13 @@ public sealed class CountedTokenBatchesInAGameTests
                 ? new BotPlayerAgent(you, new BotConfig("Burn", RandomSeed: 661, PrioritySearchEnabled: false))
                 : new HeuristicBotAgent();
 
-            Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
-            game.Place(you, "Llanowar Elves");
-            var choice = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            if (!hasElf)
+            {
+                Assert.IsNotType<PriorityAction.CastSpell>(action);
+                return;
+            }
+            var choice = Assert.IsType<PriorityAction.CastSpell>(action);
             Assert.Same(spell, choice.Card);
             Assert.True(await game.ActAsync(you, choice));
             await game.ResolveAsync();
@@ -160,7 +168,7 @@ public sealed class CountedTokenBatchesInAGameTests
         await ScenarioKit.Cast(game, game.Bob, "Twincast", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
         Assert.Equal(3, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken));
-        Assert.Empty(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
     }
 
     [Theory]
