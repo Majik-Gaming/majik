@@ -22,7 +22,7 @@ public static partial class BorrowedCreaturePolicy
                 gain += Math.Max(0, WorthNow(theirs, game, effect));
         foreach (var card in game.Self.Zones.Battlefield.CardsView)
             if (card is Permanent ours && trade.Group.Includes(ours, game.Self))
-                gain -= 10 * Math.Max(0, ours.CombatDamagePower());
+                gain -= 10 * Math.Max(0, ours.CombatDamagePower()) + Math.Max(0, ours.GetEffectiveToughness());
         return gain;
     }
 

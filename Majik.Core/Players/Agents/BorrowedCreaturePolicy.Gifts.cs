@@ -21,7 +21,7 @@ public static partial class BorrowedCreaturePolicy
         return null;
     }
 
-    private static int GiftGain(EffectDef.GainControl gift, EffectDef effect, GameContext game, ICard source,
+    internal static int GiftGain(EffectDef.GainControl gift, EffectDef effect, GameContext game, ICard source,
         IReadOnlyList<TargetSpec> targets, bool spell)
     {
         var playerSlot = ((Drawers.Target)gift.Recipient).Slot;

@@ -6,8 +6,10 @@ public abstract partial record EffectDef
 {
     public partial record Sequence
     {
+        // CR 608.2c, 611.2c. "The other controls" names the players again, not the untapped
+        // objects. Untapping can end a control effect before the new group is determined.
         private static bool IsGroupReference(StepSubject subject) =>
-            subject is StepSubject.Them or StepSubject.They or StepSubject.ThoseCreatures or StepSubject.TheOtherControls;
+            subject is StepSubject.Them or StepSubject.They or StepSubject.ThoseCreatures;
 
         private static bool HasGroupReference(Seq<StepSubject> subjects)
         {

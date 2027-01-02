@@ -11,6 +11,35 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class GainControlBotsInAGameTests
 {
     [Theory]
+    [InlineData(true, "Reins of Power", "2UU")]
+    [InlineData(false, "Reins of Power", "2UU")]
+    [InlineData(true, "Twist Allegiance", "6R")]
+    [InlineData(false, "Twist Allegiance", "6R")]
+    public async Task TheBotTradesOnlyWhenTheNewAttackersBeatTheOnesItGivesUp(bool client, string name, string mana)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var ours = Put(game, game.Alice, "Craw Wurm");
+        Put(game, game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice, turn: 2);
+        game.AddMana(game.Alice, mana);
+        var bot = SeatBot(game, client);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+
+        var foe = game.Players[^1];
+        var first = Put(game, foe, "Craw Wurm");
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        var second = Put(game, foe, "Grizzly Bears");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(spell, cast.Card);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+        Assert.Same(foe, ours.Controller);
+        Assert.Same(game.Alice, first.Controller);
+        Assert.Same(game.Alice, second.Controller);
+    }
+
+    [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 2)]
     [InlineData(false, 4)]

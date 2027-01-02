@@ -1,7 +1,9 @@
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -28,6 +30,26 @@ public sealed partial class GiveGroupControlInAGameTests
             && words.Contains("Untap those creatures. They gain haste", StringComparison.Ordinal))
             return seats => games.OnlyTheSurvivingPicksAreReadiedAndGainHaste(name, seats);
         return null;
+    }
+
+    [Fact]
+    public async Task TheTradeCountsCreaturesAfterUntappingEndsAnEarlierGrant()
+    {
+        using var game = Table.New(atLeast: 4);
+        var source = Put(game, game.Alice, "Grizzly Bears");
+        var target = Put(game, game.Players[^1], "Craw Wurm");
+        source.Tap();
+        game.Services.Effects.Register(ControlEffects.GainWhile(target, game.Alice, source,
+            new DurationDef.Conditional(Seq.Of(new DurationCondition(DurationObject.Source, DurationState.Tapped)))));
+        Assert.Same(game.Alice, target.Controller);
+        game.SetTurn(game.Alice, turn: 2);
+        game.AddMana(game.Alice, "2UU");
+        var spell = game.Place(game.Alice, "Reins of Power", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, spell, game.Bob));
+        await game.ResolveAsync();
+        Assert.Same(game.Bob, source.Controller);
+        Assert.Same(game.Players[^1], target.Controller);
+        Assert.False(target.HasEffectiveKeyword("Haste"));
     }
 
     [Theory]

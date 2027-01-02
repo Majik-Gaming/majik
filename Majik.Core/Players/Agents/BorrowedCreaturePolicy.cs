@@ -142,7 +142,8 @@ public static partial class BorrowedCreaturePolicy
             if (CombatAbilities.HasDoubleStrike(creature)) added *= 2;
             treasures = added;
         }
-        if (!creature.IsTapped)
+        // In a trade the attackers this blocker could have stopped also change sides (CR 611.2c).
+        if (!creature.IsTapped && TradeSlot(effect) is null)
         {
             var stopped = 0;
             foreach (var card in self.Zones.Battlefield.CardsView)
@@ -178,6 +179,9 @@ public static partial class BorrowedCreaturePolicy
         }
         else if (effect is EffectDef.Untap untap && SameSubjects(untap.Who, who))
             untaps = true;
+        else if (effect is EffectDef.GrantKeywords grant && grant.Duration == DurationDef.UntilEndOfTurn
+            && SameSubjects(grant.Who, who))
+            haste |= grant.Keywords.Any(keyword => keyword.Name == "Haste");
         else if (TurnChangeRows.Of(effect, anySlot: true) is { } change && SameSubjects(change.Who, who))
         {
             haste |= change.Keywords.Contains("Haste", StringComparer.Ordinal);

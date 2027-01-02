@@ -11,6 +11,30 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class GainControlBotsInAGameTests
 {
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task TheBotWeighsItsOtherPermanentsBeforeCastingAMandatoryGift(bool client, bool ahead)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        if (ahead)
+        {
+            for (var i = 0; i < 6; i++) Put(game, game.Alice, "Island");
+            Put(game, game.Alice, "Craw Wurm");
+            Put(game, game.Alice, "Craw Wurm");
+        }
+        Put(game, game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Sky Swallower", ZoneType.Hand);
+        game.SetTurn(game.Alice, turn: 2);
+        game.AddMana(game.Alice, "3UU");
+        var bot = SeatBot(game, client);
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        if (ahead) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
+    [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 2)]
     [InlineData(false, 4)]
