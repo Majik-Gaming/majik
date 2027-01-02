@@ -1,0 +1,4 @@
+card	line	proved by	text
+Purge the Profane	hash	96c89d19b5352f03	
+Purge the Profane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Sorcery
+Purge the Profane	1	family:ordered-steps-spell(target opponent discards two cards and you gain 2 life)	Target opponent discards two cards and you gain 2 life.

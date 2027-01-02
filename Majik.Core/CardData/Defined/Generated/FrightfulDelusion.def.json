@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FrightfulDelusion", "name": "Frightful Delusion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "otherwise": {"$type": "CounterSpell", "slot": 0},
+          "who": {"$type": "StackTargetController", "slot": 0},
+          "form": "Unless"
+        },
+        "rider": {"$type": "PlayersDiscard", "who": "You", "count": 1},
+        "noun": "ThatPlayer"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

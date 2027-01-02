@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assassin's Strike	hash	03603f5edf12100a	
+Assassin's Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Assassin's Strike	1	family:target-controller-spell(discards;destroy target creature. Its controller discards a card)	Destroy target creature. Its controller discards a card.

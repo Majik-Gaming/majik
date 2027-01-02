@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ArbiterOfWoe", "name": "Arbiter of Woe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }]},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}},
+          {
+            "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2},
+            "join": "And", "subject": "Shared"
+          },
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence", "subject": "Named"},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    ]
+  }]}
+}

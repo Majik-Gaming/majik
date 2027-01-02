@@ -12,6 +12,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal static readonly JoinedInstructionSteps Spell = new(InstructionHost.Spell);
     public bool ReadsEarlierTargets => true;
     public bool ReadsEarlierControlTarget => true;
+    public bool ReadsEarlierPlayers => true;
 
     private readonly InstructionHost _host = host;
     private readonly bool _trigger = host == InstructionHost.Trigger;
@@ -140,6 +141,8 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal bool Fits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets, TriggerOffer offers)
     {
         if (joined.Steps.Count is < 2 or > 3
+            || _host == InstructionHost.Activation && targets is [var first, var second]
+                && first == TargetSpec.Player() && second == TargetSpec.Player()
             || targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
         if (_host != InstructionHost.Trigger
             && targets.Any(target => target.Filter is ZoneSelector { UsesGraveyardEventPlayer: true })) return false;
@@ -150,17 +153,16 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
                     || !joined.Steps.Any(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject));
         var addressed = 0;
         var saidSource = false;
-        foreach (var step in joined.Steps)
+        for (var i = 0; i < joined.Steps.Count; i++)
         {
+            var step = joined.Steps[i];
             if (Row(step) is not { } row) return false;
             var local = JoinedTargets.Local(step);
             var needs = row.Needs(local, _host);
             if (saidSource) needs &= ~TriggerOffer.It;
             if ((needs & ~offers) != 0) return false;
             saidSource = OrderedSteps.Antecedent(step, saidSource ? Referent.Source : Referent.None) == Referent.Source;
-            if (row.TakesJoined(local, [])) continue;
-            if (addressed >= targets.Count || !TakesSlot(row, local, targets[addressed])) return false;
-            addressed++;
+            if (!JoinedTargets.FitsStep(joined, i, row, targets, ref addressed)) return false;
         }
         return addressed == targets.Count;
     }
