@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "StormHerd", "name": "Storm Herd",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "InView", "expression": "LifeOfYou"},
+      "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Pegasus"], "keywords": ["Flying"]
+    }}
+  }]}
+}

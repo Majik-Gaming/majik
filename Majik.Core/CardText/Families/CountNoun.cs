@@ -110,18 +110,20 @@ internal static partial class CountNoun
 
     internal static string PartyWords(bool plural) => plural ? "creatures in your party" : "creature in your party";
 
+    internal static Quantity? ReadTokenCount(string noun, bool plural) => (noun, plural) switch
+    {
+        ("attacking creatures", true) or ("attacking creature", false) => CurrentAttackers,
+        ("tokens you control", true) or ("token you control", false) => ControlledTokens,
+        ("tapped artifacts and/or creatures you control", true) => TappedArtifactsOrCreatures,
+        ("creature you control that's a Wolf or a Werewolf", false) => ControlledWolvesOrWerewolves,
+        _ => null,
+    };
+
     private static string ColorWords(bool plural) => plural ? "colors among " : "color among ";
 
     private static Quantity? Parse(string words, bool plural, bool asItResolves, Majik.Core.CardData.CardEntity? card)
     {
         if (words == PartyWords(plural)) return Quantity.YourParty;
-        if (asItResolves)
-        {
-            if (words == (plural ? "attacking creatures" : "attacking creature")) return CurrentAttackers;
-            if (words == (plural ? "tokens you control" : "token you control")) return ControlledTokens;
-            if (plural && words == "tapped artifacts and creatures you control") return TappedArtifactsOrCreatures;
-            if (!plural && words == "creature you control that's a Wolf or a Werewolf") return ControlledWolvesOrWerewolves;
-        }
         var colors = ColorWords(plural);
         if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
             return Battlefield(words[colors.Length..], plural: true, asItResolves, card)?.Filter is ZoneSelector group

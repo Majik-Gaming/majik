@@ -44,7 +44,7 @@ internal sealed partial class CountedWords
             or "your devotion to white" or "your devotion to black"
             or "white mana symbol in the mana costs of permanents you control")
             return new("", Match.Empty, words);
-        const string named = "cards named ";
+        var named = words.StartsWith("cards named ", StringComparison.Ordinal) ? "cards named " : "card named ";
         const string graveyard = " in your graveyard";
         if (words.StartsWith(named, StringComparison.Ordinal) && words.EndsWith(graveyard, StringComparison.Ordinal))
             return new("", Match.Empty) { _named = words[named.Length..^graveyard.Length], _offset = offset };
@@ -99,7 +99,6 @@ internal sealed partial class CountedWords
 
     /// <summary>Whether a spell resolving into "your" graveyard adds to the count: any card there is counted.</summary>
     internal bool CountsAnyCardInAGraveyard => Zone == ZoneType.Graveyard && Head(_noun) is "" or "instant and sorcery";
-    internal bool CountsHand => Zone == ZoneType.Hand;
     internal bool CountsMatchingNewCreatures => Zone == ZoneType.Battlefield && (EverySeat || Where == "you control")
         && Head(_noun) == "creature" && !_noun.Groups["state"].Success;
 

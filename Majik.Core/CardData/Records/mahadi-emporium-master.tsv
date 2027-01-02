@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mahadi, Emporium Master	hash	5d849297cd8ad992	
+Mahadi, Emporium Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Devil 3/3
+Mahadi, Emporium Master	1	family:triggered(watched-event;At the beginning of your end step^ create a Treasure token for each creature that died this turn.)	At the beginning of your end step, create a Treasure token for each creature that died this turn.

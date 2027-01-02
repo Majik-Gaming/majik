@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MahadiEmporiumMaster", "name": "Mahadi, Emporium Master",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Devil"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "CreatePredefinedTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "multiplier": 1
+        },
+        "token": "Treasure", "countWording": "ForEachAfter"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GoblinGathering", "name": "Goblin Gathering",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "InView",
+        "expression": {"$type": "Sum", "a": 2,
+          "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasName", "name": "Goblin Gathering"}
+            ]},
+            "zone": "Graveyard"
+          }}
+        },
+        "spellsOutOffset": true
+      },
+      "power": 1, "toughness": 1, "colors": ["Red"], "subtypes": ["Goblin"], "keywords": [],
+      "countWording": "EqualTo"
+    }}
+  }]}
+}

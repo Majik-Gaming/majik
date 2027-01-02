@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "UnifiedFront", "name": "Unified Front",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1},
+      "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Kor", "Ally"], "keywords": [],
+      "countLabel": "Converge", "countWording": "ForEachAfter"
+    }}
+  }]}
+}

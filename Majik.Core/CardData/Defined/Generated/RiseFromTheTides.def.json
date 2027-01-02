@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RiseFromTheTides", "name": "Rise from the Tides",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "multiplier": 1
+      },
+      "power": 2, "toughness": 2, "colors": ["Black"], "subtypes": ["Zombie"], "keywords": [],
+      "countWording": "ForEachAfter", "entersTapped": true
+    }}
+  }]}
+}

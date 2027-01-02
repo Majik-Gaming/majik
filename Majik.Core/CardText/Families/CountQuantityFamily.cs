@@ -79,9 +79,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (text.StartsWith(Number, StringComparison.Ordinal))
         {
             var noun = text[Number.Length..];
-            if (phrase.ReadsTokenBatchAmount && noun.Contains(" and/or ", StringComparison.Ordinal)
-                && CountNoun.Read(noun, plural: true, asItResolves: true, andOr: true, card: phrase.Card) is { } either)
-                return new QuantityDef.InView(either) { PrintsAndOr = true };
+            if (phrase.ReadsTokenBatchAmount && TokenCount(noun, plural: true) is { } count) return count;
             return Counted(noun, plural: true, card: phrase.Card);
         }
         var plus = text.IndexOf(CountNoun.PlusTheNumberOf, StringComparison.Ordinal);
@@ -103,8 +101,13 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     private static QuantityDef? CountedEach(string noun, Phrase phrase) =>
         phrase.ReadsTokenSpellPayment && noun == CastColors.CountedNoun(plural: false)
             ? CastColors
-            : phrase.ReadsTokenBatchAmount && QuantityDef.DevotionCount.ReadSymbols(noun) is { } chroma ? chroma
+            : phrase.ReadsTokenBatchAmount && (QuantityDef.DevotionCount.ReadSymbols(noun) ?? TokenCount(noun, plural: false)) is { } tokenCount
+                ? tokenCount
             : Counted(noun, plural: false, card: phrase.Card);
+
+    private static QuantityDef? TokenCount(string noun, bool plural) => CountNoun.ReadTokenCount(noun, plural) is { } count
+        ? new QuantityDef.InView(count) { PrintsAndOr = noun.Contains(" and/or ", StringComparison.Ordinal) }
+        : null;
 
     internal static QuantityDef.Fixed? Printing(ReadOnlySpan<char> text) =>
         Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;
