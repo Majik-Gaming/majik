@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -56,6 +57,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private static bool Targets(EffectDef step) => step is
         EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
         or EffectDef.PlayersDiscard { Who: Drawers.Target }
+        or EffectDef.Mill { Who: Drawers.Target }
         or EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.PlayerSacrifices { Who: Drawers.Target }
         or EffectDef.PutCounters { Who: Affected.Target } or EffectDef.DealDamage { Recipient: Affected.Target }
         or EffectDef.Destroy { Who: Affected.Target } or EffectDef.CreatePredefinedTokens { Creator: not null }
@@ -63,8 +65,10 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
+        or EffectDef.PlayersDraw { Who: Drawers.Each, Count: QuantityDef.Fixed, MayDraw: false }
         or EffectDef.Discard or EffectDef.SkipTurns
         or EffectDef.PlayersDiscard { UnlessKind: null, Who: Drawers.Target or Drawers.You or Drawers.Each or Drawers.EachOtherPlayer }
+        or EffectDef.Mill { Who: Drawers.Target or Drawers.You or Drawers.Each, Count: QuantityDef.Fixed }
         or EffectDef.PlayerSacrifices { Count: null or QuantityDef.Fixed, Who: Drawers.Each or Drawers.EachOtherPlayer or Drawers.Target }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed, Who: null or Drawers.You or Drawers.Target or Drawers.Each }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
@@ -87,6 +91,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private bool _everyoneLoses;
     private Dictionary<Player, int>? _otherLife;
     private Dictionary<Player, int>? _otherHands;
+    private Dictionary<Player, int>? _otherLibraries;
     private Func<DamageIntent, DamageIntent?>? _damagePreview;
 
     internal static int Of(EffectDef.Instructions joined, GameContext game, ICard? source, object? target,
@@ -99,7 +104,12 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             return prevention < 0 ? prevention : prevention + UntapWorth.For(game, creature, [], givesUp);
         }
         var projection = new SequenceWorth(game, source, target, givesUp);
-        if (target is Player && joined.HasNamedDiscard) projection._otherHands = [];
+        if (joined.HasNamedDiscard)
+        {
+            if (target is Player) projection._otherHands = [];
+            if (source is { Zone: ZoneType.Hand } && projection._you.Zones.Hand.CardsView.Contains(source))
+                projection._hand--;
+        }
         var bound = BoundPart(joined);
         if (bound is not null)
         {
@@ -115,9 +125,18 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             projection.Project(step, target);
             if (projection._failed) return int.MinValue;
         }
-        return projection._life <= 0 || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
-            ? int.MinValue : projection._worth + projection.LifeWorth();
+        var worth = projection.UntargetedWorth(game);
+        return worth > int.MinValue && ReferenceEquals(target, game.Self) && CanImproveHand(joined, game.Self)
+            ? worth + 1 : worth;
     }
+
+    // The draw and voluntary choice of which cards to discard can trade a surplus card for a new one (CR 608.2c).
+    private static bool CanImproveHand(EffectDef.Instructions joined, Player player) => joined.Steps is
+        [EffectDef.PlayersDraw { Who: Drawers.Target drawTarget, Count: QuantityDef.Fixed { Value: var draws } },
+         EffectDef.PlayersDiscard { Who: Drawers.Target discardTarget, AtRandom: false, Amount: DiscardAmount.Fixed } discard]
+        && drawTarget.Slot == discardTarget.Slot && draws == discard.Count
+        && PairedDrawPolicy.Expected(player, draws) == draws
+        && DiscardForDrawPolicy.Pick(player, player.Zones.Hand.CardsView) is not null;
 
     internal static int Untargeted(EffectDef.Instructions joined, GameContext game, ICard? source,
         Func<Permanent, bool>? givesUp)
@@ -197,21 +216,43 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private void Discard(Player player, int count)
     {
         if (player.HasLost || count == 0) return;
-        var originalHand = player.Zones.Hand.Count;
-        var held = player == _you ? _hand : _otherHands?.GetValueOrDefault(player, originalHand) ?? originalHand;
+        var held = player == _you ? _hand : _otherHands?.GetValueOrDefault(player, player.Zones.Hand.Count) ?? player.Zones.Hand.Count;
         var discarded = Math.Min(held, count);
         if (player == _you) _hand -= discarded;
         else (_otherHands ??= [])[player] = held - discarded;
 
-        // A discard first offsets this sequence's draws at the same value as the draw. It takes
-        // a card from the opponent's original hand only when the hand ends up smaller.
-        if (ContextOpponents.AreOpposed(_you, player))
-        {
-            var offsetsDraws = Math.Min(discarded, Math.Max(0, held - originalHand));
-            _worth += offsetsDraws + CreatureSacrificeActivationPolicy.PointsPerCard * (discarded - offsetsDraws);
-        }
-        else _worth -= CreatureSacrificeActivationPolicy.PointsPerCard * discarded;
+        _worth += ContextOpponents.AreOpposed(_you, player) ? DrawValue(discarded) : -DrawValue(discarded);
     }
+
+    internal void Add(EffectDef.Mill step)
+    {
+        if (step.Count is not QuantityDef.Fixed { Value: > 0 } count) return;
+        if (step.Who is Drawers.You)
+            Mill(_you, count.Value);
+        else if (step.Who is Drawers.Target && target is Player player)
+            Mill(player, count.Value);
+        else if (step.Who is Drawers.Each group)
+            foreach (var seat in ApnapOrdering.Players(game))
+                if (LifeGainRiderPolicy.Includes(group, _you, seat)) Mill(seat, count.Value);
+    }
+
+    private void Mill(Player player, int count)
+    {
+        if (player.HasLost) return;
+        if (player == _you)
+        {
+            _library = Math.Max(0, _library - count);
+            return;
+        }
+        var library = LibraryRemaining(player);
+        if (library == 0) return;
+        (_otherLibraries ??= [])[player] = Math.Max(0, library - count);
+        // CR 704.5b: an empty library threatens a loss on the next draw.
+        if (count >= library) _worth += MillWorth.For(_you, player, player.Zones.Library.Count);
+    }
+
+    private int LibraryRemaining(Player player) =>
+        _otherLibraries?.GetValueOrDefault(player, player.Zones.Library.Count) ?? player.Zones.Library.Count;
 
     internal void Add(EffectDef.GainLife step)
     {
@@ -271,14 +312,39 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     internal void Add(EffectDef.PlayersDraw step)
     {
-        if (step.Count is not QuantityDef.Fixed draw || target is not Player player) return;
-        if (player == _you)
-            Draw(draw.Value);
-        else if (ContextOpponents.AreOpposed(_you, player))
+        if (step.Count is not QuantityDef.Fixed draw) return;
+        if (step.Who is Drawers.Target && target is Player player)
+            DrawFor(player, draw.Value);
+        else if (step.Who is Drawers.Each group)
         {
-            var theirs = PairedDrawPolicy.Expected(player, draw.Value);
-            if (_otherHands is not null) _otherHands[player] = _otherHands.GetValueOrDefault(player, player.Zones.Hand.Count) + theirs;
-            _worth += theirs > player.Zones.Library.Count ? SacrificeGain.Win : -theirs;
+            _otherHands ??= [];
+            foreach (var seat in ApnapOrdering.Players(game))
+                if (LifeGainRiderPolicy.Includes(group, _you, seat)) DrawFor(seat, draw.Value);
+        }
+    }
+
+    private void DrawFor(Player player, int count)
+    {
+        if (player.HasLost) return;
+        if (player == _you)
+        {
+            Draw(count);
+            return;
+        }
+        var opposed = ContextOpponents.AreOpposed(_you, player);
+        if (!opposed && _otherHands is null) return;
+        var library = LibraryRemaining(player);
+        var draws = PairedDrawPolicy.Expected(player, count, player.Zones.Library.Count - library);
+        if (draws > library)
+        {
+            var loss = player.Replacements?.SavesFromEmptyLibrary(player) == true ? -SacrificeGain.Win : SacrificeGain.Win;
+            _worth += opposed ? loss : -loss;
+        }
+        else _worth += (opposed ? -1 : 1) * (_otherHands is null ? draws : DrawValue(draws));
+        if (_otherHands is not null)
+        {
+            _otherHands[player] = _otherHands.GetValueOrDefault(player, player.Zones.Hand.Count) + Math.Min(draws, library);
+            (_otherLibraries ??= [])[player] = Math.Max(0, library - draws);
         }
     }
 

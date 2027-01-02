@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -14,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Plays fixed discards and their riders in printed order (CR 608.2c, 701.9a).</summary>
 internal static class OrderedDiscardSpellGame
 {
-    internal static async Task Play(string name, JoinedInstructionObservation printed, int seats)
+    internal static async Task Play(string name, JoinedInstructionObservation printed, int seats, SpellDef? fixture = null)
     {
         using var game = Table.New(deck: [.. Enumerable.Repeat("Plains", 20)], atLeast: seats);
         var you = game.Alice;
@@ -24,7 +25,14 @@ internal static class OrderedDiscardSpellGame
 
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         ICard card;
-        if (string.IsNullOrEmpty(row.ManaCost))
+        if (fixture is not null)
+        {
+            card = game.Place(you, DefinitionBuild.Build(CardDefinition.Sorcery(name, "{0}").WithSpell(fixture).Build(), you),
+                ZoneType.Hand);
+            if (target is not null) game.Script(you).QueueTargets([target]);
+            Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [])), name);
+        }
+        else if (string.IsNullOrEmpty(row.ManaCost))
         {
             var suspended = Assert.IsAssignableFrom<Card>(game.Place(you, name, ZoneType.Exile));
             card = suspended;

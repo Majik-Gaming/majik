@@ -4,6 +4,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -139,6 +140,155 @@ public sealed class PlayersDiscardReleaseGames
         await game.ResolveAsync();
         Assert.Equal(2, discarded.Count);
         Assert.All(discarded, entry => Assert.Same(foe, entry.Player));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsAimDiscardAndMillAtAnOpponentOrHoldIt(bool desktop, int seats)
+    {
+        foreach (var (hasCard, library) in new[] { (true, 5), (false, 5), (false, 1) })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame(seed: 17);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            var spell = game.Place(you, "Horrifying Revelation", ZoneType.Hand);
+            foreach (var seat in game.Players)
+                for (var i = 0; i < (seat == foe ? library : 5); i++)
+                    game.Place(seat, "Island", ZoneType.Library);
+            if (hasCard) game.Place(foe, "Forest", ZoneType.Hand);
+            game.SetTurn(you);
+            game.AddMana(you, "B");
+            var agent = Bot(you, desktop, 17);
+            game.SetAgent(you, agent);
+
+            var action = await agent.ChoosePriorityActionAsync(game.Context(you));
+            if (!hasCard && library > 1)
+            {
+                Assert.IsType<PriorityAction.PassAction>(action);
+                continue;
+            }
+            var discarded = game.Record<DiscardedEvent>();
+            Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+            Assert.True(await game.ActAsync(you, action));
+            await game.ResolveAsync();
+            if (hasCard) Assert.Same(foe, Assert.Single(discarded).Player);
+            else Assert.Empty(discarded);
+            Assert.Equal(library - 1, foe.Zones.Library.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsUseGroupDrawAndDiscardForAHandAdvantage(bool desktop, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(seed: 17);
+        var you = game.Alice;
+        var broker = (Permanent)game.Place(you, "Lore Broker");
+        broker.ClearSummoningSickness();
+        var spell = game.Place(you, "Urza's Guilt", ZoneType.Hand);
+        foreach (var seat in game.Players)
+        {
+            for (var i = 0; i < 5; i++) game.Place(seat, "Island", ZoneType.Library);
+            if (seat != you)
+                for (var i = 0; i < 3; i++) game.Place(seat, "Forest", ZoneType.Hand);
+        }
+        game.SetTurn(you);
+        var agent = Bot(you, desktop, 17);
+        game.SetAgent(you, agent);
+        Assert.IsType<PriorityAction.PassAction>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+
+        game.AddMana(you, "CCUB");
+        var action = await agent.ChoosePriorityActionAsync(game.Context(you));
+        Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+        Assert.Equal(0, you.Zones.Hand.Count);
+        Assert.All(game.Players, seat =>
+        {
+            Assert.Equal(3, seat.Zones.Library.Count);
+            if (seat != you) Assert.Equal(2, seat.Zones.Hand.Count);
+        });
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsWeighTheHandTheyWouldSacrificeTheMagusToReplace(bool desktop, int seats)
+    {
+        foreach (var fullOwnHand in new[] { true, false })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame(seed: 17);
+            var you = game.Alice;
+            var magus = (Permanent)game.Place(you, "Magus of the Wheel");
+            magus.ClearSummoningSickness();
+            foreach (var seat in game.Players)
+            {
+                for (var i = 0; i < 9; i++) game.Place(seat, "Grizzly Bears", ZoneType.Library);
+                if ((seat == you) == fullOwnHand)
+                    for (var i = 0; i < 7; i++) game.Place(seat, "Grizzly Bears", ZoneType.Hand);
+            }
+            game.SetTurn(you);
+            game.AddMana(you, "CR");
+            var agent = Bot(you, desktop, 17);
+            game.SetAgent(you, agent);
+
+            var action = await agent.ChoosePriorityActionAsync(game.Context(you));
+            if (fullOwnHand)
+            {
+                Assert.IsType<PriorityAction.PassAction>(action);
+                Assert.Equal(ZoneType.Battlefield, magus.Zone);
+                continue;
+            }
+            Assert.Same(magus, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+            Assert.True(await game.ActAsync(you, action));
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Graveyard, magus.Zone);
+            Assert.All(game.Players, seat => Assert.Equal(7, seat.Zones.Hand.Count));
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsLootTheirOwnSurplusLands(bool desktop, int seats)
+    {
+        foreach (var name in new[] { "Cephalid Looter", "Cephalid Broker", "Reckless Scholar" })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame(seed: 17);
+            var you = game.Alice;
+            var looter = (Permanent)game.Place(you, name);
+            looter.ClearSummoningSickness();
+            foreach (var seat in game.Players)
+                for (var i = 0; i < 5; i++) game.Place(seat, "Grizzly Bears", ZoneType.Library);
+            for (var i = 0; i < 7; i++) game.Place(you, "Island", ZoneType.Hand);
+            game.SetTurn(you, StepStateType.End);
+            var agent = Bot(you, desktop, 17);
+            game.SetAgent(you, agent);
+            var discarded = game.Record<DiscardedEvent>();
+
+            var action = await agent.ChoosePriorityActionAsync(game.Context(you));
+            Assert.Same(looter, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+            Assert.True(await game.ActAsync(you, action));
+            await game.ResolveAsync();
+            var draws = name == "Cephalid Broker" ? 2 : 1;
+            Assert.Equal(5 - draws, you.Zones.Library.Count);
+            Assert.Equal(draws, discarded.Count);
+            Assert.All(discarded, entry => Assert.Same(you, entry.Player));
+        }
     }
 
     private static IPlayerAgent Bot(Player seat, bool desktop, int seed) => desktop

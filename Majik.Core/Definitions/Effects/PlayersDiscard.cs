@@ -60,6 +60,7 @@ public abstract partial record EffectDef
 
         internal bool IsWholeHand => Amount is DiscardAmount.Hand or DiscardAmount.AllCardsInHand;
         internal override bool ReadsAnnouncedX => Amount == DiscardAmount.AnnouncedX;
+        internal override Payments.PaymentPreference? PaymentWish => Quantity?.PaymentWish;
         internal override TriggerOffer EventAmountNeeds => NamedPlayerWords.Needs(Who) | (Quantity?.EventAmountOffer ?? default);
         internal override BotIntent Intent => Who is Drawers.You ? BotIntent.None : BotIntent.Discard;
 

@@ -635,6 +635,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (JoinedInstructionObservation.Read(printed.Text) is { Discards: true } discard)
+                {
+                    var spell = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    await OrderedDiscardSpellGame.Play(row.Name, discard, seats, spell);
+                    continue;
+                }
                 if (SacrificeThen().Match(printed.Text) is { Success: true } sacrifice)
                 {
                     // A card still refused for another line is played from these words.

@@ -137,6 +137,9 @@ internal static partial class OrderedSteps
             for (var end = start; end <= last && found.Count < 2; end++)
             {
                 var words = WordsOf(start, end, it);
+                if (end < cuts.Count && WholeHandRedrawPhrase.Starts(words.Text)
+                    && WholeHandRedrawPhrase.Read(WordsOf(start, end + 1, it), Grammar.Engine.Start(card)) is not null)
+                    continue;
                 // Only words about an earlier target read differently after another one, so only they are probed again.
                 var asked = (readsPermanents
                     && (Pronoun(words.Text) is not null || DeclarationRequirementRow.BlocksEarlierCreature(words.Text))

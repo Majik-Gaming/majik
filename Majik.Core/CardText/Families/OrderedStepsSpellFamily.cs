@@ -62,6 +62,9 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(spell, steps))
             return false;
+        // A targeted mill beside a cantrip already has its own spell paragraphs (CR 113.3a).
+        if (!steps.HasNamedDiscard && steps.Steps.Any(step => step is EffectDef.Mill { Who: Drawers.Target }))
+            return false;
         if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
             or EffectDef.RestrictCombat)) return false;
         // CR 701.23, 701.24, 701.16a: finish the basic land search, including its shuffle, before investigating.

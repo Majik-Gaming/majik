@@ -122,7 +122,7 @@ public static partial class DiscardChoice
             .Where(card => card.Zone == ZoneType.Hand && (rule.Kind is null || rule.Kind(card)))
             .ToDictionary(card => card, card => (card as Card)?.Ref, (IEqualityComparer<ICard>)ReferenceEqualityComparer.Instance);
 
-        internal bool StillHolds(ICard card) => ReferenceEquals(card.Owner, player) && card.Zone == ZoneType.Hand
+        internal bool StillHolds(ICard card) => card.Zone == ZoneType.Hand
             && _cards.TryGetValue(card, out var expected) && (card as Card)?.Ref == expected;
 
         internal List<ICard> Eligible() => _cards.Keys.Where(StillHolds).ToList();
@@ -162,7 +162,7 @@ public static partial class DiscardChoice
         if (rule.AtRandom)
         {
             foreach (var player in ordered)
-                PickAtRandom(player, hands[player].Eligible(), rule.Count, chosen, rule.PickTogether);
+                PickAtRandom(player, hands[player].Eligible(), rule.Count, chosen);
             return Complete();
         }
 
@@ -247,20 +247,13 @@ public static partial class DiscardChoice
         Carry(chosen, player.Bus, asCost: true, source);
     }
 
-    private static void PickAtRandom(Player player, List<ICard> hand, int count, List<Answered<ICard>> chosen,
-        bool swap = false)
+    private static void PickAtRandom(Player player, List<ICard> hand, int count, List<Answered<ICard>> chosen)
     {
         var random = Majik.Core.Random.GameRandomRegistry.ForChoice(player);
         for (var i = 0; i < count && hand.Count > 0; i++)
         {
             var index = random.Next(hand.Count);
             chosen.Add(new Answered<ICard>(player, hand[index]));
-            // Existing casts and costs retain their seeded choice order.
-            if (swap)
-            {
-                hand[index] = hand[^1];
-                index = hand.Count - 1;
-            }
             hand.RemoveAt(index);
         }
     }

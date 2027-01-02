@@ -141,6 +141,8 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal bool Fits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets, TriggerOffer offers)
     {
         if (joined.Steps.Count is < 2 or > 3
+            || _host == InstructionHost.Activation && targets is [var first, var second]
+                && first == TargetSpec.Player() && second == TargetSpec.Player()
             || targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
         if (_host != InstructionHost.Trigger
             && targets.Any(target => target.Filter is ZoneSelector { UsesGraveyardEventPlayer: true })) return false;

@@ -51,6 +51,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
         var joined = (EffectDef.Instructions)effect;
+        if (trigger is TriggerDef.AttacksSelf && joined.Steps is
+            [EffectDef.Draw, EffectDef.PlayersDiscard { Who: Drawers.You, AtRandom: true }]) return false;
         if (IsLifeThenOptionalReturn(effect))
             return trigger is TriggerDef.AttachedCreatureHitsAPlayer
                 { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;

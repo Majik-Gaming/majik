@@ -44,9 +44,10 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson, bool eac
     private readonly string _self = verb + " ";
     private readonly string _infinitive = " " + verb + " ";
     private readonly string _conjugated = " " + thirdPerson + " ";
+    private readonly bool _eachOther = eachOther;
 
     internal ImmutableArray<string> Prefixes =>
-        [_player, _opponent, _eachPlayer, .. (eachOther ? new[] { _eachOtherPlayer } : []), _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
+        [_player, _opponent, _eachPlayer, .. (_eachOther ? new[] { _eachOtherPlayer } : []), _eachOpponent, _eventPlayer, _eventOpponent, _defender, _itsController, _thatCreaturesController,
             _thatPermanentsController, _self];
 
     internal (Drawers Who, TargetSpec? Target, int Offset)? Read(ReadOnlySpan<char> text, int targets)
@@ -58,7 +59,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson, bool eac
         if (text.StartsWith(_optionalOpponent, StringComparison.Ordinal))
             return (new Drawers.Target(targets), TargetSpec.Opponent(), _optionalOpponent.Length);
         if (text.StartsWith(_eachPlayer, StringComparison.Ordinal)) return (new Drawers.Each(DamagedPlayers.Each), null, _eachPlayer.Length);
-        if (eachOther && text.StartsWith(_eachOtherPlayer, StringComparison.Ordinal))
+        if (_eachOther && text.StartsWith(_eachOtherPlayer, StringComparison.Ordinal))
             return (new Drawers.EachOtherPlayer(), null, _eachOtherPlayer.Length);
         if (text.StartsWith(_eachOpponent, StringComparison.Ordinal))
             return (new Drawers.Each(DamagedPlayers.Opponents), null, _eachOpponent.Length);
@@ -91,7 +92,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson, bool eac
         Drawers.Target target when renderer.Target(target.Slot) == TargetSpec.Opponent() => _opponent,
         Drawers.Each { Group: DamagedPlayers.Each } => _eachPlayer,
         Drawers.Each => _eachOpponent,
-        Drawers.EachOtherPlayer when eachOther => _eachOtherPlayer,
+        Drawers.EachOtherPlayer when _eachOther => _eachOtherPlayer,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
         Drawers.TriggeringPlayer { Wording: EventPlayerWording.ThatOpponent } => _eventOpponent,

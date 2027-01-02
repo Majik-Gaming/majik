@@ -36,6 +36,8 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Mill;
         internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
 
+        internal override void ProjectSequenceWorth(ref SequenceWorth worth) => worth.Add(this);
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             Count is QuantityDef.Fixed { Value: > 0 } count && worth.Recipient(Who) is { } recipient
                 ? MillWorth.For(worth.Actor, recipient, count.Value) : 0;
