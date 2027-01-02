@@ -119,6 +119,9 @@ internal static class GeneratedDataReview
             PrintedCastCosts.OracleKickers(row).ElementAtOrDefault(index)?.ManaText == text,
         (ConditionDef.SourceWasKicked, nameof(ConditionDef.SourceWasKicked.Pronoun)) =>
             row.OracleText?.Contains($", if {text.ToLowerInvariant()} was kicked,", StringComparison.Ordinal) == true,
+        (ConditionDef.DamageToDepartingPermanent, nameof(ConditionDef.DamageToDepartingPermanent.Dealer)) =>
+            SelfReference.IsWholeReference(text, row)
+            && row.OracleText?.Contains($", if {text} dealt damage to it this turn,", StringComparison.Ordinal) == true,
         (ConditionDef.DepartingPermanent { Test: ObjectFilter.PowerCompared }, nameof(ConditionDef.DepartingPermanent.Pronoun)) =>
             text is "Its" or "Her" or "His"
             && row.OracleText?.Contains($", if {text.ToLowerInvariant()} power was ", StringComparison.Ordinal) == true,

@@ -24,7 +24,8 @@ internal sealed class WatchedDepartureCase : DepartureCase.LineRule
         if ((line.StartsWith("Whenever an artifact you control is put into a graveyard from the battlefield, ", StringComparison.Ordinal)
                 || line.StartsWith("Whenever an artifact is put into a graveyard from the battlefield, ", StringComparison.Ordinal))
             && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Artifact") == true)
-            return DepartureFirings.Dies;
+            return line.Contains(", if it wasn't sacrificed, ", StringComparison.Ordinal)
+                ? new DepartureFirings(1, 0, 0) : DepartureFirings.Dies;
         return null;
     }
 }
