@@ -27,6 +27,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 [OwnCardRows("Compares each spell's result and price with and without an announced sacrifice.")]
 public sealed class LinkedCastInAGameTests
 {

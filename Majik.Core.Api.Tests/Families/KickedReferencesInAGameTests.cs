@@ -19,6 +19,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 [OwnCardRows("both cast forms at two and four seats, copies with new targets, and the relevant zone changes")]
 public sealed class KickedReferencesInAGameTests
 {
