@@ -1605,6 +1605,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (Players.Agents.SearchWorth.Gain(controller, search) == 0)
                 return offered with { Intent = BotIntent.NoBenefit };
         }
+        if (BorrowedCreaturePolicy.ControlOf(frame.Effect) is { } control)
+            return BorrowedCreaturePolicy.ResolutionGain(frame.Effect, control,
+                new Definitions.EffectContext(context, Source as ICard)) > 0
+                ? offered : offered with { Intent = BotIntent.NoBenefit };
         // A "may" that would only remove or harm what the controller controls helps nobody: no bot accepts it.
         if (frame.Effect.DescribeRecipientChange() is { Helps: false, Temporary: false, Returns: false }
             && AimsOnlyAtOwnPermanents(context.ChosenTargets, controller))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metallic Mastery	hash	77a065ad2a4302cf	
+Metallic Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Metallic Mastery	1	family:ordered-steps-spell(gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn)	Gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn.

@@ -23,6 +23,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
     // pool scan more than a card may.
     public bool ReadsReturnedCreature => joinsRole;
+    public bool ReadsEarlierControlTarget => true;
     public bool ReadsEarlierTargets => face != ModalSpellFamily.Fixture;
     public bool ReadsEarlierPlayers => ReadsEarlierTargets;
 

@@ -5,7 +5,10 @@
     "spell": {
       "effect": {"$type": "Instructions", "steps": [
         {"effect": {"$type": "Instructions", "steps": [
-          {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+          {"effect": {"$type": "GainControl",
+            "who": {"$type": "Target", "slot": 0},
+            "duration": "UntilEndOfTurnDuration"
+          }},
           {
             "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
             "join": "Sentence", "subject": "Named"

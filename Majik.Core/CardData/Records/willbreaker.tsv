@@ -1,0 +1,4 @@
+card	line	proved by	text
+Willbreaker	hash	d6792d3ad15f9724	
+Willbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Human Wizard 2/3
+Willbreaker	1	family:triggered(watched-event;Whenever a creature an opponent controls becomes the target of a spell or ability you control^ gain control of that creature for as long as you control ~.)	Whenever a creature an opponent controls becomes the target of a spell or ability you control, gain control of that creature for as long as you control this creature.

@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -48,6 +49,17 @@ internal sealed class CastFromHandSpellGame : BoardSpellGame
         var spell = InstructionSpellInAGameTests.Family.DefineSpell(reading)
             ?? throw new InvalidOperationException($"The hand-cast proof cannot read '{words}'.");
         return Arrange(game, casters, Maximum(spell, X));
+    }
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words)
+    {
+        var board = Arrange(game, casters, foe, words);
+        return NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell is
+            { Targets.Count: 1, Effect: EffectDef.Sequence
+                { Steps: [EffectDef.Sequence { Steps: [EffectDef.GainControl, ..] }, EffectDef.CastFromHandForFree] } }
+            ? board with { Chosen = [Put(game, foe, "Grizzly Bears")] }
+            : board;
     }
 
     private static int Maximum(SpellDef spell, int announcedX)

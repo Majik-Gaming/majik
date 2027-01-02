@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goatnapper	hash	ac351fdc183574a5	
+Goatnapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 2/2
+Goatnapper	1	family:triggered(watched-event;When ~ enters^ untap target Goat and gain control of it until end of turn. It gains haste until end of turn.)	When this creature enters, untap target Goat and gain control of it until end of turn. It gains haste until end of turn.
