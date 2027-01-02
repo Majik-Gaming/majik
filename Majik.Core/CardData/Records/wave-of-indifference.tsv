@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wave of Indifference	hash	8cd56eab5926db35	
+Wave of Indifference	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Sorcery
+Wave of Indifference	1	family:combat-restriction-this-turn(spell;X target creatures can't block this turn.)	X target creatures can't block this turn.

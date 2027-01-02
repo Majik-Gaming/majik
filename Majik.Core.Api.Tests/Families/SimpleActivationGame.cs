@@ -805,7 +805,8 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
                 or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut or EffectDef.BlockCapacityThisTurn } frame
-            && (_printed.Taps is not { } tap || frame.Targets is [var target] && target.Max == tap.Count)
+            && (_printed.Taps is not { } tap || frame.Targets is [var target]
+                && (tap.CountIsX ? target.CountIsX : target.Max == tap.Count))
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }

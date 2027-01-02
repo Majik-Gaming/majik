@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MagusOfTheCandelabra", "name": "Magus of the Candelabra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}"}, "TapSelf"],
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }]
+  }]}
+}

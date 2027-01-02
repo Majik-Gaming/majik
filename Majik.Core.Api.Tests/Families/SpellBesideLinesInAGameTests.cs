@@ -319,7 +319,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
         var others = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())
             .Where(p => !targets.Contains(p)).ToList();
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        TargetedRemovalSpellGame.Pay(game, you, row, words, targets.Count, fullPool: named.Count);
         game.Script(you).QueueTargets([.. targets]);
 
         (await game.CastAsync(you, card)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
@@ -363,7 +363,8 @@ public sealed partial class SpellBesideLinesInAGameTests
         var (_, words) = GraveyardReturnSpellGame.Parts(reading);
         var named = GraveyardReturnSpellGame.Named(you, words);
         var picked = GraveyardReturnSpellGame.Pick(named, words);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.AddMana(you, SpellLines.Mana(row.ManaCost?.Replace("{X}", "", StringComparison.Ordinal)));
+        GraveyardReturnSpellGame.FundX(game, you, words);
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
 
         (await game.CastAsync(you, card)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
@@ -609,7 +610,8 @@ public sealed partial class SpellBesideLinesInAGameTests
         var (you, foe) = (game.Alice, game.Players[^1]);
         var card = you.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
         game.Place(you, card, ZoneType.Hand);
-        var mana = SpellLines.Mana(row.ManaCost);
+        var countedReturn = ConvokeProofTests.CountedGraveyardReturn(row);
+        var mana = SpellLines.Mana(row.ManaCost?.Replace("{X}", "", StringComparison.Ordinal));
         var (pip, helper) = mana.Contains('W') ? ('W', "Soul Warden") : mana.Contains('B') ? ('B', "Walking Corpse")
             : mana.Contains('R') ? ('R', "Goblin Piker") : ('G', "Grizzly Bears");
         var creature = (Permanent)game.Place(you, helper);
@@ -633,10 +635,15 @@ public sealed partial class SpellBesideLinesInAGameTests
         else
         {
             game.SetTurn(you);
-            target = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+            target = game.Place(you, countedReturn ? "Memnite" : "Hill Giant", ZoneType.Graveyard);
         }
 
         game.AddMana(you, mana.Remove(mana.IndexOf(pip), 1));
+        if (countedReturn)
+        {
+            game.AddMana(you, "{C}");
+            game.Script(you).QueueX(1);
+        }
         game.Script(you).QueueTargets(target is null ? [] : [target]);
         (await game.ActAsync(you, new PriorityAction.CastSpell(
             card, [], AdditionalCosts: [new ConvokeAdditionalCost(card, [creature])]))).Should().BeTrue($"{row.Name} is cast");
@@ -647,7 +654,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         card.Zone.Should().Be(ZoneType.Graveyard);
         if (check is not null) { check(); return; }
         var moved = (Card)target!;
-        if (removal is null) moved.Zone.Should().Be(ZoneType.Hand);
+        if (removal is null) moved.Zone.Should().Be(countedReturn ? ZoneType.Battlefield : ZoneType.Hand);
         else moved.Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(removal) == TargetedRemovalSpellFamily.Exiles
             ? ZoneType.Exile : ZoneType.Graveyard);
         card.Zone.Should().Be(ZoneType.Graveyard);

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FloodwaterDam", "name": "Floodwater Dam",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}{X}{1}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }]
+  }]}
+}

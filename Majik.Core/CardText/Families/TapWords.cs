@@ -13,19 +13,20 @@ internal static partial class TapWords
 {
     // The noun of a chosen target: a card type, "permanent", or two of them with "or"; several targets take the plural and
     // "and/or" (TargetPhraseFamily).
-    private const string Noun = @"(?:creatures?|lands?|artifacts?|enchantments?|permanents?|nonland permanents?"
+    private const string Noun = @"(?:creatures?|lands?|artifacts?|enchantments?|permanents?|nonland permanents?|noncreature artifacts?"
         + @"|artifact or creature|artifact or enchantment|artifacts and/or enchantments|artifacts and/or creatures"
         + @"|artifact, creature, or land|creature or land|creatures and/or lands)";
 
     [GeneratedRegex(@"^(?:another |one or two |two |two other |up to one |up to one other |up to two |up to two other "
-        + @"|up to three |up to four |up to five |up to six |up to seven )?target " + Noun
+        + @"|up to three |up to four |up to five |up to six |up to seven |X |up to X )?target " + Noun
         + @"(?: you control| an opponent controls| your opponents control| you don't control| without flying)?$")]
     private static partial Regex Objects();
 
     /// <summary>Whether these are targets the words may name.</summary>
     internal static bool Proved(TargetSpec spec) =>
         // A writer is asked about any ability, so a target with no words here is no error.
-        spec is { Max: <= 7, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
+        (spec.Max <= 7 || spec.CountIsX || spec.MaximumQuantity == QuantityDef.AnnouncedX)
+        && spec is { Filter: ZoneSelector { Zone: ZoneType.Battlefield },
             Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
         && Objects().IsMatch(TargetPhraseFamily.Print(spec))
         || spec == TargetSpec.CreatureDefendingPlayerControls
@@ -41,7 +42,7 @@ internal static partial class TapWords
             && text.AsSpan(verb.Length).SequenceEqual(TargetSpec.LandThatPlayerControls.Description))
             return new Affected.Target(grammar.DeclareTarget(TargetSpec.LandThatPlayerControls));
         if (!Objects().IsMatch(text[verb.Length..])) return null;
-        return RemovalPhrase.Read(phrase, text[verb.Length..], grammar);
+        return RemovalPhrase.Read(phrase, text[verb.Length..], grammar, exactX: true);
     }
 
     internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar)

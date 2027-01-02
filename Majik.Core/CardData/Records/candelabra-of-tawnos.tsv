@@ -1,0 +1,4 @@
+card	line	proved by	text
+Candelabra of Tawnos	hash	7bb59d49822e739c	
+Candelabra of Tawnos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Candelabra of Tawnos	1	family:simple-activation(untap-target;{X}%2C {T}: Untap X target lands.)	{X}, {T}: Untap X target lands.
