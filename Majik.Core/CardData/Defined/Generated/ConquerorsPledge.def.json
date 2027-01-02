@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ConquerorsPledge", "name": "Conqueror's Pledge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{6}"}],
+    "spell": {
+      "effect": {"$type": "CreateCreatureTokens", "count": 6, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Kor", "Soldier"], "keywords": []
+      },
+      "kicked": {"effect": {"$type": "CreateCreatureTokens", "count": 12, "power": 1, "toughness": 1,
+        "colors": ["White"], "subtypes": ["Kor", "Soldier"], "keywords": []
+      }},
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

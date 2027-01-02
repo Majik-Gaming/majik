@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dune-Brood Nephilim	hash	14aaeb21669e9d96	
+Dune-Brood Nephilim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G}{W} Creature — Nephilim 3/3
+Dune-Brood Nephilim	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a 1/1 colorless Sand creature token for each land you control.)	Whenever this creature deals combat damage to a player, create a 1/1 colorless Sand creature token for each land you control.

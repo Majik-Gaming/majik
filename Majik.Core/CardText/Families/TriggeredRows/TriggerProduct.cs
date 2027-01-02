@@ -102,6 +102,9 @@ internal enum TriggerOffer : long
     /// <summary>The qualifying attackers in the declaration, counted as they were declared (CR 508.1, 508.4).</summary>
     AttackersAmount = Amount | (1L << 45),
 
+    /// <summary>The count of kicker costs paid for the announced spell (CR 702.33d).</summary>
+    CastKickerAmount = Amount | (1L << 57),
+
     /// <summary>The source is the same card in the graveyard (CR 400.7, 603.4).</summary>
     SourceGraveyard = 1L << 34,
 
@@ -559,7 +562,9 @@ internal static class TriggerProduct
 
     // The event-sized token batch is proved on unconditional hits (CR 603.4).
     private static bool AllowsAmountCondition(TriggerOffer needs, ConditionDef? condition) =>
-        condition is null || (needs & TriggerOffer.NewToken) == 0;
+        (condition is null || (needs & TriggerOffer.NewToken) == 0)
+        && (condition is not ConditionDef.TriggeringSpellWasKicked
+            || (needs & TriggerOffer.SpellManaValueAmount) != TriggerOffer.SpellManaValueAmount);
 
     // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)

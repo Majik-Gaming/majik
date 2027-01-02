@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "Overload", "name": "Overload",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}"}],
+    "spell": {
+      "effect": {"$type": "Destroy",
+        "who": {"$type": "Target", "slot": 0},
+        "onlyWithManaValue": {"value": 2, "atLeast": false}
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Destroy",
+          "who": {"$type": "Target", "slot": 0},
+          "onlyWithManaValue": {"value": 5, "atLeast": false}
+        },
+        "targets": [{
+          "description": "target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

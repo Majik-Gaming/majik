@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HowlOfTheNightPack", "name": "Howl of the Night Pack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Forest"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "multiplier": 1
+      },
+      "power": 2, "toughness": 2, "colors": ["Green"], "subtypes": ["Wolf"], "keywords": [],
+      "countWording": "ForEachAfter"
+    }}
+  }]}
+}

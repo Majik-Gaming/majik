@@ -1,4 +1,4 @@
-﻿using Majik.Core.CardData;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -42,7 +42,7 @@ internal static class ConditionPhrases
     {
         ConditionDef.SourceWasCastByYou or ConditionDef.SourceInZone or ConditionDef.LandEnteredUnderYourControl => true,
         ConditionDef.SourceCardType or ConditionDef.DepartingPermanent => true,
-        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn
+        ConditionDef.NoManaSpentOnTriggeringSpell or ConditionDef.TriggeringSpellWasKicked or ConditionDef.SourceSuspected or ConditionDef.PreviousTurn
             or ConditionDef.NoRingBearer or ConditionDef.ChoseOtherRingBearer => true,
         // CR 603.4, 602.5b. This wording has a game as an intervening condition on a trigger and as an activation restriction.
         ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.OpponentLifeLost } } =>

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "BloodstoneGoblin", "name": "Bloodstone Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "Menace"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "if": "TriggeringSpellWasKicked"
+    }]
+  }]}
+}

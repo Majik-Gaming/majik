@@ -21,12 +21,14 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
     public ConditionDef.SourceWasKicked? Read(Phrase phrase, IGrammar grammar)
     {
         if (phrase.Card is not { Name.Length: > 0, Faces.Count: 0 } card) return null;
-        if (phrase.Text != Printed && !phrase.Text.StartsWith(Printed + " ", StringComparison.Ordinal)) return null;
+        var pronoun = phrase.Text is "He was kicked" or "She was kicked" ? phrase.Text[..phrase.Text.IndexOf(' ')] : null;
+        if (pronoun is null && phrase.Text != Printed && !phrase.Text.StartsWith(Printed + " ", StringComparison.Ordinal))
+            return null;
         var kickers = PrintedLines.Of(card).Where(line => LineText.IsUnconditional(line) && line.Face is null)
             .SelectMany(line => KickerKeywordFamily.ReadKickers(line.RecordText)).ToArray();
         if (kickers.Length == 0) return null;
         var condition = new ConditionDef.SourceWasKicked(card.Name);
-        if (phrase.Text == Printed) return condition;
+        if (pronoun is not null || phrase.Text == Printed) return condition with { Pronoun = pronoun };
         if (phrase.Text == Printed + " twice" && (kickers.Length > 1 || kickers[0].Repeatable))
             return condition with { ExactCount = 2 };
 
@@ -42,5 +44,5 @@ public sealed class SourceWasKickedFamily : INodeFamily<ConditionDef.SourceWasKi
 
     public string Render(ConditionDef.SourceWasKicked node, IRenderer renderer) => node.KickerPrice is { } price
         ? $"{Printed} with its {price} kicker"
-        : node.ExactCount == 2 ? Printed + " twice" : Printed;
+        : node.ExactCount == 2 ? Printed + " twice" : node.Pronoun is { } pronoun ? pronoun + " was kicked" : Printed;
 }

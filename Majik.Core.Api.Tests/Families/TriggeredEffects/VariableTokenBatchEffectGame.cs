@@ -15,8 +15,6 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
 {
     internal const int FixtureX = 3;
-    private const string Start = "create X ";
-    private const string Where = ", where X is ";
 
     internal override string Id => "variable-token-batch";
     internal override (string Trigger, string Effect) Example =>
@@ -32,26 +30,23 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
 
     private static VariableTriggerTokenBatch? ReadBatch(string effect)
     {
-        if (!effect.StartsWith(Start, StringComparison.Ordinal)) return null;
-        var where = effect.IndexOf(Where, StringComparison.Ordinal);
-        var amount = where < 0 ? null : CountedWords.Of("draw cards equal to " + effect[(where + Where.Length)..], readsTokenCounts: true);
-        if (where >= 0 && amount is null) return null;
-        var body = effect[Start.Length..(where < 0 ? effect.Length : where)];
+        if (TokenBatchWords.Read(effect) is not { ColorsPaid: false } batch) return null;
+        var body = batch.Body;
         const string tapped = "tapped ";
         var entersTapped = body.StartsWith(tapped, StringComparison.Ordinal);
         if (entersTapped) body = body[tapped.Length..];
         if (QuotedTokenEvidence.Read("create two " + body) is { } quote)
-            return new(amount, quote.Token, null, entersTapped) { Quote = quote };
+            return new(batch.Count, quote.Token, null, entersTapped) { Quote = quote, Each = batch.Each };
         if (TriggeredCreatureToken.Read("create two " + body) is { } creatureToken)
-            return new(amount, creatureToken, null, entersTapped);
+            return new(batch.Count, creatureToken, null, entersTapped) { Each = batch.Each };
         const string plural = " tokens";
         return body.EndsWith(plural, StringComparison.Ordinal)
             && PredefinedToken.All.Any(token => !token.IsAura && token.Name == body[..^plural.Length])
-            ? new(amount, null, body[..^plural.Length] + " Token", entersTapped) : null;
+            ? new(batch.Count, null, body[..^plural.Length] + " Token", entersTapped) { Each = batch.Each } : null;
     }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
-        words.VariableTokenBatch!.Amount?.Arrange(game);
+        words.VariableTokenBatch!.Amount?.Arrange(game, you);
 
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) =>
         words.VariableTokenBatch!.Before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
@@ -63,7 +58,7 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
         var batch = words.VariableTokenBatch!;
         var created = DeathTokenBatchEffectGame.Tokens(game).Where(permanent => !batch.Before.Contains(permanent)).ToHashSet();
         var count = batch.Amount?.Count(game, you, named.FirstOrDefault(), excluded: created) ?? words.EntryTokenX;
-        var expected = count * firings * (words.Doubler == you ? 2 : 1);
+        var expected = count * batch.Each * firings * (words.Doubler == you ? 2 : 1);
         if (batch.Quote is { } quote) quote.Check(you, created.ToArray(), expected);
         else if (batch.Creature is { } token) token.Compare(you, created, expected);
         else
@@ -110,6 +105,7 @@ internal sealed record VariableTriggerTokenBatch(CountedWords? Amount, Triggered
 {
     internal HashSet<Permanent> Before { get; set; } = [];
     internal QuotedTokenEvidence? Quote { get; init; }
+    internal int Each { get; init; } = 1;
 }
 
 internal sealed partial record TriggeredWords

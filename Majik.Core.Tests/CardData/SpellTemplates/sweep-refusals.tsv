@@ -15,7 +15,7 @@ Solar Tide	yes	DestroyAllCreatures	ModalChooseOne
 Splatter Technique	yes	DealsDamageEachCreature	ModalChooseOne
 Sulfurous Blast	no	DealsDamageEachCreature	DealsDamageEachCreature
 Tectonic Hazard	yes	DealsDamageEachCreature	DealsNDamageEachOpponent
-The Battle of Bywater	no	DestroyAllCreatures	CreateFoodTokens
+The Battle of Bywater	yes	DestroyAllCreatures	CreateFoodTokens
 Twinstrike	no	DealsDamageEachCreature	DamageEachOfNTargets
 White Sun's Twilight	no	DestroyAllCreatures	CreateTokens
 Withering Curse	no	DestroyAllCreatures	AllCreaturesPump

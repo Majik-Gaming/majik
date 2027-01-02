@@ -19,7 +19,7 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => context.SourceView.Status.Counters.Count(Counter);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            CounterWords.Of(Counter) is { Kind: CounterWordKind.Marker } || XWording && Counter == CounterType.PlusOnePlusOne
+            CounterWords.Of(Counter) is { Kind: CounterWordKind.Marker } || Counter == CounterType.PlusOnePlusOne
                 ? writer.Using("Majik.Core.Counters",
                     $"new QuantityDef.SourceCounters({PutCountersEffectFamily.SourceOf(Counter)}, {writer.Self(PrintedReference)})"
                     + (XWording ? " { XWording = true }" : ""))

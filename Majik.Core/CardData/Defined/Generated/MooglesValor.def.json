@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "MooglesValor", "name": "Moogles' Valor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "power": 1, "toughness": 2, "colors": ["White"], "subtypes": ["Moogle"], "keywords": ["Lifelink"],
+        "countWording": "ForEachBefore"
+      }},
+      {
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "SentenceThen"
+      }
+    ]}}
+  }]}
+}

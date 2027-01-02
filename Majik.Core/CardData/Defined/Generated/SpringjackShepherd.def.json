@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SpringjackShepherd", "name": "Springjack Shepherd",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Wizard"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "Scaled",
+          "inner": {"$type": "DevotionCount", "color": "White", "printsSymbols": true},
+          "multiplier": 1
+        },
+        "power": 0, "toughness": 1, "colors": ["White"], "subtypes": ["Goat"], "keywords": [],
+        "countWording": "ForEachAfter"
+      },
+      "word": "Chroma"
+    }]
+  }]}
+}

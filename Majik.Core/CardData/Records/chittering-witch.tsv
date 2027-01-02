@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chittering Witch	hash	4a35e6065af0ca6c	
+Chittering Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Warlock 2/2
+Chittering Witch	1	family:triggered(watched-event;When ~ enters^ create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.)	When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.
+Chittering Witch	2	family:pump-activation(target;{1}{B}%2C Sacrifice a creature: Target creature gets -2/-2 until end of turn.)	{1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.
