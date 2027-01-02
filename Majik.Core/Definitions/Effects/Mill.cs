@@ -122,6 +122,8 @@ public abstract partial record EffectDef
                 : MillAction.ApplyAllAsync(players, Count.Evaluate(context), context.Resolution);
         }
 
+        internal int Requested(Player player) => HalfLibrary ? HalfUp(player) : Count.Printed ?? 0;
+
         private static int HalfUp(Player player) => (player.Zones.Library.Count + 1) / 2;
     }
 }

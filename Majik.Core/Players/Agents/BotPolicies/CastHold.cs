@@ -23,8 +23,9 @@ internal abstract class CastHold(int engine, int client = 0, int beforeAttackers
     /// <summary>Whether a spell whose plain form is held is worth casting kicked (CR 702.33g).</summary>
     internal static bool WorthOnlyKicked(ImmutableArray<CastHold> rules, ICard card, IAlternativeCost? alternative, GameContext game) =>
         game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null }
-        && PreferredOffer(rules, card, alternative, game) is { } kicked
-        && !Any(rules, new(game, game.Self, card, alternative, kicked.AdditionalCosts));
+        && (PreferredOffer(rules, card, alternative, game)?.AdditionalCosts
+            ?? KickedSpellWorth.Payable(card, alternative, game)) is { } kicked
+        && !Any(rules, new(game, game.Self, card, alternative, kicked));
 
     // The pre-attackers window opens a cast if any situational rule has a use for it.
     internal static bool All(ImmutableArray<CastHold> rules, CastHoldQuestion cast)

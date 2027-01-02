@@ -29,6 +29,12 @@ internal static class MillWorth
         return value;
     }
 
+    /// <summary>What the two forms of a mill are compared by, in cards: an emptied library is three, a part of one its share,
+    /// for each opponent (CR 701.17b).</summary>
+    internal static double ShareOfLibraries(GameContext game, EffectDef.Mill mill) =>
+        game.Opponents.Where(static player => !player.HasLost && player.Zones.Library.Count > 0)
+            .Sum(player => 3.0 * Math.Min(1, mill.Requested(player) / (double)player.Zones.Library.Count));
+
     internal static OptionalTriggerPrompt? Offer(EffectDef.Mill mill, EffectContext context, OptionalTriggerPrompt prompt)
     {
         var players = mill.Who.Resolve(context);
