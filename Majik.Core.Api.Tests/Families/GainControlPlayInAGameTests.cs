@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -14,6 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Whole turns of both bots with the cards that take control: when they cast, what they take, and what they do
 /// with a borrowed creature before it goes back.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("whole turns of both bots: when each card is cast, what it takes and never the bot's own permanent")]
 public sealed class GainControlPlayInAGameTests
 {
     private static TestGame Seats(int seats)

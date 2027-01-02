@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -22,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The corners of the official rulings on taking control: when a duration ends, when it never begins, who gets
 /// the permanent back, and which X a target needs (CR 611.2b, 613.7, 800.4a, 601.2b-c, 608.2b).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("how long control lasts and who has it after phasing, blinking, two thieves, a player leaving and a combat")]
 public sealed class GainControlRulingsInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
