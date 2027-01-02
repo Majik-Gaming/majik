@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        OpponentCastTargetingYou, OpponentAttacks, LoneAttacker,
+        OpponentCastTargetingYou, OpponentAttacks, LoneAttacker, GroupOfAttackers,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
         Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, DefenderDies, OpponentArtifactDies, PlayerTakesDamage, Unmeasured, RaidEntry, OpponentPlaysLand,
@@ -243,6 +243,7 @@ public sealed class TriggeredMayInventoryTests
             if (head == "Whenever an artifact you control enters") return Drive.EquipmentEnters;
             if (head == "Constellation — Whenever an enchantment you control enters") return Drive.EnchantmentEnters;
             if (head == "Whenever you sacrifice a Food") return Drive.SacrificeFood;
+            if (head == "Whenever two or more creatures you control attack a player") return Drive.GroupOfAttackers;
         }
         if (line.Contains("Whenever you cast your second spell each turn, ", StringComparison.Ordinal)
             && line.EndsWith(CopyTriggeringCastRow.Words + ".", StringComparison.Ordinal))
@@ -414,8 +415,8 @@ public sealed class TriggeredMayInventoryTests
         // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
         // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
         string[] tapFodder = tapPayment ? ["Universal Automaton", "Grizzly Bears"] : [];
-        string[] attackCompany = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
-            "if you control another nontoken Pirate", StringComparison.Ordinal) == true ? ["Universal Automaton"] : [];
+        string[] attackCompany = drive == Drive.GroupOfAttackers ? ["Hill Giant"]
+            : oracle.Contains("if you control another nontoken Pirate", StringComparison.Ordinal) ? ["Universal Automaton"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
         string[] defenders = drive == Drive.DefenderDies ? ["Wall of Omens"] : [];
@@ -549,6 +550,9 @@ public sealed class TriggeredMayInventoryTests
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
                 break;
+            case Drive.GroupOfAttackers:
+                t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Hill Giant").InstanceId);
+                goto case Drive.LoneAttacker;
             case Drive.LoneAttacker:
                 t.Attack.Add(bears.InstanceId);
                 break;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rogue Kavu	hash	2585672c3a762cce	
+Rogue Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Kavu 1/1
+Rogue Kavu	1	family:triggered(watched-event;Whenever ~ attacks alone^ it gets +2/+0 until end of turn.)	Whenever this creature attacks alone, it gets +2/+0 until end of turn.

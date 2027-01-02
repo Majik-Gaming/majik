@@ -862,6 +862,7 @@ Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_I
 Necrogen Mists	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFromTheNamedSeats	At the beginning of each player's upkeep, that player discards a card.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
 Needletooth Raptor	1	an opponent	DamageAndUpkeepThreeSeatTests.DamageToTheSourceAllowsChoosingACreatureOfEitherOpponent	Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.
+Nefarox, Overlord of Grixis	3	defending player	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Whenever Nefarox attacks alone, defending player sacrifices a creature of their choice.
 Neheb, the Worthy	4	each player	ThreeSeatPlayerDiscardTests.NehebsCombatHitMakesAllThreeSeatsDiscard	Whenever Neheb deals combat damage to a player, each player discards a card.
 Nekusar, the Mindrazer	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Nekusar, the Mindrazer	2	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoDrewTakesDamage	Whenever an opponent draws a card, Nekusar deals 1 damage to that player.
@@ -1117,6 +1118,7 @@ Sheoldred, the Apocalypse	3	an opponent	ThreeSeatAnOpponentTests.SheoldredDrains
 Shepherd of Rot	1	each player	CountedAmountThreeSeatTests.IshkanahNamesOneOpponentWhileTheShepherdDrainsAllPlayers	{T}: Each player loses 1 life for each Zombie on the battlefield.
 Shimmercreep	2	each opponent	CountedAmountThreeSeatTests.VividCanHitTheLastSeatsCreatureAndDrainAllThreeOpponents	Vivid — When this creature enters, each opponent loses X life and you gain X life, where X is the number of colors among permanents you control.
 Shipwreck Patrol	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
+Shipwreck Singer	2	an opponent	ThreeSeatDeclarationRequirementTests.SirenOffersBothOpponentsAndRequiresOnlyTheChosenCreatureToAttack	{1}{U}: Target creature an opponent controls attacks this turn if able.
 Shivan Gorge	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{2}{R}, {T}: Shivan Gorge deals 1 damage to each opponent.
 Shocking Sharpshooter	2	target opponent	ThreeSeatDamageTriggerTests.ShockingSharpshooter_DamagesTheTargetedOpponent	Whenever another creature you control enters, this creature deals 1 damage to target opponent.
 Show and Tell	1	each player	-	Each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield.
@@ -1417,6 +1419,7 @@ Voice of Resurgence	1	an opponent	ThreeSeatAnOpponentTests.VoiceOfResurgence_Mak
 Voice of Victory	2	an opponent	ThreeSeatAnOpponentControlsTests.DuringYourTurn_NeitherOpponentCastsASpell	Your opponents can't cast spells during your turn.
 Void Winnower	1	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentCastsAnEvenSpell	Your opponents can't cast spells with even mana values.
 Void Winnower	2	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentBlocksWithAnEvenCreature	Your opponents can't block with creatures with even mana values.
+Volatile Rig	4	each player	CoinFlipThreeSeatTests.RigDamagesEveryCreatureAndEveryPlayerWhenItsDeathFlipLoses	When this creature dies, flip a coin. If you lose the flip, it deals 4 damage to each creature and each player.
 Volcanic Fallout	2	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Volcanic Fallout deals 2 damage to each creature and each player.
 Volcanic Spray	1	each player	FlashbackThreeSeatTests.VolcanicSpray_DamagesEachOfTheThree	Volcanic Spray deals 1 damage to each creature without flying and each player.
 Voldaren Ambusher	1	an opponent	ThreeSeatCountedDamageTests.TheSecondSeatsLifeLossLetsTheTriggerDamageTheThirdSeatsCreature	When this creature enters, if an opponent lost life this turn, it deals X damage to up to one target creature or planeswalker, where X is the number of Vampires you control.

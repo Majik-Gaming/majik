@@ -1,0 +1,7 @@
+card	line	proved by	text
+Volatile Rig	hash	b97b3c436aabbe90	
+Volatile Rig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 4/4
+Volatile Rig	1	HeldCombatCardsInAGameTests.RigMustAttackAndLosingBothCoinsDamagesTheTable, family:combat-keyword(trample)	Trample
+Volatile Rig	2	HeldCombatCardsInAGameTests.RigMustAttackAndLosingBothCoinsDamagesTheTable, family:attack-each-combat(this)	This creature attacks each combat if able.
+Volatile Rig	3	HeldCombatCardsInAGameTests.RigMustAttackAndLosingBothCoinsDamagesTheTable, family:triggered(watched-event;Whenever ~ is dealt damage^ flip a coin. If you lose the flip^ sacrifice ~.)	Whenever this creature is dealt damage, flip a coin. If you lose the flip, sacrifice this creature.
+Volatile Rig	4	HeldCombatCardsInAGameTests.RigMustAttackAndLosingBothCoinsDamagesTheTable, family:triggered(watched-event;When ~ dies^ flip a coin. If you lose the flip^ it deals 4 damage to each creature and each player.)	When this creature dies, flip a coin. If you lose the flip, it deals 4 damage to each creature and each player.

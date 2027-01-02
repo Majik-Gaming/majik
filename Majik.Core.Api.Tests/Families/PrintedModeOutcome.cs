@@ -726,6 +726,7 @@ internal sealed partial class PrintedModeOutcome
         foreach (var observe in _releaseChecks) observe(context);
         foreach (var observe in _damageShields) observe(1);
         CheckLibraryInstructions(context);
+        CheckRequiredAttacks(context);
 
         // CR 704.5d: a token that left the battlefield is nowhere.
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
