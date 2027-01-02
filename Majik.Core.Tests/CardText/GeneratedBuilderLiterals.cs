@@ -500,10 +500,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         if (card is null || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
         var creation = $"{value}, a legendary ";
         var attackingName = $" named {value} that's tapped and attacking.";
+        var countedName = $" creature tokens named {value}, where X is ";
         return PrintedLines.Of(card).Any(line => line.RecordText.Contains(" create " + creation, StringComparison.Ordinal)
             || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal)
             || (line.RecordText.Contains("creature token", StringComparison.Ordinal)
-                && line.RecordText.Contains(attackingName, StringComparison.Ordinal)));
+                && line.RecordText.Contains(attackingName, StringComparison.Ordinal))
+            || (line.RecordText.Contains("create X ", StringComparison.OrdinalIgnoreCase)
+                && line.RecordText.Contains(countedName, StringComparison.Ordinal)));
     }
 
     // A named filter comes from the same reader as the definition. Only its exact printed name is data (CR 201.2, 201.5).
