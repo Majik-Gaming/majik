@@ -7,9 +7,13 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -17,6 +21,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Checks how responses, replacement order, blinking, copying, attack history and bot decisions change a counted batch.")]
 public sealed class CountedTokenBatchesInAGameTests
 {
     [Theory]
@@ -121,6 +126,38 @@ public sealed class CountedTokenBatchesInAGameTests
         var scry = Assert.Single(keywordActions, action => action.Action == KeywordActionFamilies.Scry);
         Assert.Equal(2, scry.Amount);
         Assert.Same(you, scry.Player);
+    }
+
+    [Theory]
+    [InlineData(1, "Parallel Lives", 2)]
+    [InlineData(0, "Token limit", 4)]
+    public async Task ACountedBatchCanBeLimitedBeforeOrAfterDoubling(int order, string first, int expected)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Place(you, "Plains");
+        game.Place(you, "Plains");
+        game.Place(you, "Plains");
+        await ScenarioKit.PutReplacement(game, you, "Parallel Lives");
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (intent, _) => ReferenceEquals(intent.Controller, you),
+            (intent, _) => intent with { Count = Math.Min(intent.Count, 2) },
+            tag: "Token limit"));
+        game.Script(you).QueueReplacementOrder(order);
+        var moves = game.Record<CardMovedEvent>();
+        var actions = game.Record<KeywordActionEvent>();
+
+        await ScenarioKit.Cast(game, you, "Gather the White Lotus", "4W");
+        await game.ResolveAsync();
+
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        Assert.Contains(first, Assert.Single(game.Script(you).ReplacementOrdersAsked)[order]);
+        Assert.Equal(expected, entries.Length);
+        Assert.NotNull(Assert.Single(entries.Select(move => move.Simultaneous).Distinct()));
+        Assert.All(entries, move => Assert.Equal("Ally Token", move.ArrivedCard.Name));
+        Assert.Single(actions, action => action.Action == KeywordActionFamilies.Scry);
     }
 
     [Theory]
@@ -237,6 +274,52 @@ public sealed class CountedTokenBatchesInAGameTests
         await game.ResolveAsync();
         Assert.Equal(3, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken));
         Assert.DoesNotContain(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+    }
+
+    [Fact]
+    public async Task RetargetedCopyCountsItsControllersCreaturesAfterReturningTheNewTarget()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var copier = game.Bob;
+        game.SetTurn(you);
+        game.Place(you, "Llanowar Elves");
+        game.Place(you, "Llanowar Elves");
+        game.Place(copier, "Llanowar Elves");
+        var copyTarget = game.Place(copier, "Llanowar Elves");
+        var originalTarget = game.Place(game.Carol, "Grizzly Bears");
+
+        var count = new QuantityDef.InView(Quantity.Count(
+            Selector.Permanents(ObjectFilter.YouControl & ObjectFilter.Is(CardType.Creature))));
+        var steps = new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)),
+            new EffectDef.CreateCreatureTokens(count, 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Warrior), default)));
+        var definition = CardDefinition.Instant("Return and count fixture", "{G}")
+            .Spell(targets => targets.Target(TargetSpec.Creature()), steps).Build();
+        var spell = game.Place(you, DefinitionBuild.Build(definition, you), ZoneType.Hand);
+
+        game.AddMana(you, "G");
+        Assert.True(await game.CastAsync(you, spell, originalTarget));
+        await ScenarioKit.Cast(game, copier, "Twincast", "UU", game.Services.Stack.Top!);
+        game.Script(copier).QueueTargets([copyTarget]);
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, copyTarget.Zone);
+        Assert.Equal(ZoneType.Hand, originalTarget.Zone);
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true });
+        Assert.Collection(entries.GroupBy(move => move.Simultaneous),
+            copy =>
+            {
+                Assert.Same(copier, Assert.IsAssignableFrom<Permanent>(Assert.Single(copy).ArrivedCard).Controller);
+            },
+            original =>
+            {
+                Assert.NotNull(original.Key);
+                Assert.Equal(2, original.Count());
+                Assert.All(original, move => Assert.Same(you, Assert.IsAssignableFrom<Permanent>(move.ArrivedCard).Controller));
+            });
     }
 
     [Theory]
