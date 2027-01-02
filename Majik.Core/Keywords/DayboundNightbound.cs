@@ -72,6 +72,8 @@ public static class DayboundNightbound
 
     private static void SetFirstDesignation(Game.Game game)
     {
+        if (!game.Services.Effects.MayHaveRuleKeyword(game.Players, RuleKeyword.Daybound | RuleKeyword.Nightbound))
+            return;
         var nightbound = false;
         var players = game.Players;
         for (var seat = 0; seat < players.Count; seat++)
@@ -79,7 +81,8 @@ public static class DayboundNightbound
             var cards = players[seat].Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
             {
-                if (cards[i] is not Permanent permanent) continue;
+                if (cards[i] is not Permanent { IsPresentOnBattlefield: true } permanent) continue;
+                if (game.Services.Effects.EntryWork is { } work) work.DayNightReads++;
                 if (HasDaybound(permanent))
                 {
                     game.DayNight.BecomeDay();
@@ -94,12 +97,17 @@ public static class DayboundNightbound
     private static bool HasFaceToTurn(Game.Game game, DayNightDesignation designation)
     {
         var players = game.Players;
+        var needed = designation == DayNightDesignation.Day ? RuleKeyword.Nightbound : RuleKeyword.Daybound;
+        if (!game.Services.Effects.MayHaveRuleKeyword(players, needed)) return false;
         for (var seat = 0; seat < players.Count; seat++)
         {
             var cards = players[seat].Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Permanent permanent && Transforming.CanTurnForDayNight(permanent, designation))
-                    return true;
+            {
+                if (cards[i] is not Permanent { IsPresentOnBattlefield: true } permanent) continue;
+                if (game.Services.Effects.EntryWork is { } work) work.DayNightReads++;
+                if (Transforming.CanTurnForDayNight(permanent, designation)) return true;
+            }
         }
         return false;
     }

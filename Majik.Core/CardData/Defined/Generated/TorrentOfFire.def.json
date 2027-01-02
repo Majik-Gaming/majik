@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TorrentOfFire", "name": "Torrent of Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "GreatestManaValueOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou"]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Torrent of Fire"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

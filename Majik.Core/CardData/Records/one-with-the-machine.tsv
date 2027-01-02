@@ -1,0 +1,4 @@
+card	line	proved by	text
+One with the Machine	hash	0a68b7d3799448da	
+One with the Machine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+One with the Machine	1	family:spell-instruction(counted;draw cards equal to the greatest mana value among artifacts you control)	Draw cards equal to the greatest mana value among artifacts you control.

@@ -31,19 +31,8 @@ public static class SpeedRules
         public void Withdrawn(ITriggeredAbility firing) => firing.Controller.LastSpeedTriggerTurn = PreviousTurn;
     }
 
-    internal static bool HasStartAbility(Permanent card)
-    {
-        if (card.IsFaceDown) return false;
-        // This state-based check runs for every permanent of a player without speed.
-        // Skip the keyword pass unless the object has the marker or a copy can supply it.
-        var abilities = card.Abilities;
-        for (var i = 0; i < abilities.Count; i++)
-            if (abilities[i] is KeywordAbility { Keyword: Start }) return card.HasEffectiveKeyword(Start);
-
-        return card.ActiveEffects is { } effects
-            && Effects.CopyGifts.Latest(effects, card)?.Copy?.ActiveValues?.Spec.Values.HasKeyword(Start) == true
-            && card.HasEffectiveKeyword(Start);
-    }
+    internal static bool HasStartAbility(Permanent card) =>
+        card.HasEffectiveKeyword(Start);
 
     /// <summary>CR 702.178a, 702.179e: "Max speed" as a condition on abilities.</summary>
     internal static Effects.AbilityCondition Condition { get; } = new(

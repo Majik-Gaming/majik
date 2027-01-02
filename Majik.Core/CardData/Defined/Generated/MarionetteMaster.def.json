@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MarionetteMaster", "name": "Marionette Master",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Fabricate", "value": 3},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "to": "PutIntoGraveyard"
+        },
+        "effect": {"$type": "LoseLife", "who": "Target",
+          "amount": {"$type": "SourcePower", "printedReference": "this creature"}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

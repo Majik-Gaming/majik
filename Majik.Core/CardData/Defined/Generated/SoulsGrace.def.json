@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SoulsGrace", "name": "Soul's Grace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": {"$type": "TargetPower", "slot": 0, "saysTarget": true}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

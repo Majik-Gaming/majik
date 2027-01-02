@@ -24,6 +24,14 @@ public abstract partial record QuantityDef
 
         internal override int? ForecastOnTarget(Permanent target) => Toughness ? target.GetEffectiveToughness() : target.GetEffectivePower();
 
+        // CR 107.1b, 115.1: before the cast, the amount is above zero when some legal target would give more than zero.
+        internal override bool AboveZero(Game.SpellEmptinessProbe probe) =>
+            probe.Spell is not { } card
+            || probe.Ctx.SpellDefinitions?.Invoke(card, probe.Caster)?.TargetRequests is not { } requests || Slot >= requests.Count
+            || Targeting.TargetEvaluator.Candidates(requests[Slot].Spec, probe.Ctx,
+                    new Targeting.TargetChooser(probe.Caster, card, SourceIsSpell: true))
+                .OfType<Permanent>().Any(target => ForecastOnTarget(target) > 0);
+
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
                 ? Read(permanent.CurrentCreatureBody()) : 0;

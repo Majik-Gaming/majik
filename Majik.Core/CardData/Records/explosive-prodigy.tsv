@@ -1,0 +1,4 @@
+card	line	proved by	text
+Explosive Prodigy	hash	112a03e4bb23ce60	
+Explosive Prodigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Sorcerer 1/1
+Explosive Prodigy	1	family:triggered(watched-event;Vivid — When ~ enters^ it deals X damage to target creature an opponent controls^ where X is the number of colors among permanents you control.)	Vivid — When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of colors among permanents you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burning-Tree Vandal	hash	b476e68f1152b5d3	
+Burning-Tree Vandal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rogue 2/1
+Burning-Tree Vandal	1	family:riot(this)	Riot
+Burning-Tree Vandal	2	family:triggered(watched-event;Whenever ~ attacks^ you may discard a card. If you do^ draw a card.)	Whenever this creature attacks, you may discard a card. If you do, draw a card.
