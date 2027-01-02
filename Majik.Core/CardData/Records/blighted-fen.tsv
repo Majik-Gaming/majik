@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Fen	hash	09c133d2dd396b98	
+Blighted Fen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blighted Fen	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blighted Fen	2	family:simple-activation(player-sacrifices;{4}{B}%2C {T}%2C Sacrifice this land: Target opponent sacrifices a creature of their choice.)	{4}{B}, {T}, Sacrifice this land: Target opponent sacrifices a creature of their choice.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Agent of the Fates	hash	3853fa5c75e96a28	
+Agent of the Fates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Assassin 3/2
+Agent of the Fates	1	family:combat-keyword(deathtouch)	Deathtouch
+Agent of the Fates	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ each opponent sacrifices a creature of their choice.)	Heroic — Whenever you cast a spell that targets this creature, each opponent sacrifices a creature of their choice.

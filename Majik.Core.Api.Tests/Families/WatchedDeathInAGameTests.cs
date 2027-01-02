@@ -10,7 +10,9 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Simulation;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -444,12 +446,30 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         await ScenarioKit.PutReplacement(game, product is { Event: ControlStateEventGame } ? game.Bob : game.Alice, "Doubling Season");
         try
         {
-            await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+            var frame = TriggeredLineFamily.Frame(reading);
+            if (frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.PlayerSacrifices })
+                await PlayEntrySacrificesWithExile(game, reading, frame);
+            else
+                await PlayEvent(game, reading, frame, doubled: true);
         }
         catch (Exception failure)
         {
             throw new InvalidOperationException($"Replacement scenario for {reading.Parameters}", failure);
         }
+    }
+
+    private static async Task PlayEntrySacrificesWithExile(TestGame game, LineReading reading, TriggeredAbilityDef frame)
+    {
+        await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+        var watcher = game.Place(game.Bob, "Blood Artist");
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var triggers = game.Record<TriggeredAbilityTriggeredEvent>();
+
+        await PlayEvent(game, reading, frame, doubled: true);
+
+        Assert.NotEmpty(sacrifices);
+        Assert.All(sacrifices, sacrifice => Assert.Equal(ZoneType.Exile, sacrifice.SacrificedCard.Zone));
+        Assert.DoesNotContain(triggers, trigger => ReferenceEquals(trigger.Ability.Source, watcher));
     }
 
     private const string SelfCastHead = "When you cast this spell, ";

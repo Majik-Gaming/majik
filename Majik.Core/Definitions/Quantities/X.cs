@@ -6,6 +6,7 @@ public abstract partial record QuantityDef
     public sealed record X : QuantityDef
     {
         internal override int? XMultiplier => 1;
+        internal override string SacrificeCountWords => "X";
         internal override int Evaluate(EffectContext context) => context.X;
         internal override int OnEntry(Effects.ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
             entry.CastX ?? 0; // CR 107.3m, 707.10

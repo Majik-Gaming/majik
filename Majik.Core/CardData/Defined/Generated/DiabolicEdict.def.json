@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DiabolicEdict", "name": "Diabolic Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

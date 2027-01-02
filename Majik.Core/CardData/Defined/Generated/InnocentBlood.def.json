@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InnocentBlood", "name": "Innocent Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "HasCardType", "type": "Creature"}
+    }}
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slum Reaper	hash	28ec695134880315	
+Slum Reaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Horror 4/2
+Slum Reaper	1	family:triggered(watched-event;When ~ enters^ each player sacrifices a creature of their choice.)	When this creature enters, each player sacrifices a creature of their choice.

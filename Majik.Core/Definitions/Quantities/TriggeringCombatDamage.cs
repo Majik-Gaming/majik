@@ -10,6 +10,8 @@ public abstract partial record QuantityDef
     {
         internal override string SourceCountWords => "the amount of damage this creature dealt to that player";
 
+        internal override string SacrificeCountWords => "that many";
+
         internal override TriggerOffer EventAmountOffer => TriggerOffer.CombatDamageAmount;
 
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DestructiveUrge", "name": "Destructive Urge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted"},
+        "effect": {"$type": "PlayerSacrifices", "who": "TriggeringPlayer",
+          "what": {"$type": "HasCardType", "type": "Land"}
+        }
+      }
+    ]
+  }]}
+}
