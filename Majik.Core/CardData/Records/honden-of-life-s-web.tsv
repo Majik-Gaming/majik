@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honden of Life's Web	hash	88685ee15b0f3348	
+Honden of Life's Web	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Legendary Enchantment — Shrine
+Honden of Life's Web	1	family:triggered(watched-event;At the beginning of your upkeep^ create a 1/1 colorless Spirit creature token for each Shrine you control.)	At the beginning of your upkeep, create a 1/1 colorless Spirit creature token for each Shrine you control.

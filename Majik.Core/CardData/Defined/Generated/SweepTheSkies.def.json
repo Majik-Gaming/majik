@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SweepTheSkies", "name": "Sweep the Skies",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1},
+      "power": 1, "toughness": 1, "colors": [], "subtypes": ["Thopter"], "keywords": ["Flying"],
+      "countLabel": "Converge", "countWording": "ForEachAfter", "extraTypes": ["Artifact"]
+    }}
+  }]}
+}

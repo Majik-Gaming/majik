@@ -40,6 +40,16 @@ internal sealed partial record InstructionGame
     internal bool GivesYourCreaturesEveryType => Words ==
         "Until end of turn, creatures you control have base power and toughness X/X and gain all creature types";
 
+    internal static (int Power, int Toughness)? ReadBaseSize(string words,
+        (int Power, int Toughness)? kept = null, int announcedX = 0)
+    {
+        var match = PrintedForm().Match(words);
+        if (!match.Success || kept is null && (!match.Groups["p"].Success || !match.Groups["t"].Success)) return null;
+        return (match.Groups["p"].Success ? Number(match, "p", announcedX) : kept.GetValueOrDefault().Power,
+            match.Groups["t"].Success && !new InstructionGame(words).ChoosesBaseValue
+                ? Number(match, "t", announcedX) : kept.GetValueOrDefault().Toughness);
+    }
+
     [GeneratedRegex(@"\bbecomes an? (?<form>.*?) with base power and toughness ", RegexOptions.CultureInvariant)]
     private static partial Regex PrintedFormShape();
 
@@ -67,11 +77,8 @@ internal sealed partial record InstructionGame
 
     internal static Action<int> WatchBaseSize(Permanent creature, string words, int announcedX = 0)
     {
-        var match = PrintedForm().Match(words);
         var kept = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
-        var expected = (match.Groups["p"].Success ? Number(match, "p", announcedX) : kept.Item1,
-            match.Groups["t"].Success && !new InstructionGame(words).ChoosesBaseValue
-                ? Number(match, "t", announcedX) : kept.Item2);
+        var expected = ReadBaseSize(words, kept, announcedX) ?? kept;
         if (new InstructionGame(words).CountsTowns) expected.Item1 = TownsInSizeGame.Length;
         var (colors, types) = ReadFormShape(words);
         var everyType = words.EndsWith(" and gain all creature types", StringComparison.Ordinal);

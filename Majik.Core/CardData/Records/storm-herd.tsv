@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Herd	hash	028a630448e452f3	
+Storm Herd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{W}{W} Sorcery
+Storm Herd	1	family:spell-instruction(variable-token-batch;create X 1/1 white Pegasus creature tokens with flying%2C where X is your life total)	Create X 1/1 white Pegasus creature tokens with flying, where X is your life total.

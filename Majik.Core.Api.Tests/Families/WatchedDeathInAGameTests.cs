@@ -559,6 +559,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
             return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
         }
+        if (KickedEntryRewardInAGameTests.Reads(TriggeredLineFamily.Frame(printed)))
+            return KickedEntryRewardInAGameTests.PlayReading(game, printed.Rest!, frame, sourceLeaves, doubled);
         if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(printed)))
             return KickedEntryReplacementInAGameTests.PlayReading(game, printed.Rest!,
                 TriggeredLineProof.Line(printed).Contains("destroy all lands", StringComparison.Ordinal), frame, sourceLeaves);
@@ -1156,6 +1158,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     else
                         await CoinFlipsInAGameTests.AttackIntoBlockerAndFlip(game, flipper, "Grizzly Bears",
                             CoinFace.Heads, sourceLeaves: false);
+                    continue;
+                }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { Effect: EffectDef.FlipCoins } loss
+                    && (loss.When is TriggerDef.DamageReceivedSelf && CoinFlipEffectGame.SacrificesOnLoss(loss)
+                        || CoinFlipEffectGame.DeathDamage(loss) is not null))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var flipper = at.Put(card);
+                    if (CoinFlipEffectGame.DeathDamage(loss) is { } amount)
+                        await CoinFlipEffectGame.PlayDeath(game, flipper, amount);
+                    else
+                        await CoinFlipEffectGame.PlaySacrificeOnDamage(game, flipper);
                     continue;
                 }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))

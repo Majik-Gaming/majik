@@ -56,7 +56,7 @@ public static class TokenTriggerValue
     }
 
     // Forecast only the public, deterministic token replacements. Never spend a replacement's one opportunity.
-    private static TokenCreationIntent Forecast(TokenCreationIntent intent, Permanent? leaving)
+    internal static TokenCreationIntent Forecast(TokenCreationIntent intent, Permanent? leaving)
     {
         if (intent.Controller.Replacements is not { } replacements || !replacements.Has<TokenCreationIntent>()) return intent;
         var applicable = replacements.Registered<TokenCreationIntent>()
@@ -99,10 +99,11 @@ public static class TokenTriggerValue
         return total;
     }
 
-    internal static double CountedPoints(EffectDef.CreateCreatureTokens tokens, Player creator, int amount)
+    internal static double CountedPoints(EffectDef.CreateCreatureTokens tokens, Player creator, int amount,
+        Permanent? leaving = null)
     {
         if (amount <= 0) return 0;
-        var points = Points(Forecast(new(creator, tokens.TokenSpec(), amount), leaving: null));
+        var points = Points(Forecast(new(creator, tokens.TokenSpec(), amount), leaving));
         return tokens.EntersTapped ? points * 0.75 : points;
     }
 
@@ -149,7 +150,15 @@ public static class TokenTriggerValue
             };
             return MixedPoints(together, new EffectContext(context, source), leaving: null);
         }
+        var permanent = firing.Source is Permanent { IsPresentOnBattlefield: true } live
+            && live.Ref == firing.SourceObject ? live : null;
+        if (effect is EffectDef.CreatePredefinedTokens { IsVariableTokenBatch: true } batch
+            && AmountForecast.For(batch.Count, firing.Controller, source: permanent) is { } predefined)
+            return PredefinedTokensWorth.AfterReplacements(batch, firing.Controller, predefined, givesUp: null);
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
+        if (tokens.HasInstructionValue
+            && AmountForecast.For(tokens.Count, firing.Controller, source: permanent) is { } counted)
+            return CountedPoints(tokens, firing.Controller, counted);
         if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
             return tokens.Count.For(firing.Controller);
         if (tokens.Count is QuantityDef.TriggeringEventAmount)

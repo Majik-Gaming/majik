@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MilitantAngel", "name": "Militant Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "OpponentsAttackedThisTurn", "power": 2,
+          "toughness": 2, "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"],
+          "countWording": "EqualTo"
+        }
+      }
+    ]
+  }]}
+}

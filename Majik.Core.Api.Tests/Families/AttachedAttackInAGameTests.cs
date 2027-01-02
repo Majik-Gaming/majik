@@ -349,7 +349,7 @@ public sealed class AttachedAttackInAGameTests
     [InlineData("Whenever enchanted permanent attacks", "draw a card")]
     [InlineData("Whenever equipped creature you control attacks", "draw a card")]
     [InlineData("Whenever equipped creature attacks", "it deals 1 damage to defending player")]
-    [InlineData("Whenever enchanted creature attacks", "you create a Treasure token for each creature you control")]
+    [InlineData("Whenever enchanted creature attacks", "you create a Treasure token for each creature it controls")]
     [InlineData("Whenever enchanted creature attacks", "each opponent creates a Treasure token")]
     public void MissingOrAdditionalWordsDoNotClaimAnAttachedAttack(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
@@ -358,6 +358,8 @@ public sealed class AttachedAttackInAGameTests
     [InlineData("Whenever equipped creature attacks", "put a +1/+1 counter on it", typeof(EffectDef.PutCounters))]
     [InlineData("Whenever equipped creature attacks", "it gains flying until end of turn", typeof(EffectDef.GrantKeywords))]
     [InlineData("Whenever enchanted creature attacks", "you scry 2", typeof(EffectDef.LibraryLook))]
+    [InlineData("Whenever enchanted creature attacks", "you create a Treasure token for each creature you control",
+        typeof(EffectDef.CreatePredefinedTokens))]
     public void AttachedAttackBindsTheCompleteInstruction(string head, string words, Type effect)
     {
         var frame = TriggerProductGame.Frame(head, words);

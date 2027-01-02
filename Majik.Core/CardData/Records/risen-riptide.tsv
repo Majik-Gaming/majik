@@ -1,0 +1,4 @@
+card	line	proved by	text
+Risen Riptide	hash	8a747686e90669eb	
+Risen Riptide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental 0/5
+Risen Riptide	1	family:triggered(watched-event;Whenever you cast a kicked spell^ ~ has base power and toughness 5/5 until end of turn.)	Whenever you cast a kicked spell, this creature has base power and toughness 5/5 until end of turn.

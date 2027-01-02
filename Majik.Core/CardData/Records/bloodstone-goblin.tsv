@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodstone Goblin	hash	2dcb5f7bd1076ac2	
+Bloodstone Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Bloodstone Goblin	1	family:triggered(watched-event;Whenever you cast a spell^ if that spell was kicked^ ~ gets +1/+1 and gains menace until end of turn.)	Whenever you cast a spell, if that spell was kicked, this creature gets +1/+1 and gains menace until end of turn.

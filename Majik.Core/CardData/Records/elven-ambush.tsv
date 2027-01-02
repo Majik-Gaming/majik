@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Ambush	hash	b1724f1d09615642	
+Elven Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Elven Ambush	1	family:spell-instruction(variable-token-batch;create a 1/1 green Elf Warrior creature token for each Elf you control)	Create a 1/1 green Elf Warrior creature token for each Elf you control.

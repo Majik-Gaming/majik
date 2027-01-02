@@ -1,0 +1,4 @@
+card	line	proved by	text
+Great Desert Prospector	hash	5bd8998bc62184d7	
+Great Desert Prospector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Artificer 3/2
+Great Desert Prospector	1	family:triggered(watched-event;When ~ enters^ create a tapped Powerstone token for each other creature you control.)	When this creature enters, create a tapped Powerstone token for each other creature you control.

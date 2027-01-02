@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FiremaneAvenger", "name": "Firemane Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "SourceAndOthers", "atLeast": 2,
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "this creature"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+        ]},
+        "targets": [{"description": "any target"}],
+        "word": "Battalion"
+      }
+    ]
+  }]}
+}

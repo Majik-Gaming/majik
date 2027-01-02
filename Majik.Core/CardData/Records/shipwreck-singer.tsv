@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shipwreck Singer	hash	c7025ec4d2181259	
+Shipwreck Singer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Siren 1/2
+Shipwreck Singer	1	HeldCombatCardsInAGameTests.SingerRequiresTheAttackThenShrinksOnlyAttackers, family:combat-keyword(flying)	Flying
+Shipwreck Singer	2	HeldCombatCardsInAGameTests.SingerRequiresTheAttackThenShrinksOnlyAttackers, family:simple-activation(declaration-requirement;{1}{U}: Target creature an opponent controls attacks this turn if able.)	{1}{U}: Target creature an opponent controls attacks this turn if able.
+Shipwreck Singer	3	HeldCombatCardsInAGameTests.SingerRequiresTheAttackThenShrinksOnlyAttackers, family:simple-activation(turn-change;{1}{B}%2C {T}: Attacking creatures get -1/-1 until end of turn.)	{1}{B}, {T}: Attacking creatures get -1/-1 until end of turn.

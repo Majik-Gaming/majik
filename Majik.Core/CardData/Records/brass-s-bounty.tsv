@@ -1,4 +1,4 @@
 card	line	proved by	text
 Brass's Bounty	hash	61c7851cf310424c	
-Brass's Bounty	0	-	{6}{R} Sorcery
-Brass's Bounty	1	-	For each land you control, create a Treasure token.
+Brass's Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Sorcery
+Brass's Bounty	1	family:spell-instruction(variable-token-batch;for each land you control%2C create a Treasure token)	For each land you control, create a Treasure token.

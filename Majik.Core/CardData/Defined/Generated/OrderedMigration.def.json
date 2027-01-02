@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OrderedMigration", "name": "Ordered Migration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "multiplier": 1
+      },
+      "power": 1, "toughness": 1, "colors": ["Blue"], "subtypes": ["Bird"], "keywords": ["Flying"],
+      "countLabel": "Domain", "countWording": "ForEachAfter"
+    }}
+  }]}
+}

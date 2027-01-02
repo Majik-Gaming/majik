@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galadriel's Dismissal	hash	77de01c61e9412d6	
+Galadriel's Dismissal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Galadriel's Dismissal	1	family:kicker-keyword({2}{W})	Kicker {2}{W}
+Galadriel's Dismissal	2	family:spell-instruction(kicked;target creature phases out. If this spell was kicked%2C each creature target player controls phases out instead)	Target creature phases out. If this spell was kicked, each creature target player controls phases out instead.

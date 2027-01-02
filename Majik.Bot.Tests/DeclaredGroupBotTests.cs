@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -162,6 +163,75 @@ public sealed class DeclaredGroupBotTests
         Assert.Same(flyer, Assert.Single(attacks).Attacker);
         Assert.All(ground, creature => Assert.Contains(creature, you.Zones.Battlefield.CardsView));
         Assert.Equal(2, draws.Count);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsSendBorosEliteWithTwoCompanions(int seats, bool desktop)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, seed: 7565);
+        var you = game.Alice;
+        var elite = (Permanent)game.Place(you, "Boros Elite");
+        elite.ClearSummoningSickness();
+        for (var index = 0; index < 2; index++)
+            game.Place(you, new Creature("Fixture Companion", "", 4, 4)).ClearSummoningSickness();
+        game.Place(game.Bob, "Grizzly Bears");
+        AimAtBob(game);
+        game.SetAgent(you, desktop
+            ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
+            : new HeuristicBotAgent());
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(3, attacks.Count);
+        Assert.Contains(attacks, attack => attack.Attacker == elite);
+        Assert.Equal(9, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EngineBotSendsCommandosWhenBattalionLeavesThemAvailableToBlock(bool printed, bool stunned)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+        using var game = new TestGame(seat, seat, seed: 7565);
+        var you = game.Alice;
+        you.LoseLife(18);
+        var definition = CardDefinition.Creature("Fixture Commandos", "{4}{W}", 3, 5)
+            .WithAbility(new TriggeredAbilityDef(
+                new TriggerDef.DeclaredGroup(TriggerDef.DeclaredGroupForm.SourceAndOthers, AtLeast: 2),
+                new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1),
+                    DurationDef.UntilEndOfTurn))).Build();
+        var commandos = (Permanent)(printed ? game.Place(you, "Nav Squad Commandos")
+            : game.Place(you, DefinitionBuild.Build(definition, you)));
+        commandos.ClearSummoningSickness();
+        // A stun counter goes instead of the untap (CR 122.1d).
+        if (stunned) commandos.Counters.Add(CounterType.Stun, 1);
+        var untaps = printed && !stunned;
+        var companion = CardDefinition.Creature("Fixture Companion", "", 1, 1).WithKeyword("Vigilance").Build();
+        for (var i = 0; i < 2; i++)
+            ((Permanent)game.Place(you, DefinitionBuild.Build(companion, you))).ClearSummoningSickness();
+        var threat = CardDefinition.Creature("Fixture Threat", "", 4, 4).WithKeyword("Trample").WithKeyword("Menace").Build();
+        var trampler = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(threat, game.Bob));
+        trampler.Tap();
+        game.SetAgent(you, new HeuristicBotAgent());
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.False(commandos.IsTapped);
+        if (untaps)
+        {
+            Assert.Contains(attacks, attack => attack.Attacker == commandos);
+            Assert.Equal(3, attacks.Count);
+        }
+        else Assert.DoesNotContain(attacks, attack => attack.Attacker == commandos);
     }
 
     private static void AimAtBob(TestGame game)

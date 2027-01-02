@@ -24,8 +24,11 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // alone or with the players its source dealt combat damage (CR 107.3a, 602.2b, 608.2h). No other reader is given those.
     internal bool ActivatedBounds { get; init; }
 
-    // This frame reads an X token batch and checks that the X can be supplied (CR 107.3a, 107.3m).
+    // This frame supplies the operands of a token batch (CR 107.3a, 107.3m, 608.2h).
     internal bool ReadsTokenBatchAmount { get; init; }
+
+    // "Mana spent to cast this spell" refers to the resolving spell's own receipt (CR 601.2h, 707.10).
+    internal bool ReadsTokenSpellPayment { get; init; }
 
     // One clause in a list of token kinds created by the same instruction.
     internal bool IsTokenListItem { get; init; }
