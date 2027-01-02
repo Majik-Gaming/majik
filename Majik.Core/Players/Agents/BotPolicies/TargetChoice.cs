@@ -40,6 +40,8 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
     internal static object? CommittedAim(GameContext game, PriorityAction action, bool activation) =>
         CreatureSacrificeActivationPolicy.AimOf(action, game)
         ?? (activation ? TargetedDamageActivationPolicy.AimOf(action, game) : null)
+        ?? (action is PriorityAction.ActivateAbility { Ability: ActivatedAbility delay }
+            ? EndStepActivationWorth.Best(delay, game)?.Aim : null)
         ?? (action is PriorityAction.ActivateAbility
             { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn } } shield }
             ? InstructionWorth.OfActivation(shield, game)?.Aim : null);

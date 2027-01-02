@@ -569,6 +569,18 @@ public sealed partial class CombatState
         return LiveBlocks().Where(b => b.Record.Attacker == self).Select(b => b.Creature).ToList();
     }
 
+    /// <summary>Every block between creatures that are still in combat, in the order they were declared or arrived: what
+    /// <see cref="BlockersOf"/> says of each attacker, read once.</summary>
+    internal List<Majik.Core.Players.Agents.BlockerDeclaration> LiveBlockPairs()
+    {
+        var attackers = new Dictionary<ObjectRef, Permanent>();
+        foreach (var (attack, creature) in LiveAttacks()) attackers[attack.Attacker] = creature;
+        var pairs = new List<Majik.Core.Players.Agents.BlockerDeclaration>();
+        foreach (var (block, blocker) in LiveBlocks())
+            if (attackers.TryGetValue(block.Attacker, out var attacker)) pairs.Add(new(blocker, attacker));
+        return pairs;
+    }
+
     /// <summary>CR 400.7, 506.4. Count an attacker's recorded blockers in one battlefield scan.</summary>
     internal int LiveBlockerCount(Permanent attacker)
     {

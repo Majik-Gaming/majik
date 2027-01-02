@@ -32,6 +32,7 @@ public sealed class JoinedActivationLineGames
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
             || GainControlInstructionGame.Reads(Words(line.Text))
             || DelayedCombatActivationGame.Reads(line.Text)
+            || DelayedEndStepActivationGame.Read(Words(line.Text)) is not null
             || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
             || ReadAttachedExile(Words(line.Text)) is not null || NamesARole(Words(line.Text)));
@@ -82,9 +83,13 @@ public sealed class JoinedActivationLineGames
             return;
         }
         await Play(name, reading, chooseGraveyardTarget: null);
+        // Activated in an end step, the permanent is still there when the change ends at cleanup (CR 514.2, 603.7).
+        if (DelayedEndStepActivationGame.Read(Words(line)) is not null)
+            await Play(name, reading, chooseGraveyardTarget: null, inTheEndStep: true);
     }
 
-    private static async Task Play(string name, LineReading reading, bool? chooseGraveyardTarget, bool removeGraveyardTarget = false)
+    private static async Task Play(string name, LineReading reading, bool? chooseGraveyardTarget, bool removeGraveyardTarget = false,
+        bool inTheEndStep = false)
     {
         var line = Reader.TryRender(reading)!;
         var frame = Reader.From(reading);
@@ -95,6 +100,11 @@ public sealed class JoinedActivationLineGames
         if (DelayedCombatActivationGame.Reads(line))
         {
             await DelayedCombatActivationGame.Play(game, you, source, line, ability);
+            return;
+        }
+        if (DelayedEndStepActivationGame.Read(Words(line)) is { } departure)
+        {
+            await departure.Play(game, you, source, ability, line, nextTurn: inTheEndStep);
             return;
         }
         game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
