@@ -1,5 +1,6 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -19,11 +20,12 @@ internal sealed class SwitchPowerAndToughnessInstructionGame : TriggerInstructio
     internal override IReadOnlyList<string> Words => [Source, Attacker, Single, Several];
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        base.HeadsFor(at, words).Where(head => (head, words) is
-            ("Whenever a land you control enters" or "Whenever you cast an instant or sorcery spell", Source)
-                or ("Whenever this creature attacks", Attacker)
-                or ("When this creature enters", Single)
-                or ("At the beginning of combat on your turn", Several));
+        at is WatchedEntryEventGame && words == Source ? ["Whenever a land you control enters"]
+            : base.HeadsFor(at, words).Where(head => (head, words) is
+                ("Whenever you cast an instant or sorcery spell", Source)
+                    or ("Whenever this creature attacks", Attacker)
+                    or ("When this creature enters", Single)
+                    or ("At the beginning of combat on your turn", Several));
 
     internal static Permanent[] Stock(TestGame game)
     {
@@ -49,7 +51,17 @@ internal sealed class SwitchPowerAndToughnessInstructionGame : TriggerInstructio
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var targets = _targets[game];
-        return WatchBoard(game, targets.Contains);
+        var incarnations = targets.Select(target => target.Ref).ToArray();
+        var board = WatchBoard(game, targets.Contains);
+        int RegisteredSwitches() => game.Services.Effects.EffectsWithoutSnapshots.Count(effect => effect.Layer == Layer.PT_Switch);
+        var before = RegisteredSwitches();
+        return times =>
+        {
+            board(times);
+            // Two actual switches restore the original pair. Count them so doing nothing fails this game.
+            var kept = targets.Where((target, i) => target.IsPresentOnBattlefield && target.Ref == incarnations[i]).Count();
+            Assert.Equal(before + times * kept, RegisteredSwitches());
+        };
     }
 
     internal static Action<int> WatchBoard(TestGame game, Func<Permanent, bool> affects)
