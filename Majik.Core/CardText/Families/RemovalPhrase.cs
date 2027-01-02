@@ -23,9 +23,10 @@ internal static class RemovalPhrase
         grammar.Read<TargetSpec>(NodeKind.Filter, phrase with
         {
             Text = targets,
-            ExactX = exactX && phrase.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) != false,
+            ExactX = exactX,
         }) is
-            { Filter: ZoneSelector { Zone: ZoneType.Battlefield } } spec
+            { Filter: ZoneSelector { Zone: ZoneType.Battlefield }
+                or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Battlefield } } } spec
             ? new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1)
             : null;
 

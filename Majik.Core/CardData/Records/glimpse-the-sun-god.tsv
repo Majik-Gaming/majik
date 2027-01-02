@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glimpse the Sun God	hash	43cf17324b7d38eb	
+Glimpse the Sun God	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W} Instant
+Glimpse the Sun God	1	family:ordered-steps-spell(tap X target creatures. Scry 1)	Tap X target creatures. Scry 1.

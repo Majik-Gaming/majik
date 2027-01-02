@@ -34,7 +34,8 @@ public sealed partial class CombatRestrictionProof
                 Name = $"Other face // {face}", TypeLine = $"Creature // {type}",
                 Faces = [new("Other face", TypeLine: "Creature"), new(face, TypeLine: type, OracleText: text[(face.Length + 2)..])],
             }
-            : new CardEntity { Name = name, TypeLine = type, OracleText = text };
+            : new CardEntity { Name = name, TypeLine = type, OracleText = text,
+                ManaCost = text.StartsWith("X target ", StringComparison.Ordinal) ? "{X}" : null };
     }
 
     private async Task PlaySpellOrBeside(LineReading node, Scene scene, bool omitted)
@@ -76,10 +77,23 @@ public sealed partial class CombatRestrictionProof
                 return;
             }
             var spec = Family.DefineSpell(node)!;
-            var builder = CardDefinition.Instant("Restriction fixture", "{1}").WithSpell(spec);
+            var counted = text.StartsWith("X target ", StringComparison.Ordinal);
+            var builder = CardDefinition.Instant("Restriction fixture", counted ? "{X}" : "{1}").WithSpell(spec);
             var spell = game.Place(you, (Card)DefinitionBuild.Build(builder, you), ZoneType.Hand);
-            game.AddMana(you, "C");
-            (await game.CastAsync(you, spell, target)).Should().BeTrue();
+            if (counted)
+            {
+                var second = (Permanent)game.Place(you, "Grizzly Bears");
+                scene.Facts["second"] = second;
+                game.AddMana(you, "CC");
+                game.Script(you).QueueX(2);
+                game.Script(you).QueueTargets([target, second]);
+                (await game.CastAsync(you, spell)).Should().BeTrue();
+            }
+            else
+            {
+                game.AddMana(you, "C");
+                (await game.CastAsync(you, spell, target)).Should().BeTrue();
+            }
         }
 
         scene.Facts["subject"] = subject;
@@ -97,6 +111,8 @@ public sealed partial class CombatRestrictionProof
             if (text.Contains(verb + " this turn.", StringComparison.Ordinal))
             {
                 effects.HasRestriction(subject, restriction).Should().BeTrue(text);
+                if (scene.Facts.TryGetValue("second", out var second))
+                    effects.HasRestriction((Permanent)second!, restriction).Should().BeTrue(text);
                 effects.HasRestriction(bystander, restriction).Should().BeFalse(text);
             }
 
@@ -183,7 +199,7 @@ public sealed partial class CombatRestrictionProofTests
         "row:bbaaf56fc0db", "row:de089fa21291", "row:76297aab62bf", "row:7009e7af43d9", "row:653e5f22aee0",
         "row:1e2461c74ab4", "row:0002100a4c01", "row:7ab4d9fa88d5", "row:1b0680afd725", "row:1091428677b7",
         "row:6dfac0479740", "row:e7099c970ddf", "row:d925edc44303", "row:6680585a2907", "row:c16d6777cab2",
-        "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a",
+        "row:07bd9bd4851d", "row:96a92d5176e6", "row:f2f8df92e05a", "row:d6fedb1af51a",
     ];
 
     [Fact]

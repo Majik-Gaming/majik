@@ -48,7 +48,8 @@ public sealed record SpellDef : IDefinitionData
         {
             if (Effect.ReadsAnnouncedX) return true;
             for (var slot = 0; slot < Targets.Count; slot++)
-                if (Targets[slot].CountIsX) return true;
+                if (Targets[slot] is { CountIsX: true } or { Filter.ReadsAnnouncedX: true }
+                    || Targets[slot].MaximumQuantity == QuantityDef.AnnouncedX) return true;
             return false;
         }
     }

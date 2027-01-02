@@ -145,22 +145,21 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             $"Cannot cast {proposal.Card.Name}: its total cost {proposal.Total!.Mana.ToBraceString()} cannot be paid (CR 601.2g-h).");
     }
 
-    internal static bool CanPayOption(CastProposal proposal, CastDryContext context, bool skipMana = false)
+    internal static bool CanPayOption(CastProposal proposal, CastDryContext context, bool skipMana = false,
+        Func<Player, bool>? useHelper = null)
     {
         var total = DetermineTotalCost.Cheapest(proposal, context);
-        return CanPayBeforeAnnouncement(proposal, context, skipMana ? total.WithoutMana() : total);
+        return Payable(proposal, context, skipMana ? total.WithoutMana() : total, out _, useHelper);
     }
 
-    private static bool CanPayBeforeAnnouncement(CastProposal proposal, CastDryContext context, TotalCost total) =>
-        Payable(proposal, context, total, out _);
-
-    private static bool Payable(CastProposal proposal, CastDryContext context, TotalCost total, out ManaCost? symbolPrice)
+    private static bool Payable(CastProposal proposal, CastDryContext context, TotalCost total, out ManaCost? symbolPrice,
+        Func<Player, bool>? useHelper = null)
     {
         symbolPrice = null;
         if (proposal.Announced is not null || !AnnouncedSymbols.In(total.Mana)
             || !(total.NeedsSymbolChoice || AnnounceChoices.MayAnnounceSymbols(proposal)))
-            return CanPay(proposal, context, total);
-        foreach (var (_, candidate) in AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana))
+            return CanPay(proposal, context, total, useHelper: useHelper);
+        foreach (var (_, candidate) in AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana, useHelper))
         {
             if (total.NeedsSymbolChoice) symbolPrice = candidate.Mana;
             return true;
