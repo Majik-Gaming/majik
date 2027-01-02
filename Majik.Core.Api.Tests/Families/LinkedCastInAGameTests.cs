@@ -147,6 +147,7 @@ public sealed class LinkedCastInAGameTests
         {
             using var floor = TestGame.AtLeastSeats(seats);
             using var game = new TestGame(playersGame: playersGame);
+            Table.Count();
             var you = game.Alice;
             var foe = game.Players[^1];
             game.SetTurn(you);

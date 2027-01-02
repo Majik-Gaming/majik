@@ -518,10 +518,31 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         return definition.Build();
     }
 
-    internal override Task PlaySpell(SpellDef? spell, Scene scene) =>
-        scene.Facts.TryGetValue("bargain spell", out var card) && card is string name
-            ? LinkedCastInAGameTests.PlayBargainSpellReading(scene.Game, name, spell)
-            : Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+    internal static string? LinkedPriceWitness(SpellDef? spell) => spell switch
+    {
+        { PaidKind: OptionalPriceKind.Teamwork, Effect: EffectDef.Exile } => "Cruel Alliance",
+        { PaidKind: OptionalPriceKind.Teamwork, Effect: EffectDef.Sequence } => "Timeline Inquiry",
+        { PaidKind: OptionalPriceKind.Additional, Effect: EffectDef.DealDamage } => "Voltage Surge",
+        { PaidKind: OptionalPriceKind.Additional } => "Undergrowth",
+        _ => null,
+    };
+
+    internal override Task PlaySpell(SpellDef? spell, Scene scene)
+    {
+        if (scene.Facts.GetValueOrDefault("bargain spell") is string bargainer)
+            return LinkedCastInAGameTests.PlayBargainSpellReading(scene.Game, bargainer, spell);
+        if (scene.Facts.GetValueOrDefault("linked spell") is not string name)
+            return Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+
+        var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
+        var price = OptionalCastPriceDef.Of(face)!;
+        // A control without the linked reward still casts and pays, with the plain effect in either case.
+        var builder = name == "Cruel Alliance" ? CardDefinition.Sorcery(name, face.Printed.ManaCost!)
+            : CardDefinition.Instant(name, face.Printed.ManaCost!);
+        var fixture = builder.WithSpell(spell ?? new SpellDef(face.Spell!.Targets, face.Spell.Effect)).WithAbility(price).Build();
+        return price.Kind == OptionalPriceKind.Teamwork ? TeamworkInAGameTests.Play(name, 2, fixture: fixture)
+            : SingleOptionalPriceInAGameTests.Play(name, 2, fixture: fixture);
+    }
 
     // A whole-card game checks at once. The proof runner calls Check after taking the scene's snapshot.
     private static void Verify(Scene? scene, System.Action check)
@@ -532,7 +553,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     internal void Check(Scene scene)
     {
-        if (!scene.Facts.ContainsKey("bargain spell")) ((System.Action)scene.Facts["check"]!)();
+        if (!scene.Facts.ContainsKey("bargain spell") && !scene.Facts.ContainsKey("linked spell"))
+            ((System.Action)scene.Facts["check"]!)();
     }
 
     internal override void Check(Snapshot before, Snapshot after) =>

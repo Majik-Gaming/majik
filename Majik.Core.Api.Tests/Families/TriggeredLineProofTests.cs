@@ -33,6 +33,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string KickedEntryReward = "kicked-entry-reward";
     private const string KickedSweep = "kicked-sweep";
     private const string KickedCastReward = "kicked-cast-reward";
+    private const string TeamworkWatcher = "teamwork-watcher";
     private const string Incubator = "incubator";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
@@ -96,6 +97,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             or EffectDef.LookAndTakeToHand { OnMiss: not null })
         {
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+            return;
+        }
+        if (TeamworkInAGameTests.RecognizesWatcher(frame))
+        {
+            scene.Facts[TeamworkWatcher] = frame!.When is TriggerDef.BecomesTapped;
             return;
         }
         if (KickedCastRewardInAGameTests.Witness(frame) is { } watcher)
@@ -173,6 +179,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.GetValueOrDefault(TeamworkWatcher) is bool watchesTap)
+            return TeamworkInAGameTests.PlayWatcherReading(scene.Game, watchesTap, omitLine ? null : frame);
         if (scene.Facts.GetValueOrDefault(KickedCastReward) is string watcher)
             return KickedCastRewardInAGameTests.PlayReading(scene.Game, watcher, omitLine ? null : frame);
         if (scene.Facts.GetValueOrDefault("bargain entry") is string bargainer)
@@ -807,6 +815,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))
             {
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
+                continue;
+            }
+            if (TeamworkInAGameTests.RecognizesWatcher(triggered))
+            {
+                using var teamworkGame = Table.New(variant);
+                var teamworkTable = Table.Of(teamworkGame);
+                await TeamworkInAGameTests.PlayWatcher(teamworkGame, teamworkTable.You, teamworkTable.Put(name),
+                    triggered!.When is TriggerDef.BecomesTapped);
                 continue;
             }
             if (KickedCastRewardInAGameTests.Reads(triggered))

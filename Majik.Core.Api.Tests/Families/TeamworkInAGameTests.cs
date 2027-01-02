@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Costs;
@@ -45,7 +46,7 @@ public sealed class TeamworkInAGameTests
     }
 
     internal static async Task Play(string name, int seats, bool playersGame = false, Variant variant = Variant.Plain,
-        bool countered = false, bool restInPeace = false)
+        bool countered = false, bool restInPeace = false, CardDefinition? fixture = null)
     {
         if (name == "Atlantis Attacks")
         {
@@ -65,7 +66,8 @@ public sealed class TeamworkInAGameTests
             var teammate = (Permanent)game.Place(you, name == "Go Nuts!" ? "Hill Giant" : "Grizzly Bears");
             teammate.HasSummoningSickness = true;
             var from = table.Owner == you ? ZoneType.Hand : ZoneType.Exile;
-            var card = game.Place(table.Owner, name, from);
+            var card = fixture is null ? game.Place(table.Owner, name, from)
+                : (Card)game.Place(table.Owner, DefinitionBuild.Build(fixture, table.Owner), from);
             if (from == ZoneType.Exile) ExilePlayPermission.Grant(card, you, PermittedCastPrice.ItsManaCost);
             var life = receiver.LifeTotal;
             var taps = game.Record<PermanentTappedEvent>();
@@ -186,6 +188,56 @@ public sealed class TeamworkInAGameTests
         }
     }
 
+    internal static bool RecognizesWatcher(TriggeredAbilityDef? ability) => ability?.When is
+        TriggerDef.BecomesTapped { PaidPrice: OptionalPriceKind.Teamwork }
+        or TriggerDef.SpellCast { PaidPrice: OptionalPriceKind.Teamwork };
+
+    internal static Task PlayWatcherReading(TestGame game, bool watchesTap, TriggeredAbilityDef? frame)
+    {
+        var builder = CardDefinition.Creature("Teamwork Watcher", "{1}", 2, 2);
+        if (frame is not null) builder.WithAbility(frame);
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(builder.Build(), game.Alice));
+        return PlayWatcher(game, game.Alice, source, watchesTap);
+    }
+
+    internal static async Task PlayWatcher(TestGame game, Player you, Permanent source, bool watchesTap)
+    {
+        game.SetTurn(you);
+        var power = source.GetEffectivePower();
+        var draws = game.Record<CardDrawnEvent>();
+        source.Tap();
+        await game.ResolveAsync();
+        Assert.Equal(power, source.GetEffectivePower());
+        Assert.Empty(draws);
+        source.Untap();
+
+        var plain = game.Place(you, "Timeline Inquiry", ZoneType.Hand);
+        var discard = game.Place(you, "Forest", ZoneType.Hand);
+        for (var i = 0; i < 3; i++) game.Place(you, "Island", ZoneType.Library);
+        game.AddMana(you, "3U");
+        await Cast(game, you, plain, paid: false);
+        game.Script(you).QueueChoice(choices => [Assert.Single(choices, choice => choice == discard)]);
+        await game.ResolveAsync();
+        Assert.Equal(3, draws.Count(draw => draw.Player == you));
+        Assert.DoesNotContain(you.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken && card != source);
+        Assert.Equal(power, source.GetEffectivePower());
+        draws.Clear();
+
+        var helper = watchesTap ? source : (Permanent)game.Place(you, "Grizzly Bears");
+        var spell = game.Place(you, "Timeline Inquiry", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(you, "Island", ZoneType.Library);
+        game.AddMana(you, "3U");
+        game.Script(you).QueueChoice(choices => [Assert.Single(choices, choice => choice == helper)]);
+        await Cast(game, you, spell, paid: true);
+        await game.ResolveAsync();
+
+        Assert.Equal(power + (watchesTap ? 1 : 0), source.GetEffectivePower());
+        Assert.Equal(watchesTap ? 4 : 3, draws.Count(draw => draw.Player == you));
+        var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken && card != source);
+        if (watchesTap) Assert.Empty(tokens);
+        else AssertRobot(Assert.Single(tokens));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -224,7 +276,11 @@ public sealed class TeamworkInAGameTests
         Assert.Equal(2, maria.GetEffectiveToughness());
         Assert.Equal(7, draws.Count);
         Assert.Equal(7, you.Zones.Hand.GetCards().Count());
-        var robot = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), permanent => permanent.IsToken);
+        AssertRobot(Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), permanent => permanent.IsToken));
+    }
+
+    private static void AssertRobot(Permanent robot)
+    {
         Assert.Contains(CardSubtype.Robot, robot.Subtypes);
         Assert.Contains(CardSubtype.Hero, robot.Subtypes);
         Assert.True(CurrentCharacteristics.HasType(robot, CardType.Artifact));
