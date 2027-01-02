@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -30,6 +31,7 @@ public sealed class JoinedActivationLineGames
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
+            || InstructionLifeResultGame.Reads(Words(line.Text))
             || GainControlInstructionGame.Reads(Words(line.Text))
             || DelayedCombatActivationGame.Reads(line.Text)
             || DelayedEndStepActivationGame.Read(Words(line.Text)) is not null
@@ -97,6 +99,14 @@ public sealed class JoinedActivationLineGames
         var you = game.Alice;
         var source = (Permanent)game.Place(you, name);
         var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
+        var resultWords = Words(line);
+        if (InstructionLifeResultGame.Reads(resultWords)
+            && frame?.Costs.OfType<CostDef.Sacrifice>().SingleOrDefault()?.Filter is
+                ObjectFilter.And { B: ObjectFilter.HasName fodder })
+        {
+            await InstructionLifeResultGame.PlayNamedSacrifice(game, you, source, ability, fodder.Name, resultWords);
+            return;
+        }
         if (DelayedCombatActivationGame.Reads(line))
         {
             await DelayedCombatActivationGame.Play(game, you, source, line, ability);
@@ -114,6 +124,15 @@ public sealed class JoinedActivationLineGames
         var payment = new SimpleActivationGame(game, you, source, costOnly);
         game.SetTurn(you, turn: 2);
         payment.Arrange();
+        if (InstructionLifeResultGame.Reads(resultWords))
+        {
+            var result = InstructionLifeResultGame.Watch(game, you, resultWords);
+            Assert.True(await payment.ActivateAsync(ability));
+            payment.CheckPaid();
+            await game.ResolveAsync();
+            result(1);
+            return;
+        }
         if (JoinedTurnDamageGame.Read(Words(line)) is { } prevention)
         {
             await prevention.Play(game, async target =>

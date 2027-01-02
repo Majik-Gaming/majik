@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Tithe	hash	352a5bc01674e1e5	
+Blood Tithe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Blood Tithe	1	family:ordered-steps-spell(each opponent loses 3 life. You gain life equal to the life lost this way)	Each opponent loses 3 life. You gain life equal to the life lost this way.

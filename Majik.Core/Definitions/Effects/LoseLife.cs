@@ -144,7 +144,7 @@ public abstract partial record EffectDef
             ? new(new Affected.Target(Slot), Helps: false, Temporary: false)
             : null;
 
-        internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
+        internal override bool ReadsAnnouncedX => Amount.XMultiplier is not null and not 0;
 
         internal override QuantityDef? PlayerAmount => Who is LifeLosers.You or LifeLosers.EachOpponent ? Amount : null;
 
@@ -177,50 +177,65 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            ResolveLoss(context, measureLoss: false);
+            return ValueTask.CompletedTask;
+        }
+
+        internal override InstructionResultKind? ProducedResult => InstructionResultKind.LifeLost;
+
+        internal override ValueTask<InstructionResult> ResolveRecording(EffectContext context) =>
+            ValueTask.FromResult(new InstructionResult(InstructionResultKind.LifeLost, ResolveLoss(context, measureLoss: true)));
+
+        private int ResolveLoss(EffectContext context, bool measureLoss)
+        {
             if (Who == LifeLosers.EachPlayer && Amount is QuantityDef.RevealedTopMaxManaValue { ForController: true })
             {
                 var revealed = context.RevealedTopCards;
                 var players = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players])
                     .Where(player => revealed.Any(card => card.PlayerId == player.Id)).ToArray();
-                Fx.ChangeLifeTogether(context.Controller, players, 0,
-                    player => -revealed.First(card => card.PlayerId == player.Id).ManaValue);
-                return ValueTask.CompletedTask;
+                return Fx.ChangeLifeTogether(context.Controller, players, 0,
+                    player => -revealed.First(card => card.PlayerId == player.Id).ManaValue, measureLoss);
             }
             if (Who == LifeLosers.EachOpponent && Amount is QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.RecipientsLifeLost })
             {
                 var opponents = ContextOpponents.Of(ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller).ToArray();
-                Fx.ChangeLifeTogether(context.Controller, opponents, 0, opponent => -opponent.LifeLostThisTurn);
-                return ValueTask.CompletedTask;
+                return Fx.ChangeLifeTogether(context.Controller, opponents, 0, opponent => -opponent.LifeLostThisTurn, measureLoss);
             }
             var amount = Amount.Evaluate(context);
-            if (amount <= 0) return ValueTask.CompletedTask;
+            if (amount <= 0) return 0;
             if (Who is LifeLosers.EachPlayer or LifeLosers.EachOpponent)
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
                 var recipients = Who == LifeLosers.EachPlayer ? seats : ContextOpponents.Of(seats, context.Controller).ToArray();
-                Fx.ChangeLifeTogether(context.Controller, recipients, -amount);
-                return ValueTask.CompletedTask;
+                return Fx.ChangeLifeTogether(context.Controller, recipients, -amount, measureLoss: measureLoss);
             }
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
-            if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
+            var lost = 0;
+            void Lose(Player player)
+            {
+                if (measureLoss) lost += Fx.LoseLifeWithResult(player, amount);
+                else Fx.LoseLife(player, amount);
+            }
+
+            if (Who == LifeLosers.You) Lose(context.Controller);
             else if (Who is LifeLosers.DefendingPlayer or LifeLosers.ItsController or LifeLosers.ThatCreaturesController)
             {
                 var player = Who == LifeLosers.DefendingPlayer ? context.Resolution.DefendingPlayer
                     : context.Resolution.TriggeringObjectController;
-                if (player is { HasLost: false }) Fx.LoseLife(player, amount);
+                if (player is { HasLost: false }) Lose(player);
             }
             else if (Who == LifeLosers.ThatPlayer)
             {
                 // CR 800.4a: one who has left loses nothing.
-                if (context.Resolution.TriggeringPlayer is { HasLost: false } named) Fx.LoseLife(named, amount);
+                if (context.Resolution.TriggeringPlayer is { HasLost: false } named) Lose(named);
             }
             else if (Who == LifeLosers.Target)
                 foreach (var target in context.Targets(Slot))
                 {
-                    if (target is Player player) Fx.LoseLife(player, amount);
+                    if (target is Player player) Lose(player);
                 }
-            return ValueTask.CompletedTask;
+            return lost;
         }
     }
 }

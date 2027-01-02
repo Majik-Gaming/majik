@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tormented Hero	hash	1be1487905bb123c	
+Tormented Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Warrior 2/1
+Tormented Hero	1	family:enters-tapped(this)	This creature enters tapped.
+Tormented Hero	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ each opponent loses 1 life. You gain life equal to the life lost this way.)	Heroic — Whenever you cast a spell that targets this creature, each opponent loses 1 life. You gain life equal to the life lost this way.

@@ -15,10 +15,29 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
         OtherRecords: [typeof(EffectDef.LoseLife)], RequiredText: " life");
 
     internal override bool ReservesLegacyRecords => false;
-    internal override bool Records(EffectDef effect) => Matches(effect);
+    internal override bool Records(EffectDef effect) => Matches(effect) || MatchesJoined(effect);
     internal override bool Matches(EffectDef effect) =>
-        !GainLifeRow.UsesWatchedCreatureBody(effect) && AmountOf(effect) is { } amount && CountedSentence.IsAmount(amount);
+        !GainLifeRow.UsesWatchedCreatureBody(effect) && AmountOf(effect) is { } amount
+        && amount is not QuantityDef.PreviousInstructionResult && CountedSentence.IsAmount(amount);
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife or EffectDef.LoseLife && Matches(effect);
+
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords => ["you gain life equal to ", "each opponent loses life equal to ", "each opponent loses X life, where X is "];
+    internal override bool MatchesJoined(EffectDef effect) => effect is
+        EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.PreviousInstructionResult }
+        or EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.InView or QuantityDef.TurnCount }
+        || InstructionResultWords.IsDevotionLoss(effect);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host)
+    {
+        if (phrase.Text.StartsWith("each opponent loses X life, where X is ", StringComparison.Ordinal))
+            return InstructionResultWords.ReadDevotionLoss(phrase, grammar);
+        return (phrase.PreviousInstruction is not null
+                || phrase.Text.StartsWith("each opponent loses life equal to ", StringComparison.Ordinal))
+            && ReadCounted(phrase, grammar) is { } effect && MatchesJoined(effect) ? effect : null;
+    }
+
+    internal override string? Render(EffectDef effect, IRenderer renderer) => InstructionResultWords.PrintDevotionLoss(effect, renderer);
 
     internal static QuantityDef? AmountOf(EffectDef effect) => effect.LifeQuantity ?? effect.PlayerAmount;
 

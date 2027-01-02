@@ -70,6 +70,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         ["Fanatic of Mogis"] = "correct: devotion is counted as it resolves, without the Fanatic (CR 608.2h); the table has no other red permanent",
         ["Gray Merchant of Asphodel"] = "correct: devotion is counted as it resolves, without the Merchant (CR 608.2h); the table has no other black permanent",
         ["Kessig Malcontents"] = "correct: the Humans you control are counted as it resolves (CR 608.2h)",
+        ["Malakir Bloodwitch"] = "correct: the Vampires you control are counted as it resolves, without the Bloodwitch (CR 608.2h); the table has no other Vampire",
         ["Northern Air Temple"] = "correct: the Shrines you control are counted as it resolves, without the Temple (CR 608.2h)",
         ["Opportunistic Dragon"] = "correct: \"for as long as this creature remains on the battlefield\" has ended before it could begin, so nothing changes, control included (CR 611.2b)",
         ["Shaman of the Pack"] = "correct: the Elves you control are counted as it resolves (CR 608.2h)",

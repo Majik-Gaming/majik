@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScholarOfAthreos", "name": "Scholar of Athreos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {
+          "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult", "kind": "LifeLost"
+          }},
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bubbling Cauldron	hash	ee4411c3863a501a	
+Bubbling Cauldron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Bubbling Cauldron	1	family:simple-activation(gain-life;{1}%2C {T}%2C Sacrifice a creature: You gain 4 life.)	{1}, {T}, Sacrifice a creature: You gain 4 life.
+Bubbling Cauldron	2	family:joined-activation(;{1}%2C {T}%2C Sacrifice a creature named Festering Newt: Each opponent loses 4 life. You gain life equal to the life lost this way.)	{1}, {T}, Sacrifice a creature named Festering Newt: Each opponent loses 4 life. You gain life equal to the life lost this way.

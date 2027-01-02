@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Subversion", "name": "Subversion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {
+          "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult", "kind": "LifeLost"
+          }},
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

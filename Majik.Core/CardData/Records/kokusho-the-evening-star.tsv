@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kokusho, the Evening Star	hash	22616751996a0aea	
+Kokusho, the Evening Star	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Legendary Creature — Dragon Spirit 5/5
+Kokusho, the Evening Star	1	family:combat-keyword(flying)	Flying
+Kokusho, the Evening Star	2	family:triggered(watched-event;When ~ dies^ each opponent loses 5 life. You gain life equal to the life lost this way.)	When Kokusho dies, each opponent loses 5 life. You gain life equal to the life lost this way.

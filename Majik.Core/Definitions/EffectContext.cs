@@ -15,7 +15,7 @@ namespace Majik.Core.Definitions;
 /// the announced X (CR 107.3), the chosen modes (CR 700.2) and the values of the
 /// source's links (CR 607.2d). A node captures nothing else.
 /// </summary>
-public class EffectContext
+public partial class EffectContext
 {
     private readonly ResolutionContext _resolution;
     private readonly ICard? _card;
@@ -57,7 +57,7 @@ public class EffectContext
     internal int ExiledFromHand => this is WithCardResults result ? result.FromHand : 0;
 
     // Store results only on the contexts of instructions that set them.
-    private sealed class WithCardResults(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
+    private class WithCardResults(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
         VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled, int fromHand)
         : EffectContext(resolution, card, discoveredManaValue, votes, chosenPlayer)
     {

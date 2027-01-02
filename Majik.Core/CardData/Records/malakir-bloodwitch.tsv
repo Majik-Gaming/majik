@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malakir Bloodwitch	hash	0fb9a83e8f772da9	
+Malakir Bloodwitch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Shaman 4/4
+Malakir Bloodwitch	1	family:intrinsic-color-protection(flying;white)	Flying, protection from white
+Malakir Bloodwitch	2	family:triggered(watched-event;When ~ enters^ each opponent loses life equal to the number of Vampires you control. You gain life equal to the life lost this way.)	When this creature enters, each opponent loses life equal to the number of Vampires you control. You gain life equal to the life lost this way.

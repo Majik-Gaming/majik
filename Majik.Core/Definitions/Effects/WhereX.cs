@@ -121,12 +121,19 @@ public abstract partial record EffectDef
             return (counted.Each ?? 1) * LiveDefinition.Evaluate(count, scope);
         }
 
-        internal override ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => Then.Resolve(Bind(context));
+
+        internal override InstructionResultKind? ProducedResult => Then.ProducedResult;
+
+        internal override ValueTask<InstructionResult> ResolveRecording(EffectContext context) =>
+            Then.ResolveRecording(Bind(context));
+
+        private EffectContext Bind(EffectContext context)
         {
             var amount = CountsOtherThanRecipient && context.Resolution.TriggeringObject?.OnTheBattlefield is { } recipient
                 ? BattlefieldAmount(context.PermanentScope, recipient) ?? Amount.Evaluate(context)
                 : Amount.Evaluate(context);
-            return Then.Resolve(context.WithX(Math.Max(0, amount)));
+            return context.WithX(Math.Max(0, amount));
         }
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent of Masks	hash	fa3ff104f4345939	
+Agent of Masks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Creature — Human Advisor 2/3
+Agent of Masks	1	family:triggered(watched-event;At the beginning of your upkeep^ each opponent loses 1 life. You gain life equal to the life lost this way.)	At the beginning of your upkeep, each opponent loses 1 life. You gain life equal to the life lost this way.

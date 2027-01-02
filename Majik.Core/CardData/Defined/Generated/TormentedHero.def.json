@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TormentedHero", "name": "Tormented Hero",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "this creature"}
+          }
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {
+            "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult",
+              "kind": "LifeLost"
+            }},
+            "join": "Sentence"
+          }
+        ]},
+        "word": "Heroic"
+      }
+    ]
+  }]}
+}

@@ -45,6 +45,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)
     {
         createsPredefinedTokens = false;
+        if (joined.IsLifeLostRider()) return true;
         if (UntapShield(joined) is not null) return true;
         if (joined.Steps.Count < 2 || joined.Steps.Count > 3 && !joined.HasNamedDiscard) return false;
         var bound = BoundPart(joined);
@@ -119,6 +120,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal static int Of(EffectDef.Instructions joined, GameContext game, ICard? source, object? target,
         Func<Permanent, bool>? givesUp = null)
     {
+        if (joined.IsLifeLostRider()) return source is null ? 0 : joined.LifeLostRiderWorth(game, source);
         if (UntapShield(joined) is { } shield)
         {
             if (target is not Permanent creature || TurnDamageWorth.Waiting(game)) return 0;
@@ -163,6 +165,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal static int Untargeted(EffectDef.Instructions joined, GameContext game, ICard? source,
         Func<Permanent, bool>? givesUp)
     {
+        if (joined.IsLifeLostRider()) return source is null ? 0 : joined.LifeLostRiderWorth(game, source);
         var projection = new SequenceWorth(game, source, null, givesUp);
         foreach (var step in joined.Steps)
             if (JoinedTargets.Slot(step) is null) projection.Project(step, null);

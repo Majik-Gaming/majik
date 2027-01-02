@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AgentOfMasks", "name": "Agent of Masks",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Advisor"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {
+          "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult", "kind": "LifeLost"
+          }},
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}
