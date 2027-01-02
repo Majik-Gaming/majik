@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
@@ -125,6 +126,16 @@ public static class SacrificeGain
                     .OfType<Permanent>().Where(blocker => !payment.Takes(blocker, 1)));
                 aim = fight.Blocker;
                 return fight.Worth;
+            }
+
+            if (definition.Targets is [var controlled] && self.Game is { } controlGame
+                && BorrowedCreaturePolicy.ControlOf(definition.Effect) is { TargetSlot: 0, Duration: var duration }
+                && duration != DurationDef.UntilEndOfTurn)
+            {
+                var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+                var stolen = BorrowedCreaturePolicy.BestTarget(controlled, view, source, definition.Effect);
+                aim = stolen.Aim;
+                return stolen.Value;
             }
 
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
@@ -295,6 +306,20 @@ public static class SacrificeGain
 
     internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
+        if (card is Card { Definition: { } definition } source && self.Game is { } controlGame
+            && (definition.AnnouncedFace(source) ?? definition.Faces[0]).Spell is
+                { Targets: [var controlled], Effect: EffectDef.GainControl { Duration: null, Recipient: Drawers.You } })
+        {
+            var view = new GameContext(self, players, self, 0, null, controlGame.Services.Stack);
+            var best = TargetEvaluator.Candidates(controlled, view, new TargetChooser(self, card, SourceIsSpell: true))
+                .OfType<Permanent>()
+                .Where(permanent => permanent.Controller is { } holder && controlGame.AreOpponents(self.Id, holder.Id)
+                    && !SacrificeSituation.IsDoomed(permanent))
+                .MaxBy(SacrificeTradePolicy.GiveUpValue);
+            aim = best;
+            return best is null ? 0 : 2 * SacrificeTradePolicy.GiveUpValue(best);
+        }
+
         if (card is Card { Definition: { } printed } casting
             && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
             && self.Game is { } game)

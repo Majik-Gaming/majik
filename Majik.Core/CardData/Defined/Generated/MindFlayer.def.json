@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MindFlayer", "name": "Mind Flayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Horror"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": {"$type": "Conditional",
+          "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+          "sourceWords": "this creature"
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "word": "Dominate Monster"
+    }]
+  }]}
+}

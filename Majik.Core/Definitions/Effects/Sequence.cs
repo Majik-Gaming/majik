@@ -110,7 +110,12 @@ public abstract partial record EffectDef
         [DefinitionDerived("Instructions projects the steps with their joins and subjects.", typeof(Instructions))]
         public Seq<EffectDef> Steps { get; }
 
-        public override int? DescribeBorrowedTarget() => Steps[0].DescribeBorrowedTarget();
+        public override int? DescribeBorrowedTarget()
+        {
+            foreach (var step in Steps)
+                if (step.DescribeBorrowedTarget() is { } slot) return slot;
+            return null;
+        }
 
         internal override ShuffleRedraw? ShuffleOfTarget(int slot) =>
             Steps.Select(step => step.ShuffleOfTarget(slot)).FirstOrDefault(shuffle => shuffle is not null);
@@ -453,6 +458,8 @@ public abstract partial record EffectDef
         ThatCreature,
         ExplicitGroup,
         EachOfThoseCreatures,
+        ThatPermanent,
+        ThatArtifact,
         ThatPlayer,
     }
 

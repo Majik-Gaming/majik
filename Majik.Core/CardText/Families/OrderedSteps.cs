@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -220,7 +221,7 @@ internal static partial class OrderedSteps
         || read is { Step: EffectDef.CreateRole { Host: Affected.Target { Distributive: true } },
                 Subject: EffectDef.StepSubject.EachOfThoseCreatures }
             && targets is [{ Min: 1, Max: 2, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield, Filter: var filter } }]
-            && IsCreature(filter);
+            && HasType(filter, CardType.Creature);
 
     // The words after the target phrase that a step begins with.
     private static string WithoutTarget(string words, IRenderer renderer, int slot)
@@ -335,7 +336,8 @@ internal static partial class OrderedSteps
                 && reader.Joins(theirs, grammar.Targets) ? (theirs, EffectDef.StepSubject.Shared) : null;
         else if (reader.ReadsEarlierPlayers && sharesSubject && earlier.Group is { } group && StartsWithABareVerb(piece))
             (piece, subject) = (group + piece, EffectDef.StepSubject.Shared);
-        else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal))
+        else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal)
+            && !piece.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
         {
             if (!earlier.You) return null;
             (piece, subject) = (You + piece, EffectDef.StepSubject.Shared);
@@ -356,6 +358,8 @@ internal static partial class OrderedSteps
         pronoun switch
         {
             EffectDef.StepSubject.It => "it",
+            EffectDef.StepSubject.ThatPermanent => "that permanent",
+            EffectDef.StepSubject.ThatArtifact => "that artifact",
             EffectDef.StepSubject.EachOfThoseCreatures => "each of those creatures",
             _ => "that creature",
         };
@@ -384,7 +388,9 @@ internal static partial class OrderedSteps
                 EffectDef.StepSubject.Shared when step.TargetPlayerSlot is { } slot => WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.Shared when GroupLead(step) is { } group && words.StartsWith(group, StringComparison.Ordinal) => words[group.Length..],
                 EffectDef.StepSubject.ThatPlayer when step.TargetPlayerSlot is { } slot => ThatPlayer + WithoutTarget(words, renderer, slot),
-                EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when step.ChangedTargetSlot is { } slot =>
+                EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature or EffectDef.StepSubject.ThatPermanent
+                    or EffectDef.StepSubject.ThatArtifact
+                    when step.ChangedTargetSlot is { } slot =>
                     PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.It when ChangedPermanent(step) is Affected.ThisObject => words,
                 EffectDef.StepSubject.Usual or EffectDef.StepSubject.ExplicitGroup => words,

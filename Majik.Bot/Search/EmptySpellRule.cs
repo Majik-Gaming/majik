@@ -82,6 +82,7 @@ internal static class EmptySpellRule
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, forecast, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        if (!BorrowedCreaturePolicy.WorthCasting(ctx, card, definition)) return true;
         if (!AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative, additional,
                 freeX ?? (free && alternative is null ? 0 : null))) return true;
         if (AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)) return true;
@@ -211,15 +212,14 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.IfCastDuringOwnMain guarded)
                 return Selected(guarded) is { } branch ? Effect(branch) : Impact.Empty;
+            if (effect.DescribeBorrowedTarget() is { } borrowed)
+                return Target(borrowed, TargetEffect.OfSlot(effect, borrowed)!.Value);
             if (effect is EffectDef.Instructions bound && Definition.TargetRequests is [var request]
                 && InstructionWorth.JudgesBoundTarget(bound))
                 return InstructionWorth.BoundTargetHasValue(bound, Ctx, Admitted(0), request.MinTargets == 0)
                     ? Impact.CouldHelp : request.MinTargets == 0 ? Impact.Empty : Impact.WrongSide;
             if (effect is EffectDef.Sequence sequence)
             {
-                // CR 608.2c: the subsequent untap and haste help the creature's new controller.
-                if (sequence.DescribeBorrowedTarget() is { } borrowed)
-                    return Target(borrowed, TargetEffect.OfSlot(sequence, borrowed)!.Value);
                 // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
                 // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)

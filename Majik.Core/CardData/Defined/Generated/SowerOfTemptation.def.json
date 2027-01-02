@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SowerOfTemptation", "name": "Sower of Temptation",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "OnBattlefield"}],
+            "sourceWords": "this creature"
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

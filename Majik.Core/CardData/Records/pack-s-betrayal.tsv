@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pack's Betrayal	hash	c894b9bf57ea5f6f	
+Pack's Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Pack's Betrayal	1	family:ordered-steps-spell(gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If you control a Wolf or Werewolf; scry 2)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If you control a Wolf or Werewolf, scry 2.

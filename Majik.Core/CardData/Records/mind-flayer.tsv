@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mind Flayer	hash	71961a3c8ac1c08f	
+Mind Flayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Horror 3/3
+Mind Flayer	1	family:triggered(watched-event;Dominate Monster — When ~ enters^ gain control of target creature for as long as you control ~.)	Dominate Monster — When this creature enters, gain control of target creature for as long as you control this creature.

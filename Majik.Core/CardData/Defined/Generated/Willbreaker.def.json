@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Willbreaker", "name": "Willbreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "who": "You", "whose": "AnOpponent"
+      },
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "duration": {"$type": "Conditional",
+          "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+          "sourceWords": "this creature"
+        }
+      }
+    }]
+  }]}
+}

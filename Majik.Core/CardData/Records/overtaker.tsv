@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overtaker	hash	8efd5db34686af2c	
+Overtaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Spellshaper 1/1
+Overtaker	1	family:joined-activation(;{3}{U}%2C {T}%2C Discard a card: Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn.)	{3}{U}, {T}, Discard a card: Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn.

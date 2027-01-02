@@ -11,6 +11,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal static readonly JoinedInstructionSteps Trigger = new(InstructionHost.Trigger);
     internal static readonly JoinedInstructionSteps Spell = new(InstructionHost.Spell);
     public bool ReadsEarlierTargets => true;
+    public bool ReadsEarlierControlTarget => true;
     public bool ReadsEarlierPlayers => true;
 
     private readonly InstructionHost _host = host;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enthralling Victor	hash	114c2dc67322e9f5	
+Enthralling Victor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 3/2
+Enthralling Victor	1	family:triggered(watched-event;When ~ enters^ gain control of target creature an opponent controls with power 2 or less until end of turn. Untap that creature. It gains haste until end of turn.)	When this creature enters, gain control of target creature an opponent controls with power 2 or less until end of turn. Untap that creature. It gains haste until end of turn.
