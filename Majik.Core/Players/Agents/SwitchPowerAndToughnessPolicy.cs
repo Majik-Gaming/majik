@@ -89,6 +89,7 @@ internal static class SwitchPowerAndToughnessPolicy
     {
         var worths = candidates.OfType<Permanent>().Select(permanent => TargetValue(game, permanent, beforeAttacks));
         if (spec.Max == 1 && spec.Min == 1) return worths.DefaultIfEmpty(double.NegativeInfinity).Max();
+        if (spec.Max == int.MaxValue && spec.Min == 0) return worths.Sum(worth => Math.Max(0, worth));
         return worths.OrderDescending().Take(spec.Max).Where((worth, index) => index < spec.Min || worth > 0).Sum();
     }
 

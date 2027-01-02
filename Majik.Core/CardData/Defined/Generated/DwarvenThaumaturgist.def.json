@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DwarvenThaumaturgist", "name": "Dwarven Thaumaturgist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Shaman"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "SwitchPowerAndToughness",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

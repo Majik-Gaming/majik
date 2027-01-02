@@ -1603,6 +1603,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.SwitchPowerAndToughness change && context.Game?.AsSeenBy(controller) is { } position)
+        {
+            var switchGain = change.Who.Resolve(new Definitions.EffectContext(context, Source as ICard)).OfType<Permanent>()
+                .Sum(permanent => SwitchPowerAndToughnessPolicy.TargetValue(position, permanent, beforeAttacks: true));
+            return offered with { Intent = switchGain > 0 ? BotIntent.BenefitsTarget : BotIntent.NoBenefit };
+        }
         if (BorrowedCreaturePolicy.ControlOf(frame.Effect) is { } control)
             return BorrowedCreaturePolicy.ResolutionGain(frame.Effect, control,
                 new Definitions.EffectContext(context, Source as ICard)) > 0

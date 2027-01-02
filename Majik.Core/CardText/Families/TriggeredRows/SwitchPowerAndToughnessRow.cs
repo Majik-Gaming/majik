@@ -1,7 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
-using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -45,17 +44,8 @@ internal sealed class SwitchPowerAndToughnessRow : TriggerInstructionRow
         effect is EffectDef.SwitchPowerAndToughness { Who: Affected.ThisObject { PrintedReference: "this creature" } };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        condition is null && (trigger, (effect as EffectDef.SwitchPowerAndToughness)?.Who) switch
-        {
-            (TriggerDef.EntersSelf { Untapped: false, PrintedReference: "this creature" }, Affected.Target { Distributive: false })
-                or (TriggerDef.YourStep { Step: StepStateType.BeginningOfCombat }, Affected.Target { Distributive: true })
-                or (TriggerDef.AttacksSelf { While: null, SaysWhen: false, PrintedReference: "this creature" },
-                    Affected.ThisObject { PrintedReference: "it" })
-                or (TriggerDef.ObjectEnters { IsLandfall: true, SaysWhen: false, Under: false }
-                    or TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true, Nth: null, SaysWhen: false,
-                        TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None }, Affected.ThisObject { PrintedReference: "this creature" }) => true,
-            _ => false,
-        };
+        // CR 603.8: a switch does not necessarily end the condition of a state trigger.
+        trigger is not TriggerDef.ControlState;
 
     internal override bool Joins(EffectDef effect) => Matches(effect);
     internal override int? TargetSlot(EffectDef effect) => effect.JoinedTargetSlot;
@@ -99,9 +89,10 @@ internal sealed class SwitchPowerAndToughnessRow : TriggerInstructionRow
             && TakesCreature(spec, several) ? new Affected.Target(grammar.DeclareTarget(spec), several) : null;
 
     private static bool TakesCreature(TargetSpec spec, bool several) =>
-        spec is { Filter: ZoneSelector { Zone: ZoneType.Battlefield, Filter: ObjectFilter.HasCardType { Type: CardType.Creature } },
+        spec is { Filter: ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter },
             CountIsX: false, MaximumQuantity: null }
-        && (several ? spec is { Min: 0, Max: int.MaxValue } : spec is { Min: 1, Max: 1 });
+        && TriggerDef.ObjectLeaves.OnlyType(filter, CardType.Creature)
+        && (several ? spec.Max > 1 : spec is { Min: 1, Max: 1 });
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {

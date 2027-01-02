@@ -7,6 +7,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -1270,12 +1271,6 @@ public static class ManlandBinder
         @"^this creature gets \+(?<p>x|\d+)/\+0(?: until end of turn)?$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // "Switch this creature's power and toughness until end of turn."
-    // (Wandering Fumarole).
-    private static readonly Regex SwitchPTBody = new(
-        @"^switch this creature's power and toughness(?: until end of turn)?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
     /// <summary>
     /// Recognise a quoted granted ACTIVATED ability ("with \"{cost}: …\"") in
     /// the animate remainder and return an action that, when invoked at
@@ -1326,18 +1321,10 @@ public static class ManlandBinder
                 });
         }
 
-        // --- "{0}: Switch this creature's power and toughness until EOT" -----
-        if (SwitchPTBody.IsMatch(effectText))
-        {
-            return rc => RegisterGrantedActivated(
-                land, rc.You(land), ResolvingGame.Effects(rc, effects), costText,
-                resolve: ctx =>
-                {
-                    if (!ctx.SourceIsStillThatPermanent(land)) return ValueTask.CompletedTask;
-                    ResolvingGame.Effects(ctx, effects).Register(Majik.Core.Effects.PtEffects.AnimatedSwitchPt(land));
-                    return ValueTask.CompletedTask;
-                });
-        }
+        if (LandAnimationQuotedActivationFamily.ReadQuotedActivation(qm.Value[1..^1]) is ActivatedAbilityDef
+            { Effect: EffectDef.SwitchPowerAndToughness } activation)
+            return rc => ResolvingGame.Effects(rc, effects).Register(
+                AbilityEffects.Gains(land, StaticActivatedAbilityGrant.Granted(activation)));
 
         // Unrecognised quoted activated-ability body — defer (body + simple
         // keywords still animate). Recorded in v1-deferrals.

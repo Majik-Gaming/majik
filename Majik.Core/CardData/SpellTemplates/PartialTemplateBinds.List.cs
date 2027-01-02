@@ -1363,7 +1363,6 @@ public static partial class PartialTemplateBinds
         @"Twiddle",
         @"Twinferno",
         @"Twisted Justice",
-        @"Twisted Reflection",
         @"Twitch",
         @"Ugin's Binding",
         @"Ugin's Insight",
