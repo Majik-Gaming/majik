@@ -51,7 +51,7 @@ internal static class MillHandWitness
             var milled = library.Take(count * times).ToArray();
             var taken = you.Zones.Hand.CardsView.Except(hand).ToArray();
             Assert.Equal(expectTreasure ? 0 : times, taken.Length);
-            if (expectTreasure) Assert.Equal(treasures + times, TreasureCount());
+            if (expectTreasure) Assert.Equal(treasures + times * Doubled(), TreasureCount());
             if (moves is not null)
             {
                 // An event can put a creature into the graveyard after this watch starts (CR 603.6c).
@@ -65,5 +65,7 @@ internal static class MillHandWitness
         };
 
         int TreasureCount() => you.Zones.Battlefield.CardsView.Count(card => card.Name == "Treasure Token");
+        // CR 614.1a: each Doubling Season makes twice as many.
+        int Doubled() => 1 << you.Zones.Battlefield.CardsView.Count(card => card.Name == "Doubling Season");
     }
 }
