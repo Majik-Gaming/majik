@@ -11,10 +11,9 @@ internal sealed class TeamworkAdditionalCost(int power) : TapCreaturesWithTotalP
     bool IAdditionalCost.Pay(Player caster)
     {
         var eligible = EligibleToTap(caster);
-        if (Chosen is { } picks
-            ? !picks.All(eligible.Contains) || Requirement.Refusal(picks) is not null
-            : Requirement.Fewest(eligible) is null) return false;
-        Pay(caster);
+        var picks = Chosen ?? Requirement.Fewest(eligible);
+        if (picks is null || !picks.All(eligible.Contains) || Requirement.Refusal(picks) is not null) return false;
+        PayByTapping(caster, picks);
         return true;
     }
 }

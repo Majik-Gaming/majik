@@ -79,15 +79,19 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
         return costs.Count == 0 || costs.Any(cost => cost is CostDef.Mana) ? null : new(kind, costs);
     }
 
-    internal static string Print(OptionalCastPriceDef price) => price switch
+    internal static string Print(OptionalCastPriceDef price)
     {
-        _ when price == Bargain => "Bargain",
-        { Kind: OptionalPriceKind.Teamwork, Costs: [CostDef.TapTotalPower tap] } => $"Teamwork {DefinitionLiterals.Number(tap.Power)}",
-        { Kind: OptionalPriceKind.Additional, Costs: [var cost] } => Optional
-            + (cost is CostDef.Mana extra ? $"pay {extra.Cost}" : CastCostRows.Print(cost)) + ".",
-        { Costs: [CostDef.Mana mana] } => $"{price.Kind} {mana.Cost}",
-        _ => $"{price.Kind}—{string.Join(", ", price.Costs.Select(cost => CastCostRows.UpperFirst(CastCostRows.Print(cost)!)))}.",
-    };
+        if (price == Bargain) return "Bargain";
+        if (price is { Kind: OptionalPriceKind.Teamwork, Costs: [CostDef.TapTotalPower tap] })
+            return $"Teamwork {DefinitionLiterals.Number(tap.Power)}";
+        if (price.Costs is [var cost])
+        {
+            if (price.Kind == OptionalPriceKind.Additional)
+                return Optional + (cost is CostDef.Mana extra ? $"pay {extra.Cost}" : CastCostRows.Print(cost)) + ".";
+            if (cost is CostDef.Mana mana) return $"{price.Kind} {mana.Cost}";
+        }
+        return $"{price.Kind}—{string.Join(", ", price.Costs.Select(part => CastCostRows.UpperFirst(CastCostRows.Print(part)!)))}.";
+    }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {

@@ -26,11 +26,5 @@ internal sealed class TargetPlayerCreatesSpellRow : SpellInstructionRow
     }
 
     internal override bool Accepts(SpellDef spell) =>
-        spell.Targets is [var target] && target == TargetSpec.Player() && spell.Effect switch
-        {
-            EffectDef.CreatePredefinedTokens
-                { HasTargetPlayerCreator: true, Creator.Slot: 0, Tapped: false, Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } } => true,
-            EffectDef.CreateCreatureTokens { TargetCreator.Slot: 0 } tokens => CreatureTokenEffectFamily.CanWrite(tokens),
-            _ => false,
-        };
+        spell.Targets is [var target] && target == TargetSpec.Player() && spell.Effect.IsTargetPlayerTokenInstruction;
 }

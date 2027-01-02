@@ -174,6 +174,8 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>A single token batch with an announced or resolution-counted amount (CR 107.3, 608.2h).</summary>
     internal virtual bool IsVariableTokenBatch => false;
 
+    internal virtual bool IsTargetPlayerTokenInstruction => false;
+
     /// <summary>The instruction with a new fixed count of those same tokens (CR 608.2c).</summary>
     internal virtual EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) => null;
 

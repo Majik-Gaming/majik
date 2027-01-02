@@ -48,6 +48,9 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
+        internal override bool IsTargetPlayerTokenInstruction => TargetCreator is { Slot: 0 }
+            && CreatureTokenEffectFamily.CanWrite(this);
+
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
             new(false, 0, side, 0);
 
