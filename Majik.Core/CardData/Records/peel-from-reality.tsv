@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peel from Reality	hash	d3e186faafb62e95	
+Peel from Reality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Peel from Reality	1	family:spell-instruction(return-to-hand;return target creature you control and target creature you don't control to their owners' hands)	Return target creature you control and target creature you don't control to their owners' hands.

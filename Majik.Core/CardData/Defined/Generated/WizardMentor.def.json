@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WizardMentor", "name": "Wizard Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "ReturnToOwnersHand",
+        "who": {"$type": "Target", "slot": 0, "joinedSource": {"printedReference": "this creature"}},
+        "oneOwner": true
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

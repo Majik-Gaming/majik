@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MarkOfEviction", "name": "Mark of Eviction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "ReturnToOwnersHand",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "withAuras": {"$type": "HasCardSubtype", "subtype": "Aura"}
+        }
+      }
+    ]
+  }]}
+}

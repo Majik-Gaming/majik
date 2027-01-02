@@ -1,0 +1,4 @@
+card	line	proved by	text
+Obelisk of Undoing	hash	e6f58205df1a49dd	
+Obelisk of Undoing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Obelisk of Undoing	1	family:simple-activation(return-target;{6}%2C {T}: Return target permanent you both own and control to your hand.)	{6}, {T}: Return target permanent you both own and control to your hand.

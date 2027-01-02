@@ -165,16 +165,18 @@ internal static partial class TargetedDamageActivationGame
             if (fodder is not null) game.Script(you).QueueChoice(_ => [fodder]);
         }
 
-        if (printed.Timing.Contains("sorcery", StringComparison.Ordinal)
+        var onlyUpkeep = printed.Timing.Contains("your upkeep", StringComparison.Ordinal);
+        if (onlyUpkeep || printed.Timing.Contains("sorcery", StringComparison.Ordinal)
             || printed.Timing.Contains("your turn", StringComparison.Ordinal))
         {
-            game.SetTurn(foe);
+            var step = onlyUpkeep ? StateMachine.StepStateType.Upkeep : StateMachine.StepStateType.PreCombatMain;
+            game.SetTurn(foe, step);
             Pay();
             game.Script(you).QueueTargets([picked]);
             (await game.ActivateAsync(you, ability!)).Should().BeFalse($"{line}: not on another player's turn (CR 602.5b)");
             game.Script(you).DiscardQueuedAnswers();
             you.EmptyManaPool();
-            game.SetTurn(you);
+            game.SetTurn(you, step);
         }
 
         if (ConditionArrangement.PrintedCondition(line, source) is { } condition)

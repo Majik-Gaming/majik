@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Augur	hash	ae9202ebe5dc83df	
+Aven Augur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Wizard 2/2
+Aven Augur	1	family:combat-keyword(flying)	Flying
+Aven Augur	2	family:simple-activation(return-target;Sacrifice this creature: Return up to two target creatures to their owners' hands. Activate only during your upkeep.)	Sacrifice this creature: Return up to two target creatures to their owners' hands. Activate only during your upkeep.

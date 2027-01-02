@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hubris	hash	865029fafb9737cc	
+Hubris	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Hubris	1	family:spell-instruction(return-to-hand;return target creature and all Auras attached to it to their owners' hands)	Return target creature and all Auras attached to it to their owners' hands.

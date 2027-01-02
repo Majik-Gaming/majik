@@ -1,0 +1,4 @@
+card	line	proved by	text
+Filter Out	hash	b76c6febd85b5762	
+Filter Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Filter Out	1	family:spell-instruction(return-group;return all noncreature%2C nonland permanents to their owners' hands)	Return all noncreature, nonland permanents to their owners' hands.

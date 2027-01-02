@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PeelFromReality", "name": "Peel from Reality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "TargetGroup", "slots": [0, 1]}},
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target creature you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

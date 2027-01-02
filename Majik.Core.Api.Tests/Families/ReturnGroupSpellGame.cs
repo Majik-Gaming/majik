@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Services;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -12,11 +14,12 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class ReturnGroupSpellGame : BoardSpellGame
 {
     internal override string Row => "return-group";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "return all creatures to their owners' hands";
     internal override IEnumerable<string> OtherWords =>
     [
         "return all creatures to your hand", "return all creature cards to their owners' hands",
-        "return all red creatures to their owners' hands", "return all creatures to their owner's hand",
+        "return all creatures from the graveyard to their owners' hands", "return all creatures to their owner's hand",
     ];
 
     private static readonly HashSet<string> Green = ["Grizzly Bears", "Hardened Scales"];
@@ -43,6 +46,9 @@ internal sealed class ReturnGroupSpellGame : BoardSpellGame
             Put(game, me, "Hardened Scales"), Put(game, me, "Forest"), Put(game, foe, "Island"),
         };
         var group = words["return ".Length..words.IndexOf(" to ", StringComparison.Ordinal)];
+        const string withoutCounters = "each creature without a +1/+1 counter on it";
+        if (group == withoutCounters)
+            CountersService.Add(attackers[0], CounterType.PlusOnePlusOne, 1);
         const string nonHistoric = "each nonland permanent that's not historic";
         if (group == nonHistoric)
         {
@@ -59,6 +65,9 @@ internal sealed class ReturnGroupSpellGame : BoardSpellGame
         {
             "all attacking creatures" => attackers.Contains(c),
             "all nonland permanents" => !Is(c, "Land"),
+            "all noncreature, nonland permanents" => !Is(c, "Creature") && !Is(c, "Land"),
+            withoutCounters => Is(c, "Creature") && c != attackers[0],
+            "all nonland permanents target player controls" => !Is(c, "Land") && c.Controller == foe,
             nonHistoric => !c.CardTypes.Contains(CardType.Land) && !c.CardTypes.Contains(CardType.Artifact)
                 && !c.Supertypes.Contains(CardSupertype.Legendary) && !c.Subtypes.Contains(CardSubtype.Saga),
             "all nonland permanents with mana value X or less" => !Is(c, "Land") && ManaValues[c.Name] <= 3,
@@ -74,9 +83,13 @@ internal sealed class ReturnGroupSpellGame : BoardSpellGame
             _ => throw new InvalidOperationException($"No board names \"{group}\"."),
         };
         var expected = string.Join(' ', all.Select(c => Named(c) ? "hand" : "stays"));
-        return new(
+        return new Board(
             () => string.Join(' ', all.Select(c => c.Zone == ZoneType.Battlefield ? "stays"
                 : c.Owner!.Zones.Hand.GetCards().Contains(c) ? "hand" : c.Zone.ToString())),
-            expected);
+            expected)
+        {
+            Slots = group == "all nonland permanents target player controls"
+                ? [new TargetSlot([foe], [.. game.Players])] : null,
+        };
     }
 }

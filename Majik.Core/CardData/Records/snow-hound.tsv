@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snow Hound	hash	295f7fd6611b2c33	
+Snow Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dog 1/1
+Snow Hound	1	family:simple-activation(return-target;{1}%2C {T}: Return this creature and target green or blue creature you control to their owner's hand.)	{1}, {T}: Return this creature and target green or blue creature you control to their owner's hand.

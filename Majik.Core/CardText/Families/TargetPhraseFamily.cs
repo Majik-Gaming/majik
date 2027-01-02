@@ -296,6 +296,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     // In the noun, "or" joins
     // alternatives in the same slot ("red or green creature", "attacking or blocking creature").
+    private static readonly ObjectFilter OwnedAndControlledByYou = ObjectFilter.OwnedByYou & ObjectFilter.YouControl;
+
     private static readonly (string Text, ObjectFilter Filter)[] Suffixes =
     [
         (" with a +1/+1 counter on it", ObjectFilter.HasCounters(CounterType.PlusOnePlusOne)),
@@ -313,6 +315,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (AnOpponent, ObjectFilter.AnOpponentControls),
         // CR 108.3. The owner, whoever controls it.
         (" you own", ObjectFilter.OwnedByYou),
+        (" you both own and control", OwnedAndControlledByYou),
     ];
 
     internal static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
@@ -371,7 +374,11 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     private static bool IsController(ObjectFilter rider) =>
         rider == ObjectFilter.YouControl || rider == ObjectFilter.OpponentControls
-        || rider == ObjectFilter.AnOpponentControls || rider == ObjectFilter.OwnedByYou;
+        || rider == ObjectFilter.AnOpponentControls || rider == ObjectFilter.OwnedByYou
+        || rider == OwnedAndControlledByYou;
+
+    internal static bool RequiresYourOwnership(ObjectFilter filter) => filter == ObjectFilter.OwnedByYou
+        || filter is ObjectFilter.And(var left, var right) && (RequiresYourOwnership(left) || RequiresYourOwnership(right));
 
     private static readonly ObjectFilter CreatureOrPlaneswalker =
         ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker);
@@ -533,6 +540,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         "nonwhite" or "nonblue" or "nonblack" or "nonred" or "nongreen" =>
             !ObjectFilter.Is(Enum.Parse<ManaColor>(word[3..], true)),
         "nonlegendary" => !ObjectFilter.Is(CardSupertype.Legendary),
+        "nonsnow" => !ObjectFilter.Is(CardSupertype.Snow),
         "nonbasic" => !ObjectFilter.Is(CardSupertype.Basic),
         "nontoken" => !ObjectFilter.Token,
         "noncommander" => !new ObjectFilter.IsCommander(),

@@ -13,22 +13,29 @@ namespace Majik.Core.CardText.Families;
 internal static class RemovalPhrase
 {
     /// <summary>Whether the words name a group, which is no target (CR 115.1a).</summary>
-    internal static bool NamesAGroup(string words) =>
+    internal static bool NamesAGroup(ReadOnlySpan<char> words) =>
         words.StartsWith("all ", StringComparison.Ordinal) || words.StartsWith("each ", StringComparison.Ordinal);
 
     internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group, activated: true)
         ?? throw new InvalidOperationException($"\"Destroy\" and \"exile\" have no words for {group}.");
 
-    internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar, bool exactX = false) =>
+    internal static TargetSpec? ReadTarget(Phrase phrase, string targets, IGrammar grammar, bool exactX = false) =>
         grammar.Read<TargetSpec>(NodeKind.Filter, phrase with
         {
             Text = targets,
             ExactX = exactX,
-        }) is
-            { Filter: ZoneSelector { Zone: ZoneType.Battlefield }
-                or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Battlefield } } } spec
-            ? new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1)
-            : null;
+        }) is { } spec && NamesBattlefieldTarget(spec)
+            ? spec : null;
+
+    internal static bool NamesBattlefieldTarget(TargetSpec spec) =>
+        spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
+            or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Battlefield } };
+
+    internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar, bool exactX = false) =>
+        ReadTarget(phrase, targets, grammar, exactX) is { } spec ? Declare(grammar, spec) : null;
+
+    internal static Affected.Target Declare(IGrammar grammar, TargetSpec spec) =>
+        new(grammar.DeclareTarget(spec), Distributive: spec.Max > 1);
 
     /// <summary>The slot of <paramref name="who"/> as printed, and whether it takes more than one target.</summary>
     internal static (string Text, bool Several) Write(Affected who, IRenderer renderer)

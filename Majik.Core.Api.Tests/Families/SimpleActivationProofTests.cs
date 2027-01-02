@@ -1073,7 +1073,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 run.Check(tokens: 2);
                 continue;
             }
-            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws * (printed.EachPlayerDraws ? game.Players.Count : 1) : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
+            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount
+                : printed.Draws > 0 ? printed.Draws * (printed.EachPlayerDraws ? game.Players.Count : 1)
+                : removes ? run.Leaving
+                : returns ? run.ReturnMoveCount
+                : looked > 0 || fromHand || printed.CommanderDestination is not null ? 1 : 0);
             run.Check(draws: 0, life: countedLoss ? null : 2 * run.LifeGained, lossMultiplier: countedLoss ? 2 : 1, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand || printed.Graveyard is not null || printed.CommanderDestination is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);

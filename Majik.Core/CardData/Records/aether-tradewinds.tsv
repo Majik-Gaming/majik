@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Tradewinds	hash	734ecae2c0c3b9f5	
+Aether Tradewinds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Aether Tradewinds	1	family:spell-instruction(return-to-hand;return target permanent you control and target permanent you don't control to their owners' hands)	Return target permanent you control and target permanent you don't control to their owners' hands.

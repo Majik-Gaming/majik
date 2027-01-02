@@ -1,0 +1,4 @@
+card	line	proved by	text
+Counterintelligence	hash	a46998585d9cf6ea	
+Counterintelligence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Counterintelligence	1	family:spell-instruction(return-to-hand;return one or two target creatures to their owners' hands)	Return one or two target creatures to their owners' hands.

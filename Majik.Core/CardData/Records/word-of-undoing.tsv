@@ -1,0 +1,4 @@
+card	line	proved by	text
+Word of Undoing	hash	04c7d6cccc5d9a3a	
+Word of Undoing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Word of Undoing	1	family:spell-instruction(return-to-hand;return target creature and all white Auras you own attached to it to their owners' hands)	Return target creature and all white Auras you own attached to it to their owners' hands.

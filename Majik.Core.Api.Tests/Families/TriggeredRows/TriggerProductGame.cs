@@ -229,7 +229,8 @@ internal static class TriggerProductGame
         .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
             TriggeredLineFamily.Host(Self(head, words)), out _);
 
-    private static string Self(string head, string words) => head.Contains("this Aura", StringComparison.Ordinal)
+    private static string Self(string head, string words) => words == ReturnHostInstructionGame.Instruction
+        || head.Contains("this Aura", StringComparison.Ordinal)
         || head == AttachedAttackEventGame.Enchanted && words.Contains("this Aura", StringComparison.Ordinal)
         || head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell ? "this Aura"
         : head.Contains("this Equipment", StringComparison.Ordinal)

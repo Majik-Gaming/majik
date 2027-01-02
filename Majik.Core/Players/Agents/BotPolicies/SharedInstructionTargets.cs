@@ -13,6 +13,34 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
+        if (request.Intent.HasAny(BotIntent.Bounce) && request.CopyRetarget is null
+            && (request.Effect ?? (request.DamageForecastSource is { } announced ? TargetEffect.PrintedEffect(announced) : null))
+                is not EffectDef.ReturnToOwnersHand { ReturnsOneTarget: true }
+            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.ReturnToOwnersHand returned)
+        {
+            if (returned.Who is Affected.TargetGroup)
+            {
+                if (request.LaterRelated is { } later && BounceWorth.Pair(game, request.LegalCandidates,
+                        later.LegalCandidates).Target is { } first) return [first];
+                if (request.EarlierPicks is [var earlier] && request.LegalCandidates.OfType<Permanent>()
+                        .MaxBy(card => ReferenceEquals(card, earlier) ? 0 : BounceWorth.Card(card, game)) is { } second)
+                    return [second];
+            }
+            if (returned.YourHand || returned.WithAuras is not null || returned.Who is Affected.ControlledByTarget
+                || returned.Who is Affected.Target { JoinedSource: not null } || request.MaxTargets > 1 && !request.ReadsAnnouncedX)
+            {
+                var candidates = request.LegalCandidates;
+                if (request.MaxTargets == int.MaxValue && request.DamageForecastSource is { } casting
+                    && ReturnSacrificeTrade.Fodder(casting, game) is { } fodder)
+                    candidates = [.. candidates.Where(candidate => !ReferenceEquals(candidate, fodder))];
+                return BounceWorth.Pick(returned, game, candidates, request.MinTargets, request.MaxTargets,
+                    request.DamageForecastSource as Permanent).Picks;
+            }
+        }
+        if (request is { MaxTargets: 1, SourceIsSpell: true, CopyRetarget: null, LegalCandidates: [Permanent, ..],
+                DamageForecastSource: Permanent { Definition.Faces: [var aura] } source }
+            && ReturnAuraTargets.Of(aura) is { } hosted)
+            return BounceWorth.Pick(hosted, game, request.LegalCandidates, request.MinTargets, 1, source).Picks;
         if (request.RequirementCount == 2 && JoinedTargetWorth.Pick(game, request) is { } picks) return picks;
         if (request.MaxTargets > 1 && request.LegalCandidates is [Permanent, ..]
             && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.Instructions spread

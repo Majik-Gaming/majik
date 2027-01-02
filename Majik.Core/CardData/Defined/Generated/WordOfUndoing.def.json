@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WordOfUndoing", "name": "Word of Undoing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand",
+        "who": {"$type": "Target", "slot": 0},
+        "withAuras": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Aura"},
+          {"$type": "HasColor", "color": "White"},
+          "OwnedByTheController"
+        ]}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

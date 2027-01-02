@@ -946,7 +946,8 @@ public sealed partial class CharacteristicsInAGameTests
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
-        var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+        var definition = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0];
+        var costs = definition?.Abilities
             .OfType<CastWayDef>().Where(way => way.From is null).SelectMany(way => way.Costs).ToArray() ?? [];
         var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
             .OfType<RequiredCastPaymentFixture.Material>().ToArray();
@@ -959,6 +960,8 @@ public sealed partial class CharacteristicsInAGameTests
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || rulesText.Contains("target creature you own", StringComparison.OrdinalIgnoreCase)
+            || definition?.Spell is { Effect: EffectDef.ReturnToOwnersHand } permanentReturn
+                && permanentReturn.Targets.Any(t => t.Description.EndsWith("nonland permanent you control", StringComparison.Ordinal))
             || rulesText.Contains("Target artifact or creature you control", StringComparison.Ordinal)
             || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
@@ -988,6 +991,15 @@ public sealed partial class CharacteristicsInAGameTests
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         if (rulesText.Contains("target creature with mana value X.", StringComparison.OrdinalIgnoreCase))
             opposingCreatures = [.. opposingCreatures, "Elite Vanguard"];
+        // CR 601.2c: an exact count requires distinct objects in that slot.
+        if (definition?.Spell is { Effect: EffectDef.ReturnToOwnersHand } countedReturn)
+        {
+            var required = countedReturn.Targets
+                .Where(t => t.Description.EndsWith("target nonland permanents", StringComparison.Ordinal))
+                .Select(t => t.Min).DefaultIfEmpty().Max();
+            if (required > opposingCreatures.Length)
+                opposingCreatures = [.. opposingCreatures, .. Enumerable.Repeat("Hill Giant", required - opposingCreatures.Length)];
+        }
         var removal = RemovalTargetWords(printed.Name) is not null;
         // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
         var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);

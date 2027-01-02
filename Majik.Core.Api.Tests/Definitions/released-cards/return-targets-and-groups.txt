@@ -1,0 +1,23 @@
+# Return the right permanents and attached Auras to their owners' hands.
+Aether Gale
+Aether Tradewinds
+Aven Augur
+Churning Eddy
+Counterintelligence
+Filter Out
+Hallowed Ground
+Hoodwink
+Hubris
+Mark of Eviction
+Obelisk of Undoing
+Peel from Reality
+Quicksilver Geyser
+Rite of Undoing
+River's Rebuke
+Sanctum of Eternity
+Saving Grasp
+Scapegoat
+Snow Hound
+Wave Goodbye
+Wizard Mentor
+Word of Undoing
