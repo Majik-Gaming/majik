@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gatekeeper of Malakir	hash	d633f289f56d1501	
+Gatekeeper of Malakir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Vampire Warrior 2/2
+Gatekeeper of Malakir	1	family:kicker-keyword({B})	Kicker {B}
+Gatekeeper of Malakir	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ target player sacrifices a creature of their choice.)	When this creature enters, if it was kicked, target player sacrifices a creature of their choice.

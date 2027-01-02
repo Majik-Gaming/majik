@@ -4,10 +4,13 @@
     "printed": {"manaCost": "{3}{B}{R}", "types": ["Enchantment"], "subtypes": ["Saga"]},
     "abilities": [
       {"$type": "ChapterDef", "chapters": [1],
-        "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
-          {"$type": "Not", "a": "IsAToken"},
-          {"$type": "HasCardType", "type": "Creature"}
-        ]}}
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Opponents"},
+          "what": {"$type": "And", "operands": [
+            {"$type": "Not", "a": "IsAToken"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        }
       },
       {"$type": "ChapterDef", "chapters": [2],
         "effect": {"$type": "CreateCreatureTokens", "count": "Opponents", "power": 2, "toughness": 1,

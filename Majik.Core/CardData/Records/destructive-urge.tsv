@@ -1,0 +1,5 @@
+card	line	proved by	text
+Destructive Urge	hash	fece00158118cf36	
+Destructive Urge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Enchantment — Aura
+Destructive Urge	1	family:enchant-creature(creature)	Enchant creature
+Destructive Urge	2	family:triggered(watched-event;Whenever enchanted creature deals combat damage to a player^ that player sacrifices a land of their choice.)	Whenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.

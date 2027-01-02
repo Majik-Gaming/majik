@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Blizzard-Herder	hash	0179db009b48e70d	
+Akki Blizzard-Herder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Shaman 1/1
+Akki Blizzard-Herder	1	family:triggered(watched-event;When ~ dies^ each player sacrifices a land of their choice.)	When this creature dies, each player sacrifices a land of their choice.

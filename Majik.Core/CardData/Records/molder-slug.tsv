@@ -1,0 +1,4 @@
+card	line	proved by	text
+Molder Slug	hash	29aaace415893459	
+Molder Slug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Slug Beast 4/6
+Molder Slug	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player sacrifices an artifact of their choice.)	At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.

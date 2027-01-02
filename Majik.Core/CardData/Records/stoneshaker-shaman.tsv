@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stoneshaker Shaman	hash	7354e801c5bead94	
+Stoneshaker Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 1/1
+Stoneshaker Shaman	1	family:triggered(watched-event;At the beginning of each player's end step^ that player sacrifices an untapped land of their choice.)	At the beginning of each player's end step, that player sacrifices an untapped land of their choice.

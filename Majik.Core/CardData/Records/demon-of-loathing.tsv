@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demon of Loathing	hash	0e8f9d6c3651dae6	
+Demon of Loathing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Demon 7/7
+Demon of Loathing	1	family:combat-keyword(flying;trample)	Flying, trample
+Demon of Loathing	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player sacrifices a creature of their choice.)	Whenever this creature deals combat damage to a player, that player sacrifices a creature of their choice.

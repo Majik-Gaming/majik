@@ -69,7 +69,6 @@ public class EdictClassTests(ITestOutputHelper output)
         // Gideon's Triumph restored: castable before #3876).
         "Consumed by Greed",
         "Consuming Vapors",
-        "Cornered by Black Mages",
         "Crackling Doom",
         "Cruel Ultimatum",
         "Dark Intimations",
@@ -79,16 +78,13 @@ public class EdictClassTests(ITestOutputHelper output)
         "Extract a Confession",
         "Flare of Malice",
         "Foul-Tongue Invocation",
-        "Geth's Verdict",
         "Gideon's Triumph",
-        "Grave Exchange",
         "Invoke Despair",
         "Liliana's Triumph",
         "Sudden Edict",
         "To the Slaughter",
         "Tribute to Hunger",
         "Twisted Justice",
-        "Undercity's Embrace",
         "Vona's Hunger",
         "Vraska's Fall",
         "Warren Weirding",
@@ -106,6 +102,7 @@ public class EdictClassTests(ITestOutputHelper output)
         var partial = spells
             // A spell with its own definition is not bound by the edict templates.
             .Where(c => !NamedSpellDefinitions.TryGet(c.Name, out _))
+            .Where(c => NamedCardFactory.DeclaredDefinitionOf(c.Name) is null)
             .Where(c => (Edict.ToBind(c.OracleText, targeted: true) ?? Edict.ToBind(c.OracleText, targeted: false)) is not null
                 && !Edict.IsWhole(c.OracleText))
             .Select(c => c.Name).ToList();

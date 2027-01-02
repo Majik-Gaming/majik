@@ -2,6 +2,9 @@
   "version": 1, "classKey": "YawningFissure", "name": "Yawning Fissure",
   "definition": {"faces": [{
     "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
-    "spell": {"effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Land"}}}
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Opponents"},
+      "what": {"$type": "HasCardType", "type": "Land"}
+    }}
   }]}
 }

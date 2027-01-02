@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cruel Edict	hash	986f65e9063c30db	
+Cruel Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Cruel Edict	1	family:spell-instruction(player-sacrifices;target opponent sacrifices a creature of their choice)	Target opponent sacrifices a creature of their choice.

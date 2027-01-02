@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GatekeeperOfMalakir", "name": "Gatekeeper of Malakir",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{B}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "targets": [{"description": "target player"}],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Gatekeeper of Malakir"}
+      }
+    ]
+  }]}
+}

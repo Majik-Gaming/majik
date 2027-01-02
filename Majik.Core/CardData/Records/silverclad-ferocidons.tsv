@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverclad Ferocidons	hash	6df6272c93504755	
+Silverclad Ferocidons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dinosaur 8/5
+Silverclad Ferocidons	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ each opponent sacrifices a permanent of their choice.)	Enrage — Whenever this creature is dealt damage, each opponent sacrifices a permanent of their choice.

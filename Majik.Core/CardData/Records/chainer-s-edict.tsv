@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chainer's Edict	hash	f26eeb39e77a3c10	
+Chainer's Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Chainer's Edict	1	family:spell-instruction(player-sacrifices;target player sacrifices a creature of their choice)	Target player sacrifices a creature of their choice.
+Chainer's Edict	2	family:flashback-keyword({5}{B}{B})	Flashback {5}{B}{B}
