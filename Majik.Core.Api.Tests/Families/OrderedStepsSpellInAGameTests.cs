@@ -245,7 +245,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 continue;
             }
             var clause = Clause().Match(words);
-            clause.Success.Should().BeTrue("\"{0}\" is a clause these games play", words);
+            clause.Success.Should().BeTrue("\"{0}\" is a clause these games play in \"{1}\"", words, printed);
             string Group(string name) => clause.Groups[name].Value;
             if (clause.Groups["d"].Success)
                 events.AddRange(Enumerable.Repeat($"draw {caster.Name}", Count(Group("d"))));
@@ -323,6 +323,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             await control.Play(name, 2);
             await control.Play(name, 4);
+            return;
+        }
+        if (JoinedInstructionObservation.Read(printed) is { Discards: true } discard)
+        {
+            foreach (var seats in new[] { 2, 4 }) await OrderedDiscardSpellGame.Play(name, discard, seats);
             return;
         }
         if (SacrificeThen().Match(printed) is { Success: true } sacrifice)
@@ -644,6 +649,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (JoinedInstructionObservation.Read(printed.Text) is { Discards: true } discard)
+                {
+                    var spell = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    await OrderedDiscardSpellGame.Play(row.Name, discard, seats, spell);
+                    continue;
+                }
                 if (printed.Text == CountedTapThenScry)
                 {
                     foreach (var x in new[] { 0, 2 }) await TapBeforeScry(row.Name, seats, x);

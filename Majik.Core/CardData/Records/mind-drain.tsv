@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mind Drain	hash	d26a01d996f2256c	
+Mind Drain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Mind Drain	1	family:ordered-steps-spell(target opponent discards two cards; mills a card; and loses 1 life. You gain 1 life)	Target opponent discards two cards, mills a card, and loses 1 life. You gain 1 life.

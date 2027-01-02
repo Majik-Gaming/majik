@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magus of the Wheel	hash	0add2be9afcbbcee	
+Magus of the Wheel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 3/3
+Magus of the Wheel	1	family:joined-activation(;{1}{R}%2C {T}%2C Sacrifice this creature: Each player discards their hand%2C then draws seven cards.)	{1}{R}, {T}, Sacrifice this creature: Each player discards their hand, then draws seven cards.

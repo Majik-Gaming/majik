@@ -37,10 +37,23 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        var words = (string)scene.Facts["printed"]!;
+        if (words.Contains(" discards ", StringComparison.Ordinal))
+        {
+            var frame = omitLine ? null : Family.DefineSpell(node);
+            await TargetControllerDiscardGame.Play(words, Variant.Plain, async (g, caster, targets) =>
+            {
+                var fixture = CardDefinition.Instant(Fixture, "{0}");
+                if (frame is not null) fixture.Spell(t => t.Target(frame.Targets[0]), frame.Effect);
+                var spellCard = g.Place(caster, DefinitionBuild.Build(fixture.Build(), caster), ZoneType.Hand);
+                (await g.CastAsync(caster, spellCard, frame is null ? [] : targets)).Should().BeTrue();
+                return spellCard.Should().BeAssignableTo<Card>().Subject;
+            });
+            return;
+        }
         var game = scene.Game;
         var you = scene.You;
         game.SetTurn(you);
-        var words = (string)scene.Facts["printed"]!;
         var stackTarget = TargetControllerSpellGame.IsCounter(words);
         if (stackTarget)
         {
@@ -81,6 +94,7 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var words = Words(node);
+        if (words.Contains(" discards ", StringComparison.Ordinal)) return;
         if (TargetControllerSpellGame.IsCounter(words))
         {
             scene.Game.Bob.Zones.Graveyard.GetCards().Should().Contain(card => card.Name == "Stonecoil Serpent");
@@ -103,6 +117,14 @@ public sealed class TargetControllerSpellProof : WholeLineProof<TargetController
         var partition = PartitionOf(node);
         LineReading With(string changed) => node with { Parameters = $"{partition};{changed}" };
         LineReading Changed(string from, string to) => With(words.Replace(from, to, StringComparison.Ordinal));
+
+        if (partition == TargetControllerSpellFamily.Discards)
+        {
+            yield return words.Contains(" discards a card", StringComparison.Ordinal)
+                ? Changed(" discards a card", " discards two cards")
+                : Changed(" discards two cards", " discards a card");
+            yield break;
+        }
 
         var destroys = words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase);
         yield return With((destroys ? "exile" : "destroy") + words[words.IndexOf(' ')..]);

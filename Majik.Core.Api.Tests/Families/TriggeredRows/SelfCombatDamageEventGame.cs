@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
@@ -30,6 +31,10 @@ internal sealed class SelfCombatDamageEventGame : TriggerEventGame
         source.ClearSummoningSickness();
         var foe = game.Players.Last(seat => seat != you);
         game.SetTurn(you);
+        AttacksOrBlocksSelfEventGame.ArrangeCrew(game, you, source);
+        if (HasMyriad(source))
+            foreach (var opponent in game.Players.Where(seat => seat != foe && game.Game.AreOpponents(you.Id, seat.Id)))
+                game.Script(you).QueueYesNo(true);
         NoncombatDoesNotTrigger(game, source, foe);
         game.Script(you).QueueAttackers(new CombatPlan(
             [new AttackerDeclaration(source, foe), new AttackerDeclaration(other, foe)]));
@@ -40,17 +45,26 @@ internal sealed class SelfCombatDamageEventGame : TriggerEventGame
             happened = watch();
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        PriorityAction AfterFiring(Majik.Core.Game.GameContext _)
         {
-            happened!(1);
-            looked = true;
+            if (game.Services.Stack.Count != 0)
+                game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, AfterFiring);
+            else
+            {
+                happened!(1);
+                looked = true;
+            }
             return PriorityAction.Pass;
-        });
+        }
+        game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, AfterFiring);
 
         await game.RunTurnAsync(you);
 
         Assert.True(looked, "priority comes back once the ability has resolved");
     }
+
+    internal static bool HasMyriad(Permanent source) =>
+        source.Abilities.OfType<TriggeredAbility>().Any(ability => ability.KeywordName == Myriad.Keyword);
 
     internal static void NoncombatDoesNotTrigger(TestGame game, Permanent source, Player foe)
     {

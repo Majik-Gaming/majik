@@ -128,7 +128,7 @@ public sealed class ResolutionPaymentReachGuardTests
             var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
             var target = CounterSpellGame.WitnessForPrinted(text)
                 ?? throw new InvalidOperationException($"No opposing spell for {name}'s payment game.");
-            s[name] = () => CounterSpell(name, target);
+            s[name] = name == "Frightful Delusion" ? () => FrightfulDelusionPayment(pay: true) : () => CounterSpell(name, target);
         }
 
         // Counter-unless abilities.
@@ -353,6 +353,20 @@ public sealed class ResolutionPaymentReachGuardTests
     [Fact]
     public async Task ChaosSpewerDeclinesAndBlights() => await ChaosSpewerPayment(pay: false);
 
+    [Fact]
+    public async Task FrightfulDelusionDeclinesAndStillDiscards() => await FrightfulDelusionPayment(pay: false);
+
+    private static async Task<(LiveTable, Func<PromptDto, bool>?)> FrightfulDelusionPayment(bool pay)
+    {
+        const string counter = "Frightful Delusion";
+        const string creature = "Grizzly Bears";
+        const string discard = "Wastes";
+        var result = await CounterSpell(counter, creature, pay, discard);
+        result.Item1.In(result.Item1.Alice, pay ? ZoneType.Battlefield : ZoneType.Graveyard, creature).Should().NotBeNull();
+        result.Item1.In(result.Item1.Alice, ZoneType.Graveyard, discard).Should().NotBeNull();
+        return result;
+    }
+
     private static async Task<(LiveTable, Func<PromptDto, bool>?)> ChaosSpewerPayment(bool pay)
     {
         const string name = "Chaos Spewer";
@@ -424,13 +438,14 @@ public sealed class ResolutionPaymentReachGuardTests
     }
 
     /// <summary>Alice casts <paramref name="spell"/>; Bob answers with <paramref name="counter"/> targeting it.</summary>
-    private static Task<(LiveTable, Func<PromptDto, bool>?)> CounterSpell(string counter, string spell)
+    private static Task<(LiveTable, Func<PromptDto, bool>?)> CounterSpell(string counter, string spell,
+        bool pay = true, string? spare = null)
     {
         var cast = false;
         var answered = false;
         var modal = NamedCardFactory.DeclaredDefinitionOf(counter)?.Faces[0].Spell?.Effect as EffectDef.Modal;
         return Play(
-            new Seat(Hand: [spell], Battlefield: AliceLands),
+            new Seat(Hand: spare is null ? [spell] : [spell, spare], Battlefield: AliceLands),
             new Seat(Hand: [counter], Battlefield: [.. BobLands, "Forest", "Swamp"]),
             t => _ =>
             {
@@ -448,6 +463,7 @@ public sealed class ResolutionPaymentReachGuardTests
             },
             setup: t =>
             {
+                t.YesNoAnswer = pay;
                 t.XAnswer = 2;
                 if (modal is not null)
                     t.ModeAnswer = Enumerable.Range(0, modal.Modes.Count)

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MindDrain", "name": "Mind Drain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {
+          "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+          "join": "Comma", "subject": "Shared"
+        },
+        {
+          "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+          "join": "CommaAnd", "subject": "Shared"
+        },
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

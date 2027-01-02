@@ -156,15 +156,17 @@ public sealed class ForcedDiscardsInAGameTests
         using var game = new TestGame();
         var bob = Marked(game, game.Bob);
         var plains = Hand(game, game.Bob, "Plains");
-        var kept = Hand(game, game.Bob, "Grizzly Bears");
-        game.Script(game.Bob).QueueFromHand(bob.Other);
-        game.Script(game.Bob).QueueFromHand(plains);
+        game.Script(game.Bob).QueueChoice(options =>
+        {
+            options.Should().BeEquivalentTo(new[] { bob.Card, bob.Other, plains, bob.Hollow });
+            return [bob.Card, bob.Other, plains];
+        });
         var giant = game.Place(game.Alice, "Hill Giant");
         await Cast(game, game.Alice, Hand(game, game.Alice, "Tormented Thoughts"), "2B", game.Bob);
 
         giant.Zone.Should().Be(ZoneType.Graveyard, "sacrificed as it was cast");
         bob.AliceAsked.Should().BeFalse();
-        kept.Zone.Should().Be(ZoneType.Hand, "three cards for a 3 power creature");
+        bob.Hollow.Zone.Should().Be(ZoneType.Hand, "three cards for a 3 power creature");
         bob.Seen!.Discards.Select(d => d.Card).Should().BeEquivalentTo(new[] { bob.Card, bob.Other, plains });
         bob.Seen.Temper.Should().Be(ZoneType.Graveyard);
         bob.Seen.ByMadness.Should().BeTrue();

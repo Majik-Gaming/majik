@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noggle Ransacker	hash	11a0b261f42c00c5	
+Noggle Ransacker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/R} Creature — Noggle Rogue 2/1
+Noggle Ransacker	1	family:triggered(watched-event;When ~ enters^ each player draws two cards^ then discards a card at random.)	When this creature enters, each player draws two cards, then discards a card at random.

@@ -27,6 +27,8 @@ public abstract partial record EffectDef
     {
         internal override EffectDef? AtJoinedTarget(int slot) => Count.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
+        internal override Drawers? JoinedPlayerSubject => Who;
+
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
         internal override int WatchedDamageTargetValue(object target, in WatchedDamageTargetWorth worth) =>

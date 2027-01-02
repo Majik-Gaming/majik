@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siren of the Silent Song	hash	cf983dbf1b4ff2c1	
+Siren of the Silent Song	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Zombie Siren 2/1
+Siren of the Silent Song	1	family:combat-keyword(flying)	Flying
+Siren of the Silent Song	2	family:triggered(watched-event;Inspired — Whenever ~ becomes untapped^ each opponent discards a card^ then each opponent mills a card.)	Inspired — Whenever this creature becomes untapped, each opponent discards a card, then each opponent mills a card.
