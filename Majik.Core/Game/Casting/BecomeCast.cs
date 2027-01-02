@@ -84,6 +84,9 @@ internal sealed class BecomeCast : ICastStage
 
         spell.Kicks = KickerChoices.Of(additional);
         if (spell.WasKicked && card is Card kicked) kicked.SetKicks(spell.Kicks);
+        // CR 702.166b, 400.7d: stamp only after the cast commits.
+        if (card is Card bargained && LinkedCastChoice.Has(additional, Definitions.OptionalPriceKind.Bargain))
+            bargained.SetWasBargained(true);
         StampSpellAndCardSentinels(
             spell, card, caster, alternative, proposal.Spent, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
         // Preserve the legacy spell-only cast-time delivery (see IGiftClause).

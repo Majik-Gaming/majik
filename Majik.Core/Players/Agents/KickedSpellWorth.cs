@@ -54,10 +54,16 @@ internal static class KickedSpellWorth
         return plain is null || paid is null ? null : paid > 0 ? paid - Math.Max(0, plain.Value) : 0;
     }
 
-    private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect)
+    internal static double? EntryGain(GameContext game, Permanent entrant, TriggeredAbilityDef frame) =>
+        CastJudge.WorthEntryTrigger(game, entrant, frame, spentForIt: true)
+            ? Value(game, entrant, frame.Targets, frame.Effect, sourceIsSpell: false) : 0;
+
+    private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect) =>
+        Value(game, card, new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec)), effect, sourceIsSpell: true);
+
+    private static double? Value(GameContext game, ICard card, Seq<TargetSpec> specs, EffectDef effect, bool sourceIsSpell)
     {
-        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
-        var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: sourceIsSpell);
         var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
         if (effect is EffectDef.Conditional { Condition: ConditionDef.TargetIs test } conditional
             && (uint)test.Slot < pools.Count)

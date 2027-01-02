@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "ArchonsGlory", "name": "Archon's Glory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Bargain",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          "IsAToken"
+        ]},
+        "count": 1, "noun": "an artifact, enchantment, or token"
+      }]
+    }],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Flying"}, {"name": "Lifelink"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      "paidKind": "Bargain"
+    }
+  }]}
+}

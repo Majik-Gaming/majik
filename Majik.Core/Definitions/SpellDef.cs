@@ -18,7 +18,12 @@ namespace Majik.Core.Definitions;
 public sealed record SpellDef : IDefinitionData
 {
     public SpellDef(Seq<TargetSpec> targets, EffectDef effect, SpellDef? kicked = null,
-        KickedWording wording = KickedWording.Extra)
+        KickedWording wording = KickedWording.Extra) : this(targets, effect, kicked, wording, OptionalPriceKind.Kicker)
+    {
+    }
+
+    public SpellDef(Seq<TargetSpec> targets, EffectDef effect, SpellDef? kicked,
+        KickedWording wording, OptionalPriceKind paidKind)
     {
         ArgumentNullException.ThrowIfNull(effect);
         DefinitionTargets.RefuseRuntimeBound(targets, effect);
@@ -29,17 +34,17 @@ public sealed record SpellDef : IDefinitionData
             throw new ArgumentException("An announced division requires an optional target slot (CR 601.2d).", nameof(targets));
         if (kicked is { Kicked: not null })
             throw new ArgumentException("A kicked spell has no kicked spell of its own.", nameof(kicked));
-        if (kicked is null && wording != KickedWording.Extra)
+        if (kicked is null && (wording != KickedWording.Extra || paidKind != OptionalPriceKind.Kicker))
             throw new ArgumentException("Only a spell with a kicked form has a wording for it.", nameof(wording));
         Targets = targets;
         Effect = effect;
         Kicked = kicked;
         Wording = wording;
+        PaidKind = paidKind;
     }
 
-    /// <summary>CR 601.2b, 601.2c, 702.33g: the spell as it reads when it was kicked, with its own targets and effect.
-    /// Null for a spell no kicker changes. The choice between the two is made once, as the cast announces its costs
-    /// (<see cref="SpellDefinition.AsAnnounced(IReadOnlyList{Costs.IAdditionalCost})"/>), so no condition is asked as the spell resolves.</summary>
+    /// <summary>The form taken when the spell's linked optional price is paid. Selected during cast announcement,
+    /// with its own targets and effect (CR 601.2b–c, 702.33g, 702.166b).</summary>
     public SpellDef? Kicked { get; }
 
     internal bool ReadsAnnouncedX
@@ -59,7 +64,11 @@ public sealed record SpellDef : IDefinitionData
 
     [Metadata.DefinitionConstructor]
     private static SpellDef FromDefinition(EffectDef effect, Seq<TargetSpec> targets = default, SpellDef? kicked = null,
-        KickedWording wording = KickedWording.Extra) => new(targets, effect, kicked, wording);
+        KickedWording wording = KickedWording.Extra, OptionalPriceKind paidKind = OptionalPriceKind.Kicker) =>
+        new(targets, effect, kicked, wording, paidKind);
+
+    /// <summary>The announced price that selects <see cref="Kicked"/>.</summary>
+    public OptionalPriceKind PaidKind { get; }
 
     public Seq<TargetSpec> Targets { get; }
 
@@ -74,7 +83,7 @@ public sealed record SpellDef : IDefinitionData
     {
         var printed = Printed(card, name, manaCost, builtFor, announcedVariant: Kicked is not null);
         return Kicked is { } kicked
-            ? printed with { Kicked = kicked.Printed(card, name, manaCost, builtFor, announcedVariant: true) }
+            ? printed with { PaidKind = PaidKind, Kicked = kicked.Printed(card, name, manaCost, builtFor, announcedVariant: true) }
             : printed;
     }
 

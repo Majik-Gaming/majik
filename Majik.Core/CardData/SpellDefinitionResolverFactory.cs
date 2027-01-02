@@ -178,7 +178,7 @@ public static class SpellDefinitionResolverFactory
     }
 
     internal static bool HasDefinedSpell(FaceDef face) => face.Spell is not null || EnchantOf(face) is not null
-        || HasOnlyCastInstructions(face);
+        || OptionalCastPriceDef.Of(face) is not null || HasOnlyCastInstructions(face);
 
     // CR 702.85a, 608.2c: a sorcery with cascade can be cast even when its own resolution has no instructions.
     private static bool HasOnlyCastInstructions(FaceDef face) =>
@@ -191,8 +191,9 @@ public static class SpellDefinitionResolverFactory
             : EnchantOf(face) is { } enchant ? EnchantSpell(face, enchant)
             : HasOnlyCastInstructions(face) ? SpellDefinition.Vanilla(static _ => []) with { ProgramOrigin = new(Face: face) }
             : null;
-        if (definition is not null && OptionalCastPriceDef.Of(face) is { } price)
-            definition = definition with { OptionalPrice = price };
+        if (OptionalCastPriceDef.Of(face) is { } price
+            && Game.Casting.CastDefinitions.OrPermanent(card, definition) is { } priced)
+            definition = priced with { OptionalPrice = price };
         if (CastWayDef.RequiredOf(face) is not { } cast) return definition;
 
         // CR 118.8, 118.9d: all ways of casting this face include its required payments.

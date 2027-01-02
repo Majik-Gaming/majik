@@ -21,7 +21,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
 
     internal override PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game)
     {
-        if (OptionalCastPriceDef.FaceOf(card) is { } face && OptionalCastPriceDef.Of(face) is not null)
+        if (OptionalCastPriceDef.FaceOf(card) is { } face && OptionalCastPriceDef.Of(face) is { Kind: not OptionalPriceKind.Bargain })
         {
             var offer = new OfferDryRun(game, game.Self.Game?.Services.Effects);
             var definition = game.SpellDefinitions?.Invoke(card, game.Self);
@@ -47,6 +47,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
     {
         if (additional is not { Count: > 0 } || additional.OfType<OptionalCastPayment>().FirstOrDefault() is not { } payment)
             return true;
+        if (payment.Price.Kind == OptionalPriceKind.Bargain) return true; // KickerMarginalValue weighs linked rewards.
         var self = game.Self;
         var (mana, objects) = (payment.ManaAddedToTotal(self, card)?.CheapestTotal ?? 0, 0);
         foreach (var part in payment.Price.Costs)
@@ -65,8 +66,8 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
         }
         if (definition?.Effect is not EffectDef.Modal modal) return false;
         var printed = definition with { MinModes = modal.Min, MaxModes = modal.Max, ModeLimit = modal.Limit };
-        var plain = ModeJudge.ForecastWorth(game, self, card, printed.AsAnnounced(null), modal, null, alternative, null, null, false);
-        var paid = ModeJudge.ForecastWorth(game, self, card, definition.AsAnnounced(additional), modal, null, alternative, additional, null, false);
+        var plain = ModeJudge.ForecastWorth(game, self, card, printed.AsAnnounced(null, alternative), modal, null, alternative, null, null, false);
+        var paid = ModeJudge.ForecastWorth(game, self, card, definition.AsAnnounced(additional, alternative), modal, null, alternative, additional, null, false);
         return paid > 0 && paid - plain > mana * 0.25 + objects;
     }
 

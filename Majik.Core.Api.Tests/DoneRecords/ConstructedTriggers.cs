@@ -425,7 +425,7 @@ internal static class ConstructedTriggers
                     else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == PrintedSquadDef.NameOfKeyword) SquadMana(PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter);
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
-                    else if (name is "Buyback" or "Entwine" || name == "Escalate" && definitions.Any(node => node is OptionalCastPriceDef))
+                    else if (name is "Buyback" or "Entwine" or "Bargain" || name == "Escalate" && definitions.Any(node => node is OptionalCastPriceDef))
                         OptionalPrice(name);
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);

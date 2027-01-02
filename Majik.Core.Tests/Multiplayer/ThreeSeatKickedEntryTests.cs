@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -35,6 +36,66 @@ public sealed class ThreeSeatKickedEntryTests
         Assert.Contains(first, asked.LegalCandidates);
         Assert.Contains(second, asked.LegalCandidates);
         Assert.DoesNotContain(home, asked.LegalCandidates);
+    }
+
+    [Fact]
+    [ThreeSeatProof("High Fae Negotiator", 3, OpponentWordings.EachOpponent)]
+    public async Task TheBargainedEntryDrainsEachOpponentAndGainsLifeOnce()
+    {
+        using var game = new TestGame(carol: new());
+        var you = game.Alice;
+        var card = game.Place(you, "High Fae Negotiator", ZoneType.Hand);
+        var material = game.Place(you, "Ornithopter");
+        game.SetTurn(you);
+        game.AddMana(you, "3BB");
+        var way = Assert.Single(CastOptions.Candidates(you, game.Context(), only: card),
+            candidate => candidate.Id == "normal-bargain");
+
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [], AdditionalCosts: way.Additional)
+            { PermissionOfferId = way.Id }));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, material.Zone);
+        Assert.Equal(ZoneType.Battlefield, card.Zone);
+        Assert.Equal(new[] { 23, 17, 17 }, game.Players.Select(player => player.LifeTotal));
+    }
+
+    [Theory]
+    [ThreeSeatCase("Diminisher Witch", 2, OpponentWordings.AnOpponent, "2U", "Grizzly Bears")]
+    [ThreeSeatCase("Troublemaker Ouphe", 2, OpponentWordings.AnOpponent, "1G", "Memnite")]
+    public async Task TheBargainedEntryCanTargetTheThirdSeatsPermanent(string name, string mana, string target)
+    {
+        using var game = new TestGame(carol: new());
+        var you = game.Alice;
+        var home = game.Place(you, target);
+        var first = game.Place(game.Bob, target);
+        var second = game.Place(game.Carol, target);
+        var material = game.Place(you, "Ornithopter");
+        var card = game.Place(you, name, ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, mana);
+        var way = Assert.Single(CastOptions.Candidates(you, game.Context(), only: card),
+            candidate => candidate.Id == "normal-bargain");
+        game.Script(you).QueueTargets([second]);
+        game.Script(you).QueueChoice(candidates => [Assert.Single(candidates, candidate => candidate == material)]);
+
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [], AdditionalCosts: way.Additional)
+            { PermissionOfferId = way.Id }));
+        Assert.Empty(game.Script(you).TargetRequestsSeen);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, material.Zone);
+        var asked = Assert.Single(game.Script(you).TargetRequestsSeen);
+        Assert.Contains(first, asked.LegalCandidates);
+        Assert.Contains(second, asked.LegalCandidates);
+        Assert.DoesNotContain(home, asked.LegalCandidates);
+        Assert.Equal(ZoneType.Battlefield, first.Zone);
+        if (name == "Diminisher Witch")
+        {
+            Assert.Equal(2, Assert.IsAssignableFrom<Permanent>(first).GetEffectivePower());
+            Assert.Equal(1, Assert.IsAssignableFrom<Permanent>(second).GetEffectivePower());
+        }
+        else Assert.Equal(ZoneType.Exile, second.Zone);
     }
 
     [Fact]

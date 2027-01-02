@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a named factory (no template covers it)
 /// Torch the Tower pairs three mechanics no single template binds together:
-/// the <b>Bargain</b> optional additional cost (CR 702.169), a
+/// the <b>Bargain</b> optional additional cost (CR 702.166), a
 /// bargain-conditional damage amount + scry rider, and the shared
 /// "damaged-this-way dies → exile" replacement. It is the
 /// bargain-sentinel analogue of <see cref="RoilEruptionFactory"/>'s kicker
@@ -42,16 +42,14 @@ namespace Majik.Core.CardData.Factories;
 ///   JSON (<c>torch-the-tower.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/>.
-/// - <b>Bargain</b> (CR 702.169) — a real optional <see cref="IAdditionalCost"/>
+/// - <b>Bargain</b> (CR 702.166) — a real optional <see cref="IAdditionalCost"/>
 ///   primitive, <see cref="BargainAdditionalCost"/>. The factory exposes
 ///   <see cref="BuildAdditionalCost"/> so a caller (tests / bot) that has
 ///   decided to bargain can layer the cost onto the cast via
 ///   <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>'s
 ///   <c>additionalCosts</c> parameter. The resolve body reads
-///   <see cref="Card.WasBargained"/> off the cast card instance (CR 702.169b
-///   — "if this spell was bargained" is checked at resolution; the cast-time
-///   payment stamps the sentinel and <see cref="Majik.Core.Game.SpellCastFlow"/>
-///   appends a cleanup effect that clears it after resolution, CR 400.7).
+///   <see cref="Card.WasBargained"/> off the cast card instance (CR 702.166b
+///   — the successful cast records bargain, and leaving the stack clears it, CR 400.7).
 /// - <b>Bargain-conditional damage + scry</b> — un-bargained deals
 ///   <see cref="BaseDamage"/> (2); bargained deals <see cref="BargainedDamage"/>
 ///   (3) and the caster scrys <see cref="ScryAmount"/> (1) afterward
@@ -79,7 +77,7 @@ public static class TorchTheTowerFactory
     /// <summary>Damage dealt when the spell was NOT bargained.</summary>
     public const int BaseDamage = 2;
 
-    /// <summary>Damage dealt when the spell WAS bargained (CR 702.169b).</summary>
+    /// <summary>Damage dealt when the spell WAS bargained (CR 702.166b).</summary>
     public const int BargainedDamage = 3;
 
     /// <summary>Scry performed by the caster when the spell was bargained.</summary>
@@ -101,9 +99,8 @@ public static class TorchTheTowerFactory
     /// bargain; layer the returned cost onto the cast via
     /// <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>'s
     /// <c>additionalCosts</c> parameter. On payment it sacrifices an
-    /// artifact / enchantment / token (CR 702.169a) and stamps
-    /// <see cref="Card.WasBargained"/> so the resolve body's bargained branch
-    /// fires (CR 702.169b).
+    /// artifact, enchantment or token (CR 702.166a). The committed cast records
+    /// <see cref="Card.WasBargained"/> for the resolution rider (CR 702.166b).
     /// </summary>
     public static IAdditionalCost BuildAdditionalCost(ICard card)
     {
@@ -121,14 +118,14 @@ public static class TorchTheTowerFactory
     /// permanent is dealt <see cref="BaseDamage"/> (2) — or
     /// <see cref="BargainedDamage"/> (3) plus a caster scry of
     /// <see cref="ScryAmount"/> (1) when <paramref name="card"/>'s
-    /// <see cref="Card.WasBargained"/> sentinel is set (CR 702.169b). When a
+    /// <see cref="Card.WasBargained"/> sentinel is set (CR 702.166b). When a
     /// creature target and a <paramref name="replacements"/> bus are supplied,
     /// the creature's lethal battlefield→graveyard move is rewritten to exile
     /// until end of turn (CR 700.3 / CR 514.2).
     /// </summary>
     /// <param name="card">The cast card instance — the resolve body reads
     /// <see cref="Card.WasBargained"/> off this same reference so the bargained
-    /// branch fires only when the cast actually paid the rider (CR 702.169b).
+    /// branch fires only when the cast actually paid the rider (CR 702.166b).
     /// The caster (for scry) is read from the card's controller.</param>
     /// <param name="resolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object). Pass
@@ -163,10 +160,7 @@ public static class TorchTheTowerFactory
             {
                 var target = resolver(chosen.Targets[0][0]);
 
-                // CR 702.169b — branch on the cast-time bargain stamp.
-                // Card.WasBargained is set by BargainAdditionalCost.Pay during
-                // SpellCastFlow's additional-cost loop and cleared by the
-                // post-resolve cleanup effect the cast flow appends (CR 400.7).
+                // CR 702.166b, 400.7 — the committed cast's stamp lasts until the spell leaves the stack.
                 bool wasBargained = card is Card concrete && concrete.WasBargained;
                 int amount = wasBargained ? BargainedDamage : BaseDamage;
                 var caster = card.Controller;

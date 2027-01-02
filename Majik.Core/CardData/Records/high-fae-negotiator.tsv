@@ -1,0 +1,6 @@
+card	line	proved by	text
+High Fae Negotiator	hash	aa0324d9495c3494	
+High Fae Negotiator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Faerie Warlock 3/5
+High Fae Negotiator	1	LinkedCastInAGameTests.NegotiatorCopyRetainsTheAnnouncedBargain, family:optional-cast-price(Bargain)	Bargain
+High Fae Negotiator	2	LinkedCastInAGameTests.NegotiatorCopyRetainsTheAnnouncedBargain, family:combat-keyword(flying)	Flying
+High Fae Negotiator	3	LinkedCastInAGameTests.NegotiatorCopyRetainsTheAnnouncedBargain, family:triggered(watched-event;When ~ enters^ if it was bargained^ each opponent loses 3 life and you gain 3 life.)	When this creature enters, if it was bargained, each opponent loses 3 life and you gain 3 life.

@@ -500,14 +500,15 @@ public static partial class CastJudge
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         var kicks = KickerChoices.Of(additional);
-        if (kicks.Total == 0) return true;
+        var bargain = LinkedCastChoice.Has(additional, OptionalPriceKind.Bargain);
+        if (kicks.Total == 0 && !bargain) return true;
         if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
         if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
         if (KickedSpellWorth.WorthSacrificeEntry(game, card, additional, kicks) is { } sacrifice) return sacrifice;
 
-        if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
+        if (!bargain && game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
             && (DoubleCountersPolicy.WorthKicker(printed, card, game)
                 ?? KickedSpellWorth.Worth(game, card, printed, additional!)) is { } worth) return worth;
 
@@ -517,7 +518,7 @@ public static partial class CastJudge
         {
             if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
                 { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
-                || !condition.Matches(kicks)) continue;
+                || !condition.Matches(kicks, bargain)) continue;
             hasKickedEntry = true;
             var useful = WorthEntryTrigger(game, card, frame);
             if (!useful && condition.KickerIndex is not null) return false;
@@ -594,7 +595,7 @@ public static partial class CastJudge
         if (back is { IsLand: true }) return default;
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
-        var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional);
+        var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional, alternative);
         return judge(game.Casting(card, definition));
     }
 
@@ -763,7 +764,7 @@ public static partial class CastJudge
         As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view =>
         {
             var card = way.Card;
-            var definition = view.SpellDefinitions?.Invoke(card, view.Self)?.AsAnnounced(way.Additional);
+            var definition = view.SpellDefinitions?.Invoke(card, view.Self)?.AsAnnounced(way.Additional, way.Alternative);
             // A spell whose effect the bots do not read is worth what its size says.
             var bySize = 1 + CurrentCharacteristics.ManaValue(card) * 0.2;
             if (definition?.Effect is not { } effect)

@@ -183,7 +183,7 @@ public static class PhaseOutPolicy
             if (waiting.Controller == game.Self) continue;
             var effect = waiting switch
             {
-                Spells.Spell spell => game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.AsAnnounced(spell.WasKicked).Effect,
+                Spells.Spell spell => game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.ForAnnouncedSpell(spell).Effect,
                 TriggeredAbility trigger => trigger.DefinedEffect,
                 ActivatedAbility { Definition: ActivatedAbilityDef action } => action.Effect,
                 _ => null,

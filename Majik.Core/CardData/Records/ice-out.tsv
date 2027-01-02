@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ice Out	hash	1fad03f7192de7a6	
+Ice Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Ice Out	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Ice Out	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:own-spell-cost(This spell costs {1} less to cast if it's bargained.)	This spell costs {1} less to cast if it's bargained.
+Ice Out	3	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:spell-instruction(counter;counter target spell)	Counter target spell.

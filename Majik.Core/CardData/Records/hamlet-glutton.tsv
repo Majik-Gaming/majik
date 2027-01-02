@@ -1,0 +1,7 @@
+card	line	proved by	text
+Hamlet Glutton	hash	4789db742eeeb66b	
+Hamlet Glutton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Giant 6/6
+Hamlet Glutton	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Hamlet Glutton	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:own-spell-cost(This spell costs {2} less to cast if it's bargained.)	This spell costs {2} less to cast if it's bargained.
+Hamlet Glutton	3	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:combat-keyword(trample)	Trample
+Hamlet Glutton	4	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:enters-gain-life(3)	When this creature enters, you gain 3 life.

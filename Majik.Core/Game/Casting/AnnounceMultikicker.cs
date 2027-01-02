@@ -45,7 +45,7 @@ internal static class AnnounceMultikicker
         if (times == 0) return proposal;
         var announced = With(times);
         if (context.Stack.FindCast(card) is { } progress) progress.Additional = announced.Additional;
-        return announced with { Definition = announced.Definition.AsAnnounced(announced.Additional) };
+        return announced with { Definition = announced.Definition.AsAnnounced(announced.Additional, announced.Alternative) };
 
         bool CanPay(int count) => reserve is null
             ? ActivateManaAbilities.CanPayOption(With(count), dry)

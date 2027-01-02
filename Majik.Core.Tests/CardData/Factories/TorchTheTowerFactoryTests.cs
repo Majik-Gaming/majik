@@ -140,7 +140,7 @@ public class TorchTheTowerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Bargained — 3 damage + scry 1 (CR 702.169b).
+    // Bargained — 3 damage + scry 1 (CR 702.166b).
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -148,13 +148,7 @@ public class TorchTheTowerFactoryTests
     {
         var card = TorchControlledBy(_alice);
 
-        // Pay the bargain cost the same way SpellCastFlow does: sacrifice an
-        // artifact and stamp Card.WasBargained (CR 702.169a/b).
-        var treasure = new Artifact("Treasure", "") { Owner = _alice, Controller = _alice };
-        _alice.Zones.Battlefield.AddCard(treasure);
-        treasure.SetZone(ZoneType.Battlefield);
-        TorchTheTowerFactory.BuildAdditionalCost(card).Pay(_alice).Should().BeTrue();
-        card.WasBargained.Should().BeTrue("the bargain cost stamps the spell");
+        card.SetWasBargained(true); // Exercise resolution after a committed cast (CR 702.166b).
 
         var bear = CreatureOnBattlefield(_bob, 2, 4);
         var def = TorchTheTowerFactory.BuildSpellDefinition(card, o => o);
@@ -175,10 +169,7 @@ public class TorchTheTowerFactoryTests
         _alice.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var treasure = new Artifact("Treasure", "") { Owner = _alice, Controller = _alice };
-        _alice.Zones.Battlefield.AddCard(treasure);
-        treasure.SetZone(ZoneType.Battlefield);
-        TorchTheTowerFactory.BuildAdditionalCost(card).Pay(_alice).Should().BeTrue();
+        card.SetWasBargained(true);
 
         var bear = CreatureOnBattlefield(_bob, 2, 4);
         var def = TorchTheTowerFactory.BuildSpellDefinition(card, o => o);

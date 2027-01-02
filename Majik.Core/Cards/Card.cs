@@ -2627,11 +2627,7 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.169 — "Bargain" runtime sentinel. Stamped <c>true</c> by
-    /// <see cref="Majik.Core.Costs.BargainAdditionalCost.Pay"/> when the caster
-    /// pays the optional bargain cost (sacrifice an artifact, enchantment, or
-    /// token) as the spell is cast. Read by the resolving spell's effect body
-    /// to branch on the "if this spell was bargained" rider.
+    /// CR 702.166b — the exact spell or permanent that paid its printed bargain cost.
     ///
     /// <para>Part of how the spell was cast: the permanent it becomes keeps it
     /// (CR 400.7d) and every other zone change ends it (CR 400.7).</para>
@@ -2642,9 +2638,7 @@ public partial class Card : ICard
         private set => CastWrite.WasBargained = value;
     }
 
-    /// <summary>Stamp the bargain sentinel. Called by
-    /// <see cref="Majik.Core.Costs.BargainAdditionalCost.Pay"/> after the
-    /// sacrifice is performed.</summary>
+    /// <summary>Record bargain on a committed cast or the token its copy becomes (CR 702.166b, 707.10).</summary>
     public void SetWasBargained(bool value)
     {
         WasBargained = value;

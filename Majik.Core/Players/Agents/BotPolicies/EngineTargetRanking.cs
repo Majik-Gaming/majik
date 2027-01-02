@@ -181,7 +181,7 @@ internal static class EngineTargetRanking
     // A spell's request carries no effect: its definition does. A mode's targets are the mode's own (CR 700.2c).
     private static Definitions.EffectDef? EffectBeingCast(GameContext ctx) =>
         ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self)) is { } cast
-            && ctx.SpellDefinitions?.Invoke(cast.Card, ctx.Self)?.AsAnnounced(cast.Additional) is { Modes.Count: 0 } definition
+            && ctx.SpellDefinitions?.Invoke(cast.Card, ctx.Self)?.AsAnnounced(cast.Additional, cast.Alternative) is { Modes.Count: 0 } definition
             ? definition.Effect : null;
 
     /// <summary>Heuristic: rank candidates so high-impact picks come first.

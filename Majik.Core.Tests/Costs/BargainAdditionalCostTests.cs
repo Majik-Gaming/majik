@@ -9,9 +9,9 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// CR 702.169 — Bargain. Reusable <see cref="BargainAdditionalCost"/>: optional
+/// CR 702.166 — Bargain. Reusable <see cref="BargainAdditionalCost"/>: optional
 /// "sacrifice an artifact, enchantment, or token as you cast this" additional
-/// cost that stamps the spell's <see cref="Card.WasBargained"/> rider.
+/// cost whose commitment is recorded by the cast.
 /// </summary>
 public class BargainAdditionalCostTests
 {
@@ -73,7 +73,7 @@ public class BargainAdditionalCostTests
     }
 
     [Fact]
-    public void Pay_SacrificesAndStampsBargained()
+    public void Pay_SacrificesBeforeTheCastStampsBargain()
     {
         var artifact = Artifact(_alice);
         var spell = _game.Place(_alice, new Sorcery("Pitiless Carnage", "3B") { Owner = _alice }, ZoneType.Stack);
@@ -85,7 +85,7 @@ public class BargainAdditionalCostTests
         artifact.Zone.Should().Be(ZoneType.Graveyard, "the bargained artifact is sacrificed");
         _alice.Zones.Battlefield.GetCards().Should().NotContain(artifact);
         cost.Sacrificed.Should().BeSameAs(artifact);
-        spell.WasBargained.Should().BeTrue("the spell is stamped so its 'if bargained' rider fires");
+        spell.WasBargained.Should().BeFalse("paying the sacrifice alone does not commit the spell");
     }
 
     [Fact]

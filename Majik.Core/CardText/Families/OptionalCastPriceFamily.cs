@@ -5,20 +5,27 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One price reader for buyback, entwine and escalate (CR 702.27a, 702.42a and 702.120a).</summary>
+/// <summary>One price reader for buyback, entwine, escalate and bargain (CR 702.27a, 702.42a, 702.120a, 702.166a).</summary>
 public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "optional-cast-price";
 
     public OptionalCastPriceFamily() : base(FamilyName, "CR 601.2b", "CR 601.2f", "CR 601.2h",
-        "CR 702.27a", "CR 702.42a", "CR 702.120a") =>
+        "CR 702.27a", "CR 702.42a", "CR 702.120a", "CR 702.166a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360740655" };
+
+    private static readonly OptionalCastPriceDef Bargain = new(OptionalPriceKind.Bargain,
+        Seq.Of<CostDef>(CastCostRows.BargainSacrifice));
+
+    internal static bool PrintsBargain(CardEntity card) => PrintedLines.Of(card).Any(line =>
+        LineText.IsUnconditional(line) && line.Face is null && LineText.Bare(line.RecordText) == "Bargain");
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (text is not ['B' or 'E', ..] || card is null
-            || !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
+        if (text is not ['B' or 'E', ..] || card is null) return null;
         var words = LineText.Bare(text);
+        if (words == "Bargain") return LineText.IsA(card, "Land") ? null : new LineReading(Name, words);
+        if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
         return ReadPrice(words) is { } price && Print(price) == words ? new LineReading(Name, words.Replace(',', '^')) : null;
     }
 
@@ -34,9 +41,10 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
 
     private static OptionalCastPriceDef? ReadPrice(string text)
     {
+        if (text == "Bargain") return Bargain;
         var at = text.AsSpan().IndexOfAny(' ', '—');
         if (at < 0 || !Enum.TryParse<OptionalPriceKind>(text[..at], out var kind)
-            || !Enum.IsDefined(kind)) return null;
+            || kind is not (OptionalPriceKind.Buyback or OptionalPriceKind.Entwine or OptionalPriceKind.Escalate)) return null;
         var clause = text[(at + 1)..];
         if (text[at] == ' ')
         {
@@ -53,7 +61,7 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
         return costs.Count == 0 || costs.Any(cost => cost is CostDef.Mana) ? null : new(kind, costs);
     }
 
-    internal static string Print(OptionalCastPriceDef price) => price.Costs is [CostDef.Mana mana]
+    internal static string Print(OptionalCastPriceDef price) => price == Bargain ? "Bargain" : price.Costs is [CostDef.Mana mana]
         ? $"{price.Kind} {mana.Cost}"
         : $"{price.Kind}—{string.Join(", ", price.Costs.Select(cost => CastCostRows.UpperFirst(CastCostRows.Print(cost)!)))}.";
 

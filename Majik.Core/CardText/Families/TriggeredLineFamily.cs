@@ -498,7 +498,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     internal static CardEntity HostFor(string printed, string? self, string? linked, CardEntity? card = null, bool readsCastX = false)
     {
         // The linked kicker lives on another printed line of this card (CR 702.33e).
-        var host = linked is not null ? card ?? LinkedKickerHost(linked, self)
+        var host = linked is not null ? card ?? LinkedKickerHost(linked, self, printed)
             : ControlledCreatureGroupCountersRow.HostFor(printed, self, card);
         var castX = readsCastX || (linked is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
             && GraveyardTargetPhrase.DefinitionStart(printed) < 0);
@@ -524,12 +524,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
     // Detached readings and frames already carry the link (CR 702.33e). Their round trip only needs
     // a single printed kicker on the host. The cost lives in the sibling ability.
-    private static CardEntity LinkedKickerHost(string linked, string? self) => new()
+    private static CardEntity LinkedKickerHost(string linked, string? self, string printed) => new()
     {
         Name = linked,
         TypeLine = self?.StartsWith("this ", StringComparison.OrdinalIgnoreCase) == true
             ? Host(self).TypeLine : "Legendary Creature",
-        OracleText = EmbeddedCardRepository.Shared.GetByName(linked)?.OracleText ?? "Kicker {1}",
+        OracleText = EmbeddedCardRepository.Shared.GetByName(linked)?.OracleText
+            ?? (printed.Contains(" was bargained,", StringComparison.Ordinal) ? "Bargain" : "Kicker {1}"),
     };
 
     /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are

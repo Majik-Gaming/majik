@@ -13,13 +13,17 @@ internal sealed class KickedSpellRow : SpellInstructionRow
     private const string IfKicked = "if this spell was kicked, ";
     private const string Clause = ". If this spell was kicked, ";
     private const string ItClause = ". If it was kicked, ";
+    private const string IfBargained = "if this spell was bargained, ";
+    private const string BargainClause = ". If this spell was bargained, ";
 
     internal override string Id => RowId;
     internal const string RowId = "kicked";
     internal override bool ReadsKicked => true;
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith(IfKicked, StringComparison.OrdinalIgnoreCase)
-        || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal);
+        || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal)
+        || paragraph.Contains(BargainClause, StringComparison.Ordinal)
+        || paragraph.StartsWith(IfBargained, StringComparison.OrdinalIgnoreCase);
 
     internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph);
 
@@ -27,15 +31,26 @@ internal sealed class KickedSpellRow : SpellInstructionRow
 
     internal override (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face)
     {
-        var clause = words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause;
+        var bargain = words.Contains(BargainClause, StringComparison.Ordinal)
+            || words.StartsWith(IfBargained, StringComparison.Ordinal);
+        var clause = bargain ? BargainClause : words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause;
+        var start = bargain ? IfBargained : IfKicked;
+        var read = ReadLinked(words, face, clause, start);
+        if (!bargain || read is not { } result) return read;
+        var spell = result.Spell;
+        return (new SpellDef(spell.Targets, spell.Effect, spell.Kicked, spell.Wording, OptionalPriceKind.Bargain), result.Self);
+    }
+
+    private static (SpellDef Spell, string? Self)? ReadLinked(string words, CardEntity face, string clause, string start)
+    {
         var at = words.IndexOf(clause, StringComparison.Ordinal);
-        var leading = words.StartsWith(IfKicked, StringComparison.Ordinal);
+        var leading = words.StartsWith(start, StringComparison.Ordinal);
         if (leading)
         {
-            var end = words.IndexOf(". ", IfKicked.Length, StringComparison.Ordinal);
+            var end = words.IndexOf(". ", start.Length, StringComparison.Ordinal);
             if (at >= 0 || end < 0)
                 return null;
-            return Build(words[(end + 2)..], words[IfKicked.Length..end], face, leading: true, shortCondition: false);
+            return Build(words[(end + 2)..], words[start.Length..end], face, leading: true, shortCondition: false);
         }
 
         return at < 0 || words.IndexOf(clause, at + 1, StringComparison.Ordinal) >= 0 ? null

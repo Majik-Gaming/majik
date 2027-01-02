@@ -6,17 +6,16 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Costs;
 
-/// <summary>CR 702.169a — a caster who announced bargain sacrifices an artifact,
+/// <summary>CR 702.166a — a caster who announced bargain sacrifices an artifact,
 /// enchantment, or token as part of the spell's total cost.</summary>
 public sealed class BargainAdditionalCost : IAdditionalCost, IRemovesPermanentCost, IObjectSelectionCost
 {
-    private readonly ICard _card;
     private readonly ObjectCostSelection _selection;
     private ImmutableArray<PaidObject> _paid;
 
     public BargainAdditionalCost(ICard card)
     {
-        _card = card ?? throw new ArgumentNullException(nameof(card));
+        ArgumentNullException.ThrowIfNull(card);
         _selection = new(ObjectCostAction.Sacrifice,
             ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.Token,
             1, card);
@@ -35,7 +34,6 @@ public sealed class BargainAdditionalCost : IAdditionalCost, IRemovesPermanentCo
         var (picks, paid) = SacrificeCostHelper.PaySelection(_selection, caster, Description, allowDefault: true);
         Sacrificed = (Permanent)picks[0];
         _paid = paid;
-        if (_card is Card concrete) concrete.SetWasBargained(true);
         return true;
     }
 }

@@ -1,0 +1,350 @@
+using Majik.Bot;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Cards;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Primitives;
+using Majik.Core.Services;
+using Majik.Core.Spells;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Compares each spell's result and price with and without an announced sacrifice.")]
+public sealed class LinkedCastInAGameTests
+{
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    [Validates("High Fae Negotiator", 1)]
+    [Validates("High Fae Negotiator", 2)]
+    [Validates("High Fae Negotiator", 3)]
+    public Task NegotiatorCopyRetainsTheAnnouncedBargain(int seats, bool bargain) => PlayNegotiator(seats, bargain);
+
+    private static async Task PlayNegotiator(int seats, bool bargain, bool playersGame = false)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: playersGame);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = game.Place(you, "High Fae Negotiator", ZoneType.Hand);
+        var material = game.Place(you, "Ornithopter");
+        game.AddMana(you, "3BB");
+        var life = game.Players.Select(player => player.LifeTotal).ToArray();
+        var casts = game.Record<SpellCastEvent>();
+
+        var context = game.Context();
+        var dryRun = new OfferDryRun(context, game.Services.Effects);
+        var offers = CastOptions.Candidates(you, context, only: card).Select(dryRun.Offer).OfType<CastOption>();
+        var way = Assert.Single(offers, option => option.Id == (bargain ? "normal-bargain" : CastOptions.NormalId));
+        Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(way)));
+        using (game.Game.EnterScope())
+        {
+            var spell = Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top);
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell, you);
+            Fx.Counter(game.Services.Stack, spell);
+        }
+        var fork = PutCountersCostInAGameTests.Fork(game.Game);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Assert.Equal(life[0] + (bargain ? 3 : 0), fork.Game.Players[0].LifeTotal);
+        await game.ResolveAsync();
+
+        var token = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Cards.Permanent>(),
+            permanent => permanent.IsToken && permanent.Name == card.Name);
+        Assert.True(token.HasEffectiveKeyword("Flying"));
+        Assert.Equal(bargain, token.WasBargained);
+        Assert.Same(card, Assert.Single(casts).Spell.Card);
+        Assert.Equal(bargain ? ZoneType.Graveyard : ZoneType.Battlefield, material.Zone);
+        Assert.Equal(life[0] + (bargain ? 3 : 0), you.LifeTotal);
+        for (var index = 1; index < seats; index++)
+            Assert.Equal(life[index] - (bargain ? 3 : 0), game.Players[index].LifeTotal);
+        if (!bargain) return;
+        var battlefieldCopy = Assert.Single(TokenFactory.CreateCopies(token, game.Bob, zones: game.Services.Zones));
+        await game.ResolveAsync();
+        Assert.False(battlefieldCopy.WasBargained);
+        Assert.Equal(life[1] - 3, game.Bob.LifeTotal);
+        game.Leave(token, ZoneType.Exile);
+        game.Enter(you, card);
+        await game.ResolveAsync();
+        Assert.False(card.WasBargained);
+        Assert.Equal(life[0] + 3, you.LifeTotal);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Archon's Glory")]
+    [InlineData("Candy Grapple")]
+    [InlineData("Diminisher Witch")]
+    [InlineData("Hamlet Glutton")]
+    [InlineData("Ice Out")]
+    [InlineData("Kellan's Lightblades")]
+    [InlineData("Tenacious Tomeseeker")]
+    [InlineData("Troublemaker Ouphe")]
+    [Validates("Archon's Glory", 1)]
+    [Validates("Archon's Glory", 2)]
+    [Validates("Candy Grapple", 1)]
+    [Validates("Candy Grapple", 2)]
+    [Validates("Diminisher Witch", 1)]
+    [Validates("Diminisher Witch", 2)]
+    [Validates("Hamlet Glutton", 1)]
+    [Validates("Hamlet Glutton", 2)]
+    [Validates("Hamlet Glutton", 3)]
+    [Validates("Hamlet Glutton", 4)]
+    [Validates("Ice Out", 1)]
+    [Validates("Ice Out", 2)]
+    [Validates("Ice Out", 3)]
+    [Validates("Kellan's Lightblades", 1)]
+    [Validates("Kellan's Lightblades", 2)]
+    [Validates("Tenacious Tomeseeker", 1)]
+    [Validates("Tenacious Tomeseeker", 2)]
+    [Validates("Troublemaker Ouphe", 1)]
+    [Validates("Troublemaker Ouphe", 2)]
+    public async Task AnnouncedSacrificeChangesOnlyItsPrintedReward(string card)
+    {
+        foreach (var seats in new[] { 2, 4 }) await PlayBargain(card, seats);
+    }
+
+    internal static async Task PlayBargain(string card, int seats, bool playersGame = false)
+    {
+        if (card == "High Fae Negotiator")
+        {
+            foreach (var paid in new[] { false, true })
+                await PlayNegotiator(seats, paid, playersGame);
+            return;
+        }
+
+        foreach (var bargain in new[] { false, true })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame(playersGame: playersGame);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            game.SetTurn(you);
+            var spell = game.Place(you, card, ZoneType.Hand);
+            var (mana, target, check) = Prepare(game, you, foe, card, bargain);
+            game.AddMana(you, mana);
+            Assert.DoesNotContain(Offers(game, spell), way => way.Id == "normal-bargain");
+            var material = game.Place(you, seats == 2 ? "Ornithopter" : "Fervor");
+            var id = bargain ? "normal-bargain" : CastOptions.NormalId;
+            var choice = OfferedWay(game, spell, id);
+            game.Script(you).OtherTargets = request => request.LegalCandidates.Contains(target)
+                ? [target!] : request.LegalCandidates.Take(request.MinTargets).ToArray();
+            Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(choice)));
+            Assert.True(you.ManaPool.IsEmpty);
+            Assert.Equal(bargain ? ZoneType.Graveyard : ZoneType.Battlefield, material.Zone);
+            await game.ResolveAsync();
+            check();
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 309, false)]
+    [InlineData(false, 727, true)]
+    [InlineData(true, 309, false)]
+    [InlineData(true, 727, true)]
+    public async Task BothBotsSpendAnExpendableArtifactOnlyWhenTheRemovalNeedsIt(bool shipped, int seed, bool bargain)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            var seat = new TestSeat(Deck: ["Swamp", "Swamp", "Swamp", "Swamp", "Swamp"]);
+            var extraSeat = seats == 4 ? seat : null;
+            using var game = new TestGame(seat, seat, extraSeat, seed, dave: extraSeat, playersGame: true);
+            var you = game.Alice;
+            var card = game.Place(you, "Candy Grapple", ZoneType.Hand);
+            var artifact = game.Place(you, "Ornithopter");
+            var opponent = game.Place(game.Players[^1], bargain ? "Rumbling Baloth" : "Grizzly Bears");
+            IPlayerAgent agent = shipped ? BotSeat.Create(you, "Default", seed, "heuristic") : new HeuristicBotAgent();
+            game.SetAgent(you, agent);
+            game.SetTurn(you);
+            game.AddMana(you, "1B");
+
+            var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+            Assert.Same(card, cast.Card);
+            Assert.True(await game.ActAsync(you, cast));
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Graveyard, opponent.Zone);
+            Assert.Equal(bargain ? ZoneType.Graveyard : ZoneType.Battlefield, artifact.Zone);
+        }
+    }
+
+    [Fact]
+    public async Task ThreeBargainCardsPlayInASeededFourBotGame()
+    {
+        const int seed = 118166;
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 12).ToArray());
+        using var game = new TestGame(seat, seat, seat, seed, dave: seat, playersGame: true);
+        var spells = new[] { "Candy Grapple", "Hamlet Glutton", "High Fae Negotiator" };
+        var agents = new IPlayerAgent[game.Players.Count];
+        for (var index = 0; index < game.Players.Count; index++)
+        {
+            var player = game.Players[index];
+            agents[index] = index % 2 == 0 ? BotSeat.Create(player, "Default", seed + index)
+                : new HeuristicBotAgent();
+            game.SetAgent(player, agents[index]);
+            game.Place(player, "Ornithopter");
+            game.Place(player, "Grizzly Bears");
+        }
+
+        using var diagnostics = EngineDiagnostics.Collect();
+        var casts = game.Record<SpellCastEvent>();
+        for (var index = 0; index < spells.Length; index++)
+        {
+            var player = game.Players[index];
+            var name = spells[index];
+            game.SetTurn(player, turn: index + 5);
+            var card = game.Place(player, name, ZoneType.Hand);
+            foreach (var land in new[] { "Swamp", "Swamp", "Forest", "Forest", "Forest" }) game.Place(player, land);
+            game.AddMana(player, "BBGGCCCCC");
+            var context = game.Context(player);
+            var action = await agents[index].ChoosePriorityActionAsync(context);
+            var offers = new OfferDryRun(context, game.Services.Effects);
+            var reasons = CastOptions.Candidates(player, context, only: card).Select(way =>
+            {
+                offers.Offer(way, null, out var refusal);
+                return $"{way.Id} ({refusal ?? "payable"})";
+            });
+            Assert.True(action is PriorityAction.CastSpell,
+                $"{name} was passed by {agents[index].GetType().Name} with {string.Join(", ", reasons)}.");
+            var cast = (PriorityAction.CastSpell)action;
+            Assert.Same(card, cast.Card);
+            Assert.True(await game.ActAsync(player, cast));
+            await game.ResolveAsync();
+            Assert.Contains(casts, record => ReferenceEquals(record.Spell.Card, card));
+        }
+
+        var end = await game.PlayOnAsync(game.Players[3], turn: 8, lastTurn: 100).WaitAsync(HangGuard.Bound);
+        Assert.Equal(4, end.Standing.Rows.Count);
+        Assert.Empty(diagnostics.Faults);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancellingBargainRestoresTheHandManaAndMaterial(bool atTargets)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = game.Place(you, "Candy Grapple", ZoneType.Hand);
+        var ordinaryCreature = game.Place(you, "Grizzly Bears");
+        var foe = game.Place(game.Bob, "Rumbling Baloth");
+        game.AddMana(you, "1B");
+        Assert.DoesNotContain(Offers(game, card), way => way.Id == "normal-bargain");
+        var artifact = (Permanent)game.Place(you, "Ornithopter");
+        artifact.Tap();
+        var enchantment = game.Place(you, "Fervor");
+        var casts = game.Record<SpellCastEvent>();
+        var script = game.Script(you);
+        if (atTargets)
+            script.QueueTargetChoice(_ => throw new CastCancelledException());
+        else
+        {
+            script.QueueTargets([foe]);
+            script.QueueChoice(candidates =>
+            {
+                Assert.Equal(2, candidates.Count);
+                Assert.Contains(artifact, candidates);
+                Assert.Contains(enchantment, candidates);
+                throw new CastCancelledException();
+            });
+        }
+
+        await Assert.ThrowsAsync<CastCancelledException>(() =>
+            game.ActAsync(you, OptionalCastPriceInAGameTests.Action(OfferedWay(game, card, "normal-bargain"))));
+        Assert.Empty(casts);
+        Assert.Equal(ZoneType.Hand, card.Zone);
+        Assert.False(card.WasBargained);
+        Assert.True(artifact.IsPresentOnBattlefield);
+        Assert.True(artifact.IsTapped);
+        Assert.True(ordinaryCreature.IsPresentOnBattlefield);
+        Assert.True(enchantment.IsPresentOnBattlefield);
+        Assert.False(you.ManaPool.IsEmpty);
+    }
+
+    private static CastOption[] Offers(TestGame game, Card card)
+    {
+        var context = game.Context();
+        var offered = new OfferDryRun(context, game.Services.Effects);
+        return [.. CastOptions.Candidates(game.Alice, context, only: card).Select(offered.Offer).OfType<CastOption>()];
+    }
+
+    private static CastOption OfferedWay(TestGame game, Card card, string id)
+    {
+        var context = game.Context();
+        var candidate = Assert.Single(CastOptions.Candidates(game.Alice, context, only: card), way => way.Id == id);
+        var offered = new OfferDryRun(context, game.Services.Effects);
+        var result = offered.Offer(candidate, null, out var why);
+        Assert.True(result is not null, why);
+        return result;
+    }
+
+    private static (string Mana, object? Target, Action Check) Prepare(TestGame game, Player you, Player foe,
+        string card, bool paid)
+    {
+        switch (card)
+        {
+            case "Archon's Glory":
+                var giant = (Permanent)game.Place(you, "Hill Giant");
+                return ("W", giant, () =>
+                {
+                    Assert.Equal(5, giant.GetEffectivePower());
+                    Assert.Equal(5, giant.GetEffectiveToughness());
+                    Assert.Equal(paid, giant.HasEffectiveKeyword("Flying"));
+                    Assert.Equal(paid, giant.HasEffectiveKeyword("Lifelink"));
+                });
+            case "Candy Grapple":
+                var baloth = (Permanent)game.Place(foe, "Rumbling Baloth");
+                return ("1B", baloth, () =>
+                {
+                    Assert.Equal(paid ? ZoneType.Graveyard : ZoneType.Battlefield, baloth.Zone);
+                    if (!paid) Assert.Equal(1, baloth.GetEffectiveToughness());
+                });
+            case "Diminisher Witch":
+                var bear = (Permanent)game.Place(foe, "Grizzly Bears");
+                return ("2U", bear, () => Assert.Equal(paid ? 1 : 2, bear.GetEffectivePower()));
+            case "Hamlet Glutton":
+                var life = you.LifeTotal;
+                return (paid ? "3GG" : "5GG", null, () =>
+                {
+                    var glutton = Assert.Single(you.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.Name == card);
+                    Assert.True(glutton.HasEffectiveKeyword("Trample"));
+                    Assert.Equal(life + 3, you.LifeTotal);
+                });
+            case "Ice Out":
+                var opt = game.Place(foe, "Opt", ZoneType.Hand);
+                game.PushSpell(foe, opt);
+                var countered = game.Record<SpellCounteredEvent>();
+                return (paid ? "UU" : "1UU", game.Services.Stack.Top,
+                    () => Assert.Same(opt, Assert.Single(countered).CounteredSpell.Card));
+            case "Kellan's Lightblades":
+                var attacker = (Permanent)game.Place(foe, "Rumbling Baloth");
+                game.SetTurn(foe, StepStateType.DeclareAttackers);
+                LiveAttack.Declare(foe, you, attacker);
+                return ("1W", attacker, () =>
+                {
+                    Assert.Equal(paid ? ZoneType.Graveyard : ZoneType.Battlefield, attacker.Zone);
+                    if (!paid) Assert.Equal(3, attacker.MarkedDamage);
+                });
+            case "Tenacious Tomeseeker":
+                var book = game.Place(you, "Opt", ZoneType.Graveyard);
+                return ("2U", book, () => Assert.Equal(paid ? ZoneType.Hand : ZoneType.Graveyard, book.Zone));
+            default:
+                var artifact = game.Place(foe, "Memnite");
+                return ("1G", artifact, () => Assert.Equal(paid ? ZoneType.Exile : ZoneType.Battlefield, artifact.Zone));
+        }
+    }
+}

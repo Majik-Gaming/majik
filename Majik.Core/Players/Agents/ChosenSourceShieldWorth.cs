@@ -84,7 +84,7 @@ internal static class ChosenSourceShieldWorth
     {
         Spell { Program.Origin.Face.Spell: { } printed } spell =>
             spell.WasKicked && printed.Kicked is { } kicked ? kicked.Effect : printed.Effect,
-        Spell spell => game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.AsAnnounced(spell.WasKicked).Effect,
+        Spell spell => game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.ForAnnouncedSpell(spell).Effect,
         ActivatedAbility { Definition: ActivatedAbilityDef frame } => frame.Effect,
         TriggeredAbility trigger => trigger.DefinedEffect,
         _ => null,

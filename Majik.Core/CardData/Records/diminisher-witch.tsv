@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diminisher Witch	hash	757797ea31bbc897	
+Diminisher Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Warlock 3/2
+Diminisher Witch	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Diminisher Witch	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:triggered(watched-event;When ~ enters^ if it was bargained^ create a Cursed Role token attached to target creature an opponent controls.)	When this creature enters, if it was bargained, create a Cursed Role token attached to target creature an opponent controls.

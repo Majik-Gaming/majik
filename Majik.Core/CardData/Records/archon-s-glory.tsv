@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archon's Glory	hash	1839c20b0c203574	
+Archon's Glory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Archon's Glory	1	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:optional-cast-price(Bargain)	Bargain
+Archon's Glory	2	LinkedCastInAGameTests.AnnouncedSacrificeChangesOnlyItsPrintedReward, family:spell-instruction(kicked;target creature gets +2/+2 until end of turn. If this spell was bargained%2C that creature also gains flying and lifelink until end of turn)	Target creature gets +2/+2 until end of turn. If this spell was bargained, that creature also gains flying and lifelink until end of turn.

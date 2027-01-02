@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HamletGlutton", "name": "Hamlet Glutton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Giant"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "OptionalCastPriceDef", "kind": "Bargain",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"},
+            "IsAToken"
+          ]},
+          "count": 1, "noun": "an artifact, enchantment, or token"
+        }]
+      },
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2, "linkedAdditionalPrice": "Bargain"
+      },
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 3}}
+    ]
+  }]}
+}

@@ -44,10 +44,24 @@ public sealed partial class OptionalCastPriceInAGameTests
             return;
         }
 
-        foreach (var seats in new[] { 2, 4 }) await PlayBuyback(name, seats);
+        foreach (var seats in new[] { 2, 4 }) await PlayPrice(name, seats);
     }
 
-    internal static async Task PlayBuyback(string name, int seats, bool playersGame = false)
+    internal static Task PlayPrice(string name, int seats, bool playersGame = false) =>
+        OptionalCastPriceDef.Of(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0])?.Kind == OptionalPriceKind.Bargain
+            ? LinkedCastInAGameTests.PlayBargain(name, seats, playersGame)
+            : PlayBuyback(name, seats, playersGame);
+
+    internal static bool IsBargain(string name) =>
+        NamedCardFactory.DeclaredDefinitionOf(name) is { } definition
+        && OptionalCastPriceDef.Of(definition.Faces[0])?.Kind == OptionalPriceKind.Bargain;
+
+    internal static bool IsBargainReduction(CardEntity card, PrintedLine line) =>
+        IsBargain(card.Name) && FamilyRegistry.Reader<OwnSpellCostFamily>().Read(card, line) is { } reading
+        && FamilyRegistry.Reader<OwnSpellCostFamily>().DefineOn(card, reading) is
+            [CostModifierDef { LinkedAdditionalPrice: OptionalPriceKind.Bargain }];
+
+    private static async Task PlayBuyback(string name, int seats, bool playersGame = false)
     {
         var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
         var price = OptionalCastPriceDef.Of(face)!;

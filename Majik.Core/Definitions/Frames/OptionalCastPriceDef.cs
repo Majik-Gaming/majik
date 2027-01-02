@@ -4,9 +4,10 @@ using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
-internal enum OptionalPriceKind { Buyback, Entwine, Escalate }
+/// <summary>The printed kind of an announced additional price.</summary>
+public enum OptionalPriceKind { Buyback, Entwine, Escalate, Kicker, Bargain }
 
-/// <summary>CR 118.8, 702.27a, 702.42a and 702.120a: a face's optional price and what paying it buys.</summary>
+/// <summary>CR 118.8, 702.27a, 702.42a, 702.120a, 702.166a: a face's optional price and what paying it buys.</summary>
 internal sealed record OptionalCastPriceDef(OptionalPriceKind Kind, Seq<CostDef> Costs) : FrameDef
 {
     internal static OptionalCastPriceDef? Of(FaceDef face)
@@ -26,7 +27,7 @@ internal sealed record OptionalCastPriceDef(OptionalPriceKind Kind, Seq<CostDef>
 
     internal int ModesToChoose(int printed, int times) => Kind switch
     {
-        OptionalPriceKind.Entwine => printed,
+        OptionalPriceKind.Entwine when times > 0 => printed,
         OptionalPriceKind.Escalate => times + 1,
         _ => 0,
     };
@@ -35,8 +36,8 @@ internal sealed record OptionalCastPriceDef(OptionalPriceKind Kind, Seq<CostDef>
     {
         if (context.Face is not { } source) return;
         var face = source.Definition.Faces[context.FaceOrdinal];
-        if (Costs.Count == 0 || face.Spell is null
-            || Kind != OptionalPriceKind.Buyback && face.Spell.Effect is not EffectDef.Modal
+        if (Costs.Count == 0 || Kind != OptionalPriceKind.Bargain && face.Spell is null
+            || Kind is OptionalPriceKind.Entwine or OptionalPriceKind.Escalate && face.Spell?.Effect is not EffectDef.Modal
             || face.Abilities.OfType<OptionalCastPriceDef>().Count() != 1)
         {
             throw new InvalidOperationException("An optional cast price needs a matching spell ability (CR 118.8, 700.2).");

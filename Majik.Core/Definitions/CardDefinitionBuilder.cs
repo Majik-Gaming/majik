@@ -175,11 +175,11 @@ public sealed class CardDefinitionBuilder
 
     /// <summary>The spell ability of an instant or a sorcery.</summary>
     public CardDefinitionBuilder Spell(Action<TargetListBuilder> targets, EffectDef effect, SpellDef? kicked = null,
-        KickedWording wording = KickedWording.Extra)
+        KickedWording wording = KickedWording.Extra, OptionalPriceKind paidKind = OptionalPriceKind.Kicker)
     {
         var targetList = new TargetListBuilder();
         targets(targetList);
-        return WithSpell(new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect, kicked, wording));
+        return WithSpell(new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect, kicked, wording, paidKind));
     }
 
     /// <summary>The spell ability of an instant or a sorcery, as a record (the definition generator's, which reads it from
