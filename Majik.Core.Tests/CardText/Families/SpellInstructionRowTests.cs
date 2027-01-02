@@ -112,7 +112,7 @@ public sealed class SpellInstructionRowTests
     [InlineData("Return one or more target creatures to their owners' hands.")]
     [InlineData("Return all creatures to your hand.")]
     [InlineData("Return all creatures to their owner's hand.")]
-    [InlineData("Return all red creatures to their owners' hands.")]
+    [InlineData("Return all red creature cards to their owners' hands.")]
     [InlineData("Return all creature cards from your graveyard to your hand.")]
     [InlineData("Return all cards exiled with this artifact to their owners' hands.")]
     [InlineData("Return it to its owner's hand.")]

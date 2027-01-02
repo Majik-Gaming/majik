@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -15,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Seeded four-player games show both bots voluntarily playing the returns.")]
 public sealed partial class ReturnTargetsAndGroupsInAGameTests
 {
     [Theory]

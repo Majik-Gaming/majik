@@ -142,7 +142,7 @@ public sealed class SimpleActivationFamilyTests
     [Theory]
     [InlineData("{T}: Return target creature to your hand.")]
     [InlineData("{T}: Return target creature card from a graveyard to your hand.")]
-    [InlineData("{T}: Return two target creatures to their owners' hands.")]
+    [InlineData("{T}: Return two target creature cards to their owners' hands.")]
     [InlineData("{T}: Return target creature to its owner's hand. Draw a card.")]
     [InlineData("{T}: Return it to its owner's hand.")]
     [InlineData("{T}: Return all creatures to their owners' hands.")]
