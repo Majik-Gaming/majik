@@ -23,8 +23,8 @@ public static class BorrowedCreaturePolicy
         if (effect is EffectDef.GainControl { Recipient: Drawers.You } gain) return gain;
         if (effect is EffectDef.MayPay payment) return ControlOf(payment.Then);
         if (effect is EffectDef.Sequence sequence)
-            foreach (var step in sequence.Steps)
-                if (ControlOf(step) is { } found) return found;
+            for (var i = 0; i < sequence.Steps.Count; i++)
+                if (ControlOf(sequence.Steps[i]) is { } found) return found;
         return null;
     }
 
@@ -103,15 +103,19 @@ public static class BorrowedCreaturePolicy
         if (ControlOf(effect) is { Duration: var duration } && duration != DurationDef.UntilEndOfTurn)
             return 2 * Math.Max(1, SacrificeTradePolicy.GiveUpValue(creature));
         var effects = self.Game?.Services.Effects;
-        var untaps = false;
-        var haste = CombatAbilities.HasHaste(creature);
-        var power = 0;
-        var instruction = effect is EffectDef.MayPay { Then: { } paid } ? paid : effect;
-        if (instruction.DescribeBorrowedTarget() is { } slot)
-            ReadRiders(instruction, slot, ref untaps, ref haste, ref power);
-        var untapped = !creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0;
-        var added = untapped && haste && Attacks(creature, self, effects)
-            ? Math.Max(0, creature.CombatDamagePower() + power) : 0;
+        var added = 0;
+        // The riders are read only for a permanent that could attack: most candidates of a full table could not.
+        if (Attacks(creature, self, effects))
+        {
+            var untaps = false;
+            var haste = CombatAbilities.HasHaste(creature);
+            var power = 0;
+            var instruction = effect is EffectDef.MayPay { Then: { } paid } ? paid : effect;
+            if (instruction.DescribeBorrowedTarget() is { } slot)
+                ReadRiders(instruction, slot, ref untaps, ref haste, ref power);
+            if (haste && (!creature.IsTapped || untaps && creature.Counters.Count(CounterType.Stun) == 0))
+                added = Math.Max(0, creature.CombatDamagePower() + power);
+        }
         var treasures = 0;
         if (added > 0 && GrantsHitTreasures(effect))
         {
@@ -136,8 +140,8 @@ public static class BorrowedCreaturePolicy
     {
         foreach (var card in self.Zones.Battlefield.CardsView)
             if (card is Permanent source)
-                foreach (var ability in source.Abilities)
-                    if (ability is ActivatedAbility
+                for (var i = 0; i < source.Abilities.Count; i++)
+                    if (source.Abilities[i] is ActivatedAbility
                             { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Sacrifice { Count: 1, Group: null } sacrifice] } }
                         && LiveDefinition.Matches(sacrifice.Filter, new LiveScope(source, self, source.ActiveEffects)
                             { CostSource = source }, target))
@@ -150,7 +154,7 @@ public static class BorrowedCreaturePolicy
     {
         if (effect is EffectDef.Sequence sequence)
         {
-            foreach (var step in sequence.Steps) ReadRiders(step, slot, ref untaps, ref haste, ref power);
+            for (var i = 0; i < sequence.Steps.Count; i++) ReadRiders(sequence.Steps[i], slot, ref untaps, ref haste, ref power);
         }
         else if (effect is EffectDef.Untap { Who: Affected.Target target } && target.Slot == slot)
             untaps = true;
