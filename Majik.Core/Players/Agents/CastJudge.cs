@@ -160,7 +160,7 @@ public static partial class CastJudge
         if (HoldEmptyLibrarySearch.GainsNothing(definition.Effect, game, card)) return false;
         if (AddsManaForNothing(game, card, definition, free, alternative)) return false;
         if (HoldDrawThatDecks.DrawsOut(definition.Effect, self)
-            || HoldDrawThatDecks.SearchDrawSafety(definition.Effect, game, card) == false
+            || HoldUnsafeSearchAndDraw.SearchDrawSafety(definition.Effect, game, card) == false
             || HoldDrawThatDecks.NamedDrawLeavesTooFew(definition.Effect, game, card)
             || HoldDrawThatDecks.GreatestManaDrawIsUnwise(definition.Effect, game, card)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
