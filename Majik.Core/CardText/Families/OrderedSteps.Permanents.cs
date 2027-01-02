@@ -48,10 +48,13 @@ internal static partial class OrderedSteps
     internal static bool HasPermanentRider(ReadOnlySpan<char> words) =>
         words.Contains(ActivationBan, StringComparison.OrdinalIgnoreCase)
         || words.Contains(" it", StringComparison.OrdinalIgnoreCase)
-        || words.Contains(" that creature", StringComparison.OrdinalIgnoreCase);
+        || words.Contains(" that creature", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" that permanent", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" that artifact", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsPermanentRider(EffectDef.StepSubject subject) =>
-        subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature or EffectDef.StepSubject.EachOfThoseCreatures;
+        subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature or EffectDef.StepSubject.ThatPermanent or EffectDef.StepSubject.ThatArtifact
+            or EffectDef.StepSubject.EachOfThoseCreatures;
 
     internal static bool HasPermanentRider(EffectDef.Instructions steps)
     {
@@ -95,24 +98,32 @@ internal static partial class OrderedSteps
     private static bool PreservesPermanent(EffectDef step) => step is EffectDef.Draw
         or EffectDef.GainLife { Who: null or Drawers.You } or EffectDef.LoseLife { Who: LifeLosers.You };
 
-    private static bool IsSinglePermanent(TargetSpec spec) => spec is
+    internal static bool IsSinglePermanent(TargetSpec spec) => spec is
     {
         Min: 0 or 1, Max: 1, CountIsX: false, MaximumQuantity: null,
-        Filter: ZoneSelector { Zone: ZoneType.Battlefield },
+        Filter: ZoneSelector { Zone: ZoneType.Battlefield } or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Battlefield } },
         Rules: { ControlledByRequest: null, DistinctFromRequest: null },
     };
 
-    private static bool IsCreature(ObjectFilter filter) => filter switch
+    private static bool HasType(ObjectFilter filter, CardType type) => filter switch
     {
-        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
-        ObjectFilter.And and => IsCreature(and.A) || IsCreature(and.B),
-        ObjectFilter.Or or => IsCreature(or.A) && IsCreature(or.B),
+        ObjectFilter.HasCardType term => term.Type == type,
+        ObjectFilter.And and => HasType(and.A, type) || HasType(and.B, type),
+        ObjectFilter.Or or => HasType(or.A, type) && HasType(or.B, type),
         _ => false,
     };
 
-    private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word) =>
-        targets is [var only] && IsSinglePermanent(only)
-        && (word == EffectDef.StepSubject.It || IsCreature(((ZoneSelector)only.Filter).Filter));
+    private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word)
+    {
+        if (targets is not [var only] || !IsSinglePermanent(only)) return false;
+        var zone = only.Filter is AnnouncedXSelector comparison ? comparison.Basis : only.Filter;
+        return word switch
+        {
+            EffectDef.StepSubject.ThatCreature => HasType(((ZoneSelector)zone).Filter, CardType.Creature),
+            EffectDef.StepSubject.ThatArtifact => HasType(((ZoneSelector)zone).Filter, CardType.Artifact),
+            _ => true,
+        };
+    }
 
     // The declaration belongs to the first instruction. Each rider reuses that slot, including an empty optional slot.
     internal static bool PermanentLayoutFits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets,
@@ -131,8 +142,7 @@ internal static partial class OrderedSteps
             var who = ChangedPermanent(step);
             if (who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null })
             {
-                if (aimed != IsPermanentRider(subject) || !IsOnePermanent(targets, subject == EffectDef.StepSubject.ThatCreature
-                    ? subject : EffectDef.StepSubject.It)) return false;
+                if (aimed != IsPermanentRider(subject) || !IsOnePermanent(targets, subject)) return false;
                 aimed = true;
             }
             else if (who is not Affected.ThisObject && (!PreservesPermanent(step) || !joins(step))) return false;
@@ -190,15 +200,28 @@ internal static partial class OrderedSteps
         }
         if (DamageMatchPhrase.SharedReference(piece) is { } shield) return shield;
         if (CreateRoleRow.EarlierHost(piece) is { } host) return host;
-        if (TokenFateWords.TryReadInstruction(piece, out _, out _, out _, out var subject, out _))
+        if (TokenFateWords.TryReadInstruction(piece, out _, out _, out _, out var fateSubject, out _))
         {
-            if (subject is "it" || subject.StartsWith("it and ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
-            if (subject is "that creature") return EffectDef.StepSubject.ThatCreature;
+            if (fateSubject is "it" || fateSubject.StartsWith("it and ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (fateSubject is "that creature") return EffectDef.StepSubject.ThatCreature;
         }
-        if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
+        const string leading = "until end of turn, ";
+        var hasLeading = piece.StartsWith(leading, StringComparison.Ordinal);
+        var subject = hasLeading ? piece.AsSpan(leading.Length) : piece.AsSpan();
+        if (hasLeading || piece.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
-            if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
-            if (piece.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+            if (subject.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (subject.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+            if (subject.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
+            if (subject.StartsWith("that artifact ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatArtifact;
+        }
+        if (piece.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+        {
+            var affected = piece[GainControlRow.Prefix.Length..];
+            if (affected == "it" || affected.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (affected == "that creature" || affected.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+            if (affected == "that permanent" || affected.StartsWith("that permanent ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
+            if (affected == "that artifact" || affected.StartsWith("that artifact ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatArtifact;
         }
 
         if (TapOrUntapVerb(piece) is null && !piece.StartsWith(PutVerb, StringComparison.Ordinal)
@@ -206,6 +229,8 @@ internal static partial class OrderedSteps
             && !piece.StartsWith(SuspectKeywordCase.Word, StringComparison.Ordinal)) return null;
         if (piece.EndsWith(" it", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
         if (piece.EndsWith(" that creature", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+        if (piece.EndsWith(" that permanent", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatPermanent;
+        if (piece.EndsWith(" that artifact", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatArtifact;
         return null;
     }
 
@@ -214,6 +239,10 @@ internal static partial class OrderedSteps
         var words = phrase.Text;
         if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
+        if (words.StartsWith(GainControlRow.Prefix, StringComparison.Ordinal))
+            return reader.ReadsEarlierControlTarget
+                ? GainControlRow.ReadControl(phrase, Grammar.Engine.Start(phrase.Card), who, name)
+                : null;
         if (DelayedObjectActionRow.ReadInstruction(phrase, Grammar.Engine.Start(phrase.Card), who, name) is { } delayed)
             return delayed;
         if (CreateRoleRow.OnEarlierHost(words, name, who) is { } role) return role;
@@ -236,11 +265,14 @@ internal static partial class OrderedSteps
             && PutCountersEffectFamily.ReadCounter(words[PutVerb.Length..on], onSource: false, bounded: true) is { } counter)
             return new EffectDef.PutCounters(who, counter.Counter, counter.Count);
 
-        if (!words.StartsWith(name + " ", StringComparison.Ordinal)) return null;
+        const string leading = "until end of turn, ";
+        var offset = words.StartsWith(leading, StringComparison.Ordinal) ? leading.Length : 0;
+        if (!words.AsSpan(offset).StartsWith(name + " ", StringComparison.Ordinal)) return null;
         var apart = Grammar.Engine.Start(phrase.Card);
-        var named = phrase with { Text = TargetCreature + words[name.Length..], AsStep = true };
+        var named = phrase with { Text = words[..offset] + TargetCreature + words[(offset + name.Length)..], AsStep = true };
         if (reader.ReadChange(named, apart) is not { } change || apart.Targets is not [_]) return null;
-        return who is Affected.Target target ? change.OfEarlierTarget(target.Slot) : change.ChangeAbout(who);
+        return who is Affected.Target { Slot: 0 } ? change
+            : who is Affected.Target target ? change.OfEarlierTarget(target.Slot) : change.ChangeAbout(who);
     }
 
     private static string? RenderPermanentStep(EffectDef step, IRenderer renderer, EffectDef.StepSubject subject)
@@ -255,6 +287,12 @@ internal static partial class OrderedSteps
         var name = rider ? PronounWords(subject)
             : who is Affected.Target target ? renderer.Target(target.Slot).Description
             : who is Affected.ThisObject self ? self.PrintedReference : null;
-        return name is null ? null : step.PermanentStepWords(name, rider);
+        if (name is null) return null;
+        if (rider && step is EffectDef.GainControl control) return GainControlRow.Print(control, name, renderer);
+        if (rider && who is Affected.Target targetSlot && renderer.Target(targetSlot.Slot).Description is { } targetName
+            && (TurnChangeRows.DurationFirst(step) || TurnChangeRows.Of(step, anySlot: true) is { Quoted: not null })
+            && (TurnChangeRows.RenderWithLeadingDuration(step, renderer) ?? renderer.Render(NodeKind.Effect, step)) is { } change)
+            return change.Replace(targetName, name, StringComparison.OrdinalIgnoreCase);
+        return step.PermanentStepWords(name, rider);
     }
 }

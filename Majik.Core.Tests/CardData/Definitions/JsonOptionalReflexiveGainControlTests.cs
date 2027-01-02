@@ -257,7 +257,7 @@ public class JsonOptionalReflexiveGainControlTests
     public void EldraziObligator_Factory_PureShape_NoServiceNoThrow()
     {
         // The subject is the overload that is given no service.
-        var obligator = Majik.Core.CardData.Factories.EldraziObligatorFactory.Create(_alice);
+        var obligator = Majik.Core.CardData.NamedCardFactory.Create("Eldrazi Obligator", _alice);
         obligator.Should().NotBeNull();
         obligator.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
     }

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Aladdin", "name": "Aladdin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{R}{R}"}, "TapSelf"],
+      "effect": {"$type": "GainControl",
+        "who": {"$type": "Target", "slot": 0},
+        "duration": {"$type": "Conditional",
+          "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+          "sourceWords": "this creature"
+        }
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

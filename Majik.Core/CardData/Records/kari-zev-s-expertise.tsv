@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kari Zev's Expertise	hash	7939f9eef89db66e	
+Kari Zev's Expertise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Kari Zev's Expertise	1	family:ordered-steps-spell(gain control of target creature or Vehicle until end of turn. Untap it. It gains haste until end of turn)	Gain control of target creature or Vehicle until end of turn. Untap it. It gains haste until end of turn.
+Kari Zev's Expertise	2	family:spell-instruction(cast-from-hand;you may cast a spell with mana value 2 or less from your hand without paying its mana cost)	You may cast a spell with mana value 2 or less from your hand without paying its mana cost.

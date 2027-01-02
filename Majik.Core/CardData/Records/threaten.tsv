@@ -1,0 +1,4 @@
+card	line	proved by	text
+Threaten	hash	008f4ee3b4822768	
+Threaten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Threaten	1	family:ordered-steps-spell(untap target creature and gain control of it until end of turn. That creature gains haste until end of turn)	Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn.

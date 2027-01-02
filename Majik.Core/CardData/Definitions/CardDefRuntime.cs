@@ -2665,11 +2665,8 @@ public static class CardDefRuntime
         //
         // The target is a PERMANENT, not just a creature: Zealous Conscripts
         // reads "gain control of target permanent" and can steal an artifact /
-        // enchantment / land / planeswalker. The control swap + untap apply to
-        // any permanent; the haste grant is a Layer-6 keyword grant that only
-        // applies to a creature (a non-creature can hold a haste marker harm-
-        // lessly but the engine's until-EOT keyword grant is creature-typed, so
-        // it is wired only for creatures — non-creatures need no haste anyway).
+        // enchantment / land / planeswalker. Control, untap and haste apply as printed.
+        // CR 302.6, 702.10b: granting haste to a Vehicle matters once it becomes a creature.
         //
         // CR 608.2b — an illegal target at resolution (the permanent has left
         // the battlefield) fizzles entirely. Without a live service (pure-shape
@@ -2749,12 +2746,8 @@ public static class CardDefRuntime
                     Majik.Core.Primitives.Fx.Untap(permanent);
                 }
 
-                // "It gains haste until end of turn." (Layer 6 keyword grant,
-                // CR 514.2 expiry — reuses the shared until-EOT haste grant.)
-                // Only a creature can carry the engine's haste keyword grant;
-                // a stolen non-creature needs no haste (it has nothing to attack
-                // with), so the rider is creature-gated.
-                if (gainsHaste && permanent.IsEffectivelyCreature())
+                // CR 611.2c, 702.10b. A Vehicle can become a creature after this grant.
+                if (gainsHaste)
                 {
                     continuousInPlay.Register(AbilityEffects.GrantUntilEndOfTurn(permanent, "Haste"));
                 }

@@ -30,6 +30,7 @@ public sealed class JoinedActivationLineGames
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
             || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
+            || GainControlInstructionGame.Reads(Words(line.Text))
             || DelayedCombatActivationGame.Reads(line.Text)
             || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
@@ -132,7 +133,18 @@ public sealed class JoinedActivationLineGames
             scene.Check();
             return;
         }
-        var permanent = PermanentRiderObservation.Read(Words(line));
+        var words = Words(line);
+        if (GainControlInstructionGame.Reads(words))
+        {
+            var taken = GainControlInstructionGame.PutTarget(game, you, words);
+            var observe = GainControlInstructionGame.Observe(game, you, source, words, taken);
+            Assert.True(await payment.ActivateAsync(ability, taken));
+            payment.CheckPaid();
+            await game.ResolveAsync();
+            observe(1);
+            return;
+        }
+        var permanent = PermanentRiderObservation.Read(words);
         var printed = permanent is null ? Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line))) : null;
         var foe = InstructionGame.Opponent(game, you);
         if (printed?.TargetsPlayer == true) game.Place(foe, "Island", ZoneType.Library);

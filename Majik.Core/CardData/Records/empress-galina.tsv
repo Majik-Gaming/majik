@@ -1,0 +1,4 @@
+card	line	proved by	text
+Empress Galina	hash	6e99b9c368f99c80	
+Empress Galina	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Merfolk Noble 1/3
+Empress Galina	1	family:simple-activation(gain-control;{U}{U}%2C {T}: Gain control of target legendary permanent.)	{U}{U}, {T}: Gain control of target legendary permanent.

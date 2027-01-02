@@ -27,8 +27,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
 
     internal const string TargetsOpposingCreature = "Whenever you cast a spell that targets a creature you don't control";
 
+    private const string TargetsSource = "Whenever you cast a spell that targets this creature";
+
     internal override bool PlaysPrintedHead(string head) =>
-        head is OpponentNoncreature or TargetsOpposingCreature || base.PlaysPrintedHead(head);
+        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource || base.PlaysPrintedHead(head);
 
     internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
 
