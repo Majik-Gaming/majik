@@ -149,22 +149,25 @@ public sealed class GameContext
     }
 
     /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
-    public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
+    private object? _libraryPick;
+    public Decisions.LibraryDistributionPick? LibraryDistribution => _libraryPick as Decisions.LibraryDistributionPick;
+
+    internal Players.Agents.LibrarySearchPick? SearchPick => _libraryPick as Players.Agents.LibrarySearchPick;
+
+    /// <summary>Whether this card pick uses the qualified search priority.</summary>
+    public bool IsQualifiedSearchPick => SearchPick?.Policy == Players.Agents.SearchPickPolicy.Qualified;
 
     internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
     {
         var view = (GameContext)MemberwiseClone();
-        view.LibraryDistribution = distribution;
+        view._libraryPick = distribution;
         return view;
     }
 
-    /// <summary>Whether this card pick is from a qualified search.</summary>
-    public bool IsQualifiedSearchPick { get; private set; }
-
-    internal GameContext ForQualifiedSearchPick()
+    internal GameContext ForLibrarySearchPick(Players.Agents.LibrarySearchPick pick)
     {
         var view = (GameContext)MemberwiseClone();
-        view.IsQualifiedSearchPick = true;
+        view._libraryPick = pick;
         return view;
     }
 

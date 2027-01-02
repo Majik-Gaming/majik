@@ -55,7 +55,13 @@ public sealed partial record LandSearchRider(Func<ICard, bool> Finds, string Des
     /// <summary>A stated quality allows failure to find in the library (CR 701.23b, 701.23d).</summary>
     internal bool HasQuality { get; init; } = true;
 
-    internal bool JudgesDestination { get; init; }
+    internal EffectDef.SearchForLands? Definition { get; init; }
+
+    internal Players.Agents.SearchPickPolicy? LegacyChoice { get; init; }
+
+    private FoundLandsGo PickDestination => IntoHand ? FoundLandsGo.IntoYourHand
+        : EntersTapped && Destination == FoundLandsGo.OntoTheBattlefield
+            ? FoundLandsGo.OntoTheBattlefieldTapped : Destination;
 
     internal string? ShuffleReason { get; init; }
 

@@ -407,10 +407,10 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<ICard?> ChooseLibraryPickAsync(GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => WrapAsync(
             // A strategy may find nothing only where that is allowed (CR 608.2d).
-            () => TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
+            () => SearchWorth.TryPick(ctx, candidates, out var found) ? found
+                : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
                 : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
-                : (ctx?.IsQualifiedSearchPick == true ? ModeJudge.PickQualifiedSearch(_self, candidates)
-                : _strategy.PickLibraryCard(ctx, _self, candidates, kindLabel))
+                : _strategy.PickLibraryCard(ctx, _self, candidates, kindLabel)
                 ?? (optional ? null : candidates.FirstOrDefault()),
             ct);
 
@@ -518,7 +518,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
                     .Cast<object>().ToList();
             }
 
-            if (TopSelection.OrderTop(_self, req) is { } order) return order;
+            if (TopSelection.OrderTop(ctx, _self, req) is { } order) return order;
 
             if (req.Kind == ChoiceKind.YesNo)
                 return YesNoPolicy.Answer(_self, ctx, req);

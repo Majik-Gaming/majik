@@ -121,13 +121,16 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => Zones != SearchZones.Library || Tutors
             ? Cards.BotIntent.Tutor : Cards.BotIntent.Ramp;
 
-        internal override bool HasInstructionValue => Tutors;
+        internal override bool HasInstructionValue => Tutors || Players.Agents.SearchWorth.JudgesDestination(this);
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Players.Agents.SearchWorth.Gain(game.Self, this);
+            Players.Agents.SearchWorth.Gain(game.Self, this, game, leavingHand: source);
 
         internal override int? ResolutionTradeValue(EffectContext context) =>
-            Players.Agents.SearchWorth.Gain(context.Controller, this);
+            Players.Agents.SearchWorth.Gain(context.Controller, this, context.Resolution.Game);
+
+        // CR 701.23b–d. Only a search for an exact count without a stated quality must find the cards it can.
+        internal bool LetsYouStop => UpTo || Finds != ObjectFilter.Any || ManaValue is not null;
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX || ManaValue?.Value == QuantityDef.AnnouncedX;
 
@@ -184,7 +187,7 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = filter != ObjectFilter.Any,
-                JudgesDestination = Tutors && To is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.IntoYourGraveyard or FoundLandsGo.IntoExile),
+                Definition = this,
                 ShuffleReason = To switch
                 {
                     FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),

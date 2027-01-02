@@ -1602,7 +1602,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.SearchForLands { Searchers: Definitions.LibrarySearchers.You } search)
         {
             if (Zones.LandSearchRider.AvailableZones(controller, search.Zones, out _) == 0) return null;
-            if (Players.Agents.SearchWorth.Gain(controller, search) == 0)
+            if (Players.Agents.SearchWorth.Gain(controller, search, context.Game) == 0)
                 return offered with { Intent = BotIntent.NoBenefit };
         }
         if (BorrowedCreaturePolicy.ControlOf(frame.Effect) is { } control)

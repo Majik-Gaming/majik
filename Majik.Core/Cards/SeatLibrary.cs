@@ -156,6 +156,32 @@ public static class SeatLibrary
         return values;
     }
 
+    /// <summary>Known library faces and the unseen entries from the dealt deck that could still be there (CR 401.2).
+    /// Each occurrence is retained; an unseen card created or introduced during play contributes no name.</summary>
+    internal static List<string> PossibleLibraryNames(Player viewer, out bool unidentified)
+    {
+        var deck = viewer.DealtDeck;
+        Span<bool> seen = deck.Count <= OnStack ? stackalloc bool[deck.Count] : new bool[deck.Count];
+        seen.Clear();
+        var names = new List<string>();
+        var unknown = 0;
+        foreach (var card in viewer.Zones.Library.CardsView)
+        {
+            if (!SeatCardView.Of(viewer, card).TryGetFace(out var face))
+            {
+                unknown++;
+                continue;
+            }
+            Mark(deck, seen, card);
+            names.Add(face.Name);
+        }
+        unidentified = unknown > 0 && unknown > MarkSeen(viewer, deck, seen);
+        if (unknown == 0) return names;
+        for (var i = 0; i < deck.Count; i++)
+            if (!seen[i] && deck[i].Names.FirstOrDefault() is { } name) names.Add(name);
+        return names;
+    }
+
     /// <summary>The names of <paramref name="viewer"/>'s own cards as they know them:
     /// those of the deck they were dealt and those they see now. The library is not
     /// read, so a card exiled from it unseen changes nothing.</summary>

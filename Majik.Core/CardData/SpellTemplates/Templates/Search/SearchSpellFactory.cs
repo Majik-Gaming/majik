@@ -56,7 +56,7 @@ internal static class SearchSpellFactory
             var rider = new LandSearchRider(Pred, generic ? "card" : $"{kindRaw} card")
             {
                 Optional = false, IntoHand = true, Reveal = revealReason is not null,
-                HasQuality = !generic, JudgesDestination = true, ShuffleReason = $"search/{kindRaw}",
+                HasQuality = !generic, LegacyChoice = Players.Agents.SearchPickPolicy.Qualified, ShuffleReason = $"search/{kindRaw}",
             };
             await rider.SearchAsync(ctx with { Game = ctx.Game ?? BuildPickContext(you, p) },
                 you, revealReason ?? kindRaw).ConfigureAwait(false);

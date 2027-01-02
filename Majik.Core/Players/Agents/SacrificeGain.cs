@@ -101,6 +101,10 @@ public static class SacrificeGain
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
+            if (definition.Effect is EffectDef.SearchForLands search
+                && SearchWorth.ClueTrade(self, search, eligible, cost.SacrificeCount) is { } clueTrade)
+                return clueTrade;
+
             if (definition.Effect is EffectDef.DealDamage && definition.Targets is [var damageTarget]
                 && ObjectAmountWorth.SacrificeAmount(definition.Effect, fodder) is { } damage
                 && self.Game is { } damageGame)

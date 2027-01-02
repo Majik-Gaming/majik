@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 
@@ -58,9 +59,13 @@ public sealed partial record LandSearchRider
     {
         IReadOnlyList<ICard> order = found;
         if (found.Count > 1 && searchCtx.DecisionsOf(searcher) is { } decisions)
-            order = await decisions.ChooseLookedOrderAsync(searcher, searchCtx.Game, found,
+        {
+            var view = SearchWorth.PickView(searchCtx.Game?.AsSeenBy(searcher),
+                new LibrarySearchPick(Destination, found, 0, false, SearchPickPolicy.Destination));
+            order = await decisions.ChooseLookedOrderAsync(searcher, view, found,
                 "Order the found cards from the top of your library", () => !searcher.HasLost, searchCtx.Ct, searchCtx)
                 .ConfigureAwait(false);
+        }
         if (searcher.HasLost) return [];
         if (searchesLibrary || !ConditionalShuffle)
             LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", order);

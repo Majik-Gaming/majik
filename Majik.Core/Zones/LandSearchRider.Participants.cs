@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 
@@ -79,9 +80,12 @@ public sealed partial record LandSearchRider
                 ? $"{("aeiouAEIOU".Contains(Description[0]) ? "an" : "a")} {Description}"
                 : Count == EffectDef.SearchForLands.Unbounded ? $"any number of {Cards(Description)}"
                     : $"{(UpTo ? "up to " : "")}{Number(Count)} {Cards(Description)}";
+            var intent = Definition is { } search && SearchWorth.Gain(searcher, search,
+                searchCtx.Game?.AsSeenBy(searcher), makingSearch: true) == 0 ? BotIntent.NoBenefit
+                : IntoHand || Destination == FoundLandsGo.IntoYourGraveyard ? BotIntent.Tutor : BotIntent.Ramp;
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
-                    IntoHand || Destination == FoundLandsGo.IntoYourGraveyard ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
+                    intent, sourceName, ctx.Ct)
                 .ConfigureAwait(false);
             if (!yes) return null;
         }

@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 
@@ -60,6 +61,7 @@ internal static partial class DrawRule
     public static bool RefusesCast(GameContext ctx, Player self, ICard card, bool free, int? freeX,
         SpellDefinition? definition)
     {
+        if (HoldDrawThatDecks.SearchDrawSafety(definition?.Effect, ctx, card) is bool safe) return !safe;
         var action = OfCard(self, card, definition);
         var forecast = Library(self) < UpkeepForecastLimit && !Saved(self);
         if (!Saved(self) && MillsItsOwnBoard(ctx, self, card)) return true;

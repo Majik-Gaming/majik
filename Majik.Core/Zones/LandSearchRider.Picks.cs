@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Zones;
@@ -42,11 +43,13 @@ public sealed partial record LandSearchRider
         while (found.Count < maximum && (looksWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality && publicMatches == 0;
+            var destination = PickDestination == FoundLandsGo.TappedBattlefieldThenHand
+                ? (found.Count == 0 ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.IntoYourHand)
+                : PickDestination;
+            var choice = new LibrarySearchPick(destination, found, maximum - found.Count, mayDecline,
+                LegacyChoice ?? SearchWorth.PickPolicy(Definition, PickDestination, Zones));
             var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count),
-                    revealReason: null, shown, searchesLibrary, mayDecline,
-                    qualified: JudgesDestination || Zones != SearchZones.Library
-                        || Destination == FoundLandsGo.TappedBattlefieldThenHand,
-                    toBattlefield: JudgesDestination && !IntoHand && Destination != FoundLandsGo.TopAfterShuffle)
+                    revealReason: null, shown, searchesLibrary, mayDecline, choice)
                 .ConfigureAwait(false);
             if (searcher.HasLost) return null;
             if (pick is null) break;
