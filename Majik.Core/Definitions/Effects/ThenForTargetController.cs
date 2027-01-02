@@ -3,6 +3,7 @@ using Majik.Core.Players;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Zones;
+using Majik.Core.Spells;
 using Majik.Core.Stack;
 
 namespace Majik.Core.Definitions;
@@ -69,9 +70,22 @@ public abstract partial record EffectDef
                     + (ForCaster ? " { ForCaster = true }" : Noun == TargetNoun.Its ? "" : $" {{ Noun = TargetNoun.{Noun} }}")
                 : null;
 
+        internal QuantityDef? TargetTokenCount() => Rider.TargetTokenQuantity;
+
+        private EffectDef FixedRider(int value) =>
+            Rider.TargetTokenQuantity is null ? Rider.WithFixedLifeQuantity(value) : Rider.WithResolvedTokenCount(value);
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var aimed = context.Target(Slot);
+            if (aimed is ISpell && ForCaster && TargetTokenCount() is QuantityDef.TargetSpellManaValue spellValue)
+            {
+                // The stack object keeps its announced X until it is removed. The batch is independent of the counter.
+                var count = spellValue.Evaluate(context);
+                await First.Resolve(context).ConfigureAwait(false);
+                await FixedRider(count).Resolve(context).ConfigureAwait(false);
+                return;
+            }
             if (aimed is IStackObject stackTarget)
             {
                 var caster = stackTarget.Controller;
@@ -80,7 +94,7 @@ public abstract partial record EffectDef
                 return;
             }
             if (aimed is not Permanent { IsPresentOnBattlefield: true } target) return;
-            if (First is ReturnToOwnersHand)
+            if (First is ReturnToOwnersHand && !ForCaster)
             {
                 var owner = target.Owner;
                 await First.Resolve(context).ConfigureAwait(false);
@@ -90,7 +104,7 @@ public abstract partial record EffectDef
 
             var reference = target.Ref;
             var before = target.Controller;
-            var amount = Rider.LifeQuantity;
+            var amount = Rider.LifeQuantity ?? TargetTokenCount();
             var captured = amount?.ReadsTargetSlot == true ? amount.Evaluate(context) : 0;
             await First.Resolve(context).ConfigureAwait(false);
             var stayed = target.Ref == reference && target.IsPresentOnBattlefield;
@@ -103,7 +117,7 @@ public abstract partial record EffectDef
                 // Read "you control" with the original controller, and "it" in the original target slot (CR 608.2h).
                 var value = stayed || !amount.ReadsTargetSlot ? amount.Evaluate(context)
                     : (left is null ? null : amount.FromLastTargetView(left)) ?? captured;
-                rider = Rider.WithFixedLifeQuantity(value);
+                rider = FixedRider(value);
             }
             var chosen = context.WithChosenPlayer(controller);
             await rider.Resolve(rider is DealDamage ? chosen : chosen.ForTargetlessPlayer(controller)).ConfigureAwait(false);

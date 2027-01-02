@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monkey Cage	hash	2f03aee2a8bf04c1	
+Monkey Cage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Monkey Cage	1	family:triggered(watched-event;When a creature enters^ sacrifice ~ and create X 2/2 green Monkey creature tokens^ where X is that creature's mana value.)	When a creature enters, sacrifice this artifact and create X 2/2 green Monkey creature tokens, where X is that creature's mana value.

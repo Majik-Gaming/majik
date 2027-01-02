@@ -105,6 +105,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <c>CombatForecastInstructionGuardTests</c> names every instruction that leaves it so.</summary>
     internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
 
+    /// <summary>The value of tokens this source creates when declared as an attacker (CR 508.3a).</summary>
+    internal virtual int SelfAttackBatchValue(Permanent source, Players.Player controller) => 0;
+
     /// <summary>A creature this attack instruction makes available again to block (CR 509.1a, 701.26b).</summary>
     internal virtual Cards.Permanent? AttackInstructionUntaps(Cards.Permanent source, Cards.Permanent? attacker) => null;
 
@@ -173,6 +176,13 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>A single token batch with an announced or resolution-counted amount (CR 107.3, 608.2h).</summary>
     internal virtual bool IsVariableTokenBatch => false;
+
+    internal virtual QuantityDef? TargetTokenQuantity => null;
+
+    // CR 608.2h: a joined clause can bind a token count before losing access to the named target.
+    internal virtual EffectDef WithResolvedTokenCount(int value) => this;
+
+    internal virtual double ProjectTokenBatch(Players.Player creator, int value, Cards.Permanent? leaving) => 0;
 
     /// <summary>The instruction with a new fixed count of those same tokens (CR 608.2c).</summary>
     internal virtual EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) => null;

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prossh, Skyraider of Kher	hash	036c6b792717d40f	
+Prossh, Skyraider of Kher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R}{G} Legendary Creature — Dragon 5/5
+Prossh, Skyraider of Kher	1	family:triggered(watched-event;When you cast this spell^ create X 0/1 red Kobold creature tokens named Kobolds of Kher Keep^ where X is the amount of mana spent to cast it.)	When you cast this spell, create X 0/1 red Kobold creature tokens named Kobolds of Kher Keep, where X is the amount of mana spent to cast it.
+Prossh, Skyraider of Kher	2	family:combat-keyword(flying)	Flying
+Prossh, Skyraider of Kher	3	family:pump-activation(self;Sacrifice another creature: Prossh gets +1/+0 until end of turn.)	Sacrifice another creature: Prossh gets +1/+0 until end of turn.

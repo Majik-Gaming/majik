@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -6,7 +7,15 @@ namespace Majik.Core.CardText.Families;
 internal static class ObjectAmountCosts
 {
     internal static bool PaysOneCreature(IEnumerable<CostDef> costs) =>
-        OnlySacrifice(costs) is { Noun: "a creature" or "another creature" or "a Cleric creature" };
+        OnlySacrifice(costs) is { Filter: var filter } && RequiresCreature(filter);
+
+    private static bool RequiresCreature(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: Cards.Types.CardType.Creature } => true,
+        ObjectFilter.And(var left, var right) => RequiresCreature(left) || RequiresCreature(right),
+        ObjectFilter.Or(var left, var right) => RequiresCreature(left) && RequiresCreature(right),
+        _ => false,
+    };
 
     internal static bool PaysOneArtifact(IEnumerable<CostDef> costs) =>
         OnlySacrifice(costs)?.Noun == "an artifact";

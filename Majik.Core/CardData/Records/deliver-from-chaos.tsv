@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deliver from Chaos	hash	cea2fc9abe687b6f	
+Deliver from Chaos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Instant
+Deliver from Chaos	1	family:target-controller-spell(creature-tokens;exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens%2C where X is that permanent's mana value)	Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.

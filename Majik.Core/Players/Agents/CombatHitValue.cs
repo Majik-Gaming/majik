@@ -1,9 +1,11 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Primitives;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
@@ -27,7 +29,9 @@ internal static class CombatHitValue
         When: TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
             or TriggerDef.AttachedCreatureHitsAPlayer,
     } or { When: TriggerDef.CombatDamageSelf, Targets.Count: > 0 }
-        || frame is { When: TriggerDef.CombatDamageSelf, Optional: false } && DiscardWorth.GroupDraw(frame.Effect) > 0;
+        || frame is { When: TriggerDef.CombatDamageSelf, Optional: false }
+            && (DiscardWorth.GroupDraw(frame.Effect) > 0 || JoinedRow.IsCombatDamageTokenJoin(frame.Effect)
+                || PredefinedTokensRow.HitArtifactCount(frame.Effect) is not null);
 
     internal static bool IncludesOptional(TriggeredAbilityDef frame) =>
         Watches(frame) || frame.When is TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer;
@@ -70,7 +74,10 @@ internal static class CombatHitValue
     {
         if (hits.First <= 0) return 0;
         var first = Value(frame, actor, controller, attacker, defender, source, hits.First);
-        if (frame.OnceEachTurn || hits.Second <= 0) return first;
+        if (frame.OnceEachTurn || hits.Second <= 0
+            || JoinedRow.IsCombatDamageTokenJoin(frame.Effect)
+                && frame.Effect is EffectDef.Instructions { Steps: [EffectDef.SacrificeSource, _] }
+                && SacrificeChoice.CanSacrifice(controller, attacker, default)) return first;
         return hits.Second == hits.First ? first * 2
             : first + Value(frame, actor, controller, attacker, defender, source, hits.Second);
     }
@@ -123,7 +130,14 @@ internal static class CombatHitValue
         if (frame is { When: TriggerDef.CombatDamageSelf, Optional: false }
             && DiscardWorth.GroupDraw(frame.Effect) is > 0 and var draws
             && DrawWorth(actor, controller, draws, optional: false) < 0) return -SacrificeGain.Win;
-        var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional));
+        var instruction = new AttackInstructionWorth(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional);
+        if (damage is > 0 && JoinedRow.IsCombatDamageTokenJoin(frame.Effect))
+            return instruction.ForController(TokenTriggerValue.HitJoin((EffectDef.Instructions)frame.Effect,
+                controller, source as Permanent, damage.Value));
+        if (damage is > 0 && PredefinedTokensRow.HitArtifactCount(frame.Effect) is { } artifacts)
+            return instruction.ForController((int)PredefinedTokensWorth.AfterReplacements(
+                (EffectDef.CreatePredefinedTokens)frame.Effect, controller, artifacts.Measure(source as Permanent, null, defender), givesUp: null));
+        var worth = frame.Effect.AttackInstructionValue(instruction);
         if (frame.Targets.Count == 0) return worth;
         if (controller.Game is not { } game) return 0;
         var view = new GameContext(controller, game.Players, attacker.Controller!, game.TurnNumber, game.CurrentStep, game.Services.Stack);

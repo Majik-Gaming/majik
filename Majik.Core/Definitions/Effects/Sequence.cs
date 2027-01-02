@@ -396,6 +396,12 @@ public abstract partial record EffectDef
             return value;
         }
 
+        internal override int SelfAttackBatchValue(Permanent source, Player controller) =>
+            Steps is [PutCounters placement, CreateCreatureTokens tokens]
+                ? (int)TokenTriggerValue.CountedPoints(tokens, controller,
+                    source.GetEffectivePower() + SelfAttackTokenValue.CountersOn(source, controller, placement))
+                : 0;
+
         internal override int WatchedDamageInstructionValue(in AttackInstructionWorth worth, int damage)
         {
             var value = 0;
@@ -457,6 +463,9 @@ public abstract partial record EffectDef
 
         private readonly Seq<StepJoin> _joins;
         private readonly Seq<StepSubject> _subjects;
+
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
+            JoinedRow.IsCounterCastThenTokens(this) ? SourceIn(writer) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

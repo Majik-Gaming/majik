@@ -54,6 +54,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { RequiredAnchor: null }
         && !KickedEntryTokenFamily.Owns(frame)
+        && SelfCombatDamageRow.MatchesWording(frame.When, frame.Effect)
         && !BorrowedQuotedTriggerRow.IsUnprovedVariant(frame.Effect)
         && (!DelayedObjectActionRow.HasCombatTriggerProof(frame) || frame is { If: null, Optional: false })
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.ZoneFor(frame.Effect)

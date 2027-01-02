@@ -42,9 +42,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         if (base.ReadPrintedLine(printed, card, text) is { } alone)
         {
             // CR 608.2h: the damaged or changed object cannot supply the value from a separate cost paragraph.
-            if (text.Contains(ObjectAmountWords.SacrificedCreaturePower, StringComparison.Ordinal)
-                && (AdditionalCostSentence.Find(card.OracleText) is not { } cost
-                    || !ObjectAmountCosts.PaysOneCreature(CastCostRows.ReadRequired(cost)))) return null;
+            if (ObjectAmountWords.NamesSacrificedCreature(text) && !ObjectAmountCosts.SpellPaysOneCreature(card))
+                return null;
             // "The exiled card" is the creature card a separate cost paragraph exiles, and no other (CR 118.8, 608.2h).
             if (text.Contains(DamageRow.ExiledPower, StringComparison.Ordinal)
                 && (AdditionalCostSentence.Find(card.OracleText) is not { } exile

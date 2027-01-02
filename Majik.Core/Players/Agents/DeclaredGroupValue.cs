@@ -123,7 +123,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             change.Keywords.Contains("Indestructible"), change.Keywords.Contains("Menace"));
     }
 
-    private static void AddChange(Permanent attacker, AttackChange change, ref Dictionary<Permanent, AttackChange>? changes)
+    internal static void AddChange(Permanent attacker, AttackChange change, ref Dictionary<Permanent, AttackChange>? changes)
     {
         if (change == default) return;
         changes ??= [];

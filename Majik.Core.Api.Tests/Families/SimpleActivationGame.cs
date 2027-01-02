@@ -1059,7 +1059,7 @@ internal sealed partial class SimpleActivationGame
         _sourceBeforePayment = _source.Ref;
         if (_printed.GainsSourcePower) _sourcePower = ObjectAmountWitness.MeasurePayment(_game, _source);
         if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
-        if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
+        if (ObjectAmountWords.NamesSacrificedCreature(_line) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         if (_printed.GainsPaidToughness)
         {

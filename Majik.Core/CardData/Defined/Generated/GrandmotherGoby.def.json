@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GrandmotherGoby", "name": "Grandmother Goby",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": "CounterTriggeringCast"},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCastManaSpent", "power": 1,
+            "toughness": 1, "colors": ["Blue"], "subtypes": ["Merfolk"], "keywords": [],
+            "countWording": "EqualTo"
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

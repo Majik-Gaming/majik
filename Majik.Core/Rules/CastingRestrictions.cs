@@ -441,6 +441,19 @@ public static class CastingRestrictions
         lock (store.Gate) return store.UncounterableControllers.Contains(player.Id);
     }
 
+    internal static bool CastWouldBeUncounterable(ICard spell, Player caster)
+    {
+        var store = Current;
+        lock (store.Gate)
+        {
+            if (store.UncounterableControllers.Contains(caster.Id) || store.NextSpellUncounterable.Contains(caster.Id))
+                return true;
+            foreach (var (playerId, type) in store.UncounterableCasts)
+                if (playerId == caster.Id && CurrentCharacteristics.HasType(spell, type)) return true;
+            return false;
+        }
+    }
+
     /// <summary>True when a turn-long effect says <paramref name="spell"/> can't
     /// be countered: it covers the spell's controller, or the player who cast a
     /// spell of one of its types now. A copy was not cast (CR 707.10).</summary>
