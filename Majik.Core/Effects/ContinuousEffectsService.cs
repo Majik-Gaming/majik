@@ -1345,22 +1345,6 @@ public sealed partial class ContinuousEffectsService
         // of an earlier layer settles later. With nothing in it there is nothing to group or sort.
         if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry);
 
-        // CR 613.8 — group by layer, then dependency-sort within each group.
-        // An effect with parts in layer 6 and a later layer is in both.
-        var steps = applicable
-            .Where(e => e.GrantsAbilitiesBeforeItsLayer)
-            .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
-            .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        // CR 613.6. A local attachment can continue in layer 5 or 7b without an ordered type pass.
-        if (applicable.Exists(static e => e is DefinedStaticEffect effect
-            && (effect.HasLaterColor || effect.HasLaterBasePowerAndToughness || effect.HasLaterPowerAndToughnessBonus)))
-            steps = steps.Concat(ColorContinuations(applicable))
-                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
-                    .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)))
-                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true })
-                    .Select(e => (Layer: (int)Layer.PT_Modify, Effect: e)));
-        var byLayer = steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
-
         // CR 613.4a — the object's own characteristic-defining P/T applies in
         // layer 7a: after layers 1-6, before every other layer-7 effect. Its own
         // "gets +N/+N" ability applies in 7c (613.4c), after every 7b set and
@@ -1369,43 +1353,44 @@ public sealed partial class ContinuousEffectsService
         var defined = false;
         var modified = false;
         var counters = KeywordCounters.On(permanent);
-        foreach (var group in byLayer)
+        if (applicable is [var only])
         {
-            if (group.Key == (int)Layer.Type && typeLayer is not null)
+            // CR 613.6, 613.8. Its selected object carries through to later
+            // layers. A lone effect needs no dependency graph or group lists.
+            Span<Layer> layers = stackalloc Layer[5];
+            layers[0] = only.Layer;
+            var count = 1;
+            if (only.GrantsAbilitiesBeforeItsLayer) layers[count++] = Layer.Abilities;
+            if (only is DefinedStaticEffect definedEffect)
             {
-                typeLayer.Apply(permanent, chars);
-                continue;
+                if (definedEffect.HasLaterColor) layers[count++] = Layer.Color;
+                if (definedEffect.HasLaterBasePowerAndToughness) layers[count++] = Layer.PT_SetBase;
+                if (definedEffect.HasLaterPowerAndToughnessBonus) layers[count++] = Layer.PT_Modify;
             }
-            if (!typed && group.Key > (int)Layer.Type)
+            var orderedLayers = layers[..count];
+            orderedLayers.Sort();
+            foreach (var layer in orderedLayers)
+                if (PrepareLayer(layer)) ApplyEffect(layer, only);
+        }
+        else
+        {
+            // CR 613.8 — group by layer, then dependency-sort within each group.
+            var steps = applicable
+                .Where(e => e.GrantsAbilitiesBeforeItsLayer)
+                .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
+                .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
+            if (applicable.Exists(static e => e is DefinedStaticEffect effect
+                && (effect.HasLaterColor || effect.HasLaterBasePowerAndToughness || effect.HasLaterPowerAndToughnessBonus)))
+                steps = steps.Concat(ColorContinuations(applicable))
+                    .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
+                        .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)))
+                    .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true })
+                        .Select(e => (Layer: (int)Layer.PT_Modify, Effect: e)));
+            foreach (var group in steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key))
             {
-                SettleCreatureTypes(chars);
-                typed = true;
-            }
-            if (group.Key > (int)Layer.Abilities) counters.ApplyRest(chars);
-            if (!defined && group.Key >= (int)Layer.PT_Cda)
-            {
-                ApplyCharacteristicDefiningPowerToughness(chars, permanent);
-                defined = true;
-            }
-            if (!modified && group.Key >= (int)Layer.PT_Modify)
-            {
-                ApplyOwnPowerToughnessModifier(chars, permanent);
-                modified = true;
-            }
-            foreach (var effect in TopoSortByDependencies(group.ToList()))
-            {
-                if (group.Key == (int)Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
-                // CR 707.2 — what a copy effect copies is the object's own; any other
-                // effect adds, and a keyword it adds says whose effect it was.
-                var own = effect is DefinedStaticEffect { IsOwnSymbolEffect: true }
-                    || DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
-                chars.Keywords.Applying = own || effect.Layer == Layer.Copy ? null : effect.Origin;
-                chars.Keywords.ApplyingPrinted = own;
-                effect.ApplyIn((Layer)group.Key, chars);
-                chars.Keywords.Applying = null;
-                chars.Keywords.ApplyingPrinted = false;
-                if (group.Key == (int)Layer.PT_Switch && chars is CreatureCharacteristics creatureRow)
-                    creatureRow.Switched = !creatureRow.Switched;
+                var layer = (Layer)group.Key;
+                if (!PrepareLayer(layer)) continue;
+                foreach (var effect in TopoSortByDependencies(group.ToList())) ApplyEffect(layer, effect);
             }
         }
         if (!typed) SettleCreatureTypes(chars);
@@ -1414,13 +1399,52 @@ public sealed partial class ContinuousEffectsService
         if (!modified) ApplyOwnPowerToughnessModifier(chars, permanent);
 
         // Cache the LAYERED result against the generation we SEEDED from
-        // (genAtEntry), not the possibly-bumped current value — see the
-        // snapshot note at the top of this method. Counter delta excluded
-        // (field INVARIANT); re-apply it only to the returned value.
+        // (genAtEntry). The counter delta is applied only to the returned value.
         _cache[permanent] = (genAtEntry, chars);
         var computed = CloneLayered(chars, permanent);
         ApplyCounterPostlude(computed, permanent);
         return computed;
+
+        bool PrepareLayer(Layer layer)
+        {
+            if (layer == Layer.Type && typeLayer is not null)
+            {
+                typeLayer.Apply(permanent, chars);
+                return false;
+            }
+            if (!typed && layer > Layer.Type)
+            {
+                SettleCreatureTypes(chars);
+                typed = true;
+            }
+            if (layer > Layer.Abilities) counters.ApplyRest(chars);
+            if (!defined && layer >= Layer.PT_Cda)
+            {
+                ApplyCharacteristicDefiningPowerToughness(chars, permanent);
+                defined = true;
+            }
+            if (!modified && layer >= Layer.PT_Modify)
+            {
+                ApplyOwnPowerToughnessModifier(chars, permanent);
+                modified = true;
+            }
+            return true;
+        }
+
+        void ApplyEffect(Layer layer, ContinuousEffect effect)
+        {
+            if (layer == Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
+            // CR 707.2 — only the copy and own-symbol effects supply the object's own abilities.
+            var own = effect is DefinedStaticEffect { IsOwnSymbolEffect: true }
+                || DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
+            chars.Keywords.Applying = own || effect.Layer == Layer.Copy ? null : effect.Origin;
+            chars.Keywords.ApplyingPrinted = own;
+            effect.ApplyIn(layer, chars);
+            chars.Keywords.Applying = null;
+            chars.Keywords.ApplyingPrinted = false;
+            if (layer == Layer.PT_Switch && chars is CreatureCharacteristics creatureRow)
+                creatureRow.Switched = !creatureRow.Switched;
+        }
     }
 
     // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
@@ -2968,10 +2992,14 @@ public sealed partial class ContinuousEffectsService
     // CR 613.1a–d. A membership query needs no layer working set when
     // neither a copy nor an early-layer effect can change the type line.
     internal bool ContainsType(Permanent permanent, CardType type) =>
-        HasUnchangedTypeLine(permanent) ? permanent.CardTypes.Contains(type) : TypeLine(permanent).types.Contains(type);
+        _cache.TryGetValue(permanent, out var full) && full.gen == _generation
+            ? full.chars.Types.Contains(type)
+            : HasUnchangedTypeLine(permanent) ? permanent.CardTypes.Contains(type) : TypeLine(permanent).types.Contains(type);
 
     internal bool ContainsSubtype(Permanent permanent, CardSubtype subtype)
     {
+        if (_cache.TryGetValue(permanent, out var full) && full.gen == _generation)
+            return full.chars.Subtypes.Contains(subtype);
         if (!HasUnchangedTypeLine(permanent)) return TypeLine(permanent).subtypes.Contains(subtype);
         // CR 205.3d. A printed creature subtype still requires a creature or kindred type.
         return permanent.Subtypes.Contains(subtype)
@@ -2980,7 +3008,9 @@ public sealed partial class ContinuousEffectsService
 
     private bool HasUnchangedTypeLine(Permanent permanent)
     {
-        if (CopyEffectsOn(permanent).Count != 0) return false;
+        // A multi-face printed type line would materialize the selected faces.
+        // Reuse the generation's layered line for repeated membership reads.
+        if (permanent.PrintedDefinition?.Faces.Count > 1 || CopyEffectsOn(permanent).Count != 0) return false;
         GetNonSnapshotEffects(out var effects);
         foreach (var effect in effects)
             if (effect.Layer <= Layer.Type && effect.ChangesCharacteristics) return false;
