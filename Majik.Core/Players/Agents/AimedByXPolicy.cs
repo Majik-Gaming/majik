@@ -57,9 +57,10 @@ public static class AimedByXPolicy
                     return ComparisonCastX.CountsX(comparisonSlot) && PaysOffAtZero(definition.Effect, game)
                         && !ComparisonCastX.Payable(proposal, new CastDryContext(game, mana, null),
                             fixedX: 0, forBot: true).IsEmpty ? 0 : null;
-                // Keep the largest payable threshold when the target must meet a lower bound.
+                // Keep the largest payable group or lower bound. Control changes also use the largest
+                // payable X, consistent with the target policy's preference for stronger permanents.
                 return ComparisonCastX.CountsX(comparisonSlot) || comparisonSlot.XComparison is { AtLeast: true }
-                    ? values[^1].Max : values[0].Min;
+                    || BorrowedCreaturePolicy.ControlOf(definition.Effect)?.TargetSlot == 0 ? values[^1].Max : values[0].Min;
             }
             return FindX(game, card, definition, alternative, offered, fixedX,
                 x => Fits(game, card, requests, definition.Effect, x));
