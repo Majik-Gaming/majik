@@ -718,7 +718,6 @@ VoltaicBrawlerFactory
 VoraciousGreatsharkFactory
 WalkingBallistaFactory
 WallOfFrostFactory
-WanderingFumaroleFactory
 WardenOfTheInnerSkyFactory
 WarrenWarleaderFactory
 WeaponsManufacturingFactory
