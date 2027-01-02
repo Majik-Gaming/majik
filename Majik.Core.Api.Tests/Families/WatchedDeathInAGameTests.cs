@@ -1225,6 +1225,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await WatchedDamagePrintedGames.PlayDeclared(game, card, damage, line);
                     continue;
                 }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } departure && DepartureConditionCardGame.Plays(departure))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i], lines);
+                    await DepartureConditionCardGame.PlayCard(game, at, card, departure);
+                    continue;
+                }
                 if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

@@ -32,18 +32,27 @@ internal static class DepartureConditionCardGame
                 { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
                 && frame.Effect is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed });
 
-    internal static Task PlayCard(TestGame game, Table table, string name, TriggeredAbilityDef frame) =>
-        Play(game, table, () => table.Put(name), frame, meets: true, meetsAfter: true);
+    internal static Task PlayCard(TestGame game, Table table, string name, TriggeredAbilityDef frame)
+    {
+        var meets = table.Variant != Variant.Copy || !AsksNontoken(frame);
+        return Play(game, table, () => table.Put(name), frame, meets, meetsAfter: meets);
+    }
+
+    private static bool AsksNontoken(TriggeredAbilityDef frame) =>
+        frame.If is ConditionDef.DepartingPermanent { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } };
 
     internal static async Task PlayFixture(TestGame game, TriggeredAbilityDef expected, TriggeredAbilityDef? installed,
         bool sourceLeaves = false, bool deathReplaced = false)
     {
         var table = Table.Of(game);
-        Permanent Source()
+        Permanent Source() => PlaceSource(meets: true);
+        Permanent PlaceSource(bool meets)
         {
             var source = CardDefinition.Creature("Fixture Departing Source", "", 2, 8);
             if (installed is not null) source.WithAbility(installed);
-            return Place(game, table.You, source.Build());
+            var permanent = Place(game, table.You, source.Build());
+            if (AsksNontoken(expected)) permanent.IsToken = !meets;
+            return permanent;
         }
 
         if (sourceLeaves || deathReplaced)
@@ -53,7 +62,7 @@ internal static class DepartureConditionCardGame
             return;
         }
 
-        await Play(game, table, Source, expected, meets: false, meetsAfter: true);
+        await Play(game, table, () => PlaceSource(meets: false), expected, meets: false, meetsAfter: true);
         await Play(game, table, Source, expected, meets: true, meetsAfter: false);
         await Play(game, table, Source, expected, meets: true, meetsAfter: true);
         if (expected.When is TriggerDef.ObjectLeaves watched)
@@ -248,7 +257,7 @@ internal static class DepartureConditionCardGame
                 MarkDamage(game, you, source, leaving, damage, meets);
                 return null;
             case ConditionDef.DepartingPermanent { Test: ObjectFilter.Not { A: ObjectFilter.IsAToken } }:
-                leaving.IsToken = !meets;
+                Assert.Equal(!meets, leaving.IsToken);
                 if (meets) leaving.Counters.Add(CounterType.PlusOnePlusOne);
                 return null;
             case ConditionDef.DepartingPermanent { Test: ObjectFilter.PowerCompared power }:
