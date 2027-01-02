@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Xunit;
@@ -190,6 +191,11 @@ public class TemplateTargetFilterScannerTests
             if (card.OracleText is null || card.JoinedPool is not null) continue;
             var tl = card.TypeLine ?? "";
             if (!(tl.Contains("Instant") || tl.Contains("Sorcery"))) continue;
+            // The generated teamwork definition supplies two target layouts at cast time. A template's one
+            // layout cannot represent that choice. The teamwork games exercise each layout.
+            if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [{ Spell: {
+                    PaidKind: OptionalPriceKind.Teamwork, Kicked: { } paid } plain }] }
+                && plain.Targets != paid.Targets) continue;
             Majik.Core.Game.SpellDefinition? def;
             try { def = OracleSpellBinder.Bind(card, you, x => x, null); }
             catch { continue; }

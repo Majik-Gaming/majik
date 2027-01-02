@@ -88,21 +88,24 @@ public sealed class AdditionalCostBindingGuardTests
             return;
         }
 
-        var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, _ => null!, card: factory.Create(name, caster));
-
         if (AdditionalCostSentence.IsOptional(clause))
         {
-            if (definition?.OptionalPrice is { Kind: OptionalPriceKind.Additional } price)
+            if (NamedCardFactory.DeclaredDefinitionOf(name) is { } optional)
             {
-                OptionalCastPriceFamily.Print(price).Should().Be($"As an additional cost to cast this spell, {clause}.");
-                definition.AdditionalCostsOrEmpty.Should().BeEmpty();
-                Optional.Should().NotContainKey(name);
-                return;
+                var resolved = SpellDefinitionResolverFactory.Create(Repo)!(DefinitionBuild.Build(optional, caster), caster, null)!;
+                if (resolved.OptionalPrice is { Kind: OptionalPriceKind.Additional } price)
+                {
+                    OptionalCastPriceFamily.Print(price).Should().Be($"As an additional cost to cast this spell, {clause}.");
+                    resolved.AdditionalCostsOrEmpty.Should().BeEmpty();
+                    Optional.Should().NotContainKey(name);
+                    return;
+                }
             }
             Optional.Should().ContainKey(name, $"'{clause}' is optional; list it with its item");
             return;
         }
         Optional.Should().NotContainKey(name);
+        var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, _ => null!, card: factory.Create(name, caster));
 
         if (UnchargedAdditionalCosts.Cards.ContainsKey(name))
         {

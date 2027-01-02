@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="EffectDef.Modal"/> whose modes keep their own targets (CR 700.2c), in printed order (CR 608.2c).
 /// <para>Citation: <c>header;family~words|family~words</c>, the commas written <c>%2C</c>.</para>
 /// </summary>
-public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
+public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter, IKickedSpellWriter
 {
     public const string FamilyName = "modal-spell";
 

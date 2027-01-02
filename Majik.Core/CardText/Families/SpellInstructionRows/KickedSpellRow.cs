@@ -15,8 +15,8 @@ internal sealed class KickedSpellRow : SpellInstructionRow
     private const string ItClause = ". If it was kicked, ";
     private const string IfBargained = "if this spell was bargained, ";
     private const string BargainClause = ". If this spell was bargained, ";
-    private const string IfTeamwork = "if this spell was cast using teamwork, ";
     private const string TeamworkClause = ". If this spell was cast using teamwork, ";
+    private const string TeamworkReplacement = TeamworkClause + "instead ";
     private const string UnlessTeamwork = " unless this spell was cast using teamwork";
     private const string PaidClause = ". If this spell's additional cost was paid, ";
     private const string Then = ". Then ";
@@ -29,8 +29,7 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal)
         || paragraph.Contains(BargainClause, StringComparison.Ordinal)
         || paragraph.StartsWith(IfBargained, StringComparison.OrdinalIgnoreCase)
-        || paragraph.Contains(TeamworkClause, StringComparison.Ordinal)
-        || paragraph.StartsWith(IfTeamwork, StringComparison.OrdinalIgnoreCase)
+        || paragraph.Contains(TeamworkReplacement, StringComparison.Ordinal)
         || paragraph.EndsWith(UnlessTeamwork + ".", StringComparison.Ordinal)
         || paragraph.Contains(PaidClause, StringComparison.Ordinal);
 
@@ -44,8 +43,8 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         var (kind, clause, start) = words.Contains(BargainClause, StringComparison.Ordinal)
                 || words.StartsWith(IfBargained, StringComparison.Ordinal)
             ? (OptionalPriceKind.Bargain, BargainClause, IfBargained)
-            : words.Contains(TeamworkClause, StringComparison.Ordinal) || words.StartsWith(IfTeamwork, StringComparison.Ordinal)
-                ? (OptionalPriceKind.Teamwork, TeamworkClause, IfTeamwork)
+            : words.Contains(TeamworkReplacement, StringComparison.Ordinal)
+                ? (OptionalPriceKind.Teamwork, TeamworkClause, TeamworkClause[2..])
                 : words.Contains(PaidClause, StringComparison.Ordinal)
                     ? (OptionalPriceKind.Additional, PaidClause, PaidClause[2..])
                     : (OptionalPriceKind.Kicker, words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause, IfKicked);
@@ -221,5 +220,5 @@ internal sealed class KickedSpellRow : SpellInstructionRow
             Joins = Seq.Of(shareGroup ? EffectDef.StepJoin.And : EffectDef.StepJoin.Sentence),
         });
 
-    internal override bool Accepts(SpellDef spell) => spell.Kicked is not null;
+    internal override bool Accepts(SpellDef spell) => spell is { Kicked: not null, Effect: not EffectDef.Modal };
 }

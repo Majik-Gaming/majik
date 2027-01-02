@@ -47,7 +47,7 @@ internal static class AbilitySource
     internal static AbilitySourceCall WriteSpell(string card, SpellDef spell, IReadOnlyList<Candidate> candidates)
     {
         ArgumentNullException.ThrowIfNull(spell);
-        // A spell with a kicked form is the instruction frame's alone: another writer would drop the kicked part.
+        // Only writers that understand a paid form can preserve it in the generated source.
         if (spell.Kicked is not null) candidates = [.. candidates.Where(c => c.Writer is IKickedSpellWriter)];
         return Resolve(card, null, spell, candidates, writer => writer.TryWriteSpell(spell, card));
     }
