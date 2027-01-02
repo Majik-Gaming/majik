@@ -21,7 +21,6 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
-[WholeCards.OwnCardRows("Checks how responses, replacement order, blinking, copying, attack history and bot decisions change a counted batch.")]
 public sealed class CountedTokenBatchesInAGameTests
 {
     [Theory]

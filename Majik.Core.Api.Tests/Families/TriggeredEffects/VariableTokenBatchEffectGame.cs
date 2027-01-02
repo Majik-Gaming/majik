@@ -46,7 +46,7 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
     }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
-        words.VariableTokenBatch!.Amount?.Arrange(game);
+        words.VariableTokenBatch!.Amount?.Arrange(game, you);
 
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) =>
         words.VariableTokenBatch!.Before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();

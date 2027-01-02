@@ -61,7 +61,10 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         {
             var caster = casters[i];
             // Converge counts only the colors actually spent. Copies never pay (CR 601.2h, 707.10).
-            var count = batch.ColorsPaid ? (i == 0 ? colors : 0) : (counted?.Count(game, caster) ?? X) * batch.Each;
+            var amount = counted?.Count(game, caster) ?? X;
+            // CR 608.2n, 707.10: the instant that makes the copy is in the copier's graveyard before the copy resolves.
+            if (counted?.CountsAnyCardInAGraveyard == true && caster != casters[0]) amount++;
+            var count = batch.ColorsPaid ? (i == 0 ? colors : 0) : amount * batch.Each;
             if (counted?.CountsMatchingNewCreatures == true && creature
                 && words.EndsWith("on the battlefield", StringComparison.Ordinal))
                 count += expected.Sum(earlier => earlier.Count) * batch.Each;

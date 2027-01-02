@@ -40,6 +40,7 @@ internal sealed partial class CountedWords
     private CountedWords? _plus;
     private string? _named;
     private int _offset;
+    private Player? _attackingSeat;
 
     internal static CountedWords? ForTokens(string words)
     {
@@ -55,7 +56,8 @@ internal sealed partial class CountedWords
             or "card types among cards in your graveyard" or "opponents you attacked this turn"
             or "creature you control that's a Wolf or a Werewolf" or "tapped artifacts and/or creatures you control"
             or "your devotion to white" or "your devotion to black"
-            or "white mana symbol in the mana costs of permanents you control" or "creature in your party")
+            or "white mana symbol in the mana costs of permanents you control" or "creature in your party"
+            or "permanent you control" or "permanents you control")
             return new("", Match.Empty, words);
         var named = words.StartsWith("cards named ", StringComparison.Ordinal) ? "cards named " : "card named ";
         const string graveyard = " in your graveyard";
@@ -153,9 +155,9 @@ internal sealed partial class CountedWords
 
     /// <summary>Puts out each seat's own number of the things counted, and one card of another kind beside them where the
     /// words name a kind.</summary>
-    internal void Arrange(TestGame game)
+    internal void Arrange(TestGame game, Player? controller = null)
     {
-        _plus?.Arrange(game);
+        _plus?.Arrange(game, controller);
         if (_special == "creature in your party")
         {
             new CountedBoostWords("", _special).Arrange(game);
@@ -203,7 +205,15 @@ internal sealed partial class CountedWords
         if (ReadsSourceBody || ReadsEntrant || TargetsCreature) return;
         if (_special == "opponents you have") return;
         if (_special == "your life total") return;
-        if (_special is "attacking creatures" or "opponents you attacked this turn")
+        if (_special == "opponents you attacked this turn")
+        {
+            _attackingSeat = controller ?? game.Bob;
+            var defender = game.Players.First(seat => seat != _attackingSeat);
+            LiveAttack.Declare(_attackingSeat, defender, (Permanent)game.Place(_attackingSeat, "Grizzly Bears"));
+            LiveAttack.End(_attackingSeat);
+            return;
+        }
+        if (_special == "attacking creatures")
         {
             LiveAttack.Declare(game.Bob, game.Alice, (Permanent)game.Place(game.Bob, "Grizzly Bears"));
             game.Place(game.Bob, "Rumbling Baloth");
@@ -390,12 +400,13 @@ internal sealed partial class CountedWords
         var ours = permanents.Where(card => card.Controller == you && excluded?.Contains(card) != true);
         if (_named is not null) return _offset + you.Zones.Graveyard.GetCards().Count(card => card.Name == _named);
         if (_special == "creature in your party")
-            return new CountedBoostWords("", _special).Count(game, you);
+            return new CountedBoostWords("", _special).Count(game, you, excluded: excluded);
+        if (_special is "permanent you control" or "permanents you control") return ours.Count();
         if (_special == "your life total") return you.LifeTotal;
         if (_special == "attacking creatures")
             return permanents.Count(card => game.Game.Combat?.IsAttacking(card) == true && excluded?.Contains(card) != true);
         if (_special == "opponents you attacked this turn")
-            return game.Players.Count(seat => seat == game.Alice && you == game.Bob);
+            return you == _attackingSeat ? 1 : 0;
         if (_special == "basic land type among lands you control")
             return new[] { CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest }
                 .Count(subtype => ours.Any(land => land.HasType(CardType.Land) && land.HasSubtype(subtype)));
