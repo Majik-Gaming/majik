@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DrakeFamiliar", "name": "Drake Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "ReturnPermanents", "count": 1, "noun": "an enchantment", "youControl": false},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

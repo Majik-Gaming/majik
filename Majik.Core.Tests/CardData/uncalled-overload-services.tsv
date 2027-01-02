@@ -115,8 +115,6 @@ Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Dwynen, Gilt-Leaf Daen	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Dwynen, Gilt-Leaf Daen	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Eldrazi Displacer	ZoneService	Factory:owner/name/args	AzoriusBlink	-
-Eldrazi Mimic	ContinuousEffectsService	Factory:owner/name/args	-	-
-Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
@@ -176,8 +174,6 @@ Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-
-Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
-Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-

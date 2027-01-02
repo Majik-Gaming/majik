@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ReptilDinomorpher", "name": "Reptil, Dinomorpher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "BecomeForm", "printedReference": "Reptil", "duration": "UntilEndOfTurnDuration",
+          "durationFirst": true, "keywords": ["Reach", "Vigilance"], "power": 3, "saysBaseSize": true,
+          "subtypes": ["Dinosaur", "Hero"], "toughness": 5
+        },
+        "flavorWord": "Brontosaurus"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}"}],
+        "effect": {"$type": "BecomeForm", "printedReference": "Reptil", "duration": "UntilEndOfTurnDuration",
+          "durationFirst": true, "keywords": ["Trample"], "power": 6, "saysBaseSize": true,
+          "subtypes": ["Dinosaur", "Hero"], "toughness": 6
+        },
+        "flavorWord": "Tyrannosaurus Rex"
+      }
+    ]
+  }]}
+}

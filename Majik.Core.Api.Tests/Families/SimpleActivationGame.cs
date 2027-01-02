@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -132,6 +133,10 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>A life gain whose amount is counted as the ability resolves (CR 608.2h).</summary>
     internal CountedWords? Counted { get; init; }
+    internal const string ReturnForIndestructible =
+        "You may return another creature you control to its owner's hand. If you do, this creature gains indestructible until end of turn";
+
+    internal bool ReturnsForIndestructible { get; init; }
     internal bool GainsPaidToughness { get; init; }
     internal bool GainsSourcePower { get; init; }
     internal bool OpponentsLosePaidPower { get; init; }
@@ -235,6 +240,7 @@ internal sealed partial record PrintedActivation(
         if (endOfInstruction < 0)
             endOfInstruction = effect.IndexOf(". Any player may activate this ability", StringComparison.Ordinal);
         var unrestricted = effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.');
+        var returnsForIndestructible = unrestricted == ReturnForIndestructible;
         var control = GainControlInstructionGame.Reads(unrestricted) ? unrestricted : null;
         var instruction = control is not null || TopTakeObserver.Reads(unrestricted) || TopOrderObserver.Reads(unrestricted)
             || LookAssignmentsObserver.Reads(unrestricted) || FixedKeywordWords.Read(unrestricted) is not null
@@ -294,7 +300,7 @@ internal sealed partial record PrintedActivation(
             && fromHand is null && amount is null && !gainsPaidToughness && !gainsSourcePower && !opponentsLosePaidPower
             && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && attached is null && interaction is null && !detains
+            && attached is null && interaction is null && !detains && !returnsForIndestructible
             && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
@@ -352,6 +358,7 @@ internal sealed partial record PrintedActivation(
             Holds = holds,
             Counted = amount,
             GainsPaidToughness = gainsPaidToughness,
+            ReturnsForIndestructible = returnsForIndestructible,
             GainsSourcePower = gainsSourcePower,
             OpponentsLosePaidPower = opponentsLosePaidPower,
             FromHand = fromHand,
@@ -433,6 +440,7 @@ internal sealed partial class SimpleActivationGame
     private Dictionary<Player, ICard[]> _libraries = [];
     private readonly List<ICard> _objects = [];
     private Permanent? _tappedSacrificeDecoy;
+    private Permanent? _returnPayment;
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
@@ -502,6 +510,8 @@ internal sealed partial class SimpleActivationGame
 
     internal void Arrange(bool withMana = true, bool opposingHost = false)
     {
+        if (_printed.ReturnsForIndestructible)
+            _returnPayment = (Permanent)_game.Place(_you, "Grizzly Bears");
         if (_printed.Blight > 0)
             _blighted = _game.Place(_you, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature("Blight fixture", "{1}", 2, _printed.Blight + 3).Build(), _you));
@@ -625,6 +635,20 @@ internal sealed partial class SimpleActivationGame
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+            if (instruction.FormTarget == "attacking creature" && _instructionTarget is Permanent attacker)
+            {
+                attacker.ClearSummoningSickness();
+                using var scope = _game.Game.EnterScope();
+                LiveAttack.Declare(InstructionGame.Opponent(_game, _you), _you, attacker);
+            }
+            if (instruction.ChoosesBaseValue)
+                _instructionTarget = _game.Place(InstructionGame.Opponent(_game, _you), "Air Elemental");
+            if (instruction.CountsTowns)
+            {
+                foreach (var town in InstructionGame.TownsInSizeGame) _game.Place(_you, town);
+                _game.Place(_you, "Forest");
+                _game.Place(InstructionGame.Opponent(_game, _you), "Adventurer's Inn");
+            }
         }
         ArrangeSearchOrPlay();
         if (_printed.Counted is { TargetsPlayer: true }) _instructionTarget = InstructionGame.Opponent(_game, _you);
@@ -845,6 +869,15 @@ internal sealed partial class SimpleActivationGame
                 return [_fodder[0]];
             });
         if (!chosenFirst) QueueChosenCost();
+        if (_returnPayment is { } payment)
+        {
+            _game.Script(_you).QueueYesNo(true);
+            _game.Script(_you).QueueChoice(candidates =>
+            {
+                candidates.Should().Contain(payment, _line).And.NotContain(_source, _line);
+                return [payment];
+            });
+        }
         if (_blighted is { } blighted)
             _game.Script(_you).QueueChoice(candidates =>
             {
@@ -984,6 +1017,8 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.SharedInstruction is { GivesYourCreaturesEveryType: true } types)
+            _observeInstruction = WatchGroupSize(types.Words);
         if (_printed.GainControl is { } control && _instructionTarget is Permanent taken)
             _observeInstruction = GainControlInstructionGame.Observe(_game, _you, _source, control, taken,
                 testSourceDuration: true);
@@ -1073,6 +1108,8 @@ internal sealed partial class SimpleActivationGame
             _assignments?.Queue();
         }
         // CR 608.2d: asked as the ability resolves.
+        if (_activated && _printed.SharedInstruction is { ChoosesBaseValue: true })
+            _game.Script(_you).QueueMode(0);
         if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
             _game.Script(_you).QueueChoice(options =>
             {
@@ -1099,6 +1136,22 @@ internal sealed partial class SimpleActivationGame
 
         bool IsOffered() => OfferedPriorityActions.For(_game.Context(_you), _game.Services.Effects)
             .OfType<PriorityAction.ActivateAbility>().Any(action => ReferenceEquals(action.Ability, ability));
+    }
+
+    private Action<int> WatchGroupSize(string words)
+    {
+        var friend = (Permanent)_game.Place(_you, "Hill Giant");
+        var foe = (Permanent)_game.Place(InstructionGame.Opponent(_game, _you), "Grizzly Bears");
+        var sourceSize = InstructionGame.WatchBaseSize(_source, words, AnnouncedX);
+        var friendSize = InstructionGame.WatchBaseSize(friend, words, AnnouncedX);
+        var spared = InstructionGame.WatchBaseSize(foe, words);
+        return times =>
+        {
+            // CR 109.5: the activating player still controls the ability if the source changes hands.
+            sourceSize(ReferenceEquals(_source.Controller, _you) ? times : 0);
+            friendSize(times);
+            spared(0);
+        };
     }
 
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>
@@ -1147,6 +1200,7 @@ internal sealed partial class SimpleActivationGame
         // Only the look-assignments proof has the replacement in play before the price is paid.
         if (_printed.Chosen?.Kind != "tap") CheckChosen(redirected && _assignments is not null);
         CheckTaps();
+        CheckReturnPayment(sourceLeft: false);
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource)
             _source.Ref.Should().NotBe(_sourceBeforePayment, "the sacrificed object is gone, even if another incarnation returns (CR 400.7)");
@@ -1176,6 +1230,7 @@ internal sealed partial class SimpleActivationGame
                 after.Life.Should().Be(before.Life + LifeChange(seat, life, lossMultiplier),
                     $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
+                    + (yours && _returnPayment is not null ? 1 : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
@@ -1356,6 +1411,7 @@ internal sealed partial class SimpleActivationGame
         CheckNextCastRegistration();
         CheckFighters();
         CheckTaps(sourceLeft);
+        CheckReturnPayment(sourceLeft);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         if (_observeInstruction is null || _printed.AttachedOperation is not null)
@@ -1379,6 +1435,14 @@ internal sealed partial class SimpleActivationGame
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;
         CheckGroup(redirected: false);
+    }
+
+    private void CheckReturnPayment(bool sourceLeft)
+    {
+        if (_returnPayment is null) return;
+        _returnPayment.Zone.Should().Be(ZoneType.Hand, _line);
+        if (_source.IsPresentOnBattlefield)
+            CombatAbilities.HasKeyword(_source, "Indestructible").Should().Be(!sourceLeft, _line);
     }
 
     private void CheckCommanderMove(bool redirected)

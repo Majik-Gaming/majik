@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BloodClock", "name": "Blood Clock",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Life", "amount": 2},
+        "otherwise": {"$type": "ReturnChosenToOwnersHand",
+          "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}}},
+          "who": "TriggeringPlayer"
+        },
+        "who": "TriggeringPlayer", "form": "Unless"
+      }
+    }]
+  }]}
+}

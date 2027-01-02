@@ -20,7 +20,11 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
     private const string TapPrice = "you may tap an untapped artifact you control";
     private const string SacrificePrice = "you may sacrifice another creature or artifact";
     private const string SelfPrice = "you may sacrifice this creature";
+    private const string EnchantmentReturn = "you may return an enchantment you control to its owner's hand";
+    private const string CreatureReturn = "you may return another creature you control to its owner's hand";
     private const string IfYouDo = ". If you do, ";
+    private const string EntryReturn = EnchantmentReturn + IfYouDo + "you gain 3 life";
+    private const string AttackReturn = CreatureReturn + IfYouDo + "this creature can't be blocked this turn";
     private const string ControlPrice = "you may pay {1}{C}" + IfYouDo + GainControlInstructionGame.BorrowAndReady;
     private const string TokenPrice = "you may pay {2}" + IfYouDo + CreatureTokensInstructionGame.PaidBearer;
 
@@ -33,6 +37,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
             return "CR 118.12: the fixed life payment is proved on the completed Ring choice.";
         if (IsSacrifice(words) && at is WatchedDepartureEventGame or OwnerGraveyardDepartureEventGame or SacrificeEventGame)
             return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
+        if (words == AttackReturn && at is FirstAttackEventGame)
+            return "CR 508.3a: the return price is read for an attack of the source without a first-attack condition.";
         return Inner(instruction).Excludes(at, head, instruction);
     }
 
@@ -49,11 +55,15 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         TokenPrice,
         ControlPrice,
         ExileCreatedTokensEffectGame.PaidAttack,
+        EntryReturn,
+        AttackReturn,
     ];
 
     // CR 118.3, 701.21a: these product games offer the source of the cast or combat trigger as the payment.
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        words == ControlPrice ? at is SelfCastEventGame ? at.Heads : []
+        words == EntryReturn ? at is SelfEntryEventGame ? at.Heads : []
+        : words == AttackReturn ? at is SelfAttackEventGame ? at.Heads : []
+        : words == ControlPrice ? at is SelfCastEventGame ? at.Heads : []
         : words == TokenPrice ? at is SelfEntryEventGame ? ["When this Equipment enters"] : []
         : IsSelf(words) && at is not (YourCastEventGame or SelfCombatDamageEventGame)
             ? [] : base.HeadsFor(at, words);
@@ -66,6 +76,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         var instruction = Inner(Paid(words));
         var payers = LifePrice(words) > 0 ? Array.Empty<Permanent>() : words.StartsWith(TapPrice, StringComparison.Ordinal)
             ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
+            : IsReturn(words) ? Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you,
+                words == EntryReturn ? "Glorious Anthem" : "Grizzly Bears"))
             : IsSelf(words) ? new[] { source }
             : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
             : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you,
@@ -96,14 +108,24 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         var absent = sacrifices ? payers.Count(p => !p.IsPresentOnBattlefield) : 0;
         var life = LifePrice(words);
         var lifeBefore = you.LifeTotal;
-        var price = life > 0 ? life : taps || sacrifices ? 1
+        var returns = IsReturn(words);
+        var offeredSource = false;
+        if (words == AttackReturn)
+            game.Script(you).QueueChoice(candidates =>
+            {
+                offeredSource |= candidates.Contains(source);
+                return [.. candidates.Where(candidate => candidate is Permanent permanent && payers.Contains(permanent)).Take(1)];
+            });
+        var price = life > 0 ? life : taps || sacrifices || returns ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
+            Assert.False(offeredSource, "CR 109.2: the source is excluded by 'another'");
             // CR 113.7a, 118.3: the trigger still resolves if its source left, but has no source to sacrifice.
             if (self) times = Math.Min(1 - absent, times);
             if (sacrifices) Assert.Equal(absent + times, payers.Count(p => !p.IsPresentOnBattlefield));
+            else if (returns) Assert.Equal(times, payers.Count(p => p.Zone == ZoneType.Hand));
             else if (life > 0) Assert.Equal(lifeBefore - times * price, you.LifeTotal);
             else Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
             inner(times);
@@ -117,6 +139,8 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
 
     private static int LifePrice(string words) =>
         PaidLife().Match(words) is { Success: true } price ? int.Parse(price.Groups["life"].Value, CultureInfo.InvariantCulture) : 0;
+
+    private static bool IsReturn(string words) => words is EntryReturn or AttackReturn;
 
     private static bool IsSacrifice(string words) => words.StartsWith(SacrificePrice, StringComparison.Ordinal);
 
@@ -134,5 +158,6 @@ internal sealed partial class MayPayInstructionGame : TriggerInstructionGame
         : words == JoinedInstructionGame.CounterThenDraw ? new JoinedInstructionGame()
         : words.StartsWith("create a token that's a copy", StringComparison.Ordinal) ? new TokenCopyInstructionGame()
         : words.StartsWith("create", StringComparison.Ordinal) ? new CreatureTokensInstructionGame()
+        : words == "this creature can't be blocked this turn" ? new RestrictCombatGame()
         : new GainLifeInstructionGame();
 }

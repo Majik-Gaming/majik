@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VhatiIlDal", "name": "Vhati il-Dal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "BecomeForm", "chooseSizeValue": true, "duration": "UntilEndOfTurnDuration",
+        "durationFirst": true, "power": 1, "saysBaseSize": true,
+        "subject": {"$type": "Target", "slot": 0},
+        "toughness": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

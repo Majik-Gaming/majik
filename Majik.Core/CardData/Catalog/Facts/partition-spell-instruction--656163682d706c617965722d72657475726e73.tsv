@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	each-player-returns	Baseline	passed	EachPlayerReturnsSpellProofTests.Baseline	-
+spell-instruction	each-player-returns	ControlChange	passed	EachPlayerReturnsSpellProofTests.CurfewChecksEachCurrentBattlefieldAtResolution	-
+spell-instruction	each-player-returns	LastKnownInformation	passed	EachPlayerReturnsSpellProofTests.CurfewChecksEachCurrentBattlefieldAtResolution	-
+spell-instruction	each-player-returns	ThreeSeats	passed	EachPlayerReturnsSpellProofTests.CurfewChecksEachCurrentBattlefieldAtResolution	-
+spell-instruction	each-player-returns	Replacement	passed	EachPlayerReturnsSpellProofTests.CurfewChecksEachCurrentBattlefieldAtResolution	-
+spell-instruction	each-player-returns	Copy	passed	EachPlayerReturnsSpellProofTests.CurfewChecksEachCurrentBattlefieldAtResolution	-

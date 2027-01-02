@@ -327,9 +327,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
-        // The form games for triggers cover the firing's own source (CR 611.2c).
-        if (read is EffectDef.BecomeForm { Subject: not null }) return null;
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
+        if (read is EffectDef.BecomeForm { Subject: not null }) return null;
         if (BorrowedQuotedTriggerRow.IsUnprovedVariant(read)) return null;
         if (read is EffectDef.Instructions && TriggerProduct.InstructionOf(read) is JoinedRow joined
             && !joined.AcceptsEvent(trigger, read, condition)) return null;
