@@ -14,6 +14,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request.Intent.HasAny(BotIntent.Bounce) && request.CopyRetarget is null
+            && (request.Effect ?? (request.DamageForecastSource is { } announced ? TargetEffect.PrintedEffect(announced) : null))
+                is not EffectDef.ReturnToOwnersHand { ReturnsOneTarget: true }
             && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.ReturnToOwnersHand returned)
         {
             if (returned.Who is Affected.TargetGroup)

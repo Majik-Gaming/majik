@@ -110,6 +110,29 @@ public sealed partial class ReturnTargetsAndGroupsInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task BothBotsHoldTheRequiredCountWhenMostOfTheTargetsAreTheirOwn(bool client)
+    {
+        using var game = BotTable(client, 4);
+        var you = game.Alice;
+        var foe = game.Bob;
+        var gale = game.Place(you, "Aether Gale", ZoneType.Hand);
+        var allies = Enumerable.Range(0, 5).Select(_ => game.Place(you, "Hill Giant")).ToArray();
+        var opponents = new List<Card> { game.Place(foe, "Craw Wurm") };
+        game.AddMana(you, "CCCUU");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, gale.Zone);
+
+        for (var i = 0; i < 5; i++) opponents.Add(game.Place(foe, "Craw Wurm"));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, gale.Zone);
+        Assert.All(allies, card => Assert.Equal(ZoneType.Battlefield, card.Zone));
+        Assert.All(opponents, card => Assert.Equal(ZoneType.Hand, card.Zone));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task BothBotsHoldASweepUntilItRemovesTheGreaterInvestment(bool client)
     {
         using var game = BotTable(client, 4);

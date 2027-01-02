@@ -11,7 +11,7 @@ internal sealed class HoldLosingReturn() : CastHold(360, 360)
     {
         if (cast.Card is not Card { Definition.Faces: [var face] } card) return false;
         var aura = ReturnAuraTargets.Of(face);
-        if (aura is null && face.Spell?.Effect is not EffectDef.ReturnToOwnersHand) return false;
+        if (aura is null && face.Spell?.Effect is not EffectDef.ReturnToOwnersHand { ReturnsOneTarget: false }) return false;
         if (cast.Definition is not { } spell) return false;
         var game = cast.Game;
         var chooser = new TargetChooser(game.Self, cast.Card, SourceIsSpell: true);
@@ -25,7 +25,7 @@ internal sealed class HoldLosingReturn() : CastHold(360, 360)
             return BounceWorth.Pair(game, TargetEvaluator.Candidates(one.Spec, game, chooser),
                 TargetEvaluator.Candidates(two.Spec, game, chooser)).Worth <= 0;
         if (spell.TargetRequests is [var target] && (returned.YourHand || returned.WithAuras is not null
-            || returned.Who is Affected.ControlledByTarget || target is { MinTargets: 0, MaxTargets: > 1, ReadsAnnouncedX: false }))
+            || returned.Who is Affected.ControlledByTarget || target is { MaxTargets: > 1, ReadsAnnouncedX: false }))
             return BounceWorth.Pick(returned, game, TargetEvaluator.Candidates(target.Spec, game, chooser),
                 target.MinTargets, target.MaxTargets, null).Worth <= 0;
         return false;

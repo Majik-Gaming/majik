@@ -35,6 +35,9 @@ public abstract partial record EffectDef
         /// <summary>Which Auras attached to the named host move with it (CR 303.4, 608.2h).</summary>
         public ObjectFilter? WithAuras { get; init; }
 
+        internal bool ReturnsOneTarget => !YourHand && WithAuras is null
+            && Who is Affected.Target { Distributive: false, JoinedSource: null };
+
         public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each
             && bound.Value == QuantityDef.AnnouncedX ? new XGroup(each, XGroupTakes.ReturnByManaValue) : null;
 
@@ -69,8 +72,8 @@ public abstract partial record EffectDef
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target]
-                ? $"return {target.Description}" + (FromBattlefield ? " from the battlefield" : "")
-                    + ReturnToOwnersHandEffectFamily.HandWords(this, target.Max > 1)
+                ? string.Concat("return ", target.Description, FromBattlefield ? " from the battlefield" : "",
+                    ReturnToOwnersHandEffectFamily.HandWords(this, target.Max > 1))
                 : Who is Affected.TriggeringPermanent { PrintedReference: { } noun }
                     ? $"return {noun} to its owner's hand" : null;
 
@@ -97,6 +100,11 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            if (WithAuras is null && Who is Affected.Target { Distributive: false, JoinedSource: null, NoEach: false } single)
+                return context.Target(single.Slot) is Permanent { IsPresentOnBattlefield: true, Owner: not null } permanent
+                    ? Fx.BounceToHandAsync(permanent, context.Resolution, ResolvingGame.Zones(context.Resolution, null))
+                    : ValueTask.CompletedTask;
+
             // CR 608.2b: even when an enclosing instruction can proceed, this pair needs its legal target.
             if (Who is Affected.Target { JoinedSource: not null } pair && context.Targets(pair.Slot).Count == 0)
                 return ValueTask.CompletedTask;
@@ -108,9 +116,9 @@ public abstract partial record EffectDef
                 foreach (var attachment in host.Attachments)
                     if (LiveDefinition.Matches(filter, scope, attachment)) permanents.Add(attachment);
             }
+            permanents.RemoveAll(static permanent => permanent.Owner is null);
             return permanents.Count == 0 ? ValueTask.CompletedTask
-                : Fx.BounceToHandAsync([.. permanents.Where(permanent => permanent.Owner is not null)], context.Resolution,
-                    ResolvingGame.Zones(context.Resolution, null));
+                : Fx.BounceToHandAsync(permanents, context.Resolution, ResolvingGame.Zones(context.Resolution, null));
         }
     }
 }
