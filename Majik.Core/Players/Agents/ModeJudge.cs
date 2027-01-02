@@ -400,6 +400,11 @@ public static class ModeJudge
             return worth * scale;
         }
 
+        internal double SwitchPowerAndToughness(EffectDef.SwitchPowerAndToughness effect) =>
+            effect.Who is Affected.Target target && (uint)target.Slot < pools.Count
+                ? SwitchPowerAndToughnessPolicy.WorthCandidates(ctx, specs[target.Slot], pools[target.Slot], beforeAttacks: sorcery)
+                : source is not null ? SwitchPowerAndToughnessPolicy.Gain(ctx, source, effect, specs, spell: true, beforeAttacks: sorcery) : 0;
+
         internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
             DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count
                 ? DoubleCountersPolicy.WorthCandidates(pools[target.Slot], specs[target.Slot].Min, specs[target.Slot].Max,

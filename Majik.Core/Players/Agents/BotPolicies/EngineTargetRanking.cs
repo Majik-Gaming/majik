@@ -90,6 +90,10 @@ internal static class EngineTargetRanking
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
+            if (TargetEffect.OfRequest(ctx, ctx.Self, request).SwitchesPowerAndToughness)
+                return ordered.Take(request.MaxTargets).Where((candidate, index) => index < request.MinTargets
+                    || candidate is Permanent permanent && SwitchPowerAndToughnessPolicy.TargetValue(ctx, permanent, beforeAttacks: true) > 0)
+                    .ToList();
             if (watchedLand)
             {
                 var weights = OpponentThreat.Weights(ctx, ctx.Self);
@@ -217,6 +221,8 @@ internal static class EngineTargetRanking
             if (attachment is not null)
                 return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed, aim) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
                     + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
+            if (aimed.SwitchesPowerAndToughness && c is Permanent switched)
+                return SwitchPowerAndToughnessPolicy.TargetValue(ctx, switched, beforeAttacks: true) + AimForecast.Points(price);
             if (combatWard) return TargetEffect.CombatWardValue(c, self);
             var candidateChange = observed?.ForCandidate(c);
             if ((candidateChange is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)

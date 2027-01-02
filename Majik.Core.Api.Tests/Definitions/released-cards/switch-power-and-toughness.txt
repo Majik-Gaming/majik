@@ -1,0 +1,5 @@
+# Spells can switch a creature's current power and toughness through cleanup.
+About Face
+Inside Out
+Transmutation
+Twisted Image
