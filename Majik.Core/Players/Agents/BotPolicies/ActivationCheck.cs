@@ -13,6 +13,28 @@ internal abstract class ActivationCheck(int engine, int client = 0) : DecisionPo
     internal virtual bool Reconsiders(IActivatedAbility ability) => false;
     internal virtual bool Urgent(GameContext game, IActivatedAbility ability) => false;
 
+    // CR 509.1h. Open the attacker's combat window only for candidates that a check handles here.
+    internal virtual bool OffersCombatBoost(IActivatedAbility ability) => false;
+
+    internal static bool IsCombatBoost(IActivatedAbility ability)
+    {
+        foreach (var rule in CoreBotPolicies.ActivationCheckList.Engine)
+            if (rule.OffersCombatBoost(ability)) return true;
+        return false;
+    }
+
+    internal static bool HasCombatBoost(Player player)
+    {
+        var board = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < board.Count; i++)
+        {
+            var abilities = board[i].Abilities;
+            for (var j = 0; j < abilities.Count; j++)
+                if (abilities[j] is IActivatedAbility ability && IsCombatBoost(ability)) return true;
+        }
+        return false;
+    }
+
     internal static bool MayRepeat(ImmutableArray<ActivationCheck> rules, IActivatedAbility ability)
     {
         foreach (var rule in rules)

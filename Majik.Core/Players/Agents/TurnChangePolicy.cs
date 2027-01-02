@@ -42,23 +42,6 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class TurnChangePolicy
 {
-    internal static bool HasCombatActivation(Player player)
-    {
-        var board = player.Zones.Battlefield.CardsView;
-        for (var i = 0; i < board.Count; i++)
-        {
-            var abilities = board[i].Abilities;
-            for (var j = 0; j < abilities.Count; j++)
-                if (abilities[j] is IActivatedAbility ability && IsCombatActivation(ability)) return true;
-        }
-        return false;
-    }
-
-    // CR 509.1h: an attacking creature can use its size change after blockers are known.
-    internal static bool IsCombatActivation(IActivatedAbility ability) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.BecomeForm { SaysBaseSize: true, EndsThisTurn: true } } }
-        || EndStepActivationWorth.IsCombatActivation(ability);
-
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }

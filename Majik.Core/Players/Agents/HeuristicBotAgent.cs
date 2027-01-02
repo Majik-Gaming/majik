@@ -137,7 +137,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 return Task.FromResult<PriorityAction>(recolor);
             if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
-            if (ownCombat && TurnChangePolicy.HasCombatActivation(ctx.Self)
+            if (ownCombat && ActivationCheck.HasCombatBoost(ctx.Self)
                 && ProposeActivation(ctx, PickActivatedAbility(ctx, combatBoostOnly: true)) is { } boost)
                 return Task.FromResult<PriorityAction>(boost);
             return Task.FromResult<PriorityAction>(
@@ -685,7 +685,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             abilities = abilities.Concat(additional);
         if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         if (colorsOnly) abilities = abilities.Where(ColorChangeWorth.IsActivation);
-        if (combatBoostOnly) abilities = abilities.Where(TurnChangePolicy.IsCombatActivation);
+        if (combatBoostOnly) abilities = abilities.Where(ActivationCheck.IsCombatBoost);
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)
