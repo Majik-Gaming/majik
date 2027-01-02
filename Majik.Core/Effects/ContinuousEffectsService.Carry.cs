@@ -41,7 +41,11 @@ public sealed partial class ContinuousEffectsService
         // A battlefield registration can hold the undo for one of the effects just made.
         // Bind the receipts after those effects have identities in the shared rebinder.
         if (copiesToBind is not null)
-            foreach (var (effect, gifts) in copiesToBind) effect.Copy = (CopyGifts)rebinder.Rebind(gifts)!;
+            foreach (var (effect, gifts) in copiesToBind)
+            {
+                effect.Copy = (CopyGifts)rebinder.Rebind(gifts)!;
+                copy.RefreshCopyContents(effect);
+            }
 
         copy.BumpGeneration();
     }

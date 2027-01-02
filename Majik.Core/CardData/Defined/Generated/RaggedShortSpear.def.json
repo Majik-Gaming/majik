@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RaggedShortSpear", "name": "Ragged Short Spear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "OptionalDiscardDraw", "then": {"count": 2}}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

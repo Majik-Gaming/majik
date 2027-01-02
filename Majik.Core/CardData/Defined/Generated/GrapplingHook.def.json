@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "GrapplingHook", "name": "Grappling Hook",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Double strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": [],
+          "requirement": {
+            "action": "Block", "lasts": "UntilEndOfTurnDuration", "opposite": "TriggeringPermanent"
+          }
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

@@ -255,6 +255,33 @@ public sealed partial class ContinuousEffectsService
     /// guard compares counts, #3654 stage 1).</summary>
     public int EffectCount => _effects.Count;
 
+    internal EntryWork? EntryWork { get; set; }
+
+    private sealed record EntryProjection(ZoneMoveIntent Move, ReplacementBus Bus, long Registrations,
+        long Generation, bool Local, ChoiceSlots? Choices, ObjectCharacteristics Value);
+
+    private EntryProjection? _entryProjection;
+    internal Majik.Core.Layers.Legacy.LegacyBoard.EntryBoard? EntryBoard { get; set; }
+
+    internal bool TryReadEntry(ZoneMoveIntent move, ReplacementBus bus, bool local, out ObjectCharacteristics? value)
+    {
+        // A replacement can return a revised move or change the game. Both invalidate
+        // the projected object. Entries in a simultaneous batch each have their own move.
+        // CR 614.12. A choice made as the object enters stands on the object: the move stays as it was.
+        if (_entryProjection is { } seen && ReferenceEquals(seen.Move, move) && ReferenceEquals(seen.Bus, bus)
+            && seen.Registrations == bus.RegistrationVersion && seen.Generation == Generation && seen.Local == local
+            && seen.Choices == (move.Card as Card)?.ChoicesMade)
+        {
+            value = seen.Value;
+            return true;
+        }
+        value = null;
+        return false;
+    }
+
+    internal void RememberEntry(ZoneMoveIntent move, ReplacementBus bus, bool local, ObjectCharacteristics value) =>
+        _entryProjection = new(move, bus, bus.RegistrationVersion, Generation, local, (move.Card as Card)?.ChoicesMade?.Copy(), value);
+
     // -----------------------------------------------------------------------
     // CR 613 layer-pipeline memoization.
     //
@@ -505,6 +532,8 @@ public sealed partial class ContinuousEffectsService
     {
         _generation++;
         _boardRevision++;
+        _entryProjection = null;
+        EntryBoard = null;
         if (changed == GrantMutation.All || (_grantInputs & changed) != 0)
             SyncAbilityGrants(changed);
         if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
@@ -528,6 +557,8 @@ public sealed partial class ContinuousEffectsService
     {
         _generation++;
         _boardRevision++;
+        _entryProjection = null;
+        EntryBoard = null;
     }
 
     internal void CountersChanged(Counters.CounterType? kind)
@@ -605,14 +636,18 @@ public sealed partial class ContinuousEffectsService
         private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
         private readonly (long Generation, bool Result) _collision;
+        private readonly (long Generation, bool Any) _writers;
         private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
         private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<string>? Values) _keywords;
         private readonly (long Generation, Dictionary<(Player Player, CardType Type), int>? Counts,
-            Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
+            Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield,
+            Dictionary<(Player You, ObjectFilter Matching, int Cap), int>? ControlledTypes)
             _declarations;
         private readonly PlayerGuardMemo? _playerGuards;
+        private readonly EntryProjection? _entry;
+        private readonly Majik.Core.Layers.Legacy.LegacyBoard.EntryBoard? _entryBoard;
         private readonly (long Generation, bool Any) _shieldCounters;
         private readonly (long Generation, Dictionary<Player, bool>? Answers) _flashback;
 
@@ -622,6 +657,7 @@ public sealed partial class ContinuousEffectsService
             (_layered, _powerToughness, _types, _typeLayer) =
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
             (_collision, service._typeCollision) = (service._typeCollision, (-1, false));
+            (_writers, service._typeWriters) = (service._typeWriters, (-1, false));
             (_lost, service._lostCache) = (service._lostCache, null);
             (_counts, service._sharedCounts) = (service._sharedCounts, default);
             (_colors, service._passColors) = (service._passColors, default);
@@ -629,6 +665,8 @@ public sealed partial class ContinuousEffectsService
             // A projection can change types, player predicates or attached ability receipts without changing the generation.
             (_declarations, service._declarationCounts) = (service._declarationCounts, default);
             (_playerGuards, service._playerGuards) = (service._playerGuards, null);
+            (_entry, service._entryProjection) = (service._entryProjection, null);
+            (_entryBoard, service.EntryBoard) = (service.EntryBoard, null);
             (_shieldCounters, service._shieldCounters) = (service._shieldCounters, (-1, false));
             (_flashback, service._effectiveFlashbackGrants) = (service._effectiveFlashbackGrants, (-1, null));
             service._cache = new(ReferenceEqualityComparer.Instance);
@@ -645,6 +683,9 @@ public sealed partial class ContinuousEffectsService
             (_service._declarationCounts, _service._playerGuards, _service._shieldCounters, _service._effectiveFlashbackGrants) =
                 (_declarations, _playerGuards, _shieldCounters, _flashback);
             _service._typeCollision = _collision;
+            _service._typeWriters = _writers;
+            _service._entryProjection = _entry;
+            _service.EntryBoard = _entryBoard;
         }
     }
 
@@ -660,6 +701,7 @@ public sealed partial class ContinuousEffectsService
         _typesCache.Clear();
         _typeLayer = default;
         _typeCollision = (-1, false);
+        _typeWriters = (-1, false);
         _lostCache = null;
         _sharedCounts = default;
         _passColors = default;
@@ -690,7 +732,7 @@ public sealed partial class ContinuousEffectsService
 
     internal bool EntryAbilitiesReadCounters()
     {
-        foreach (var effect in _effects)
+        foreach (var effect in EffectsWithoutSnapshots)
         {
             if (!effect.ChangesCharacteristics) continue;
             if (effect is not IDefinedEffect data) return true;
@@ -1117,9 +1159,10 @@ public sealed partial class ContinuousEffectsService
     // re-enter the full pass it is part of. Outside a pass the full result is computed and kept, as a state
     // check or a declaration reads many characteristics of the same permanent.
     private IReadOnlySet<CardSupertype> SupertypesForRead(Permanent permanent) =>
-        t_passes is { Count: > 0 } || _syncingAbilityGrants
+        IndependentTokenSnapshot(permanent, Layer.Type)?.Values.Supertypes
+        ?? (t_passes is { Count: > 0 } || _syncingAbilityGrants
             ? TypeLine(permanent).supertypes
-            : LayeredForRead(permanent).Supertypes;
+            : LayeredForRead(permanent).Supertypes);
 
     // CR 613.1e: as SupertypesForRead. A selector of a later layer stops at layer 5; any other read uses the kept result.
     internal IReadOnlySet<Majik.Core.ValueObjects.ManaColor> ColorsForRead(Permanent permanent) =>
@@ -1308,22 +1351,6 @@ public sealed partial class ContinuousEffectsService
         // of an earlier layer settles later. With nothing in it there is nothing to group or sort.
         if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry);
 
-        // CR 613.8 — group by layer, then dependency-sort within each group.
-        // An effect with parts in layer 6 and a later layer is in both.
-        var steps = applicable
-            .Where(e => e.GrantsAbilitiesBeforeItsLayer)
-            .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
-            .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        // CR 613.6. A local attachment can continue in layer 5 or 7b without an ordered type pass.
-        if (applicable.Exists(static e => e is DefinedStaticEffect effect
-            && (effect.HasLaterColor || effect.HasLaterBasePowerAndToughness || effect.HasLaterPowerAndToughnessBonus)))
-            steps = steps.Concat(ColorContinuations(applicable))
-                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
-                    .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)))
-                .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true })
-                    .Select(e => (Layer: (int)Layer.PT_Modify, Effect: e)));
-        var byLayer = steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
-
         // CR 613.4a — the object's own characteristic-defining P/T applies in
         // layer 7a: after layers 1-6, before every other layer-7 effect. Its own
         // "gets +N/+N" ability applies in 7c (613.4c), after every 7b set and
@@ -1332,43 +1359,31 @@ public sealed partial class ContinuousEffectsService
         var defined = false;
         var modified = false;
         var counters = KeywordCounters.On(permanent);
-        foreach (var group in byLayer)
+        if (applicable is [var only])
         {
-            if (group.Key == (int)Layer.Type && typeLayer is not null)
+            // CR 613.6, 613.8. Its selected object carries through to later
+            // layers. A lone effect needs no dependency graph or group lists.
+            Span<Layer> layers = stackalloc Layer[StepsOfAnEffect];
+            var count = 0;
+            for (var step = 0; step < StepsOfAnEffect; step++)
+                if (LayerOfStep(only, step) is { } at) layers[count++] = at;
+            var orderedLayers = layers[..count];
+            orderedLayers.Sort();
+            foreach (var layer in orderedLayers)
+                if (PrepareLayer(layer)) ApplyEffect(layer, only);
+        }
+        else
+        {
+            // CR 613.8 — group by layer, then dependency-sort within each group.
+            var steps = new List<(int Layer, ContinuousEffect Effect)>(applicable.Count);
+            for (var step = 0; step < StepsOfAnEffect; step++)
+                foreach (var effect in applicable)
+                    if (LayerOfStep(effect, step) is { } at) steps.Add(((int)at, effect));
+            foreach (var group in steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key))
             {
-                typeLayer.Apply(permanent, chars);
-                continue;
-            }
-            if (!typed && group.Key > (int)Layer.Type)
-            {
-                SettleCreatureTypes(chars);
-                typed = true;
-            }
-            if (group.Key > (int)Layer.Abilities) counters.ApplyRest(chars);
-            if (!defined && group.Key >= (int)Layer.PT_Cda)
-            {
-                ApplyCharacteristicDefiningPowerToughness(chars, permanent);
-                defined = true;
-            }
-            if (!modified && group.Key >= (int)Layer.PT_Modify)
-            {
-                ApplyOwnPowerToughnessModifier(chars, permanent);
-                modified = true;
-            }
-            foreach (var effect in TopoSortByDependencies(group.ToList()))
-            {
-                if (group.Key == (int)Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
-                // CR 707.2 — what a copy effect copies is the object's own; any other
-                // effect adds, and a keyword it adds says whose effect it was.
-                var own = effect is DefinedStaticEffect { IsOwnSymbolEffect: true }
-                    || DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
-                chars.Keywords.Applying = own || effect.Layer == Layer.Copy ? null : effect.Origin;
-                chars.Keywords.ApplyingPrinted = own;
-                effect.ApplyIn((Layer)group.Key, chars);
-                chars.Keywords.Applying = null;
-                chars.Keywords.ApplyingPrinted = false;
-                if (group.Key == (int)Layer.PT_Switch && chars is CreatureCharacteristics creatureRow)
-                    creatureRow.Switched = !creatureRow.Switched;
+                var layer = (Layer)group.Key;
+                if (!PrepareLayer(layer)) continue;
+                foreach (var effect in TopoSortByDependencies(group.ToList())) ApplyEffect(layer, effect);
             }
         }
         if (!typed) SettleCreatureTypes(chars);
@@ -1377,14 +1392,66 @@ public sealed partial class ContinuousEffectsService
         if (!modified) ApplyOwnPowerToughnessModifier(chars, permanent);
 
         // Cache the LAYERED result against the generation we SEEDED from
-        // (genAtEntry), not the possibly-bumped current value — see the
-        // snapshot note at the top of this method. Counter delta excluded
-        // (field INVARIANT); re-apply it only to the returned value.
+        // (genAtEntry). The counter delta is applied only to the returned value.
         _cache[permanent] = (genAtEntry, chars);
         var computed = CloneLayered(chars, permanent);
         ApplyCounterPostlude(computed, permanent);
         return computed;
+
+        bool PrepareLayer(Layer layer)
+        {
+            if (layer == Layer.Type && typeLayer is not null)
+            {
+                typeLayer.Apply(permanent, chars);
+                return false;
+            }
+            if (!typed && layer > Layer.Type)
+            {
+                SettleCreatureTypes(chars);
+                typed = true;
+            }
+            if (layer > Layer.Abilities) counters.ApplyRest(chars);
+            if (!defined && layer >= Layer.PT_Cda)
+            {
+                ApplyCharacteristicDefiningPowerToughness(chars, permanent);
+                defined = true;
+            }
+            if (!modified && layer >= Layer.PT_Modify)
+            {
+                ApplyOwnPowerToughnessModifier(chars, permanent);
+                modified = true;
+            }
+            return true;
+        }
+
+        void ApplyEffect(Layer layer, ContinuousEffect effect)
+        {
+            if (layer == Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
+            // CR 707.2 — only the copy and own-symbol effects supply the object's own abilities.
+            var own = effect is DefinedStaticEffect { IsOwnSymbolEffect: true }
+                || DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
+            chars.Keywords.Applying = own || effect.Layer == Layer.Copy ? null : effect.Origin;
+            chars.Keywords.ApplyingPrinted = own;
+            effect.ApplyIn(layer, chars);
+            chars.Keywords.Applying = null;
+            chars.Keywords.ApplyingPrinted = false;
+            if (layer == Layer.PT_Switch && chars is CreatureCharacteristics creatureRow)
+                creatureRow.Switched = !creatureRow.Switched;
+        }
     }
+
+    private const int StepsOfAnEffect = 5;
+
+    // CR 613.6. Every layer an effect acts in: its own, and the ones it goes on in. One effect alone and a group
+    // both read this list. A group keeps its order inside a layer: abilities given early come first.
+    private static Layer? LayerOfStep(ContinuousEffect effect, int step) => step switch
+    {
+        0 => effect.GrantsAbilitiesBeforeItsLayer ? Layer.Abilities : null,
+        1 => effect.Layer,
+        2 => ContinuesInColor(effect) ? Layer.Color : null,
+        3 => effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true } ? Layer.PT_SetBase : null,
+        _ => effect is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true } ? Layer.PT_Modify : null,
+    };
 
     // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
     private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation)
@@ -1427,6 +1494,14 @@ public sealed partial class ContinuousEffectsService
         if (_ptCache.TryGetValue(creature, out var pt) && pt.gen == genAtEntry)
         {
             return (pt.power, pt.toughness);
+        }
+
+        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is { DefinedPowerToughness: null, PowerToughnessModifier: null,
+            Values: { Power: { } basePower, Toughness: { } baseToughness } values } && values.Is(CardType.Creature))
+        {
+            var (counterPower, counterToughness) = creature.Counters.PowerToughnessShift();
+            _ptCache[creature] = (genAtEntry, basePower + counterPower, baseToughness + counterToughness);
+            return (basePower + counterPower, baseToughness + counterToughness);
         }
 
         // Miss → run the full pipeline once (this also (re)populates the layered
@@ -2728,6 +2803,10 @@ public sealed partial class ContinuousEffectsService
     public IReadOnlySet<string> EffectiveKeywords(Permanent creature)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
+        if (!creature.Counters.HasAny && IndependentTokenSnapshot(creature, Layer.Abilities) is { } spec
+            && spec.ExceptionKeywords.IsEmpty && !spec.Values.Abilities.Any(static ability => ability.Def.NameAsKeyword is not null))
+            return System.Collections.Immutable.ImmutableHashSet<string>.Empty;
+
         var own = OnlyLaterPassesOf(creature, PassKind.Full);
         if (own && _passKeywords is { Values: { } known } kept && kept.Generation == _generation
             && ReferenceEquals(kept.Of, creature)) return known;
@@ -2917,6 +2996,43 @@ public sealed partial class ContinuousEffectsService
         return TypeLine(perm).types;
     }
 
+    // CR 613.1a–d. A membership query needs no layer working set when
+    // neither a copy nor an early-layer effect can change the type line.
+    internal bool ContainsType(Permanent permanent, CardType type) =>
+        _cache.TryGetValue(permanent, out var full) && full.gen == _generation
+            ? full.chars.Types.Contains(type)
+            : HasUnchangedTypeLine(permanent) ? permanent.CardTypes.Contains(type) : TypeLine(permanent).types.Contains(type);
+
+    internal bool ContainsSubtype(Permanent permanent, CardSubtype subtype)
+    {
+        if (_cache.TryGetValue(permanent, out var full) && full.gen == _generation)
+            return full.chars.Subtypes.Contains(subtype);
+        if (!HasUnchangedTypeLine(permanent)) return TypeLine(permanent).subtypes.Contains(subtype);
+        // CR 205.3d. A printed creature subtype still requires a creature or kindred type.
+        return permanent.Subtypes.Contains(subtype)
+            && (!CreatureTypes.IsCreatureType(subtype) || permanent.CardTypes.CanHaveCreatureTypes());
+    }
+
+    private bool HasUnchangedTypeLine(Permanent permanent)
+    {
+        // A multi-face printed type line would materialize the selected faces.
+        // Reuse the generation's layered line for repeated membership reads.
+        if (permanent.PrintedDefinition?.Faces.Count > 1 || CopyEffectsOn(permanent).Count != 0) return false;
+        if (_typeWriters.Generation != _generation)
+        {
+            GetNonSnapshotEffects(out var effects);
+            EffectWalks++;
+            _typeWriters = (_generation, effects.Exists(static effect => effect.Layer <= Layer.Type && effect.ChangesCharacteristics));
+        }
+        return !_typeWriters.Any;
+    }
+
+    // Whether any effect but the copies on one permanent can write a type line: one walk for each generation.
+    private (long Generation, bool Any) _typeWriters = (-1, false);
+
+    /// <summary>How often a short way read the whole list of effects.</summary>
+    internal int EffectWalks { get; private set; }
+
     /// <summary>The type line after layers 1-4, by permanent, for the
     /// generation it was computed in.</summary>
     private Dictionary<Permanent, (long gen, IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes)> _typesCache
@@ -2937,6 +3053,11 @@ public sealed partial class ContinuousEffectsService
             return (full.chars.Types, full.chars.Subtypes, full.chars.Supertypes);
         if (_typesCache.TryGetValue(perm, out var cached) && cached.gen == gen)
             return (cached.types, cached.subtypes, cached.supertypes);
+        if (IndependentTokenSnapshot(perm, Layer.Type)?.Values is { } values)
+        {
+            _typesCache[perm] = (gen, values.Types, values.Subtypes, values.Supertypes);
+            return (values.Types, values.Subtypes, values.Supertypes);
+        }
         if (TypeLayerAt(perm) is { } typeLayer)
         {
             var row = typeLayer.View[perm.Ref];
@@ -3078,10 +3199,13 @@ public sealed partial class ContinuousEffectsService
         var chars = SeedPrintedCharacteristics(perm);
         if (_effects.Count == 0 || perm.IsPhasedOut) return chars;
 
-        var layers = _effects
-            .Where(e => e.ChangesCharacteristics && e.Layer <= last)
-            .Where(e => e.IsLive() && e.AppliesTo(perm))
-            .ToList();
+        var layers = CharacteristicEffectsOn(perm, null, last);
+        if (layers is [var single])
+        {
+            single.Apply(chars);
+            return chars;
+        }
+        if (layers.Count == 0) return chars;
         foreach (var group in layers.GroupBy(e => (int)e.Layer).OrderBy(g => g.Key))
         {
             foreach (var effect in TopoSortByDependencies(group.ToList()))

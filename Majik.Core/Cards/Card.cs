@@ -945,7 +945,28 @@ public partial class Card : ICard
     /// places it, cleared as that list removes it); null while it is in no
     /// list (taken out by a caller, on the stack, a new object).</summary>
     [field: NotCopied(CopyRule.ItsOwn, "Placement in a copied zone provides its own holder (#3929).")]
-    internal Zones.IZone? HeldBy { get; set; }
+    internal Zones.IZone? HeldBy
+    {
+        get;
+        set
+        {
+            if (ReferenceEquals(field, value)) return;
+            (field as Zones.Zone)?.ForgetRuleKeywordCandidate(this);
+            field = value;
+            (field as Zones.Zone)?.RefreshRuleKeywordCandidate(this);
+        }
+    }
+
+    internal Keywords.RuleKeyword IntrinsicRuleKeywords()
+    {
+        var possible = Keywords.RuleKeyword.None;
+        foreach (var ability in _abilities)
+            possible |= Keywords.RuleKeywords.Of(KeywordAbility.NameOf(ability));
+        if (MdfcState?.BackFaceCharacteristics is { } back)
+            foreach (var keyword in back.Keywords)
+                possible |= Keywords.RuleKeywords.Of(keyword);
+        return possible;
+    }
 
     // Rule 303.4g. A direct add can follow a list removal before the move is offered.
     [field: NotCopied(CopyRule.Transient, "Read only within the direct move that removed the card; an object in no zone can keep a stale one (#3929).")]
@@ -2809,6 +2830,7 @@ public partial class Card : ICard
                 // planeswalker back, or has its state attached after a flip).
                 SyncTransientLoyalty(perm, value);
             }
+            (HeldBy as Zones.Zone)?.RefreshRuleKeywordCandidate(this);
         }
     }
     private Majik.Core.CardData.MDFCs.MdfcState? _mdfcState;
@@ -3268,6 +3290,8 @@ public partial class Card : ICard
 
         if (_pendingBehaviour is not null) MaterializeBehaviour();
         _abilities.Add(ability);
+        if (Keywords.RuleKeywords.Of(KeywordAbility.NameOf(ability)) != Keywords.RuleKeyword.None)
+            (HeldBy as Zones.Zone)?.RefreshRuleKeywordCandidate(this);
         if (this is Permanent ascendant && Keywords.AscendRules.IsMarker(ability))
             (ascendant.ActiveEffects ?? Owner?.Game?.Services.Effects)?.NotePossibleAscend();
         if (ability is ConditionalSelfGrant grant && this is Permanent bearer)
@@ -3297,6 +3321,8 @@ public partial class Card : ICard
 
         if (_pendingBehaviour is not null) MaterializeBehaviour();
         var removed = _abilities.Remove(ability);
+        if (removed && Keywords.RuleKeywords.Of(KeywordAbility.NameOf(ability)) != Keywords.RuleKeyword.None)
+            (HeldBy as Zones.Zone)?.RefreshRuleKeywordCandidate(this);
         if (removed && ability is ConditionalSelfGrant grant && this is Permanent bearer)
         {
             _selfGrants?.Remove(grant);

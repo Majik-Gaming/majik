@@ -168,22 +168,27 @@ public sealed partial class ResolvingBaseSizeInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task FrogRetainsArtifactAndLegendaryAndCanGainAbilitiesAfterBlanking(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task FrogRetainsArtifactAndLegendaryAndCanGainAbilitiesAfterBlanking(int seats, bool group)
     {
-        using var game = Table.New(deck: [], atLeast: seats);
+        using var game = Table.New(deck: ["Island", "Island", "Island"], atLeast: seats);
         game.SetTurn(game.Alice);
         var definition = CardDefinition.Creature("Legendary Construct", "", 7, 7)
             .WithType(CardType.Artifact).WithSupertype(CardSupertype.Legendary).WithSubtype(CardSubtype.Construct)
             .WithAbility(new AbilityDef.Keyword("Trample")).Build();
         var creature = game.Place(game.Bob, (Permanent)DefinitionBuild.Build(definition, game.Bob));
-        var spell = game.Place(game.Alice, "Turn to Frog", ZoneType.Hand);
+        var spell = game.Place(game.Alice, group ? "Polymorphist's Jest" : "Turn to Frog", ZoneType.Hand);
+        AssertMembership(creature, CardSubtype.Construct, CardSubtype.Frog);
         Assert.True(CombatAbilities.HasKeyword(creature, "Trample"));
-        game.AddMana(game.Alice, "1U");
-        Assert.True(await game.CastAsync(game.Alice, spell, creature));
+        game.AddMana(game.Alice, group ? "1UU" : "1U");
+        Assert.True(group ? await game.CastAsync(game.Alice, spell, game.Bob)
+            : await game.CastAsync(game.Alice, spell, creature));
         await game.ResolveAsync();
 
+        AssertMembership(creature, CardSubtype.Frog, CardSubtype.Construct);
         Assert.Equal((1, 1), (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
         Assert.Equal([CardType.Artifact, CardType.Creature], CurrentCharacteristics.Types(creature).Order());
         Assert.True(CurrentCharacteristics.HasSupertype(creature, CardSupertype.Legendary));
@@ -193,6 +198,19 @@ public sealed partial class ResolvingBaseSizeInAGameTests
 
         game.Services.Effects.Register(AbilityEffects.Grant(creature, "Flying"));
         Assert.True(CombatAbilities.HasKeyword(creature, "Flying"));
+        await game.RunTurnAsync(game.Alice, 1);
+        AssertMembership(creature, CardSubtype.Construct, CardSubtype.Frog);
+        Assert.Equal((7, 7), (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+        Assert.True(CombatAbilities.HasKeyword(creature, "Trample"));
+
+        static void AssertMembership(Permanent subject, CardSubtype present, CardSubtype absent)
+        {
+            foreach (var type in Enum.GetValues<CardType>())
+                Assert.Equal(CurrentCharacteristics.Types(subject).Contains(type), CurrentCharacteristics.HasType(subject, type));
+            Assert.True(CurrentCharacteristics.HasSubtype(subject, present));
+            Assert.False(CurrentCharacteristics.HasSubtype(subject, absent));
+            Assert.Equal([present], CurrentCharacteristics.Subtypes(subject));
+        }
     }
 
     [Theory]

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Services;
 
@@ -22,6 +23,18 @@ public sealed class SbaContext(
     internal List<Permanent>? PermanentBuffer { private get; init; }
     internal IEventBus? EventBus { get; } = eventBus;
     internal ZoneService? Zones { get; } = zoneService;
+    internal ContinuousEffectsService? Effects { private get; init; }
+
+    internal IReadOnlyList<Permanent> SpeedCandidates
+    {
+        get
+        {
+            if (Effects is { } effects && !effects.MayHaveRuleKeyword(Players, RuleKeyword.StartEngines)) return [];
+            var candidates = Permanents;
+            if (Effects?.EntryWork is { } work) work.SpeedReads += candidates.Count;
+            return candidates;
+        }
+    }
     internal ReplacementBus? Replacements { get; } = replacements;
     internal bool HasUnresolvedAbility(ObjectRef source) => triggerManager?.HasUnresolvedAbility(source) == true;
 
