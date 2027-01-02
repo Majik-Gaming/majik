@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GravePact", "name": "Grave Pact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "PlayerSacrifices", "who": "EachOtherPlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BlasphemousEdict", "name": "Blasphemous Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Pay {B}", "mana": "{B}", "life": 0, "parts": [], "minimumBattlefieldCreatures": 13
+    }}],
+    "spell": {"effect": {"$type": "PlayerSacrifices",
+      "who": {"$type": "Each", "group": "Each"},
+      "what": {"$type": "HasCardType", "type": "Creature"},
+      "count": 13
+    }}
+  }]}
+}

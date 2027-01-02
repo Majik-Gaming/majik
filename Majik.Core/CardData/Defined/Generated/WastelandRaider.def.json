@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WastelandRaider", "name": "Wasteland Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "PrintedSquadDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Each", "group": "Each"},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }
+    ]
+  }]}
+}

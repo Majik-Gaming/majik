@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	player-sacrifices	Baseline	passed	SimpleActivationProofTests.PlayerSacrifices_Baseline	-
+simple-activation	player-sacrifices	ControlChange	passed	SimpleActivationProofTests.PlayerSacrifices_ControlChange	-
+simple-activation	player-sacrifices	LastKnownInformation	passed	SimpleActivationProofTests.PlayerSacrifices_SourceLeaves	-
+simple-activation	player-sacrifices	ThreeSeats	passed	SimpleActivationProofTests.PlayerSacrifices_Multiplayer	-
+simple-activation	player-sacrifices	Replacement	passed	SimpleActivationProofTests.PlayerSacrifices_Replacement	-
+simple-activation	player-sacrifices	Copy	passed	SimpleActivationProofTests.PlayerSacrifices_Copy	-

@@ -116,6 +116,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "counted")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
@@ -436,6 +437,40 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = CountedGainLife)]
     public Task EveryCountedGainLifeCardWithTheGainReplaced() => Proof.Sweep(CountedGainLife, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "counted")]
+    public Task CountedAmountsUnderAnotherControllersControl() => PlayCounted(Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "counted")]
+    public Task CountedAmountsAtThreeSeats() => PlayCounted(Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "counted")]
+    public Task CountedAmountsAsATokenCopy() => PlayCounted(Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = "counted")]
+    public Task CountedAmountsWithLifeChangesReplaced() => PlayCounted(Variant.Plain, replaceLife: true);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "counted")]
+    public Task CountedAmountsAfterTheSourceLeaves() => PlayCounted(Variant.Plain, removeSource: true);
+
+    // These printed activation shapes include cards with unread lines elsewhere. Play the reading as a single ability.
+    private static async Task PlayCounted(Variant variant, bool replaceLife = false, bool removeSource = false)
+    {
+        var readings = Proof.PrintedReadings.Where(reading => Proof.PartitionOf(reading) == "counted").ToArray();
+        Assert.NotEmpty(readings);
+        foreach (var reading in readings)
+        {
+            using var scene = new Scene(variant);
+            var before = scene.Snapshot();
+            await Proof.PlayActivation(reading, Family.From(reading), scene, replaceLife: replaceLife, removeSource: removeSource);
+            Proof.Check(reading, scene, before, scene.Snapshot());
+        }
+    }
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
@@ -859,11 +894,15 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             // (CR 614.5); a milled card is exiled instead (CR 614.6).
             var replaced = 0;
             var removes = printed.Removal is not null;
+            var countedLoss = printed.Counted?.LosesLife == true || printed.OpponentsLosePaidPower;
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
                     (intent, _) => intent.Player == table.You || printed.EachPlayerDraws,
                     (_, _) => { replaced++; return null; }));
-            else if (printed.Life > 0 || printed.Counted is not null)
+            else if (countedLoss)
+                game.Services.Replacements.Register(new LambdaReplacement<LifeLossIntent>(
+                    (_, _) => true, (intent, _) => intent with { Amount = 2 * intent.Amount }));
+            else if (printed.Life > 0 || printed.Counted is not null || printed.GainsPaidToughness)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null
                 || printed.PredefinedBatch is not null) { }
@@ -932,7 +971,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 continue;
             }
             replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws * (printed.EachPlayerDraws ? game.Players.Count : 1) : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
-            run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
+            run.Check(draws: 0, life: countedLoss ? null : 2 * run.LifeGained, lossMultiplier: countedLoss ? 2 : 1, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand || printed.Graveyard is not null || printed.CommanderDestination is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }

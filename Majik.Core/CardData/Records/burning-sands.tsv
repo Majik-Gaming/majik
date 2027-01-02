@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burning Sands	hash	b69fa4551223844f	
+Burning Sands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Burning Sands	1	family:triggered(watched-event;Whenever a creature dies^ that creature's controller sacrifices a land of their choice.)	Whenever a creature dies, that creature's controller sacrifices a land of their choice.

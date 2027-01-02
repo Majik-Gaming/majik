@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dead Drop	hash	7804c0328fc9e819	
+Dead Drop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9}{B} Sorcery
+Dead Drop	1	family:convoke(delve)	Delve
+Dead Drop	2	family:spell-instruction(player-sacrifices;target player sacrifices two creatures of their choice)	Target player sacrifices two creatures of their choice.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Braids, Cabal Minion	hash	933685c1b6e0fde8	
+Braids, Cabal Minion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Minion 2/2
+Braids, Cabal Minion	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player sacrifices an artifact^ creature^ or land of their choice.)	At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.

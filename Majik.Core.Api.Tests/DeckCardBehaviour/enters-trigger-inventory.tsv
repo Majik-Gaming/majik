@@ -1,6 +1,7 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
 Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
+Accursed Marauder	differs
 Acid Web Spider	unmeasured
 Adaptive Sporesinger	no-effect
 Aegis Angel	no-effect
@@ -142,6 +143,7 @@ Frost Lynx	no-effect
 Frost Titan	no-effect
 Frost Trickster	no-effect
 Furystoke Giant	no-effect
+Gaius van Baelsar	no-effect
 Garruk's Uprising	unmeasured
 Giant Ambush Beetle	no-effect
 Giant-Sized Flying Ant	no-effect
@@ -251,6 +253,7 @@ Nightshade Assassin	no-effect
 Nightsquad Commando	unmeasured
 Northern Air Temple	lost
 Nova Hellkite	no-effect
+Nylea's Disciple	differs
 Nylea's Huntmaster	no-effect
 Opportunistic Dragon	lost
 Ossuary Rats	no-effect
@@ -281,6 +284,7 @@ Ranger-Captain of Eos	no-effect
 Rank and File	no-effect
 Ravager's Mace	source-attachment
 Ravenous Sailback	no-effect
+Razing Snidd	unmeasured
 Regal Force	differs
 Renet, Temporal Apprentice	no-effect
 Restoration Angel	no-effect
@@ -297,6 +301,7 @@ Sea Gate Stormcaller	no-effect
 Seal Away	duration
 Seal from Existence	duration
 Seam Rip	duration
+Setessan Petitioner	differs
 Setessan Starbreaker	unmeasured
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thresher Beast	hash	fd1c2a4871d0f9e5	
+Thresher Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 4/4
+Thresher Beast	1	family:triggered(watched-event;Whenever ~ becomes blocked^ defending player sacrifices a land of their choice.)	Whenever this creature becomes blocked, defending player sacrifices a land of their choice.

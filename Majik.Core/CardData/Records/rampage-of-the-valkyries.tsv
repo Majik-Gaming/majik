@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rampage of the Valkyries	hash	bc9fe9872793a5d1	
+Rampage of the Valkyries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Enchantment
+Rampage of the Valkyries	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 4/4 white Angel creature token with flying and vigilance.)	When this enchantment enters, create a 4/4 white Angel creature token with flying and vigilance.
+Rampage of the Valkyries	2	family:triggered(watched-event;Whenever an Angel you control dies^ each other player sacrifices a creature of their choice.)	Whenever an Angel you control dies, each other player sacrifices a creature of their choice.

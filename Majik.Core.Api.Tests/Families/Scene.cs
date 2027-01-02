@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -30,6 +31,14 @@ public sealed record Snapshot(IReadOnlyList<SeatState> Seats)
 /// </summary>
 public sealed class Scene : IDisposable
 {
+    private readonly Player? _you;
+
+    internal Scene(Variant variant)
+    {
+        Game = Table.New(variant);
+        _you = Table.Of(Game).You;
+    }
+
     public Scene(int seats = 2)
     {
         Game = new TestGame(
@@ -50,7 +59,7 @@ public sealed class Scene : IDisposable
     public TestGame Game { get; }
 
     /// <summary>"You" of the node: the first seat.</summary>
-    public Player You => Game.Alice;
+    public Player You => _you ?? Game.Alice;
 
     /// <summary>What the arrangement made the check need (the near miss, the object chosen).</summary>
     public Dictionary<string, object?> Facts { get; } = [];

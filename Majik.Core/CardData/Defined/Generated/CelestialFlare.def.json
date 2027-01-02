@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CelestialFlare", "name": "Celestial Flare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": ["IsAttackingNow", "Blocking"]},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

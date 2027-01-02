@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PredatoryNightstalker", "name": "Predatory Nightstalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "targets": [{"description": "target opponent"}],
+      "optional": true
+    }]
+  }]}
+}

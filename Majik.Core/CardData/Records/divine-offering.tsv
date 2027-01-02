@@ -1,0 +1,4 @@
+card	line	proved by	text
+Divine Offering	hash	4f8ad2d6b0219ad5	
+Divine Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Divine Offering	1	family:target-controller-spell(gains-life;destroy target artifact. You gain life equal to its mana value)	Destroy target artifact. You gain life equal to its mana value.

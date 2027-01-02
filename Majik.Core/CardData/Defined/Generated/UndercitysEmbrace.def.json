@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "UndercitysEmbrace", "name": "Undercity's Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayerSacrifices",
+          "who": {"$type": "Target", "slot": 0},
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        }},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]}},
+            "then": {"$type": "GainLife", "amount": 4}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

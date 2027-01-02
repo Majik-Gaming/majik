@@ -363,7 +363,6 @@ Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-
-Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
 Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
 Power Conduit	ReplacementBus	Factory:owner/name/args	-	-
@@ -433,7 +432,6 @@ Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
-Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-

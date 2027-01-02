@@ -42,6 +42,12 @@ public sealed class SquadCopiesInAGameTests(ITestOutputHelper output)
     {
         using var game = new TestGame(new(Deck: ["Plains", "Plains", "Plains"]));
         var original = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, name, ZoneType.Hand));
+        foreach (var fodder in SacrificeInstructionGame.FodderForEntry(name, entrants: 3))
+            game.Place(game.Alice, fodder);
+        game.Script(game.Alice).OtherDeclarativeChoice = request => request.Intent == BotIntent.Sacrifice
+            ? request.Candidates.OrderByDescending(option => option is ICard card && card.Name == SacrificeInstructionGame.EntryFodder)
+                .Take(request.Min).ToArray()
+            : null;
         var price = Assert.Single(original.PrintedSquad).Price;
         game.Script(game.Alice).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
         await Cast(game, original, [2], ManaCost.Parse(original.GetEffectiveManaCost()).Combine(price.TimesFixed(2)).ToBraceString());

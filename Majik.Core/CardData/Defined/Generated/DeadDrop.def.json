@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DeadDrop", "name": "Dead Drop",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{9}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {
+      "effect": {"$type": "PlayerSacrifices",
+        "who": {"$type": "Target", "slot": 0},
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "count": 2
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}
