@@ -28,7 +28,8 @@ internal static class BoundTokenTriggerCardGame
         Plan(game, table, printed, () => table.Put(card.Name),
             () => game.Place(table.Owner, card.Name, ZoneType.Hand));
 
-    internal static Func<Task>? PlanFixture(TestGame game, TriggeredAbilityDef printed, TriggeredAbilityDef? installed)
+    internal static Func<Task>? PlanFixture(TestGame game, TriggeredAbilityDef printed, TriggeredAbilityDef? installed,
+        bool doubled = false)
     {
         var table = Table.Of(game);
         Card Build(ZoneType zone)
@@ -41,11 +42,11 @@ internal static class BoundTokenTriggerCardGame
             return game.Place(table.You, (Card)DefinitionBuild.Build(definition.Build(), table.You), zone);
         }
 
-        return Plan(game, table, printed, () => (Permanent)Build(ZoneType.Battlefield), () => Build(ZoneType.Hand));
+        return Plan(game, table, printed, () => (Permanent)Build(ZoneType.Battlefield), () => Build(ZoneType.Hand), doubled);
     }
 
     private static Func<Task>? Plan(TestGame game, Table table, TriggeredAbilityDef printed,
-        Func<Permanent> put, Func<Card> spell) => (printed.When, printed.Effect) switch
+        Func<Permanent> put, Func<Card> spell, bool doubled = false) => (printed.When, printed.Effect) switch
     {
         (TriggerDef.AttacksSelf, EffectDef.Instructions { Steps: [EffectDef.PutCounters, EffectDef.CreateCreatureTokens tokens] })
             when tokens.Count is QuantityDef.SourcePower => () => Attack(game, table, put, tokens),
@@ -72,6 +73,8 @@ internal static class BoundTokenTriggerCardGame
             => () => AtCast(game, table, spell, tokens),
         (TriggerDef.LeavesSelf, EffectDef.CreateCreatureTokens { Count: QuantityDef.SourcePower } tokens)
             => () => Leave(game, table, put, tokens),
+        (TriggerDef.DiesSelf, EffectDef.CreatePredefinedTokens { Count: QuantityDef.SourcePower } tokens)
+            => () => Die(game, table, put, tokens, doubled),
         _ => null,
     };
 
@@ -355,6 +358,21 @@ internal static class BoundTokenTriggerCardGame
     }
 
     private static int ManaCostValue(Card card) => Majik.Core.ValueObjects.ManaCost.Parse(card.ManaCost).TotalValue;
+
+    private static async Task Die(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreatePredefinedTokens printed, bool doubled)
+    {
+        var source = put();
+        source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        var power = source.GetEffectivePower();
+        if (doubled) game.Place(table.You, "Doubling Season");
+        var moves = game.Record<CardMovedEvent>();
+        game.Leave(source, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        var arrivals = CheckPredefinedBatch(moves, table.You, printed, power * (doubled ? 2 : 1));
+        Assert.All(arrivals, move => Assert.Equal(printed.Tapped, move.EnteredTapped));
+    }
 
     private static async Task Leave(TestGame game, Table table, Func<Permanent> put, EffectDef.CreateCreatureTokens tokens)
     {

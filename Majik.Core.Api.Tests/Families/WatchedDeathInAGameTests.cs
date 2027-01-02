@@ -517,6 +517,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } coin
             && CoinFlipEffectGame.SpecialFixture(game, coin, frame, sourceLeaves, replaced: doubled) is { } flip)
             return flip;
+        if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.DiesSelf } death
+            && BoundTokenTriggerCardGame.PlanFixture(game, death, frame, doubled) is { } dies)
+            return dies();
         if (TriggeredLineFamily.Frame(printed) is { } watched && WatchedConditionLineGame.Plays(watched))
             return WatchedConditionLineGame.PlayReading(game, watched, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
