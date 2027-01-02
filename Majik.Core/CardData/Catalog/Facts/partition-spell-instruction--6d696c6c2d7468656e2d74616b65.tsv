@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	mill-then-take	Baseline	passed	MillHandSpellProofTests.TakeBaseline	-
+spell-instruction	mill-then-take	ControlChange	passed	MillHandSpellProofTests.TakeWithAnotherController	-
+spell-instruction	mill-then-take	LastKnownInformation	passed	MillHandSpellProofTests.TakeAfterCounterAndRecast	-
+spell-instruction	mill-then-take	ThreeSeats	passed	MillHandSpellProofTests.TakeAtFourSeats	-
+spell-instruction	mill-then-take	Replacement	passed	MillHandSpellProofTests.TakeAfterExile	-
+spell-instruction	mill-then-take	Copy	passed	MillHandSpellProofTests.TakeOnCopy	-

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EerieGravestone", "name": "Eerie Gravestone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{B}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "MillThenTake", "count": 4, "what": {"$type": "Type", "value": "Creature"}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ainok Wayfarer	hash	96a2be668707bb48	
+Ainok Wayfarer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dog Scout 1/1
+Ainok Wayfarer	1	family:triggered(watched-event;When ~ enters^ mill three cards. You may put a land card from among them into your hand. If you don't^ put a +1/+1 counter on ~.)	When this creature enters, mill three cards. You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature.

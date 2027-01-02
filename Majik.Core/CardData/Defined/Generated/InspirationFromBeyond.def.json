@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "InspirationFromBeyond", "name": "Inspiration from Beyond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{U}{U}"}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+      {
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": "AnyObject"},
+          "to": "Hand",
+          "handChoice": {"kind": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          }}
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

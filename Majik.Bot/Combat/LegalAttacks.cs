@@ -1,6 +1,7 @@
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Bot.Combat;
 
@@ -16,9 +17,10 @@ public static class LegalAttacks
     public static CombatPlan Ensure(GameContext ctx, CombatPlan plan)
     {
         var paidReward = SacrificeAttackPolicy.Improve(ctx, plan);
-        return CountedAttackPumpPolicy.Improve(ctx, Search.DrawRule.KeepAttackersHome(ctx,
+        var improved = CountedAttackPumpPolicy.Improve(ctx, Search.DrawRule.KeepAttackersHome(ctx,
             AttackingTokenPolicy.Improve(ctx, UntappedLossPolicy.Improve(ctx,
                 TollJudge.Attacks(ctx, DepartureAttacks.KeepHome(ctx.Self, GroupRemovalPolicy.KeepHome(ctx, paidReward)))))));
+        return MillHandPolicy.ReserveDraw(ctx, improved);
     }
 
     /// <summary>

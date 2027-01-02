@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roots of Wisdom	hash	57935663bc4e19ee	
+Roots of Wisdom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Roots of Wisdom	1	family:spell-instruction(mill-then-return;mill three cards%2C then return a land card or Elf card from your graveyard to your hand. If you can't%2C draw a card)	Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card.

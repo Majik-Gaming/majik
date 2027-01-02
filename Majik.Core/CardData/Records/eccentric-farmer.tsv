@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eccentric Farmer	hash	2f79385780581014	
+Eccentric Farmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Peasant 2/3
+Eccentric Farmer	1	family:triggered(watched-event;When ~ enters^ mill three cards^ then you may return a land card from your graveyard to your hand.)	When this creature enters, mill three cards, then you may return a land card from your graveyard to your hand.
