@@ -30,7 +30,7 @@ public sealed partial class InstructionLifeResultsInAGameTests
 
         Assert.Equal(20, game.Bob.LifeTotal);
         Assert.All(game.Players.Skip(2), player => Assert.Equal(17, player.LifeTotal));
-        var gain = Assert.Single(changes.Where(change => change.Player == game.Alice));
+        var gain = Assert.Single(changes, change => change.Player == game.Alice);
         Assert.Equal(6, gain.NewLife - gain.PreviousLife);
     }
 
@@ -62,7 +62,7 @@ public sealed partial class InstructionLifeResultsInAGameTests
 
         Assert.Equal(-1, game.Bob.LifeTotal);
         Assert.Equal(18, fourth.LifeTotal);
-        var gain = Assert.Single(changes.Where(change => change.Player == game.Alice));
+        var gain = Assert.Single(changes, change => change.Player == game.Alice);
         Assert.Equal(9, gain.NewLife - gain.PreviousLife);
     }
 

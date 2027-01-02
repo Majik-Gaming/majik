@@ -94,7 +94,7 @@ public sealed partial class PrintedOpponentLinesInAGameTests
 
         Assert.Equal(20 - expected, game.Bob.LifeTotal);
         Assert.Equal(20 - expected, game.Carol.LifeTotal);
-        var gain = Assert.Single(changes.Where(change => change.Player == you));
+        var gain = Assert.Single(changes, change => change.Player == you);
         Assert.Equal(2 * expected, gain.NewLife - gain.PreviousLife);
         Assert.Same(gain, changes[^1]);
     }

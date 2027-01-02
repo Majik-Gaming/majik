@@ -8,21 +8,14 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    internal static InstructionResultKind? ResultOf(EffectDef? step) => step switch
-    {
-        LoseLife or WhereX { Then: LoseLife } => InstructionResultKind.LifeLost,
-        _ => null,
-    };
+    internal virtual InstructionResultKind? ProducedResult => null;
 
-    public sealed partial record LoseLife
-    {
-        internal InstructionResult LifeLost(EffectContext context) =>
-            new(InstructionResultKind.LifeLost, ResolveLoss(context, measureLoss: true));
-    }
+    internal virtual ValueTask<InstructionResult> ResolveRecording(EffectContext context) =>
+        throw new InvalidOperationException("This instruction does not supply a result.");
 
     public partial record Sequence
     {
-        internal bool IsLifeLostRider() => Steps.Count == 2 && ResultOf(Steps[0]) == InstructionResultKind.LifeLost
+        internal bool IsLifeLostRider() => Steps.Count == 2 && Steps[0].ProducedResult == InstructionResultKind.LifeLost
             && RecordsResult(0, Steps[0]);
 
         internal int LifeLostRiderWorth(GameContext game, ICard source)
@@ -63,14 +56,6 @@ public abstract partial record EffectDef
             {
                 Who: null or Drawers.You,
                 Amount: QuantityDef.PreviousInstructionResult result,
-            } && ResultOf(step) == result.Kind;
-
-        private static ValueTask<InstructionResult> ResolveRecording(EffectDef step, EffectContext context) =>
-            ValueTask.FromResult(step switch
-            {
-                LoseLife loss => loss.LifeLost(context),
-                WhereX { Then: LoseLife loss } counted => loss.LifeLost(counted.Bind(context)),
-                _ => throw new InvalidOperationException("This instruction does not supply a result."),
-            });
+            } && step.ProducedResult == result.Kind;
     }
 }

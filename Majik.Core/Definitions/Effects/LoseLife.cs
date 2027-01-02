@@ -30,7 +30,7 @@ public abstract partial record EffectDef
     /// (CR 119.3): each named player
     /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
-    public sealed partial record LoseLife : EffectDef, IUnpaidArm
+    public sealed record LoseLife : EffectDef, IUnpaidArm
     {
         // CR 603.2: after "becomes the target" the named player is whoever aimed, and "you" is the watcher's controller.
         internal override Players.Agents.BotPolicies.AimPrice PriceOfAim(object aimed, bool itself, bool optional, int side) =>
@@ -180,6 +180,11 @@ public abstract partial record EffectDef
             ResolveLoss(context, measureLoss: false);
             return ValueTask.CompletedTask;
         }
+
+        internal override InstructionResultKind? ProducedResult => InstructionResultKind.LifeLost;
+
+        internal override ValueTask<InstructionResult> ResolveRecording(EffectContext context) =>
+            ValueTask.FromResult(new InstructionResult(InstructionResultKind.LifeLost, ResolveLoss(context, measureLoss: true)));
 
         private int ResolveLoss(EffectContext context, bool measureLoss)
         {

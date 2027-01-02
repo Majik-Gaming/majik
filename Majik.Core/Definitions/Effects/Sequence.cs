@@ -312,7 +312,7 @@ public abstract partial record EffectDef
                         && value.Slot != recipient.Slot && targets is not null
                         ? WithDepartedAmountTarget(context, targets, value.Slot) : context;
                     if (RecordsResult(index, step))
-                        prior = await ResolveRecording(step, resolving).ConfigureAwait(false);
+                        prior = await step.ResolveRecording(resolving).ConfigureAwait(false);
                     else if (result is { } committed)
                         await step.Resolve(resolving.AfterInstruction(committed)).ConfigureAwait(false);
                     else if (joined is not null && step is PlayersDiscard discard)

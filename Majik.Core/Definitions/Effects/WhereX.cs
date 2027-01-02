@@ -123,7 +123,12 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context) => Then.Resolve(Bind(context));
 
-        internal EffectContext Bind(EffectContext context)
+        internal override InstructionResultKind? ProducedResult => Then.ProducedResult;
+
+        internal override ValueTask<InstructionResult> ResolveRecording(EffectContext context) =>
+            Then.ResolveRecording(Bind(context));
+
+        private EffectContext Bind(EffectContext context)
         {
             var amount = CountsOtherThanRecipient && context.Resolution.TriggeringObject?.OnTheBattlefield is { } recipient
                 ? BattlefieldAmount(context.PermanentScope, recipient) ?? Amount.Evaluate(context)

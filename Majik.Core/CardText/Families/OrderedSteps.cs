@@ -129,7 +129,7 @@ internal static partial class OrderedSteps
             var words = phrase with
             {
                 Text = piece,
-                PreviousInstruction = piece.EndsWith(" this way", StringComparison.Ordinal) ? EffectDef.ResultOf(previous) : null,
+                PreviousInstruction = piece.EndsWith(" this way", StringComparison.Ordinal) ? previous?.ProducedResult : null,
             };
             return it == phrase.Referent || !It().IsMatch(words.Text) ? words
                 : words with { Referent = it == Referent.Source ? it : Referent.None };
@@ -385,7 +385,7 @@ internal static partial class OrderedSteps
         {
             var step = node.Steps[i];
             if (step is EffectDef.GainLife { Amount: QuantityDef.PreviousInstructionResult result }
-                && (i == 0 || EffectDef.ResultOf(node.Steps[i - 1]) != result.Kind)) return null;
+                && (i == 0 || node.Steps[i - 1].ProducedResult != result.Kind)) return null;
             var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
             var written = node.Subjects.Count > 0 ? RenderPermanentStep(step, renderer, subject) : null;
             var printed = written ?? (step is EffectDef.Conditional conditional
