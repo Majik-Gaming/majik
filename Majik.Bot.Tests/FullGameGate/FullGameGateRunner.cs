@@ -32,6 +32,9 @@ public sealed record GateGame(string DeckA, string DeckB, int Seed, string Chaos
 /// <summary>The battlefield crossed the bot game's permanent limit.</summary>
 public sealed record BoardGrowth(string Card, int Turn, long Events, int Permanents)
 {
+    /// <summary>The failure of a game whose board held less than a tenth of the limit as that turn began.</summary>
+    public const string WithinOneTurn = "Growth|WithinOneTurn";
+
     public string Outcome => $"Grown|{Card}";
 }
 
@@ -319,6 +322,7 @@ public static class FullGameGateRunner
             string lastEvent = "";
             int lastTurn = 0;
             string lastDetail = "";
+            var atTurnStart = 0;
             using var timeoutStop = new CancellationTokenSource(timeout, clock ?? TimeProvider.System);
             using var gameStop = CancellationTokenSource.CreateLinkedTokenSource(timeoutStop.Token);
             facade.EventBus.SubscribeAll(e =>
@@ -328,7 +332,11 @@ public static class FullGameGateRunner
                 if (e is Majik.Core.Domain.DomainEvents.StateBasedActionExecutedEvent sba) lastDetail = sba.ActionDescription;
                 // Stamped before this event is read: what led to a new signature.
                 Stamp();
-                if (e is TurnStartedEvent ts) lastTurn = reachedTurn = ts.TurnNumber;
+                if (e is TurnStartedEvent ts)
+                {
+                    lastTurn = reachedTurn = ts.TurnNumber;
+                    atTurnStart = Battlefield();
+                }
                 if (e is Majik.Core.Domain.DomainEvents.SpellCastEvent cast)
                 {
                     lastSpell = cast.Spell.Card.Name;
@@ -344,8 +352,7 @@ public static class FullGameGateRunner
                         || e is PermanentPhasedInEvent))
                 {
                     // A simultaneous move commits the complete batch before publishing its moves.
-                    var count = 0;
-                    foreach (var player in players) count += player.Zones.Battlefield.Count;
+                    var count = Battlefield();
                     if (count > limit)
                     {
                         var most = players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
@@ -354,6 +361,11 @@ public static class FullGameGateRunner
                             .OrderByDescending(group => group.Count).ThenBy(group => group.Card, StringComparer.Ordinal)
                             .First();
                         growth = new BoardGrowth(most.Card, lastTurn, eventCount, count);
+                        // CR 104.4b. A board that doubles takes turns to get here. From next to nothing within one
+                        // turn is a loop that makes permanents: a finding, however rare it is.
+                        if (atTurnStart * 10L < limit)
+                            sigs.TryAdd(BoardGrowth.WithinOneTurn,
+                                $"{game}: {most.Card}, {atTurnStart} to {count} permanents on turn {lastTurn}");
                         gameStop.Cancel();
                     }
                 }
@@ -361,6 +373,13 @@ public static class FullGameGateRunner
                 foreach (var d in ZoneIntegrity.FindDuplicates(players))
                     sigs.TryAdd(d.Signature, $"{d.FirstZone} and {d.SecondZone}");
             });
+
+            int Battlefield()
+            {
+                var count = 0;
+                foreach (var player in players) count += player.Zones.Battlefield.Count;
+                return count;
+            }
 
             try
             {

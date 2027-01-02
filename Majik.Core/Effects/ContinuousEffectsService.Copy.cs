@@ -89,6 +89,7 @@ public sealed partial class ContinuousEffectsService
             || effect.Copy is not { IsLocalTokenSnapshot: true, Values.Spec: { } spec }
             || !effect.IsLive()) return null;
 
+        EffectWalks++;
         foreach (var other in _effectsWithoutSnapshots!)
             if (other.ChangesCharacteristics && (other.Layer <= through || other.GrantsAbilitiesBeforeItsLayer)
                 && CanWriteCharacteristicsOf(other, permanent))

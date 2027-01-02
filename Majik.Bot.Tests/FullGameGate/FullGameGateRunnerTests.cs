@@ -257,6 +257,29 @@ public class FullGameGateRunnerTests
         Assert.DoesNotContain(result.Signatures.Keys, key => key.StartsWith("Timeout|", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(10, false)]
+    public async Task ABoardThatGrowsFromNothingWithinOneTurnIsALoop(int atFirst, bool loop)
+    {
+        var result = await FullGameGateRunner.RunAsync(AnyGame(), maxTurns: 2, HangGuard.Bound,
+            permanentLimit: 40,
+            configure: facade =>
+            {
+                var player = facade.Seats[0];
+                var source = (Permanent)facade.Place(player, new Artifact("Replicator", "{0}"), ZoneType.Battlefield);
+                for (var i = 1; i < atFirst; i++) facade.Place(player, new Artifact("Other", "{0}"), ZoneType.Battlefield);
+                facade.EventBus.Subscribe<StepStartedEvent>(step =>
+                {
+                    if (step.StepType != StepStateType.Upkeep) return;
+                    for (var i = 0; i < 40; i++) TokenFactory.CreateCopies(source, player, 1, player.Game!.Services.Zones);
+                });
+            });
+
+        Assert.NotNull(result.Growth);
+        Assert.Equal(loop, result.Signatures.ContainsKey(BoardGrowth.WithinOneTurn));
+    }
+
     [Fact]
     public async Task AStalledGameBelowTheLimitStillTimesOut()
     {

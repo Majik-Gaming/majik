@@ -258,7 +258,7 @@ public sealed partial class ContinuousEffectsService
     internal EntryWork? EntryWork { get; set; }
 
     private sealed record EntryProjection(ZoneMoveIntent Move, ReplacementBus Bus, long Registrations,
-        long Generation, bool Local, ObjectCharacteristics Value);
+        long Generation, bool Local, ChoiceSlots? Choices, ObjectCharacteristics Value);
 
     private EntryProjection? _entryProjection;
     internal Majik.Core.Layers.Legacy.LegacyBoard.EntryBoard? EntryBoard { get; set; }
@@ -267,8 +267,10 @@ public sealed partial class ContinuousEffectsService
     {
         // A replacement can return a revised move or change the game. Both invalidate
         // the projected object. Entries in a simultaneous batch each have their own move.
+        // CR 614.12. A choice made as the object enters stands on the object: the move stays as it was.
         if (_entryProjection is { } seen && ReferenceEquals(seen.Move, move) && ReferenceEquals(seen.Bus, bus)
-            && seen.Registrations == bus.RegistrationVersion && seen.Generation == Generation && seen.Local == local)
+            && seen.Registrations == bus.RegistrationVersion && seen.Generation == Generation && seen.Local == local
+            && seen.Choices == (move.Card as Card)?.ChoicesMade)
         {
             value = seen.Value;
             return true;
@@ -278,7 +280,7 @@ public sealed partial class ContinuousEffectsService
     }
 
     internal void RememberEntry(ZoneMoveIntent move, ReplacementBus bus, bool local, ObjectCharacteristics value) =>
-        _entryProjection = new(move, bus, bus.RegistrationVersion, Generation, local, value);
+        _entryProjection = new(move, bus, bus.RegistrationVersion, Generation, local, (move.Card as Card)?.ChoicesMade?.Copy(), value);
 
     // -----------------------------------------------------------------------
     // CR 613 layer-pipeline memoization.
@@ -634,6 +636,7 @@ public sealed partial class ContinuousEffectsService
         private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
         private readonly (long Generation, bool Result) _collision;
+        private readonly (long Generation, bool Any) _writers;
         private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
         private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
@@ -654,6 +657,7 @@ public sealed partial class ContinuousEffectsService
             (_layered, _powerToughness, _types, _typeLayer) =
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
             (_collision, service._typeCollision) = (service._typeCollision, (-1, false));
+            (_writers, service._typeWriters) = (service._typeWriters, (-1, false));
             (_lost, service._lostCache) = (service._lostCache, null);
             (_counts, service._sharedCounts) = (service._sharedCounts, default);
             (_colors, service._passColors) = (service._passColors, default);
@@ -679,6 +683,7 @@ public sealed partial class ContinuousEffectsService
             (_service._declarationCounts, _service._playerGuards, _service._shieldCounters, _service._effectiveFlashbackGrants) =
                 (_declarations, _playerGuards, _shieldCounters, _flashback);
             _service._typeCollision = _collision;
+            _service._typeWriters = _writers;
             _service._entryProjection = _entry;
             _service.EntryBoard = _entryBoard;
         }
@@ -696,6 +701,7 @@ public sealed partial class ContinuousEffectsService
         _typesCache.Clear();
         _typeLayer = default;
         _typeCollision = (-1, false);
+        _typeWriters = (-1, false);
         _lostCache = null;
         _sharedCounts = default;
         _passColors = default;
@@ -1357,16 +1363,10 @@ public sealed partial class ContinuousEffectsService
         {
             // CR 613.6, 613.8. Its selected object carries through to later
             // layers. A lone effect needs no dependency graph or group lists.
-            Span<Layer> layers = stackalloc Layer[5];
-            layers[0] = only.Layer;
-            var count = 1;
-            if (only.GrantsAbilitiesBeforeItsLayer) layers[count++] = Layer.Abilities;
-            if (only is DefinedStaticEffect definedEffect)
-            {
-                if (definedEffect.HasLaterColor) layers[count++] = Layer.Color;
-                if (definedEffect.HasLaterBasePowerAndToughness) layers[count++] = Layer.PT_SetBase;
-                if (definedEffect.HasLaterPowerAndToughnessBonus) layers[count++] = Layer.PT_Modify;
-            }
+            Span<Layer> layers = stackalloc Layer[StepsOfAnEffect];
+            var count = 0;
+            for (var step = 0; step < StepsOfAnEffect; step++)
+                if (LayerOfStep(only, step) is { } at) layers[count++] = at;
             var orderedLayers = layers[..count];
             orderedLayers.Sort();
             foreach (var layer in orderedLayers)
@@ -1375,17 +1375,10 @@ public sealed partial class ContinuousEffectsService
         else
         {
             // CR 613.8 — group by layer, then dependency-sort within each group.
-            var steps = applicable
-                .Where(e => e.GrantsAbilitiesBeforeItsLayer)
-                .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
-                .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-            if (applicable.Exists(static e => e is DefinedStaticEffect effect
-                && (effect.HasLaterColor || effect.HasLaterBasePowerAndToughness || effect.HasLaterPowerAndToughnessBonus)))
-                steps = steps.Concat(ColorContinuations(applicable))
-                    .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
-                        .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)))
-                    .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true })
-                        .Select(e => (Layer: (int)Layer.PT_Modify, Effect: e)));
+            var steps = new List<(int Layer, ContinuousEffect Effect)>(applicable.Count);
+            for (var step = 0; step < StepsOfAnEffect; step++)
+                foreach (var effect in applicable)
+                    if (LayerOfStep(effect, step) is { } at) steps.Add(((int)at, effect));
             foreach (var group in steps.GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key))
             {
                 var layer = (Layer)group.Key;
@@ -1447,6 +1440,19 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
+    private const int StepsOfAnEffect = 5;
+
+    // CR 613.6. Every layer an effect acts in: its own, and the ones it goes on in. One effect alone and a group
+    // both read this list. A group keeps its order inside a layer: abilities given early come first.
+    private static Layer? LayerOfStep(ContinuousEffect effect, int step) => step switch
+    {
+        0 => effect.GrantsAbilitiesBeforeItsLayer ? Layer.Abilities : null,
+        1 => effect.Layer,
+        2 => ContinuesInColor(effect) ? Layer.Color : null,
+        3 => effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true } ? Layer.PT_SetBase : null,
+        _ => effect is DefinedStaticEffect { HasLaterPowerAndToughnessBonus: true } ? Layer.PT_Modify : null,
+    };
+
     // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
     private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation)
     {
@@ -1481,13 +1487,6 @@ public sealed partial class ContinuousEffectsService
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
 
-        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is { DefinedPowerToughness: null, PowerToughnessModifier: null,
-            Values: { Power: { } basePower, Toughness: { } baseToughness } values } && values.Is(CardType.Creature))
-        {
-            var (counterPower, counterToughness) = creature.Counters.PowerToughnessShift();
-            return (basePower + counterPower, baseToughness + counterToughness);
-        }
-
         var genAtEntry = _generation;
 
         // Zero-allocation hit: fresh-generation scalar entry → return the two
@@ -1495,6 +1494,14 @@ public sealed partial class ContinuousEffectsService
         if (_ptCache.TryGetValue(creature, out var pt) && pt.gen == genAtEntry)
         {
             return (pt.power, pt.toughness);
+        }
+
+        if (IndependentTokenSnapshot(creature, Layer.PT_Switch) is { DefinedPowerToughness: null, PowerToughnessModifier: null,
+            Values: { Power: { } basePower, Toughness: { } baseToughness } values } && values.Is(CardType.Creature))
+        {
+            var (counterPower, counterToughness) = creature.Counters.PowerToughnessShift();
+            _ptCache[creature] = (genAtEntry, basePower + counterPower, baseToughness + counterToughness);
+            return (basePower + counterPower, baseToughness + counterToughness);
         }
 
         // Miss → run the full pipeline once (this also (re)populates the layered
@@ -3011,11 +3018,20 @@ public sealed partial class ContinuousEffectsService
         // A multi-face printed type line would materialize the selected faces.
         // Reuse the generation's layered line for repeated membership reads.
         if (permanent.PrintedDefinition?.Faces.Count > 1 || CopyEffectsOn(permanent).Count != 0) return false;
-        GetNonSnapshotEffects(out var effects);
-        foreach (var effect in effects)
-            if (effect.Layer <= Layer.Type && effect.ChangesCharacteristics) return false;
-        return true;
+        if (_typeWriters.Generation != _generation)
+        {
+            GetNonSnapshotEffects(out var effects);
+            EffectWalks++;
+            _typeWriters = (_generation, effects.Exists(static effect => effect.Layer <= Layer.Type && effect.ChangesCharacteristics));
+        }
+        return !_typeWriters.Any;
     }
+
+    // Whether any effect but the copies on one permanent can write a type line: one walk for each generation.
+    private (long Generation, bool Any) _typeWriters = (-1, false);
+
+    /// <summary>How often a short way read the whole list of effects.</summary>
+    internal int EffectWalks { get; private set; }
 
     /// <summary>The type line after layers 1-4, by permanent, for the
     /// generation it was computed in.</summary>
@@ -3032,13 +3048,16 @@ public sealed partial class ContinuousEffectsService
     /// </summary>
     private (IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes) TypeLine(Permanent perm)
     {
-        if (IndependentTokenSnapshot(perm, Layer.Type)?.Values is { } values)
-            return (values.Types, values.Subtypes, values.Supertypes);
         var gen = _generation;
         if (_cache.TryGetValue(perm, out var full) && full.gen == gen)
             return (full.chars.Types, full.chars.Subtypes, full.chars.Supertypes);
         if (_typesCache.TryGetValue(perm, out var cached) && cached.gen == gen)
             return (cached.types, cached.subtypes, cached.supertypes);
+        if (IndependentTokenSnapshot(perm, Layer.Type)?.Values is { } values)
+        {
+            _typesCache[perm] = (gen, values.Types, values.Subtypes, values.Supertypes);
+            return (values.Types, values.Subtypes, values.Supertypes);
+        }
         if (TypeLayerAt(perm) is { } typeLayer)
         {
             var row = typeLayer.View[perm.Ref];
