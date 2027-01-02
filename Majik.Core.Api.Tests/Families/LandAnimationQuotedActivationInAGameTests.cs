@@ -9,8 +9,11 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -41,7 +44,21 @@ public sealed class LandAnimationQuotedActivationInAGameTests
     public async Task FumaroleGrantsAFreeSwitchUntilCleanup(int seats)
     {
         using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
-        var land = (Permanent)game.Place(game.Alice, Fumarole);
+        var land = (Permanent)game.Place(game.Alice, Fumarole, ZoneType.Hand);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
+        Assert.True(land.IsTapped);
+        var mana = land.Abilities.OfType<ManaAbility>().ToArray();
+        Assert.Equal(new[] { ManaCost.Parse("U"), ManaCost.Parse("R") }, mana.Select(mode => mode.ManaGenerated));
+        foreach (var mode in mana)
+        {
+            land.Untap();
+            Assert.True(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, mode)));
+            Assert.True(land.IsTapped);
+            Assert.Equal(ManaCounts.Of(mode.ManaGenerated, false), game.Alice.ManaPool.Counts);
+            Assert.Equal(0, game.Services.Stack.Count);
+            game.Alice.EmptyManaPool();
+        }
+        land.Untap();
         land.ClearSummoningSickness();
         var animate = Assert.Single(land.Abilities.OfType<ActivatedAbility>());
 
@@ -55,13 +72,21 @@ public sealed class LandAnimationQuotedActivationInAGameTests
         Assert.Equal(new[] { ManaColor.Blue, ManaColor.Red }, CurrentCharacteristics.Colors(land).OrderBy(color => color));
         Assert.Equal((1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
         var swap = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == Switch);
+        Assert.True(await game.ActivateAsync(game.Alice, swap));
+        await game.ResolveAsync();
+        Assert.Equal((4, 1), (land.GetEffectivePower(), land.GetEffectiveToughness()));
 
-        for (var activation = 1; activation <= 2; activation++)
+        var controller = game.Alice;
+        if (seats == 4)
         {
-            Assert.True(await game.ActivateAsync(game.Alice, swap));
-            await game.ResolveAsync();
-            Assert.Equal(activation == 1 ? (4, 1) : (1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
+            controller = game.Players[^1];
+            using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(land, controller));
+            Assert.Same(controller, land.Controller);
         }
+        swap = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == Switch);
+        Assert.True(await game.ActivateAsync(controller, swap));
+        await game.ResolveAsync();
+        Assert.Equal((1, 4), (land.GetEffectivePower(), land.GetEffectiveToughness()));
 
         await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
 
