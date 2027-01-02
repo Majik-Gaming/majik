@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "JohannsStopgap", "name": "Johann's Stopgap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "OptionalCastPriceDef", "kind": "Bargain",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"},
+            "IsAToken"
+          ]},
+          "count": 1, "noun": "an artifact, enchantment, or token"
+        }]
+      },
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2, "linkedAdditionalPrice": "Bargain"
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

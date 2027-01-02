@@ -68,7 +68,7 @@ internal sealed class KickedSpellRow : SpellInstructionRow
 
         if (wording != KickedWording.Extra && !shortCondition
             && KickedReplacements.Read(first, rest, face, wording) is { } replacement)
-            return (replacement, null);
+            return (replacement, first.StartsWith(face.Name + " deals ", StringComparison.Ordinal) ? face.Name : null);
         if (OneLineSpell.Read(first, face) is not { } printed) return null;
         var basis = printed.Spell;
         if (shortCondition && (wording == KickedWording.Extra

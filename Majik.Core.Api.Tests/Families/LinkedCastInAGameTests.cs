@@ -10,6 +10,7 @@ using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Domain.DomainEvents;
@@ -99,7 +100,9 @@ public sealed class LinkedCastInAGameTests
     [InlineData("Diminisher Witch")]
     [InlineData("Hamlet Glutton")]
     [InlineData("Ice Out")]
+    [InlineData("Johann's Stopgap")]
     [InlineData("Kellan's Lightblades")]
+    [InlineData("Stonesplitter Bolt")]
     [InlineData("Tenacious Tomeseeker")]
     [InlineData("Troublemaker Ouphe")]
     [Validates("Archon's Glory", 1)]
@@ -115,6 +118,11 @@ public sealed class LinkedCastInAGameTests
     [Validates("Ice Out", 1)]
     [Validates("Ice Out", 2)]
     [Validates("Ice Out", 3)]
+    [Validates("Johann's Stopgap", 1)]
+    [Validates("Johann's Stopgap", 2)]
+    [Validates("Johann's Stopgap", 3)]
+    [Validates("Stonesplitter Bolt", 1)]
+    [Validates("Stonesplitter Bolt", 2)]
     [Validates("Kellan's Lightblades", 1)]
     [Validates("Kellan's Lightblades", 2)]
     [Validates("Tenacious Tomeseeker", 1)]
@@ -148,6 +156,22 @@ public sealed class LinkedCastInAGameTests
             await game.ResolveAsync();
             check();
         }
+    }
+
+    [Fact]
+    public async Task AZeroBoltStillPaysBargainAndDoesNoDamage()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var target = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+        var spell = game.Place(you, "Stonesplitter Bolt", ZoneType.Hand);
+        game.Script(you).QueueX(0);
+        var damage = game.Record<DamageDealtEvent>();
+        await CastWithMaterial(game, you, spell, "R", target, paid: true);
+        await game.ResolveAsync();
+        Assert.Empty(damage);
+        Assert.Equal(0, target.MarkedDamage);
     }
 
     internal static bool ReadsBargainEntry(TriggeredAbilityDef? frame) =>
@@ -218,6 +242,8 @@ public sealed class LinkedCastInAGameTests
     internal static string BargainSpellCard(string words) =>
         words.StartsWith("target creature gets +2/+2", StringComparison.OrdinalIgnoreCase) ? "Archon's Glory"
         : words.StartsWith("target creature gets -3/-3", StringComparison.OrdinalIgnoreCase) ? "Candy Grapple"
+        : words.Contains(" deals X damage to target creature or planeswalker", StringComparison.Ordinal)
+            ? "Stonesplitter Bolt"
         : words.Contains("target attacking or blocking creature", StringComparison.Ordinal) ? "Kellan's Lightblades"
         : "Torch the Tower";
 
@@ -327,6 +353,37 @@ public sealed class LinkedCastInAGameTests
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Graveyard, opponent.Zone);
             Assert.Equal(bargain ? ZoneType.Graveyard : ZoneType.Battlefield, artifact.Zone);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BothBotsBargainForDoubledDamageWhenItFellsTheTarget(bool shipped, bool needsBargain)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            var seat = new TestSeat(Deck: ["Mountain", "Mountain", "Mountain", "Mountain"]);
+            var extra = seats == 4 ? seat : null;
+            using var game = new TestGame(seat, seat, extra, 762, dave: extra, playersGame: true);
+            var you = game.Alice;
+            var card = game.Place(you, "Stonesplitter Bolt", ZoneType.Hand);
+            var material = game.Place(you, "Ornithopter");
+            game.Place(you, "Grizzly Bears");
+            var target = game.Place(game.Players[^1], needsBargain ? "Rumbling Baloth" : "Grizzly Bears");
+            IPlayerAgent bot = shipped ? BotSeat.Create(you, "Default", 762, "heuristic") : new HeuristicBotAgent();
+            game.SetAgent(you, bot);
+            game.SetTurn(you);
+            for (var i = 0; i < 3; i++) game.Place(you, "Mountain");
+
+            var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+            Assert.Same(card, cast.Card);
+            Assert.True(await game.ActAsync(you, cast));
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Graveyard, target.Zone);
+            Assert.Equal(needsBargain ? ZoneType.Graveyard : ZoneType.Battlefield, material.Zone);
         }
     }
 
@@ -488,6 +545,24 @@ public sealed class LinkedCastInAGameTests
                 var countered = game.Record<SpellCounteredEvent>();
                 return (paid ? "UU" : "1UU", game.Services.Stack.Top,
                     () => Assert.Same(opt, Assert.Single(countered).CounteredSpell.Card));
+            case "Johann's Stopgap":
+                var permanent = game.Place(foe, "Fervor");
+                var drawn = game.Place(you, "Island", ZoneType.Library);
+                var targetZoneAtDraw = ZoneType.Battlefield;
+                game.Services.EventBus.Subscribe<CardDrawnEvent>(e =>
+                {
+                    if (ReferenceEquals(e.Card, drawn)) targetZoneAtDraw = permanent.Zone;
+                });
+                return (paid ? "1U" : "3U", permanent, () =>
+                {
+                    Assert.Contains(drawn, you.Zones.Hand.GetCards());
+                    Assert.Equal(ZoneType.Hand, targetZoneAtDraw);
+                });
+            case "Stonesplitter Bolt":
+                var target = (Permanent)game.Place(foe, "Rumbling Baloth");
+                const int x = 1;
+                game.Script(you).QueueX(x);
+                return ("1R", target, () => Assert.Equal(x * (paid ? 2 : 1), target.MarkedDamage));
             case "Kellan's Lightblades":
                 var attacker = (Permanent)game.Place(foe, "Rumbling Baloth");
                 game.SetTurn(foe, StepStateType.DeclareAttackers);
