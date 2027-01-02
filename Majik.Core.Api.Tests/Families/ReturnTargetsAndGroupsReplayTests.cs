@@ -27,7 +27,7 @@ public sealed class ReturnTargetsAndGroupsReplayTests
         GameSnapshot? choosingLand = null;
         table.TargetAnswer = prompt =>
         {
-            Assert.True(prompt.Candidates!.All(card => card.Name != "Shock"));
+            Assert.DoesNotContain(prompt.Candidates!, card => card.Name == "Shock");
             if (prompt.Candidates!.Any(card => card.InstanceId == creature.InstanceId))
             {
                 Assert.DoesNotContain(prompt.Candidates!, card => card.InstanceId == land.InstanceId);
@@ -43,7 +43,7 @@ public sealed class ReturnTargetsAndGroupsReplayTests
         Assert.Equal(new[] { (creature.InstanceId, table.Bob.Id), (land.InstanceId, table.Bob.Id) }, live);
         using (var pending = await Replay(Assert.IsType<GameSnapshot>(choosingLand), []))
         {
-            Assert.Empty(pending.Bob.Zones.Hand.GetCards().Where(card => card.Name is "Hill Giant" or "Forest"));
+            Assert.DoesNotContain(pending.Bob.Zones.Hand.GetCards(), card => card.Name is "Hill Giant" or "Forest");
             Assert.Contains(pending.Bob.Zones.Battlefield.GetCards(), card => card.InstanceId == creature.InstanceId);
             Assert.Contains(pending.Bob.Zones.Battlefield.GetCards(), card => card.InstanceId == land.InstanceId);
         }
