@@ -75,6 +75,9 @@ public abstract partial record CostDef
             _ => base.AsAdditionalCost(),
         };
 
+        internal override bool ShouldPayToKeep(Permanent entrant, Players.Player payer) =>
+            Players.Agents.ReturnPricePolicy.SurvivesEntry(entrant, payer, this);
+
         internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (true, null);
 
         internal override ICost Bind(CostContext context)

@@ -166,13 +166,7 @@ public static class EntryReturnPolicy
     // only what is worth more, the bot would answer no and lose the card for nothing.
     private static bool LosesItselfToItsPrice(EffectDef effect, ICard card, Player self) =>
         effect is EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource } offer && card is Permanent entrant
-        && offer.Price switch
-        {
-            CostDef.Sacrifice price => !SacrificeTradePolicy.KeepsPermanent(self, entrant,
-                (Costs.SacrificeFilteredCost)price.Bind(new CostContext(card, self) { Resolving = true })),
-            CostDef.ReturnPermanents price => !ReturnPricePolicy.SurvivesEntry(entrant, self, price),
-            _ => false,
-        };
+        && !offer.Price.ShouldPayToKeep(entrant, self);
 
     // "At the beginning of your end step, you lose 3 life" (CR 603.2b, 704.5a): its next firing would lose the game.
     private static bool TakesTheLastLifeEachTurn(IAbility ability, ICard card, Player self) =>

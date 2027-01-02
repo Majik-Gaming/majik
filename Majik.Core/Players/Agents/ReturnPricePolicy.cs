@@ -76,15 +76,7 @@ internal static class ReturnPricePolicy
     {
         var chosen = price.EligibleCards(payer).OfType<Permanent>().Take(price.CardCount).ToList();
         if (chosen.Count != price.CardCount) return 0;
-        var reward = benefit switch
-        {
-            EffectDef.GainLife { Amount: QuantityDef.Fixed fixedLife } when PaymentOfferPolicy.LowAfterLoss(payer, 0) => fixedLife.Value,
-            EffectDef.RestrictCombat when source.Controller == payer => Math.Max(0, source.GetEffectivePower()),
-            EffectDef.GrantKeywords when source.Controller == payer && SacrificeSituation.IsDoomed(source)
-                => SacrificeTradePolicy.Value(source),
-            _ => 0,
-        };
-        return reward - chosen.Sum(card => GivingUp(card, payer));
+        return benefit.WorthReturningPermanent(payer, source) - chosen.Sum(card => GivingUp(card, payer));
     }
 
     internal static int ChosenReturnWorth(EffectDef.ReturnChosenToOwnersHand returned, GameContext game)

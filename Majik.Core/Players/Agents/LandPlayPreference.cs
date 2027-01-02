@@ -59,26 +59,23 @@ public static class LandPlayPreference
         var player = game.Self;
         var abilities = land.Abilities;
         for (var i = 0; i < abilities.Count; i++)
-            if (abilities[i] is TriggeredAbility
+        {
+            if (abilities[i] is not TriggeredAbility
                 {
                     Definition:
                     {
                         When: TriggerDef.EntersSelf, If: null,
-                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: CostDef.Mana price },
+                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: var price },
                     },
-                } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
-                    ManaSpendContext.None) == ManaAffordability.Impossible)
+                }) continue;
+            if (price is CostDef.Mana mana
+                && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(
+                    ManaCost.Parse(mana.Cost), ManaSpendContext.None) == ManaAffordability.Impossible)
                 return false;
-        for (var i = 0; i < abilities.Count; i++)
-            if (land is Permanent permanent && abilities[i] is TriggeredAbility
-                {
-                    Definition:
-                    {
-                        When: TriggerDef.EntersSelf, If: null,
-                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: CostDef.ReturnPermanents returned },
-                    },
-                } && !ReturnPricePolicy.SurvivesEntry(permanent, player, returned))
+            if (price is CostDef.ReturnPermanents returned && land is Permanent permanent
+                && !ReturnPricePolicy.SurvivesEntry(permanent, player, returned))
                 return false;
+        }
         var expiring = false;
         for (var i = 0; i < abilities.Count && !expiring; i++)
             expiring = land is Permanent entrant && abilities[i] is TriggeredAbility

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geothermal Kami	hash	f6fd883c74c9c9ce	
+Geothermal Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spirit 4/3
+Geothermal Kami	1	ReturnPriceInAGameTests.KamiGainsLifeOnlyWhenTheFullPriceIsPaid, family:triggered(watched-event;When ~ enters^ you may return an enchantment you control to its owner's hand. If you do^ you gain 3 life.)	When this creature enters, you may return an enchantment you control to its owner's hand. If you do, you gain 3 life.

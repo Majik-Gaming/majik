@@ -49,6 +49,9 @@ public abstract partial record CostDef : IDefinitionData
     /// <summary>Whether a bot would rather keep what this takes than have what the activation buys.</summary>
     internal virtual bool BotKeeps(Players.Agents.BotCostQuestion question) => false;
 
+    /// <summary>Whether the bot would pay this price to keep a permanent that just entered (CR 118.12a).</summary>
+    internal virtual bool ShouldPayToKeep(Cards.Permanent entrant, Players.Player payer) => true;
+
     /// <summary>A price of a player's own resource as a mana ability's line prints it, and as builder source writes
     /// it; null for every other cost.</summary>
     internal virtual (string Words, string Source)? ResourcePrice() => null;

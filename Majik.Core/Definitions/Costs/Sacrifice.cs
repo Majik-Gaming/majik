@@ -31,6 +31,10 @@ public abstract partial record CostDef
 
         public ObjectCostGroup? Group { get; }
 
+        internal override bool ShouldPayToKeep(Cards.Permanent entrant, Players.Player payer) =>
+            Players.Agents.SacrificeTradePolicy.KeepsPermanent(payer, entrant,
+                (SacrificeFilteredCost)Bind(new CostContext(entrant, payer) { Resolving = true }));
+
         internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() =>
             (Group is null || Count == 0 && Group is
                 { Slots.IsDefaultOrEmpty: true, Names: CostNames.Unrestricted, MinimumTotalPower: > 0, Range.Maximum: null },

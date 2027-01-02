@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -32,7 +33,9 @@ public sealed class CurfewReplayTests
         Assert.Contains(game.Bob.Zones.Battlefield.CardsView, card => card.Name == "Hill Giant");
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(game.SaveSnapshot()))!;
 
+        var moves = Returns(game);
         await Answer(game, prompts, second, Pick(second, "Grizzly Bears"));
+        Assert.Equal(new[] { "Hill Giant", "Grizzly Bears" }, moves);
         Assert.Contains(game.Bob.Zones.Hand.CardsView, card => card.Name == "Hill Giant");
         var expected = Fingerprint(game);
 
@@ -42,7 +45,9 @@ public sealed class CurfewReplayTests
         Assert.Equal(second.Label, replayed.Label);
         Assert.Equal(second.Candidates!.Select(card => card.InstanceId),
             replayed.Candidates!.Select(card => card.InstanceId));
+        var replayMoves = Returns(replay);
         await Answer(replay, replayPrompts, replayed, Pick(replayed, "Grizzly Bears"));
+        Assert.Equal(moves, replayMoves);
         Assert.Equal(expected, Fingerprint(replay));
 
         var forkPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -71,6 +76,17 @@ public sealed class CurfewReplayTests
 
         Assert.Contains(game.Seats[2].Zones.Hand.CardsView, card => card.Name == "Grizzly Bears");
         Assert.DoesNotContain(game.Bob.Zones.Hand.CardsView, card => card.Name == "Hill Giant");
+    }
+
+    private static List<string> Returns(GameFacade game)
+    {
+        var moves = new List<string>();
+        game.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Hand })
+                moves.Add(move.Card.Name);
+        });
+        return moves;
     }
 
     private static GameFacade Position()

@@ -414,14 +414,16 @@ public sealed class TriggeredMayInventoryTests
         // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
         // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
         string[] tapFodder = tapPayment ? ["Universal Automaton", "Grizzly Bears"] : [];
+        string[] returnFodder = oracle.Contains("you may return an enchantment you control", StringComparison.Ordinal)
+            ? ["Glorious Anthem"] : [];
         string[] attackCompany = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
             "if you control another nontoken Pirate", StringComparison.Ordinal) == true ? ["Universal Automaton"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
         string[] defenders = drive == Drive.DefenderDies ? ["Wall of Omens"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany, .. defenders]
-                    : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. returnFodder, .. outlet, .. attackCompany, .. defenders]
+                    : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder, .. returnFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.

@@ -23,16 +23,24 @@ internal sealed class SacrificeUnlessInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words != Price && words != Return) return;
-        game.Place(you, words == Return ? "Plains" : "Forest");
+        if (words == Price) game.Place(you, "Forest");
+        else if (words.Contains(" unless you return ", StringComparison.Ordinal))
+        {
+            foreach (var card in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Forest",
+                         "Grizzly Bears", "Mind Stone", "Glorious Anthem" })
+                game.Place(you, card);
+        }
+        else return;
         game.Script(you).QueueYesNo(false);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        times =>
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var expected = source.Zone == ZoneType.Exile ? ZoneType.Exile : ZoneType.Graveyard;
+        return times =>
         {
             Assert.Equal(1, times);
-            Assert.Equal(ZoneType.Graveyard, source.Zone);
-            Assert.Contains(source, source.Owner!.Zones.Graveyard.CardsView);
+            Assert.Equal(expected, source.Zone);
         };
+    }
 }

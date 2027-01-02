@@ -60,6 +60,10 @@ public abstract partial record EffectDef
         internal override double SurvivingSourceDamageReward(Player controller) => Who is null or Drawers.You
             && Amount is QuantityDef.Fixed gain ? Math.Max(0, controller.PreviewLifeGain(gain.Value)) / 2d : 0;
 
+        internal override int WorthReturningPermanent(Player payer, Permanent source) =>
+            Who is null or Drawers.You && Amount is QuantityDef.Fixed life && PaymentOfferPolicy.LowAfterLoss(payer, 0)
+                ? Math.Max(0, payer.PreviewLifeGain(life.Value)) : 0;
+
         internal override bool HasInstructionValue => (Who is Drawers.Target or Drawers.Each) && Amount.CanReadForPlayer;
 
         internal override int? InstructionTargetValue(GameContext game, object candidate) =>

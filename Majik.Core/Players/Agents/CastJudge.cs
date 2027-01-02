@@ -154,8 +154,6 @@ public static partial class CastJudge
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsGroupSacrifice(game, card, definition)) return false;
-        if (definition.Effect is EffectDef.ReturnChosenToOwnersHand { Who: Drawers.Each } returned
-            && ReturnPricePolicy.ChosenReturnWorth(returned, game) <= 0) return false;
         if (DiscardWorth.HoldsSpell(definition, card, game, alternative)) return false;
         if (BotPolicies.HoldUnmetGraveyardCast.GainsNothing(game, card, definition)) return false;
         if (BotPolicies.HoldEmptyOutsideTake.GainsNothing(definition, self)) return false;
@@ -469,6 +467,8 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(game);
         if (requests.Count == 0 && (InstructionWorth.HoldsJoinedSelfCost(effect, card, game)
             || effect?.ActsOnNothing(card, game) == true)) return true;
+        if (effect is EffectDef.ReturnChosenToOwnersHand { Who: Drawers.Each } returned
+            && ReturnPricePolicy.ChosenReturnWorth(returned, game) <= 0) return true;
         if (effect is EffectDef.PutIntoLibrary move && requests is [var libraryTarget])
             return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;

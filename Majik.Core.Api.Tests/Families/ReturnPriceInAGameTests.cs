@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Rules;
@@ -320,8 +321,8 @@ public sealed partial class ReturnPriceInAGameTests
         game.Script(player).QueueYesNo(pay);
         if (replaced)
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
-                (move, _) => move.Card == enchantment && move.ToZone == ZoneType.Hand,
-                (move, _) => move with { ToZone = ZoneType.Exile }));
+                (move, _) => move.Card.Name == enchantment.Name && move.ToZone == ZoneType.Hand,
+                (move, _) => move with { ToZone = ZoneType.Exile }, oneShot: true));
 
         Assert.True(await game.CastAsync(player, kami));
         await game.ResolveAsync();
@@ -329,6 +330,18 @@ public sealed partial class ReturnPriceInAGameTests
         Assert.Equal(pay ? 23 : 20, player.LifeTotal);
         Assert.Equal(!pay ? ZoneType.Battlefield : replaced ? ZoneType.Exile : ZoneType.Hand, enchantment.Zone);
         Assert.Equal(ZoneType.Battlefield, opponentEnchantment.Zone);
+
+        if (!replaced || !pay) return;
+        var nextEnchantment = game.Place(player, "Glorious Anthem");
+        var nextKami = game.Place(player, "Geothermal Kami", ZoneType.Hand);
+        game.AddMana(player, "CCCG");
+        game.Script(player).QueueYesNo(true);
+
+        Assert.True(await game.CastAsync(player, nextKami));
+        await game.ResolveAsync();
+
+        Assert.Equal(26, player.LifeTotal);
+        Assert.Equal(ZoneType.Hand, nextEnchantment.Zone);
     }
 
     [Theory]
@@ -468,6 +481,7 @@ public sealed partial class ReturnPriceInAGameTests
                 (move, _) => move.Card == commander && move.ToZone == ZoneType.Hand,
                 (move, _) => move with { ToZone = ZoneType.Exile }));
             game.Script(game.Bob).QueueReplacementOrder(1);
+            game.Script(game.Bob).QueueYesNo(false); // Decline the hand replacement if it is offered first.
         }
         game.Script(game.Bob).QueueYesNo(!exileFirst);
         game.Script(game.Alice).QueueYesNo(true);
@@ -478,6 +492,29 @@ public sealed partial class ReturnPriceInAGameTests
 
         Assert.Equal(ZoneType.Battlefield, source.Zone);
         Assert.Equal(destination, commander.Zone);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void MatchingAPriceReadsTheBattlefieldInOnePass(int lands)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, "Forest");
+        game.Place(game.Bob, "Forest");
+        var reads = 0;
+        var cost = new ReturnPermanentYouControlCost("two Forests", _ =>
+        {
+            reads++;
+            return true;
+        }, 2, youControl: true, resolving: true);
+
+        Assert.Equal(lands >= 2, cost.CanPay(game.Alice));
+        Assert.Equal(Math.Min(2, lands), reads);
+        reads = 0;
+        Assert.Equal(lands, cost.EligibleCards(game.Alice).Count);
+        Assert.Equal(lands, reads);
     }
 
     private static TestGame AtSeats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
