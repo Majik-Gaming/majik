@@ -113,7 +113,6 @@ public static partial class PartialTemplateBinds
         @"Blizzard Brawl",
         @"Blood Curdle",
         @"Blood Feud",
-        @"Blood Tithe",
         @"Blood on the Snow",
         @"Blooming Blast",
         @"Blossoming Calm",

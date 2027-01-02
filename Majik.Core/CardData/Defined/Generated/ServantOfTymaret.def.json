@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ServantOfTymaret", "name": "Servant of Tymaret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature", "untapped": true},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {
+            "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult",
+              "kind": "LifeLost"
+            }},
+            "join": "Sentence"
+          }
+        ]},
+        "word": "Inspired"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

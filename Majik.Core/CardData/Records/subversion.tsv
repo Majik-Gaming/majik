@@ -1,0 +1,4 @@
+card	line	proved by	text
+Subversion	hash	dfad9d63ac8677d1	
+Subversion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Subversion	1	family:triggered(watched-event;At the beginning of your upkeep^ each opponent loses 1 life. You gain life equal to the life lost this way.)	At the beginning of your upkeep, each opponent loses 1 life. You gain life equal to the life lost this way.

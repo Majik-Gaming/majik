@@ -354,6 +354,17 @@ public static class Fx
         player.LoseLife(amount);
     }
 
+    internal static int LoseLifeWithResult(Player player, int amount)
+    {
+        var change = player.ApplyLifeLoss(amount);
+        var lost = CommittedLoss(change);
+        player.AnnounceLifeChange(change);
+        return lost;
+    }
+
+    private static int CommittedLoss(LifeChangedEvent? change) =>
+        change is null ? 0 : Math.Max(0, change.PreviousLife - change.NewLife);
+
     /// <summary>CR 119.5 — Set a player's total by gaining or losing the difference, subject to replacements.</summary>
     public static void MakeLifeTotal(Player player, int total) =>
         player.AnnounceLifeChange(player.CommitLifeChange(player.PrepareLifeChange(total - player.LifeTotal)));
@@ -381,17 +392,22 @@ public static class Fx
 
     /// <summary>CR 119.3, 614.1, 616.1: prepare each change before writing any total, and announce only
     /// once all affected totals have changed. The caller supplies the players in APNAP order.</summary>
-    internal static void ChangeLifeTogether(Player controller, IReadOnlyList<Player> players, int delta,
-        Func<Player, int>? amountFor = null)
+    internal static int ChangeLifeTogether(Player controller, IReadOnlyList<Player> players, int delta,
+        Func<Player, int>? amountFor = null, bool measureLoss = false)
     {
         var changes = new (Player Seat, int Delta, LifeChangedEvent? Event)[players.Count];
         using var batch = ChangeTogether(controller);
         for (var i = 0; i < changes.Length; i++)
             changes[i] = (players[i], players[i].PrepareLifeChange(amountFor?.Invoke(players[i]) ?? delta), null);
+        var lost = 0;
         for (var i = 0; i < changes.Length; i++)
+        {
             changes[i].Event = changes[i].Seat.CommitLifeChange(changes[i].Delta);
+            if (measureLoss) lost += CommittedLoss(changes[i].Event);
+        }
         foreach (var change in changes)
             change.Seat.AnnounceLifeChange(change.Event);
+        return lost;
     }
 
     /// <summary>

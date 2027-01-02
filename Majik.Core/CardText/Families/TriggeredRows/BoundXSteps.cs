@@ -17,6 +17,8 @@ internal sealed class BoundXSteps : IStepReader
         ("draw X cards", new EffectDef.Draw(QuantityDef.AnnouncedX)),
         ("you lose X life", new EffectDef.LoseLife(LifeLosers.You, QuantityDef.AnnouncedX)),
         ("each opponent loses X life", new EffectDef.LoseLife(LifeLosers.EachOpponent, QuantityDef.AnnouncedX)),
+        ("each opponent loses two times X life", new EffectDef.LoseLife(LifeLosers.EachOpponent,
+            new QuantityDef.Scaled(QuantityDef.AnnouncedX, 2))),
         ("you gain X life", new EffectDef.GainLife(QuantityDef.AnnouncedX)));
 
     internal static BoundXSteps Payment { get; } = new(

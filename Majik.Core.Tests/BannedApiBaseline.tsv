@@ -899,7 +899,6 @@ new Stack	CardData/Factories/ExperimentalSynthesizerFactoryTests.cs	2
 new TriggerManager	CardData/Factories/ExperimentalSynthesizerFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ExquisiteBloodFactoryTests.cs	3
 new Player	CardData/Factories/ExquisiteBloodFactoryTests.cs	2
-new Player	CardData/Factories/ExsanguinateTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EzuriRenegadeLeaderFactoryTests.cs	8
 new ContinuousEffectsService	CardData/Factories/EzuriRenegadeLeaderFactoryTests.cs	1
 new Player	CardData/Factories/EzuriRenegadeLeaderFactoryTests.cs	2

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Debt to the Deathless	hash	29b4e43e24ded4bb	
+Debt to the Deathless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W}{B}{B} Sorcery
+Debt to the Deathless	1	family:ordered-steps-spell(each opponent loses two times X life. You gain life equal to the life lost this way)	Each opponent loses two times X life. You gain life equal to the life lost this way.

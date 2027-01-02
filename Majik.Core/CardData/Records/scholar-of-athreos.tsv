@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scholar of Athreos	hash	b1b106d83192133c	
+Scholar of Athreos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/4
+Scholar of Athreos	1	family:joined-activation(;{2}{B}: Each opponent loses 1 life. You gain life equal to the life lost this way.)	{2}{B}: Each opponent loses 1 life. You gain life equal to the life lost this way.

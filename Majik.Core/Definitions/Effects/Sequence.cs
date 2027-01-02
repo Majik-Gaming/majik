@@ -14,7 +14,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Gets +1/+1 and gains flying": the instructions in the order printed, each
     /// done in full before the next (CR 608.2c).</summary>
-    public record Sequence : EffectDef
+    public partial record Sequence : EffectDef
     {
         internal override bool WantsTopReveal(Game.GameContext game, ICard? source)
         {
@@ -173,7 +173,7 @@ public abstract partial record EffectDef
         public override bool TakesLife() => Steps.Any(step => step.TakesLife());
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
-            Steps.Sum(step => step.LifeChange(probe, player));
+            IsLifeLostRider() ? LifeLostRiderChange(probe, player) : Steps.Sum(step => step.LifeChange(probe, player));
 
         internal override bool OnlyGainsInVain(Player self, EffectContext? resolving)
         {
@@ -265,10 +265,13 @@ public abstract partial record EffectDef
             // requests name the same card. A move by one step cannot give the next step a new target.
             var targets = joined is not null && context.Resolution.ChosenTargets is { Count: > 1 } chosen
                 ? HeldTargets.Take(chosen) : null;
+            InstructionResult? prior = null;
             for (var index = 0; index < Steps.Count; index++)
             {
                 if (index > 0 && targets is not null) context = RefreshTargets(context, targets);
                 var step = Steps[index];
+                var result = prior;
+                prior = null;
                 if (step is ReturnFromGraveyard { To: ReturnTo.Battlefield } back
                     && joined is not null && index + 1 < Steps.Count && joined.Subjects.Count != 0
                     && joined.Subjects[index + 1] == StepSubject.It && Steps[index + 1] is CreateRole role
@@ -308,7 +311,11 @@ public abstract partial record EffectDef
                         { Amount: QuantityDef.TargetPermanentManaValue value, Recipient: Affected.Target recipient }
                         && value.Slot != recipient.Slot && targets is not null
                         ? WithDepartedAmountTarget(context, targets, value.Slot) : context;
-                    if (joined is not null && step is PlayersDiscard discard)
+                    if (RecordsResult(index, step))
+                        prior = await ResolveRecording(step, resolving).ConfigureAwait(false);
+                    else if (result is { } committed)
+                        await step.Resolve(resolving.AfterInstruction(committed)).ConfigureAwait(false);
+                    else if (joined is not null && step is PlayersDiscard discard)
                         await discard.Resolve(resolving, joined: true).ConfigureAwait(false);
                     else await step.Resolve(resolving).ConfigureAwait(false);
                 }

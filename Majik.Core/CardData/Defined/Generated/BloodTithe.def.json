@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloodTithe", "name": "Blood Tithe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 3}},
+      {
+        "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult", "kind": "LifeLost"}},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

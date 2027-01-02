@@ -51,7 +51,7 @@ internal static partial class CountedSentence
             "the number of attacking creatures" => CurrentAttackers,
             QuantityDef.TurnCount.RecipientsLifeLostWords when head == "each opponent loses" =>
                 new QuantityDef.TurnCount(QuantityDef.TurnFact.RecipientsLifeLost),
-            _ => EqualAmount(phrase, grammar, words),
+            _ => InstructionResultWords.Read(head, words, phrase.PreviousInstruction) ?? EqualAmount(phrase, grammar, words),
         };
         return counted is not null && IsAmount(counted)
             ? (equal.Groups["head"].Value, counted) : null;
@@ -81,7 +81,8 @@ internal static partial class CountedSentence
     }
 
     internal static bool IsAmount(QuantityDef amount) =>
-        ObjectAmountWords.Print(amount) is not null || CountQuantityFamily.IsCounted(amount);
+        amount is QuantityDef.PreviousInstructionResult
+        || ObjectAmountWords.Print(amount) is not null || CountQuantityFamily.IsCounted(amount);
 
     private static QuantityDef? EqualAmount(Phrase phrase, IGrammar grammar, string words) =>
         ObjectAmountWords.ReadBound(phrase with { Text = words }) ?? Amount(phrase, grammar, words);
@@ -92,6 +93,8 @@ internal static partial class CountedSentence
     /// <summary>The sentence of <paramref name="head"/> and a counted amount of life.</summary>
     internal static string PrintLife(string head, QuantityDef amount, IRenderer renderer)
     {
+        if (amount is QuantityDef.PreviousInstructionResult result)
+            return $"{head} life{EqualTo}{InstructionResultWords.Print(result.Kind)}";
         var words = ObjectAmountWords.Print(amount) ?? renderer.Render(NodeKind.Quantity, amount);
         if (amount is not QuantityDef.Scaled scaled) return $"{head} life{EqualTo}{words}";
         var at = words.IndexOf(ForEach, StringComparison.Ordinal);

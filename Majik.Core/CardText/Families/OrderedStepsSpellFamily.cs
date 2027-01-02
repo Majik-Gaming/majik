@@ -38,6 +38,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     private static bool Joined(string paragraph) => paragraph.Contains(", ", StringComparison.Ordinal)
         || paragraph.Contains(". ", StringComparison.Ordinal) || paragraph.Contains(" and ", StringComparison.Ordinal);
 
+    private protected override bool ReadsLeaning(string paragraph) => InstructionResultWords.EndsWithResult(paragraph);
+
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
     {
         if (HandEntryRows.HasCountedEntryWords(words.Text)) return HandEntryRows.ReadDrawThenEntry(words, grammar);
@@ -94,6 +96,9 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 || spell.Targets.Count == 0 && steps.Steps is
                     [EffectDef.LookAssignments { Count: QuantityDef.Scaled { Inner: QuantityDef.X, Multiplier: 2 }, Keep: QuantityDef.X },
                         EffectDef.LoseLife { Amount: QuantityDef.X, Who: LifeLosers.You }]
+                || spell.Targets.Count == 0 && steps.Steps is
+                    [EffectDef.LoseLife { Who: LifeLosers.EachOpponent, ReadsAnnouncedX: true },
+                        EffectDef.GainLife { Amount: QuantityDef.PreviousInstructionResult { Kind: InstructionResultKind.LifeLost } }]
                 || spell.Targets is [var damage, var player] && damage == TargetSpec.AnyTarget() && player == TargetSpec.Player()
                 && steps.Steps is
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DebtToTheDeathless", "name": "Debt to the Deathless",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}{W}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LoseLife", "who": "EachOpponent",
+        "amount": {"$type": "Scaled", "inner": "X", "multiplier": 2}
+      }},
+      {
+        "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult", "kind": "LifeLost"}},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

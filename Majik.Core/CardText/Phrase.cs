@@ -37,6 +37,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // The meaning of a single event amount supplied by the trigger before this instruction.
     internal TriggerAmountKind EventAmount { get; init; }
 
+    // A result the immediately preceding step of this instruction can supply (CR 608.2c, 614.6).
+    internal Definitions.InstructionResultKind? PreviousInstruction { get; init; }
+
     // A preceding instruction names this one legal permanent target (CR 608.2b, 608.2h).
     internal int? ReferencedTarget { get; init; }
 

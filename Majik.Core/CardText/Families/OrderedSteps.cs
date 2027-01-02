@@ -121,11 +121,16 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = cuts.Count == 1 ? null : new Dictionary<(int, int, Subject, Referent), EffectDef?>();
+        var probes = cuts.Count == 1 ? null : new Dictionary<(int, int, Subject, Referent, InstructionResultKind?), EffectDef?>();
         // CR 608.2c. A later step's "it" is what the steps before it say (Antecedent), not what the event says.
-        Phrase WordsOf(int start, int end, Referent it)
+        Phrase WordsOf(int start, int end, Referent it, EffectDef? previous)
         {
-            var words = phrase with { Text = Piece(start, end) };
+            var piece = Piece(start, end);
+            var words = phrase with
+            {
+                Text = piece,
+                PreviousInstruction = piece.EndsWith(" this way", StringComparison.Ordinal) ? EffectDef.ResultOf(previous) : null,
+            };
             return it == phrase.Referent || !It().IsMatch(words.Text) ? words
                 : words with { Referent = it == Referent.Source ? it : Referent.None };
         }
@@ -136,9 +141,9 @@ internal static partial class OrderedSteps
             var last = start == 0 ? cuts.Count - 1 : cuts.Count;
             for (var end = start; end <= last && found.Count < 2; end++)
             {
-                var words = WordsOf(start, end, it);
+                var words = WordsOf(start, end, it, previous);
                 if (end < cuts.Count && WholeHandRedrawPhrase.Starts(words.Text)
-                    && WholeHandRedrawPhrase.Read(WordsOf(start, end + 1, it), Grammar.Engine.Start(card)) is not null)
+                    && WholeHandRedrawPhrase.Read(WordsOf(start, end + 1, it, previous), Grammar.Engine.Start(card)) is not null)
                     continue;
                 // Only words about an earlier target read differently after another one, so only they are probed again.
                 var asked = (readsPermanents
@@ -146,7 +151,7 @@ internal static partial class OrderedSteps
                     || reader.ReadsEarlierPlayers && (StartsWithABareVerb(words.Text) || DiscardForSameTarget(words.Text))
                     || DamageMatchPhrase.NamesThoseCreatures(words.Text))
                     ? subject : subject with { Player = null, Group = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
-                var key = (start, end, asked, words.Referent);
+                var key = (start, end, asked, words.Referent, words.PreviousInstruction);
                 if (probes is null || !probes.TryGetValue(key, out var probe))
                 {
                     probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
@@ -173,7 +178,7 @@ internal static partial class OrderedSteps
         var named = phrase.Referent;
         foreach (var (from, to) in found[0])
         {
-            var said = WordsOf(from, to, named);
+            var said = WordsOf(from, to, named, steps.Count == 0 ? null : steps[^1]);
             var targetStart = grammar.Targets.Count;
             if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents, CanShareSubject(from)) is not { } read)
                 return null;
@@ -379,6 +384,8 @@ internal static partial class OrderedSteps
         for (var i = 0; i < node.Steps.Count; i++)
         {
             var step = node.Steps[i];
+            if (step is EffectDef.GainLife { Amount: QuantityDef.PreviousInstructionResult result }
+                && (i == 0 || EffectDef.ResultOf(node.Steps[i - 1]) != result.Kind)) return null;
             var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
             var written = node.Subjects.Count > 0 ? RenderPermanentStep(step, renderer, subject) : null;
             var printed = written ?? (step is EffectDef.Conditional conditional

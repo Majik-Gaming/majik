@@ -144,6 +144,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (InstructionLifeResultGame.Reads(words))
+        {
+            InstructionLifeResultGame.Arrange(game, you, words);
+            return;
+        }
         if (words.StartsWith(UntapThenSize, StringComparison.Ordinal))
         {
             var target = _designated[game] = (Permanent)game.Place(you, "Grizzly Bears");
@@ -291,6 +296,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (InstructionLifeResultGame.Reads(words)) return InstructionLifeResultGame.Watch(game, you, words);
         if (words.StartsWith(UntapThenSize, StringComparison.Ordinal))
         {
             var target = _designated[game];

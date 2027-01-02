@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "BubblingCauldron", "name": "Bubbling Cauldron",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "GainLife", "amount": 4}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasName", "name": "Festering Newt"}
+            ]},
+            "count": 1, "noun": "a creature named Festering Newt"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 4}},
+          {
+            "effect": {"$type": "GainLife", "amount": {"$type": "PreviousInstructionResult",
+              "kind": "LifeLost"
+            }},
+            "join": "Sentence"
+          }
+        ]}
+      }
+    ]
+  }]}
+}
