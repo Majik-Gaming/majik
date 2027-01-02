@@ -51,7 +51,15 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
             IfUnable?.CardsTakenFromLibrary(probe, player) ?? 0;
 
-        internal override IEnumerable<LinkDef> Links => Who.Links;
+        public override int LifeChange(LibraryTakeProbe probe, Players.Player player) =>
+            Math.Min(0, IfUnable?.LifeChange(probe, player) ?? 0);
+
+        public override bool TakesLife() => IfUnable?.TakesLife() == true;
+
+        internal override IEnumerable<LinkDef> Links => IfUnable is null ? Who.Links : Who.Links.Concat(IfUnable.Links);
+
+        internal override TriggerOffer EventAmountNeeds => IfUnable?.EventAmountNeeds ?? TriggerOffer.None;
+        internal override bool ReadsAnnouncedX => IfUnable?.ReadsAnnouncedX == true;
 
         internal override double ModeWorth(ModeJudge.View view) => view.EachNamed(Who, base.ModeWorth(view));
 

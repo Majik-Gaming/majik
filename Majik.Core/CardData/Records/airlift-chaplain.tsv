@@ -1,0 +1,5 @@
+card	line	proved by	text
+Airlift Chaplain	hash	c49d207b7e509262	
+Airlift Chaplain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/1
+Airlift Chaplain	1	family:combat-keyword(flying)	Flying
+Airlift Chaplain	2	family:triggered(watched-event;When ~ enters^ mill three cards. You may put a Plains card or a creature card with mana value 3 or less from among the cards milled this way into your hand. If you don't^ put a +1/+1 counter on ~.)	When this creature enters, mill three cards. You may put a Plains card or a creature card with mana value 3 or less from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on this creature.

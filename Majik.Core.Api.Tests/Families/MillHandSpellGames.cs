@@ -13,7 +13,24 @@ namespace Majik.Core.Api.Tests.Families;
 internal abstract class MillHandSpellGame : BoardSpellGame
 {
     internal override bool SharesItsBoardWithMutants => true;
-    internal override IEnumerable<string> OtherWords => [Words.Replace(" cards", " card", StringComparison.Ordinal)];
+    internal override IEnumerable<string> OtherWords => Mutations(Words);
+
+    internal static IEnumerable<string> Mutations(string words)
+    {
+        yield return words.Replace(" cards", " objects", StringComparison.Ordinal);
+        yield return words.Replace("mill two", "mill one", StringComparison.Ordinal)
+            .Replace("mill three", "mill two", StringComparison.Ordinal)
+            .Replace("mill four", "mill three", StringComparison.Ordinal)
+            .Replace("mill five", "mill four", StringComparison.Ordinal);
+        yield return words.Replace("permanent", "creature", StringComparison.Ordinal);
+        yield return words.Replace("creature card", "land card", StringComparison.Ordinal);
+        yield return words.Replace("cards milled this way", "cards in your graveyard", StringComparison.Ordinal);
+        yield return words.Replace("your graveyard", "exile", StringComparison.Ordinal);
+        yield return words.Replace("gain 2 life", "gain 1 life", StringComparison.Ordinal)
+            .Replace("gain 1 life", "gain no life", StringComparison.Ordinal);
+        yield return words.Replace("into your hand", "into your library", StringComparison.Ordinal)
+            .Replace("to your hand", "to your library", StringComparison.Ordinal);
+    }
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
@@ -30,7 +47,8 @@ internal abstract class MillHandSpellGame : BoardSpellGame
             {
                 // Insert a known block for each resolution (the fixtures cast at most once per seat).
                 var witness = words.Contains("instant or sorcery", StringComparison.Ordinal) ? "Lightning Bolt"
-                    : words.Contains("land card or Elf", StringComparison.Ordinal) ? "Forest" : "Grizzly Bears";
+                    : words.Contains("land card or Elf", StringComparison.Ordinal)
+                        || words.Contains("permanent card", StringComparison.Ordinal) ? "Forest" : "Grizzly Bears";
                 var eligible = game.Place(player, witness,
                     Row == "mill-then-take" ? ZoneType.Library : ZoneType.Graveyard);
                 if (Row == "mill-then-take")
@@ -108,21 +126,27 @@ public sealed class MillHandSpellProofTests(ITestOutputHelper output)
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Return)]
     public Task ReturnBaseline() => Baseline(new MillThenReturnSpellGame());
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.ThreeSeats, Partition = Take)]
     public Task TakeAtFourSeats() => Sweep(Take, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.ThreeSeats, Partition = Return)]
     public Task ReturnAtFourSeats() => Sweep(Return, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Take)]
     public Task TakeWithAnotherController() => Sweep(Take, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Return)]
     public Task ReturnWithAnotherController() => Sweep(Return, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.Copy, Partition = Take)]
     public Task TakeOnCopy() => Sweep(Take, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Family, Scenario.Copy, Partition = Return)]
     public Task ReturnOnCopy() => Sweep(Return, Variant.Copy);
 
@@ -131,6 +155,17 @@ public sealed class MillHandSpellProofTests(ITestOutputHelper output)
 
     [Fact, ProvesFamily(Family, Scenario.Replacement, Partition = Return)]
     public Task ReturnAfterExile() => new MillThenTakeInAGameTests().CorpseChurnOffersOldCardsButOmitsRedirectedOnes(4, true);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Take)]
+    public Task TakeAfterCounterAndRecast() => CounterAndRecast(Take);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact, ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Return)]
+    public Task ReturnAfterCounterAndRecast() => CounterAndRecast(Return);
+
+    private Task CounterAndRecast(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
+        ((BoardSpellGame)SpellRowGame.For(row)).CounteredThenCastAgain, output);
 
     private static Task Baseline(BoardSpellGame game) => ProofRunner.For(new InstructionSpellProof())
         .Baseline(new LineReading(InstructionSpellFamily.FamilyName, $"{game.Row};{game.Words}"));

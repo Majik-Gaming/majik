@@ -538,6 +538,9 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromPileAsync(
         IPlayerAgent agent, Player chooser, IReadOnlyList<ICard> candidates, string pileLabel, bool optional, BotIntent intent, CancellationToken ct = default)
     {
+        if (intent.HasAny(BotIntent.GraveyardToHand))
+            return BotPolicies.MillHandPolicy.BestReturns(chooser, candidates, 1).FirstOrDefault();
+
         if (intent.HasAny(BotIntent.GiveUpGraveyardCard))
             return GraveyardExileChoicePolicy.Choose(candidates, optional, intent);
 

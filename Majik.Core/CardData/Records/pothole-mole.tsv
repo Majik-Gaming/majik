@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pothole Mole	hash	134a657251643a97	
+Pothole Mole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Mole 2/3
+Pothole Mole	1	family:triggered(watched-event;When ~ enters^ mill three cards^ then you may return a land card from your graveyard to your hand.)	When this creature enters, mill three cards, then you may return a land card from your graveyard to your hand.

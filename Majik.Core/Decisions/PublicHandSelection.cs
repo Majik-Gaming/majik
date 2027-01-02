@@ -15,10 +15,14 @@ internal static class PublicHandSelection
         var held = HeldChoiceCards.Capture(shown);
         var controller = context.Controller;
         var resolution = context.Resolution;
-        var view = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
-            { ToHandFromTop = true, CounterInstead = counterInstead });
-        var information = resolution.ForObject(new DecisionContext(DecisionReason.FromRevealed, label)
-            { View = view, Intent = BotIntent.Tutor });
+        var information = resolution.ForObject(fromGraveyard
+            ? new DecisionContext(DecisionReason.FromPile, label) { Chooser = controller, Intent = BotIntent.GraveyardToHand }
+            : new DecisionContext(DecisionReason.FromRevealed, label)
+            {
+                View = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
+                    { ToHandFromTop = true, CounterInstead = counterInstead }),
+                Intent = BotIntent.Tutor,
+            });
 
         var offer = Offer();
         if (offer.Options.Count == 0) return null;
@@ -32,9 +36,13 @@ internal static class PublicHandSelection
             var eligible = live.Where(card => CardKindPhrase.Matches(kind, card)
                 && (available is null || available(card))).ToArray();
             var question = fromGraveyard
-                ? EffectQuestions.PileCard(controller, eligible, label, BotIntent.Reanimate, optional)
+                ? new ChooseOne<ICard>(controller, information, eligible, optional)
                 : EffectQuestions.RevealedPick(controller, live, eligible, optional, information);
-            return question with { RebuildAfterDeparture = _ => controller.HasLost ? null : Offer() };
+            return question with
+            {
+                RebuildAfterDeparture = _ => !controller.HasLost && Offer() is { Options.Count: > 0 } refreshed
+                    ? refreshed : null,
+            };
         }
     }
 
@@ -45,15 +53,14 @@ internal static class PublicHandSelection
         var held = HeldChoiceCards.Capture(shown);
         var controller = context.Controller;
         var resolution = context.Resolution;
-        var view = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true });
         var information = resolution.ForObject(new DecisionContext(DecisionReason.FromRevealed, label)
-            { View = view, Intent = BotIntent.Tutor });
+            { Intent = BotIntent.GraveyardToHand, Chooser = controller });
 
         var offer = Offer();
         if (offer.Options.Count == 0) return [];
         if (resolution.DecisionsOf(controller) is not { } decisions) return offer.Options.Take(maximum).ToArray();
         var picked = await decisions.Ask(offer, resolution.Ct).ConfigureAwait(false);
-        if (controller.HasLost) return [];
+        if (controller.HasLost || picked is null) return [];
         var live = held.StillHere().ToHashSet(ReferenceEqualityComparer.Instance);
         return picked.Where(live.Contains).ToArray();
 
@@ -63,7 +70,8 @@ internal static class PublicHandSelection
             return new(controller, information, live.Where(card => CardKindPhrase.Matches(kind, card)).ToArray(), 0, maximum)
             {
                 Shown = live,
-                RebuildAfterDeparture = _ => controller.HasLost ? null : Offer(),
+                RebuildAfterDeparture = _ => !controller.HasLost && Offer() is { Options.Count: > 0 } refreshed
+                    ? refreshed : null,
             };
         }
     }

@@ -43,6 +43,35 @@ internal static class MillHandPolicy
         return true;
     }
 
+    internal static IReadOnlyList<ICard> BestReturns(Player chooser, IReadOnlyList<ICard> eligible, int maximum)
+    {
+        if (eligible.Count == 0 || maximum <= 0) return [];
+        if (eligible.Count <= maximum) return eligible;
+
+        var (lands, colors) = OutsideCardPolicy.ManaFor(chooser);
+        var needsLand = OutsideCardPolicy.NeedsLand(chooser, lands);
+        var picks = new List<ICard>(maximum);
+        while (picks.Count < maximum)
+        {
+            ICard? best = null;
+            (int Rank, int Price) worth = (-1, 0);
+            foreach (var card in eligible)
+            {
+                if (picks.Contains(card)) continue;
+                var rank = needsLand && OutsideCardPolicy.IsLand(card) ? 4
+                    : OutsideCardPolicy.Rank(chooser, card, lands, colors, nextTurn: true);
+                var price = CurrentCharacteristics.ManaValue(card);
+                if ((rank, price).CompareTo(worth) <= 0) continue;
+                best = card;
+                worth = (rank, price);
+            }
+            if (best is null) break;
+            picks.Add(best);
+            if (OutsideCardPolicy.IsLand(best)) needsLand = false;
+        }
+        return picks;
+    }
+
     internal static ICard? Pick(GameContext game, IReadOnlyList<ICard> eligible)
     {
         var self = game.Self;

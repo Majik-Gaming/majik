@@ -12,6 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 701.17c: an instruction that refers to a milled card finds it in the public zone it moved to from the
 /// library, also when a replacement sent it to exile. Nothing left a graveyard when it is taken from there.</summary>
+[WholeCards.OwnCardRows("Checks public, hidden and face-down destinations when replacements redirect a mill.")]
 public sealed class MilledCardsExiledInsteadInAGameTests
 {
     private const string Insight = "Dredger's Insight";

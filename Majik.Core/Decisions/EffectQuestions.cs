@@ -467,7 +467,7 @@ internal static class EffectQuestions
             candidates,
             optional);
 
-    internal static ChooseOne<ICard> PileCard(
+    private static ChooseOne<ICard> PileCard(
         Player player, IReadOnlyList<ICard> candidates, string label, BotIntent intent, bool optional) =>
         new(
             player,

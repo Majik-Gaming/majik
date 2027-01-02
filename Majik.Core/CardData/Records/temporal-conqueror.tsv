@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temporal Conqueror	hash	0a168c191a2ed819	
+Temporal Conqueror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Na'kuhl Warrior 2/3
+Temporal Conqueror	1	family:triggered(watched-event;When ~ enters^ mill three cards. Then return a land card from your graveyard to your hand. If you can't^ create a Treasure token.)	When this creature enters, mill three cards. Then return a land card from your graveyard to your hand. If you can't, create a Treasure token.

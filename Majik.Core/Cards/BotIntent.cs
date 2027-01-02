@@ -150,6 +150,9 @@ public enum BotIntent : ulong
 
     /// <summary>The offered optional action is worth zero to its controller. Bots decline it.</summary>
     NoBenefit = 1UL << 38,
+
+    /// <summary>Choose the cards that best help your next turn from a public graveyard.</summary>
+    GraveyardToHand = 1UL << 39,
 }
 
 public static class BotIntentExtensions

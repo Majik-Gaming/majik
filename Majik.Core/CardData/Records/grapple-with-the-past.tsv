@@ -1,4 +1,4 @@
 card	line	proved by	text
 Grapple with the Past	hash	fee396cc9965e1b9	
-Grapple with the Past	0	-	{1}{G} Instant
-Grapple with the Past	1	-	Mill three cards, then you may return a creature or land card from your graveyard to your hand.
+Grapple with the Past	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Grapple with the Past	1	family:spell-instruction(mill-then-return;mill three cards%2C then you may return a creature or land card from your graveyard to your hand)	Mill three cards, then you may return a creature or land card from your graveyard to your hand.
