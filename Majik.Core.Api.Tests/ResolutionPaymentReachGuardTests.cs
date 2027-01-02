@@ -207,6 +207,14 @@ public sealed class ResolutionPaymentReachGuardTests
                 return (t, p => p.YesNoView!.Question.Contains("Grizzly Bears"));
             };
 
+        // The active player can pay life in both printed forms of the upkeep choice.
+        foreach (var c in new[] { "Blood Clock", "Umbilicus" })
+            s[c] = async () =>
+            {
+                var (t, _) = await Play(new Seat(), new Seat(Battlefield: [c]), _ => null);
+                return (t, p => p.YesNoView!.Question.StartsWith($"{c}: pay 2 life", StringComparison.Ordinal));
+            };
+
         // May-pay triggers.
         s["Lightning Rift"] = () => AliceCycles(battlefield: ["Lightning Rift"]);
         s["Bloodthirsty Adversary"] = () => AliceCasts("Bloodthirsty Adversary", battlefield: ["Mountain", "Mountain", "Mountain"]);

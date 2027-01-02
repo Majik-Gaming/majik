@@ -30,7 +30,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     private const string TargetsSource = "Whenever you cast a spell that targets this creature";
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource || base.PlaysPrintedHead(head);
+        head is OpponentNoncreature or TargetsOpposingCreature or TargetsSource or "Whenever a player casts a spell" || base.PlaysPrintedHead(head);
 
     internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
 
@@ -38,7 +38,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever an opponent casts a spell",
-            "Whenever a player casts a noncreature spell", "Whenever a player casts a spell",
+            "Whenever a player casts a noncreature spell",
             "When you cast a spell", "When you cast a creature spell", "When an opponent casts a creature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,

@@ -85,8 +85,8 @@ public abstract partial record EffectDef
         }
 
         internal IReadOnlyList<ICard> CandidatesOf(Player player, LiveScope scope) =>
-            ReturnPricePolicy.Order(SacrificeChoice.Controlled(player)
-                .Where(card => LiveDefinition.Picks(From.Filter, scope with { You = player }, card)), player).ToList<ICard>();
+            ReturnPricePolicy.Preferred(SacrificeChoice.Controlled(player)
+                .Where(card => LiveDefinition.Picks(From.Filter, scope with { You = player }, card)), player, Count);
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -99,10 +99,8 @@ public abstract partial record EffectDef
             var you = context.Controller;
             if (you.HasLost) return;
             var chosen = new List<ICard>();
-            var identities = new Dictionary<ICard, ObjectRef>(ReferenceEqualityComparer.Instance);
             var mine = Candidates(context, chosen);
-            if (mine.Count <= Count && !UpTo)
-                foreach (var card in mine) Add(card);
+            if (mine.Count <= Count && !UpTo) chosen.AddRange(mine);
             else
             {
                 while (chosen.Count < Count && !you.HasLost && (mine = Candidates(context, chosen)).Count > 0)
@@ -111,38 +109,27 @@ public abstract partial record EffectDef
                     var question = new DecisionContext(DecisionReason.FromBattlefield)
                         { Intent = UpTo ? BotIntent.BenefitsOpponent : Intent, Chooser = you };
                     var offered = chosen.ToArray();
-                    var shown = HeldChoiceCards.Capture(mine);
                     var answer = await resolution.Decisions.Ask(new ChooseOne<ICard>(you, question, mine, UpTo)
                     {
                         // CR 800.4a: a player who concedes takes their permanents with them.
                         RebuildAfterDeparture = original =>
                         {
                             if (you.HasLost) return null;
-                            mine = Candidates(context, offered);
-                            shown = HeldChoiceCards.Capture(mine);
-                            return mine.Count == 0 ? null : (ChooseOne<ICard>)original with { Options = mine };
+                            var left = Candidates(context, offered);
+                            return left.Count == 0 ? null : (ChooseOne<ICard>)original with { Options = left };
                         },
                     }, resolution.Ct).ConfigureAwait(false);
-                    if (answer is null || !shown.StillHere().Contains(answer, ReferenceEqualityComparer.Instance)) break;
-                    Add(answer);
+                    if (answer is null || !mine.Contains(answer)) break;
+                    chosen.Add(answer);
                 }
             }
 
-            var leaving = chosen.Where(card => card is Permanent { IsPresentOnBattlefield: true, Owner: not null } permanent
-                && identities[card] == permanent.Ref).ToList();
+            var leaving = chosen.Where(card => card is Permanent { IsPresentOnBattlefield: true, Owner: not null }).ToList();
             if (leaving.Count > 0 && !you.HasLost)
                 await Fx.BounceToHandAsync(leaving, resolution, ResolvingGame.Zones(resolution, null)).ConfigureAwait(false);
-
-            void Add(ICard card)
-            {
-                if (card is not Permanent permanent) return;
-                identities[card] = permanent.Ref;
-                chosen.Add(card);
-            }
         }
 
         private List<ICard> Candidates(EffectContext context, IReadOnlyCollection<ICard> taken) =>
-            ReturnPricePolicy.Order(OnTheBattlefield(From, context).OfType<Permanent>()
-                .Where(card => !taken.Contains(card)), context.Controller).ToList<ICard>();
+            [.. OnTheBattlefield(From, context).Where(card => !taken.Contains(card))];
     }
 }

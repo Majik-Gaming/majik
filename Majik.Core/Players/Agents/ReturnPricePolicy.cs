@@ -11,8 +11,27 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Value of an untargeted return, in public battlefield terms (CR 400.3, 111.8).</summary>
 internal static class ReturnPricePolicy
 {
-    internal static IOrderedEnumerable<Permanent> Order(IEnumerable<Permanent> candidates, Player payer) =>
-        candidates.OrderBy(card => GivingUp(card, payer));
+    // Prices have a fixed printed ceiling. Select only the prefix that a bot
+    // can use, in bounded passes over the candidates.
+    internal static List<ICard> Preferred(IEnumerable<Permanent> candidates, Player payer, int count)
+    {
+        var cards = candidates.ToList<ICard>();
+        if (cards.Count <= count) return cards;
+        for (var i = 0; i < count; i++)
+        {
+            var best = i;
+            var value = GivingUp((Permanent)cards[i], payer);
+            for (var j = i + 1; j < cards.Count; j++)
+            {
+                var candidate = GivingUp((Permanent)cards[j], payer);
+                if (candidate >= value) continue;
+                best = j;
+                value = candidate;
+            }
+            (cards[i], cards[best]) = (cards[best], cards[i]);
+        }
+        return cards;
+    }
 
     internal static int GivingUp(Permanent card, Player payer)
     {

@@ -2,6 +2,8 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Players;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -37,4 +39,59 @@ public sealed class EachPlayerReturnsSpellProofTests
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
     public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{new EachPlayerReturnsSpellGame().Words}"));
+
+    [Theory]
+    [InlineData(Scenario.ControlChange)]
+    [InlineData(Scenario.LastKnownInformation)]
+    [InlineData(Scenario.ThreeSeats)]
+    [InlineData(Scenario.Replacement)]
+    [InlineData(Scenario.Copy)]
+    [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
+    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Partition)]
+    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
+    [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
+    [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
+    public async Task CurfewChecksEachCurrentBattlefieldAtResolution(Scenario scenario)
+    {
+        using var game = new TestGame(carol: scenario == Scenario.ThreeSeats ? new() : null);
+        var alice = game.Alice;
+        var bob = game.Bob;
+        var victims = game.Players.Select(seat => (Permanent)game.Place(seat, "Grizzly Bears")).ToList();
+        var original = victims[1];
+        var land = game.Place(bob, "Plains");
+        var spell = game.Place(alice, "Curfew", ZoneType.Hand);
+        game.AddMana(alice, "U");
+        Assert.True(await game.CastAsync(alice, spell));
+
+        if (scenario == Scenario.ControlChange)
+            using (game.Game.EnterScope()) original.ChangeController(alice);
+        if (scenario == Scenario.LastKnownInformation)
+        {
+            game.Leave(original, ZoneType.Exile);
+            victims[1] = (Permanent)game.Place(bob, "Hill Giant");
+        }
+        if (scenario == Scenario.Replacement)
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == original && move.ToZone == ZoneType.Hand,
+                (move, _) => move with { ToZone = ZoneType.Exile }));
+        if (scenario == Scenario.Copy)
+        {
+            victims.Add((Permanent)game.Place(bob, "Hill Giant"));
+            await ScenarioKit.Cast(game, alice, ScenarioKit.SpellCopier, "RR", game.Services.Stack.Top!);
+        }
+        if (scenario == Scenario.ControlChange)
+            game.Script(alice).QueueChoice(options => [Assert.Single(options, card => ReferenceEquals(card, original))]);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, land.Zone);
+        foreach (var card in victims)
+        {
+            var expected = scenario == Scenario.ControlChange && card == victims[0] ? ZoneType.Battlefield
+                : scenario == Scenario.Replacement && card == original ? ZoneType.Exile : ZoneType.Hand;
+            Assert.Equal(expected, card.Zone);
+            if (expected == ZoneType.Hand) Assert.Contains(card, card.Owner!.Zones.Hand.GetCards());
+        }
+        if (scenario == Scenario.LastKnownInformation) Assert.Equal(ZoneType.Exile, original.Zone);
+    }
 }

@@ -1,6 +1,12 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Rules;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Players.Agents;
+using Majik.Core.Keywords;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -10,7 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [WholeCards.OwnCardRows("Exercises the printed return prices and the players named by each instruction.")]
-public sealed class ReturnPriceInAGameTests
+public sealed partial class ReturnPriceInAGameTests
 {
     [Theory]
     [InlineData(2, false, true)]
@@ -40,23 +46,26 @@ public sealed class ReturnPriceInAGameTests
     {
         foreach (var seats in new[] { 2, 4 })
         {
-            yield return [seats, "Coral Atoll", "Island", "{C}{U}", true];
-            yield return [seats, "Dormant Volcano", "Mountain", "{C}{R}", true];
-            yield return [seats, "Everglades", "Swamp", "{C}{B}", true];
-            yield return [seats, "Jungle Basin", "Forest", "{C}{G}", true];
-            yield return [seats, "Karoo", "Plains", "{C}{W}", true];
-            yield return [seats, "Crosis's Catacombs", "Island", "{U}{B}{R}", false];
-            yield return [seats, "Darigaaz's Caldera", "Swamp", "{B}{R}{G}", false];
-            yield return [seats, "Dromar's Cavern", "Plains", "{W}{U}{B}", false];
-            yield return [seats, "Rith's Grove", "Mountain", "{R}{G}{W}", false];
-            yield return [seats, "Treva's Ruins", "Forest", "{G}{W}{U}", false];
+            yield return ["Coral Atoll", seats, "Island", "{C}{U}", true];
+            yield return ["Dormant Volcano", seats, "Mountain", "{C}{R}", true];
+            yield return ["Everglades", seats, "Swamp", "{C}{B}", true];
+            yield return ["Jungle Basin", seats, "Forest", "{C}{G}", true];
+            yield return ["Karoo", seats, "Plains", "{C}{W}", true];
+            yield return ["Crosis's Catacombs", seats, "Island", "{U}{B}{R}", false];
+            yield return ["Darigaaz's Caldera", seats, "Swamp", "{B}{R}{G}", false];
+            yield return ["Dromar's Cavern", seats, "Plains", "{W}{U}{B}", false];
+            yield return ["Rith's Grove", seats, "Mountain", "{R}{G}{W}", false];
+            yield return ["Treva's Ruins", seats, "Forest", "{G}{W}{U}", false];
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
     [MemberData(nameof(Lands))]
+    [Validates("Coral Atoll", 2), Validates("Dormant Volcano", 2), Validates("Everglades", 2)]
+    [Validates("Jungle Basin", 2), Validates("Karoo", 2), Validates("Crosis's Catacombs", 1)]
+    [Validates("Darigaaz's Caldera", 1), Validates("Dromar's Cavern", 1), Validates("Rith's Grove", 1), Validates("Treva's Ruins", 1)]
     public async Task TheLandReturnsThePrintedKindAndHasItsPrintedMana(
-        int seats, string name, string land, string mana, bool entersTapped)
+        string name, int seats, string land, string mana, bool entersTapped)
     {
         using var game = AtSeats(seats);
         var you = game.Alice;
@@ -69,12 +78,18 @@ public sealed class ReturnPriceInAGameTests
         game.Script(you).QueueYesNo(true);
 
         Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(entered)));
+        Assert.Equal(entersTapped, entered.IsTapped);
+        var abilities = entered.Abilities.OfType<IManaAbility>().ToArray();
+        if (!entersTapped)
+        {
+            Assert.Equal(3, abilities.Length);
+            Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(entered, abilities[0])));
+        }
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Hand, eligible.Zone);
         Assert.Equal(ZoneType.Battlefield, entered.Zone);
-        Assert.Equal(entersTapped, entered.IsTapped);
-        var abilities = entered.Abilities.OfType<IManaAbility>().ToArray();
+        Assert.True(entered.IsTapped);
         if (entersTapped) Assert.Equal(ManaCost.Parse(mana), Assert.Single(abilities).ManaGenerated);
         else
         {
@@ -88,17 +103,19 @@ public sealed class ReturnPriceInAGameTests
     {
         foreach (var seats in new[] { 2, 4 })
         {
-            yield return [seats, "Bull Elephant", "CCCG", "Forest", 2, false];
-            yield return [seats, "Faerie Impostor", "U", "Grizzly Bears", 1, false];
-            yield return [seats, "Quickling", "CU", "Grizzly Bears", 1, false];
-            yield return [seats, "Glint Hawk", "W", "Mind Stone", 1, false];
-            yield return [seats, "Drake Familiar", "CU", "Glorious Anthem", 1, true];
+            yield return ["Bull Elephant", seats, "CCCG", "Forest", 2, false];
+            yield return ["Faerie Impostor", seats, "U", "Grizzly Bears", 1, false];
+            yield return ["Quickling", seats, "CU", "Grizzly Bears", 1, false];
+            yield return ["Glint Hawk", seats, "W", "Mind Stone", 1, false];
+            yield return ["Drake Familiar", seats, "CU", "Glorious Anthem", 1, true];
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
     [MemberData(nameof(Entries))]
-    public async Task EntryPaysWithTheCompleteLivePrice(int seats, string name, string mana,
+    [Validates("Bull Elephant", 1), Validates("Faerie Impostor", 2), Validates("Quickling", 3)]
+    [Validates("Glint Hawk", 2), Validates("Drake Familiar", 2)]
+    public async Task EntryPaysWithTheCompleteLivePrice(string name, int seats, string mana,
         string fodder, int count, bool opposing)
     {
         using var game = AtSeats(seats);
@@ -116,12 +133,13 @@ public sealed class ReturnPriceInAGameTests
         Assert.All(returned, card => Assert.Contains(card, owner.Zones.Hand.GetCards()));
     }
 
-    [Theory]
-    [InlineData(2, "Living Tsunami", "Forest")]
-    [InlineData(4, "Living Tsunami", "Forest")]
-    [InlineData(2, "Waterspout Djinn", "Island")]
-    [InlineData(4, "Waterspout Djinn", "Island")]
-    public async Task TwoUpkeepPaymentsCannotUseTheSameLand(int seats, string name, string land)
+    [ReleaseCardTheory]
+    [InlineData("Living Tsunami", 2, "Forest")]
+    [InlineData("Living Tsunami", 4, "Forest")]
+    [InlineData("Waterspout Djinn", 2, "Island")]
+    [InlineData("Waterspout Djinn", 4, "Island")]
+    [Validates("Living Tsunami", 2), Validates("Waterspout Djinn", 2)]
+    public async Task TwoUpkeepPaymentsCannotUseTheSameLand(string name, int seats, string land)
     {
         using var game = AtSeats(seats);
         var player = game.Alice;
@@ -141,6 +159,7 @@ public sealed class ReturnPriceInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [Validates("Curfew", 1)]
     public async Task CurfewGathersEveryPlayersChoiceBeforeMovingToOwners(int seats)
     {
         using var game = AtSeats(seats);
@@ -176,12 +195,15 @@ public sealed class ReturnPriceInAGameTests
         Assert.All(creatures, card => Assert.Contains(card, card.Owner!.Zones.Hand.GetCards()));
     }
 
-    [Theory]
-    [InlineData(2, "Sunken Hope")]
-    [InlineData(4, "Sunken Hope")]
-    [InlineData(2, "Blood Clock")]
-    [InlineData(4, "Blood Clock")]
-    public async Task TheUpkeepPlayerMakesTheChoice(int seats, string name)
+    [ReleaseCardTheory]
+    [InlineData("Sunken Hope", 2)]
+    [InlineData("Sunken Hope", 4)]
+    [InlineData("Blood Clock", 2)]
+    [InlineData("Blood Clock", 4)]
+    [InlineData("Umbilicus", 2)]
+    [InlineData("Umbilicus", 4)]
+    [Validates("Sunken Hope", 1), Validates("Blood Clock", 1), Validates("Umbilicus", 1)]
+    public async Task TheUpkeepPlayerMakesTheChoice(string name, int seats)
     {
         using var game = AtSeats(seats);
         game.Place(game.Alice, name);
@@ -200,6 +222,7 @@ public sealed class ReturnPriceInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [Validates("Mana Breach", 1)]
     public async Task ManaBreachAsksTheCaster(int seats)
     {
         using var game = AtSeats(seats);
@@ -217,6 +240,244 @@ public sealed class ReturnPriceInAGameTests
         Assert.Equal(ZoneType.Battlefield, bears.Zone);
         Assert.Contains(land, bob.Zones.Hand.GetCards());
         Assert.Empty(game.Alice.Zones.Hand.GetCards());
+    }
+
+    [ReleaseCardTheory]
+    [InlineData("Karoo", true)]
+    [InlineData("Karoo", false)]
+    public async Task APlainsTappedAfterKarooEntersCannotPay(string name, bool tapInResponse)
+    {
+        using var game = AtSeats(2);
+        var player = game.Alice;
+        var plains = (Permanent)game.Place(player, "Plains");
+        var karoo = game.Place(player, name, ZoneType.Hand);
+        game.Script(player).QueueYesNo(true);
+
+        Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(karoo)));
+        if (tapInResponse)
+            Assert.True(await game.ActAsync(player,
+                new PriorityAction.ActivateManaAbility(plains, Assert.Single(plains.Abilities.OfType<IManaAbility>()))));
+        await game.ResolveAsync();
+
+        Assert.Equal(tapInResponse ? ZoneType.Graveyard : ZoneType.Battlefield, karoo.Zone);
+        Assert.Equal(tapInResponse ? ZoneType.Battlefield : ZoneType.Hand, plains.Zone);
+    }
+
+    [ReleaseCardTheory]
+    [InlineData("Bull Elephant", "CCCG", "Forest")]
+    [InlineData("Quickling", "CU", null)]
+    [InlineData("Glint Hawk", "W", null)]
+    public async Task ItCannotPayWithAShortPrice(string name, string mana, string? partial)
+    {
+        using var game = AtSeats(2);
+        var player = game.Alice;
+        var kept = partial is null ? null : game.Place(player, partial);
+        var source = game.Place(player, name, ZoneType.Hand);
+        game.AddMana(player, mana);
+        game.Script(player).QueueYesNo(true);
+
+        Assert.True(await game.CastAsync(player, source));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        if (kept is not null) Assert.Equal(ZoneType.Battlefield, kept.Zone);
+    }
+
+    [Fact]
+    public async Task DrakeFamiliarReturnsAnOpposingEnchantmentWithShroud()
+    {
+        using var game = AtSeats(2);
+        var you = game.Alice;
+        var foe = game.Bob;
+        var anthem = game.Place(foe, "Glorious Anthem");
+        var grove = game.Place(foe, "Sterling Grove");
+        var drake = game.Place(you, "Drake Familiar", ZoneType.Hand);
+        game.AddMana(you, "CU");
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueChoice(options => [Assert.Single(options, card => ReferenceEquals(card, anthem))]);
+
+        Assert.True(await game.CastAsync(you, drake));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, drake.Zone);
+        Assert.Equal(ZoneType.Battlefield, grove.Zone);
+        Assert.Contains(anthem, foe.Zones.Hand.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, true)]
+    [InlineData(2, false, false)]
+    [Validates("Geothermal Kami", 1)]
+    public async Task KamiGainsLifeOnlyWhenTheFullPriceIsPaid(int seats, bool pay, bool replaced)
+    {
+        using var game = AtSeats(seats);
+        var player = game.Alice;
+        var enchantment = game.Place(player, "Glorious Anthem");
+        var opponentEnchantment = game.Place(game.Bob, "Glorious Anthem");
+        var kami = game.Place(player, "Geothermal Kami", ZoneType.Hand);
+        game.AddMana(player, "CCCG");
+        game.Script(player).QueueYesNo(pay);
+        if (replaced)
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == enchantment && move.ToZone == ZoneType.Hand,
+                (move, _) => move with { ToZone = ZoneType.Exile }));
+
+        Assert.True(await game.CastAsync(player, kami));
+        await game.ResolveAsync();
+
+        Assert.Equal(pay ? 23 : 20, player.LifeTotal);
+        Assert.Equal(!pay ? ZoneType.Battlefield : replaced ? ZoneType.Exile : ZoneType.Hand, enchantment.Zone);
+        Assert.Equal(ZoneType.Battlefield, opponentEnchantment.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [Validates("Temur Sabertooth", 1)]
+    public async Task TheSabertoothMayReturnAnotherCreatureToGainIndestructible(int seats, bool pay)
+    {
+        using var game = AtSeats(seats);
+        var player = game.Alice;
+        var source = (Permanent)game.Place(player, "Temur Sabertooth");
+        var other = game.Place(player, "Grizzly Bears");
+        game.AddMana(player, "CG");
+        game.Script(player).QueueYesNo(pay);
+        var ability = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
+
+        Assert.True(await game.ActAsync(player, new PriorityAction.ActivateAbility(ability, [])));
+        Assert.Equal(ZoneType.Battlefield, other.Zone);
+        Assert.False(CombatAbilities.HasIndestructible(source));
+        await game.ResolveAsync();
+
+        Assert.Equal(pay, CombatAbilities.HasIndestructible(source));
+        Assert.Equal(pay ? ZoneType.Hand : ZoneType.Battlefield, other.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [Validates("Biblioplex Kraken", 1), Validates("Biblioplex Kraken", 2)]
+    public async Task TheKrakenScriesAndMayReturnAnotherCreatureWhenItAttacks(int seats, bool pay)
+    {
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(alice: new(Deck: ["Plains", "Island", "Forest", "Mountain"]),
+            carol: extra, dave: extra);
+        var player = game.Alice;
+        var source = (Permanent)game.Place(player, "Biblioplex Kraken", ZoneType.Hand);
+        var ally = game.Place(player, "Grizzly Bears");
+        var library = player.Zones.Library.GetCards().ToArray();
+        game.AddMana(player, "CCCCU");
+        game.Script(player).QueueScryDecision(new ScryAction.ScryDecision([library[0]], [library[1], library[2]]));
+
+        Assert.True(await game.CastAsync(player, source));
+        await game.ResolveAsync();
+        Assert.Equal(library.Skip(1).Append(library[0]), player.Zones.Library.GetCards());
+
+        source.ClearSummoningSickness();
+        var foe = game.Bob;
+        game.Script(player).QueueYesNo(pay);
+        game.Script(player).QueueAttackers(new CombatPlan([new(source, foe)]));
+        game.Script(player).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            Assert.Equal(pay, game.Services.Effects.HasRestriction(source, CombatRestriction.CannotBeBlocked));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(player);
+
+        Assert.Equal(pay ? ZoneType.Hand : ZoneType.Battlefield, ally.Zone);
+    }
+
+    [ReleaseCardTheory]
+    [InlineData("Blood Clock", 1, false)]
+    [InlineData("Blood Clock", 20, true)]
+    [InlineData("Umbilicus", 1, false)]
+    [InlineData("Umbilicus", 20, true)]
+    public async Task TheUpkeepPlayerCanPayWithoutControllingPermanents(string name, int life, bool paid)
+    {
+        using var game = new TestGame(bob: new(Life: life));
+        game.Place(game.Alice, name);
+        var bob = game.Bob;
+        game.Script(bob).QueueYesNo(true);
+        game.SetTurn(bob);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(paid ? life - 2 : life, bob.LifeTotal);
+    }
+
+    [Fact]
+    public async Task KarooCanBePaidForAfterItLeaves()
+    {
+        using var game = AtSeats(2);
+        var player = game.Alice;
+        var plains = game.Place(player, "Plains");
+        var karoo = game.Place(player, "Karoo", ZoneType.Hand);
+        game.Script(player).QueueYesNo(true);
+
+        Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(karoo)));
+        game.Leave(karoo, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, karoo.Zone);
+        Assert.Equal(ZoneType.Hand, plains.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheUnpaidTriggerCannotSacrificeAStolenOrReturnedSource(bool blink)
+    {
+        using var game = AtSeats(2);
+        var player = game.Alice;
+        var karoo = (Permanent)game.Place(player, "Karoo", ZoneType.Hand);
+        Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(karoo)));
+        if (blink)
+        {
+            game.Leave(karoo, ZoneType.Exile);
+            game.Place(player, "Plains");
+            game.Script(player).QueueYesNo(true);
+            game.MoveOntoBattlefield(player, karoo);
+        }
+        else
+        {
+            using (game.Game.EnterScope()) karoo.ChangeController(game.Bob);
+        }
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, karoo.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, ZoneType.Command)]
+    [InlineData(true, ZoneType.Exile)]
+    public async Task ACommandersReplacementCanRedirectThePriceAndItStillPays(bool exileFirst, ZoneType destination)
+    {
+        var ally = new TestSeat(Deck: ["Plains", "Plains"], Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(alice: ally, bob: ally, carol: ally, dave: ally, format: GameFormat.Commander);
+        var source = game.Place(game.Alice, "Quickling", ZoneType.Hand);
+        var commander = (Permanent)game.CommandersOf(game.Bob)[0];
+        game.Place(game.Bob, commander);
+        using (game.Game.EnterScope()) commander.ChangeController(game.Alice);
+        if (exileFirst)
+        {
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == commander && move.ToZone == ZoneType.Hand,
+                (move, _) => move with { ToZone = ZoneType.Exile }));
+            game.Script(game.Bob).QueueReplacementOrder(1);
+        }
+        game.Script(game.Bob).QueueYesNo(!exileFirst);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.AddMana(game.Alice, "CU");
+
+        Assert.True(await game.CastAsync(game.Alice, source));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        Assert.Equal(destination, commander.Zone);
     }
 
     private static TestGame AtSeats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());

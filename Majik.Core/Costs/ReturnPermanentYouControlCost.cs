@@ -57,7 +57,7 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
     {
         if (player is null) return [];
         var candidates = Candidates(player);
-        return Resolving ? ReturnPricePolicy.Order(candidates, player).ToList<ICard>()
+        return Resolving ? ReturnPricePolicy.Preferred(candidates, player, CardCount)
             : candidates.OrderByDescending(p => p.IsTapped).ToList<ICard>();
     }
 

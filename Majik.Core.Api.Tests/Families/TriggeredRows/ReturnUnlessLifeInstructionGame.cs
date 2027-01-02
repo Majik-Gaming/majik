@@ -12,7 +12,11 @@ internal sealed class ReturnUnlessLifeInstructionGame : TriggerInstructionGame
     private readonly PerGame<Permanent> _chosen = new();
 
     internal override string Id => "return-unless-life";
-    internal override IReadOnlyList<string> Words => [Return + " unless they pay 2 life"];
+    internal override IReadOnlyList<string> Words =>
+    [
+        Return + " unless they pay 2 life",
+        "that player may pay 2 life. If they don't, they return a permanent they control to its owner's hand",
+    ];
 
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
         at is EachStepEventGame ? [EachStepEventGame.EachPlayersUpkeep] : [];
