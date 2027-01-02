@@ -153,7 +153,7 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool MovesTargetOffBattlefield(int slot) => false;
 
     /// <summary>The cards this instruction can move out of a graveyard (CR 400.7).</summary>
-    internal virtual ReturnFromGraveyard? GraveyardReturn => null;
+    internal virtual ReturnFromGraveyard? AsGraveyardReturn() => null;
 
     /// <summary>Whether a spell of this instruction, cast now, would change anything (#4318): a sweep has something in its
     /// group, for the X that would be announced. Null for an instruction that does not say.</summary>

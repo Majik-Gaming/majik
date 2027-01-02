@@ -142,9 +142,13 @@ internal static partial class SearchWorth
         // spells and mana to use them, turning spare Clues into the best card the library holds is worth the trade.
         var supply = LandSupply.For(player);
         var needsDraw = player.Zones.Hand.CardsView.Count(card => !OutsideCardPolicy.IsLand(card)) < 2;
-        if ((needsDraw || supply.Missing > 0) && eligible.Count == count
-            && PaymentContext.For(player).Search.CanAfford(player, ClueDrawCost, eligible[0]))
-            return 0;
+        if ((needsDraw || supply.Missing > 0) && eligible.Count == count)
+        {
+            var mana = new ManaAvailability(PaymentContext.For(player));
+            if (eligible.Any(clue => mana.CanPayWithAnySource(ClueDrawCost,
+                ManaSpendContext.ForAbilityCost(clue).Taking([clue])) == ManaAffordability.Payable))
+                return 0;
+        }
         return Math.Max(gain, 1 + eligible.Take(count).Sum(SacrificeTradePolicy.CostOfGivingUp));
     }
 

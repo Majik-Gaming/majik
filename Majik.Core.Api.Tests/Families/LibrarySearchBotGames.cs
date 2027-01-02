@@ -376,14 +376,17 @@ public sealed class LibrarySearchBotGames
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TamiyosJournalTradesThreeCluesOnlyWhenTheyCanBeSpared(bool needsDraw)
+    [InlineData(false, 4, 0, true)]
+    [InlineData(true, 4, 0, false)]
+    [InlineData(true, 0, 1, true)]
+    [InlineData(true, 0, 2, false)]
+    public async Task TamiyosJournalTradesThreeCluesOnlyWhenTheyCanBeSpared(bool needsDraw, int lands, int treasures, bool shouldTutor)
     {
         using var game = new TestGame(new TestSeat(Deck: ["Lightning Bolt", "Opt", "Mountain", "Island", "Swamp"]));
         var you = game.Alice;
         var journal = (Permanent)game.Place(you, "Tamiyo's Journal");
-        for (var i = 0; i < 4; i++) game.Place(you, "Island");
+        for (var i = 0; i < lands; i++) game.Place(you, "Island");
+        for (var i = 0; i < treasures; i++) TokenFactory.CreateTreasure(you, game.Services.Zones);
         if (!needsDraw)
         {
             game.Place(you, "Doom Blade", ZoneType.Hand);
@@ -393,7 +396,7 @@ public sealed class LibrarySearchBotGames
         var moves = game.Record<CardMovedEvent>();
         game.SetTurn(you, turn: 3);
         var action = await Seat(game, false).ChoosePriorityActionAsync(game.Context(you));
-        if (needsDraw)
+        if (!shouldTutor)
         {
             Assert.False(journal.IsTapped);
             Assert.NotSame(journal, (action as PriorityAction.ActivateAbility)?.Ability.Source);

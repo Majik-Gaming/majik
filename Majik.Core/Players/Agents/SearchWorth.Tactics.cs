@@ -186,7 +186,7 @@ internal static partial class SearchWorth
                 foreach (var step in joined.Steps) Add(step, targets);
                 return;
             }
-            if (effect.GraveyardReturn is not { } back) return;
+            if (effect.AsGraveyardReturn() is not { } back) return;
             if (back.Who.GraveyardGroupFilter is { } filter)
                 uses.Add(new(filter, back, back.OpponentChoosesOne ? 1 : int.MaxValue));
             else if (back.Who is Affected.Target target && (uint)target.Slot < (uint)targets.Count
