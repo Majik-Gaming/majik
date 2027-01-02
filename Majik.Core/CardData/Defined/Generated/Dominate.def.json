@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Dominate", "name": "Dominate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{1}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainControl", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with mana value X or less",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "ManaValue", "atLeast": false, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

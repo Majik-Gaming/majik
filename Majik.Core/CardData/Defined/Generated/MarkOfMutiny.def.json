@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "MarkOfMutiny", "name": "Mark of Mutiny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          },
+          "join": "Sentence", "subject": "It"
+        },
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}, "join": "And", "subject": "It"},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

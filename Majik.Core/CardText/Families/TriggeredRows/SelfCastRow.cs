@@ -13,7 +13,8 @@ internal sealed class SelfCastRow : WatchedTriggerEventRow<TriggerDef.SelfCast>
     internal override bool AcceptsInstruction(EffectDef effect) =>
         effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep }
             or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
-            or EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards { Filter: Targeting.ObjectFilter.HasName } };
+            or EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards { Filter: Targeting.ObjectFilter.HasName } }
+            or EffectDef.MayPay { Price: CostDef.Mana, Then: EffectDef.Instructions { Steps: [EffectDef.GainControl, ..] } };
 
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.SelfCast()];
 

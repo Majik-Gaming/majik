@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blind with Anger	hash	6d833ba453e78a5a	
+Blind with Anger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant — Arcane
+Blind with Anger	1	family:ordered-steps-spell(untap target nonlegendary creature and gain control of it until end of turn. That creature gains haste until end of turn)	Untap target nonlegendary creature and gain control of it until end of turn. That creature gains haste until end of turn.

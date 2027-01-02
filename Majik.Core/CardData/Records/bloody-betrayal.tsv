@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloody Betrayal	hash	a5dba25377fb6401	
+Bloody Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Bloody Betrayal	1	family:ordered-steps-spell(gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Create a Blood token)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Create a Blood token.

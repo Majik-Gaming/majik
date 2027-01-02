@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	gain-control	Baseline	passed	SimpleActivationProofTests.GainControlOnThePrintedCard	-
+simple-activation	gain-control	ControlChange	passed	SimpleActivationProofTests.GainControlUnderAnotherController	-
+simple-activation	gain-control	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	gain-control	ThreeSeats	passed	SimpleActivationProofTests.GainControlAtThreeSeats	-
+simple-activation	gain-control	Replacement	excluded	-	CR 611.2a, 614.1: the change of control is continuous.
+simple-activation	gain-control	Copy	passed	SimpleActivationProofTests.GainControlAsATokenCopy	-

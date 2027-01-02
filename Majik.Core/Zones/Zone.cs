@@ -416,8 +416,7 @@ public class Zone : IZone
     /// <summary>
     /// #3973 / #4037 — CR 111.4, 613.1: a permanent on the battlefield is
     /// affected by continuous effects like any other, token or card. In a live
-    /// game (a zone service is registered for this battlefield's player) every
-    /// permanent that arrives here reads its characteristics through the game's
+    /// game every permanent that arrives here reads its characteristics through the game's
     /// layer system, so an effect registered on it ("until end of turn" pumps,
     /// -X/-X, "can't block", anthems) applies. A token made by any path, a
     /// copy, or a card a factory wired to another service all get the game's
@@ -426,9 +425,10 @@ public class Zone : IZone
     private void JoinTheGamesLayers(ICard card)
     {
         if (card is not Permanent permanent || _player is null) return;
-        if (ZoneServiceRegistry.Get(_player) is null) return;
-        if (Majik.Core.Effects.ContinuousEffectsServiceProvider.Get(_player) is { } layers
-            && !ReferenceEquals(permanent.ActiveEffects, layers))
+        var layers = _player.Game?.Services.Effects
+            ?? (ZoneServiceRegistry.Get(_player) is null
+                ? null : Majik.Core.Effects.ContinuousEffectsServiceProvider.Get(_player));
+        if (layers is not null && !ReferenceEquals(permanent.ActiveEffects, layers))
         {
             permanent.ActiveEffects = layers;
         }

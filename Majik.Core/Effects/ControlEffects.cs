@@ -40,15 +40,18 @@ public static class ControlEffects
     }
 
     public static DefinedEffect GainWhile(Permanent target, Player newController, ICard? source,
-        DurationDef.Conditional duration) => Make(target, newController, duration, source);
+        DurationDef.Conditional duration, Player? durationController = null) =>
+        Make(target, newController, duration, source, durationController);
 
-    private static DefinedEffect Make(Permanent target, Player newController, DurationDef duration, ICard? source = null)
+    private static DefinedEffect Make(Permanent target, Player newController, DurationDef duration, ICard? source = null,
+        Player? durationController = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(newController);
         var def = new ContinuousEffectDef(
             Selector.Source, [new LayerPart.Control(PlayerSelector.Player(newController.Ref))], duration);
-        return new DefinedEffect(def, Layer.Control, target, newController, whileOnBattlefield: true, durationSource: source)
+        return new DefinedEffect(def, Layer.Control, target, newController, whileOnBattlefield: true, durationSource: source,
+            durationController: durationController)
         {
             Control = new ControlGrant(),
         };
