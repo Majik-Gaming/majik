@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -22,6 +23,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("how a batch answers responses, copies, doublers and departures, and when both bots use a card that makes one")]
 public sealed class CountedTokenBatchesInAGameTests
 {
     [Theory]
