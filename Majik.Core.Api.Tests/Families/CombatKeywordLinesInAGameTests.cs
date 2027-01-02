@@ -391,7 +391,8 @@ public sealed partial class CombatKeywordLinesInAGameTests
         }
     }
 
-    // CR 506.5 — keep the other printed restriction in force while testing flying.
+    // CR 506.5 — keep the other printed restriction in force while testing flying. An ability that makes the defending
+    // player sacrifice when the creature attacks alone would take the blocker.
     private static Permanent[] WithAttackCompany(TestGame game, Permanent card)
     {
         if (card.Name == GadrakInAGameTests.Gadrak)
@@ -401,6 +402,8 @@ public sealed partial class CombatKeywordLinesInAGameTests
         }
 
         return CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantAttackAloneKeyword)
+            || card.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Definition is
+                { When: TriggerDef.AttacksAlone, Effect: EffectDef.PlayerSacrifices })
             ? [card, Other(game, You(game), "Grizzly Bears")]
             : [card];
     }

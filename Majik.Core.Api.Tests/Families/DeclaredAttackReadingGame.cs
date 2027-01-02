@@ -62,6 +62,9 @@ internal static class DeclaredAttackReadingGame
         if (head == "Whenever enchanted player is attacked") source.AttachAura(foe);
         var tap = Bear(game, foe);
         var land = game.Place(foe, "Forest");
+        var sacrifices = words.StartsWith("defending player sacrifices a creature", StringComparison.Ordinal);
+        if (sacrifices) for (var i = 0; i < 2; i++) Bear(game, foe);
+        var creatures = game.Players.Select(Creatures).ToArray();
         var artifact = words.StartsWith("return target artifact card", StringComparison.Ordinal)
             ? game.Place(you, "Sol Ring", ZoneType.Graveyard) : null;
         var countsArtifacts = words.Contains("deals damage equal to the number of artifacts you control to target player",
@@ -123,6 +126,9 @@ internal static class DeclaredAttackReadingGame
 
         if (words.Contains(" tap ", StringComparison.Ordinal) || words.StartsWith("tap ", StringComparison.Ordinal))
             Assert.True(tap.IsTapped);
+        else if (sacrifices)
+            Assert.Equal(creatures.Select((was, seat) => was - (game.Players[seat] == foe ? doubled ? 2 : 1 : 0)
+                - (sourceLeaves && livingSource && game.Players[seat] == you ? 1 : 0)), game.Players.Select(Creatures));
         else if (artifact is not null)
             Assert.Equal(ZoneType.Battlefield, artifact.Zone);
         else if (look is not null)
@@ -195,6 +201,8 @@ internal static class DeclaredAttackReadingGame
             if (!sourceLeaves && words.Contains("Untap it", StringComparison.Ordinal)) Assert.False(attacker.IsTapped);
             if (groupChanges) Assert.Equal(standingPower, standing.GetEffectivePower());
         }
+
+        static int Creatures(Majik.Core.Players.Player player) => player.Zones.Battlefield.CardsView.Creatures().Count();
 
         int Tokens(CardSubtype subtype) => you.Zones.Battlefield.CardsView.OfType<Permanent>()
             .Count(card => card.IsToken && card.HasSubtype(subtype));

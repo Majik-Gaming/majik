@@ -854,6 +854,7 @@ Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_I
 Necrogen Mists	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFromTheNamedSeats	At the beginning of each player's upkeep, that player discards a card.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
 Needletooth Raptor	1	an opponent	DamageAndUpkeepThreeSeatTests.DamageToTheSourceAllowsChoosingACreatureOfEitherOpponent	Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.
+Nefarox, Overlord of Grixis	3	defending player	ThreeSeatSacrificeTests.EveryPlayerNamed_SacrificesOfTheirChoice	Whenever Nefarox attacks alone, defending player sacrifices a creature of their choice.
 Neheb, the Worthy	4	each player	ThreeSeatPlayerDiscardTests.NehebsCombatHitMakesAllThreeSeatsDiscard	Whenever Neheb deals combat damage to a player, each player discards a card.
 Nekusar, the Mindrazer	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Nekusar, the Mindrazer	2	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoDrewTakesDamage	Whenever an opponent draws a card, Nekusar deals 1 damage to that player.

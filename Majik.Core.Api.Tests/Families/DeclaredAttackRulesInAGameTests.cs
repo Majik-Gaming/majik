@@ -260,6 +260,33 @@ public sealed class DeclaredAttackRulesInAGameTests
         Assert.Equal(2, home.GetEffectivePower());
     }
 
+    [Theory]
+    [InlineData("alone at a player", 1, 6)]
+    [InlineData("alone at a planeswalker", 1, 6)]
+    [InlineData("with another creature", 0, 5)]
+    public async Task NefaroxMakesOnlyTheDefendingPlayerSacrifice(string attack, int sacrificed, int power)
+    {
+        using var game = Seats(4);
+        var you = game.Alice;
+        var nefarox = (Permanent)game.Place(you, "Nefarox, Overlord of Grixis");
+        var companion = Bear(game, you);
+        var walker = (Permanent)game.Place(game.Carol, DefinitionBuild.Build(
+            CardDefinition.Planeswalker("Fixture Walker", "", 9).Build(), game.Carol));
+        foreach (var opponent in game.Players.Skip(1))
+            for (var i = 0; i < 2; i++) Bear(game, opponent);
+        await Declare(game, you, attack switch
+        {
+            "alone at a player" => [(nefarox, game.Carol)],
+            "alone at a planeswalker" => [(nefarox, walker)],
+            _ => [(nefarox, game.Carol), (companion, game.Bob)],
+        });
+        await game.ResolveAsync();
+        Assert.Equal(power, nefarox.GetEffectivePower());
+        Assert.Equal([2, 2, 2 - sacrificed, 2], game.Players.Select(player =>
+            player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsEffectivelyCreature())));
+        Assert.Contains(walker, game.Carol.Zones.Battlefield.CardsView);
+    }
+
     private static int Firings(TestGame game, Permanent source) =>
         game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(firing => firing.Source == source);
 }
