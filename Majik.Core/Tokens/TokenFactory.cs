@@ -1098,13 +1098,9 @@ public static class TokenFactory
         return Mint(EldraziSpawn, controller, zones);
     }
 
-    // CR 614.12, 614.16: await replacements for creation and battlefield entry.
-    internal static ValueTask CreateEldraziSpawnAsync(Player controller, ResolutionContext ctx, ZoneService? zones) =>
-        CreateOnBattlefieldAsync(EldraziSpawn, controller, 1, ctx, fallback: zones);
-
     private static readonly TapManaDef SpawnMana = new(Seq.Of("{C}"), SacrificeSelf: true, Tap: false);
     private static readonly ManaCost ColorlessMana = ManaCost.Parse("{C}");
-    private static readonly TokenSpec EldraziSpawn = new(0, 1, [CardSubtype.Eldrazi, CardSubtype.Spawn],
+    internal static readonly TokenSpec EldraziSpawn = new(0, 1, [CardSubtype.Eldrazi, CardSubtype.Spawn],
         Abilities: static (token, controller) => [SpawnMana.Plain(token, controller, ColorlessMana, canActivate: null)]);
 
     /// <summary>The abilities of a predefined token, bound to
