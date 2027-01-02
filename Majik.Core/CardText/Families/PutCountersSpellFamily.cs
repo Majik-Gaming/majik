@@ -30,7 +30,7 @@ public sealed class PutCountersSpellFamily : SpellLineFamily
             || paragraph.Contains("shield counter", StringComparison.Ordinal));
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
-        grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words);
+        grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words with { ExactX = true });
 
     // Counters on a battlefield target in the first slot or on a group.
     private protected override bool Accepts(SpellDef spell)

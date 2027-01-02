@@ -41,10 +41,13 @@ public sealed class TargetedRemovalActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
+        || SimpleActivationFamily.PaysTokenBatchX(cost)
         || cost is CostDef.TapPermanents { ChoosesX: false } or CostDef.Sacrifice { Count: > 1, Group: null };
 
     private protected override bool Accepts(ActivatedAbilityDef frame) =>
-        frame is { Targets.Count: 1, Effect: EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target } };
+        frame is { Targets.Count: 1, Effect: EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target } }
+        && (frame.Targets[0].CountIsX || frame.Targets[0].Filter.ReadsAnnouncedX)
+            == frame.Costs.Any(SimpleActivationFamily.PaysTokenBatchX);
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
         frame.Effect is EffectDef.Destroy ? Destroys : Exiles;

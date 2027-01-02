@@ -162,9 +162,13 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         {
             who = host;
         }
-        else if (session.Read<TargetSpec>(NodeKind.Filter, new Phrase(parts[2])) is { Max: 1 } target)
+        else if (session.Read<TargetSpec>(NodeKind.Filter, new Phrase(parts[2])
         {
-            who = new Affected.Target(0);
+            ExactX = true,
+            AnnouncesTargetComparisonX = costs.Any(SimpleActivationFamily.PaysTokenBatchX),
+        }) is ({ Max: 1 } or { CountIsX: true }) and var target)
+        {
+            who = new Affected.Target(0, target.CountIsX) { NoEach = target.CountIsX };
             targets.Add(target);
         }
         else
@@ -208,12 +212,16 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
             (subject, self) = (Self, reference);
         else if (effect.Who is Affected.AttachedHost host && frame.Targets.Count == 0)
             subject = renderer.Render(NodeKind.Filter, host);
-        else if (effect.Who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } && frame.Targets is [{ Max: 1 } target])
+        else if (effect.Who is Affected.Target { Slot: 0, Distributive: var distributive, JoinedSource: null, NoEach: var noEach }
+            && frame.Targets is [({ Max: 1 } or { CountIsX: true }) and var target]
+            && distributive == target.CountIsX && noEach == distributive)
             subject = renderer.Render(NodeKind.Filter, target);
         else
             return null;
 
-        if (IsLeftToItsOwnItem(frame, effect)) return null;
+        if (IsLeftToItsOwnItem(frame, effect)
+            || frame.Targets.Any(target => target.CountIsX || target.Filter.ReadsAnnouncedX) && !frame.Costs.Any(SimpleActivationFamily.PaysTokenBatchX))
+            return null;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var head = frame.FlavorWord is { } word ? word + Dash + costs : costs;
         var rider = ActivationRestrictionText.Print(frame.Timing);
@@ -273,7 +281,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     internal static string? WriteSubject(Affected who, string cardName)
     {
         if (who is Affected.Target { Slot: 0, JoinedSource: null } target)
-            return target.Distributive ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";
+            return target.Distributive
+                ? "new Affected.Target(0, Distributive: true)" + (target.NoEach ? " { NoEach = true }" : "")
+                : "new Affected.Target(0)";
         if (who is Affected.AttachedHost host) return $"new Affected.AttachedHost(Attachment.{host.Attachment})";
         if (who is not Affected.ThisObject self) return null;
         if (self == Affected.ThisObject.ThisCreature) return "Affected.ThisObject.ThisCreature";

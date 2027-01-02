@@ -111,6 +111,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             ?? readEffect(phrase with
             {
                 Text = instruction,
+                AnnouncesTargetComparisonX = costs.Any(SimpleActivationFamily.PaysTokenBatchX),
                 ReadsPaidCreature = instruction.Contains(" life equal to ", StringComparison.Ordinal)
                     && ObjectAmountCosts.PaysOneCreature(costs),
             }, grammar);

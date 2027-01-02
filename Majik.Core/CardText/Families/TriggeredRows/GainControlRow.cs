@@ -70,17 +70,13 @@ internal sealed class GainControlRow : TriggerInstructionRow
             who = words == earlierWords ? earlier : null;
         else if (phrase.Referent == Referent.TriggeringPermanent && words is "it" or "that creature" or "that permanent")
             who = new Affected.TriggeringPermanent(words);
-        else if (ReadTarget(phrase with { Text = words }, grammar) is { } spec
+        else if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = words }) is { } spec
             && OrderedSteps.IsSinglePermanent(spec))
             who = new Affected.Target(grammar.DeclareTarget(spec));
         else
             who = null;
         return who is null ? null : new EffectDef.GainControl(who) { Duration = duration };
     }
-
-    private static TargetSpec? ReadTarget(Phrase target, IGrammar grammar) =>
-        grammar.Read<TargetSpec>(NodeKind.Filter, target)
-        ?? TargetPhraseFamily.ReadPermanentWithAnnouncedManaValue(target, grammar);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainControl control && MatchesExposed(control)

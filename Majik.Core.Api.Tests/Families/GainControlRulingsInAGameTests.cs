@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -165,35 +166,47 @@ public sealed class GainControlRulingsInAGameTests
     }
 
     [Theory] // CR 202.3b, 601.2c, 708.2a: a token and a face-down creature have mana value 0.
-    [InlineData("Entrancing Melody", 0)]
-    [InlineData("Entrancing Melody", 2)]
-    [InlineData("Dominate", 0)]
-    [InlineData("Dominate", 2)]
-    public async Task OnlyCreaturesWithTheAnnouncedManaValueAreOffered(string name, int x)
+    [InlineData("Entrancing Melody", 0, 2)]
+    [InlineData("Entrancing Melody", 2, 2)]
+    [InlineData("Dominate", 0, 2)]
+    [InlineData("Dominate", 2, 2)]
+    [InlineData("Entrancing Melody", 0, 4)]
+    [InlineData("Entrancing Melody", 2, 4)]
+    [InlineData("Dominate", 0, 4)]
+    [InlineData("Dominate", 2, 4)]
+    public async Task OnlyCreaturesWithTheAnnouncedManaValueAreOffered(string name, int x, int seats)
     {
-        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
         var foe = game.Players[^1];
         var token = (Permanent)Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(new Majik.Core.Tokens.TokenFactory.TokenSpec(1, 1, [Majik.Core.Cards.Types.CardSubtype.Goblin]), foe, game.Services.Zones);
         var one = Put(game, foe, "Llanowar Elves");
         var two = Put(game, game.Bob, "Grizzly Bears");
-        var three = Put(game, foe, "Gray Ogre");
+        var four = Put(game, foe, "Hill Giant");
+        var six = Put(game, foe, "Craw Wurm");
         var land = Put(game, foe, "Forest");
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
-        game.AddMana(game.Alice, "9UU");
+        var upTo = name == "Dominate";
+        game.AddMana(game.Alice, upTo ? "5UU" : "4UU");
+        ChooseNumber? number = null;
+        game.Services.Decisions.Decided += entry => number = entry.Decision as ChooseNumber ?? number;
         var script = game.Script(game.Alice);
         script.QueueX(x);
         var pick = x == 0 ? token : two;
         script.QueueTargets([pick]);
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [])));
 
+        Assert.NotNull(number);
+        // X = 3 is payable but works only for Dominate. X = 6 can aim at Craw Wurm but cannot be paid.
+        for (var value = 0; value <= 6; value++)
+            Assert.Equal(value <= 4 && (upTo || value != 3), number.Check(value).IsLegal);
         var request = Assert.Single(script.TargetRequestsSeen);
-        var upTo = name == "Dominate";
         Assert.Equal(x == 0 || upTo, request.LegalCandidates.Contains(token));
         Assert.Equal(upTo && x == 2, request.LegalCandidates.Contains(one));
         Assert.Equal(x == 2, request.LegalCandidates.Contains(two));
-        Assert.DoesNotContain(three, request.LegalCandidates);
+        Assert.DoesNotContain(four, request.LegalCandidates);
+        Assert.DoesNotContain(six, request.LegalCandidates);
         Assert.DoesNotContain(land, request.LegalCandidates);
-        Assert.Equal(11 - 2 - x - (upTo ? 1 : 0), game.Alice.ManaPool.Total);
+        Assert.Equal(4 - x, game.Alice.ManaPool.Total);
         await game.ResolveAsync();
         Assert.Same(game.Alice, pick.Controller);
         game.Services.Effects.ExpireEndOfTurn();

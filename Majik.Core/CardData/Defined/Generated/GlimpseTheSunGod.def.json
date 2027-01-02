@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GlimpseTheSunGod", "name": "Glimpse the Sun God",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

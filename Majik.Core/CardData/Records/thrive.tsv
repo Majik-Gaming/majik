@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thrive	hash	79d6ec36bbcda7ad	
+Thrive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Sorcery
+Thrive	1	family:put-counters-spell(1;each of X target creatures)	Put a +1/+1 counter on each of X target creatures.

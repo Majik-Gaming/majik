@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DeathDenied", "name": "Death Denied",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}{B}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "to": "Hand"
+      },
+      "targets": [{
+        "description": "X target creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

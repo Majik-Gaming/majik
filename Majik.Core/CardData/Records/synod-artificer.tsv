@@ -1,0 +1,5 @@
+card	line	proved by	text
+Synod Artificer	hash	cd1cf31972d6a97c	
+Synod Artificer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Vedalken Artificer 1/2
+Synod Artificer	1	family:simple-activation(tap-target;{X}%2C {T}: Tap X target noncreature artifacts.)	{X}, {T}: Tap X target noncreature artifacts.
+Synod Artificer	2	family:simple-activation(untap-target;{X}%2C {T}: Untap X target noncreature artifacts.)	{X}, {T}: Untap X target noncreature artifacts.
