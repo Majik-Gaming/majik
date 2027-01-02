@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WaveOfIndifference", "name": "Wave of Indifference",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

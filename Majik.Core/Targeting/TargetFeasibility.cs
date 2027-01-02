@@ -45,43 +45,45 @@ public static class TargetFeasibility
     /// <param name="source">The card of the spell, or the ability (or its source),
     /// whose qualities protection reads (CR 702.16b); null when unknown.</param>
     /// <param name="sourceIsSpell">The source is the card of a spell (CR 115.5).</param>
-    public static bool HasLegalTargets(IReadOnlyList<TargetRequest> requests, GameContext ctx,
+    public static bool HasLegalTargets(IReadOnlyList<TargetRequest?> requests, GameContext ctx,
         object? source = null, bool sourceIsSpell = false, int? announcedX = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (announcedX is { } x && requests.Any(static request => request.CountIsX && !request.HasBoundCeiling))
-            requests = [.. requests.Select(request => request.CountIsX && !request.HasBoundCeiling ? request.BindExact(x) : request)];
+        if (announcedX is { } x && requests.Any(static request => request is { CountIsX: true, HasBoundCeiling: false }))
+            requests = [.. requests.Select(request => request is { CountIsX: true, HasBoundCeiling: false } ? request.BindExact(x) : request)];
         var who = new TargetChooser(ctx.Self, source, sourceIsSpell, announcedX);
         IReadOnlyList<object> Candidates(TargetRequest r) => TargetEvaluator.Candidates(r.Spec, ctx, who);
         for (var i = 0; i < requests.Count; i++)
         {
-            if (!Satisfiable(requests[i], ctx, who)) return false;
+            if (requests[i] is not { } request) continue;
+            if (!Satisfiable(request, ctx, who)) return false;
             // CR 601.2c — "any other target": this request's targets must
             // differ from the earlier request's, so together the two pools
             // need enough distinct objects for both minimums. With no pool of
             // its own the request uses the earlier one's, as the cast does.
-            if (requests[i].DistinctFromRequest is { } other && other >= 0 && other < i
-                && requests[i].MinTargets > 0)
+            if (request.DistinctFromRequest is { } other && other >= 0 && other < i && request.MinTargets > 0)
             {
-                var mine = Candidates(requests[i]);
-                var theirs = Candidates(requests[other]);
-                if (mine.Count == 0 && requests[i].ReadsItsPhrase)
-                    mine = TargetEvaluator.Candidates(requests[i].Spec with { Filter = requests[other].Spec.Filter }, ctx, who);
-                else if (!requests[i].ReadsItsPhrase && mine.Count < requests[i].MinTargets)
+                var mine = Candidates(request);
+                var earlier = requests[other];
+                var theirs = earlier is null ? [] : Candidates(earlier);
+                if (mine.Count == 0 && request.ReadsItsPhrase && earlier is not null)
+                    mine = TargetEvaluator.Candidates(request.Spec with { Filter = earlier.Spec.Filter }, ctx, who);
+                else if (!request.ReadsItsPhrase && mine.Count < request.MinTargets)
                     return false;
                 var distinct = mine.Concat(theirs).Distinct(ReferenceEqualityComparer.Instance).Count();
-                if (distinct < requests[i].MinTargets + requests[other].MinTargets) return false;
+                if (distinct < request.MinTargets + (earlier?.MinTargets ?? 0)) return false;
             }
             // CR 601.2c — "target creature that player controls": some legal
             // pick for the earlier request controls enough of this one's.
-            if (requests[i].ControlledByRequest is { } by && by >= 0 && by < i && requests[i].MinTargets > 0)
+            if (request.ControlledByRequest is { } by && by >= 0 && by < i && request.MinTargets > 0)
             {
-                var mine = Candidates(requests[i]);
-                var theirs = Candidates(requests[by]);
+                if (requests[by] is not { } controllerRequest) return false;
+                var mine = Candidates(request);
+                var theirs = Candidates(controllerRequest);
                 var any = theirs.Select(TargetCollection.ControllerNamedBy).Where(p => p != null).Any(p =>
                     mine.Count(c => c is Majik.Core.Cards.Permanent perm
-                        && ReferenceEquals(perm.Controller ?? perm.Owner, p)) >= requests[i].MinTargets);
+                        && ReferenceEquals(perm.Controller ?? perm.Owner, p)) >= request.MinTargets);
                 if (!any) return false;
             }
         }

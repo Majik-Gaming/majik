@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disembowel	hash	9fd59f5e9a1bd9b4	
+Disembowel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B} Instant
+Disembowel	1	family:targeted-removal-spell(destroy;target creature with mana value X)	Destroy target creature with mana value X.

@@ -214,7 +214,7 @@ public sealed class PutCountersSpellInAGameTests
         public bool UpTo => Recipient.Contains("up to ", StringComparison.Ordinal);
         public bool OneOrTwo => Recipient.Contains("one or two", StringComparison.Ordinal);
         public int Targets => Group ? 0
-            : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UpTo || OneOrTwo ? 2 : 1;
+            : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UsesX || UpTo || OneOrTwo ? 2 : 1;
         public Permanent[] Chosen(Permanent[] mine) => mine.Take(Targets * Paragraphs).ToArray();
     }
 
@@ -229,7 +229,7 @@ public sealed class PutCountersSpellInAGameTests
             return new(1, $"each of up to {TargetPhraseFamily.NumberWord(int.Parse(words[SupportCounters.Prefix.Length..]))} target creatures", lines.Count);
         var shield = words.StartsWith("shield;", StringComparison.Ordinal);
         var line = (shield ? words[7..] : words).Split(';');
-        return new(int.Parse(line[0]), line[1], lines.Count)
+        return new(int.Parse(line[0]), line[1], lines.Count, UsesX: line[1].StartsWith("each of X target ", StringComparison.Ordinal))
         {
             Counter = shield ? CounterType.Shield : CounterType.PlusOnePlusOne,
         };

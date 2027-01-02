@@ -28,6 +28,8 @@ internal static class TapSpellBoard
         ];
         // Words that take several lands need them.
         if (read.Nouns.Contains("land")) all.AddRange([Put(game, casters[0], "Island"), Put(game, foe, "Mountain")]);
+        if (read.CountIsX && read.Nouns.Any(noun => noun is "artifact" or "noncreature artifact"))
+            all.AddRange(Enumerable.Range(0, read.Count).Select(_ => Put(game, foe, "Darksteel Relic")));
         if (read.Untaps)
             foreach (var permanent in all) permanent.Tap();
         var named = all.Where(c => read.Nouns.Any(noun => noun == "permanent" || IsA(c, noun))
@@ -46,8 +48,16 @@ internal static class TapSpellBoard
         };
     }
 
-    private static bool IsA(Permanent permanent, string noun) => Majik.Core.CardData.EmbeddedCardRepository.Shared
-        .GetByName(permanent.Name)!.TypeLine.Contains(noun, StringComparison.OrdinalIgnoreCase);
+    private static bool IsA(Permanent permanent, string noun)
+    {
+        var types = Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(permanent.Name)!.TypeLine;
+        return noun switch
+        {
+            "nonland permanent" => !types.Contains("Land", StringComparison.Ordinal),
+            "noncreature artifact" => types.Contains("Artifact", StringComparison.Ordinal) && !types.Contains("Creature", StringComparison.Ordinal),
+            _ => types.Contains(noun, StringComparison.OrdinalIgnoreCase),
+        };
+    }
 
     private static Permanent Put(TestGame game, Player player, string name)
     {

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KillingGlare", "name": "Killing Glare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with power X or less",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "comparison": {"measure": "Power", "atLeast": false, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

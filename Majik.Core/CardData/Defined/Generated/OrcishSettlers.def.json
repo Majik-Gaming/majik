@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OrcishSettlers", "name": "Orcish Settlers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Orc"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{X}{X}{R}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }]
+  }]}
+}

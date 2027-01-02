@@ -43,7 +43,8 @@ internal static class GraveyardReturnSpellGame
         return (parts[0], parts[1].Replace(" &", ",", StringComparison.Ordinal));
     }
 
-    internal static int Most(string words) => words.StartsWith("any number of ", StringComparison.Ordinal) ? int.MaxValue
+    internal static int Most(string words) => CountIsX(words) ? ChosenX
+        : words.StartsWith("any number of ", StringComparison.Ordinal) ? int.MaxValue
         : Regex.Match(words, "^(?:up to )?(one|two|three|four|five|six) (?:other )?target ") is { Success: true } m
             ? Array.IndexOf(["one", "two", "three", "four", "five", "six"], m.Groups[1].Value) + 1 : 1;
 
@@ -53,7 +54,9 @@ internal static class GraveyardReturnSpellGame
 
     internal const int ChosenX = 2;
 
-    internal static bool AnnouncesX(string words) => words.Contains(" with mana value X or less", StringComparison.Ordinal);
+    private static bool CountIsX(string words) => words.StartsWith("X target ", StringComparison.Ordinal);
+
+    internal static bool AnnouncesX(string words) => CountIsX(words) || words.Contains(" with mana value X or less", StringComparison.Ordinal);
 
     internal static void FundX(TestGame game, Player you, string words)
     {
