@@ -12,14 +12,9 @@ namespace Majik.Core.Players.Agents;
 internal static class PredefinedTokensWorth
 {
     internal static int Counted(EffectDef.CreatePredefinedTokens batch, Player you, ICard? source,
-        Func<Permanent, bool>? givesUp)
-    {
-        var permanent = source as Permanent;
-        if (givesUp is not null && permanent is null) return 0;
-        var count = AmountForecast.For(batch.Count, you, source as Card, permanent,
-            sacrificesSource: permanent is not null && givesUp?.Invoke(permanent) == true);
-        return count is { } amount ? AfterReplacements(batch, you, amount, givesUp) : 0;
-    }
+        Func<Permanent, bool>? givesUp) =>
+        AmountForecast.ForTokenBatch(batch.Count, you, source, givesUp) is { } count
+            ? AfterReplacements(batch, you, count, givesUp) : 0;
 
     internal static int AfterReplacements(EffectDef.CreatePredefinedTokens batch, Player you, int count,
         Func<Permanent, bool>? givesUp)

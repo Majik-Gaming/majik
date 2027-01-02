@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Bot;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -200,6 +201,105 @@ public sealed class CountedTokenBatchesInAGameTests
             await game.ResolveAsync();
             Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), token => token.IsToken);
         }
+    }
+
+    // CR 608.2h, 800.4a: an opponent who leaves while the spell waits is not counted as it resolves.
+    [Fact]
+    public async Task AnOpponentWhoLeftTheGameIsNotCounted()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        game.SetTurn(you);
+        await ScenarioKit.Cast(game, you, "Tyranid Invasion", "3G");
+        using (game.Game.EnterScope()) game.Carol.LifeTotal = 1;
+        await ScenarioKit.Cast(game, you, "Shock", "R", game.Carol);
+        await game.ResolveAsync();
+
+        Assert.True(game.Carol.HasLost);
+        Assert.Equal(2, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken));
+    }
+
+    // CR 601.2a: a spell that counts the hand has left it.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(4, true)]
+    public async Task BotsDoNotCountTheSpellInTheirHand(int others, bool casts)
+    {
+        foreach (var shipped in new[] { false, true })
+        {
+            using var game = new TestGame(seed: 7632);
+            var you = game.Alice;
+            game.SetTurn(you);
+            var spell = game.Place(you, "Spontaneous Generation", ZoneType.Hand);
+            for (var i = 0; i < others; i++) game.Place(you, "Shivan Dragon", ZoneType.Hand);
+            game.AddMana(you, "3G");
+            IPlayerAgent bot = shipped
+                ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: 7632, Strategy: "heuristic"))
+                : new HeuristicBotAgent();
+
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            Assert.Equal(casts, action is PriorityAction.CastSpell cast && cast.Card == spell);
+        }
+    }
+
+    // No pool card prints more than one token for each object yet; the reader accepts the wording (CR 608.2h).
+    [Theory]
+    [InlineData("Create two 1/1 white Soldier creature tokens for each land you control.", 6)]
+    [InlineData("For each land you control, create three Treasure tokens.", 9)]
+    [InlineData("Domain — Create two 1/1 white Soldier creature tokens for each basic land type among lands you control.", 4)]
+    public async Task APrintedNumberIsMadeForEachObjectInOneBatch(string words, int expected)
+    {
+        var result = DefinitionGenerator.Generate(new CardEntity
+        {
+            Name = "Counted batch fixture", Layout = "normal", TypeLine = "Sorcery", ManaCost = "{W}", OracleText = words,
+            JoinedPool = "2026-12-07",
+        });
+        Assert.True(result.Card is not null, string.Join(", ", result.Refusals));
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        foreach (var land in new[] { "Plains", "Plains", "Island" }) game.Place(you, land);
+        Card card;
+        using (game.Game.EnterScope())
+            card = game.Place(you, Assert.IsAssignableFrom<Card>(DefinitionBuild.Build(result.Card!.Definition, you)), ZoneType.Hand);
+        game.AddMana(you, "W");
+        Assert.True(await game.CastAsync(you, card));
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }).ToArray();
+        Assert.Equal(expected, entries.Length);
+        Assert.NotNull(Assert.Single(entries.Select(move => move.Simultaneous).Distinct()));
+    }
+
+    [Theory]
+    [InlineData("Krenko, Mob Boss", "", "", 1)]
+    [InlineData("Charisma Bobblehead", "4", "", 1)]
+    [InlineData("Morcant's Eyes", "4GG", "Llanowar Elves,Llanowar Elves,Llanowar Elves,Llanowar Elves,Llanowar Elves", 6)]
+    [InlineData("Broodspinner", "4BG", "Ornithopter,Forest,Shock,Divination", 5)]
+    public async Task BotsUseAnAbilityWhoseSourceIsPartOfItsCount(string name, string mana, string graveyard, int tokens)
+    {
+        foreach (var seats in new[] { 2, 4 })
+            foreach (var shipped in new[] { false, true })
+            {
+                using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null, seed: 7632);
+                var you = game.Alice;
+                game.SetTurn(you, StepStateType.PostCombatMain);
+                var source = (Permanent)game.Place(you, name);
+                source.ClearSummoningSickness();
+                foreach (var card in graveyard.Split(',', StringSplitOptions.RemoveEmptyEntries)) game.Place(you, card, ZoneType.Graveyard);
+                if (mana.Length > 0) game.AddMana(you, mana);
+                IPlayerAgent bot = shipped
+                    ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: 7632, Strategy: "heuristic"))
+                    : new HeuristicBotAgent();
+
+                var choice = Assert.IsType<PriorityAction.ActivateAbility>(
+                    await bot.ChoosePriorityActionAsync(game.Context(you)));
+                Assert.Same(source, choice.Ability.Source);
+                Assert.True(await game.ActAsync(you, choice));
+                await game.ResolveAsync();
+                Assert.Equal(tokens, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(token => token.IsToken));
+            }
     }
 
     [Theory]

@@ -97,15 +97,9 @@ public abstract partial record EffectDef
 
         internal override bool HasInstructionValue => IsVariableTokenBatch && Count is not QuantityDef.X && BodySize is null;
 
-        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp)
-        {
-            if (!HasInstructionValue) return 0;
-            var permanent = source as Permanent;
-            if (givesUp is not null && permanent is null) return 0;
-            var amount = AmountForecast.For(Count, game.Self, source as Card, permanent,
-                sacrificesSource: permanent is not null && givesUp?.Invoke(permanent) == true);
-            return amount is { } count ? (int)TokenTriggerValue.CountedPoints(this, game.Self, count) : 0;
-        }
+        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue && AmountForecast.ForTokenBatch(Count, game.Self, source, givesUp) is { } count
+                ? (int)TokenTriggerValue.CountedPoints(this, game.Self, count) : 0;
 
         internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
             TokenFactory.CreateForPlayersAsync(TokenSpec(), creators, 1, resolution);
