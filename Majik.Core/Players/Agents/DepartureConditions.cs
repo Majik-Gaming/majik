@@ -16,11 +16,11 @@ internal readonly struct DepartureConditions(Permanent? first, Permanent? second
 {
     private static readonly TargetSpec DescribedCreature = TargetSpec.Creature();
 
-    internal static bool Forecasts(TriggeredAbilityDef? frame) => frame switch
+    internal static bool Forecasts(TriggeredAbilityDef? frame) => frame?.When switch
     {
-        { When: TriggerDef.ObjectLeaves, If: var condition } => Supports(condition),
-        { When: TriggerDef.DiesSelf or TriggerDef.LeavesSelf or TriggerDef.EntersOrDiesSelf, If: { } condition } =>
-            Supports(condition),
+        TriggerDef.ObjectLeaves => Supports(frame.If),
+        TriggerDef.DiesSelf or TriggerDef.LeavesSelf or TriggerDef.EntersOrDiesSelf =>
+            frame.If is { } condition && Supports(condition),
         _ => false,
     };
 
